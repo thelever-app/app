@@ -192,16 +192,9 @@ export function LobbyScreen() {
             </div>
           )}
           <div className={styles.divider} />
-          <div className={styles.summaryRow}>
-            <span className={styles.summaryText}>
-              <span className={styles.summaryDilemmas} data-testid="room-dilemmas">
-                {t('lobby.roundCount', { count: lobby.rounds.length })}
-              </span>
-              <span className={styles.muted} data-testid="room-settings">
-                {summaryOf(settings, say)}
-              </span>
-            </span>
-          </div>
+          <p className={styles.muted} data-testid="room-settings">
+            {summaryOf(settings, say)}
+          </p>
         </section>
 
         <section className={styles.rounds} aria-labelledby="lobby-rounds">

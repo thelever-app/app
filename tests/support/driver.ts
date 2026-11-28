@@ -1010,6 +1010,12 @@ export interface GameDriver {
   hostSeenBy(viewer: string): Promise<string>;
   /** `player` leaves the game on purpose. */
   leave(player: string): Promise<void>;
+  /** `player` opens the address of a game that no longer exists. Only on the device (@screen). */
+  openGoneGame(player: string): Promise<void>;
+  /** Whether `player` is told the game they opened is gone. Only on the device (@screen). */
+  toldGameIsGone(player: string): Promise<boolean>;
+  /** `player` goes back to the start from the screen that tells them so. Only on the device (@screen). */
+  goBackToTheStart(player: string): Promise<void>;
 
   // Sound and motion: they happen only on the device (@screen).
 

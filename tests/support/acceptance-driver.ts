@@ -3634,6 +3634,18 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device looks back at the results: the scenario must be @screen');
   }
 
+  async openGoneGame(): Promise<void> {
+    throw new Error('Only the device opens an address: the scenario must be @screen');
+  }
+
+  async toldGameIsGone(): Promise<boolean> {
+    throw new Error('Only the device opens an address: the scenario must be @screen');
+  }
+
+  async goBackToTheStart(): Promise<void> {
+    throw new Error('Only the device opens an address: the scenario must be @screen');
+  }
+
   async soundsHeardBy(): Promise<string[]> {
     throw new Error('Only the device plays sounds: the scenario must be @screen');
   }

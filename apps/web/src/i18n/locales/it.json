@@ -297,11 +297,13 @@
   "noReturn": {
     "gone": {
       "title": "Questa partita non c’è più",
-      "text": "Se il gruppo sta ancora giocando, chiedi il nuovo link."
+      "text": "Se il gruppo sta ancora giocando, chiedi il nuovo link.",
+      "action": "Torna all’inizio"
     },
     "device": {
       "title": "Questo dispositivo non è nella partita",
-      "text": "Se giochi da un altro dispositivo, continua su quello. Altrimenti, chiedi al gruppo un nuovo link."
+      "text": "Se giochi da un altro dispositivo, continua su quello. Altrimenti, chiedi al gruppo un nuovo link.",
+      "action": "Torna all’inizio"
     },
     "update": {
       "title": "C’è una nuova versione di TheLever",
@@ -439,9 +441,6 @@
     "copied": "Link copiato",
     "showQr": "Mostra QR",
     "summary": "{{seconds}} s per dilemma",
-    "roundCount_one": "{{count}} turno",
-    "roundCount_many": "{{count}} turni",
-    "roundCount_other": "{{count}} turni",
     "configure": "Configura",
     "adultsOnly": "Solo per maggiorenni",
     "rounds": {
@@ -703,8 +702,6 @@
     "more": "Altre emoji",
     "anyEmoji": "Scrivi un’emoji",
     "send": "Reagisci",
-    "oneDilemma": "Una reazione per dilemma; la nuova sostituisce la precedente.",
-    "oneVote": "Una reazione per voto; la nuova sostituisce la precedente.",
     "nominalPrivacy": "In questa stanza tutti vedranno chi ha reagito.",
     "anonymousPrivacy": "In questa stanza nessuno vedrà chi ha reagito, solo quanti."
   },

@@ -297,11 +297,13 @@
   "noReturn": {
     "gone": {
       "title": "Aquesta partida ja no hi és",
-      "text": "Si el grup continua jugant, demana l’enllaç nou."
+      "text": "Si el grup continua jugant, demana l’enllaç nou.",
+      "action": "Tornar a l’inici"
     },
     "device": {
       "title": "Aquest dispositiu no és a la partida",
-      "text": "Si t’hi vas unir des d’un altre, continua jugant en aquell. Si no, demana al grup un enllaç nou."
+      "text": "Si t’hi vas unir des d’un altre, continua jugant en aquell. Si no, demana al grup un enllaç nou.",
+      "action": "Tornar a l’inici"
     },
     "update": {
       "title": "Hi ha una versió nova de TheLever",
@@ -439,9 +441,6 @@
     "copied": "Enllaç copiat",
     "showQr": "Mostrar el QR",
     "summary": "{{seconds}} s per dilema",
-    "roundCount_one": "{{count}} ronda",
-    "roundCount_many": "{{count}} rondes",
-    "roundCount_other": "{{count}} rondes",
     "configure": "Configurar",
     "adultsOnly": "Només per a majors de 18 anys",
     "rounds": {
@@ -703,8 +702,6 @@
     "more": "Més emojis",
     "anyEmoji": "Escriu un emoji",
     "send": "Reaccionar",
-    "oneDilemma": "Una reacció per dilema; la nova substitueix l’anterior.",
-    "oneVote": "Una reacció per vot; la nova substitueix l’anterior.",
     "nominalPrivacy": "En aquesta sala tothom veurà qui ha reaccionat.",
     "anonymousPrivacy": "En aquesta sala ningú no veurà qui ha reaccionat, només quants."
   },

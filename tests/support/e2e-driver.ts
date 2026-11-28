@@ -4922,6 +4922,24 @@ export class E2eDriver implements GameDriver {
     return (await page.evaluate('window.__device')) as DeviceLog;
   }
 
+  async openGoneGame(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await page.goto(`${this.#stack.webUrl}/rooms/a-room-that-no-longer-exists`);
+  }
+
+  async toldGameIsGone(player: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const title = page.getByRole('heading', { name: spanish('noReturn.gone.title') });
+    await title.waitFor();
+    return title.isVisible();
+  }
+
+  async goBackToTheStart(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await page.getByRole('button', { name: spanish('noReturn.gone.action') }).click();
+    await page.getByRole('button', { name: SCREEN.create }).waitFor();
+  }
+
   /** From the menu of the game: the screen goes back home, and the others hear it. */
   async leave(player: string): Promise<void> {
     const leaver = this.#playerCalled(player);

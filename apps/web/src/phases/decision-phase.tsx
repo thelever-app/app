@@ -44,6 +44,11 @@ export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
     ? undefined
     : game.players.filter((player) => !player.left && !hasAnswered(player));
   const openReveal = () => setIsRevealOpen(true);
+  const restart = isHost ? () => send({ type: 'restart-game' }) : undefined;
+  const leave = () => {
+    send({ type: 'leave-room' });
+    void navigate(HOME_PATH);
+  };
 
   return (
     <>
@@ -52,6 +57,9 @@ export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
           game={game}
           onChange={skipped ? undefined : () => setIsChanging(true)}
           onRevealEarly={openReveal}
+          onShowQr={onShowQr}
+          onRestart={restart}
+          onLeave={leave}
         />
       ) : (
         <DilemmaScreen
@@ -61,7 +69,7 @@ export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
           onAnswer={answerDilemma}
           onDone={() => setIsChanging(false)}
           onRevealEarly={isHost ? openReveal : undefined}
-          onRestart={isHost ? () => send({ type: 'restart-game' }) : undefined}
+          onRestart={restart}
           onReport={(reported, reason, comment) =>
             send({
               type: 'report-dilemma',
@@ -72,10 +80,7 @@ export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
             })
           }
           onSkip={(skippedId) => send({ type: 'skip-dilemma', dilemmaId: skippedId })}
-          onLeave={() => {
-            send({ type: 'leave-room' });
-            void navigate(HOME_PATH);
-          }}
+          onLeave={leave}
         />
       )}
       <RevealEarlyDialog

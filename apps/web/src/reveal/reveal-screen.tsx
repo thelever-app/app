@@ -260,7 +260,7 @@ export function RevealScreen({
       return {
         title: t('react.dilemmaTitle'),
         prompt: t('react.toDilemma'),
-        notes: [t('react.oneDilemma'), privacy],
+        notes: [privacy],
       };
     }
     const voter = playerOf(target.playerId);
@@ -276,7 +276,7 @@ export function RevealScreen({
           }),
       lead: voter && <Avatar avatar={voter.avatar} size="md" />,
       prompt: own ? t('react.toOwnVote') : t('react.toVote'),
-      notes: [t('react.oneVote'), privacy],
+      notes: [privacy],
     };
   }
 }

@@ -971,6 +971,34 @@ Given(
   },
 );
 
+When('{string} waits for the others', async function (this: GameWorld, player: string) {
+  assert.ok(await this.driver.isWaiting(player), `${player} is not waiting for the others`);
+});
+
+Then(
+  '{string} can leave the game from the menu of the game',
+  async function (this: GameWorld, player: string) {
+    await this.driver.leave(player);
+    this.away.add(player);
+  },
+);
+
+Given(
+  '{string} opens a game that no longer exists',
+  async function (this: GameWorld, player: string) {
+    await this.game();
+    await this.driver.openGoneGame(player);
+  },
+);
+
+Then('{string} is told he cannot get back to it', async function (this: GameWorld, player: string) {
+  assert.ok(await this.driver.toldGameIsGone(player), `${player} is not told the game is gone`);
+});
+
+Then('{string} can go back to the start', async function (this: GameWorld, player: string) {
+  await this.driver.goBackToTheStart(player);
+});
+
 When('{string} leaves the game', async function (this: GameWorld, player: string) {
   await this.game();
   await this.driver.leave(player);

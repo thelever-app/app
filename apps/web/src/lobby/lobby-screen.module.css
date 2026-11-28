@@ -142,24 +142,6 @@
   background: var(--color-border);
 }
 
-.summaryRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.summaryText {
-  display: flex;
-  flex-direction: column;
-}
-
-.summaryDilemmas {
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line-height);
-  font-weight: 600;
-}
-
 /* While the room waits for more players, La Palanca waits too. */
 .waiting {
   margin: 0;

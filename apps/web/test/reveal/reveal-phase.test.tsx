@@ -547,6 +547,19 @@ describe('RevealPhase', () => {
       );
     });
 
+    it('should only say in the sheet to react who will see the reaction', async () => {
+      // Arrange
+      const { t } = await renderReveal(revealed(NOMINAL_REVEAL));
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('reveal.reactToDilemma') }));
+
+      // Assert
+      const sheet = within(screen.getByRole('dialog'));
+      expect(sheet.getByText(t('react.nominalPrivacy'))).toBeDefined();
+      expect(sheet.queryByText(/sustituye a la anterior/)).toBeNull();
+    });
+
     it('should react to the vote of a player with any emoji typed', async () => {
       // Arrange
       const { connection, t } = await renderReveal(revealed(NOMINAL_REVEAL));

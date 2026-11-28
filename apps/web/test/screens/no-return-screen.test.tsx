@@ -19,14 +19,35 @@ describe('NoReturnScreen', () => {
     ['room-not-found', 'gone'],
     ['player-not-in-game', 'device'],
     ['player-not-in-room', 'device'],
-  ] as const)('should explain %s with nothing to do but ask the group', async (code, variant) => {
-    // Act
-    const { t } = await renderNoReturn(code);
-
-    // Assert
+  ] as const)('should explain %s and take the player back to the start', async (code, variant) => {
+    // Arrange
+    const { onHome, onReload, t } = await renderNoReturn(code);
     expect(screen.getByRole('heading', { name: t(`noReturn.${variant}.title`) })).toBeDefined();
     expect(screen.getByText(t(`noReturn.${variant}.text`))).toBeDefined();
-    expect(screen.queryByRole('button')).toBeNull();
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t(`noReturn.${variant}.action`) }));
+
+    // Assert
+    expect(onHome).toHaveBeenCalledOnce();
+    expect(onReload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'game-not-found',
+    'player-not-in-room',
+    'unsupported-contract-version',
+    'invalid-token',
+    'player-expelled',
+  ] as const)('should always let the player go back to the start for %s', async (code) => {
+    // Arrange
+    const { onHome, t } = await renderNoReturn(code);
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('home.back') }));
+
+    // Assert
+    expect(onHome).toHaveBeenCalledOnce();
   });
 
   it.each([

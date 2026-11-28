@@ -168,7 +168,7 @@ describe('LobbyScreen', () => {
       ]);
     });
 
-    it('should sum up the configuration and the kind of room', async () => {
+    it('should sum up the time per dilemma and the kind of room, leaving the rounds to their section', async () => {
       // Act
       const { t } = await renderLobby(
         aRoom({ settings: { ...aRoom().settings, variant: 'anonymous' } }),
@@ -176,7 +176,7 @@ describe('LobbyScreen', () => {
 
       // Assert
       expect(screen.getByText(t('variant.anonymous.name'))).toBeDefined();
-      expect(screen.getByTestId('room-dilemmas').textContent).toBe('8 rondas');
+      expect(screen.queryByTestId('room-dilemmas')).toBeNull();
       expect(screen.getByTestId('room-settings').textContent).toBe('60 s por dilema');
     });
 

@@ -297,11 +297,13 @@
   "noReturn": {
     "gone": {
       "title": "Cette partie n’existe plus",
-      "text": "Si le groupe joue encore, demande le nouveau lien."
+      "text": "Si le groupe joue encore, demande le nouveau lien.",
+      "action": "Retour à l’accueil"
     },
     "device": {
       "title": "Cet appareil n’est pas dans la partie",
-      "text": "Si tu l’as rejointe depuis un autre, continue sur celui-là. Sinon, demande un nouveau lien au groupe."
+      "text": "Si tu l’as rejointe depuis un autre, continue sur celui-là. Sinon, demande un nouveau lien au groupe.",
+      "action": "Retour à l’accueil"
     },
     "update": {
       "title": "Une nouvelle version de TheLever est disponible",
@@ -439,9 +441,6 @@
     "copied": "Lien copié",
     "showQr": "Afficher le QR code",
     "summary": "{{seconds}} s par dilemme",
-    "roundCount_one": "{{count}} manche",
-    "roundCount_many": "{{count}} manches",
-    "roundCount_other": "{{count}} manches",
     "configure": "Configurer",
     "adultsOnly": "Réservé aux plus de 18 ans",
     "rounds": {
@@ -703,8 +702,6 @@
     "more": "Plus d’emojis",
     "anyEmoji": "Écris un emoji",
     "send": "Réagir",
-    "oneDilemma": "Une réaction par dilemme ; la nouvelle remplace la précédente.",
-    "oneVote": "Une réaction par vote ; la nouvelle remplace la précédente.",
     "nominalPrivacy": "Dans cette salle, tout le monde verra qui a réagi.",
     "anonymousPrivacy": "Dans cette salle, personne ne verra qui a réagi, seulement combien."
   },

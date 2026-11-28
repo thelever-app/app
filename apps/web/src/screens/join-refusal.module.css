@@ -52,3 +52,9 @@
   composes: primary from '../styles/buttons.module.css';
   min-height: 52px;
 }
+
+/* La Palanca waving, when there is good news: a new version. */
+.mascot {
+  align-self: center;
+  display: inline-flex;
+}

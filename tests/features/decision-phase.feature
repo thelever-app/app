@@ -274,6 +274,18 @@ Feature: Decision phase
       Then "Ana" and "Marta" see "Luis" as disconnected
       And they still see that "Luis" has answered the first dilemma
 
+    @ui @screen
+    Scenario: A player who has answered can still leave the game
+      Given "Luis" has answered the first dilemma
+      When "Luis" waits for the others
+      Then "Luis" can leave the game from the menu of the game
+
+    @ui @screen
+    Scenario: A player who cannot get back to a game goes back to the start
+      Given "Luis" opens a game that no longer exists
+      Then "Luis" is told he cannot get back to it
+      And "Luis" can go back to the start
+
     @ui
     Scenario: The host leaves voluntarily
       Given "Luis" has been in the room longer than "Marta"
