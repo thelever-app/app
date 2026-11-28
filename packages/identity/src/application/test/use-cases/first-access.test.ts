@@ -47,15 +47,38 @@ describe('OpenAppUseCase', () => {
     const { openApp } = setUp();
 
     // Act
-    const view = await openApp.execute({ identity: 'uid-ana', country: 'ES' });
+    const { firstAccess } = await openApp.execute({ identity: 'uid-ana', country: 'ES' });
 
     // Assert
-    expect(view).toEqual({
+    expect(firstAccess).toEqual({
       region: 'eea',
       step: 'age',
       underEighteen: true,
       monthOfBirthAskedFrom: 2008,
     });
+  });
+
+  it('should say the first access began when the identity opens the app for the first time', async () => {
+    // Arrange
+    const { openApp } = setUp();
+
+    // Act
+    const { began } = await openApp.execute({ identity: 'uid-ana', country: 'ES' });
+
+    // Assert
+    expect(began).toBe(true);
+  });
+
+  it('should say the first access did not begin when the identity opens the app again', async () => {
+    // Arrange
+    const { openApp } = setUp();
+    await openApp.execute({ identity: 'uid-ana', country: 'ES' });
+
+    // Act
+    const { began } = await openApp.execute({ identity: 'uid-ana', country: 'ES' });
+
+    // Assert
+    expect(began).toBe(false);
   });
 
   it('should keep the region of the first time, wherever out of a blocked country it is opened after', async () => {
@@ -64,10 +87,10 @@ describe('OpenAppUseCase', () => {
     await openApp.execute({ identity: 'uid-ana', country: 'ES' });
 
     // Act
-    const view = await openApp.execute({ identity: 'uid-ana', country: 'US' });
+    const { firstAccess } = await openApp.execute({ identity: 'uid-ana', country: 'US' });
 
     // Assert
-    expect(view.region).toBe('eea');
+    expect(firstAccess.region).toBe('eea');
   });
 
   it('should stop whoever opens it in a blocked country, and keep it so', async () => {
@@ -76,10 +99,10 @@ describe('OpenAppUseCase', () => {
     await openApp.execute({ identity: 'uid-ana', country: 'ES' });
 
     // Act
-    const view = await openApp.execute({ identity: 'uid-ana', country: 'GB' });
+    const { firstAccess } = await openApp.execute({ identity: 'uid-ana', country: 'GB' });
 
     // Assert
-    expect(view.step).toBe('blocked-country');
+    expect(firstAccess.step).toBe('blocked-country');
     expect((await getFirstAccess.execute('uid-ana'))?.step).toBe('blocked-country');
   });
 

@@ -42,7 +42,11 @@ export { FirstAccessPersonalData } from './application/personal-data/first-acces
 export { RequestCodeUnavailableError } from './application/errors/request-code-unavailable.error.ts';
 export type { FirstAccessView } from './application/first-access-view.ts';
 export { FirstAccessNotBegunError } from './application/errors/first-access-not-begun.error.ts';
-export { OpenAppUseCase, type OpenAppInput } from './application/use-cases/open-app.use-case.ts';
+export {
+  OpenAppUseCase,
+  type OpenAppInput,
+  type OpenAppOutput,
+} from './application/use-cases/open-app.use-case.ts';
 export {
   DeclareAgeUseCase,
   type DeclareAgeInput,
