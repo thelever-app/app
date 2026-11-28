@@ -16,13 +16,21 @@ export interface OpenAppInput {
   readonly country: string | undefined;
 }
 
+export interface OpenAppOutput {
+  /** Where their first access is. */
+  readonly firstAccess: FirstAccessView;
+  /** Whether it began now: the identity opened the app for the first time. */
+  readonly began: boolean;
+}
+
 /** With 2^60 codes, ten taken in a row means something is wrong, not bad luck. */
 const CODE_ATTEMPTS = 10;
 
 /**
  * Someone opens the app: the first time, their first access begins in the region of their
- * country, with a code for requests by email that no other identity has; every time, it keeps when they opened it and whether they are in a blocked country. It
- * says where their first access is.
+ * country, with a code for requests by email that no other identity has; every time, it keeps
+ * when they opened it and whether they are in a blocked country. It says where their first access
+ * is and whether it began now.
  */
 export class OpenAppUseCase {
   readonly #repository: FirstAccessRepository;
@@ -35,14 +43,14 @@ export class OpenAppUseCase {
     this.#randomness = randomness;
   }
 
-  async execute({ identity, country }: OpenAppInput): Promise<FirstAccessView> {
+  async execute({ identity, country }: OpenAppInput): Promise<OpenAppOutput> {
     const now = this.#clock.now();
     const found = await this.#repository.findByIdentity(identity);
     const firstAccess =
       found ?? FirstAccess.begin({ identity, country, now, requestCode: await this.#freeCode() });
     if (found) found.open(now, country);
     await this.#repository.save(firstAccess);
-    return viewOf(firstAccess, now);
+    return { firstAccess: viewOf(firstAccess, now), began: !found };
   }
 
   async #freeCode(): Promise<RequestCodeVO> {
