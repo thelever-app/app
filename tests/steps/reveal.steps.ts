@@ -64,8 +64,11 @@ Given(
 
 Given('the reveal is on the {word} dilemma', async function (this: GameWorld, ordinal: string) {
   if (ordinal === 'last') {
-    // A nominal room plays toward its titles: with nothing else said, a game where each one has a winner.
-    if (this.variant === 'nominal' && this.plans.size === 0) everyTitle(this, [...this.inRoom][0]!);
+    // The game plays toward its titles: with nothing else said, a game where each one has a winner.
+    if (this.plans.size === 0) {
+      if (this.variant === 'nominal') everyTitle(this, [...this.inRoom][0]!);
+      else everyAnonymousTitle(this);
+    }
     await this.game();
     await this.toRevealOf((await this.driver.dilemmasOfTheGame()).length);
     return;
@@ -469,13 +472,104 @@ function readEveryRound(world: GameWorld, shares: Readonly<Record<string, number
   }
 }
 
-/** The game is on the ranking of who reads the group best: every round is played as planned. */
+/**
+ * The game is on the ranking of who reads the group best: every round is played as planned, and
+ * everyone moves on through the titles and the screens of the group.
+ */
 async function toTheRanking(world: GameWorld): Promise<void> {
-  await world.game();
-  const host = await world.host();
-  if (await world.driver.rankingSeenBy(host)) return;
-  await world.toRevealOf((await world.driver.dilemmasOfTheGame()).length);
-  await world.everyoneMovesOn();
+  await world.toTheResults();
+  const viewer = world.present()[0]!;
+  for (let moves = 0; (await resultsScreenOf(world, viewer)).kind !== 'ranking'; moves += 1) {
+    assert.ok(moves < 10, 'the ranking never comes');
+    await world.everyoneMovesOn();
+  }
+}
+
+/** Test data: the seconds each one takes to answer in a game where the third player is El Rayo. */
+const SECONDS = [2, 3, 1];
+
+/**
+ * Every round of an anonymous room as the scenario says: the votes of each one, the first option
+ * unless it says; the share each one predicts for the first option, 50 unless it says; and the
+ * seconds each one takes to answer. Who skips a round does not answer it.
+ */
+function playAnonymous(
+  world: GameWorld,
+  rounds: readonly {
+    readonly votes?: Readonly<Record<string, string>>;
+    readonly shares?: Readonly<Record<string, number>>;
+    readonly skip?: readonly string[];
+  }[],
+  seconds: Readonly<Record<string, number>> = {},
+): void {
+  rounds.forEach(({ votes = {}, shares = {}, skip = [] }, index) => {
+    for (const player of world.inRoom) {
+      world.plan(
+        index + 1,
+        player,
+        skip.includes(player)
+          ? null
+          : {
+              vote: votes[player] ?? PULL,
+              distribution: predicting(shares[player] ?? 50),
+              ...(seconds[player] !== undefined && { afterSeconds: seconds[player] }),
+            },
+      );
+    }
+  });
+}
+
+/**
+ * A game of an anonymous room where every title and both screens of the group have something to
+ * show: the first dilemma is voted 2 to 1 and the others 3 to 0; `reader` predicts best in every
+ * one, so they are Ojo de halcón and El Mentalista; and `fast` always answers first, so they are El
+ * Rayo.
+ */
+export function everyAnonymousTitle(world: GameWorld, reader?: string, fast?: string): void {
+  const [first, second, third] = [...world.inRoom] as [string, string, string];
+  const hawk = reader ?? second;
+  const lightning = fast ?? third;
+  const others = [first, second, third].filter((player) => player !== lightning);
+  const rounds = world.dilemmaCount ?? ROUNDS;
+  // 65 % is the closest the screen gets to 2 of 3.
+  playAnonymous(
+    world,
+    Array.from({ length: rounds }, (_, index) =>
+      index === 0
+        ? { votes: { [third]: NOTHING }, shares: { [hawk]: 65 } }
+        : { shares: { [hawk]: 100 } },
+    ),
+    { [lightning]: SECONDS[2]!, [others[0]!]: SECONDS[0]!, [others[1]!]: SECONDS[1]! },
+  );
+}
+
+/** The screen of the results `viewer` is on. */
+async function resultsScreenOf(world: GameWorld, viewer: string) {
+  const seen = await world.driver.resultsScreenSeenBy(viewer);
+  assert.ok(seen, `${viewer} sees no screen of the results`);
+  return seen;
+}
+
+/**
+ * Everyone moves on through the titles of an anonymous room, from the screen they are on, and the
+ * screens of the group too if `andGroup`: it gives the titles they saw, and keeps the screens of
+ * the group.
+ */
+async function throughTheTitles(world: GameWorld, andGroup: boolean): Promise<string[]> {
+  await world.toTheResults();
+  const viewer = world.present()[0]!;
+  const titles: string[] = [];
+  const group: { which: 'divided' | 'united'; dilemma: number }[] = [];
+  for (let moves = 0; ; moves += 1) {
+    assert.ok(moves < 10, 'the results never end');
+    const screen = await resultsScreenOf(world, viewer);
+    if (screen.kind === 'title') titles.push(screen.title);
+    if (screen.kind === 'group') group.push({ which: screen.which, dilemma: screen.dilemma });
+    if (screen.kind === 'ranking' || (!andGroup && screen.kind !== 'title')) break;
+    await world.everyoneMovesOn();
+  }
+  world.groupScreens = group;
+  return titles;
 }
 
 async function rankingSeenBy(world: GameWorld, viewer: string): Promise<readonly RankedView[]> {
@@ -525,9 +619,16 @@ Then('all players see the ranking of who reads the group best', async function (
   for (const viewer of this.present()) await rankingSeenBy(this, viewer);
 });
 
-Then('nobody sees the titles of the game or who knows them best', async function (this: GameWorld) {
+Then('nobody sees what any player voted or who knows them best', async function (this: GameWorld) {
+  assert.equal(await this.driver.whoAnsweredIsSent(), false);
   for (const viewer of this.present()) {
-    assert.equal(await this.driver.titlesSeenBy(viewer), false);
+    assert.equal(await this.driver.knownBestSeenBy(viewer), false);
+  }
+  for (const player of this.inRoom) {
+    const messages = JSON.stringify(await this.driver.messagesReceivedByOthers(player));
+    for (const vote of await this.driver.votesCastBy(player)) {
+      assert.ok(!messages.includes(vote), `the others receive what ${player} voted`);
+    }
   }
 });
 
@@ -754,3 +855,203 @@ Then(
 Then('{string} is third', async function (this: GameWorld, player: string) {
   assert.equal((await rankedIn(this, player)).position, 3);
 });
+
+// The titles and the screens of the group of an anonymous room
+
+Then('all players see the first title of an anonymous room', async function (this: GameWorld) {
+  const [first] = await this.driver.titlesOfTheGame();
+  assert.ok(first && first.title !== 'El Mentalista', 'the game has no title of an anonymous room');
+  for (const viewer of this.present()) {
+    const seen = await resultsScreenOf(this, viewer);
+    assert.equal(seen.kind === 'title' && seen.title, first.title, `${viewer} sees another screen`);
+  }
+});
+
+// Every player gets ready on each screen of the results: more than a step usually takes.
+When(
+  'the players have moved through every title and both screens of the group',
+  async function (this: GameWorld) {
+    await throughTheTitles(this, true);
+    assert.deepEqual(
+      this.groupScreens.map(({ which }) => which),
+      ['divided', 'united'],
+    );
+  },
+);
+
+// Every player gets ready on each screen of the results: more than a step usually takes.
+When(
+  'the players have moved through every title of an anonymous room',
+  async function (this: GameWorld) {
+    await throughTheTitles(this, false);
+  },
+);
+
+When('the titles of an anonymous room are shown', async function (this: GameWorld) {
+  if (this.plans.size === 0) everyAnonymousTitle(this);
+  await this.toTheResults();
+});
+
+// Every player gets ready on each screen of the results: more than a step usually takes.
+When('the screens of the group are shown', async function (this: GameWorld) {
+  await throughTheTitles(this, true);
+});
+
+// Every player gets ready on each screen of the results: more than a step usually takes.
+Then(
+  'they come in this order: {string} and {string}',
+  async function (this: GameWorld, first: string, second: string) {
+    assert.deepEqual(await throughTheTitles(this, false), [first, second]);
+  },
+);
+
+Then(
+  'then the dilemma that divided the group the most and the one that united it the most',
+  async function (this: GameWorld) {
+    await throughTheTitles(this, true);
+    assert.deepEqual(
+      this.groupScreens.map(({ which }) => which),
+      ['divided', 'united'],
+    );
+  },
+);
+
+Given(
+  '{string} scored the most points for a single distribution prediction',
+  function (this: GameWorld, player: string) {
+    playAnonymous(
+      this,
+      [{ shares: { [player]: 100 } }, {}, {}].map((round) => ({
+        ...round,
+        shares: {
+          ...Object.fromEntries([...this.inRoom].map((other) => [other, 75])),
+          ...round.shares,
+        },
+      })),
+    );
+  },
+);
+
+Given(
+  '{string} took the least time on average to answer',
+  function (this: GameWorld, player: string) {
+    const others = [...this.inRoom].filter((other) => other !== player);
+    const seconds = { [player]: SECONDS[2]!, [others[0]!]: SECONDS[0]!, [others[1]!]: SECONDS[1]! };
+    playAnonymous(this, [{}, {}, {}], seconds);
+  },
+);
+
+Given(
+  '{string} is {string} with {int} points in the second dilemma',
+  function (this: GameWorld, player: string, title: string, points: number) {
+    assert.equal(title, 'Ojo de halcón');
+    // 65 % for 2 of 3 is 98 points, the best of the game; the others predict worse.
+    assert.equal(points, 98);
+    const [runnerUp] = [...this.inRoom].filter((other) => other !== player);
+    playAnonymous(this, [
+      { shares: { [runnerUp!]: 75 } },
+      { votes: { [runnerUp!]: NOTHING }, shares: { [player]: 65, [runnerUp!]: 75 } },
+      { shares: { [runnerUp!]: 75 } },
+    ]);
+  },
+);
+
+Then(
+  'all players see the avatar of {string}, that he scored {int} points in the second dilemma and the runner-up',
+  async function (this: GameWorld, player: string, points: number) {
+    for (const viewer of this.present()) {
+      const seen = await resultsScreenOf(this, viewer);
+      assert.ok(seen.kind === 'title', `${viewer} sees no title`);
+      assert.deepEqual(seen.winners, [[player]]);
+      assert.equal(seen.withAvatarsAndFacts, true);
+      assert.deepEqual(seen.facts, [{ count: points, dilemma: 2 }]);
+      assert.ok(seen.runnersUp.length > 0, `${viewer} sees no runner-up`);
+    }
+  },
+);
+
+Then(
+  'no player receives the distribution prediction of {string} or what anyone voted',
+  async function (this: GameWorld, player: string) {
+    assert.equal(await this.driver.whoAnsweredIsSent(), false);
+    const received = JSON.stringify(await this.driver.everythingOthersReceived(player));
+    // Nobody else predicted 65 %, the share of Luis in the second dilemma.
+    assert.ok(!received.includes('"share":65'), `the others receive the prediction of ${player}`);
+  },
+);
+
+Given(
+  'every player scored the same points in their best distribution prediction',
+  function (this: GameWorld) {
+    playAnonymous(this, [{}, {}, {}]);
+  },
+);
+
+Given(
+  'the first dilemma was voted {int} to {int} and the third {int} to {int}',
+  function (this: GameWorld, most: number, fewest: number, all: number, none: number) {
+    assert.deepEqual([most, fewest, all, none], [2, 1, 3, 0]);
+    const [, , third] = [...this.inRoom];
+    // The second one is voted 2 to 1 as well, so the third is the only one all on one side.
+    playAnonymous(this, [{ votes: { [third!]: NOTHING } }, { votes: { [third!]: NOTHING } }, {}]);
+  },
+);
+
+Then('the third dilemma is the one that united the group the most', function (this: GameWorld) {
+  assert.deepEqual(
+    this.groupScreens.find(({ which }) => which === 'united'),
+    { which: 'united', dilemma: 3 },
+  );
+});
+
+Given(
+  'only {string} and {string} voted the third dilemma',
+  function (this: GameWorld, first: string, second: string) {
+    const [skipping] = [...this.inRoom].filter((player) => player !== first && player !== second);
+    // The third would be the one all on one side, and the first the closest to an even split.
+    playAnonymous(this, [
+      { votes: { [first]: NOTHING } },
+      { votes: { [first]: NOTHING } },
+      { skip: [skipping!] },
+    ]);
+  },
+);
+
+Then('neither of them shows the third dilemma', function (this: GameWorld) {
+  assert.ok(this.groupScreens.length > 0, 'no screen of the group is shown');
+  assert.ok(this.groupScreens.every(({ dilemma }) => dilemma !== 3));
+});
+
+Given(
+  'only the second dilemma had enough votes to show its distribution',
+  function (this: GameWorld) {
+    const [skipping] = this.inRoom;
+    playAnonymous(this, [{ skip: [skipping!] }, {}, { skip: [skipping!] }]);
+  },
+);
+
+Then('only the dilemma that divided the group the most is shown', function (this: GameWorld) {
+  assert.deepEqual(this.groupScreens, [{ which: 'divided', dilemma: 2 }]);
+});
+
+Given('no dilemma had enough votes to show its distribution', function (this: GameWorld) {
+  const [skipping] = this.inRoom;
+  playAnonymous(this, [{ skip: [skipping!] }, { skip: [skipping!] }, { skip: [skipping!] }]);
+});
+
+Given(
+  '{string} is El Mentalista and {string} and {string} is {string}',
+  function (this: GameWorld, reader: string, hawkEye: string, fast: string, lightning: string) {
+    assert.deepEqual([hawkEye, lightning], ['Ojo de halcón', 'El Rayo']);
+    everyAnonymousTitle(this, reader, fast);
+  },
+);
+
+Then(
+  'the ranking shows the badges of El Mentalista and {string} next to {string}',
+  async function (this: GameWorld, title: string, player: string) {
+    const ranked = await rankedIn(this, player);
+    assert.ok(ranked.titles.includes('El Mentalista'), `${player} has no badge of El Mentalista`);
+    assert.ok(ranked.titles.includes(title), `${player} has no badge of ${title}`);
+  },
+);

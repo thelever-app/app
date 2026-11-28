@@ -87,6 +87,12 @@ Feature: After the game
     Scenario: The end of the game shows the ranking of who reads the group best
       Then each player sees at the end of the game the ranking of who reads the group best
 
+    @ui
+    Scenario: The end of the game shows the titles of an anonymous room
+      Given "Luis" is "Ojo de halcón" and "Marta" is "El Rayo"
+      Then each player sees at the end of the game who got each title of an anonymous room
+      And the ranking shows the badge of "Ojo de halcón" next to "Luis" and the badge of "El Rayo" next to "Marta"
+
     Scenario: The most divisive dilemma is the closest to an even split
       Given the third dilemma was voted 2 to 1
       And every other dilemma was voted 3 to 0

@@ -50,18 +50,16 @@ export interface GetGameStateOutput {
    */
   readonly ranking: readonly RankedPlayer[] | null;
   /**
-   * Once the rounds are over: in a nominal room, the titles won, in their order, and who knows the
-   * player who asks best, which only they see; for the card of the group, the dilemma that divided
-   * it the most. Null while the rounds go on.
+   * Once the rounds are over: the titles won, in their order; in a nominal room, who knows the
+   * player who asks best, which only they see; for the card and the screens of the group, the
+   * dilemma that divided it the most and, if another, the one that united it the most. Null while
+   * the rounds go on.
    */
   readonly results: {
     readonly titles: readonly GameTitle[];
     readonly knownBestBy: KnownBest | null;
-    /** With how many chose each option, in the order of the catalog. */
-    readonly mostDivisiveDilemma: {
-      readonly dilemmaId: string;
-      readonly distribution: readonly { readonly optionId: string; readonly count: number }[];
-    } | null;
+    readonly mostDivisiveDilemma: GroupDilemma | null;
+    readonly mostUnanimousDilemma: GroupDilemma | null;
   } | null;
   /** Whether the player who asks plays the game: who joined the room once its rounds were over does not. */
   readonly inGame: boolean;
@@ -267,14 +265,23 @@ export class GetGameStateUseCase {
   #resultsFor(game: Game, playerId: string): GetGameStateOutput['results'] {
     if (game.stage.kind === 'rounds' || game.stage.kind === 'stopped') return null;
     const results = game.results();
-    const divisive = game.mostDivisiveDilemma();
-    const position = game.dilemmas.findIndex(({ dilemmaId }) => dilemmaId === divisive);
-    const distribution = position === -1 ? null : game.revealOf(position).distribution;
     return {
       titles: results?.titles ?? [],
       knownBestBy: results?.knownBestBy.get(playerId) ?? null,
-      mostDivisiveDilemma:
-        divisive !== null && distribution !== null ? { dilemmaId: divisive, distribution } : null,
+      mostDivisiveDilemma: groupDilemmaOf(game, game.mostDivisiveDilemma()),
+      mostUnanimousDilemma: groupDilemmaOf(game, game.mostUnanimousDilemma()),
     };
   }
+}
+
+/** A dilemma of a screen of the group, with how many chose each option, in the order of the catalog. */
+export interface GroupDilemma {
+  readonly dilemmaId: string;
+  readonly distribution: readonly { readonly optionId: string; readonly count: number }[];
+}
+
+function groupDilemmaOf(game: Game, dilemmaId: string | null): GroupDilemma | null {
+  const position = game.dilemmas.findIndex((dilemma) => dilemma.dilemmaId === dilemmaId);
+  const distribution = position === -1 ? null : game.revealOf(position).distribution;
+  return dilemmaId !== null && distribution !== null ? { dilemmaId, distribution } : null;
 }

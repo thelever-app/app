@@ -380,6 +380,7 @@ const SCREEN = {
   toResults: spanish('reveal.toResults'),
   yourVote: spanish('distribution.yourVote'),
   rankingTitle: spanish('ranking.title'),
+  toRanking: spanish('results.toRanking'),
   nominalRankingTitle: spanish('ranking.nominalTitle'),
   rankingNext: spanish('ranking.next'),
   resultsNext: spanish('results.next'),
@@ -402,8 +403,6 @@ const SCREEN = {
   cardShare: spanish('card.share'),
   endTitle: spanish('end.title'),
   endLeave: spanish('end.leave'),
-  titles:
-    /Almas gemelas|Verso suelto|La voz del grupo|Imán de reacciones|Enigma|Libro abierto|te conoce mejor/,
 } as const;
 
 /**
@@ -2746,7 +2745,7 @@ export class E2eDriver implements GameDriver {
       position,
       points,
       mentalist,
-      titles: anonymous ? [] : (badges[index] ?? []),
+      titles: badges[index] ?? [],
     }));
   }
 
@@ -2759,9 +2758,17 @@ export class E2eDriver implements GameDriver {
     const game = lastGameOf(watcher);
     if (game?.stage.kind !== 'results') return undefined;
     const { page } = screenOf(watcher);
-    const titles = game.results?.titles ?? [];
+    const anonymous = isAnonymous(watcher);
+    // In an anonymous room, the ranking marks El Mentalista: the title has no screen of its own.
+    const titles = (game.results?.titles ?? []).filter(
+      ({ title }) => !anonymous || title !== 'el-mentalista',
+    );
     const step = game.stage.step ?? 0;
-    const title = isAnonymous(watcher) ? undefined : titles[step];
+    const title = titles[step];
+    const positionOf = (dilemmaId: string | undefined) =>
+      dilemmaId === undefined
+        ? null
+        : game.dilemmas.findIndex((dilemma) => dilemma.dilemmaId === dilemmaId) + 1;
     if (title) {
       const section = page.locator(`section[data-title="${title.title}"]`);
       await section.waitFor();
@@ -2771,8 +2778,8 @@ export class E2eDriver implements GameDriver {
           avatars: item.querySelectorAll('[data-face]').length,
         })),
       );
-      const facts = titles[step]!.winners.map((holder) =>
-        spanish(`results.facts.${title.title}`, { count: holder.count, of: holder.of ?? 0 }),
+      const facts = title.winners.map((holder) =>
+        spanish(`results.facts.${title.title}`, factValuesOf(game, holder, title.title)),
       );
       const runnerUp = section.getByTestId('title-runner-up');
       const runnersUpText = (await runnerUp.count()) > 0 ? await runnerUp.textContent() : '';
@@ -2784,12 +2791,34 @@ export class E2eDriver implements GameDriver {
           ({ text, avatars }, index) =>
             avatars === this.#namesIn(text).length && text.includes(facts[index] ?? '\0'),
         ),
+        facts: title.winners.map(({ count, dilemmaId }) => ({
+          count,
+          dilemma: positionOf(dilemmaId),
+        })),
         runnersUp: title.runnersUp
           .map(({ playerIds }) => playerIds.map((playerId) => this.#nameOf(playerId)))
           .filter((names) =>
             names.every((name) => runnersUpText?.includes(this.#playerCalled(name).nickname)),
           ),
       };
+    }
+    if (anonymous) {
+      const group = [
+        { which: 'divided' as const, dilemma: game.results?.mostDivisiveDilemma },
+        { which: 'united' as const, dilemma: game.results?.mostUnanimousDilemma },
+      ].flatMap(({ which, dilemma }) => (dilemma ? [{ which, dilemmaId: dilemma.dilemmaId }] : []));
+      const shown = group[step - titles.length];
+      if (shown) {
+        // The screen shows the dilemma, with the gap as «alguien del grupo».
+        const text = game.dilemmas
+          .find(({ dilemmaId }) => dilemmaId === shown.dilemmaId)
+          ?.text.replaceAll(GAP_MARKER, spanish('pickDilemmas.someone'));
+        await page
+          .locator(`section[data-group="${shown.which}"]`)
+          .getByText(text ?? '\0', { exact: true })
+          .waitFor();
+        return { kind: 'group', which: shown.which, dilemma: positionOf(shown.dilemmaId) ?? 0 };
+      }
     }
     if (!isAnonymous(watcher) && step === titles.length) {
       const known = page.getByTestId('known-best');
@@ -3223,11 +3252,9 @@ export class E2eDriver implements GameDriver {
     return row.identity;
   }
 
-  async titlesSeenBy(viewer: string): Promise<boolean> {
+  async knownBestSeenBy(viewer: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(viewer));
-    return steady(
-      async () => (await page.getByRole('heading', { name: SCREEN.titles }).count()) > 0,
-    );
+    return steady(async () => (await page.getByTestId('known-best').count()) > 0);
   }
 
   async endOfTheGameSeenBy(viewer: string): Promise<EndOfTheGameView | undefined> {
@@ -4112,6 +4139,12 @@ export class E2eDriver implements GameDriver {
     return rows.map(({ dilemma_id }) => order.indexOf(dilemma_id) + 1).toSorted((a, b) => a - b);
   }
 
+  async everythingOthersReceived(player: string): Promise<object[]> {
+    return this.#othersThan(this.#playerCalled(player)).flatMap(
+      ({ screen }) => screen?.received ?? [],
+    );
+  }
+
   async everythingPlayersSee(): Promise<object[]> {
     throw new Error('The scenario looks at everything the application gives: it must not be @ui');
   }
@@ -4387,12 +4420,16 @@ export class E2eDriver implements GameDriver {
     const game = this.#gameOf(player);
     if (game.stage.kind === 'results') {
       // By the state, not by the screen, which may still be drawing the step before: the ranking is
-      // the only screen of an anonymous room, and the last of a nominal one.
+      // the last screen; in an anonymous room, the screen before it says it leads there.
       const step = game.stage.step ?? 0;
-      const onRanking = isAnonymous(mover) || step >= (game.results?.titles.length ?? 0) + 1;
-      return page
-        .locator('footer')
-        .getByRole('button', { name: onRanking ? SCREEN.rankingNext : SCREEN.resultsNext });
+      const screens = resultsScreensOf(game, isAnonymous(mover));
+      const name =
+        step >= screens - 1
+          ? SCREEN.rankingNext
+          : isAnonymous(mover) && step === screens - 2
+            ? SCREEN.toRanking
+            : SCREEN.resultsNext;
+      return page.locator('footer').getByRole('button', { name });
     }
     const last = game.round.position === game.dilemmas.length - 1;
     return page.getByRole('button', { name: last ? SCREEN.toResults : SCREEN.next });
@@ -6522,4 +6559,36 @@ function SCREEN_TEXT(key: string): string {
 /** A text of the catalog without its markup, as the screen shows it. */
 function plainOf(text: string): string {
   return text.replace(/<\/?[a-z]+>/g, '');
+}
+
+/**
+ * What the fact of a title says of a holder, as the screen of the title writes it: how many of how
+ * many; for Ojo de halcón, the points and the position of the dilemma; for El Rayo, the seconds.
+ */
+function factValuesOf(
+  game: GameStateDto,
+  holder: NonNullable<GameStateDto['results']>['titles'][number]['winners'][number],
+  title: TitleDto,
+): Readonly<Record<string, number>> {
+  if (title === 'el-rayo') return { count: Math.round(holder.count / 100) / 10 };
+  if (title === 'ojo-de-halcon') {
+    const position = game.dilemmas.findIndex(({ dilemmaId }) => dilemmaId === holder.dilemmaId);
+    return { count: holder.count, position: position + 1 };
+  }
+  return { count: holder.count, of: holder.of ?? 0 };
+}
+
+/**
+ * How many screens the results have, as the web counts them: in a nominal room, each title won,
+ * who knows the player best and the ranking; in an anonymous one, each title won but El
+ * Mentalista, the screens of the group with a dilemma and the ranking.
+ */
+function resultsScreensOf(game: GameStateDto, anonymous: boolean): number {
+  const titles = game.results?.titles ?? [];
+  if (!anonymous) return titles.length + 2;
+  const shown = titles.filter(({ title }) => title !== 'el-mentalista').length;
+  const group = [game.results?.mostDivisiveDilemma, game.results?.mostUnanimousDilemma].filter(
+    Boolean,
+  ).length;
+  return shown + group + 1;
 }

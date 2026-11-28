@@ -283,6 +283,8 @@ const TITLE_NAMES: Readonly<Record<TitleDto, string>> = {
   enigma: 'Enigma',
   'libro-abierto': 'Libro abierto',
   'el-mentalista': 'El Mentalista',
+  'ojo-de-halcon': 'Ojo de halcón',
+  'el-rayo': 'El Rayo',
 };
 /** Test data: the vote the driver changes to; the second option of every dilemma. */
 const OTHER_VOTE = 'option-2';
@@ -1906,6 +1908,12 @@ export class AcceptanceDriver implements GameDriver {
         ready: plan.ready ?? true,
       }),
     };
+    if (plan.afterSeconds !== undefined) {
+      // The player takes that long since the round started, if it has not passed already.
+      const startedAt = (await this.#currentGame()).round?.startedAt.getTime() ?? 0;
+      const at = startedAt + plan.afterSeconds * 1000;
+      this.#clock.advance(Math.max(0, at - this.#clock.now().getTime()));
+    }
     this.#drafts.set(player, draft);
     await this.#send(player, draft);
   }
@@ -2003,27 +2011,53 @@ export class AcceptanceDriver implements GameDriver {
     }));
   }
 
-  /** Whether the state of the player has titles won or who knows them best. */
-  async titlesSeenBy(viewer: string): Promise<boolean> {
+  /** Whether the state of the player has who knows them best. */
+  async knownBestSeenBy(viewer: string): Promise<boolean> {
     const { results } = await this.#gameStateOf(viewer);
-    return (results?.titles.length ?? 0) > 0 || (results?.knownBestBy ?? null) !== null;
+    return (results?.knownBestBy ?? null) !== null;
   }
 
+  /**
+   * The screen of the results the state of the player is on. In a nominal room, each title won,
+   * who knows them best and the ranking; in an anonymous one, each title won but El Mentalista,
+   * whom the ranking marks, the screens of the group with a dilemma and the ranking.
+   */
   async resultsScreenSeenBy(viewer: string): Promise<ResultsScreenView | undefined> {
-    const { stage, results } = await this.#gameStateOf(viewer);
+    const { stage, results, dilemmas } = await this.#gameStateOf(viewer);
     if (stage.kind !== 'results') return undefined;
-    if ((await this.#currentGame()).settings.variant === 'anonymous') return { kind: 'ranking' };
-    const titles = results?.titles ?? [];
+    const anonymous = (await this.#currentGame()).settings.variant === 'anonymous';
+    const titles = (results?.titles ?? []).filter(
+      ({ title }) => !anonymous || title !== 'el-mentalista',
+    );
     const step = stage.step ?? 0;
     const title = titles[step];
+    const positionOf = (dilemmaId: string | undefined) =>
+      dilemmaId === undefined
+        ? null
+        : dilemmas.findIndex((dilemma) => dilemma.dilemmaId === dilemmaId) + 1;
     if (title) {
       return {
         kind: 'title',
         title: TITLE_NAMES[title.title],
         winners: title.winners.map(({ playerIds }) => playerIds.map((id) => this.#nameOf(id))),
         withAvatarsAndFacts: true,
+        facts: title.winners.map(({ count, dilemmaId }) => ({
+          count,
+          dilemma: positionOf(dilemmaId),
+        })),
         runnersUp: title.runnersUp.map(({ playerIds }) => playerIds.map((id) => this.#nameOf(id))),
       };
+    }
+    if (anonymous) {
+      const group = [
+        { which: 'divided' as const, dilemma: results?.mostDivisiveDilemma },
+        { which: 'united' as const, dilemma: results?.mostUnanimousDilemma },
+      ].flatMap(({ which, dilemma }) =>
+        dilemma
+          ? [{ kind: 'group' as const, which, dilemma: positionOf(dilemma.dilemmaId) ?? 0 }]
+          : [],
+      );
+      return group[step - titles.length] ?? { kind: 'ranking' };
     }
     if (step === titles.length) {
       return {
@@ -3057,6 +3091,15 @@ export class AcceptanceDriver implements GameDriver {
     return game
       .didNotVoteOf(this.#playerIdOf(player))
       .map(({ dilemmaId }) => positions.indexOf(dilemmaId) + 1);
+  }
+
+  async everythingOthersReceived(player: string): Promise<object[]> {
+    const received: object[] = [];
+    for (const [name, { playerId }] of this.#players) {
+      if (!playerId || name === player) continue;
+      received.push(...this.#notifier.receivedBy(playerId), await this.#gameStateOf(name));
+    }
+    return received;
   }
 
   async everythingPlayersSee(): Promise<object[]> {

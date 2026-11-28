@@ -484,8 +484,25 @@ Given('every player voted the {int} dilemmas', function (this: GameWorld, count:
 Given(
   '{string} voted only {int} dilemmas',
   function (this: GameWorld, player: string, count: number) {
-    // With the minority in every one they vote, so the title would be theirs if they could get one.
-    play(this, everyRound(this, { [player]: WAIT }));
+    if (this.variant === 'anonymous') {
+      // The fastest to answer, so El Rayo would be theirs; and the worst at reading the group.
+      for (let position = 1; position <= (this.dilemmaCount ?? 3); position += 1) {
+        [...this.inRoom].forEach((other, index) => {
+          const share = other === player ? 0 : 50;
+          this.plan(position, other, {
+            vote: PULL,
+            distribution: [
+              { option: PULL, share },
+              { option: WAIT, share: 100 - share },
+            ],
+            afterSeconds: other === player ? 1 : index + 2,
+          });
+        });
+      }
+    } else {
+      // With the minority in every one they vote, so the title would be theirs if they could get one.
+      play(this, everyRound(this, { [player]: WAIT }));
+    }
     for (let position = count + 1; position <= (this.dilemmaCount ?? 3); position += 1) {
       this.plan(position, player, null);
     }

@@ -36,10 +36,12 @@ import { RoundStartedEvent } from '../events/round-started.event.ts';
 import type { IdGenerator } from '../ports/id-generator.port.ts';
 import type { Randomness } from '../ports/randomness.port.ts';
 import type { DilemmaOrigin } from '../vos/round.vo.ts';
+import { anonymousGameResults } from '../services/anonymous-game-results.ts';
 import { gameResults, type GameResults } from '../services/game-results.ts';
 import { mostDivisiveDilemma } from '../services/most-divisive-dilemma.ts';
+import { mostUnanimousDilemma } from '../services/most-unanimous-dilemma.ts';
 import { peopleInTheGap } from '../services/people-in-the-gap.ts';
-import { rankByPoints, type RankedPlayer } from '../services/rank-by-points.ts';
+import type { RankedPlayer } from '../services/rank-by-points.ts';
 import { shuffle } from '../services/random-choice.ts';
 import { scoreDistributionPrediction } from '../services/score-distribution-prediction.ts';
 import { scoreVotePredictions } from '../services/score-vote-predictions.ts';
@@ -997,25 +999,51 @@ export class Game {
    * being whoever holds that title. Null while the rounds go on, and in a stopped game.
    */
   ranking(): readonly RankedPlayer[] | null {
-    if (!this.#hasResults()) return null;
-    if (this.#settings.variant === 'nominal') return (this.results() as GameResults).ranking;
-    return rankByPoints(
-      this.#activePlayerIds().map((playerId) => ({ playerId, points: this.#totalOf(playerId) })),
-    );
+    return this.results()?.ranking ?? null;
   }
 
   /**
-   * In a nominal room, once the rounds are over: the titles of the game, who knows each player
-   * best and the ranking, among the players who did not leave it. Null while the rounds go on, in a
-   * stopped game, and in an anonymous room, whose results are the ranking alone.
+   * Once the rounds are over, among the players who did not leave the game: its titles, the
+   * ranking and, in a nominal room, who knows each player best. The titles of an anonymous room
+   * come from no vote. Null while the rounds go on, and in a stopped game.
    */
   results(): GameResults | null {
-    if (this.#settings.variant !== 'nominal' || !this.#hasResults()) return null;
+    if (!this.#hasResults()) return null;
+    const players = this.#activePlayerIds().map((playerId) => ({
+      playerId,
+      points: this.#totalOf(playerId),
+    }));
+    if (this.#settings.variant === 'anonymous') {
+      return anonymousGameResults({
+        players,
+        dilemmas: this.#dilemmas.map(({ dilemmaId }) => {
+          const answered = [...this.#players].flatMap(([playerId, state]) => {
+            const answer = state.answers.get(dilemmaId);
+            return answer ? [{ playerId, state, answer }] : [];
+          });
+          return {
+            dilemmaId,
+            personInTheGap: this.#peopleInTheGap.get(dilemmaId) ?? null,
+            voterIds: new Set(
+              answered.flatMap(({ playerId, answer }) => (answer.vote === null ? [] : [playerId])),
+            ),
+            points: new Map(
+              answered.flatMap(({ playerId, state }) => {
+                const points = state.points.get(dilemmaId);
+                return typeof points === 'number' ? [[playerId, points] as const] : [];
+              }),
+            ),
+            responseTimesMs: new Map(
+              answered.flatMap(({ playerId, answer }) =>
+                answer.responseTimeMs === null ? [] : [[playerId, answer.responseTimeMs] as const],
+              ),
+            ),
+          };
+        }),
+      });
+    }
     return gameResults({
-      players: this.#activePlayerIds().map((playerId) => ({
-        playerId,
-        points: this.#totalOf(playerId),
-      })),
+      players,
       dilemmas: this.#dilemmas.map(({ dilemmaId }) => {
         const answers = [...this.#players].flatMap(([playerId, state]) => {
           const answer = state.answers.get(dilemmaId);
@@ -1046,12 +1074,25 @@ export class Game {
    */
   mostDivisiveDilemma(): string | null {
     if (this.#stage === 'rounds') return null;
-    return mostDivisiveDilemma(
-      this.#dilemmas.map((_, position) => {
-        const { dilemmaId, distribution } = this.revealOf(position);
-        return { dilemmaId, distribution };
-      }),
-    );
+    return mostDivisiveDilemma(this.#distributions());
+  }
+
+  /**
+   * Once the rounds are over, for the screens of the group of an anonymous room: the dilemma the
+   * group agreed on the most, of those with enough votes to show their distribution; null while
+   * the rounds go on, without any, or when it is the one that divided the group the most.
+   */
+  mostUnanimousDilemma(): string | null {
+    if (this.#stage === 'rounds') return null;
+    const unanimous = mostUnanimousDilemma(this.#distributions());
+    return unanimous === this.mostDivisiveDilemma() ? null : unanimous;
+  }
+
+  #distributions() {
+    return this.#dilemmas.map((_, position) => {
+      const { dilemmaId, distribution } = this.revealOf(position);
+      return { dilemmaId, distribution };
+    });
   }
 
   /** What the reveal of the dilemma at that position shows, once it has been revealed. */
@@ -1478,10 +1519,19 @@ export class Game {
     );
   }
 
-  /** How many screens the results have: the ranking alone in an anonymous room; in a nominal one, each title won, who knows each one best and the ranking. */
+  /**
+   * How many screens the results have. In a nominal room, each title won, who knows each one best
+   * and the ranking; in an anonymous one, each title won but El Mentalista, whom the ranking marks,
+   * the screens of the group that have a dilemma and the ranking.
+   */
   #resultsScreens(): number {
-    const results = this.results();
-    return results ? results.titles.length + 2 : 1;
+    const titles = this.results()?.titles ?? [];
+    if (this.#settings.variant === 'nominal') return titles.length + 2;
+    const shown = titles.filter(({ title }) => title !== 'el-mentalista').length;
+    const group = [this.mostDivisiveDilemma(), this.mostUnanimousDilemma()].filter(
+      (dilemmaId) => dilemmaId !== null,
+    ).length;
+    return shown + group + 1;
   }
 
   /** The reactions of the dilemma as its reveal shows them: in an anonymous room, nobody's name. */

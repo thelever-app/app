@@ -24,7 +24,7 @@ import { z } from 'zod';
  * too (`change-profile`, for `change-avatar`), and the host answers who asks to come back after
  * being expelled (`answer-request-to-come-back`), whom the room state gives them.
  */
-export const CONTRACT_VERSION = 17;
+export const CONTRACT_VERSION = 18;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a
