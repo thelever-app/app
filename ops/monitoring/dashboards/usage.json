@@ -12,7 +12,7 @@
           "title": "What this counts",
           "text": {
             "format": "MARKDOWN",
-            "content": "Each figure counts the messages of players that the room server accepted, from the metric `thelever.ws.message.duration`: a rejected one counts only in *Rejected messages*. Each bar is the interval of the chart, which changes with the time range chosen above. One answer sends several *answer messages*: the vote, each prediction released and Ready, and again on each change before the reveal. *Connections to a room* takes reconnections in. Players in a game are not counted: no metric tells one player from another. *First accesses* counts, from the metric `thelever.first_accesses`, the identities that open the app for the first time, by the country of their IP address (`unknown` when DB-IP does not place it) and its region, never tied to the identity. They are not quite people: whoever clears the data of the site, changes device or deletes their data in the app comes back as a new identity. The table counts the last 7 days, whatever the time range chosen above."
+            "content": "Each figure counts the messages of players that the room server accepted, from the metric `thelever.ws.message.duration`: a rejected one counts only in *Rejected messages*. Each bar is the interval of the chart, which changes with the time range chosen above. One answer sends several *answer messages*: the vote, each prediction released and Ready, and again on each change before the reveal. *Connections to a room* takes reconnections in. Players in a game are not counted: no metric tells one player from another. *First accesses* counts, from the metric `thelever.first_accesses`, the identities that open the app for the first time, by the country of their IP address (`unknown` when DB-IP does not place it) and its region, never tied to the identity. They are not quite people: whoever clears the data of the site, changes device or deletes their data in the app comes back as a new identity. The two tables count the last 7 and the last 30 days, whatever the time range chosen above."
           }
         }
       },
@@ -248,6 +248,25 @@
                 }
               }
             ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 82,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "First accesses by country, last 30 days",
+          "timeSeriesTable": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sort_desc(sum by (country) (increase({\"thelever.first_accesses\"}[30d])))"
+                }
+              }
+            ],
+            "metricVisualization": "BAR"
           }
         }
       }
