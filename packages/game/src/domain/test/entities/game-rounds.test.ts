@@ -360,7 +360,7 @@ describe('Game, by rounds', () => {
       ]);
     });
 
-    it('should reveal once every connected player answered without predicting the one away', () => {
+    it('should wait for the one away to answer, though nobody has to predict them', () => {
       // Arrange
       const game = gameOfThree();
       game.answer('Luis', 'TestDilemma1', withoutMarta, SEAL, AT);
@@ -376,8 +376,10 @@ describe('Game, by rounds', () => {
       const revealed = game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
 
       // Assert
-      expect(revealed).toBe(true);
-      expect(game.round?.revealedBy).toBe('everyone');
+      expect(revealed).toBe(false);
+      expect(game.hasAnswered('Ana')).toBe(true);
+      expect(game.hasAnswered('Luis')).toBe(true);
+      expect(game.isInDecisionPhase).toBe(true);
     });
 
     it('should keep as answered who did so while someone was away, once they come back', () => {
@@ -632,25 +634,52 @@ describe('Game, by rounds', () => {
   });
 
   describe('reveal', () => {
-    it('should reveal by itself once every connected player who has not left has answered', () => {
+    it('should reveal by itself once every player who has not left has answered', () => {
+      // Arrange
+      const game = gameOfThree();
+      for (const playerId of EVERYONE) {
+        game.answer(playerId, 'TestDilemma1', complete(game, playerId), SEAL, AT);
+      }
+      game.pullEvents();
+
+      // Act
+      const revealed = game.revealIfEveryoneAnswered(EVERYONE, AT);
+
+      // Assert
+      expect(revealed).toBe(true);
+      expect(game.round?.phase).toBe('reveal');
+      expect(game.round?.revealedBy).toBe('everyone');
+      expect(game.pullEvents()).toEqual([new DilemmaRevealedEvent('TestGameId', 0, game.version)]);
+    });
+
+    it('should wait for a disconnected player who has not answered, so a drop of the network takes no vote', () => {
       // Arrange
       const game = gameOfThree();
       for (const playerId of ['Ana', 'Luis']) {
         game.answer(playerId, 'TestDilemma1', complete(game, playerId), SEAL, AT);
       }
-      game.pullEvents();
+
+      // Act
+      const revealed = game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
+
+      // Assert
+      expect(revealed).toBe(false);
+      expect(game.isInDecisionPhase).toBe(true);
+      expect(game.didNotVoteOf('Marta')).toEqual([]);
+    });
+
+    it('should not wait for a disconnected player who already answered', () => {
+      // Arrange
+      const game = gameOfThree();
+      for (const playerId of EVERYONE) {
+        game.answer(playerId, 'TestDilemma1', complete(game, playerId), SEAL, AT);
+      }
 
       // Act
       const revealed = game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
 
       // Assert
       expect(revealed).toBe(true);
-      expect(game.round?.phase).toBe('reveal');
-      expect(game.round?.revealedBy).toBe('everyone');
-      expect(game.didNotVoteOf('Marta')).toEqual([
-        { dilemmaId: 'TestDilemma1', reason: 'not-answered' },
-      ]);
-      expect(game.pullEvents()).toEqual([new DilemmaRevealedEvent('TestGameId', 0, game.version)]);
     });
 
     it('should not reveal while a connected player has not answered, nor with nobody connected', () => {
@@ -1058,8 +1087,9 @@ describe('Game, by rounds', () => {
       const game = gameOfThree(ANONYMOUS);
       game.joinLate('Pedro', new KeepOrderRandomness());
 
-      // Act
+      // Act: the others answer and the host reveals it, without waiting for Pedro.
       everyoneAnswers(game);
+      game.reveal('host', AT);
 
       // Assert
       expect(game.didNotVoteOf('Pedro')).toEqual([
