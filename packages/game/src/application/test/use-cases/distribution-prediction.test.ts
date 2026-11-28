@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
@@ -34,6 +35,7 @@ async function arrange() {
     notifier,
     game.clock,
     new InMemoryUsage(),
+    new SequentialRandomness(),
   );
   const getGameState = new GetGameStateUseCase(
     game.roomRepository,

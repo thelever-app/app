@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
@@ -85,6 +86,7 @@ async function arrange() {
       notifier,
       game.clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     getReadyToMoveOn: new GetReadyToMoveOnUseCase(
       game.roomRepository,
@@ -92,6 +94,7 @@ async function arrange() {
       notifier,
       game.clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     leaveRoom: new LeaveRoomUseCase(
       game.roomRepository,
@@ -99,6 +102,7 @@ async function arrange() {
       notifier,
       game.clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     reportDilemma: new ReportDilemmaUseCase({ ...ports, reports }),
     skipDilemma: new SkipDilemmaUseCase(ports),
@@ -108,6 +112,7 @@ async function arrange() {
       notifier,
       game.clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     joinRoom: new JoinRoomUseCase(
       {

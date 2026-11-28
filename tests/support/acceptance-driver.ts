@@ -736,18 +736,20 @@ export class AcceptanceDriver implements GameDriver {
       notifier,
       clock,
       this.#usage,
+      randomness,
     );
     this.#revealEarly = new RevealEarlyUseCase(rooms, games, notifier, clock);
     this.#runOutRound = new RunOutRoundUseCase(rooms, games, notifier, clock);
-    this.#moveOn = new MoveOnUseCase(rooms, games, notifier, clock, this.#usage);
+    this.#moveOn = new MoveOnUseCase(rooms, games, notifier, clock, this.#usage, randomness);
     this.#getReadyToMoveOn = new GetReadyToMoveOnUseCase(
       rooms,
       games,
       notifier,
       clock,
       this.#usage,
+      randomness,
     );
-    this.#leaveRoom = new LeaveRoomUseCase(rooms, games, notifier, clock, this.#usage);
+    this.#leaveRoom = new LeaveRoomUseCase(rooms, games, notifier, clock, this.#usage, randomness);
     this.#skipDilemma = new SkipDilemmaUseCase({
       roomRepository: rooms,
       gameRepository: games,
@@ -3162,6 +3164,13 @@ export class AcceptanceDriver implements GameDriver {
     await this.#send(player, draft);
   }
 
+  async optionalToPredictFor(viewer: string, player: string): Promise<boolean> {
+    const { players, playersToPredict } = await this.#gameStateOf(viewer);
+    const playerId = this.#playerIdOf(player);
+    const seen = players.find((candidate) => candidate.playerId === playerId);
+    return playersToPredict.includes(playerId) && seen?.connected === false;
+  }
+
   async playersToPredictBy(player: string): Promise<string[]> {
     const { playersToPredict } = await this.#gameStateOf(player);
     return playersToPredict.map((playerId) => this.#nameOf(playerId));
@@ -3693,6 +3702,7 @@ export class AcceptanceDriver implements GameDriver {
       this.#gameRepository,
       this.#notifier,
       this.#clock,
+      new SequentialRandomness(),
     );
     const stores = [
       new FirstAccessPersonalData(this.#firstAccesses),
@@ -3819,6 +3829,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#gameRepository,
           this.#notifier,
           this.#clock,
+          new SequentialRandomness(),
         ),
       ),
       new DeletionLogInIdentity(

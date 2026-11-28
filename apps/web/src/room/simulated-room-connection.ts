@@ -276,13 +276,21 @@ export class SimulatedRoomConnection implements RoomConnection {
         clock,
       }),
       revealEarly: new RevealEarlyUseCase(rooms, games, notifier, clock),
-      moveOn: new MoveOnUseCase(rooms, games, notifier, clock, new InMemoryUsage()),
+      moveOn: new MoveOnUseCase(
+        rooms,
+        games,
+        notifier,
+        clock,
+        new InMemoryUsage(),
+        MATH_RANDOMNESS,
+      ),
       getReadyToMoveOn: new GetReadyToMoveOnUseCase(
         rooms,
         games,
         notifier,
         clock,
         new InMemoryUsage(),
+        MATH_RANDOMNESS,
       ),
       react: new ReactUseCase({
         roomRepository: rooms,
@@ -307,7 +315,14 @@ export class SimulatedRoomConnection implements RoomConnection {
       startRematch: new StartRematchUseCase(rooms, games, notifier),
       restartGame: new RestartGameUseCase(rooms, games, notifier),
       runOutRound: new RunOutRoundUseCase(rooms, games, notifier, clock),
-      leaveRoom: new LeaveRoomUseCase(rooms, games, notifier, clock, new InMemoryUsage()),
+      leaveRoom: new LeaveRoomUseCase(
+        rooms,
+        games,
+        notifier,
+        clock,
+        new InMemoryUsage(),
+        MATH_RANDOMNESS,
+      ),
       skipDilemma: new SkipDilemmaUseCase({
         roomRepository: rooms,
         gameRepository: games,

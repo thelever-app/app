@@ -337,6 +337,179 @@ describe('Game, by rounds', () => {
     });
   });
 
+  describe('answer, with someone disconnected in a nominal room', () => {
+    /** Luis votes and predicts Ana alone: Marta is the one away. */
+    const withoutMarta = {
+      vote: 'TestPull',
+      votePredictions: [{ playerId: 'Ana', vote: 'TestWait' }],
+    };
+
+    it('should count as answered who predicted every connected player, and tell the others', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.answer('Luis', 'TestDilemma1', withoutMarta, SEAL, AT);
+      game.pullEvents();
+
+      // Act
+      game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
+
+      // Assert
+      expect(game.hasAnswered('Luis')).toBe(true);
+      expect(game.pullEvents()).toEqual([
+        new ProgressUpdatedEvent('TestGameId', 'Luis', 1, game.version),
+      ]);
+    });
+
+    it('should reveal once every connected player answered without predicting the one away', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.answer('Luis', 'TestDilemma1', withoutMarta, SEAL, AT);
+      game.answer(
+        'Ana',
+        'TestDilemma1',
+        { vote: 'TestWait', votePredictions: [{ playerId: 'Luis', vote: 'TestPull' }] },
+        SEAL,
+        AT,
+      );
+
+      // Act
+      const revealed = game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
+
+      // Assert
+      expect(revealed).toBe(true);
+      expect(game.round?.revealedBy).toBe('everyone');
+    });
+
+    it('should keep as answered who did so while someone was away, once they come back', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.answer('Luis', 'TestDilemma1', withoutMarta, SEAL, AT);
+      game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
+
+      // Act
+      game.revealIfEveryoneAnswered(EVERYONE, after(SECOND));
+
+      // Assert
+      expect(game.hasAnswered('Luis')).toBe(true);
+      expect(game.round?.phase).toBe('decision');
+    });
+
+    it('should let who answered while someone was away change the vote without predicting them', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.answer('Luis', 'TestDilemma1', withoutMarta, SEAL, AT);
+      game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
+
+      // Act
+      game.answer(
+        'Luis',
+        'TestDilemma1',
+        { ...withoutMarta, vote: 'TestRun' },
+        SEAL,
+        after(SECOND),
+      );
+
+      // Assert
+      expect(game.answersOf('Luis')[0]?.vote).toBe('TestRun');
+      expect(game.hasAnswered('Luis')).toBe(true);
+    });
+
+    it('should still not let who answered lose the predictions made', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.answer('Luis', 'TestDilemma1', withoutMarta, SEAL, AT);
+      game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
+
+      // Act & Assert
+      expect(() => game.answer('Luis', 'TestDilemma1', { vote: 'TestWait' }, SEAL, AT)).toThrow(
+        AnswerIncompleteError,
+      );
+    });
+
+    it('should score a prediction about the one away who had voted', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.answer('Marta', 'TestDilemma1', complete(game, 'Marta'), SEAL, AT);
+      game.answer('Luis', 'TestDilemma1', complete(game, 'Luis'), SEAL, AT);
+      game.answer('Ana', 'TestDilemma1', complete(game, 'Ana'), SEAL, AT);
+
+      // Act
+      game.revealIfEveryoneAnswered(['Ana', 'Luis'], AT);
+
+      // Assert
+      const aboutMarta = game
+        .revealOf(0)
+        .votePredictions.find(
+          ({ playerId, aboutId }) => playerId === 'Luis' && aboutId === 'Marta',
+        );
+      expect(aboutMarta?.right).toBe(true);
+    });
+  });
+
+  describe('keepSomeoneInTheGap', () => {
+    /** The second round, whose dilemma has the gap, and who took it in the draw. */
+    function onTheRoundWithTheGap(): { game: Game; person: string } {
+      const game = gameOfThree();
+      everyoneAnswers(game);
+      game.moveOn('Ana', 0, AT);
+      game.pullEvents();
+      return { game, person: game.personInTheGap('TestDilemma2') as string };
+    }
+
+    it('should draw the gap of the round that starts again among who is connected when its person is away', () => {
+      // Arrange
+      const { game, person } = onTheRoundWithTheGap();
+      const there = EVERYONE.filter((playerId) => playerId !== person);
+      const version = game.version;
+
+      // Act
+      game.keepSomeoneInTheGap(there, new KeepOrderRandomness());
+
+      // Assert
+      expect(there).toContain(game.personInTheGap('TestDilemma2'));
+      expect(game.version).toBeGreaterThan(version);
+    });
+
+    it('should keep the person in the gap who is connected', () => {
+      // Arrange
+      const { game, person } = onTheRoundWithTheGap();
+
+      // Act
+      game.keepSomeoneInTheGap(EVERYONE, new KeepOrderRandomness());
+
+      // Assert
+      expect(game.personInTheGap('TestDilemma2')).toBe(person);
+    });
+
+    it('should keep the person in the gap with nobody else connected to take it', () => {
+      // Arrange
+      const { game, person } = onTheRoundWithTheGap();
+
+      // Act
+      game.keepSomeoneInTheGap([], new KeepOrderRandomness());
+
+      // Assert
+      expect(game.personInTheGap('TestDilemma2')).toBe(person);
+    });
+
+    it('should change nothing in a round without the gap', () => {
+      // Arrange
+      const game = gameOfThree();
+      const person = game.personInTheGap('TestDilemma2');
+      const version = game.version;
+
+      // Act
+      game.keepSomeoneInTheGap(
+        EVERYONE.filter((playerId) => playerId !== person),
+        new KeepOrderRandomness(),
+      );
+
+      // Assert
+      expect(game.personInTheGap('TestDilemma2')).toBe(person);
+      expect(game.version).toBe(version);
+    });
+  });
+
   describe('answer, in an anonymous room', () => {
     it('should not take predictions', () => {
       // Arrange

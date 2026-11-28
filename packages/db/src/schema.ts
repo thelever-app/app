@@ -260,6 +260,8 @@ export interface Database {
     scored: boolean;
     /** Null when scored without any vote prediction made. */
     points: number | null;
+    /** Whether the player answered it for good, also without predicting a player who was away. */
+    answered: boolean;
   };
   answers: {
     game_id: string;

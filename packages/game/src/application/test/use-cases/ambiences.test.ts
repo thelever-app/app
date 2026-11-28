@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
@@ -27,6 +28,7 @@ async function arrange() {
       notifier,
       clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
   };
 }

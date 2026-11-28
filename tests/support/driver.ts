@@ -886,6 +886,8 @@ export interface GameDriver {
   ): Promise<void>;
   /** The players whose vote `player` predicts in each dilemma, by name, as the room tells them. */
   playersToPredictBy(player: string): Promise<string[]>;
+  /** Whether `viewer` may leave `player` without a prediction, as disconnected. */
+  optionalToPredictFor(viewer: string, player: string): Promise<boolean>;
 
   // The distribution prediction, in an anonymous room
 

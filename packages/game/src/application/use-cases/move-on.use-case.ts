@@ -1,6 +1,8 @@
 import { NotHostError } from '../../domain/errors/not-host.error.ts';
 import { PlayerNotInRoomError } from '../../domain/errors/player-not-in-room.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
+import type { Randomness } from '../../domain/ports/randomness.port.ts';
+import { keepSomeoneInTheGap } from '../../domain/services/keep-someone-in-the-gap.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
@@ -31,6 +33,7 @@ export class MoveOnUseCase {
   readonly #gameRepository: GameRepository;
   readonly #notifier: PlayerNotifier;
   readonly #clock: Clock;
+  readonly #randomness: Randomness;
   readonly #usage: Usage;
 
   constructor(
@@ -39,7 +42,9 @@ export class MoveOnUseCase {
     notifier: PlayerNotifier,
     clock: Clock,
     usage: Usage,
+    randomness: Randomness,
   ) {
+    this.#randomness = randomness;
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#notifier = notifier;
@@ -58,6 +63,7 @@ export class MoveOnUseCase {
 
     const stageBefore = game.stage.kind;
     if (!game.moveOn(playerId, fromPosition, this.#clock.now())) return;
+    keepSomeoneInTheGap(room, game, this.#randomness);
     const gameEvents = game.pullEvents();
     await this.#gameRepository.save(game);
     await recordEndIfJustEnded(this.#usage, room, game, stageBefore);

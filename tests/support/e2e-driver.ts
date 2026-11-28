@@ -4440,6 +4440,8 @@ export class E2eDriver implements GameDriver {
     const predictor = this.#playerCalled(player);
     const dilemma = await this.#roundDilemmaOn(predictor);
     const aboutThem = dilemma.personInTheGap === predictor.playerId;
+    const wasAnswered = await this.hasAnswered(player);
+    const heard = this.#answeredCountsHeardByOthers(predictor);
     if (!aboutThem) await this.#toPredictions(predictor);
     for (const prediction of predictions) {
       const predicted = this.#playerCalled(prediction.player);
@@ -4452,12 +4454,25 @@ export class E2eDriver implements GameDriver {
       );
     }
     if (aboutThem && predictions.length < this.#gameOf(player).playersToPredict.length) return;
-    await this.#leavePredictions(predictor);
+    const done = await this.#leavePredictions(predictor);
     await this.#untilRoomKeeps(
       predictor,
       dilemma.dilemmaId,
       (answer) => answer.votePredictions.length >= predictions.length,
     );
+    // «Listo» only shows once the screen has nothing left to predict: the room takes it as answered.
+    if (done && !wasAnswered) await this.#untilOthersHearAnswer(predictor, heard);
+  }
+
+  /** On the card of each player to predict: their name as disconnected, and that it is optional. */
+  async optionalToPredictFor(viewer: string, player: string): Promise<boolean> {
+    const predictor = this.#playerCalled(viewer);
+    await this.#toPredictions(predictor);
+    const { page } = screenOf(predictor);
+    const name = `${this.#playerCalled(player).name} · ${spanish('playerList.disconnected')}`;
+    const card = page.getByRole('listitem').filter({ hasText: name });
+    await card.waitFor();
+    return (await card.getByText(spanish('predict.optional')).count()) === 1;
   }
 
   /** As the room server last told `player`. */
@@ -5021,12 +5036,17 @@ export class E2eDriver implements GameDriver {
     await page.getByText(SCREEN.predictQuestion).waitFor();
   }
 
-  /** «Listo» once the predictions are complete, which only then says so; back to the vote if not. */
-  async #leavePredictions(player: E2ePlayer): Promise<void> {
+  /**
+   * «Listo» once the predictions are complete, which only then says so; back to the vote if not.
+   * Whether it was «Listo».
+   */
+  async #leavePredictions(player: E2ePlayer): Promise<boolean> {
     const { page } = screenOf(player);
     const done = page.getByRole('button', { name: SCREEN.done, exact: true });
     const back = page.getByRole('button', { name: SCREEN.back });
-    await ((await done.count()) > 0 ? done : back).click();
+    const isDone = (await done.count()) > 0;
+    await (isDone ? done : back).click();
+    return isDone;
   }
 
   async #tapVotePrediction(

@@ -377,6 +377,26 @@ export function describeGameRepositoryContract(
         expect(found?.reactions()).toHaveLength(2);
       });
 
+      it('should keep who answered for good without predicting the player who was away', async () => {
+        // Arrange
+        const { games, room, game, first } = await arrange({ ...ANONYMOUS, variant: 'nominal' });
+        start(game, room);
+        game.answer('TestAnaId', first.dilemmaId, { vote: first.optionIds[0] }, ANA_SEAL, NOW);
+        // Saved first without it, so a repository that only writes it once fails.
+        await games.save(game);
+        game.revealIfEveryoneAnswered(['TestAnaId'], NOW);
+        await games.save(game);
+
+        // Act
+        const found = await games.findById('TestGameId');
+
+        // Assert
+        expect(found?.toSnapshot()).toEqual(game.toSnapshot());
+        expect(found?.toSnapshot().players.find(({ id }) => id === 'TestAnaId')?.answered).toEqual([
+          first.dilemmaId,
+        ]);
+      });
+
       it('should find a saved nominal game on a screen of its results, keeping its reactions', async () => {
         // Arrange
         const { games, room, game, dilemmas, first } = await arrange({

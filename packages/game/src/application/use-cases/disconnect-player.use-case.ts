@@ -1,4 +1,5 @@
 import type { Clock } from '../../domain/ports/clock.port.ts';
+import type { Randomness } from '../../domain/ports/randomness.port.ts';
 import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import { moveOnIfEveryoneIsReady } from '../../domain/services/move-on-if-everyone-is-ready.ts';
 import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyone-answered.ts';
@@ -27,6 +28,7 @@ export class DisconnectPlayerUseCase {
   readonly #gameRepository: GameRepository;
   readonly #notifier: PlayerNotifier;
   readonly #clock: Clock;
+  readonly #randomness: Randomness;
   readonly #usage: Usage;
 
   constructor(
@@ -35,7 +37,9 @@ export class DisconnectPlayerUseCase {
     notifier: PlayerNotifier,
     clock: Clock,
     usage: Usage,
+    randomness: Randomness,
   ) {
+    this.#randomness = randomness;
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#notifier = notifier;
@@ -58,7 +62,9 @@ export class DisconnectPlayerUseCase {
     if (game && notRevealedByTime) revealIfEveryoneAnswered(room, game, this.#clock.now());
     // Before moving on: the next round needs a host who can reveal it early.
     if (game) handOverHostIfAway(room, game);
-    if (game && notRevealedByTime) moveOnIfEveryoneIsReady(room, game, this.#clock.now());
+    if (game && notRevealedByTime) {
+      moveOnIfEveryoneIsReady(room, game, this.#clock.now(), this.#randomness);
+    }
     const roomEvents = room.pullEvents();
     const gameEvents = game?.pullEvents() ?? [];
     await this.#roomRepository.save(room);

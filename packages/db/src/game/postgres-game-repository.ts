@@ -244,6 +244,7 @@ export class PostgresGameRepository implements GameRepository {
           reported: eb.ref('excluded.reported'),
           scored: eb.ref('excluded.scored'),
           points: eb.ref('excluded.points'),
+          answered: eb.ref('excluded.answered'),
         })),
       )
       .execute();
@@ -473,6 +474,7 @@ function snapshotOf(row: GameRow): GameSnapshot {
         reports: ofPlayer.flatMap(({ dilemma_id, reported }) =>
           reported ? [{ dilemmaId: dilemma_id, offensive: reported === 'offensive' }] : [],
         ),
+        answered: ofPlayer.flatMap(({ dilemma_id, answered }) => (answered ? [dilemma_id] : [])),
       };
     }),
   };
@@ -574,6 +576,7 @@ function playerDilemmaRowsOf({ id, players }: GameSnapshot): PlayerDilemmaRow[] 
     const reports = new Map(
       player.reports.map(({ dilemmaId, offensive }) => [dilemmaId, offensive]),
     );
+    const answered = new Set(player.answered);
     return player.optionOrders.map(({ dilemmaId, optionOrder }) => ({
       game_id: id,
       player_id: player.id,
@@ -583,6 +586,7 @@ function playerDilemmaRowsOf({ id, players }: GameSnapshot): PlayerDilemmaRow[] 
       reported: reportOf(reports.get(dilemmaId)),
       scored: points.has(dilemmaId),
       points: points.get(dilemmaId) ?? null,
+      answered: answered.has(dilemmaId),
     }));
   });
 }

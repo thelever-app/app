@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
@@ -68,13 +69,21 @@ async function arrange() {
     connections,
     answerDilemma: new AnswerDilemmaUseCase({ ...ports, sealProvider, dilemmaCatalog: catalog }),
     revealEarly: new RevealEarlyUseCase(roomRepository, gameRepository, notifier, clock),
-    moveOn: new MoveOnUseCase(roomRepository, gameRepository, notifier, clock, new InMemoryUsage()),
+    moveOn: new MoveOnUseCase(
+      roomRepository,
+      gameRepository,
+      notifier,
+      clock,
+      new InMemoryUsage(),
+      new SequentialRandomness(),
+    ),
     getReadyToMoveOn: new GetReadyToMoveOnUseCase(
       roomRepository,
       gameRepository,
       notifier,
       clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     react: new ReactUseCase({ ...ports, sealProvider }),
     likeDilemma: new LikeDilemmaUseCase({ ...ports, likes, sealProvider }),
@@ -89,6 +98,7 @@ async function arrange() {
       notifier,
       clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     joinRoom: new JoinRoomUseCase(
       {
