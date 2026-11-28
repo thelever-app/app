@@ -157,8 +157,8 @@ Then('the dilemmas of the room are in {word}', async function (this: GameWorld, 
 });
 
 Then(
-  'the room has {int} random rounds of every category and the default time per dilemma',
-  async function (this: GameWorld, count: number) {
+  'the room has {int} random rounds of every category and {int} seconds per dilemma',
+  async function (this: GameWorld, count: number, seconds: number) {
     const host = await this.host();
     const random: RoundView = {
       origin: 'random',
@@ -167,7 +167,7 @@ Then(
     };
     assert.deepEqual(await this.driver.roundsSeenBy(host), Array(count).fill(random));
     const settings = await this.driver.settingsSeenBy(host);
-    assert.ok(settings.timePerDilemmaSeconds > 0, 'the room has no time per dilemma');
+    assert.equal(settings.timePerDilemmaSeconds, seconds);
   },
 );
 

@@ -102,7 +102,7 @@ describe('Room with ambiences', () => {
         // Assert
         expect(ambienceOf(room.settings)).toBe(ambience);
         expect(room.settings.dilemmaLanguage).toBe('es');
-        expect(room.settings.timePerDilemmaSeconds).toBe(60);
+        expect(room.settings.timePerDilemmaSeconds).toBe(90);
         expect(room.settings.newDilemmas).toBe(true);
       },
     );

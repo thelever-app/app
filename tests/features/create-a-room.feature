@@ -187,7 +187,7 @@ Feature: Create a room
     Given a host whose device is in English
     When the host creates a room with the ambience "Classic"
     Then the dilemmas of the room are in English
-    And the room has 8 random rounds of every category and the default time per dilemma
+    And the room has 8 random rounds of every category and 90 seconds per dilemma
 
   @ui
   Scenario: The host changes the configuration before starting

@@ -23,8 +23,8 @@ import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-pl
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { gameInDecisionPhase } from '../support/game-in-decision-phase.ts';
 
-/** The time per dilemma of the room: a minute. */
-const MINUTE = 60_000;
+/** The time per dilemma of the room: a minute and a half, the one a new room starts with. */
+const TIME_PER_DILEMMA = 90_000;
 
 /** Ana hosts Luis and Marta in an anonymous game, all three connected. */
 async function arrange() {
@@ -161,7 +161,7 @@ describe('Round commands', () => {
       const arranged = await arrange();
       const { answerDilemma, gameRepository, notifier, clock, roomId, gameId } = arranged;
       const { anaId, luisId, dilemmaIds } = arranged;
-      clock.advance(MINUTE);
+      clock.advance(TIME_PER_DILEMMA);
 
       // Act
       await answerDilemma.execute({
@@ -212,7 +212,7 @@ describe('Round commands', () => {
       const { disconnectPlayer, gameRepository, connections, clock, roomId, gameId } = arranged;
       const { anaId, luisId, martaId } = arranged;
       await vote(arranged, 0, anaId, luisId);
-      clock.advance(MINUTE);
+      clock.advance(TIME_PER_DILEMMA);
 
       // Act
       await disconnectPlayer.execute({
@@ -278,7 +278,7 @@ describe('Round commands', () => {
     it('should do nothing before the time for the dilemma is over', async () => {
       // Arrange
       const { runOutRound, gameRepository, clock, roomId, gameId } = await arrange();
-      clock.advance(MINUTE - 1);
+      clock.advance(TIME_PER_DILEMMA - 1);
 
       // Act
       await runOutRound.execute({ roomId });
@@ -298,7 +298,7 @@ describe('Round commands', () => {
         playerId: anaId,
         connectionId: connections.get(anaId)!,
       });
-      clock.advance(MINUTE);
+      clock.advance(TIME_PER_DILEMMA);
 
       // Act
       await runOutRound.execute({ roomId });
@@ -421,7 +421,7 @@ describe('Round commands', () => {
       const arranged = await arrange();
       const { leaveRoom, gameRepository, clock, roomId, gameId, anaId, luisId, martaId } = arranged;
       await vote(arranged, 0, anaId, luisId);
-      clock.advance(MINUTE);
+      clock.advance(TIME_PER_DILEMMA);
 
       // Act
       await leaveRoom.execute({ roomId, playerId: martaId });

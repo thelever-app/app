@@ -78,8 +78,8 @@ describe('the rounds over the room sockets', () => {
     for (const state of states) {
       expect(state.round).toMatchObject({ position: 0, phase: 'decision', revealedBy: null });
       const left = Date.parse(state.round.endsAt) - Date.parse(state.serverTime);
-      expect(left).toBeGreaterThan(55_000);
-      expect(left).toBeLessThanOrEqual(60_000);
+      expect(left).toBeGreaterThan(85_000);
+      expect(left).toBeLessThanOrEqual(90_000);
       expect(state.reveal).toBeNull();
       expect(state.playersToPredict).toHaveLength(2);
       expect(state.playersToPredict).not.toContain(state.playerId);
