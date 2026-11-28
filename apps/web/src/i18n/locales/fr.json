@@ -743,7 +743,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "Le duo qui a le mieux deviné le vote l’un de l’autre.",
@@ -752,7 +754,9 @@
       "iman-de-reacciones": "Qui a reçu le plus de réactions à ses votes.",
       "enigma": "La personne dont on a le moins deviné le vote.",
       "libro-abierto": "La personne dont on a le plus deviné le vote.",
-      "el-mentalista": "Qui a le mieux deviné le vote des autres."
+      "el-mentalista": "Qui a le mieux deviné le vote des autres.",
+      "ojo-de-halcon": "La meilleure prédiction de la répartition sur un seul dilemme.",
+      "el-rayo": "Qui a répondu le plus vite en moyenne."
     },
     "facts": {
       "almas-gemelas": "{{count, number}} votes sur {{of, number}} devinés l’un de l’autre",
@@ -765,13 +769,27 @@
       "libro-abierto": "{{count, number}} votes sur {{of, number}} devinés",
       "el-mentalista_one": "{{count}} point",
       "el-mentalista_many": "{{count, number}} points",
-      "el-mentalista_other": "{{count, number}} points"
+      "el-mentalista_other": "{{count, number}} points",
+      "ojo-de-halcon_one": "{{count}} point au dilemme {{position, number}}",
+      "ojo-de-halcon_many": "{{count, number}} points au dilemme {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} points au dilemme {{position, number}}",
+      "el-rayo_one": "{{count}} seconde en moyenne",
+      "el-rayo_many": "{{count, number}} secondes en moyenne",
+      "el-rayo_other": "{{count, number}} secondes en moyenne"
     },
     "introTitle": "Résultats",
     "titleCount": "Titre {{position, number}} sur {{total, number}}",
     "back": "Précédent",
     "runnerUpOf": "{{count, number}} sur {{of, number}}",
-    "introNominal": "Titres, qui te connaît le mieux et classement."
+    "introNominal": "Titres, qui te connaît le mieux et classement.",
+    "group": {
+      "count": "Le groupe · {{position, number}} sur {{total, number}}",
+      "divided": "Celui qui vous a le plus divisés",
+      "united": "Celui sur lequel vous étiez le plus d’accord",
+      "dividedNote": "La répartition la plus serrée de la partie.",
+      "unitedNote": "La majeure partie du groupe sur une seule option."
+    },
+    "toRanking": "Voir qui lit le mieux le groupe"
   },
   "card": {
     "personalTitle": "Ta carte",

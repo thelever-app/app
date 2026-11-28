@@ -18,11 +18,13 @@ export function TitleScreen({
   game,
   title,
   position,
+  total,
 }: {
   readonly game: GameStateDto;
   readonly title: GameTitle;
-  /** Where the title is among the titles of the game, from 0. */
+  /** Where the title is among the titles with a screen, from 0. */
   readonly position: number;
+  readonly total: number;
 }) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
@@ -37,7 +39,7 @@ export function TitleScreen({
       }),
     );
   const factOf = (holder: TitleHolder) =>
-    t(`results.facts.${title.title}`, { count: holder.count, of: holder.of ?? 0 });
+    t(`results.facts.${title.title}`, valuesOf(game, holder, title));
   // Next to the runner-up, only the figure: «10 de 12», or the reactions or the points.
   const figureOf = (holder: TitleHolder) =>
     holder.of === null
@@ -47,10 +49,7 @@ export function TitleScreen({
   return (
     <section className={styles.titleScreen} aria-labelledby={titleId} data-title={title.title}>
       <p className={styles.titleCount}>
-        {t('results.titleCount', {
-          position: position + 1,
-          total: game.results?.titles.length ?? 0,
-        })}
+        {t('results.titleCount', { position: position + 1, total })}
       </p>
       <h1 id={titleId} className={styles.titleName}>
         <Icon name={TITLE_ICONS[title.title]} size={18} />
@@ -90,4 +89,21 @@ export function TitleScreen({
       )}
     </section>
   );
+}
+
+/**
+ * What the fact of a holder says: how many of how many; for Ojo de halcón, the points and the
+ * dilemma they were scored in, by its position; for El Rayo, the seconds on average.
+ */
+export function valuesOf(
+  game: Pick<GameStateDto, 'dilemmas'>,
+  holder: TitleHolder,
+  { title }: Pick<GameTitle, 'title'>,
+): { readonly count: number; readonly of?: number; readonly position?: number } {
+  if (title === 'el-rayo') return { count: Math.round(holder.count / 100) / 10 };
+  if (title === 'ojo-de-halcon') {
+    const position = game.dilemmas.findIndex(({ dilemmaId }) => dilemmaId === holder.dilemmaId);
+    return { count: holder.count, position: position + 1 };
+  }
+  return { count: holder.count, of: holder.of ?? 0 };
 }

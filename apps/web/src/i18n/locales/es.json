@@ -743,7 +743,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "La pareja que mejor se adivinó el voto.",
@@ -752,7 +754,9 @@
       "iman-de-reacciones": "Quien más reacciones recibió a sus votos.",
       "enigma": "A quien menos le acertaron el voto.",
       "libro-abierto": "A quien más le acertaron el voto.",
-      "el-mentalista": "Quien mejor adivinó el voto de los demás."
+      "el-mentalista": "Quien mejor adivinó el voto de los demás.",
+      "ojo-de-halcon": "La mejor predicción del reparto en un solo dilema.",
+      "el-rayo": "Quien respondió más rápido de media."
     },
     "facts": {
       "almas-gemelas": "Se acertaron {{count, number}} de {{of, number}} votos",
@@ -765,13 +769,27 @@
       "libro-abierto": "Le acertaron {{count, number}} de {{of, number}} votos",
       "el-mentalista_one": "{{count}} punto",
       "el-mentalista_many": "{{count, number}} puntos",
-      "el-mentalista_other": "{{count, number}} puntos"
+      "el-mentalista_other": "{{count, number}} puntos",
+      "ojo-de-halcon_one": "{{count}} punto en el dilema {{position, number}}",
+      "ojo-de-halcon_many": "{{count, number}} puntos en el dilema {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} puntos en el dilema {{position, number}}",
+      "el-rayo_one": "{{count}} segundo de media",
+      "el-rayo_many": "{{count, number}} segundos de media",
+      "el-rayo_other": "{{count, number}} segundos de media"
     },
     "introTitle": "Resultados",
     "titleCount": "Título {{position, number}} de {{total, number}}",
     "back": "Anterior",
     "runnerUpOf": "{{count, number}} de {{of, number}}",
-    "introNominal": "Títulos, quién te conoce mejor y clasificación."
+    "introNominal": "Títulos, quién te conoce mejor y clasificación.",
+    "group": {
+      "count": "El grupo · {{position, number}} de {{total, number}}",
+      "divided": "El que más os dividió",
+      "united": "En el que más de acuerdo estuvisteis",
+      "dividedNote": "El reparto más igualado de la partida.",
+      "unitedNote": "La mayor parte del grupo en una sola opción."
+    },
+    "toRanking": "Ver quién lee mejor al grupo"
   },
   "card": {
     "personalTitle": "Tu tarjeta",

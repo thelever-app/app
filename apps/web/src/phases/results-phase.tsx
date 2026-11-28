@@ -10,17 +10,19 @@ import { KnowsScreen } from '../results/knows-screen.tsx';
 import { RankingScreen } from '../results/ranking-screen.tsx';
 import { ResultsHeader } from '../results/results-header.tsx';
 import { RESULTS_INTRO_MS, ResultsIntro } from '../results/results-intro.tsx';
+import { GroupScreen } from '../results/group-screen.tsx';
 import { TitleScreen } from '../results/title-screen.tsx';
-import { resultsScreens } from '../results/titles.ts';
+import { groupScreens, resultsScreens, shownTitles } from '../results/titles.ts';
 import styles from '../results/results.module.css';
 import { useGame } from '../room/room-provider.tsx';
 
 /**
  * After the last round, a brief passage and the game results screen by screen, and then the end of
  * the game. In a nominal room, each title won, who knows the player best and the ranking; in an
- * anonymous one, the ranking of who reads the group best. Everyone goes to the next screen once they
- * are all ready, or when the host moves everyone on; on their own device, each one can look back at
- * the screens before, without moving anyone.
+ * anonymous one, each title won but El Mentalista, the screens of the group and the ranking of who
+ * reads the group best, which marks El Mentalista. Everyone goes to the next screen once they are
+ * all ready, or when the host moves everyone on; on their own device, each one can look back at the
+ * screens before, without moving anyone.
  */
 export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   const { t } = useTranslation();
@@ -57,6 +59,8 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   if (intro) return <ResultsIntro game={game} />;
 
   const anonymous = isAnonymous(game);
+  const titles = shownTitles(game, anonymous);
+  const group = anonymous ? groupScreens(game) : [];
   const total = resultsScreens(game, anonymous);
   const shown = step - behind;
   // The screens of the results come after the last round, at the positions that follow it. Who
@@ -84,16 +88,6 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
     );
   const back = shown > 0 ? () => setBehind(behind + 1) : undefined;
   const label = t('results.label', { step: shown + 1, total });
-  if (anonymous) {
-    return (
-      <RankingScreen
-        game={game}
-        next={withTheGroup(t('ranking.next'))}
-        onLeave={leave}
-        onShowQr={onShowQr}
-      />
-    );
-  }
   if (shown >= total - 1) {
     return (
       <RankingScreen
@@ -107,8 +101,10 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
     );
   }
 
-  const titles = game.results?.titles ?? [];
   const title = titles[shown];
+  const groupScreen = group[shown - titles.length];
+  // In an anonymous room, the last screen before the ranking says where it goes.
+  const nextLabel = anonymous && shown === total - 2 ? t('results.toRanking') : t('results.next');
   return (
     <ResultsStep
       header={
@@ -120,11 +116,19 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
           onLeave={leave}
         />
       }
-      next={next(t('results.next'))}
+      next={next(nextLabel)}
       onBack={back}
     >
       {title ? (
-        <TitleScreen key={shown} game={game} title={title} position={shown} />
+        <TitleScreen key={shown} game={game} title={title} position={shown} total={titles.length} />
+      ) : groupScreen ? (
+        <GroupScreen
+          key={shown}
+          game={game}
+          screen={groupScreen}
+          position={shown - titles.length}
+          total={group.length}
+        />
       ) : (
         <KnowsScreen game={game} />
       )}

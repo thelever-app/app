@@ -712,7 +712,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "Das Paar, das gegenseitig die Stimmen am besten erraten hat.",
@@ -721,7 +723,9 @@
       "iman-de-reacciones": "Wer die meisten Reaktionen auf die eigenen Stimmen bekommen hat.",
       "enigma": "Wessen Stimmen am seltensten erraten wurden.",
       "libro-abierto": "Wessen Stimmen am häufigsten erraten wurden.",
-      "el-mentalista": "Wer die Stimmen der anderen am besten erraten hat."
+      "el-mentalista": "Wer die Stimmen der anderen am besten erraten hat.",
+      "ojo-de-halcon": "Die beste Vorhersage der Verteilung bei einem einzigen Dilemma.",
+      "el-rayo": "Wer im Schnitt am schnellsten geantwortet hat."
     },
     "facts": {
       "almas-gemelas": "Gegenseitig {{count, number}} von {{of, number}} Stimmen erraten",
@@ -732,13 +736,25 @@
       "enigma": "{{count, number}} von {{of, number}} Stimmen erraten",
       "libro-abierto": "{{count, number}} von {{of, number}} Stimmen erraten",
       "el-mentalista_one": "{{count}} Punkt",
-      "el-mentalista_other": "{{count, number}} Punkte"
+      "el-mentalista_other": "{{count, number}} Punkte",
+      "ojo-de-halcon_one": "{{count}} Punkt bei Dilemma {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} Punkte bei Dilemma {{position, number}}",
+      "el-rayo_one": "{{count}} Sekunde im Schnitt",
+      "el-rayo_other": "{{count, number}} Sekunden im Schnitt"
     },
     "introTitle": "Ergebnisse",
     "titleCount": "Titel {{position, number}} von {{total, number}}",
     "back": "Zurück",
     "runnerUpOf": "{{count, number}} von {{of, number}}",
-    "introNominal": "Titel, wer dich am besten kennt, und Rangliste."
+    "introNominal": "Titel, wer dich am besten kennt, und Rangliste.",
+    "group": {
+      "count": "Die Gruppe · {{position, number}} von {{total, number}}",
+      "divided": "Das, das euch am meisten gespalten hat",
+      "united": "Das, bei dem ihr euch am einigsten wart",
+      "dividedNote": "Die ausgeglichenste Verteilung des Spiels.",
+      "unitedNote": "Der Großteil der Gruppe bei einer einzigen Option."
+    },
+    "toRanking": "Sehen, wer die Gruppe am besten liest"
   },
   "card": {
     "personalTitle": "Deine Karte",

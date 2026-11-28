@@ -42,6 +42,7 @@ const RESULTS: NonNullable<GameStateDto['results']> = {
   ],
   knownBestBy: { playerIds: ['test-luis-id', 'test-marta-id'], points: 66 },
   mostDivisiveDilemma: null,
+  mostUnanimousDilemma: null,
 };
 
 const RANKING: NonNullable<GameStateDto['ranking']> = [
@@ -463,6 +464,7 @@ describe('the cards', () => {
             { optionId: 'test-option-b', count: 1 },
           ],
         },
+        mostUnanimousDilemma: null,
       },
     });
 

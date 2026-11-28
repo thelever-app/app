@@ -712,7 +712,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "The pair who best guessed each other’s votes.",
@@ -721,7 +723,9 @@
       "iman-de-reacciones": "Who got the most reactions to their votes.",
       "enigma": "Whose votes were guessed least.",
       "libro-abierto": "Whose votes were guessed most.",
-      "el-mentalista": "Who best guessed everyone else’s votes."
+      "el-mentalista": "Who best guessed everyone else’s votes.",
+      "ojo-de-halcon": "The best prediction of the split in a single dilemma.",
+      "el-rayo": "Who answered fastest on average."
     },
     "facts": {
       "almas-gemelas": "Guessed {{count, number}} of {{of, number}} of each other’s votes",
@@ -732,13 +736,25 @@
       "enigma": "{{count, number}} of {{of, number}} votes guessed",
       "libro-abierto": "{{count, number}} of {{of, number}} votes guessed",
       "el-mentalista_one": "{{count}} point",
-      "el-mentalista_other": "{{count, number}} points"
+      "el-mentalista_other": "{{count, number}} points",
+      "ojo-de-halcon_one": "{{count}} point in dilemma {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} points in dilemma {{position, number}}",
+      "el-rayo_one": "{{count}} second on average",
+      "el-rayo_other": "{{count, number}} seconds on average"
     },
     "introTitle": "Results",
     "titleCount": "Title {{position, number}} of {{total, number}}",
     "back": "Back",
     "runnerUpOf": "{{count, number}} of {{of, number}}",
-    "introNominal": "Titles, who knows you best and the ranking."
+    "introNominal": "Titles, who knows you best and the ranking.",
+    "group": {
+      "count": "The group · {{position, number}} of {{total, number}}",
+      "divided": "The one that divided you most",
+      "united": "The one you agreed on most",
+      "dividedNote": "The most even split of the game.",
+      "unitedNote": "Most of the group on a single option."
+    },
+    "toRanking": "See who reads the group best"
   },
   "card": {
     "personalTitle": "Your card",

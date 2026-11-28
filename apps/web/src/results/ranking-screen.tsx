@@ -16,16 +16,16 @@ interface RankingScreenProps {
   readonly next: ReactNode | undefined;
   readonly onLeave: () => void;
   readonly onShowQr: () => void;
-  /** Where the ranking is among the screens of the results, for the label of a nominal room. */
+  /** Where the ranking is among the screens of the results. */
   readonly label?: string;
-  /** In a nominal room, the player looks back, on their own, at the screen before. */
+  /** The player looks back, on their own, at the screen before. */
   readonly onBack?: (() => void) | undefined;
 }
 
 /**
- * The ranking at the end of the results. In an anonymous room, who reads the group best, by the
- * points of their distribution predictions, with El Mentalista first: nobody sees what anybody
- * voted. In a nominal one, by the points of the vote predictions, with the badge of each title won.
+ * The ranking at the end of the results, with the badge of each title won. In an anonymous room,
+ * who reads the group best, by the points of their distribution predictions, with El Mentalista
+ * first: nobody sees what anybody voted. In a nominal one, by the points of the vote predictions.
  */
 export function RankingScreen({
   game,
@@ -83,10 +83,7 @@ export function RankingScreen({
   );
 }
 
-/**
- * The players by their points, sharing a position on a tie: in a nominal room, with the badge of
- * each title they won; in an anonymous one, with El Mentalista marked.
- */
+/** The players by their points, sharing a position on a tie, with the badge of each title they won. */
 export function RankingList({
   game,
   labelledBy,
@@ -97,14 +94,13 @@ export function RankingList({
 }) {
   const { t } = useTranslation();
   const nameOf = usePlayerName();
-  const nominal = !isAnonymous(game);
   const rows = (game.ranking ?? []).flatMap((ranked) => {
     const player = game.players.find(({ playerId }) => playerId === ranked.playerId);
     return player ? [{ ...ranked, player }] : [];
   });
   return (
     <ol className={styles.ranking} aria-labelledby={labelledBy}>
-      {rows.map(({ playerId, points, position, mentalist, player }) => (
+      {rows.map(({ playerId, points, position, player }) => (
         <li
           key={playerId}
           className={styles.row}
@@ -113,26 +109,18 @@ export function RankingList({
           <span className={styles.position}>{t('ranking.position', { position })}</span>
           <Avatar avatar={player.avatar} size="s" />
           <span className={styles.name}>{nameOf(player)}</span>
-          {nominal ? (
-            <span className={styles.badges}>
-              {titlesOf(game.results, playerId).map(({ title }) => (
-                <span
-                  key={title}
-                  className={title === 'el-mentalista' ? styles.mentalist : styles.titleBadge}
-                  role="img"
-                  aria-label={t(`results.titles.${title}`)}
-                >
-                  <Icon name={TITLE_ICONS[title]} size={18} />
-                </span>
-              ))}
-            </span>
-          ) : (
-            mentalist && (
-              <span className={styles.mentalist} role="img" aria-label={t('ranking.mentalist')}>
-                <Icon name="psychology" size={18} />
+          <span className={styles.badges}>
+            {titlesOf(game.results, playerId).map(({ title }) => (
+              <span
+                key={title}
+                className={title === 'el-mentalista' ? styles.mentalist : styles.titleBadge}
+                role="img"
+                aria-label={t(`results.titles.${title}`)}
+              >
+                <Icon name={TITLE_ICONS[title]} size={18} />
               </span>
-            )
-          )}
+            ))}
+          </span>
           <span className={styles.points}>
             {t('ranking.points', { points })}
             <span className={styles.hidden}> {t('ranking.pointsUnit')}</span>

@@ -743,7 +743,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "La parella que millor s’ha endevinat el vot.",
@@ -752,7 +754,9 @@
       "iman-de-reacciones": "Qui ha rebut més reaccions als seus vots.",
       "enigma": "A qui menys li han encertat el vot.",
       "libro-abierto": "A qui més li han encertat el vot.",
-      "el-mentalista": "Qui ha endevinat millor el vot dels altres."
+      "el-mentalista": "Qui ha endevinat millor el vot dels altres.",
+      "ojo-de-halcon": "La millor predicció del repartiment en un sol dilema.",
+      "el-rayo": "Qui ha respost més ràpid de mitjana."
     },
     "facts": {
       "almas-gemelas": "S’han encertat {{count, number}} de {{of, number}} vots",
@@ -765,13 +769,27 @@
       "libro-abierto": "Li han encertat {{count, number}} de {{of, number}} vots",
       "el-mentalista_one": "{{count}} punt",
       "el-mentalista_many": "{{count, number}} punts",
-      "el-mentalista_other": "{{count, number}} punts"
+      "el-mentalista_other": "{{count, number}} punts",
+      "ojo-de-halcon_one": "{{count}} punt al dilema {{position, number}}",
+      "ojo-de-halcon_many": "{{count, number}} punts al dilema {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} punts al dilema {{position, number}}",
+      "el-rayo_one": "{{count}} segon de mitjana",
+      "el-rayo_many": "{{count, number}} segons de mitjana",
+      "el-rayo_other": "{{count, number}} segons de mitjana"
     },
     "introTitle": "Resultats",
     "titleCount": "Títol {{position, number}} de {{total, number}}",
     "back": "Anterior",
     "runnerUpOf": "{{count, number}} de {{of, number}}",
-    "introNominal": "Títols, qui et coneix millor i classificació."
+    "introNominal": "Títols, qui et coneix millor i classificació.",
+    "group": {
+      "count": "El grup · {{position, number}} de {{total, number}}",
+      "divided": "El que més us ha dividit",
+      "united": "En el que més d’acord heu estat",
+      "dividedNote": "El repartiment més igualat de la partida.",
+      "unitedNote": "La major part del grup en una sola opció."
+    },
+    "toRanking": "Veure qui llegeix millor el grup"
   },
   "card": {
     "personalTitle": "La teva targeta",
