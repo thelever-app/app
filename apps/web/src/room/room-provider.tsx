@@ -61,8 +61,11 @@ interface RoomProviderProps {
   readonly connection: RoomConnection;
   /** What the screen shows until the room sends its first state. */
   readonly fallback: ReactNode;
-  /** What the screen shows, whatever it held, once the room will not take the player back. */
-  readonly rejected: (code: ErrorCodeDto | undefined) => ReactNode;
+  /**
+   * What the screen shows, whatever it held, once the room will not take the player back; and
+   * whether the host expelled them while they were inside, rather than before they came back.
+   */
+  readonly rejected: (code: ErrorCodeDto | undefined, expelledInside: boolean) => ReactNode;
   readonly children: ReactNode;
 }
 
@@ -146,7 +149,9 @@ export function RoomProvider({ connection, fallback, rejected, children }: RoomP
   );
 
   // The connection hands over why before it gives up, so the reason is already here.
-  if (status === 'rejected') return rejected(expelled ? 'player-expelled' : rejection?.code);
+  if (status === 'rejected') {
+    return expelled ? rejected('player-expelled', true) : rejected(rejection?.code, false);
+  }
   if (!lobby && !game) return fallback;
   return <RoomContext value={room}>{children}</RoomContext>;
 }

@@ -9,6 +9,7 @@ export function aGame(overrides: Partial<GameStateDto> = {}): GameStateDto {
     roomVersion: 2,
     playerId: 'test-ana-id',
     code: 'K7M2Q',
+    requestsToComeBack: [],
     round: {
       position: 0,
       phase: 'decision',

@@ -220,7 +220,21 @@ describe('JoinRoomForm', () => {
     expect(submitButton().textContent).toBe(t('joinRoom.submit'));
   });
 
-  it.each(['room-full', 'player-expelled', 'room-not-found'] as const)(
+  it('should take whoever was expelled from the room to ask the host to come back', async () => {
+    // Arrange
+    const { join, onRefused, location } = await renderForm(async () => {
+      throw new RoomApiError('player-expelled');
+    });
+
+    // Act
+    join('Luis');
+
+    // Assert
+    await waitFor(() => expect(location()).toBe('/rooms/test-room-id/come-back'));
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it.each(['room-full', 'room-not-found'] as const)(
     'should hand %s over to the screen, which explains it, and not let them in',
     async (code) => {
       // Arrange

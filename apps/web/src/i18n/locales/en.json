@@ -379,6 +379,12 @@
       "text": "no one will see who voted what."
     }
   },
+  "comeBack": {
+    "title": "We have asked the host to let you back in",
+    "text": "You were expelled from this game. If the host lets you in, you will be in at once.",
+    "waiting": "Waiting for an answer",
+    "cancel": "Cancel"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, unsure, next to the end of a track",
     "room-code-not-found": {
@@ -591,9 +597,17 @@
     "adultsOnly": "18+",
     "compromising": "Compromising"
   },
+  "requestToComeBack": {
+    "title": "{{name}} wants to come back in",
+    "inLobby": "You expelled {{name}} from this game. With «Let in», they go back to the lobby.",
+    "inGame": "You expelled {{name}} from this game. With «Let in», they join the round in progress.",
+    "letIn": "Let in",
+    "refuse": "No",
+    "note": "If you say no, they cannot ask again in this game. They can still play the rematch."
+  },
   "expel": {
     "title": "Remove {{name}}?",
-    "text": "They'll leave the room and can't come back to this game. They can still play others.",
+    "text": "They will leave the room. If they try to come back to this game, they will ask you first.",
     "confirm": "Remove",
     "cancel": "Cancel"
   },

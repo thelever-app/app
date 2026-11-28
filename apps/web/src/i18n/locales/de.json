@@ -379,6 +379,12 @@
       "text": "Niemand sieht, wer was gewählt hat."
     }
   },
+  "comeBack": {
+    "title": "Wir haben die Spielleitung gebeten, dich wieder hereinzulassen",
+    "text": "Du wurdest aus diesem Spiel entfernt. Wenn sie dich hereinlässt, bist du sofort wieder dabei.",
+    "waiting": "Warten auf eine Antwort",
+    "cancel": "Abbrechen"
+  },
   "joinRefusal": {
     "illustration": "La Palanca zögert neben einem Gleisende",
     "room-code-not-found": {
@@ -591,9 +597,17 @@
     "adultsOnly": "18+",
     "compromising": "Heikel"
   },
+  "requestToComeBack": {
+    "title": "{{name}} möchte wieder rein",
+    "inLobby": "Du hast {{name}} aus diesem Spiel entfernt. Mit «Reinlassen» geht es zurück in die Lobby.",
+    "inGame": "Du hast {{name}} aus diesem Spiel entfernt. Mit «Reinlassen» geht es in der laufenden Runde weiter.",
+    "letIn": "Reinlassen",
+    "refuse": "Nein",
+    "note": "Wenn du Nein sagst, kann diese Person in diesem Spiel nicht noch einmal fragen. Die Revanche kann sie spielen."
+  },
   "expel": {
     "title": "{{name}} entfernen?",
-    "text": "Die Person verlässt den Raum und kann diesem Spiel nicht wieder beitreten. Andere Spiele sind weiter möglich.",
+    "text": "Die Person verlässt den Raum. Wenn sie in dieses Spiel zurückwill, fragt sie dich vorher.",
     "confirm": "Entfernen",
     "cancel": "Abbrechen"
   },

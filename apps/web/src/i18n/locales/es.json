@@ -402,6 +402,12 @@
       "text": "nadie verá quién votó qué."
     }
   },
+  "comeBack": {
+    "title": "Le hemos pedido al anfitrión que te deje volver",
+    "text": "Te expulsaron de esta partida. Si el anfitrión te deja entrar, entrarás enseguida.",
+    "waiting": "Esperando a que responda",
+    "cancel": "Cancelar"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, dudando, junto a un final de vía",
     "room-code-not-found": {
@@ -618,9 +624,17 @@
     "adultsOnly": "+18",
     "compromising": "Comprometido"
   },
+  "requestToComeBack": {
+    "title": "{{name}} quiere volver a entrar",
+    "inLobby": "Expulsaste a {{name}} de esta partida. Con «Dejar entrar», vuelve al lobby.",
+    "inGame": "Expulsaste a {{name}} de esta partida. Con «Dejar entrar», se une a la ronda en curso.",
+    "letIn": "Dejar entrar",
+    "refuse": "No",
+    "note": "Si dices que no, no podrá volver a pedirlo en esta partida. Sí podrá jugar la revancha."
+  },
   "expel": {
     "title": "¿Expulsar a {{name}}?",
-    "text": "Saldrá de la sala y no podrá volver a esta partida. Podrá jugar otras.",
+    "text": "Saldrá de la sala. Si intenta volver a esta partida, te pedirá permiso.",
     "confirm": "Expulsar",
     "cancel": "Cancelar"
   },

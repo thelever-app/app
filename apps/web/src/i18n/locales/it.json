@@ -402,6 +402,12 @@
       "text": "nessuno vedrà chi ha votato cosa."
     }
   },
+  "comeBack": {
+    "title": "Abbiamo chiesto all’host di farti rientrare",
+    "text": "Sei stato espulso da questa partita. Se l’host ti fa entrare, rientrerai subito.",
+    "waiting": "In attesa di una risposta",
+    "cancel": "Annulla"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, dubbiosa, accanto a un binario morto",
     "room-code-not-found": {
@@ -618,9 +624,17 @@
     "adultsOnly": "+18",
     "compromising": "Compromettente"
   },
+  "requestToComeBack": {
+    "title": "{{name}} vuole rientrare",
+    "inLobby": "Hai espulso {{name}} da questa partita. Con «Fai entrare», torna nella lobby.",
+    "inGame": "Hai espulso {{name}} da questa partita. Con «Fai entrare», si unisce al turno in corso.",
+    "letIn": "Fai entrare",
+    "refuse": "No",
+    "note": "Se dici di no, non potrà richiederlo in questa partita. Potrà giocare la rivincita."
+  },
   "expel": {
     "title": "Espellere {{name}}?",
-    "text": "Uscirà dalla stanza e non potrà tornare in questa partita. Potrà giocarne altre.",
+    "text": "Uscirà dalla stanza. Se prova a tornare in questa partita, ti chiederà il permesso.",
     "confirm": "Espelli",
     "cancel": "Annulla"
   },

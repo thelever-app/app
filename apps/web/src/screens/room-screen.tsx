@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { isAnonymous, selfAnswered } from '../components/players.ts';
 import { RoomNotices } from '../components/room-notices.tsx';
 import {
@@ -19,6 +19,7 @@ import { RevealPhase } from '../phases/reveal-phase.tsx';
 import { RoomApiProvider } from '../room/room-api-context.tsx';
 import type { ConnectedRoom } from '../room/connect-room.ts';
 import { useOpenRoom } from '../room/open-room-context.tsx';
+import { RequestToComeBackSheet } from '../room/request-to-come-back-sheet.tsx';
 import { RoomProvider, useRoom } from '../room/room-provider.tsx';
 import { RoomMoments } from '../sound/room-moments.tsx';
 import { NoReturnScreen } from './no-return-screen.tsx';
@@ -64,15 +65,21 @@ export function RoomScreen() {
       <RoomProvider
         connection={room.connection}
         fallback={connecting}
-        rejected={(code) => (
-          <NoReturnScreen
-            code={code}
-            onReload={() => window.location.reload()}
-            onHome={() => void navigate(HOME_PATH)}
-          />
-        )}
+        // Who was expelled and comes back asks the host; who is expelled now is told so.
+        rejected={(code, expelledInside) =>
+          code === 'player-expelled' && !expelledInside ? (
+            <Navigate to={`/rooms/${roomId}/come-back`} replace />
+          ) : (
+            <NoReturnScreen
+              code={code}
+              onReload={() => window.location.reload()}
+              onHome={() => void navigate(HOME_PATH)}
+            />
+          )
+        }
       >
         <RoomNotices />
+        <RequestToComeBackSheet />
         <RoomMoments />
         <RoomContent />
       </RoomProvider>

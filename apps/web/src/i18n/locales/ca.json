@@ -402,6 +402,12 @@
       "text": "ningú no veurà qui ha votat què."
     }
   },
+  "comeBack": {
+    "title": "Hem demanat a l’amfitrió que et deixi tornar",
+    "text": "T’han expulsat d’aquesta partida. Si l’amfitrió et deixa entrar, hi entraràs de seguida.",
+    "waiting": "Esperant que respongui",
+    "cancel": "Cancel·la"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, dubtant, al costat d’un final de via",
     "room-code-not-found": {
@@ -618,9 +624,17 @@
     "adultsOnly": "+18",
     "compromising": "Compromès"
   },
+  "requestToComeBack": {
+    "title": "{{name}} vol tornar a entrar",
+    "inLobby": "Has expulsat {{name}} d’aquesta partida. Amb «Deixa entrar», torna al vestíbul.",
+    "inGame": "Has expulsat {{name}} d’aquesta partida. Amb «Deixa entrar», s’uneix a la ronda en curs.",
+    "letIn": "Deixa entrar",
+    "refuse": "No",
+    "note": "Si dius que no, no ho podrà tornar a demanar en aquesta partida. Sí que podrà jugar la revenja."
+  },
   "expel": {
     "title": "Vols expulsar {{name}}?",
-    "text": "Sortirà de la sala i no podrà tornar a aquesta partida. En podrà jugar d’altres.",
+    "text": "Sortirà de la sala. Si intenta tornar a aquesta partida, et demanarà permís.",
     "confirm": "Expulsar",
     "cancel": "Cancel·lar"
   },

@@ -110,7 +110,7 @@ describe('JoinScreen', () => {
     const { t } = await renderJoin(
       async () => PREVIEW,
       async () => {
-        throw new RoomApiError('player-expelled');
+        throw new RoomApiError('room-full');
       },
     );
     fireEvent.change(await screen.findByRole('textbox', { name: t('joinRoom.nickname') }), {
@@ -122,7 +122,7 @@ describe('JoinScreen', () => {
 
     // Assert
     expect(
-      await screen.findByRole('heading', { name: t('joinRefusal.player-expelled.title') }),
+      await screen.findByRole('heading', { name: t('joinRefusal.room-full.title') }),
     ).toBeDefined();
     expect(screen.queryByTestId('room-of')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();

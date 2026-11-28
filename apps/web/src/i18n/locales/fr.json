@@ -402,6 +402,12 @@
       "text": "personne ne verra qui a voté quoi."
     }
   },
+  "comeBack": {
+    "title": "Nous avons demandé à l’hôte de te laisser revenir",
+    "text": "Tu as été expulsé de cette partie. Si l’hôte te laisse entrer, tu entreras tout de suite.",
+    "waiting": "En attente de sa réponse",
+    "cancel": "Annuler"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, hésitante, devant une fin de voie",
     "room-code-not-found": {
@@ -618,9 +624,17 @@
     "adultsOnly": "+18",
     "compromising": "Compromettant"
   },
+  "requestToComeBack": {
+    "title": "{{name}} veut revenir",
+    "inLobby": "Tu as expulsé {{name}} de cette partie. Avec «Laisser entrer», cette personne revient au salon.",
+    "inGame": "Tu as expulsé {{name}} de cette partie. Avec «Laisser entrer», cette personne rejoint la manche en cours.",
+    "letIn": "Laisser entrer",
+    "refuse": "Non",
+    "note": "Si tu dis non, elle ne pourra plus le demander dans cette partie. Elle pourra jouer la revanche."
+  },
   "expel": {
     "title": "Exclure {{name}} ?",
-    "text": "Cette personne quittera la salle et ne pourra pas revenir dans cette partie. Elle pourra en jouer d’autres.",
+    "text": "Cette personne quittera la salle. Si elle essaie de revenir dans cette partie, elle te demandera la permission.",
     "confirm": "Exclure",
     "cancel": "Annuler"
   },

@@ -16,6 +16,7 @@ const GAME_STATE: GameStateDto = {
   roomVersion: 3,
   playerId: 'test-player-id-0',
   code: 'K7M2Q',
+  requestsToComeBack: [],
   round: {
     position: 0,
     phase: 'decision',
@@ -92,7 +93,12 @@ function renderProvider(connection: RoomConnection) {
     <RoomProvider
       connection={connection}
       fallback={<p>TestConnecting</p>}
-      rejected={(code) => <p>TestRejected {code}</p>}
+      rejected={(code, expelledInside) => (
+        <p>
+          TestRejected {code}
+          {expelledInside && ' inside'}
+        </p>
+      )}
     >
       <p>TestScreen</p>
     </RoomProvider>,
@@ -198,6 +204,21 @@ describe('RoomProvider', () => {
     // Act
     act(() => {
       fake.deliver({ type: 'expelled' });
+      fake.changeStatus('rejected');
+    });
+
+    // Assert
+    expect(screen.getByText('TestRejected player-expelled inside')).toBeDefined();
+  });
+
+  it('should tell apart who comes back expelled from who is expelled while inside', () => {
+    // Arrange
+    const fake = fakeConnection();
+    renderProvider(fake.connection);
+
+    // Act
+    act(() => {
+      fake.deliver({ type: 'error', command: 'connect', code: 'player-expelled' });
       fake.changeStatus('rejected');
     });
 
