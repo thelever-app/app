@@ -1,5 +1,5 @@
 import { KeepOrderRandomness } from '../../../domain/test/support/keep-order-randomness.ts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
 import { GetGameStateUseCase } from '../../use-cases/get-game-state.use-case.ts';
 import { GameNotFoundError } from '../../errors/game-not-found.error.ts';
@@ -367,6 +367,61 @@ describe('GetGameStateUseCase', () => {
       await expect(
         getGameState.execute({ gameId: orphan.id, playerId: luisId, language: 'es' }),
       ).rejects.toThrow(RoomNotFoundError);
+    });
+  });
+
+  describe('executeForEach', () => {
+    it('should give each player what execute gives them, reading the game and the room once', async () => {
+      // Arrange
+      const game = await gameInDecisionPhase('nominal');
+      const { getGameState, gameRepository, roomRepository, roomId, gameId, anaId, luisId } = game;
+      await game.answerDilemma.execute({
+        language: 'es',
+        roomId,
+        playerId: anaId,
+        dilemmaId: 'TestDilemma1',
+        vote: 'TestOption',
+      });
+      const forAna = await getGameState.execute({ gameId, playerId: anaId, language: 'es' });
+      const forLuis = await getGameState.execute({ gameId, playerId: luisId, language: 'en' });
+      const findGame = vi.spyOn(gameRepository, 'findById');
+      const findRoom = vi.spyOn(roomRepository, 'findById');
+
+      // Act
+      const views = await getGameState.executeForEach({
+        gameId,
+        viewers: [
+          { playerId: anaId, language: 'es' },
+          { playerId: luisId, language: 'en' },
+        ],
+      });
+
+      // Assert
+      expect(views).toEqual(
+        new Map([
+          [anaId, forAna],
+          [luisId, forLuis],
+        ]),
+      );
+      expect(findGame).toHaveBeenCalledOnce();
+      expect(findRoom).toHaveBeenCalledOnce();
+    });
+
+    it('should leave out whoever is not in the game', async () => {
+      // Arrange
+      const { getGameState, gameId, anaId } = await gameInDecisionPhase();
+
+      // Act
+      const views = await getGameState.executeForEach({
+        gameId,
+        viewers: [
+          { playerId: anaId, language: 'es' },
+          { playerId: 'TestStrangerId', language: 'es' },
+        ],
+      });
+
+      // Assert
+      expect([...views.keys()]).toEqual([anaId]);
     });
   });
 });

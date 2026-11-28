@@ -18,6 +18,7 @@ import type { DilemmaCatalog, DilemmaContent } from '../ports/dilemma-catalog.po
 import type { DilemmaLikes } from '../ports/dilemma-likes.port.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
+import type { Room } from '../../domain/entities/room.ts';
 
 export interface GetGameStateInput {
   readonly gameId: string;
@@ -25,6 +26,12 @@ export interface GetGameStateInput {
   readonly playerId: string;
   /** The language the player reads the dilemmas in. */
   readonly language: string;
+}
+
+export interface GetGameStateForEachInput {
+  readonly gameId: string;
+  /** The players who ask, each in the language they read the dilemmas in; whoever may not see the game is left out. */
+  readonly viewers: readonly { readonly playerId: string; readonly language: string }[];
 }
 
 export interface GetGameStateOutput {
@@ -148,6 +155,20 @@ export class GetGameStateUseCase {
   }
 
   async execute({ gameId, playerId, language }: GetGameStateInput): Promise<GetGameStateOutput> {
+    const views = await this.executeForEach({ gameId, viewers: [{ playerId, language }] });
+    const view = views.get(playerId);
+    if (!view) throw new PlayerNotInGameError(playerId);
+    return view;
+  }
+
+  /**
+   * What each of those players may know about the game, by player, from one reading of the game
+   * and its room: what one change of the game sends everyone in it.
+   */
+  async executeForEach({
+    gameId,
+    viewers,
+  }: GetGameStateForEachInput): Promise<ReadonlyMap<string, GetGameStateOutput>> {
     const game = await this.#gameRepository.findById(gameId);
     if (!game) throw new GameNotFoundError(gameId);
     const room = await this.#roomRepository.findById(game.roomId);
@@ -155,10 +176,63 @@ export class GetGameStateUseCase {
 
     // Who joined the room once the rounds were over sees the results and the end, without anything
     // of their own; anyone else must play it, which is checked before anything about it is returned.
+    const allowed = viewers.filter(
+      ({ playerId }) =>
+        game.playerIds.includes(playerId) ||
+        (game.stage.kind !== 'rounds' && room.hasPlayer(playerId)),
+    );
+    if (allowed.length === 0) return new Map();
+    const round = game.round;
+    if (!round) throw new DecisionPhaseNotStartedError();
+
+    // The versions the game plays, even if a dilemma got a new one since it started.
+    const languages = [...new Set(allowed.map(({ language }) => language))];
+    const contentsByLanguage = new Map(
+      await Promise.all(
+        languages.map(
+          async (language) =>
+            [
+              language,
+              await this.#dilemmaCatalog.findContents(
+                game.dilemmas.map(({ dilemmaId, version }) => ({ dilemmaId, version })),
+                language,
+              ),
+            ] as const,
+        ),
+      ),
+    );
+    const results =
+      game.stage.kind === 'rounds' || game.stage.kind === 'stopped' ? null : game.results();
+    const ranking = game.ranking();
+    const views = await Promise.all(
+      allowed.map(
+        async ({ playerId, language }) =>
+          [
+            playerId,
+            await this.#viewOf(game, room, round, playerId, {
+              contents: contentsByLanguage.get(language)!,
+              results,
+              ranking,
+            }),
+          ] as const,
+      ),
+    );
+    return new Map(views);
+  }
+
+  /** What the player sees of the game, from what every player of it shares. */
+  async #viewOf(
+    game: Game,
+    room: Room,
+    round: Round,
+    playerId: string,
+    shared: {
+      readonly contents: readonly DilemmaContent[];
+      readonly results: ReturnType<Game['results']> | null;
+      readonly ranking: readonly RankedPlayer[] | null;
+    },
+  ): Promise<GetGameStateOutput> {
     const inGame = game.playerIds.includes(playerId);
-    if (!inGame && (game.stage.kind === 'rounds' || !room.hasPlayer(playerId))) {
-      throw new PlayerNotInGameError(playerId);
-    }
     const answers = (inGame ? game.answersOf(playerId) : []).map(
       ({ dilemmaId, vote, votePredictions, distributionPrediction, ready }) => ({
         dilemmaId,
@@ -168,8 +242,6 @@ export class GetGameStateUseCase {
         ready,
       }),
     );
-    const round = game.round;
-    if (!round) throw new DecisionPhaseNotStartedError();
     const identity = room.players.find(({ id }) => id === playerId)?.identity ?? '';
     const anonymous = game.settings.variant === 'anonymous';
 
@@ -185,12 +257,7 @@ export class GetGameStateUseCase {
         left: room.hasLeft(player.id),
       }));
 
-    // The versions the game plays, even if a dilemma got a new one since it started.
-    const contents = await this.#dilemmaCatalog.findContents(
-      game.dilemmas.map(({ dilemmaId, version }) => ({ dilemmaId, version })),
-      language,
-    );
-    const dilemmas = contents.map((content) => {
+    const dilemmas = shared.contents.map((content) => {
       const optionOrder = inGame
         ? game.optionOrderOf(playerId, content.dilemmaId)
         : content.options.map(({ optionId }) => optionId);
@@ -222,8 +289,8 @@ export class GetGameStateUseCase {
       },
       stage: game.stage,
       readyToMoveOn: game.playersReadyToMoveOn,
-      ranking: game.ranking(),
-      results: this.#resultsFor(game, playerId),
+      ranking: shared.ranking,
+      results: resultsFor(game, playerId, shared.results),
       inGame,
       hostId: room.host.id,
       answeredCount: game.answeredCount,
@@ -261,17 +328,21 @@ export class GetGameStateUseCase {
       youLiked: await this.#likes.hasLiked(identity, reveal.dilemmaId),
     };
   }
+}
 
-  #resultsFor(game: Game, playerId: string): GetGameStateOutput['results'] {
-    if (game.stage.kind === 'rounds' || game.stage.kind === 'stopped') return null;
-    const results = game.results();
-    return {
-      titles: results?.titles ?? [],
-      knownBestBy: results?.knownBestBy.get(playerId) ?? null,
-      mostDivisiveDilemma: groupDilemmaOf(game, game.mostDivisiveDilemma()),
-      mostUnanimousDilemma: groupDilemmaOf(game, game.mostUnanimousDilemma()),
-    };
-  }
+/** The results the player sees once the rounds are over, from those of the game; null while they go on. */
+function resultsFor(
+  game: Game,
+  playerId: string,
+  results: ReturnType<Game['results']> | null,
+): GetGameStateOutput['results'] {
+  if (game.stage.kind === 'rounds' || game.stage.kind === 'stopped') return null;
+  return {
+    titles: results?.titles ?? [],
+    knownBestBy: results?.knownBestBy.get(playerId) ?? null,
+    mostDivisiveDilemma: groupDilemmaOf(game, game.mostDivisiveDilemma()),
+    mostUnanimousDilemma: groupDilemmaOf(game, game.mostUnanimousDilemma()),
+  };
 }
 
 /** A dilemma of a screen of the group, with how many chose each option, in the order of the catalog. */

@@ -1,6 +1,6 @@
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ChangeProfileUseCase } from '../../use-cases/change-profile.use-case.ts';
 import { ChangeRoomSettingsUseCase } from '../../use-cases/change-room-settings.use-case.ts';
 import { ExpelPlayerUseCase } from '../../use-cases/expel-player.use-case.ts';
@@ -702,5 +702,58 @@ describe('GetRoomStateUseCase', () => {
     await expect(
       getRoomState.execute({ roomId, playerId: 'TestStrangerId', language: 'es' }),
     ).rejects.toThrow(PlayerNotInRoomError);
+  });
+
+  describe('executeForEach', () => {
+    it('should give each player what execute gives them, reading the room once', async () => {
+      // Arrange
+      const lobby = await arrange();
+      const { getRoomState, chooseRoundDilemma, roomRepository, roomId, anaId, luisId } = lobby;
+      await lobby.leaveARoundToThePlayers();
+      await chooseRoundDilemma.execute({
+        roomId,
+        playerId: luisId,
+        roundId: 2,
+        dilemmaId: 'TestCatalog5',
+      });
+      const forAna = await getRoomState.execute({ roomId, playerId: anaId, language: 'es' });
+      const forLuis = await getRoomState.execute({ roomId, playerId: luisId, language: 'en' });
+      const findById = vi.spyOn(roomRepository, 'findById');
+
+      // Act
+      const views = await getRoomState.executeForEach({
+        roomId,
+        viewers: [
+          { playerId: anaId, language: 'es' },
+          { playerId: luisId, language: 'en' },
+        ],
+      });
+
+      // Assert
+      expect(views).toEqual(
+        new Map([
+          [anaId, forAna],
+          [luisId, forLuis],
+        ]),
+      );
+      expect(findById).toHaveBeenCalledOnce();
+    });
+
+    it('should leave out whoever is not in the room', async () => {
+      // Arrange
+      const { getRoomState, roomId, anaId } = await arrange();
+
+      // Act
+      const views = await getRoomState.executeForEach({
+        roomId,
+        viewers: [
+          { playerId: anaId, language: 'es' },
+          { playerId: 'TestStrangerId', language: 'es' },
+        ],
+      });
+
+      // Assert
+      expect([...views.keys()]).toEqual([anaId]);
+    });
   });
 });

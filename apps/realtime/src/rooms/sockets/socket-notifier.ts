@@ -66,9 +66,9 @@ const SENT_AS_STATE = [
 /** Delivers the events of the use cases to the connections of each player in this instance. */
 export class SocketNotifier implements PlayerNotifier {
   readonly #connections = new Map<string, Set<RoomConnection>>();
-  readonly #stateSender: Pick<StateSender, 'send'>;
+  readonly #stateSender: Pick<StateSender, 'send' | 'sendToEach'>;
 
-  constructor(stateSender: Pick<StateSender, 'send'>) {
+  constructor(stateSender: Pick<StateSender, 'send' | 'sendToEach'>) {
     this.#stateSender = stateSender;
   }
 
@@ -123,13 +123,17 @@ export class SocketNotifier implements PlayerNotifier {
     }
   }
 
+  /** All at once, so the room and its game are read once for everyone, not once per player. */
   async #sendStates(playerIds: readonly string[]): Promise<void> {
-    const sends = playerIds.flatMap((playerId) =>
-      [...(this.#connections.get(playerId) ?? [])].map(async (connection) => {
-        const { session } = connection;
-        if (session) await this.sendState(connection, session);
-      }),
+    const recipients = playerIds.flatMap((playerId) =>
+      [...(this.#connections.get(playerId) ?? [])].flatMap((connection) =>
+        connection.session ? [{ connection, session: connection.session }] : [],
+      ),
     );
-    await Promise.all(sends);
+    if (recipients.length === 0) return;
+    await this.#stateSender.sendToEach(recipients, ({ connection, session }) => {
+      this.unregister(session.playerId, connection);
+      connection.socket.close(1000, 'expelled');
+    });
   }
 }

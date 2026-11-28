@@ -7,7 +7,7 @@
   "combiner": "OR",
   "conditions": [
     {
-      "displayName": "Open sockets above 80 % of 80 per instance × 2 instances",
+      "displayName": "Open sockets above 80 % of 250 per instance × 2 instances",
       "conditionThreshold": {
         "filter": "metric.type=\"prometheus.googleapis.com/thelever.ws.connections/gauge\" AND resource.type=\"prometheus_target\"",
         "aggregations": [

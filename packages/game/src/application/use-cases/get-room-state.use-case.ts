@@ -23,6 +23,12 @@ export interface GetRoomStateInput {
   readonly language: string;
 }
 
+export interface GetRoomStateForEachInput {
+  readonly roomId: string;
+  /** The players who ask, each in their language; whoever is not in the room is left out. */
+  readonly viewers: readonly { readonly playerId: string; readonly language: string }[];
+}
+
 /** A dilemma of a round, with its text in the language of the player, if it has a translation. */
 export interface LobbyRoundDilemma {
   readonly dilemmaId: string;
@@ -134,92 +140,43 @@ export class GetRoomStateUseCase {
   }
 
   async execute({ roomId, playerId, language }: GetRoomStateInput): Promise<GetRoomStateOutput> {
+    const views = await this.executeForEach({ roomId, viewers: [{ playerId, language }] });
+    const view = views.get(playerId);
+    if (!view) throw new PlayerNotInRoomError(playerId);
+    return view;
+  }
+
+  /**
+   * What each of those players may know about the room, by player, from one reading of it: what
+   * one change of the room sends everyone in it.
+   */
+  async executeForEach({
+    roomId,
+    viewers,
+  }: GetRoomStateForEachInput): Promise<ReadonlyMap<string, GetRoomStateOutput>> {
     const room = await findRoom(this.#roomRepository, roomId);
-    if (!room.hasPlayer(playerId)) throw new PlayerNotInRoomError(playerId);
+    const inRoom = viewers.filter(({ playerId }) => room.hasPlayer(playerId));
+    if (inRoom.length === 0) return new Map();
 
-    const texts = await this.#textsOf(
-      room.roundDilemmaIds,
-      room.settings.dilemmaLanguage,
-      language,
+    const languages = [...new Set(inRoom.map(({ language }) => language))];
+    const textsByLanguage = new Map(
+      await Promise.all(
+        languages.map(
+          async (language) =>
+            [
+              language,
+              await this.#textsOf(room.roundDilemmaIds, room.settings.dilemmaLanguage, language),
+            ] as const,
+        ),
+      ),
     );
-    const withText = ({ dilemmaId, hasGap }: LobbyDilemma): LobbyRoundDilemma => ({
-      dilemmaId,
-      text: texts.get(dilemmaId) ?? '',
-      hasGap,
-    });
-    const {
-      rounds,
-      variant,
-      adultsOnly,
-      compromisingDilemmas,
-      timePerDilemmaSeconds,
-      newDilemmas,
-    } = room.settings.toSnapshot();
-    const settings = {
-      variant,
-      adultsOnly,
-      compromisingDilemmas,
-      timePerDilemmaSeconds,
-      newDilemmas,
-    };
     const left = await this.#dilemmasLeft(room);
-    // The rounds of the same categories take what is left in turn: the ones beyond it have none.
-    const taken = new Map<string, number>();
-    const withoutNewDilemmas = (categories: readonly Category[] | null): boolean => {
-      const key = drawKey(categories, ANY_CONTENT);
-      const available = left.get(key);
-      if (available === undefined) return false;
-      const before = taken.get(key) ?? 0;
-      taken.set(key, before + 1);
-      return before >= available;
-    };
-
-    return {
-      roomId: room.id,
-      roomVersion: room.version,
-      code: room.code,
-      playerId,
-      hostId: room.host.id,
-      settings,
-      ambience: ambienceOf(room.settings),
-      hasPlayerUnderEighteen: playerId === room.host.id && room.hasPlayerUnderEighteen,
-      ambiences: playerId === room.host.id ? ambienceSettings() : null,
-      rounds: rounds.map((round): LobbyRound => {
-        if (round.origin === 'random') {
-          return {
-            roundId: round.id,
-            origin: 'random',
-            categories: round.categories,
-            content: round.content,
-            withoutNewDilemmas: withoutNewDilemmas(round.categories),
-          };
-        }
-        if (round.origin === 'specific') {
-          return {
-            roundId: round.id,
-            origin: 'specific',
-            dilemma: withText(round.dilemma),
-          };
-        }
-        const chosen = room.chosenDilemmas.find(({ roundId }) => roundId === round.id);
-        return {
-          roundId: round.id,
-          origin: 'players',
-          dilemma: chosen ? withText(chosen) : null,
-          chosenByYou: chosen?.playerId === playerId,
-        };
-      }),
-      minimumPlayers: room.minimumPlayers,
-      minimumPlayersForTheGap: room.minimumPlayersForTheGap,
-      players: room.players.map((player) => ({
-        playerId: player.id,
-        nickname: player.nickname,
-        avatar: { face: player.avatar.face, color: player.avatar.color },
-        connected: room.isConnected(player.id),
-      })),
-      currentGameId: room.currentGameId,
-      requestsToComeBack: requestsToComeBackFor(room, playerId),
-    };
+    return new Map(
+      inRoom.map(({ playerId, language }) => [
+        playerId,
+        viewOf(room, playerId, textsByLanguage.get(language)!, left),
+      ]),
+    );
   }
 
   /**
@@ -296,6 +253,89 @@ export class GetRoomStateUseCase {
     const contents = await this.#dilemmaCatalog.findContents(versions, language);
     return new Map(contents.map(({ dilemmaId, text }) => [dilemmaId, text]));
   }
+}
+
+/**
+ * What a player of the room sees of it, with the texts of the dilemmas of its rounds in their
+ * language and what the catalog has left for its random rounds.
+ */
+function viewOf(
+  room: Room,
+  playerId: string,
+  texts: ReadonlyMap<string, string>,
+  left: ReadonlyMap<string, number>,
+): GetRoomStateOutput {
+  const withText = ({ dilemmaId, hasGap }: LobbyDilemma): LobbyRoundDilemma => ({
+    dilemmaId,
+    text: texts.get(dilemmaId) ?? '',
+    hasGap,
+  });
+  const { rounds, variant, adultsOnly, compromisingDilemmas, timePerDilemmaSeconds, newDilemmas } =
+    room.settings.toSnapshot();
+  const settings = {
+    variant,
+    adultsOnly,
+    compromisingDilemmas,
+    timePerDilemmaSeconds,
+    newDilemmas,
+  };
+  // The rounds of the same categories take what is left in turn: the ones beyond it have none.
+  const taken = new Map<string, number>();
+  const withoutNewDilemmas = (categories: readonly Category[] | null): boolean => {
+    const key = drawKey(categories, ANY_CONTENT);
+    const available = left.get(key);
+    if (available === undefined) return false;
+    const before = taken.get(key) ?? 0;
+    taken.set(key, before + 1);
+    return before >= available;
+  };
+
+  return {
+    roomId: room.id,
+    roomVersion: room.version,
+    code: room.code,
+    playerId,
+    hostId: room.host.id,
+    settings,
+    ambience: ambienceOf(room.settings),
+    hasPlayerUnderEighteen: playerId === room.host.id && room.hasPlayerUnderEighteen,
+    ambiences: playerId === room.host.id ? ambienceSettings() : null,
+    rounds: rounds.map((round): LobbyRound => {
+      if (round.origin === 'random') {
+        return {
+          roundId: round.id,
+          origin: 'random',
+          categories: round.categories,
+          content: round.content,
+          withoutNewDilemmas: withoutNewDilemmas(round.categories),
+        };
+      }
+      if (round.origin === 'specific') {
+        return {
+          roundId: round.id,
+          origin: 'specific',
+          dilemma: withText(round.dilemma),
+        };
+      }
+      const chosen = room.chosenDilemmas.find(({ roundId }) => roundId === round.id);
+      return {
+        roundId: round.id,
+        origin: 'players',
+        dilemma: chosen ? withText(chosen) : null,
+        chosenByYou: chosen?.playerId === playerId,
+      };
+    }),
+    minimumPlayers: room.minimumPlayers,
+    minimumPlayersForTheGap: room.minimumPlayersForTheGap,
+    players: room.players.map((player) => ({
+      playerId: player.id,
+      nickname: player.nickname,
+      avatar: { face: player.avatar.face, color: player.avatar.color },
+      connected: room.isConnected(player.id),
+    })),
+    currentGameId: room.currentGameId,
+    requestsToComeBack: requestsToComeBackFor(room, playerId),
+  };
 }
 
 function ambienceSettings(): Record<Ambience, AmbienceSettings> {

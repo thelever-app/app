@@ -1,11 +1,16 @@
 import {
   type Clock,
+  type GetGameStateOutput,
   type GetGameStateUseCase,
   type GetRoomStateUseCase,
-  PlayerNotInGameError,
-  PlayerNotInRoomError,
 } from '@thelever-app/game';
 import type { RoomConnection, Session } from './room-connection.ts';
+
+/** A connection, with the session it is in. */
+export interface Recipient {
+  readonly connection: RoomConnection;
+  readonly session: Session;
+}
 
 /** Whether the player is still in the room, once told what they see. */
 export type Delivered = 'sent' | 'expelled';
@@ -35,38 +40,90 @@ export class StateSender {
   }
 
   async send(connection: RoomConnection, session: Session): Promise<Delivered> {
-    const { roomId, playerId, language } = session;
-    let room;
-    try {
-      room = await this.#getRoomState.execute({ roomId, playerId, language });
-    } catch (error) {
-      if (!(error instanceof PlayerNotInRoomError)) throw error;
-      connection.session = undefined;
-      connection.send({ type: 'expelled' });
-      return 'expelled';
-    }
-
-    if (room.currentGameId) {
-      try {
-        const game = await this.#getGameState.execute({
-          gameId: room.currentGameId,
-          playerId,
-          language,
-        });
-        if (game.round.phase === 'decision') this.#onDecisionPhase(roomId, game.round.endsAt);
-        connection.send({
-          type: 'game-state',
-          ...game,
-          round: { ...game.round, endsAt: game.round.endsAt.toISOString() },
-          serverTime: this.#clock.now().toISOString(),
-        });
-        return 'sent';
-      } catch (error) {
-        // A player of the room joins the game by joining the room again; until then, the lobby.
-        if (!(error instanceof PlayerNotInGameError)) throw error;
-      }
-    }
-    connection.send({ type: 'room-state', ...room });
-    return 'sent';
+    const [delivered] = await this.#sendToRoom([{ connection, session }]);
+    return delivered!;
   }
+
+  /**
+   * Sends each connection what its player may see now, reading each room and its game once for all
+   * of them: an event of a room of 50 would otherwise read them 50 times. Whoever is no longer in
+   * the room is told so and handed to `whenExpelled`. A room that fails leaves the others to get
+   * their state, and fails it afterwards.
+   */
+  async sendToEach(
+    recipients: readonly Recipient[],
+    whenExpelled: (recipient: Recipient) => void,
+  ): Promise<void> {
+    const settled = await Promise.allSettled(
+      batchesOf(recipients).map(async (batch) => {
+        const inBatch = batch.map((index) => recipients[index]!);
+        const delivered = await this.#sendToRoom(inBatch);
+        inBatch.forEach((recipient, at) => {
+          if (delivered[at] === 'expelled') whenExpelled(recipient);
+        });
+      }),
+    );
+    const failed = settled.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+  }
+
+  /** To connections of one room, each of a different player. */
+  async #sendToRoom(recipients: readonly Recipient[]): Promise<Delivered[]> {
+    const { roomId } = recipients[0]!.session;
+    const viewers = recipients.map(({ session: { playerId, language } }) => ({
+      playerId,
+      language,
+    }));
+    const rooms = await this.#getRoomState.executeForEach({ roomId, viewers });
+    const gameId = [...rooms.values()][0]?.currentGameId;
+    const games = gameId
+      ? await this.#getGameState.executeForEach({
+          gameId,
+          viewers: viewers.filter(({ playerId }) => rooms.has(playerId)),
+        })
+      : new Map<string, GetGameStateOutput>();
+    const now = this.#clock.now().toISOString();
+    let decisionEndsAt: Date | undefined;
+    const delivered = recipients.map(({ connection, session }): Delivered => {
+      const room = rooms.get(session.playerId);
+      if (!room) {
+        connection.session = undefined;
+        connection.send({ type: 'expelled' });
+        return 'expelled';
+      }
+      // A player of the room joins the game by joining the room again; until then, the lobby.
+      const game = games.get(session.playerId);
+      if (!game) {
+        connection.send({ type: 'room-state', ...room });
+        return 'sent';
+      }
+      if (game.round.phase === 'decision') decisionEndsAt = game.round.endsAt;
+      connection.send({
+        type: 'game-state',
+        ...game,
+        round: { ...game.round, endsAt: game.round.endsAt.toISOString() },
+        serverTime: now,
+      });
+      return 'sent';
+    });
+    if (decisionEndsAt) this.#onDecisionPhase(roomId, decisionEndsAt);
+    return delivered;
+  }
+}
+
+/**
+ * The positions of the recipients, by room, so that each batch has one connection of each player:
+ * a second one of the same player, maybe in another language, goes in the next batch of the room.
+ */
+function batchesOf(recipients: readonly Recipient[]): number[][] {
+  const batches = new Map<string, number[]>();
+  const seen = new Map<string, number>();
+  recipients.forEach(({ session: { roomId, playerId } }, index) => {
+    const key = `${roomId}\u0000${playerId}`;
+    const turn = seen.get(key) ?? 0;
+    seen.set(key, turn + 1);
+    const batch = `${roomId}\u0000${turn}`;
+    batches.set(batch, [...(batches.get(batch) ?? []), index]);
+  });
+  return [...batches.values()];
 }
