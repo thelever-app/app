@@ -109,6 +109,19 @@ Feature: Reveal
       Then all players see the reaction
       And the reaction is recorded as from "Luis" to the first dilemma
 
+    @ui
+    Scenario: A player reacts with an emoji that is not at hand
+      Given the reveal is on the first dilemma
+      When "Luis" opens all the emojis and reacts to the dilemma with "🦄"
+      Then all players see the reaction "🦄" of "Luis"
+
+    @ui @screen
+    Scenario: All the emojis are chosen without the keyboard
+      Given the reveal is on the first dilemma
+      When "Luis" opens all the emojis
+      Then "Luis" sees them by category
+      And the keyboard does not open
+
     Scenario: Only one reaction per person and dilemma
       Given "Luis" has reacted to the first dilemma
       When "Luis" reacts again to it
@@ -404,17 +417,80 @@ Feature: Reveal
       Then no player sees who chose it
 
     @ui
-    Scenario: The last round leads to the ranking of who reads the group best
+    Scenario: The last round leads to the titles of an anonymous room
       Given the reveal is on the last dilemma
       When every player is ready to move on
+      Then all players see the first title of an anonymous room
+      When the players have moved through every title and both screens of the group
       Then all players see the ranking of who reads the group best
-      And nobody sees the titles of the game or who knows them best
+      And nobody sees what any player voted or who knows them best
+
+    @ui
+    Scenario: The titles of an anonymous room are shown in a fixed order
+      When the titles of an anonymous room are shown
+      Then they come in this order: "Ojo de halcón" and "El Rayo"
+      And then the dilemma that divided the group the most and the one that united it the most
+
+    Scenario Outline: Each title of an anonymous room goes to the player who earned it
+      Given every player voted the 3 dilemmas
+      And <fact>
+      When the titles of an anonymous room are shown
+      Then "<winner>" gets the title "<title>"
+
+      Examples:
+        | title         | fact                                                                 | winner |
+        | Ojo de halcón | "Luis" scored the most points for a single distribution prediction | Luis   |
+        | El Rayo       | "Marta" took the least time on average to answer                   | Marta  |
+
+    @ui
+    Scenario: A title of an anonymous room shows nothing about how anyone voted or predicted
+      Given "Luis" is "Ojo de halcón" with 98 points in the second dilemma
+      When the title "Ojo de halcón" is shown
+      Then all players see the avatar of "Luis", that he scored 98 points in the second dilemma and the runner-up
+      And no player receives the distribution prediction of "Luis" or what anyone voted
+
+    Scenario: Only players who voted at least 3 dilemmas can get a title of an anonymous room
+      Given "Marta" voted only 2 dilemmas
+      When the titles of an anonymous room are shown
+      Then "Marta" gets no title
+
+    Scenario: A title of an anonymous room where everybody ties is skipped
+      Given every player scored the same points in their best distribution prediction
+      When the titles of an anonymous room are shown
+      Then the title "Ojo de halcón" is skipped
+
+    Scenario: The dilemma that united the group the most has the largest share in one option
+      Given the first dilemma was voted 2 to 1 and the third 3 to 0
+      When the screens of the group are shown
+      Then the third dilemma is the one that united the group the most
+
+    Scenario: The screens of the group only use dilemmas with enough votes
+      Given only "Luis" and "Marta" voted the third dilemma
+      When the screens of the group are shown
+      Then neither of them shows the third dilemma
+
+    Scenario: The same dilemma is not shown on both screens of the group
+      Given only the second dilemma had enough votes to show its distribution
+      When the screens of the group are shown
+      Then only the dilemma that divided the group the most is shown
+
+    Scenario: The screens of the group are skipped without dilemmas with enough votes
+      Given no dilemma had enough votes to show its distribution
+      When the players have moved through every title of an anonymous room
+      Then all players see the ranking of who reads the group best
 
     @ui
     Scenario: The leader of the ranking is El Mentalista
       Given "Luis" has the most points for the distribution predictions
       When the ranking of who reads the group best is shown
       Then "Luis" is marked as El Mentalista of the game
+
+    @ui
+    Scenario: The ranking of who reads the group best shows the titles of each player
+      Given "Luis" is El Mentalista and "Ojo de halcón" and "Marta" is "El Rayo"
+      When the ranking of who reads the group best is shown
+      Then the ranking shows the badges of El Mentalista and "Ojo de halcón" next to "Luis"
+      And the badge of "El Rayo" next to "Marta"
 
     @ui
     Scenario: A tie at the top shares El Mentalista

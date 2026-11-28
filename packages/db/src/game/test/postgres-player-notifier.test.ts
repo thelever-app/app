@@ -17,6 +17,7 @@ import {
   RoundStartedEvent,
   GameStageChangedEvent,
   ProgressUpdatedEvent,
+  RequestsToComeBackChangedEvent,
   type DomainEvent,
 } from '@thelever-app/game';
 import { sql } from 'kysely';
@@ -107,6 +108,7 @@ describe('PostgresPlayerNotifier', () => {
         new RoundStartedEvent('TestGameId', 1, 'TestMartaId', 10),
         new HostChangedEvent('TestRoomId', 'TestLuisId', 5),
         new PlayerLeftEvent('TestRoomId', 'TestAnaId', true, 6),
+        new RequestsToComeBackChangedEvent('TestRoomId', 7),
         new PlayerJoinedLateEvent('TestGameId', 'TestPedroId', 11),
         new GameStageChangedEvent('TestGameId', 'results', 'TestSaraId', 12),
         new ReactionsChangedEvent('TestGameId', 2, 13),

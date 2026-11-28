@@ -155,6 +155,25 @@ Feature: Join a room
     Then everyone in the lobby sees the new avatar
 
   @ui
+  Scenario: The player changes the nickname in the lobby
+    Given "Luis" is in the lobby
+    When "Luis" changes his nickname to "Lucho"
+    Then everyone in the lobby sees "Lucho" with the avatar "Luis" had
+
+  @ui
+  Scenario: Nobody takes the nickname of a player with the same avatar in the lobby
+    Given a lobby with "Ana" and "Luis", who have the same avatar
+    When "Luis" tries to change his nickname to "ana"
+    Then "Luis" keeps his nickname
+    And is asked to choose another nickname or another avatar
+
+  @ui @screen
+  Scenario: The player sees that their nickname and avatar can be changed
+    Given "Luis" is in the lobby
+    Then "Luis" sees the edit mark on his own nickname and avatar
+    And on nobody else's
+
+  @ui
   Scenario: Two players can share an avatar
     Given a lobby with a player called "Ana"
     When "Luis" joins with the avatar of "Ana"
@@ -207,10 +226,60 @@ Feature: Join a room
     Then the player is told the room does not exist
 
   @ui
-  Scenario: An expelled player cannot rejoin the same game
-    Given a player who was expelled from a room
-    When the player tries to join that game again
-    Then the player does not enter the room
+  Scenario: An expelled player asks the host to come back
+    Given "Luis" was expelled from the lobby of "Ana"
+    When "Luis" tries to join that game again
+    Then "Luis" does not enter the room
+    And "Luis" waits for "Ana" to let him back in
+    And "Ana" is asked whether to let "Luis" back in
+
+  @ui
+  Scenario: An expelled player who reconnects asks the host to come back
+    Given "Luis" was expelled from the lobby of "Ana" while he was disconnected
+    When "Luis" reconnects to the room
+    Then "Luis" waits for "Ana" to let him back in
+    And "Ana" is asked whether to let "Luis" back in
+
+  @ui
+  Scenario: The host lets an expelled player back in
+    Given "Luis" has asked "Ana" to come back after being expelled
+    When "Ana" lets "Luis" back in
+    Then "Luis" enters the lobby
+
+  @ui
+  Scenario: The host lets an expelled player back in once the game has started
+    Given "Luis" was expelled from the lobby of "Ana"
+    And the game is on the decision phase of its second round
+    And "Luis" has asked "Ana" to come back
+    When "Ana" lets "Luis" back in
+    Then "Luis" joins the second round like any player who joins late
+
+  @ui
+  Scenario: The host does not let an expelled player back in
+    Given "Luis" has asked "Ana" to come back after being expelled
+    When "Ana" does not let "Luis" back in
+    Then "Luis" is told he cannot join this game again
+    And "Luis" cannot ask again to come back to this game
+
+  @ui
+  Scenario: An expelled player cancels the request to come back
+    Given "Luis" has asked "Ana" to come back after being expelled
+    When "Luis" cancels the request
+    Then "Ana" is no longer asked whether to let "Luis" back in
+
+  @ui
+  Scenario: Whoever has the host role answers the request to come back
+    Given "Luis" was expelled from the lobby of "Ana"
+    And "Ana" disconnected during the game and "Marta" became the host
+    When "Luis" asks to come back
+    Then "Marta" is asked whether to let "Luis" back in
+
+  @ui
+  Scenario: Requests to come back are asked one after another
+    Given "Luis" and "Pedro" were expelled from the lobby of "Ana"
+    When both ask to come back at the same time
+    Then "Ana" is asked about one of them
+    And once she answers, about the other
 
   @ui
   Scenario: An expelled player can join the rematch

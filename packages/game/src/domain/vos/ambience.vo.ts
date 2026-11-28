@@ -26,11 +26,11 @@ export interface KeptSettings {
   readonly newDilemmas: boolean;
 }
 
-/** What a new room keeps apart from its ambience: 60 seconds per dilemma and new dilemmas. */
+/** What a new room keeps apart from its ambience: 90 seconds per dilemma and new dilemmas. */
 export function keptForANewRoom(dilemmaLanguage: string): KeptSettings {
   return {
     dilemmaLanguage: dilemmaLanguage as DilemmaLanguage,
-    timePerDilemmaSeconds: 60,
+    timePerDilemmaSeconds: 90,
     newDilemmas: true,
   };
 }

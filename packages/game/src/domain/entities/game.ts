@@ -36,10 +36,12 @@ import { RoundStartedEvent } from '../events/round-started.event.ts';
 import type { IdGenerator } from '../ports/id-generator.port.ts';
 import type { Randomness } from '../ports/randomness.port.ts';
 import type { DilemmaOrigin } from '../vos/round.vo.ts';
+import { anonymousGameResults } from '../services/anonymous-game-results.ts';
 import { gameResults, type GameResults } from '../services/game-results.ts';
 import { mostDivisiveDilemma } from '../services/most-divisive-dilemma.ts';
+import { mostUnanimousDilemma } from '../services/most-unanimous-dilemma.ts';
 import { peopleInTheGap } from '../services/people-in-the-gap.ts';
-import { rankByPoints, type RankedPlayer } from '../services/rank-by-points.ts';
+import type { RankedPlayer } from '../services/rank-by-points.ts';
 import { shuffle } from '../services/random-choice.ts';
 import { scoreDistributionPrediction } from '../services/score-distribution-prediction.ts';
 import { scoreVotePredictions } from '../services/score-vote-predictions.ts';
@@ -244,6 +246,11 @@ export interface GameSnapshot {
     readonly points: readonly { readonly dilemmaId: string; readonly points: number | null }[];
     /** The dilemmas the player reported, and whether as offensive, which lets them skip it. */
     readonly reports: readonly { readonly dilemmaId: string; readonly offensive: boolean }[];
+    /**
+     * The dilemmas the player answered for good: complete, or with a prediction for each player
+     * then connected. Who answered does not stop counting as answered when someone comes back.
+     */
+    readonly answered: readonly string[];
   }[];
 }
 
@@ -254,6 +261,8 @@ interface PlayerState {
   readonly points: Map<string, number | null>;
   /** Whether each dilemma the player reported was offensive. */
   readonly reports: Map<string, boolean>;
+  /** The dilemmas the player answered for good, also those that missed the predictions of who was away. */
+  readonly answered: Set<string>;
   left: boolean;
   /** The position of the round in which the player joined the game once started; null from the start. */
   readonly joinedAtPosition: number | null;
@@ -466,7 +475,7 @@ export class Game {
     );
 
     const previous = state.answers.get(dilemmaId);
-    const wasComplete = previous !== undefined && this.#isComplete(playerId, dilemmaId, previous);
+    const wasAnswered = this.#countsAsAnswered(playerId, dilemmaId);
     const anonymous = this.#settings.variant === 'anonymous';
     let answer = new AnswerVO({
       vote,
@@ -484,15 +493,48 @@ export class Game {
       seal,
     });
     const isComplete = this.#isComplete(playerId, dilemmaId, answer);
-    if (wasComplete && !isComplete) throw new AnswerIncompleteError(dilemmaId);
-
-    // Who objects to product analytics completes it with no time kept.
-    if (isComplete && !wasComplete && !seal.objectsToAnalytics) {
-      answer = answer.completedIn(at.getTime() - (this.#round as RoundState).startedAt.getTime());
+    // Who answered keeps counting as answered while they keep every prediction they made.
+    const keepsPredictions = (previous?.votePredictions ?? []).every((made) =>
+      answer.votePredictions.some((kept) => kept.playerId === made.playerId),
+    );
+    if (wasAnswered && !isComplete && !keepsPredictions) {
+      throw new AnswerIncompleteError(dilemmaId);
     }
+
+    if (isComplete && !wasAnswered) answer = this.#completed(answer, at);
     state.answers.set(dilemmaId, answer);
     this.#version += 1;
-    if (isComplete && !wasComplete) this.#afterAnswered(playerId);
+    if (isComplete && !wasAnswered) {
+      state.answered.add(dilemmaId);
+      this.#afterAnswered(playerId);
+    }
+  }
+
+  /** Who objects to product analytics completes an answer with no time kept. */
+  #completed(answer: AnswerVO, at: Date): AnswerVO {
+    if (answer.seal.objectsToAnalytics) return answer;
+    return answer.completedIn(at.getTime() - (this.#round as RoundState).startedAt.getTime());
+  }
+
+  /**
+   * In a nominal room, who predicted every connected player counts as answered: nobody has to
+   * predict who is away. It never takes back an answer, also when the one away comes back.
+   */
+  #answerWithoutWhoIsAway(connected: ReadonlySet<string>, at: Date): void {
+    if (this.#settings.variant !== 'nominal') return;
+    const { dilemmaId } = this.#roundDilemma();
+    for (const playerId of this.#activePlayerIds()) {
+      const state = this.#stateOf(playerId);
+      const answer = state.answers.get(dilemmaId);
+      if (answer === undefined || this.#countsAsAnswered(playerId, dilemmaId)) continue;
+      const predicted = new Set(answer.votePredictions.map((prediction) => prediction.playerId));
+      const toPredict = this.playersToPredictBy(playerId, dilemmaId);
+      if (!toPredict.every((other) => predicted.has(other) || !connected.has(other))) continue;
+      state.answers.set(dilemmaId, this.#completed(answer, at));
+      state.answered.add(dilemmaId);
+      this.#version += 1;
+      this.#afterAnswered(playerId);
+    }
   }
 
   /**
@@ -546,6 +588,7 @@ export class Game {
   revealIfEveryoneAnswered(connectedPlayerIds: readonly string[], at: Date): boolean {
     if (!this.isInDecisionPhase) return false;
     const connected = new Set(connectedPlayerIds);
+    this.#answerWithoutWhoIsAway(connected, at);
     const present = this.#activePlayerIds().filter((playerId) => connected.has(playerId));
     if (present.length === 0 || !present.every((playerId) => this.hasAnswered(playerId))) {
       return false;
@@ -601,6 +644,41 @@ export class Game {
     if (this.#movingOnFrom() !== fromPosition) return false;
     this.#moveEveryoneOn(playerId, at);
     return true;
+  }
+
+  /**
+   * At the start of a round whose dilemma has the gap: if its person is away, the gap of this round
+   * and of the ones after it is drawn again among who is connected and plays the round fully, with
+   * the same draw as for a player who joins late. Once someone answered the round it changes
+   * nothing, nor without anyone connected to take it.
+   */
+  keepSomeoneInTheGap(connectedPlayerIds: readonly string[], randomness: Randomness): void {
+    if (!this.isInDecisionPhase) return;
+    const { position } = this.#round as RoundState;
+    const { dilemmaId } = this.#roundDilemma();
+    const person = this.#peopleInTheGap.get(dilemmaId);
+    const connected = new Set(connectedPlayerIds);
+    if (person === undefined || connected.has(person)) return;
+    if ([...this.#players.values()].some(({ answers }) => answers.has(dilemmaId))) return;
+    const there = this.#activePlayerIds().filter(
+      (playerId) => connected.has(playerId) && this.#playsFully(playerId, position),
+    );
+    if (there.length === 0) return;
+
+    const alreadyChosen = this.#dilemmas
+      .slice(0, position)
+      .flatMap(({ dilemmaId: before }) => this.#peopleInTheGap.get(before) ?? []);
+    const drawn = peopleInTheGap(
+      this.#dilemmas
+        .slice(position)
+        .filter(({ hasGap }) => hasGap)
+        .map(({ dilemmaId: withGap }) => withGap),
+      there,
+      randomness,
+      alreadyChosen,
+    );
+    for (const [withGap, playerId] of drawn) this.#peopleInTheGap.set(withGap, playerId);
+    this.#version += 1;
   }
 
   /** Who is ready to move on from where the group is, in the order they got ready. */
@@ -774,6 +852,7 @@ export class Game {
     state.didNotVote.clear();
     state.points.clear();
     state.reports.clear();
+    state.answered.clear();
     for (const [otherId, other] of this.#players) {
       if (otherId === playerId) continue;
       for (const [dilemmaId, answer] of other.answers) {
@@ -837,7 +916,8 @@ export class Game {
     const state = this.#stateOf(playerId);
     return this.#dilemmas.filter(
       ({ dilemmaId }) =>
-        state.didNotVote.get(dilemmaId) === 'reported' || this.#isCompleted(playerId, dilemmaId),
+        state.didNotVote.get(dilemmaId) === 'reported' ||
+        this.#countsAsAnswered(playerId, dilemmaId),
     ).length;
   }
 
@@ -847,7 +927,7 @@ export class Game {
     const { dilemmaId } = this.#roundDilemma();
     return (
       this.#stateOf(playerId).didNotVote.get(dilemmaId) === 'reported' ||
-      this.#isCompleted(playerId, dilemmaId)
+      this.#countsAsAnswered(playerId, dilemmaId)
     );
   }
 
@@ -919,25 +999,51 @@ export class Game {
    * being whoever holds that title. Null while the rounds go on, and in a stopped game.
    */
   ranking(): readonly RankedPlayer[] | null {
-    if (!this.#hasResults()) return null;
-    if (this.#settings.variant === 'nominal') return (this.results() as GameResults).ranking;
-    return rankByPoints(
-      this.#activePlayerIds().map((playerId) => ({ playerId, points: this.#totalOf(playerId) })),
-    );
+    return this.results()?.ranking ?? null;
   }
 
   /**
-   * In a nominal room, once the rounds are over: the titles of the game, who knows each player
-   * best and the ranking, among the players who did not leave it. Null while the rounds go on, in a
-   * stopped game, and in an anonymous room, whose results are the ranking alone.
+   * Once the rounds are over, among the players who did not leave the game: its titles, the
+   * ranking and, in a nominal room, who knows each player best. The titles of an anonymous room
+   * come from no vote. Null while the rounds go on, and in a stopped game.
    */
   results(): GameResults | null {
-    if (this.#settings.variant !== 'nominal' || !this.#hasResults()) return null;
+    if (!this.#hasResults()) return null;
+    const players = this.#activePlayerIds().map((playerId) => ({
+      playerId,
+      points: this.#totalOf(playerId),
+    }));
+    if (this.#settings.variant === 'anonymous') {
+      return anonymousGameResults({
+        players,
+        dilemmas: this.#dilemmas.map(({ dilemmaId }) => {
+          const answered = [...this.#players].flatMap(([playerId, state]) => {
+            const answer = state.answers.get(dilemmaId);
+            return answer ? [{ playerId, state, answer }] : [];
+          });
+          return {
+            dilemmaId,
+            personInTheGap: this.#peopleInTheGap.get(dilemmaId) ?? null,
+            voterIds: new Set(
+              answered.flatMap(({ playerId, answer }) => (answer.vote === null ? [] : [playerId])),
+            ),
+            points: new Map(
+              answered.flatMap(({ playerId, state }) => {
+                const points = state.points.get(dilemmaId);
+                return typeof points === 'number' ? [[playerId, points] as const] : [];
+              }),
+            ),
+            responseTimesMs: new Map(
+              answered.flatMap(({ playerId, answer }) =>
+                answer.responseTimeMs === null ? [] : [[playerId, answer.responseTimeMs] as const],
+              ),
+            ),
+          };
+        }),
+      });
+    }
     return gameResults({
-      players: this.#activePlayerIds().map((playerId) => ({
-        playerId,
-        points: this.#totalOf(playerId),
-      })),
+      players,
       dilemmas: this.#dilemmas.map(({ dilemmaId }) => {
         const answers = [...this.#players].flatMap(([playerId, state]) => {
           const answer = state.answers.get(dilemmaId);
@@ -968,12 +1074,25 @@ export class Game {
    */
   mostDivisiveDilemma(): string | null {
     if (this.#stage === 'rounds') return null;
-    return mostDivisiveDilemma(
-      this.#dilemmas.map((_, position) => {
-        const { dilemmaId, distribution } = this.revealOf(position);
-        return { dilemmaId, distribution };
-      }),
-    );
+    return mostDivisiveDilemma(this.#distributions());
+  }
+
+  /**
+   * Once the rounds are over, for the screens of the group of an anonymous room: the dilemma the
+   * group agreed on the most, of those with enough votes to show their distribution; null while
+   * the rounds go on, without any, or when it is the one that divided the group the most.
+   */
+  mostUnanimousDilemma(): string | null {
+    if (this.#stage === 'rounds') return null;
+    const unanimous = mostUnanimousDilemma(this.#distributions());
+    return unanimous === this.mostDivisiveDilemma() ? null : unanimous;
+  }
+
+  #distributions() {
+    return this.#dilemmas.map((_, position) => {
+      const { dilemmaId, distribution } = this.revealOf(position);
+      return { dilemmaId, distribution };
+    });
   }
 
   /** What the reveal of the dilemma at that position shows, once it has been revealed. */
@@ -1079,6 +1198,9 @@ export class Game {
         didNotVote: this.didNotVoteOf(playerId),
         points: this.pointsOf(playerId),
         reports: this.reportsOf(playerId),
+        answered: this.#dilemmas
+          .map(({ dilemmaId }) => dilemmaId)
+          .filter((dilemmaId) => state.answered.has(dilemmaId)),
       })),
     };
   }
@@ -1115,6 +1237,7 @@ export class Game {
         didNotVote: new Map(player.didNotVote.map(({ dilemmaId, reason }) => [dilemmaId, reason])),
         points: new Map(player.points.map(({ dilemmaId, points }) => [dilemmaId, points])),
         reports: new Map(player.reports.map(({ dilemmaId, offensive }) => [dilemmaId, offensive])),
+        answered: new Set(player.answered),
         left: player.left,
         joinedAtPosition: player.joinedAtPosition,
       });
@@ -1135,6 +1258,7 @@ export class Game {
       didNotVote: new Map(),
       points: new Map(),
       reports: new Map(),
+      answered: new Set(),
       left: false,
       joinedAtPosition,
     };
@@ -1191,9 +1315,12 @@ export class Game {
     return dilemma;
   }
 
-  #isCompleted(playerId: string, dilemmaId: string): boolean {
-    const answer = this.#stateOf(playerId).answers.get(dilemmaId);
-    return answer !== undefined && this.#isComplete(playerId, dilemmaId, answer);
+  /** Answered for good, or complete now. */
+  #countsAsAnswered(playerId: string, dilemmaId: string): boolean {
+    const state = this.#stateOf(playerId);
+    const answer = state.answers.get(dilemmaId);
+    if (answer === undefined) return false;
+    return state.answered.has(dilemmaId) || this.#isComplete(playerId, dilemmaId, answer);
   }
 
   /** Ready in an anonymous room; every prediction in a nominal one. The vote is checked on answering. */
@@ -1392,10 +1519,19 @@ export class Game {
     );
   }
 
-  /** How many screens the results have: the ranking alone in an anonymous room; in a nominal one, each title won, who knows each one best and the ranking. */
+  /**
+   * How many screens the results have. In a nominal room, each title won, who knows each one best
+   * and the ranking; in an anonymous one, each title won but El Mentalista, whom the ranking marks,
+   * the screens of the group that have a dilemma and the ranking.
+   */
   #resultsScreens(): number {
-    const results = this.results();
-    return results ? results.titles.length + 2 : 1;
+    const titles = this.results()?.titles ?? [];
+    if (this.#settings.variant === 'nominal') return titles.length + 2;
+    const shown = titles.filter(({ title }) => title !== 'el-mentalista').length;
+    const group = [this.mostDivisiveDilemma(), this.mostUnanimousDilemma()].filter(
+      (dilemmaId) => dilemmaId !== null,
+    ).length;
+    return shown + group + 1;
   }
 
   /** The reactions of the dilemma as its reveal shows them: in an anonymous room, nobody's name. */

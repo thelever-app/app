@@ -1,10 +1,9 @@
-import type { AvatarDto, RoomSettingsDto } from '@thelever-app/protocol';
+import type { RoomSettingsDto } from '@thelever-app/protocol';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import mascotWaiting from '../assets/brand/mascot-waiting.svg';
 import { Avatar } from '../avatar/avatar.tsx';
-import { namesakesOf } from '../avatar/namesakes.ts';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { useLobby } from '../room/room-provider.tsx';
@@ -14,7 +13,7 @@ import { PlayerMenuSheet } from '../game/player-menu-sheet.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { ReportThanks } from '../game/report-thanks.tsx';
 import { useLeavingPlayers } from './leaving-players.ts';
-import { AvatarPickerSheet } from './avatar-picker-sheet.tsx';
+import { ProfileSheet } from './profile-sheet.tsx';
 import type { Category } from './categories.ts';
 import { ExpelSheet } from './expel-sheet.tsx';
 import { JoinAnotherRoomCard } from './join-another-room-card.tsx';
@@ -29,12 +28,12 @@ import styles from './lobby-screen.module.css';
 import { HOME_PATH } from '../home-path.ts';
 
 type Open =
-  | { readonly sheet: 'none' | 'settings' | 'avatar' | 'qr' }
+  | { readonly sheet: 'none' | 'settings' | 'profile' | 'qr' }
   | { readonly sheet: 'menu' | 'report' | 'expel'; readonly playerId: string }
   | { readonly sheet: 'choose'; readonly roundId: number };
 
 /** The commands whose rejection the lobby explains above its action. */
-const EXPLAINED = ['start-game', 'change-avatar', 'choose-round-dilemma', 'clear-round-dilemma'];
+const EXPLAINED = ['start-game', 'change-profile', 'choose-round-dilemma', 'clear-round-dilemma'];
 
 /**
  * The lobby: the code to invite with, the configuration, who is in the room and, for the host,
@@ -192,16 +191,9 @@ export function LobbyScreen() {
             </div>
           )}
           <div className={styles.divider} />
-          <div className={styles.summaryRow}>
-            <span className={styles.summaryText}>
-              <span className={styles.summaryDilemmas} data-testid="room-dilemmas">
-                {t('lobby.roundCount', { count: lobby.rounds.length })}
-              </span>
-              <span className={styles.muted} data-testid="room-settings">
-                {summaryOf(settings, say)}
-              </span>
-            </span>
-          </div>
+          <p className={styles.muted} data-testid="room-settings">
+            {summaryOf(settings, say)}
+          </p>
         </section>
 
         <section className={styles.rounds} aria-labelledby="lobby-rounds">
@@ -285,15 +277,24 @@ export function LobbyScreen() {
               const isSelf = player.playerId === lobby.playerId;
               const name = isSelf ? t('lobby.you', { name: player.nickname }) : player.nickname;
               const action = isSelf
-                ? () => setOpen({ sheet: 'avatar' })
+                ? () => setOpen({ sheet: 'profile' })
                 : () => setOpen({ sheet: 'menu', playerId: player.playerId });
               const label = isSelf
-                ? t('lobby.toChangeAvatar', { name: player.nickname })
+                ? t('lobby.toChangeProfile', { name: player.nickname })
                 : t('playerMenu.open', { name: player.nickname });
               const content = (
                 <>
-                  <Avatar avatar={player.avatar} dimmed={!player.connected} />
-                  <span className={styles.playerName}>{name}</span>
+                  <span className={isSelf ? styles.ownAvatar : undefined}>
+                    <Avatar avatar={player.avatar} dimmed={!player.connected} />
+                  </span>
+                  <span className={styles.playerName}>
+                    {name}
+                    {isSelf && (
+                      <span className={styles.editMark} data-edit-mark aria-hidden="true">
+                        <Icon name="edit" size={16} />
+                      </span>
+                    )}
+                  </span>
                   {player.playerId === lobby.hostId && (
                     <span className={styles.tag}>{t('lobby.host')}</span>
                   )}
@@ -381,14 +382,13 @@ export function LobbyScreen() {
           onClose={close}
         />
       )}
-      {open.sheet === 'avatar' && self && (
-        <AvatarPickerSheet
-          current={self.avatar}
-          taken={namesakesOf(
-            self.nickname,
-            lobby.players.filter(({ playerId }) => playerId !== lobby.playerId),
-          ).map(({ avatar }) => avatar)}
-          onChoose={({ face, color }: AvatarDto) => send({ type: 'change-avatar', face, color })}
+      {open.sheet === 'profile' && self && (
+        <ProfileSheet
+          current={self}
+          others={lobby.players.filter(({ playerId }) => playerId !== lobby.playerId)}
+          onSave={({ nickname, avatar: { face, color } }) =>
+            send({ type: 'change-profile', nickname, face, color })
+          }
           onClose={close}
         />
       )}

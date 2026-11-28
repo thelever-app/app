@@ -25,13 +25,83 @@ const RANKING: NonNullable<GameStateDto['ranking']> = [
   { playerId: 'test-ana-id', points: 180, position: 3, mentalist: false },
 ];
 
-function atStage(kind: 'results' | 'ended', ranking = RANKING): GameStateDto {
+type Results = NonNullable<GameStateDto['results']>;
+
+/** Whoever leads the ranking with some points is El Mentalista, all of them on a tie. */
+function mentalistsOf(ranking: NonNullable<GameStateDto['ranking']>): Results['titles'] {
+  const leaders = ranking.filter(({ mentalist }) => mentalist);
+  return leaders.length === 0
+    ? []
+    : [
+        {
+          title: 'el-mentalista',
+          winners: leaders.map(({ playerId, points }) => ({
+            playerIds: [playerId],
+            count: points,
+            of: null,
+          })),
+          runnersUp: [],
+        },
+      ];
+}
+
+/** Luis predicted best the split of the third dilemma; Marta answered fastest. */
+const ANONYMOUS_TITLES: Results['titles'] = [
+  {
+    title: 'ojo-de-halcon',
+    winners: [{ playerIds: ['test-luis-id'], count: 98, of: null, dilemmaId: 'test-dilemma-3' }],
+    runnersUp: [{ playerIds: ['test-ana-id'], count: 95, of: null, dilemmaId: 'test-dilemma-1' }],
+  },
+  {
+    title: 'el-rayo',
+    winners: [{ playerIds: ['test-marta-id'], count: 14_000, of: null }],
+    runnersUp: [{ playerIds: ['test-ana-id'], count: 19_200, of: null }],
+  },
+];
+
+/** The first dilemma split 2 to 1, the second all on one side. */
+const GROUP: Pick<Results, 'mostDivisiveDilemma' | 'mostUnanimousDilemma'> = {
+  mostDivisiveDilemma: {
+    dilemmaId: 'test-dilemma-1',
+    distribution: [
+      { optionId: 'test-option-1a', count: 2 },
+      { optionId: 'test-option-1b', count: 1 },
+    ],
+  },
+  mostUnanimousDilemma: {
+    dilemmaId: 'test-dilemma-2',
+    distribution: [
+      { optionId: 'test-option-2a', count: 3 },
+      { optionId: 'test-option-2b', count: 0 },
+    ],
+  },
+};
+
+function atStage(
+  kind: 'results' | 'ended',
+  ranking = RANKING,
+  {
+    titles = [],
+    group = {},
+    step = 0,
+  }: {
+    titles?: Results['titles'];
+    group?: Partial<typeof GROUP>;
+    step?: number;
+  } = {},
+): GameStateDto {
   const game = aGame();
   return aGame({
     players: PLAYERS,
     round: { ...game.round, position: 2, phase: 'reveal', revealedBy: 'host' },
-    stage: { kind, movedOnBy: 'test-luis-id', step: kind === 'results' ? 0 : null },
+    stage: { kind, movedOnBy: 'test-luis-id', step: kind === 'results' ? step : null },
     ranking,
+    results: {
+      titles: [...titles, ...mentalistsOf(ranking)],
+      knownBestBy: null,
+      mostDivisiveDilemma: group.mostDivisiveDilemma ?? null,
+      mostUnanimousDilemma: group.mostUnanimousDilemma ?? null,
+    },
   });
 }
 
@@ -98,6 +168,23 @@ describe('ResultsPhase', () => {
       expect(screen.getAllByRole('img', { name: t('ranking.mentalist') })).toHaveLength(2);
     });
 
+    it('should show next to each player the badges of the titles they won', async () => {
+      // Act
+      const { t } = await renderPhase(
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, step: 2 }),
+      );
+
+      // Assert
+      const rows = within(screen.getByRole('list', { name: t('ranking.title') })).getAllByRole(
+        'listitem',
+      );
+      const luis = rows.find((row) => row.textContent?.includes('Luis'))!;
+      const marta = rows.find((row) => row.textContent?.includes('Marta'))!;
+      expect(within(luis).getByRole('img', { name: 'Ojo de halcón' })).toBeDefined();
+      expect(within(luis).getByRole('img', { name: t('ranking.mentalist') })).toBeDefined();
+      expect(within(marta).getByRole('img', { name: 'El Rayo' })).toBeDefined();
+    });
+
     it('should say the player is ready to move on from the ranking to the end of the game', async () => {
       // Arrange
       const { connection, t } = await renderPhase(atStage('results'));
@@ -107,6 +194,96 @@ describe('ResultsPhase', () => {
 
       // Assert
       expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 3 });
+    });
+  });
+
+  describe('the titles and the screens of the group', () => {
+    it('should show Ojo de halcón first, with the points, the dilemma and the runner-up', async () => {
+      // Act
+      const { t } = await renderPhase(
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP }),
+      );
+
+      // Assert
+      expect(screen.getByText(t('results.label', { step: 1, total: 5 }))).toBeDefined();
+      expect(screen.getByText(t('results.titleCount', { position: 1, total: 2 }))).toBeDefined();
+      expect(screen.getByRole('heading', { name: 'Ojo de halcón' })).toBeDefined();
+      expect(
+        screen.getByText(t('results.facts.ojo-de-halcon', { count: 98, position: 3 })),
+      ).toBeDefined();
+      expect(screen.getByTestId('title-runner-up').textContent).toContain(
+        t('results.facts.ojo-de-halcon', { count: 95, position: 1 }),
+      );
+    });
+
+    it('should show El Rayo with the seconds on average', async () => {
+      // Act
+      const { t } = await renderPhase(
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 1 }),
+      );
+
+      // Assert
+      expect(screen.getByRole('heading', { name: 'El Rayo' })).toBeDefined();
+      expect(screen.getByText(t('results.facts.el-rayo', { count: 14 }))).toBeDefined();
+      expect(screen.getByTestId('title-runner-up').textContent).toContain(
+        t('results.facts.el-rayo', { count: 19.2 }),
+      );
+    });
+
+    it('should show the dilemma that divided the group the most, with its split and nobody named', async () => {
+      // Act
+      const { t } = await renderPhase(
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 2 }),
+      );
+
+      // Assert
+      expect(screen.getByText(t('results.group.count', { position: 1, total: 2 }))).toBeDefined();
+      expect(screen.getByRole('heading', { name: t('results.group.divided') })).toBeDefined();
+      expect(screen.getByText('Texto del dilema 1')).toBeDefined();
+      expect(screen.getByText(t('reveal.optionCount', { count: 2, percent: '67%' }))).toBeDefined();
+      expect(screen.getByText(t('results.group.dividedNote'))).toBeDefined();
+      expect(screen.queryByTestId('title-winner')).toBeNull();
+    });
+
+    it('should take the group from the dilemma that united it the most to the ranking', async () => {
+      // Arrange
+      const { connection, t } = await renderPhase(
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 3 }),
+      );
+      expect(screen.getByRole('heading', { name: t('results.group.united') })).toBeDefined();
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('results.toRanking') }));
+
+      // Assert
+      expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 6 });
+    });
+
+    it('should let the player look back at the screen before, on their own', async () => {
+      // Arrange
+      const { t } = await renderPhase(
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 2 }),
+      );
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('results.back') }));
+
+      // Assert
+      expect(screen.getByRole('heading', { name: 'El Rayo' })).toBeDefined();
+    });
+
+    it('should skip the screen of the group that has no dilemma', async () => {
+      // Act
+      const { t } = await renderPhase(
+        atStage('results', RANKING, {
+          titles: ANONYMOUS_TITLES,
+          group: { mostDivisiveDilemma: GROUP.mostDivisiveDilemma },
+          step: 3,
+        }),
+      );
+
+      // Assert
+      expect(screen.getByRole('heading', { name: t('ranking.title') })).toBeDefined();
     });
   });
 
@@ -136,7 +313,9 @@ describe('ResultsPhase', () => {
       expect(
         screen.getByText(t('end.place', { position: 1, players: 2, count: 300 })),
       ).toBeDefined();
-      expect(screen.getByText(t('ranking.mentalist'))).toBeDefined();
+      expect(
+        within(screen.getByTestId('end-my-titles')).getByText(t('ranking.mentalist')),
+      ).toBeDefined();
     });
 
     it('should show the ranking of who reads the group best', async () => {
@@ -152,6 +331,23 @@ describe('ResultsPhase', () => {
         expect.stringContaining('Marta'),
         expect.stringContaining('Ana'),
       ]);
+    });
+
+    it('should list every title of the anonymous room with who won it', async () => {
+      // Act
+      const { t } = await renderPhase(atStage('ended', RANKING, { titles: ANONYMOUS_TITLES }));
+
+      // Assert
+      const titles = within(screen.getByRole('list', { name: t('end.titles') })).getAllByRole(
+        'listitem',
+      );
+      expect(titles.map((row) => row.textContent)).toEqual([
+        expect.stringContaining('Ojo de halcón'),
+        expect.stringContaining('El Rayo'),
+        expect.stringContaining('El Mentalista'),
+      ]);
+      expect(titles[0]?.textContent).toContain('Luis');
+      expect(titles[1]?.textContent).toContain('Marta');
     });
 
     it('should show who is still in the room and who has left', async () => {

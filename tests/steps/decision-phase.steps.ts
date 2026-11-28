@@ -759,6 +759,44 @@ async function pickTheDilemmasWithTheGap(
   return found.length;
 }
 
+/**
+ * A first round without the gap, and then as many dilemmas with the gap as players: the one about
+ * that person is never the first round.
+ */
+Given(
+  '{string} is chosen for the gap of a dilemma after the first',
+  async function (this: GameWorld, person: string) {
+    this.beforeTheGame();
+    const host = await this.host();
+    const [first] = await this.driver.searchDilemmas(host, 'three-options');
+    const withTheGap = (await this.driver.searchDilemmas(host, 'about {gap}')).slice(
+      0,
+      this.inRoom.size,
+    );
+    assert.ok(first, 'the test data has no dilemma without the gap');
+    await specificRounds(this, [first, ...withTheGap]);
+    this.position = await positionOfTheDilemmaAbout(this, person);
+    assert.ok(this.position > 1, `the dilemma about ${person} is the first one`);
+  },
+);
+
+When('the round of that dilemma starts', async function (this: GameWorld) {
+  assert.ok(this.position, 'no step said which dilemma');
+  await this.toRound(this.position);
+});
+
+Then(
+  'the person in the gap of that dilemma is {string} or {string}',
+  async function (this: GameWorld, first: string, second: string) {
+    assert.ok(this.position, 'no step said which dilemma');
+    const person = (await this.driver.peopleInTheGap()).get(this.position);
+    assert.ok(
+      person === first || person === second,
+      `the gap of the dilemma went to ${person ?? 'nobody'}`,
+    );
+  },
+);
+
 /** With as many dilemmas with the gap as players, each one is about someone else. */
 async function positionOfTheDilemmaAbout(world: GameWorld, person: string): Promise<number> {
   await world.game();
@@ -971,6 +1009,34 @@ Given(
   },
 );
 
+When('{string} waits for the others', async function (this: GameWorld, player: string) {
+  assert.ok(await this.driver.isWaiting(player), `${player} is not waiting for the others`);
+});
+
+Then(
+  '{string} can leave the game from the menu of the game',
+  async function (this: GameWorld, player: string) {
+    await this.driver.leave(player);
+    this.away.add(player);
+  },
+);
+
+Given(
+  '{string} opens a game that no longer exists',
+  async function (this: GameWorld, player: string) {
+    await this.game();
+    await this.driver.openGoneGame(player);
+  },
+);
+
+Then('{string} is told he cannot get back to it', async function (this: GameWorld, player: string) {
+  assert.ok(await this.driver.toldGameIsGone(player), `${player} is not told the game is gone`);
+});
+
+Then('{string} can go back to the start', async function (this: GameWorld, player: string) {
+  await this.driver.goBackToTheStart(player);
+});
+
 When('{string} leaves the game', async function (this: GameWorld, player: string) {
   await this.game();
   await this.driver.leave(player);
@@ -1012,6 +1078,18 @@ Then(
 Given(
   '{string} disconnected and {string} became the host',
   async function (this: GameWorld, host: string, successor: string) {
+    await this.game();
+    await this.driver.disconnect(host);
+    this.away.add(host);
+    await this.driver.runOutRound();
+    assert.equal(await this.driver.hostSeenBy(successor), successor);
+  },
+);
+
+Given(
+  '{string} disconnected during the game and {string} became the host',
+  async function (this: GameWorld, host: string, successor: string) {
+    await this.isInTheRoom(successor);
     await this.game();
     await this.driver.disconnect(host);
     this.away.add(host);
@@ -1160,6 +1238,76 @@ Then('his predictions are kept', async function (this: GameWorld) {
   assert.ok(this.predictions.length > 0, 'no step made vote predictions before');
   assert.deepEqual(answer?.votePredictions, this.predictions);
 });
+
+When(
+  '{string} votes the first dilemma and makes his vote prediction about {string}',
+  async function (this: GameWorld, player: string, about: string) {
+    await this.driver.vote(player);
+    await this.driver.predictVotes(player, [{ player: about, vote: PREDICTED_VOTE }]);
+  },
+);
+
+When(
+  '{string} makes his predictions on the first dilemma',
+  async function (this: GameWorld, player: string) {
+    await this.driver.vote(player);
+  },
+);
+
+Then(
+  '{string} sees {string} as disconnected and optional to predict',
+  async function (this: GameWorld, viewer: string, player: string) {
+    assert.ok(
+      await this.driver.optionalToPredictFor(viewer, player),
+      `${viewer} does not see ${player} as optional to predict`,
+    );
+  },
+);
+
+Given(
+  '{string} voted {string} on the first dilemma and disconnected',
+  async function (this: GameWorld, player: string, option: string) {
+    await this.game();
+    await this.driver.answer(player, { vote: option });
+    await this.driver.disconnect(player);
+    this.away.add(player);
+  },
+);
+
+Given(
+  '{string} made the vote prediction that {string} voted {string}',
+  async function (this: GameWorld, player: string, about: string, vote: string) {
+    await this.driver.vote(player);
+    await this.driver.predictVotes(player, [{ player: about, vote }]);
+    this.player = player;
+  },
+);
+
+Then('his vote prediction about {string} scores', async function (this: GameWorld, about: string) {
+  const answer = await this.driver.answerRecordedFor(this.player, 1);
+  assert.deepEqual(
+    answer?.votePredictions.map(({ player }) => player),
+    [about],
+  );
+  const [points] = await this.driver.pointsOf(this.player);
+  assert.ok(
+    (points?.points ?? 0) > 0,
+    `the prediction of ${this.player} about ${about} scored nothing`,
+  );
+});
+
+Given(
+  '{string} has answered the first dilemma without a vote prediction about {string}',
+  async function (this: GameWorld, player: string, away: string) {
+    await this.driver.vote(player);
+    const others = (await this.driver.playersToPredictBy(player)).filter((other) => other !== away);
+    await this.driver.predictVotes(
+      player,
+      others.map((other) => ({ player: other, vote: PREDICTED_VOTE })),
+    );
+    assert.ok(await this.driver.hasAnswered(player), `${player} has not answered`);
+  },
+);
 
 Then(
   'the first dilemma still counts as answered by {string}',

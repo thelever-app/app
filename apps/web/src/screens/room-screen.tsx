@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { isAnonymous, selfAnswered } from '../components/players.ts';
 import { RoomNotices } from '../components/room-notices.tsx';
 import {
@@ -8,6 +8,7 @@ import {
   rememberToldAnonymous,
   toldAnonymousGame,
 } from '../game/anonymous-notice.tsx';
+import { GameMenu } from '../game/game-menu.tsx';
 import { LateJoinNotice, useJoinedLate } from '../game/late-join-notice.tsx';
 import { NewHostNotice } from '../game/new-host-notice.tsx';
 import { LobbyScreen } from '../lobby/lobby-screen.tsx';
@@ -18,6 +19,7 @@ import { RevealPhase } from '../phases/reveal-phase.tsx';
 import { RoomApiProvider } from '../room/room-api-context.tsx';
 import type { ConnectedRoom } from '../room/connect-room.ts';
 import { useOpenRoom } from '../room/open-room-context.tsx';
+import { RequestToComeBackSheet } from '../room/request-to-come-back-sheet.tsx';
 import { RoomProvider, useRoom } from '../room/room-provider.tsx';
 import { RoomMoments } from '../sound/room-moments.tsx';
 import { NoReturnScreen } from './no-return-screen.tsx';
@@ -63,15 +65,21 @@ export function RoomScreen() {
       <RoomProvider
         connection={room.connection}
         fallback={connecting}
-        rejected={(code) => (
-          <NoReturnScreen
-            code={code}
-            onReload={() => window.location.reload()}
-            onHome={() => void navigate(HOME_PATH)}
-          />
-        )}
+        // Who was expelled and comes back asks the host; who is expelled now is told so.
+        rejected={(code, expelledInside) =>
+          code === 'player-expelled' && !expelledInside ? (
+            <Navigate to={`/rooms/${roomId}/come-back`} replace />
+          ) : (
+            <NoReturnScreen
+              code={code}
+              onReload={() => window.location.reload()}
+              onHome={() => void navigate(HOME_PATH)}
+            />
+          )
+        }
       >
         <RoomNotices />
+        <RequestToComeBackSheet />
         <RoomMoments />
         <RoomContent />
       </RoomProvider>
@@ -84,7 +92,8 @@ export function RoomScreen() {
  * after the last one its results and its end.
  */
 export function RoomContent() {
-  const { lobby, game } = useRoom();
+  const navigate = useNavigate();
+  const { lobby, game, send } = useRoom();
   const { joinedLate, forget } = useJoinedLate();
   // Here, so the QR stays while someone scans it although the round changes phase.
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -92,35 +101,49 @@ export function RoomContent() {
   // also after reloading the page.
   const [toldAnonymous, setToldAnonymous] = useState(toldAnonymousGame);
   if (lobby) return <LobbyScreen />;
-  if (game && joinedLate) return <LateJoinNotice game={game} onEnter={forget} />;
+  const showQr = () => setIsQrOpen(true);
+  // The notices that cover the round keep the menu of the game, to leave or invite from them too.
+  const menu = game && (
+    <GameMenu
+      code={game.code}
+      onShowQr={showQr}
+      onLeave={() => {
+        send({ type: 'leave-room' });
+        void navigate(HOME_PATH);
+      }}
+    />
+  );
   const firstDecision =
     game?.stage.kind === 'rounds' && game.round.position === 0 && game.round.phase === 'decision';
-  if (
-    game &&
+  const tellAnonymous =
+    game !== undefined &&
     firstDecision &&
     isAnonymous(game) &&
     !selfAnswered(game) &&
-    toldAnonymous !== game.gameId
-  ) {
-    return (
+    toldAnonymous !== game.gameId;
+  let content: ReactNode;
+  if (game && joinedLate) {
+    content = <LateJoinNotice game={game} onEnter={forget} menu={menu} />;
+  } else if (game && tellAnonymous) {
+    content = (
       <AnonymousNotice
+        menu={menu}
         onStart={() => {
           rememberToldAnonymous(game.gameId);
           setToldAnonymous(game.gameId);
         }}
       />
     );
+  } else if (game && game.stage.kind !== 'rounds') {
+    content = <ResultsPhase onShowQr={showQr} />;
+  } else if (game?.round.phase === 'reveal') {
+    content = <RevealPhase onShowQr={showQr} />;
+  } else {
+    content = <DecisionPhase onShowQr={showQr} />;
   }
-  const showQr = () => setIsQrOpen(true);
   return (
     <>
-      {game && game.stage.kind !== 'rounds' ? (
-        <ResultsPhase onShowQr={showQr} />
-      ) : game?.round.phase === 'reveal' ? (
-        <RevealPhase onShowQr={showQr} />
-      ) : (
-        <DecisionPhase onShowQr={showQr} />
-      )}
+      {content}
       {game && isQrOpen && <QrScreen code={game.code} onClose={() => setIsQrOpen(false)} />}
       <NewHostNotice />
     </>

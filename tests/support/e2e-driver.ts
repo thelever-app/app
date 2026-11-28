@@ -293,7 +293,16 @@ const SCREEN = {
   expelFromTheRoom: 'Expulsar de la sala',
   expel: 'Expulsar',
   expelled: 'Te han sacado de la sala',
-  toChangeAvatar: /Toca para cambiar tu avatar$/,
+  comeBack: spanish('comeBack.title'),
+  cancelComeBack: spanish('comeBack.cancel'),
+  askedToComeBack: new RegExp(
+    `^${escaped(spanish('requestToComeBack.title', { name: '@' })).replace('@', '(.+)')}$`,
+  ),
+  letIn: spanish('requestToComeBack.letIn'),
+  refuseToLetIn: spanish('requestToComeBack.refuse'),
+  toChangeProfile: /Toca para cambiar tu nombre y tu avatar$/,
+  profileNickname: 'Tu nombre',
+  saveProfile: 'Guardar',
   face: (number: number) => `Cara ${number}`,
   colors: {
     khaki: 'Caqui',
@@ -371,6 +380,7 @@ const SCREEN = {
   toResults: spanish('reveal.toResults'),
   yourVote: spanish('distribution.yourVote'),
   rankingTitle: spanish('ranking.title'),
+  toRanking: spanish('results.toRanking'),
   nominalRankingTitle: spanish('ranking.nominalTitle'),
   rankingNext: spanish('ranking.next'),
   resultsNext: spanish('results.next'),
@@ -381,9 +391,8 @@ const SCREEN = {
   like: spanish('reveal.like'),
   dilemmaReactions: spanish('reveal.dilemmaReactions'),
   reactToDilemma: spanish('reveal.reactToDilemma'),
-  moreEmojis: spanish('react.more'),
-  anyEmoji: spanish('react.anyEmoji'),
-  sendEmoji: spanish('react.send'),
+  allEmojis: spanish('react.allEmojis'),
+  emojiCategories: spanish('react.categories'),
   rematch: spanish('end.rematch'),
   restart: spanish('gameMenu.restart'),
   restartTitle: spanish('restartGame.title'),
@@ -393,8 +402,6 @@ const SCREEN = {
   cardShare: spanish('card.share'),
   endTitle: spanish('end.title'),
   endLeave: spanish('end.leave'),
-  titles:
-    /Almas gemelas|Verso suelto|La voz del grupo|Imán de reacciones|Enigma|Libro abierto|te conoce mejor/,
 } as const;
 
 /**
@@ -556,6 +563,8 @@ const WAIT_TIMEOUT_MS = 10_000;
 const MOVED_ON_NOTICE_MS = 3000;
 /** Long enough for the longest wait between two attempts to reconnect, 10 s, and the attempt itself. */
 const RECONNECTION_TIMEOUT_MS = 15_000;
+/** The screen that waits to come back asks how it goes every 2 seconds. */
+const COME_BACK_CHECK_TIMEOUT_MS = 10_000;
 /**
  * The players with a screen of their own. A Given that fills a room brings in the rest over HTTP,
  * without a browser: fifty browsers do not fit in a test.
@@ -1248,17 +1257,33 @@ export class E2eDriver implements GameDriver {
       return;
     }
     await page.getByRole('button', { name: SCREEN.enter }).click();
+    await this.#arrive(joiner, nickname, statesBefore);
+  }
 
+  /**
+   * Where the screen of `joiner` lands once the room takes them in, or not: the lobby, the game,
+   * a refusal or, expelled from that game, the wait for the host to let them back in.
+   */
+  async #arrive(joiner: E2ePlayer, nickname: string, statesBefore: number): Promise<void> {
+    const player = joiner.name;
+    const { page, received } = screenOf(joiner);
     // Who comes back to a game in progress, having left it, gets the game instead of the lobby;
     // who joins it late, first the notice of where they come in.
     const inGame = page.getByText(SCREEN.position);
     const lateJoin = page.getByRole('heading', { name: SCREEN.lateJoin });
+    const comeBack = page.getByRole('heading', { name: SCREEN.comeBack });
     await page
       .locator('[data-testid="room-code"], [role="alert"] h1')
       .or(inGame)
       .or(lateJoin)
+      .or(comeBack)
       .first()
       .waitFor();
+    if ((await comeBack.count()) > 0) {
+      joiner.nickname = nickname;
+      await this.#afterAskingToComeBack(joiner);
+      return;
+    }
     if ((await lateJoin.count()) > 0) {
       joiner.nickname = nickname;
       await page.getByRole('button', { name: SCREEN.enterTheRound }).click();
@@ -1299,6 +1324,81 @@ export class E2eDriver implements GameDriver {
 
   async joinRefusalSeenBy(player: string): Promise<JoinRefusal | undefined> {
     return this.#playerCalled(player).refusal;
+  }
+
+  async waitsToComeBack(player: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(player));
+    return steady(() => page.getByRole('heading', { name: SCREEN.comeBack }).isVisible());
+  }
+
+  async requestToComeBackSeenBy(viewer: string): Promise<string | undefined> {
+    const { page } = screenOf(this.#playerCalled(viewer));
+    return steady(async () => {
+      const titles = await page.getByRole('alertdialog').locator('h2').allTextContents();
+      return titles.map((title) => SCREEN.askedToComeBack.exec(title)?.[1]).find(Boolean);
+    });
+  }
+
+  async answerRequestToComeBack(viewer: string, player: string, letIn: boolean): Promise<void> {
+    const asking = this.#playerCalled(player);
+    const { page } = screenOf(this.#playerCalled(viewer));
+    const title = spanish('requestToComeBack.title', { name: asking.nickname });
+    const request = page
+      .getByRole('alertdialog')
+      .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+    await request.waitFor();
+    const statesBefore = asking.screen?.received.filter(isState).length ?? 0;
+    await request
+      .getByRole('button', { name: letIn ? SCREEN.letIn : SCREEN.refuseToLetIn, exact: true })
+      .click();
+    await this.#untilTheHostHears(`${player} was answered`, (asked) =>
+      asked.every((nickname) => nickname !== asking.nickname),
+    );
+    if (!asking.screen) return;
+    // The screen that waits asks how it goes every little while, and follows the answer.
+    const comeBack = asking.screen.page.getByRole('heading', { name: SCREEN.comeBack });
+    await comeBack.waitFor({ state: 'hidden', timeout: COME_BACK_CHECK_TIMEOUT_MS });
+    await this.#arrive(asking, asking.nickname, statesBefore);
+  }
+
+  async cancelRequestToComeBack(player: string): Promise<void> {
+    const leaving = this.#playerCalled(player);
+    const { page } = screenOf(leaving);
+    await page.getByRole('button', { name: SCREEN.cancelComeBack, exact: true }).click();
+    await this.#untilTheHostHears(`${player} cancelled`, (asked) =>
+      asked.every((nickname) => nickname !== leaving.nickname),
+    );
+  }
+
+  /** The screen of who was expelled asked to come back: the host hears it, or the room says no. */
+  async #afterAskingToComeBack(joiner: E2ePlayer): Promise<void> {
+    const { page } = screenOf(joiner);
+    const refusal = page.locator('[role="alert"] h1');
+    await waitUntilAsync(
+      async () =>
+        (await refusal.count()) > 0 ||
+        this.#hostHasHeard((asked) => asked.includes(joiner.nickname)),
+    );
+    joiner.refusal = await this.#refusalOn(page);
+  }
+
+  /** Waits until whoever has the host role, with the room open, hears the requests to come back so. */
+  async #untilTheHostHears(
+    what: string,
+    heard: (asked: readonly string[]) => boolean,
+  ): Promise<void> {
+    await waitUntil(() => this.#hostHasHeard(heard), `the host hears that ${what}`);
+  }
+
+  #hostHasHeard(heard: (asked: readonly string[]) => boolean): boolean {
+    return [...this.#players.values()].some((player) => {
+      const last = player.screen?.online ? player.screen.received.findLast(isState) : undefined;
+      return (
+        last !== undefined &&
+        last.hostId === player.playerId &&
+        heard(last.requestsToComeBack.map(({ nickname }) => nickname))
+      );
+    });
   }
 
   /** As the host sees the room: whoever left it or never entered is not there. */
@@ -1364,7 +1464,7 @@ export class E2eDriver implements GameDriver {
     const chooser = this.#playerCalled(player);
     const { page } = screenOf(chooser);
     const [face = '', color = ''] = avatar.split('/');
-    const opener = chooser.playerId ? SCREEN.toChangeAvatar : SCREEN.changeAvatar;
+    const opener = chooser.playerId ? SCREEN.toChangeProfile : SCREEN.changeAvatar;
     await page.getByRole('button', { name: opener }).click();
     const picker = page.getByRole('dialog');
     const colorName = SCREEN.colors[color as keyof typeof SCREEN.colors];
@@ -1378,7 +1478,9 @@ export class E2eDriver implements GameDriver {
       return;
     }
     await button.click();
-    await picker.getByRole('button', { name: SCREEN.useAvatar }).click();
+    await picker
+      .getByRole('button', { name: chooser.playerId ? SCREEN.saveProfile : SCREEN.useAvatar })
+      .click();
     if (!chooser.playerId) return;
     const playerId = chooser.playerId;
     await this.#untilEveryoneSees(`${player} has the avatar ${avatar}`, (lobby) =>
@@ -1391,6 +1493,38 @@ export class E2eDriver implements GameDriver {
 
   async askedToChooseAnotherAvatar(player: string): Promise<boolean> {
     return this.#playerCalled(player).askedForAnotherAvatar;
+  }
+
+  /** In the sheet of the own row, which does not save a nickname that would look like another player. */
+  async changeNickname(player: string, nickname: string): Promise<void> {
+    const chooser = this.#playerCalled(player);
+    const { page } = screenOf(chooser);
+    await page.getByRole('button', { name: SCREEN.toChangeProfile }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('textbox', { name: SCREEN.profileNickname }).fill(nickname);
+    const save = sheet.getByRole('button', { name: SCREEN.saveProfile });
+    chooser.askedForAnotherAvatar = await save.isDisabled();
+    if (chooser.askedForAnotherAvatar) {
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'hidden' });
+      return;
+    }
+    await save.click();
+    const playerId = chooser.playerId;
+    await this.#untilEveryoneSees(`${player} goes by ${nickname}`, (lobby) =>
+      lobby.players.some((seen) => seen.playerId === playerId && seen.nickname === nickname),
+    );
+  }
+
+  async editMarksSeenBy(viewer: string): Promise<string[]> {
+    const { page } = screenOf(this.#playerCalled(viewer));
+    const rows = page
+      .locator('li[data-player-id]')
+      .filter({ has: page.locator('[data-edit-mark]') });
+    await rows.first().waitFor();
+    return Promise.all(
+      (await rows.all()).map(async (row) => (await row.getAttribute('data-nickname')) ?? ''),
+    );
   }
 
   /**
@@ -1865,7 +1999,10 @@ export class E2eDriver implements GameDriver {
       `${player} is out`,
       (lobby) => !lobby.players.some(({ playerId }) => playerId === expelled.playerId),
     );
-    await expelled.screen?.page.getByRole('heading', { name: SCREEN.expelled }).waitFor();
+    // Who is away learns it only when their screen connects again.
+    if (expelled.screen?.online) {
+      await expelled.screen.page.getByRole('heading', { name: SCREEN.expelled }).waitFor();
+    }
   }
 
   async canExpel(host: string, player: string): Promise<boolean> {
@@ -2607,7 +2744,7 @@ export class E2eDriver implements GameDriver {
       position,
       points,
       mentalist,
-      titles: anonymous ? [] : (badges[index] ?? []),
+      titles: badges[index] ?? [],
     }));
   }
 
@@ -2620,9 +2757,17 @@ export class E2eDriver implements GameDriver {
     const game = lastGameOf(watcher);
     if (game?.stage.kind !== 'results') return undefined;
     const { page } = screenOf(watcher);
-    const titles = game.results?.titles ?? [];
+    const anonymous = isAnonymous(watcher);
+    // In an anonymous room, the ranking marks El Mentalista: the title has no screen of its own.
+    const titles = (game.results?.titles ?? []).filter(
+      ({ title }) => !anonymous || title !== 'el-mentalista',
+    );
     const step = game.stage.step ?? 0;
-    const title = isAnonymous(watcher) ? undefined : titles[step];
+    const title = titles[step];
+    const positionOf = (dilemmaId: string | undefined) =>
+      dilemmaId === undefined
+        ? null
+        : game.dilemmas.findIndex((dilemma) => dilemma.dilemmaId === dilemmaId) + 1;
     if (title) {
       const section = page.locator(`section[data-title="${title.title}"]`);
       await section.waitFor();
@@ -2632,8 +2777,8 @@ export class E2eDriver implements GameDriver {
           avatars: item.querySelectorAll('[data-face]').length,
         })),
       );
-      const facts = titles[step]!.winners.map((holder) =>
-        spanish(`results.facts.${title.title}`, { count: holder.count, of: holder.of ?? 0 }),
+      const facts = title.winners.map((holder) =>
+        spanish(`results.facts.${title.title}`, factValuesOf(game, holder, title.title)),
       );
       const runnerUp = section.getByTestId('title-runner-up');
       const runnersUpText = (await runnerUp.count()) > 0 ? await runnerUp.textContent() : '';
@@ -2645,12 +2790,34 @@ export class E2eDriver implements GameDriver {
           ({ text, avatars }, index) =>
             avatars === this.#namesIn(text).length && text.includes(facts[index] ?? '\0'),
         ),
+        facts: title.winners.map(({ count, dilemmaId }) => ({
+          count,
+          dilemma: positionOf(dilemmaId),
+        })),
         runnersUp: title.runnersUp
           .map(({ playerIds }) => playerIds.map((playerId) => this.#nameOf(playerId)))
           .filter((names) =>
             names.every((name) => runnersUpText?.includes(this.#playerCalled(name).nickname)),
           ),
       };
+    }
+    if (anonymous) {
+      const group = [
+        { which: 'divided' as const, dilemma: game.results?.mostDivisiveDilemma },
+        { which: 'united' as const, dilemma: game.results?.mostUnanimousDilemma },
+      ].flatMap(({ which, dilemma }) => (dilemma ? [{ which, dilemmaId: dilemma.dilemmaId }] : []));
+      const shown = group[step - titles.length];
+      if (shown) {
+        // The screen shows the dilemma, with the gap as «alguien del grupo».
+        const text = game.dilemmas
+          .find(({ dilemmaId }) => dilemmaId === shown.dilemmaId)
+          ?.text.replaceAll(GAP_MARKER, spanish('pickDilemmas.someone'));
+        await page
+          .locator(`section[data-group="${shown.which}"]`)
+          .getByText(text ?? '\0', { exact: true })
+          .waitFor();
+        return { kind: 'group', which: shown.which, dilemma: positionOf(shown.dilemmaId) ?? 0 };
+      }
     }
     if (!isAnonymous(watcher) && step === titles.length) {
       const known = page.getByTestId('known-best');
@@ -2872,6 +3039,52 @@ export class E2eDriver implements GameDriver {
   async react(player: string, to: string | null, emoji = '😂'): Promise<void> {
     const reactor = this.#playerCalled(player);
     const { page } = screenOf(reactor);
+    await this.#openTheSheetToReact(reactor, to);
+    const sheet = page.getByRole('dialog');
+    const quick = sheet.getByRole('button', { name: emoji, exact: true });
+    if ((await quick.count()) > 0) {
+      await quick.click();
+    } else {
+      await this.#chooseAmongAllEmojis(page, emoji);
+    }
+    await sheet.waitFor({ state: 'hidden' });
+    const aboutId = to === null ? null : this.#playerCalled(to).playerId;
+    await waitUntil(() => {
+      const yours = lastGameOf(reactor)?.reveal?.yourReactions;
+      if (!yours) return undefined;
+      return aboutId === null
+        ? yours.dilemma === emoji || undefined
+        : yours.votes.some((vote) => vote.aboutId === aboutId && vote.emoji === emoji) || undefined;
+    }, `${player} gets their reaction back`);
+  }
+
+  async openAllEmojis(player: string): Promise<void> {
+    const opener = this.#playerCalled(player);
+    const { page } = screenOf(opener);
+    await this.#openTheSheetToReact(opener, null);
+    await page.getByRole('dialog').getByRole('button', { name: SCREEN.allEmojis }).click();
+    await page.getByRole('dialog').getByRole('gridcell').first().waitFor();
+  }
+
+  async allEmojisSeenBy(
+    player: string,
+  ): Promise<{ readonly categories: readonly string[]; readonly keyboardOpen: boolean }> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const tabs = page
+      .getByRole('dialog')
+      .getByRole('tablist', { name: SCREEN.emojiCategories })
+      .getByRole('tab');
+    const categories = await tabs.evaluateAll((items) =>
+      items.map((item) => item.getAttribute('aria-label') ?? ''),
+    );
+    // The phone opens its keyboard for the field to write in that has the focus.
+    const keyboardOpen = (await page.locator('input:focus, textarea:focus').count()) > 0;
+    return { categories, keyboardOpen };
+  }
+
+  /** In the reveal, the sheet to react to the vote of `to`, or to the dilemma for null. */
+  async #openTheSheetToReact(reactor: E2ePlayer, to: string | null): Promise<void> {
+    const { page } = screenOf(reactor);
     const region = page.getByRole('main', { name: SCREEN.reveal });
     await region.waitFor();
     if (to === null) {
@@ -2886,24 +3099,27 @@ export class E2eDriver implements GameDriver {
         .getByRole('button', { name: spanish('reveal.reactToVoteOf', { name }), exact: true })
         .click();
     }
+    await page.getByRole('dialog').waitFor();
+  }
+
+  /**
+   * «Todos los emojis», and each tab until the category that has it, without writing anything:
+   * the list starts each category where its tab jumps, and shows its first rows.
+   */
+  async #chooseAmongAllEmojis(page: Page, emoji: string): Promise<void> {
     const sheet = page.getByRole('dialog');
-    const quick = sheet.getByRole('button', { name: emoji, exact: true });
-    if ((await quick.count()) > 0) {
-      await quick.click();
-    } else {
-      await sheet.getByRole('button', { name: SCREEN.moreEmojis }).click();
-      await sheet.getByRole('textbox', { name: SCREEN.anyEmoji }).fill(emoji);
-      await sheet.getByRole('button', { name: SCREEN.sendEmoji }).click();
+    await sheet.getByRole('button', { name: SCREEN.allEmojis }).click();
+    await sheet.getByRole('gridcell').first().waitFor();
+    const tabs = sheet.getByRole('tablist', { name: SCREEN.emojiCategories }).getByRole('tab');
+    for (let tab = 0; tab < (await tabs.count()); tab += 1) {
+      await tabs.nth(tab).click();
+      const found = sheet.getByRole('gridcell').filter({ hasText: emoji });
+      if (await steady(async () => (await found.count()) > 0)) {
+        await found.first().click();
+        return;
+      }
     }
-    await sheet.waitFor({ state: 'hidden' });
-    const aboutId = to === null ? null : this.#playerCalled(to).playerId;
-    await waitUntil(() => {
-      const yours = lastGameOf(reactor)?.reveal?.yourReactions;
-      if (!yours) return undefined;
-      return aboutId === null
-        ? yours.dilemma === emoji || undefined
-        : yours.votes.some((vote) => vote.aboutId === aboutId && vote.emoji === emoji) || undefined;
-    }, `${player} gets their reaction back`);
+    throw new Error(`No category of every emoji has ${emoji}`);
   }
 
   /** The chips of the dilemma, by who they name or how many they count, and those under each vote. */
@@ -3084,11 +3300,9 @@ export class E2eDriver implements GameDriver {
     return row.identity;
   }
 
-  async titlesSeenBy(viewer: string): Promise<boolean> {
+  async knownBestSeenBy(viewer: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(viewer));
-    return steady(
-      async () => (await page.getByRole('heading', { name: SCREEN.titles }).count()) > 0,
-    );
+    return steady(async () => (await page.getByTestId('known-best').count()) > 0);
   }
 
   async endOfTheGameSeenBy(viewer: string): Promise<EndOfTheGameView | undefined> {
@@ -3826,11 +4040,17 @@ export class E2eDriver implements GameDriver {
     const statesBefore = screen.received.filter(isState).length;
     screen.online = true;
 
-    await waitUntil(
-      () => screen.received.filter(isState).length > statesBefore || undefined,
-      `${player} gets a fresh state from the room server`,
+    // Who was expelled while away is taken to ask the host to come back.
+    const comeBack = screen.page.getByRole('heading', { name: SCREEN.comeBack });
+    await waitUntilAsync(
+      async () =>
+        screen.received.filter(isState).length > statesBefore || (await comeBack.count()) > 0,
       RECONNECTION_TIMEOUT_MS,
     );
+    if ((await comeBack.count()) > 0) {
+      await this.#afterAskingToComeBack(reconnecting);
+      return;
+    }
     await this.#untilOthersHear(reconnecting, 'is connected', ({ connected }) => connected);
   }
 
@@ -3965,6 +4185,12 @@ export class E2eDriver implements GameDriver {
     );
     const order = dilemmas.map(({ dilemmaId }) => dilemmaId);
     return rows.map(({ dilemma_id }) => order.indexOf(dilemma_id) + 1).toSorted((a, b) => a - b);
+  }
+
+  async everythingOthersReceived(player: string): Promise<object[]> {
+    return this.#othersThan(this.#playerCalled(player)).flatMap(
+      ({ screen }) => screen?.received ?? [],
+    );
   }
 
   async everythingPlayersSee(): Promise<object[]> {
@@ -4242,12 +4468,16 @@ export class E2eDriver implements GameDriver {
     const game = this.#gameOf(player);
     if (game.stage.kind === 'results') {
       // By the state, not by the screen, which may still be drawing the step before: the ranking is
-      // the only screen of an anonymous room, and the last of a nominal one.
+      // the last screen; in an anonymous room, the screen before it says it leads there.
       const step = game.stage.step ?? 0;
-      const onRanking = isAnonymous(mover) || step >= (game.results?.titles.length ?? 0) + 1;
-      return page
-        .locator('footer')
-        .getByRole('button', { name: onRanking ? SCREEN.rankingNext : SCREEN.resultsNext });
+      const screens = resultsScreensOf(game, isAnonymous(mover));
+      const name =
+        step >= screens - 1
+          ? SCREEN.rankingNext
+          : isAnonymous(mover) && step === screens - 2
+            ? SCREEN.toRanking
+            : SCREEN.resultsNext;
+      return page.locator('footer').getByRole('button', { name });
     }
     const last = game.round.position === game.dilemmas.length - 1;
     return page.getByRole('button', { name: last ? SCREEN.toResults : SCREEN.next });
@@ -4440,6 +4670,8 @@ export class E2eDriver implements GameDriver {
     const predictor = this.#playerCalled(player);
     const dilemma = await this.#roundDilemmaOn(predictor);
     const aboutThem = dilemma.personInTheGap === predictor.playerId;
+    const wasAnswered = await this.hasAnswered(player);
+    const heard = this.#answeredCountsHeardByOthers(predictor);
     if (!aboutThem) await this.#toPredictions(predictor);
     for (const prediction of predictions) {
       const predicted = this.#playerCalled(prediction.player);
@@ -4452,12 +4684,25 @@ export class E2eDriver implements GameDriver {
       );
     }
     if (aboutThem && predictions.length < this.#gameOf(player).playersToPredict.length) return;
-    await this.#leavePredictions(predictor);
+    const done = await this.#leavePredictions(predictor);
     await this.#untilRoomKeeps(
       predictor,
       dilemma.dilemmaId,
       (answer) => answer.votePredictions.length >= predictions.length,
     );
+    // «Listo» only shows once the screen has nothing left to predict: the room takes it as answered.
+    if (done && !wasAnswered) await this.#untilOthersHearAnswer(predictor, heard);
+  }
+
+  /** On the card of each player to predict: their name as disconnected, and that it is optional. */
+  async optionalToPredictFor(viewer: string, player: string): Promise<boolean> {
+    const predictor = this.#playerCalled(viewer);
+    await this.#toPredictions(predictor);
+    const { page } = screenOf(predictor);
+    const name = `${this.#playerCalled(player).name} · ${spanish('playerList.disconnected')}`;
+    const card = page.getByRole('listitem').filter({ hasText: name });
+    await card.waitFor();
+    return (await card.getByText(spanish('predict.optional')).count()) === 1;
   }
 
   /** As the room server last told `player`. */
@@ -4922,6 +5167,24 @@ export class E2eDriver implements GameDriver {
     return (await page.evaluate('window.__device')) as DeviceLog;
   }
 
+  async openGoneGame(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await page.goto(`${this.#stack.webUrl}/rooms/a-room-that-no-longer-exists`);
+  }
+
+  async toldGameIsGone(player: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const title = page.getByRole('heading', { name: spanish('noReturn.gone.title') });
+    await title.waitFor();
+    return title.isVisible();
+  }
+
+  async goBackToTheStart(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await page.getByRole('button', { name: spanish('noReturn.gone.action') }).click();
+    await page.getByRole('button', { name: SCREEN.create }).waitFor();
+  }
+
   /** From the menu of the game: the screen goes back home, and the others hear it. */
   async leave(player: string): Promise<void> {
     const leaver = this.#playerCalled(player);
@@ -5003,12 +5266,17 @@ export class E2eDriver implements GameDriver {
     await page.getByText(SCREEN.predictQuestion).waitFor();
   }
 
-  /** «Listo» once the predictions are complete, which only then says so; back to the vote if not. */
-  async #leavePredictions(player: E2ePlayer): Promise<void> {
+  /**
+   * «Listo» once the predictions are complete, which only then says so; back to the vote if not.
+   * Whether it was «Listo».
+   */
+  async #leavePredictions(player: E2ePlayer): Promise<boolean> {
     const { page } = screenOf(player);
     const done = page.getByRole('button', { name: SCREEN.done, exact: true });
     const back = page.getByRole('button', { name: SCREEN.back });
-    await ((await done.count()) > 0 ? done : back).click();
+    const isDone = (await done.count()) > 0;
+    await (isDone ? done : back).click();
+    return isDone;
   }
 
   async #tapVotePrediction(
@@ -6339,4 +6607,36 @@ function SCREEN_TEXT(key: string): string {
 /** A text of the catalog without its markup, as the screen shows it. */
 function plainOf(text: string): string {
   return text.replace(/<\/?[a-z]+>/g, '');
+}
+
+/**
+ * What the fact of a title says of a holder, as the screen of the title writes it: how many of how
+ * many; for Ojo de halcón, the points and the position of the dilemma; for El Rayo, the seconds.
+ */
+function factValuesOf(
+  game: GameStateDto,
+  holder: NonNullable<GameStateDto['results']>['titles'][number]['winners'][number],
+  title: TitleDto,
+): Readonly<Record<string, number>> {
+  if (title === 'el-rayo') return { count: Math.round(holder.count / 100) / 10 };
+  if (title === 'ojo-de-halcon') {
+    const position = game.dilemmas.findIndex(({ dilemmaId }) => dilemmaId === holder.dilemmaId);
+    return { count: holder.count, position: position + 1 };
+  }
+  return { count: holder.count, of: holder.of ?? 0 };
+}
+
+/**
+ * How many screens the results have, as the web counts them: in a nominal room, each title won,
+ * who knows the player best and the ranking; in an anonymous one, each title won but El
+ * Mentalista, the screens of the group with a dilemma and the ranking.
+ */
+function resultsScreensOf(game: GameStateDto, anonymous: boolean): number {
+  const titles = game.results?.titles ?? [];
+  if (!anonymous) return titles.length + 2;
+  const shown = titles.filter(({ title }) => title !== 'el-mentalista').length;
+  const group = [game.results?.mostDivisiveDilemma, game.results?.mostUnanimousDilemma].filter(
+    Boolean,
+  ).length;
+  return shown + group + 1;
 }

@@ -7,6 +7,7 @@ import { JoinScreen } from './screens/join-screen.tsx';
 import { PlayDilemmaScreen } from './screens/play-dilemma-screen.tsx';
 import { VoteAloneScreen } from './vote-alone/vote-alone-screen.tsx';
 import { RoomScreen } from './screens/room-screen.tsx';
+import { ComeBackScreen } from './screens/come-back-screen.tsx';
 import { IllegalContentScreen } from './moderation/illegal-content-screen.tsx';
 import { ContactScreen } from './settings/contact-screen.tsx';
 import { CreditsScreen } from './settings/credits-screen.tsx';
@@ -53,6 +54,7 @@ function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefin
         <Route path="/new/:publicId" element={<PlayDilemmaScreen />} />
         <Route path="/vote/:publicId" element={<VoteAloneScreen />} />
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
+        <Route path="/rooms/:roomId/come-back" element={<ComeBackScreen />} />
         <Route path={SETTINGS_PATH} element={<SettingsScreen adsenseClient={adsenseClient} />} />
         <Route path={FUNDING_PATH} element={<FundingScreen />} />
         <Route path={CONTACT_PATH} element={<ContactScreen />} />

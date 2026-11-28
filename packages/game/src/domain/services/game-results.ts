@@ -12,7 +12,10 @@ export const TITLES = [
   'el-mentalista',
 ] as const;
 
-export type Title = (typeof TITLES)[number];
+/** The titles of a game of an anonymous room, which nobody's votes tell, El Mentalista the last. */
+export const ANONYMOUS_TITLES = ['ojo-de-halcon', 'el-rayo', 'el-mentalista'] as const;
+
+export type Title = (typeof TITLES)[number] | (typeof ANONYMOUS_TITLES)[number];
 
 /** Only who voted this many dilemmas can get a title; the one a player was the person in the gap of counts. */
 export const MINIMUM_VOTED_FOR_A_TITLE = 3;
@@ -20,11 +23,13 @@ export const MINIMUM_VOTED_FOR_A_TITLE = 3;
 /**
  * Who holds a title, or comes right after: one player, or the pair of Almas gemelas, with the fact
  * that earned it: how many of how many, or the points of El Mentalista with nothing to count against.
+ * Ojo de halcón names the dilemma of its points; El Rayo counts milliseconds on average.
  */
 export interface TitleHolder {
   readonly playerIds: readonly string[];
   readonly count: number;
   readonly of: number | null;
+  readonly dilemmaId?: string;
 }
 
 export interface GameTitle {
@@ -68,7 +73,7 @@ export interface ResultsPlayer {
   readonly points: number;
 }
 
-interface Candidate extends TitleHolder {
+export interface Candidate extends TitleHolder {
   readonly value: number;
 }
 
@@ -111,7 +116,7 @@ export function gameResults({
   const mentalists = players
     .filter(({ playerId }) => eligible.includes(playerId))
     .map(({ playerId, points }) => one(playerId, points, points, null));
-  const candidatesOf: Record<Title, () => readonly Candidate[]> = {
+  const candidatesOf: Record<(typeof TITLES)[number], () => readonly Candidate[]> = {
     'almas-gemelas': () => soulmates(eligible, dilemmas, pointsAbout),
     'verso-suelto': () => byVotes(eligible, dilemmas, (count, most) => count < most),
     'la-voz-del-grupo': () =>
@@ -168,7 +173,7 @@ export function gameResults({
   };
 }
 
-function one(playerId: string, value: number, count: number, of: number | null): Candidate {
+export function one(playerId: string, value: number, count: number, of: number | null): Candidate {
   return { playerIds: [playerId], value, count, of };
 }
 
@@ -177,7 +182,7 @@ function one(playerId: string, value: number, count: number, of: number | null):
  * candidate ties, a single one included, who would win against nobody; nor, for the most, when the
  * best is nothing; and nobody comes second with nothing.
  */
-function award(
+export function award(
   candidates: readonly Candidate[],
   best: 'most' | 'fewest',
 ): Pick<GameTitle, 'winners' | 'runnersUp'> | null {
@@ -191,7 +196,12 @@ function award(
   const holders = (value: number | undefined) =>
     candidates
       .filter((candidate) => candidate.value === value)
-      .map(({ playerIds, count, of }) => ({ playerIds, count, of }));
+      .map(({ playerIds, count, of, dilemmaId }) => ({
+        playerIds,
+        count,
+        of,
+        ...(dilemmaId !== undefined && { dilemmaId }),
+      }));
   const runnersUp = next === undefined || (best === 'most' && next <= 0) ? [] : holders(next);
   return { winners: holders(top), runnersUp };
 }

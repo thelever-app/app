@@ -83,7 +83,9 @@
     "missing_one": "Noch {{count}} Antwort offen",
     "missing_other": "Noch {{count, number}} Antworten offen",
     "next": "Fertig",
-    "aboutYouQuestion": "Was wählt jede Person?"
+    "aboutYouQuestion": "Was wählt jede Person?",
+    "optional": "Optional",
+    "awayNote": "Diese Person ist offline. Bis sie zurück ist, kannst du ohne Tipp zu ihr antworten."
   },
   "distribution": {
     "question": "Wie wird sich die Gruppe wohl aufteilen?",
@@ -276,11 +278,13 @@
   "noReturn": {
     "gone": {
       "title": "Dieses Spiel gibt es nicht mehr",
-      "text": "Wenn die Gruppe weiterspielt, frag nach dem neuen Link."
+      "text": "Wenn die Gruppe weiterspielt, frag nach dem neuen Link.",
+      "action": "Zur Startseite"
     },
     "device": {
       "title": "Dieses Gerät ist nicht im Spiel",
-      "text": "Bist du über ein anderes Gerät beigetreten, spiel dort weiter. Sonst bitte die Gruppe um einen neuen Link."
+      "text": "Bist du über ein anderes Gerät beigetreten, spiel dort weiter. Sonst bitte die Gruppe um einen neuen Link.",
+      "action": "Zur Startseite"
     },
     "update": {
       "title": "Es gibt eine neue Version von TheLever",
@@ -375,6 +379,12 @@
       "text": "Niemand sieht, wer was gewählt hat."
     }
   },
+  "comeBack": {
+    "title": "Wir haben die Spielleitung gebeten, dich wieder hereinzulassen",
+    "text": "Du wurdest aus diesem Spiel entfernt. Wenn sie dich hereinlässt, bist du sofort wieder dabei.",
+    "waiting": "Warten auf eine Antwort",
+    "cancel": "Abbrechen"
+  },
   "joinRefusal": {
     "illustration": "La Palanca zögert neben einem Gleisende",
     "room-code-not-found": {
@@ -416,8 +426,6 @@
     "copied": "Link kopiert",
     "showQr": "QR-Code zeigen",
     "summary": "{{seconds}} s pro Dilemma",
-    "roundCount_one": "{{count}} Runde",
-    "roundCount_other": "{{count}} Runden",
     "configure": "Einstellen",
     "adultsOnly": "Nur ab 18",
     "rounds": {
@@ -449,7 +457,7 @@
     "players": "Im Raum · {{count}}",
     "you": "{{name}} (du)",
     "host": "Gastgeber",
-    "toChangeAvatar": "{{name}}. Tippen, um deinen Avatar zu ändern",
+    "toChangeProfile": "{{name}}. Tippe, um deinen Namen und deinen Avatar zu ändern",
     "waiting": "Teile den Code oder den Link.",
     "start": "Spiel starten",
     "missing_one": "Es fehlt noch {{count}} Spieler zum Start",
@@ -589,11 +597,24 @@
     "adultsOnly": "18+",
     "compromising": "Heikel"
   },
+  "requestToComeBack": {
+    "title": "{{name}} möchte wieder rein",
+    "inLobby": "Du hast {{name}} aus diesem Spiel entfernt. Mit «Reinlassen» geht es zurück in die Lobby.",
+    "inGame": "Du hast {{name}} aus diesem Spiel entfernt. Mit «Reinlassen» geht es in der laufenden Runde weiter.",
+    "letIn": "Reinlassen",
+    "refuse": "Nein",
+    "note": "Wenn du Nein sagst, kann diese Person in diesem Spiel nicht noch einmal fragen. Die Revanche kann sie spielen."
+  },
   "expel": {
     "title": "{{name}} entfernen?",
-    "text": "Die Person verlässt den Raum und kann diesem Spiel nicht wieder beitreten. Andere Spiele sind weiter möglich.",
+    "text": "Die Person verlässt den Raum. Wenn sie in dieses Spiel zurückwill, fragt sie dich vorher.",
     "confirm": "Entfernen",
     "cancel": "Abbrechen"
+  },
+  "profile": {
+    "title": "Dein Name und Avatar",
+    "nickname": "Dein Name",
+    "save": "Speichern"
   },
   "avatarPicker": {
     "title": "Wähle deinen Avatar",
@@ -669,13 +690,24 @@
     "toDilemma": "Reagiere auf das Dilemma",
     "toVote": "Reagiere auf diese Stimme",
     "toOwnVote": "Reagiere auf deine Stimme",
-    "more": "Mehr Emojis",
-    "anyEmoji": "Gib ein Emoji ein",
-    "send": "Reagieren",
-    "oneDilemma": "Eine Reaktion pro Dilemma; eine neue ersetzt die vorherige.",
-    "oneVote": "Eine Reaktion pro Stimme; eine neue ersetzt die vorherige.",
     "nominalPrivacy": "In diesem Raum sehen alle, wer reagiert hat.",
-    "anonymousPrivacy": "In diesem Raum sieht niemand, wer reagiert hat, nur wie viele."
+    "anonymousPrivacy": "In diesem Raum sieht niemand, wer reagiert hat, nur wie viele.",
+    "allEmojis": "Alle Emojis",
+    "search": "Ein Emoji suchen",
+    "searchPlaceholder": "Suchen (optional)",
+    "categories": "Kategorien",
+    "loading": "Die Emojis werden geladen …",
+    "nothingFound": "Kein Emoji für „{{search}}“",
+    "groups": {
+      "faces": "Gesichter und Gefühle",
+      "people": "Gesten und Menschen",
+      "nature": "Tiere und Natur",
+      "food": "Essen und Trinken",
+      "activity": "Aktivitäten",
+      "travel": "Reisen und Orte",
+      "objects": "Objekte",
+      "symbols": "Symbole"
+    }
   },
   "results": {
     "label": "Ergebnisse · {{step, number}} von {{total, number}}",
@@ -693,7 +725,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "Das Paar, das gegenseitig die Stimmen am besten erraten hat.",
@@ -702,7 +736,9 @@
       "iman-de-reacciones": "Wer die meisten Reaktionen auf die eigenen Stimmen bekommen hat.",
       "enigma": "Wessen Stimmen am seltensten erraten wurden.",
       "libro-abierto": "Wessen Stimmen am häufigsten erraten wurden.",
-      "el-mentalista": "Wer die Stimmen der anderen am besten erraten hat."
+      "el-mentalista": "Wer die Stimmen der anderen am besten erraten hat.",
+      "ojo-de-halcon": "Die beste Vorhersage der Verteilung bei einem einzigen Dilemma.",
+      "el-rayo": "Wer im Schnitt am schnellsten geantwortet hat."
     },
     "facts": {
       "almas-gemelas": "Gegenseitig {{count, number}} von {{of, number}} Stimmen erraten",
@@ -713,13 +749,25 @@
       "enigma": "{{count, number}} von {{of, number}} Stimmen erraten",
       "libro-abierto": "{{count, number}} von {{of, number}} Stimmen erraten",
       "el-mentalista_one": "{{count}} Punkt",
-      "el-mentalista_other": "{{count, number}} Punkte"
+      "el-mentalista_other": "{{count, number}} Punkte",
+      "ojo-de-halcon_one": "{{count}} Punkt bei Dilemma {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} Punkte bei Dilemma {{position, number}}",
+      "el-rayo_one": "{{count}} Sekunde im Schnitt",
+      "el-rayo_other": "{{count, number}} Sekunden im Schnitt"
     },
     "introTitle": "Ergebnisse",
     "titleCount": "Titel {{position, number}} von {{total, number}}",
     "back": "Zurück",
     "runnerUpOf": "{{count, number}} von {{of, number}}",
-    "introNominal": "Titel, wer dich am besten kennt, und Rangliste."
+    "introNominal": "Titel, wer dich am besten kennt, und Rangliste.",
+    "group": {
+      "count": "Die Gruppe · {{position, number}} von {{total, number}}",
+      "divided": "Das, das euch am meisten gespalten hat",
+      "united": "Das, bei dem ihr euch am einigsten wart",
+      "dividedNote": "Die ausgeglichenste Verteilung des Spiels.",
+      "unitedNote": "Der Großteil der Gruppe bei einer einzigen Option."
+    },
+    "toRanking": "Sehen, wer die Gruppe am besten liest"
   },
   "card": {
     "personalTitle": "Deine Karte",

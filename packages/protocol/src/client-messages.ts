@@ -20,9 +20,13 @@ import { z } from 'zod';
  * whether compromising: the room state gives the host what each ambience sets, which they save as
  * settings, and nobody chooses an ambience apart. 16 since moderation: a report of a dilemma
  * says the language it was read in and may say it may be illegal, and a player reports the
- * nickname of another (`report-nickname`).
+ * nickname of another (`report-nickname`). 17 since a player changes their nickname in the lobby
+ * too (`change-profile`, for `change-avatar`), and the host answers who asks to come back after
+ * being expelled (`answer-request-to-come-back`), whom the room state gives them. 18 since an
+ * anonymous room has titles of its own (`ojo-de-halcon`, with the dilemma of its points, and
+ * `el-rayo`) and the results give the dilemma that united the group the most.
  */
-export const CONTRACT_VERSION = 16;
+export const CONTRACT_VERSION = 18;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a
@@ -367,11 +371,23 @@ export const SkipDilemmaDto = z.strictObject({
   traceparent: TraceparentDto.optional(),
 });
 
-/** The player takes another avatar: any but one that someone with the same nickname has. */
-export const ChangeAvatarDto = z.strictObject({
-  type: z.literal('change-avatar'),
+/**
+ * In the lobby, the player changes their nickname and their avatar at once: nobody may have both
+ * the nickname and the avatar of another player.
+ */
+export const ChangeProfileDto = z.strictObject({
+  type: z.literal('change-profile'),
+  nickname: NicknameDto,
   face: AvatarFaceDto,
   color: PlayerColorDto,
+  traceparent: TraceparentDto.optional(),
+});
+
+/** The host lets back in someone expelled who asks to come back, as the player they were, or not. */
+export const AnswerRequestToComeBackDto = z.strictObject({
+  type: z.literal('answer-request-to-come-back'),
+  playerId: z.string().min(1),
+  letIn: z.boolean(),
   traceparent: TraceparentDto.optional(),
 });
 
@@ -417,7 +433,8 @@ export const StartGameDto = z.strictObject({
 export const ClientMessageDto = z.discriminatedUnion('type', [
   ConnectDto,
   AnswerDilemmaDto,
-  ChangeAvatarDto,
+  ChangeProfileDto,
+  AnswerRequestToComeBackDto,
   ChangeSettingsDto,
   ChooseRoundDilemmaDto,
   ClearRoundDilemmaDto,
@@ -441,7 +458,8 @@ export const ClientMessageDto = z.discriminatedUnion('type', [
 export const ClientMessageTypeDto = z.enum([
   'connect',
   'answer-dilemma',
-  'change-avatar',
+  'change-profile',
+  'answer-request-to-come-back',
   'change-settings',
   'choose-round-dilemma',
   'clear-round-dilemma',
@@ -472,7 +490,8 @@ export type AmbienceOrCustomDto = z.infer<typeof AmbienceOrCustomDto>;
 export type ContentAgeDto = z.infer<typeof ContentAgeDto>;
 export type ContentCompromisingDto = z.infer<typeof ContentCompromisingDto>;
 export type RoundContentDto = z.infer<typeof RoundContentDto>;
-export type ChangeAvatarDto = z.infer<typeof ChangeAvatarDto>;
+export type ChangeProfileDto = z.infer<typeof ChangeProfileDto>;
+export type AnswerRequestToComeBackDto = z.infer<typeof AnswerRequestToComeBackDto>;
 export type ChangeSettingsDto = z.infer<typeof ChangeSettingsDto>;
 export type RoundSettingsDto = z.infer<typeof RoundSettingsDto>;
 export type RoundCategoriesDto = z.infer<typeof RoundCategoriesDto>;

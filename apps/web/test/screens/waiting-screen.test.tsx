@@ -15,15 +15,18 @@ const ANA_ANSWERED = aGame({
 async function renderWaiting(game = ANA_ANSWERED, canChange = true) {
   const onChange = vi.fn();
   const onRevealEarly = vi.fn();
+  const onLeave = vi.fn();
   const { t } = await renderWithProviders(
     <WaitingScreen
       game={game}
       onChange={canChange ? onChange : undefined}
       onRevealEarly={onRevealEarly}
+      onShowQr={() => {}}
+      onLeave={onLeave}
     />,
     { game },
   );
-  return { onChange, onRevealEarly, t };
+  return { onChange, onRevealEarly, onLeave, t };
 }
 
 describe('WaitingScreen', () => {
@@ -68,6 +71,18 @@ describe('WaitingScreen', () => {
     // Assert
     expect(onRevealEarly).toHaveBeenCalledOnce();
     expect(screen.getByText(t('waiting.revealCaption', { count: 1 }))).toBeDefined();
+  });
+
+  it('should let the player leave the game from its menu while waiting', async () => {
+    // Arrange
+    const { onLeave, t } = await renderWaiting();
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
+    fireEvent.click(screen.getByRole('button', { name: t('gameMenu.leave') }));
+
+    // Assert
+    expect(onLeave).toHaveBeenCalledOnce();
   });
 
   it('should tell a guest who may reveal it early', async () => {

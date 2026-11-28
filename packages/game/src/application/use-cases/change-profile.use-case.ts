@@ -1,18 +1,23 @@
 import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { NicknameVO } from '../../domain/vos/nickname.vo.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
 import { findRoom } from './find-room.ts';
 import { notifyRoom } from './notify-room.ts';
 
-export interface ChangeAvatarInput {
+export interface ChangeProfileInput {
   readonly roomId: string;
   readonly playerId: string;
+  readonly nickname: string;
   readonly face: string;
   readonly color: string;
 }
 
-/** A player changes to an avatar nobody else in the room has; everyone sees it. */
-export class ChangeAvatarUseCase {
+/**
+ * In the lobby, a player changes their nickname and their avatar at once, so that nobody has both
+ * the nickname and the avatar of another player; everyone sees them.
+ */
+export class ChangeProfileUseCase {
   readonly #roomRepository: RoomRepository;
   readonly #notifier: PlayerNotifier;
 
@@ -21,10 +26,10 @@ export class ChangeAvatarUseCase {
     this.#notifier = notifier;
   }
 
-  async execute({ roomId, playerId, face, color }: ChangeAvatarInput): Promise<void> {
+  async execute({ roomId, playerId, nickname, face, color }: ChangeProfileInput): Promise<void> {
     const room = await findRoom(this.#roomRepository, roomId);
 
-    room.changeAvatar(playerId, new AvatarVO(face, color));
+    room.changeProfile(playerId, new NicknameVO(nickname), new AvatarVO(face, color));
     const events = room.pullEvents();
     await this.#roomRepository.save(room);
     await notifyRoom(room, events, this.#notifier);

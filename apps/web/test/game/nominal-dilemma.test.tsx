@@ -47,6 +47,43 @@ describe('a dilemma of a nominal room', () => {
     expect(connection.send).toHaveBeenCalledOnce();
   });
 
+  it('should let the player answer without predicting who is disconnected, marked as optional', async () => {
+    // Arrange
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(<DecisionPhase onShowQr={() => {}} />, {
+      connection: fake.connection,
+    });
+    const marta = {
+      playerId: 'test-marta-id',
+      nickname: 'Marta',
+      avatar: { face: 'face-03', color: 'olive' },
+      answered: false,
+      connected: false,
+      left: false,
+    } as const;
+    act(() =>
+      fake.deliver(
+        aGame({
+          players: [...nominal.players, marta],
+          playersToPredict: ['test-luis-id', 'test-marta-id'],
+        }),
+      ),
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Opción 1A' }));
+    fireEvent.click(screen.getByRole('button', { name: t('dilemma.continue') }));
+
+    // Act
+    predictLuis(t, 'Opción 1B');
+
+    // Assert
+    expect(screen.getByRole('button', { name: t('predict.next') })).toHaveProperty(
+      'disabled',
+      false,
+    );
+    expect(screen.getByText(t('predict.optional'))).toBeDefined();
+    expect(screen.getByText(t('predict.awayNote'))).toBeDefined();
+  });
+
   it('should send the predictions made so far when the player goes back to their vote', async () => {
     // Arrange
     const { connection, t } = await renderNominal();

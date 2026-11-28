@@ -12,7 +12,7 @@ import {
 import { loadSeedDilemmas } from '@thelever-app/dilemmas/seed';
 import {
   AnswerDilemmaUseCase,
-  ChangeAvatarUseCase,
+  ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -248,7 +248,7 @@ export class SimulatedRoomConnection implements RoomConnection {
       getRoomState: new GetRoomStateUseCase(rooms, catalog),
       getGameState: new GetGameStateUseCase(rooms, games, catalog, likes),
       searchDilemmas: new SearchDilemmasUseCase(rooms, catalog),
-      changeAvatar: new ChangeAvatarUseCase(rooms, notifier),
+      changeProfile: new ChangeProfileUseCase(rooms, notifier),
       changeSettings: new ChangeRoomSettingsUseCase(rooms, catalog, notifier),
       chooseRoundDilemma: new ChooseRoundDilemmaUseCase(rooms, catalog, notifier),
       clearRoundDilemma: new ClearRoundDilemmaUseCase(rooms, notifier),
@@ -276,13 +276,21 @@ export class SimulatedRoomConnection implements RoomConnection {
         clock,
       }),
       revealEarly: new RevealEarlyUseCase(rooms, games, notifier, clock),
-      moveOn: new MoveOnUseCase(rooms, games, notifier, clock, new InMemoryUsage()),
+      moveOn: new MoveOnUseCase(
+        rooms,
+        games,
+        notifier,
+        clock,
+        new InMemoryUsage(),
+        MATH_RANDOMNESS,
+      ),
       getReadyToMoveOn: new GetReadyToMoveOnUseCase(
         rooms,
         games,
         notifier,
         clock,
         new InMemoryUsage(),
+        MATH_RANDOMNESS,
       ),
       react: new ReactUseCase({
         roomRepository: rooms,
@@ -307,7 +315,14 @@ export class SimulatedRoomConnection implements RoomConnection {
       startRematch: new StartRematchUseCase(rooms, games, notifier),
       restartGame: new RestartGameUseCase(rooms, games, notifier),
       runOutRound: new RunOutRoundUseCase(rooms, games, notifier, clock),
-      leaveRoom: new LeaveRoomUseCase(rooms, games, notifier, clock, new InMemoryUsage()),
+      leaveRoom: new LeaveRoomUseCase(
+        rooms,
+        games,
+        notifier,
+        clock,
+        new InMemoryUsage(),
+        MATH_RANDOMNESS,
+      ),
       skipDilemma: new SkipDilemmaUseCase({
         roomRepository: rooms,
         gameRepository: games,
@@ -533,10 +548,11 @@ export class SimulatedRoomConnection implements RoomConnection {
       case 'restart-game':
         await useCases.restartGame.execute({ roomId, playerId });
         return;
-      case 'change-avatar':
-        await useCases.changeAvatar.execute({
+      case 'change-profile':
+        await useCases.changeProfile.execute({
           roomId,
           playerId,
+          nickname: message.nickname,
           face: message.face,
           color: message.color,
         });

@@ -83,7 +83,9 @@
     "missing_one": "{{count}} answer to go",
     "missing_other": "{{count, number}} answers to go",
     "next": "Done",
-    "aboutYouQuestion": "What will each person choose?"
+    "aboutYouQuestion": "What will each person choose?",
+    "optional": "Optional",
+    "awayNote": "They’re disconnected. Until they’re back, you can answer without predicting them."
   },
   "distribution": {
     "question": "How do you think the group will split?",
@@ -276,11 +278,13 @@
   "noReturn": {
     "gone": {
       "title": "This game is gone",
-      "text": "If the group is still playing, ask for the new link."
+      "text": "If the group is still playing, ask for the new link.",
+      "action": "Back to home"
     },
     "device": {
       "title": "This device isn't in the game",
-      "text": "If you joined from another one, keep playing there. If not, ask the group for a new link."
+      "text": "If you joined from another one, keep playing there. If not, ask the group for a new link.",
+      "action": "Back to home"
     },
     "update": {
       "title": "There's a new version of TheLever",
@@ -375,6 +379,12 @@
       "text": "no one will see who voted what."
     }
   },
+  "comeBack": {
+    "title": "We have asked the host to let you back in",
+    "text": "You were expelled from this game. If the host lets you in, you will be in at once.",
+    "waiting": "Waiting for an answer",
+    "cancel": "Cancel"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, unsure, next to the end of a track",
     "room-code-not-found": {
@@ -416,8 +426,6 @@
     "copied": "Link copied",
     "showQr": "Show QR",
     "summary": "{{seconds}} s per dilemma",
-    "roundCount_one": "{{count}} round",
-    "roundCount_other": "{{count}} rounds",
     "configure": "Set up",
     "adultsOnly": "Over-18s only",
     "rounds": {
@@ -449,7 +457,7 @@
     "players": "In the room · {{count}}",
     "you": "{{name}} (you)",
     "host": "Host",
-    "toChangeAvatar": "{{name}}. Tap to change your avatar",
+    "toChangeProfile": "{{name}}. Tap to change your name and your avatar",
     "waiting": "Share the code or the link.",
     "start": "Start the game",
     "missing_one": "{{count}} more player needed to start",
@@ -589,11 +597,24 @@
     "adultsOnly": "18+",
     "compromising": "Compromising"
   },
+  "requestToComeBack": {
+    "title": "{{name}} wants to come back in",
+    "inLobby": "You expelled {{name}} from this game. With «Let in», they go back to the lobby.",
+    "inGame": "You expelled {{name}} from this game. With «Let in», they join the round in progress.",
+    "letIn": "Let in",
+    "refuse": "No",
+    "note": "If you say no, they cannot ask again in this game. They can still play the rematch."
+  },
   "expel": {
     "title": "Remove {{name}}?",
-    "text": "They'll leave the room and can't come back to this game. They can still play others.",
+    "text": "They will leave the room. If they try to come back to this game, they will ask you first.",
     "confirm": "Remove",
     "cancel": "Cancel"
+  },
+  "profile": {
+    "title": "Your name and avatar",
+    "nickname": "Your name",
+    "save": "Save"
   },
   "avatarPicker": {
     "title": "Pick your avatar",
@@ -669,13 +690,24 @@
     "toDilemma": "React to the dilemma",
     "toVote": "React to their vote",
     "toOwnVote": "React to your vote",
-    "more": "More emojis",
-    "anyEmoji": "Type an emoji",
-    "send": "React",
-    "oneDilemma": "One reaction per dilemma; a new one replaces the previous one.",
-    "oneVote": "One reaction per vote; a new one replaces the previous one.",
     "nominalPrivacy": "In this room everyone will see who reacted.",
-    "anonymousPrivacy": "In this room nobody will see who reacted, only how many."
+    "anonymousPrivacy": "In this room nobody will see who reacted, only how many.",
+    "allEmojis": "All emojis",
+    "search": "Search for an emoji",
+    "searchPlaceholder": "Search (optional)",
+    "categories": "Categories",
+    "loading": "Loading the emojis…",
+    "nothingFound": "No emoji for “{{search}}”",
+    "groups": {
+      "faces": "Faces and emotions",
+      "people": "Gestures and people",
+      "nature": "Animals and nature",
+      "food": "Food and drink",
+      "activity": "Activities",
+      "travel": "Travel and places",
+      "objects": "Objects",
+      "symbols": "Symbols"
+    }
   },
   "results": {
     "label": "Results · {{step, number}} of {{total, number}}",
@@ -693,7 +725,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "The pair who best guessed each other’s votes.",
@@ -702,7 +736,9 @@
       "iman-de-reacciones": "Who got the most reactions to their votes.",
       "enigma": "Whose votes were guessed least.",
       "libro-abierto": "Whose votes were guessed most.",
-      "el-mentalista": "Who best guessed everyone else’s votes."
+      "el-mentalista": "Who best guessed everyone else’s votes.",
+      "ojo-de-halcon": "The best prediction of the split in a single dilemma.",
+      "el-rayo": "Who answered fastest on average."
     },
     "facts": {
       "almas-gemelas": "Guessed {{count, number}} of {{of, number}} of each other’s votes",
@@ -713,13 +749,25 @@
       "enigma": "{{count, number}} of {{of, number}} votes guessed",
       "libro-abierto": "{{count, number}} of {{of, number}} votes guessed",
       "el-mentalista_one": "{{count}} point",
-      "el-mentalista_other": "{{count, number}} points"
+      "el-mentalista_other": "{{count, number}} points",
+      "ojo-de-halcon_one": "{{count}} point in dilemma {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} points in dilemma {{position, number}}",
+      "el-rayo_one": "{{count}} second on average",
+      "el-rayo_other": "{{count, number}} seconds on average"
     },
     "introTitle": "Results",
     "titleCount": "Title {{position, number}} of {{total, number}}",
     "back": "Back",
     "runnerUpOf": "{{count, number}} of {{of, number}}",
-    "introNominal": "Titles, who knows you best and the ranking."
+    "introNominal": "Titles, who knows you best and the ranking.",
+    "group": {
+      "count": "The group · {{position, number}} of {{total, number}}",
+      "divided": "The one that divided you most",
+      "united": "The one you agreed on most",
+      "dividedNote": "The most even split of the game.",
+      "unitedNote": "Most of the group on a single option."
+    },
+    "toRanking": "See who reads the group best"
   },
   "card": {
     "personalTitle": "Your card",

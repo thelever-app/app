@@ -1,4 +1,5 @@
 import type { Clock } from '../../domain/ports/clock.port.ts';
+import type { Randomness } from '../../domain/ports/randomness.port.ts';
 import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import { moveOnIfEveryoneIsReady } from '../../domain/services/move-on-if-everyone-is-ready.ts';
 import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyone-answered.ts';
@@ -27,6 +28,7 @@ export class LeaveRoomUseCase {
   readonly #gameRepository: GameRepository;
   readonly #notifier: PlayerNotifier;
   readonly #clock: Clock;
+  readonly #randomness: Randomness;
   readonly #usage: Usage;
 
   constructor(
@@ -35,7 +37,9 @@ export class LeaveRoomUseCase {
     notifier: PlayerNotifier,
     clock: Clock,
     usage: Usage,
+    randomness: Randomness,
   ) {
+    this.#randomness = randomness;
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#notifier = notifier;
@@ -66,7 +70,7 @@ export class LeaveRoomUseCase {
       // revealed by time.
       if (!game.runOutRound(this.#clock.now())) {
         revealIfEveryoneAnswered(room, game, this.#clock.now());
-        moveOnIfEveryoneIsReady(room, game, this.#clock.now());
+        moveOnIfEveryoneIsReady(room, game, this.#clock.now(), this.#randomness);
       }
     }
     handOverHostIfAway(room, game);

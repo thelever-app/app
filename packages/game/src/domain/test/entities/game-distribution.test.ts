@@ -29,7 +29,7 @@ const EVERYONE = ['Ana', 'Luis', 'Marta', 'Sara'];
 const DILEMMAS = ['TestDilemma1', 'TestDilemma2'];
 
 /** Ana, Luis, Marta and Sara play two dilemmas of two options, TestPull and TestWait. */
-function gameOfFour(settings: GameSettings = ANONYMOUS): Game {
+function gameOfFour(settings: GameSettings = ANONYMOUS, dilemmaIds = DILEMMAS): Game {
   const players = EVERYONE.map((nickname) =>
     Player.create(
       {
@@ -41,7 +41,7 @@ function gameOfFour(settings: GameSettings = ANONYMOUS): Game {
       new FixedIdGenerator(nickname),
     ),
   );
-  const dilemmas: PlayedDilemma[] = DILEMMAS.map((dilemmaId) => ({
+  const dilemmas: PlayedDilemma[] = dilemmaIds.map((dilemmaId) => ({
     dilemmaId,
     version: 1,
     optionIds: ['TestPull', 'TestWait'],
@@ -332,14 +332,15 @@ describe('Game, in an anonymous room', () => {
     });
 
     it('should end the game from the game results, once', () => {
-      // Arrange
+      // Arrange: every dilemma voted 4 to 0, so one screen of the group and the ranking.
       const game = gameOfFour();
       toTheResults(game);
+      game.moveOn('Ana', DILEMMAS.length, AT);
       game.pullEvents();
 
       // Act
-      const ended = game.moveOn('Sara', DILEMMAS.length, AT);
-      const again = game.moveOn('Ana', DILEMMAS.length, AT);
+      const ended = game.moveOn('Sara', DILEMMAS.length + 1, AT);
+      const again = game.moveOn('Ana', DILEMMAS.length + 1, AT);
 
       // Assert
       expect(ended).toBe(true);
@@ -377,6 +378,118 @@ describe('Game, in an anonymous room', () => {
       expect(moved).toBe(true);
       expect(game.stage).toEqual({ kind: 'results', movedOnBy: 'Ana', step: 0 });
       expect(game.results()).not.toBeNull();
+    });
+  });
+
+  describe('results', () => {
+    it('should give the titles of an anonymous room, which come from no vote', () => {
+      // Arrange
+      const game = gameOfFour();
+      everyoneAnswers(game, {
+        Ana: { vote: 'TestPull', prediction: predicted(75, 25) },
+        Luis: { vote: 'TestPull', prediction: predicted(50, 50) },
+        Marta: { vote: 'TestPull', prediction: predicted(75, 25) },
+        Sara: { vote: 'TestWait', prediction: predicted(0, 100) },
+      });
+      game.moveOn('Ana', 0, AT);
+      everyoneAnswers(game, { Ana: SAME, Luis: SAME, Marta: SAME, Sara: SAME });
+      const during = game.results();
+
+      // Act
+      game.moveOn('Ana', 1, AT);
+
+      // Assert: two dilemmas are too few to get a title other than El Mentalista.
+      expect(during).toBeNull();
+      expect(game.results()?.titles).toEqual([
+        {
+          title: 'el-mentalista',
+          winners: [
+            { playerIds: ['Ana'], count: 150, of: null },
+            { playerIds: ['Marta'], count: 150, of: null },
+          ],
+          runnersUp: [],
+        },
+      ]);
+      expect(game.results()?.knownBestBy.size).toBe(0);
+    });
+
+    it('should give Ojo de halcón to the best prediction of a single dilemma, and El Rayo to who answered fastest', () => {
+      // Arrange
+      const threeDilemmas = gameOfFour(ANONYMOUS, [...DILEMMAS, 'TestDilemma3']);
+      for (let position = 0; position < 3; position += 1) {
+        const dilemmaId = threeDilemmas.round?.dilemmaId as string;
+        const fastest = position === 0 ? 'Sara' : 'Luis';
+        for (const playerId of EVERYONE) {
+          threeDilemmas.answer(
+            playerId,
+            dilemmaId,
+            {
+              vote: 'TestPull',
+              distributionPrediction: playerId === 'Marta' ? predicted(100, 0) : predicted(50, 50),
+              ready: true,
+            },
+            SEAL,
+            new Date(AT.getTime() + (playerId === fastest ? 1000 : 5000)),
+          );
+        }
+        threeDilemmas.reveal('everyone', AT);
+        threeDilemmas.moveOn('Ana', position, AT);
+      }
+
+      // Act
+      const titles = threeDilemmas.results()?.titles;
+
+      // Assert
+      expect(titles?.map(({ title }) => title)).toEqual([
+        'ojo-de-halcon',
+        'el-rayo',
+        'el-mentalista',
+      ]);
+      expect(titles?.[0]?.winners).toEqual([
+        { playerIds: ['Marta'], count: 100, of: null, dilemmaId: 'TestDilemma1' },
+      ]);
+      expect(titles?.[1]?.winners).toEqual([{ playerIds: ['Luis'], count: 2333, of: null }]);
+    });
+
+    it('should go through each title won but El Mentalista, both screens of the group and the ranking, to the end', () => {
+      // Arrange: the first dilemma voted 2 to 2, the second 4 to 0.
+      const game = gameOfFour();
+      const wait = { vote: 'TestWait', prediction: predicted(50, 50) };
+      everyoneAnswers(game, { Ana: SAME, Luis: SAME, Marta: wait, Sara: wait });
+      game.moveOn('Ana', 0, AT);
+      everyoneAnswers(game, { Ana: SAME, Luis: SAME, Marta: SAME, Sara: SAME });
+
+      // Act
+      game.moveOn('Ana', 1, AT);
+      const steps = [game.stage.step];
+      game.moveOn('Ana', DILEMMAS.length, AT);
+      steps.push(game.stage.step);
+      game.moveOn('Ana', DILEMMAS.length + 1, AT);
+      steps.push(game.stage.step);
+      game.moveOn('Ana', DILEMMAS.length + 2, AT);
+
+      // Assert
+      expect(game.mostDivisiveDilemma()).toBe('TestDilemma1');
+      expect(game.mostUnanimousDilemma()).toBe('TestDilemma2');
+      expect(steps).toEqual([0, 1, 2]);
+      expect(game.stage.kind).toBe('ended');
+    });
+
+    it('should not give the dilemma that divided the group the most as the one that united it the most', () => {
+      // Arrange: only the first dilemma has enough votes.
+      const game = gameOfFour();
+      everyoneAnswers(game, { Ana: SAME, Luis: SAME, Marta: SAME, Sara: SAME });
+      game.moveOn('Ana', 0, AT);
+      everyoneAnswers(game, { Ana: SAME, Luis: SAME });
+      const during = game.mostUnanimousDilemma();
+
+      // Act
+      game.moveOn('Ana', 1, AT);
+
+      // Assert
+      expect(during).toBeNull();
+      expect(game.mostDivisiveDilemma()).toBe('TestDilemma1');
+      expect(game.mostUnanimousDilemma()).toBeNull();
     });
   });
 

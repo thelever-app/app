@@ -102,6 +102,25 @@ export interface GetRoomStateOutput {
     readonly connected: boolean;
   }[];
   readonly currentGameId: string | null;
+  /** Only for the host: who was expelled and asks to come back, in the order they asked. */
+  readonly requestsToComeBack: readonly RequestToComeBackView[];
+}
+
+/** Someone expelled who asks to come back, as the host sees them: only the host does. */
+export interface RequestToComeBackView {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly avatar: { readonly face: string; readonly color: string };
+}
+
+/** The requests to come back the host sees, in the order they came; nobody else sees any. */
+export function requestsToComeBackFor(room: Room, playerId: string): RequestToComeBackView[] {
+  if (room.host.id !== playerId) return [];
+  return room.requestsToComeBack.map((request) => ({
+    playerId: request.playerId,
+    nickname: request.nickname,
+    avatar: { face: request.avatar.face, color: request.avatar.color },
+  }));
 }
 
 /** What a player of the room may know about it: who is in it, its settings and its rounds. */
@@ -199,6 +218,7 @@ export class GetRoomStateUseCase {
         connected: room.isConnected(player.id),
       })),
       currentGameId: room.currentGameId,
+      requestsToComeBack: requestsToComeBackFor(room, playerId),
     };
   }
 

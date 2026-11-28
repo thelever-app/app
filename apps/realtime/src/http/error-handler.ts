@@ -29,6 +29,8 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'too-many-notices': 429,
   'too-many-requests': 429,
   'moderation-notice-not-found': 404,
+  'player-expelled': 403,
+  'not-expelled': 403,
 };
 
 /** Whether Express could not read the body as JSON. */

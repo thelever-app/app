@@ -187,7 +187,7 @@ Feature: Create a room
     Given a host whose device is in English
     When the host creates a room with the ambience "Classic"
     Then the dilemmas of the room are in English
-    And the room has 8 random rounds of every category and the default time per dilemma
+    And the room has 8 random rounds of every category and 90 seconds per dilemma
 
   @ui
   Scenario: The host changes the configuration before starting
@@ -245,7 +245,7 @@ Feature: Create a room
     Given a lobby with players "Ana", "Luis" and "Marta"
     When the host expels "Marta"
     Then "Marta" leaves the room
-    And "Marta" cannot join that game again
+    And "Marta" cannot join that game again unless the host lets her back in
 
   @ui
   Scenario: Players cannot be expelled once the game has started

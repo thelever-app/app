@@ -7,7 +7,11 @@ import {
 } from '@thelever-app/dilemmas';
 import {
   AnswerDilemmaUseCase,
-  ChangeAvatarUseCase,
+  ChangeProfileUseCase,
+  AnswerRequestToComeBackUseCase,
+  CancelRequestToComeBackUseCase,
+  CheckRequestToComeBackUseCase,
+  RequestToComeBackUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -147,6 +151,9 @@ const CANDIDATES_PER_ROUND = 3;
 export interface GameCommands extends LobbyUseCases, RoundUseCases {
   readonly createRoom: CreateRoomUseCase;
   readonly joinRoom: JoinRoomUseCase;
+  readonly requestToComeBack: RequestToComeBackUseCase;
+  readonly checkRequestToComeBack: CheckRequestToComeBackUseCase;
+  readonly cancelRequestToComeBack: CancelRequestToComeBackUseCase;
   readonly connectPlayer: ConnectPlayerUseCase;
   readonly disconnectPlayer: DisconnectPlayerUseCase;
   readonly disconnectConnections: DisconnectConnectionsUseCase;
@@ -193,6 +200,22 @@ export function gameCommands({
       },
       usage,
     ),
+    requestToComeBack: new RequestToComeBackUseCase(roomRepository, notifier, clock),
+    checkRequestToComeBack: new CheckRequestToComeBackUseCase(
+      roomRepository,
+      gameRepository,
+      clock,
+    ),
+    cancelRequestToComeBack: new CancelRequestToComeBackUseCase(roomRepository, notifier),
+    answerRequestToComeBack: new AnswerRequestToComeBackUseCase({
+      roomRepository,
+      gameRepository,
+      notifier,
+      idGenerator,
+      randomness,
+      clock,
+      sealProvider,
+    }),
     connectPlayer: new ConnectPlayerUseCase(
       roomRepository,
       gameRepository,
@@ -206,9 +229,10 @@ export function gameCommands({
       notifier,
       clock,
       usage,
+      randomness,
     ),
     disconnectConnections: new DisconnectConnectionsUseCase(roomRepository, notifier),
-    changeAvatar: new ChangeAvatarUseCase(roomRepository, notifier),
+    changeProfile: new ChangeProfileUseCase(roomRepository, notifier),
     changeSettings: new ChangeRoomSettingsUseCase(roomRepository, catalog, notifier),
     chooseRoundDilemma: new ChooseRoundDilemmaUseCase(roomRepository, catalog, notifier),
     clearRoundDilemma: new ClearRoundDilemmaUseCase(roomRepository, notifier),
@@ -236,13 +260,14 @@ export function gameCommands({
       clock,
     }),
     revealEarly: new RevealEarlyUseCase(roomRepository, gameRepository, notifier, clock),
-    moveOn: new MoveOnUseCase(roomRepository, gameRepository, notifier, clock, usage),
+    moveOn: new MoveOnUseCase(roomRepository, gameRepository, notifier, clock, usage, randomness),
     getReadyToMoveOn: new GetReadyToMoveOnUseCase(
       roomRepository,
       gameRepository,
       notifier,
       clock,
       usage,
+      randomness,
     ),
     react: new ReactUseCase({ roomRepository, gameRepository, sealProvider, notifier }),
     likeDilemma: new LikeDilemmaUseCase({
@@ -257,7 +282,14 @@ export function gameCommands({
     startRematch: new StartRematchUseCase(roomRepository, gameRepository, notifier),
     restartGame: new RestartGameUseCase(roomRepository, gameRepository, notifier),
     runOutRound: new RunOutRoundUseCase(roomRepository, gameRepository, notifier, clock),
-    leaveRoom: new LeaveRoomUseCase(roomRepository, gameRepository, notifier, clock, usage),
+    leaveRoom: new LeaveRoomUseCase(
+      roomRepository,
+      gameRepository,
+      notifier,
+      clock,
+      usage,
+      randomness,
+    ),
     skipDilemma: new SkipDilemmaUseCase({ roomRepository, gameRepository, notifier, clock }),
     reportDilemma: new ReportDilemmaUseCase({
       roomRepository,

@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
 import styles from '../first-access/first-access.module.css';
 import screen from '../screens/screen.module.css';
+import notice from './notice-menu.module.css';
 
 const POINTS: readonly (readonly ['hidden' | 'deleted' | 'predict', IconName])[] = [
   ['hidden', 'visibilityOff'],
@@ -34,11 +36,19 @@ export function rememberToldAnonymous(gameId: string): void {
  * group never sees their votes, only how many chose each option, and the votes are only used to
  * play.
  */
-export function AnonymousNotice({ onStart }: { readonly onStart: () => void }) {
+export function AnonymousNotice({
+  onStart,
+  menu,
+}: {
+  readonly onStart: () => void;
+  /** The menu of the game, to leave or invite from the notice too. */
+  readonly menu: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
     <div className={screen.screen}>
       <main className={styles.step}>
+        <div className={notice.menu}>{menu}</div>
         <span className={styles.stepOf}>{t('anonymousNotice.label')}</span>
         <h1 className={styles.title}>{t('anonymousNotice.title')}</h1>
         <ul className={styles.points}>

@@ -93,7 +93,9 @@
     "missing_many": "Mancano {{count, number}} risposte",
     "missing_other": "Mancano {{count, number}} risposte",
     "next": "Fatto",
-    "aboutYouQuestion": "Cosa sceglierà ciascuno?"
+    "aboutYouQuestion": "Cosa sceglierà ciascuno?",
+    "optional": "Facoltativo",
+    "awayNote": "Questa persona si è disconnessa. Finché non torna, puoi rispondere senza fare la previsione su di lei."
   },
   "distribution": {
     "question": "Come pensi si dividerà il gruppo?",
@@ -297,11 +299,13 @@
   "noReturn": {
     "gone": {
       "title": "Questa partita non c’è più",
-      "text": "Se il gruppo sta ancora giocando, chiedi il nuovo link."
+      "text": "Se il gruppo sta ancora giocando, chiedi il nuovo link.",
+      "action": "Torna all’inizio"
     },
     "device": {
       "title": "Questo dispositivo non è nella partita",
-      "text": "Se giochi da un altro dispositivo, continua su quello. Altrimenti, chiedi al gruppo un nuovo link."
+      "text": "Se giochi da un altro dispositivo, continua su quello. Altrimenti, chiedi al gruppo un nuovo link.",
+      "action": "Torna all’inizio"
     },
     "update": {
       "title": "C’è una nuova versione di TheLever",
@@ -398,6 +402,12 @@
       "text": "nessuno vedrà chi ha votato cosa."
     }
   },
+  "comeBack": {
+    "title": "Abbiamo chiesto all’host di farti rientrare",
+    "text": "Sei stato espulso da questa partita. Se l’host ti fa entrare, rientrerai subito.",
+    "waiting": "In attesa di una risposta",
+    "cancel": "Annulla"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, dubbiosa, accanto a un binario morto",
     "room-code-not-found": {
@@ -439,9 +449,6 @@
     "copied": "Link copiato",
     "showQr": "Mostra QR",
     "summary": "{{seconds}} s per dilemma",
-    "roundCount_one": "{{count}} turno",
-    "roundCount_many": "{{count}} turni",
-    "roundCount_other": "{{count}} turni",
     "configure": "Configura",
     "adultsOnly": "Solo per maggiorenni",
     "rounds": {
@@ -475,7 +482,7 @@
     "players": "Nella stanza · {{count}}",
     "you": "{{name}} (tu)",
     "host": "Host",
-    "toChangeAvatar": "{{name}}. Tocca per cambiare il tuo avatar",
+    "toChangeProfile": "{{name}}. Tocca per cambiare il tuo nome e il tuo avatar",
     "waiting": "Condividi il codice o il link.",
     "start": "Inizia la partita",
     "missing_one": "Manca {{count}} giocatore per iniziare",
@@ -617,11 +624,24 @@
     "adultsOnly": "+18",
     "compromising": "Compromettente"
   },
+  "requestToComeBack": {
+    "title": "{{name}} vuole rientrare",
+    "inLobby": "Hai espulso {{name}} da questa partita. Con «Fai entrare», torna nella lobby.",
+    "inGame": "Hai espulso {{name}} da questa partita. Con «Fai entrare», si unisce al turno in corso.",
+    "letIn": "Fai entrare",
+    "refuse": "No",
+    "note": "Se dici di no, non potrà richiederlo in questa partita. Potrà giocare la rivincita."
+  },
   "expel": {
     "title": "Espellere {{name}}?",
-    "text": "Uscirà dalla stanza e non potrà tornare in questa partita. Potrà giocarne altre.",
+    "text": "Uscirà dalla stanza. Se prova a tornare in questa partita, ti chiederà il permesso.",
     "confirm": "Espelli",
     "cancel": "Annulla"
+  },
+  "profile": {
+    "title": "Il tuo nome e avatar",
+    "nickname": "Il tuo nome",
+    "save": "Salva"
   },
   "avatarPicker": {
     "title": "Scegli il tuo avatar",
@@ -700,13 +720,24 @@
     "toDilemma": "Reagisci al dilemma",
     "toVote": "Reagisci al suo voto",
     "toOwnVote": "Reagisci al tuo voto",
-    "more": "Altre emoji",
-    "anyEmoji": "Scrivi un’emoji",
-    "send": "Reagisci",
-    "oneDilemma": "Una reazione per dilemma; la nuova sostituisce la precedente.",
-    "oneVote": "Una reazione per voto; la nuova sostituisce la precedente.",
     "nominalPrivacy": "In questa stanza tutti vedranno chi ha reagito.",
-    "anonymousPrivacy": "In questa stanza nessuno vedrà chi ha reagito, solo quanti."
+    "anonymousPrivacy": "In questa stanza nessuno vedrà chi ha reagito, solo quanti.",
+    "allEmojis": "Tutte le emoji",
+    "search": "Cerca un’emoji",
+    "searchPlaceholder": "Cerca (facoltativo)",
+    "categories": "Categorie",
+    "loading": "Caricamento delle emoji…",
+    "nothingFound": "Nessuna emoji per «{{search}}»",
+    "groups": {
+      "faces": "Faccine ed emozioni",
+      "people": "Gesti e persone",
+      "nature": "Animali e natura",
+      "food": "Cibo e bevande",
+      "activity": "Attività",
+      "travel": "Viaggi e luoghi",
+      "objects": "Oggetti",
+      "symbols": "Simboli"
+    }
   },
   "results": {
     "label": "Risultati · {{step, number}} di {{total, number}}",
@@ -725,7 +756,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "La coppia che si è indovinata meglio il voto a vicenda.",
@@ -734,7 +767,9 @@
       "iman-de-reacciones": "Chi ha ricevuto più reazioni ai suoi voti.",
       "enigma": "A chi hanno indovinato meno il voto.",
       "libro-abierto": "A chi hanno indovinato di più il voto.",
-      "el-mentalista": "Chi ha indovinato meglio il voto degli altri."
+      "el-mentalista": "Chi ha indovinato meglio il voto degli altri.",
+      "ojo-de-halcon": "La migliore previsione della ripartizione in un solo dilemma.",
+      "el-rayo": "Chi ha risposto più in fretta in media."
     },
     "facts": {
       "almas-gemelas": "Si sono indovinati {{count, number}} voti su {{of, number}}",
@@ -747,13 +782,27 @@
       "libro-abierto": "{{count, number}} voti su {{of, number}} indovinati",
       "el-mentalista_one": "{{count}} punto",
       "el-mentalista_many": "{{count, number}} punti",
-      "el-mentalista_other": "{{count, number}} punti"
+      "el-mentalista_other": "{{count, number}} punti",
+      "ojo-de-halcon_one": "{{count}} punto nel dilemma {{position, number}}",
+      "ojo-de-halcon_many": "{{count, number}} punti nel dilemma {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} punti nel dilemma {{position, number}}",
+      "el-rayo_one": "{{count}} secondo di media",
+      "el-rayo_many": "{{count, number}} secondi di media",
+      "el-rayo_other": "{{count, number}} secondi di media"
     },
     "introTitle": "Risultati",
     "titleCount": "Titolo {{position, number}} di {{total, number}}",
     "back": "Indietro",
     "runnerUpOf": "{{count, number}} su {{of, number}}",
-    "introNominal": "Titoli, chi ti conosce meglio e classifica."
+    "introNominal": "Titoli, chi ti conosce meglio e classifica.",
+    "group": {
+      "count": "Il gruppo · {{position, number}} di {{total, number}}",
+      "divided": "Quello che vi ha divisi di più",
+      "united": "Quello su cui eravate più d’accordo",
+      "dividedNote": "La ripartizione più equilibrata della partita.",
+      "unitedNote": "La maggior parte del gruppo su una sola opzione."
+    },
+    "toRanking": "Vedi chi legge meglio il gruppo"
   },
   "card": {
     "personalTitle": "La tua card",

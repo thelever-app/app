@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '@thelever-app/game/in-memory';
 import {
   EraseAnalyticsDataUseCase,
   ExportAnalyticsDataUseCase,
@@ -79,7 +80,13 @@ function setUp() {
   const notices = new InMemoryModerationNoticeRepository();
   const events = new InMemoryAnalyticsEventRepository();
   const deletions = new InMemoryDataDeletionRepository();
-  const eraseGameData = new EraseGameDataUseCase(rooms, games, new InMemoryPlayerNotifier(), clock);
+  const eraseGameData = new EraseGameDataUseCase(
+    rooms,
+    games,
+    new InMemoryPlayerNotifier(),
+    clock,
+    new SequentialRandomness(),
+  );
   const stores = [
     new FirstAccessPersonalData(firstAccesses),
     consentPersonalData(

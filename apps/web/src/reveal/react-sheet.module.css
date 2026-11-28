@@ -75,27 +75,10 @@
   cursor: pointer;
 }
 
-.typed {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.input {
-  flex-grow: 1;
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-  font: inherit;
-  font-size: 20px;
-}
-
-.send {
-  composes: next from './reveal-screen.module.css';
-  flex: none;
-  padding: 0 var(--space-4);
+.more[aria-expanded='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: none;
 }
 
 .note {

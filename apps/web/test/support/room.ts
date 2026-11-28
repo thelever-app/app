@@ -90,6 +90,7 @@ export function aRoom(overrides: Partial<RoomStateDto> = {}): RoomStateDto {
       },
     ],
     currentGameId: null,
+    requestsToComeBack: [],
     ...overrides,
   };
 }

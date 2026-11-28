@@ -613,6 +613,7 @@ describe('Game', () => {
             didNotVote: [],
             points: [],
             reports: [],
+            answered: [],
           },
           {
             id: 'TestLuisId',
@@ -639,6 +640,7 @@ describe('Game', () => {
             didNotVote: [],
             points: [],
             reports: [],
+            answered: ['TestDilemma1'],
           },
         ],
       });

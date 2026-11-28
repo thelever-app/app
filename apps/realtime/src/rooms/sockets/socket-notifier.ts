@@ -7,6 +7,7 @@ import {
   GameStageChangedEvent,
   HostChangedEvent,
   LobbyChangedEvent,
+  RequestsToComeBackChangedEvent,
   PlayerJoinedLateEvent,
   PlayerLeftEvent,
   ProgressUpdatedEvent,
@@ -49,6 +50,7 @@ function messageFor(event: DomainEvent): ServerMessageDto | undefined {
  */
 const SENT_AS_STATE = [
   LobbyChangedEvent,
+  RequestsToComeBackChangedEvent,
   DilemmaRevealedEvent,
   RoundStartedEvent,
   GameStageChangedEvent,

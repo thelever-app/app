@@ -15,6 +15,7 @@ const gameState = {
   roomVersion: 2,
   playerId: 'player-2',
   code: 'K7M2Q',
+  requestsToComeBack: [],
   round: {
     position: 0,
     phase: 'reveal',
@@ -227,6 +228,41 @@ describe('GameStateDto', () => {
             { optionId: 'option-2', count: 1 },
           ],
         },
+        mostUnanimousDilemma: null,
+      },
+    });
+
+    // Assert
+    expect(result.success).toBe(true);
+  });
+
+  it('should accept the titles of an anonymous room, the dilemma of Ojo de halcón and the dilemma that united the group', () => {
+    // Act
+    const result = GameStateDto.safeParse({
+      ...gameState,
+      stage: { kind: 'results', movedOnBy: null, step: 0 },
+      results: {
+        titles: [
+          {
+            title: 'ojo-de-halcon',
+            winners: [{ playerIds: ['player-1'], count: 98, of: null, dilemmaId: 'dilemma-3' }],
+            runnersUp: [{ playerIds: ['player-2'], count: 95, of: null, dilemmaId: 'dilemma-5' }],
+          },
+          {
+            title: 'el-rayo',
+            winners: [{ playerIds: ['player-2'], count: 14_000, of: null }],
+            runnersUp: [],
+          },
+        ],
+        knownBestBy: null,
+        mostDivisiveDilemma: null,
+        mostUnanimousDilemma: {
+          dilemmaId: 'dilemma-2',
+          distribution: [
+            { optionId: 'option-1', count: 8 },
+            { optionId: 'option-2', count: 1 },
+          ],
+        },
       },
     });
 
@@ -248,6 +284,7 @@ describe('GameStateDto', () => {
         ],
         knownBestBy: null,
         mostDivisiveDilemma: null,
+        mostUnanimousDilemma: null,
       },
     });
 

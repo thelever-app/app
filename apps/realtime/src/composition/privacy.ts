@@ -1,3 +1,4 @@
+import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import {
   type AnalyticsEventRepository,
   EraseAnalyticsDataUseCase,
@@ -120,7 +121,13 @@ function eraseGameDataOf({
   notifier,
   clock,
 }: PrivacyDependencies): EraseGameDataUseCase {
-  return new EraseGameDataUseCase(roomRepository, gameRepository, notifier, clock);
+  return new EraseGameDataUseCase(
+    roomRepository,
+    gameRepository,
+    notifier,
+    clock,
+    new CryptoRandomness(),
+  );
 }
 
 export function privacyUseCases(dependencies: PrivacyDependencies): PrivacyUseCases {

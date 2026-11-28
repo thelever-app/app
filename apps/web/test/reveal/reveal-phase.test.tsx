@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RevealPhase } from '../../src/phases/reveal-phase.tsx';
 import { REVEAL_INTRO_MS } from '../../src/reveal/reveal-intro.tsx';
 import { aGame } from '../support/game.ts';
+import { measureNothing, serveEmojiData } from '../support/emoji-data.ts';
 import { fakeConnection } from '../support/fake-connection.ts';
 import { providersFor } from '../support/render.tsx';
 
@@ -547,19 +548,34 @@ describe('RevealPhase', () => {
       );
     });
 
-    it('should react to the vote of a player with any emoji typed', async () => {
+    it('should only say in the sheet to react who will see the reaction', async () => {
       // Arrange
-      const { connection, t } = await renderReveal(revealed(NOMINAL_REVEAL));
+      const { t } = await renderReveal(revealed(NOMINAL_REVEAL));
 
       // Act
+      fireEvent.click(screen.getByRole('button', { name: t('reveal.reactToDilemma') }));
+
+      // Assert
+      const sheet = within(screen.getByRole('dialog'));
+      expect(sheet.getByText(t('react.nominalPrivacy'))).toBeDefined();
+      expect(sheet.queryByText(/sustituye a la anterior/)).toBeNull();
+    });
+
+    it('should react to the vote of a player with any emoji of all of them, without typing', async () => {
+      // Arrange
+      measureNothing();
+      serveEmojiData();
+      const { connection, t } = await renderReveal(revealed(NOMINAL_REVEAL));
+      // The list waits for its data with the clock of the browser.
+      vi.useRealTimers();
       fireEvent.click(
         screen.getByRole('button', { name: t('reveal.reactToVoteOf', { name: 'Luis' }) }),
       );
-      fireEvent.click(screen.getByRole('button', { name: t('react.more') }));
-      fireEvent.change(screen.getByRole('textbox', { name: t('react.anyEmoji') }), {
-        target: { value: '🦄 hola' },
-      });
-      fireEvent.click(screen.getByRole('button', { name: t('react.send') }));
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('react.allEmojis') }));
+      fireEvent.click(await screen.findByRole('gridcell', { name: 'Unicornio' }));
+      vi.unstubAllGlobals();
 
       // Assert
       expect(connection.send).toHaveBeenCalledWith({

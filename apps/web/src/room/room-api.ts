@@ -13,6 +13,7 @@ import {
   ModerationNoticesResponseDto,
   JoinRoomResponseDto,
   MyDataResponseDto,
+  RequestToComeBackResponseDto,
   RoomPreviewResponseDto,
   SearchDilemmasResponseDto,
   WorldResultResponseDto,
@@ -48,6 +49,12 @@ export interface RoomApi {
   createRoom(request: CreateRoomRequestDto): Promise<CreateRoomResponseDto>;
   /** The room of a code, as the player typed it or as the link carries it. */
   previewRoom(code: string): Promise<RoomPreviewResponseDto>;
+  /** Whoever was expelled from the room asks its host to let them back in. */
+  requestToComeBack(roomId: string): Promise<RequestToComeBackResponseDto>;
+  /** How the request to come back goes, which keeps it alive while the player waits. */
+  checkRequestToComeBack(roomId: string): Promise<RequestToComeBackResponseDto>;
+  /** The player stops asking to come back. */
+  cancelRequestToComeBack(roomId: string): Promise<void>;
   /** The dilemma a link of the public web leads to, to start a room with it or vote it alone. */
   /** To vote it alone, as the public web shows them; or to start a room, also one for adults. */
   previewDilemma(
@@ -142,7 +149,7 @@ export function httpRoomApi({
   const base = realtimeUrl.replace(/^ws/, 'http');
 
   async function call<T>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'DELETE',
     path: string,
     schema: Schema<T>,
     body?: unknown,
@@ -187,6 +194,20 @@ export function httpRoomApi({
     createRoom: (request) => call('POST', '/rooms', CreateRoomResponseDto, request),
     previewRoom: (code) =>
       call('GET', `/rooms/by-code/${encodeURIComponent(code)}`, RoomPreviewResponseDto),
+    requestToComeBack: (roomId) =>
+      call(
+        'POST',
+        `/rooms/${encodeURIComponent(roomId)}/requests-to-come-back`,
+        RequestToComeBackResponseDto,
+      ),
+    checkRequestToComeBack: (roomId) =>
+      call(
+        'GET',
+        `/rooms/${encodeURIComponent(roomId)}/requests-to-come-back`,
+        RequestToComeBackResponseDto,
+      ),
+    cancelRequestToComeBack: (roomId) =>
+      call('DELETE', `/rooms/${encodeURIComponent(roomId)}/requests-to-come-back`, NO_CONTENT),
     previewDilemma: (publicId, purpose) =>
       call(
         'GET',

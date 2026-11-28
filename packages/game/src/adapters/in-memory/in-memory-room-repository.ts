@@ -30,9 +30,9 @@ export class InMemoryRoomRepository implements RoomRepository {
   async findIdsTiedTo(identity: string): Promise<readonly string[]> {
     return [...this.#snapshots.values()]
       .filter(
-        ({ players, expelledIdentities }) =>
+        ({ players, expelled }) =>
           players.some((player) => player.identity === identity) ||
-          expelledIdentities.includes(identity),
+          expelled.some((player) => player.identity === identity),
       )
       .map(({ id }) => id);
   }

@@ -157,8 +157,8 @@ Then('the dilemmas of the room are in {word}', async function (this: GameWorld, 
 });
 
 Then(
-  'the room has {int} random rounds of every category and the default time per dilemma',
-  async function (this: GameWorld, count: number) {
+  'the room has {int} random rounds of every category and {int} seconds per dilemma',
+  async function (this: GameWorld, count: number, seconds: number) {
     const host = await this.host();
     const random: RoundView = {
       origin: 'random',
@@ -167,7 +167,7 @@ Then(
     };
     assert.deepEqual(await this.driver.roundsSeenBy(host), Array(count).fill(random));
     const settings = await this.driver.settingsSeenBy(host);
-    assert.ok(settings.timePerDilemmaSeconds > 0, 'the room has no time per dilemma');
+    assert.equal(settings.timePerDilemmaSeconds, seconds);
   },
 );
 
@@ -337,11 +337,14 @@ Then('{string} leaves the room', async function (this: GameWorld, player: string
   assert.equal(await this.driver.isInTheRoom(player), false);
 });
 
-Then('{string} cannot join that game again', async function (this: GameWorld, player: string) {
-  await this.driver.tryToJoinRoom(player);
-  assert.equal(await this.driver.joinRefusalSeenBy(player), 'expelled');
-  assert.equal(await this.driver.isInTheRoom(player), false);
-});
+Then(
+  '{string} cannot join that game again unless the host lets her back in',
+  async function (this: GameWorld, player: string) {
+    await this.driver.tryToJoinRoom(player);
+    assert.equal(await this.driver.isInTheRoom(player), false);
+    assert.ok(await this.driver.waitsToComeBack(player), `${player} does not wait to come back`);
+  },
+);
 
 Then('the host has no option to expel players', async function (this: GameWorld) {
   const host = await this.host();

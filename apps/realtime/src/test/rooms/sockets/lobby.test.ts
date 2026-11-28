@@ -196,18 +196,18 @@ describe('the lobby over the room sockets', () => {
     });
   });
 
-  it('should show everyone the avatar a player takes, even one someone else has', async () => {
+  it('should show everyone the nickname and the avatar a player takes, even an avatar someone else has', async () => {
     // Arrange
     const { server: started, roomId, ana, luis } = await connectedLobby();
     const before = await stateSeenBy(started.url, 'ana', roomId);
     const anas = before.players.find(({ nickname }) => nickname === 'Ana')!.avatar;
 
     // Act
-    luis.send({ type: 'change-avatar', ...anas });
+    luis.send({ type: 'change-profile', nickname: 'Lucho', ...anas });
     const seen = await ana.next('room-state');
 
     // Assert
-    expect(seen.players.find(({ nickname }) => nickname === 'Luis')?.avatar).toEqual(anas);
+    expect(seen.players.find(({ nickname }) => nickname === 'Lucho')?.avatar).toEqual(anas);
   });
 
   it('should let a player choose the dilemma of a round that nobody can tell is theirs, and only them take it out', async () => {
@@ -289,6 +289,60 @@ describe('the lobby over the room sockets', () => {
     await marta.closed();
     const left = await ana.next('room-state');
     expect(left.players.map(({ nickname }) => nickname)).toEqual(['Ana', 'Luis']);
+  });
+
+  it('should let the host answer whoever was expelled and asks to come back, and let them in', async () => {
+    // Arrange
+    const { server: started, roomId, ana, marta } = await connectedLobby();
+    const before = await stateSeenBy(started.url, 'ana', roomId);
+    const martaId = before.players.find(({ nickname }) => nickname === 'Marta')!.playerId;
+    ana.send({ type: 'expel-player', playerId: martaId });
+    await marta.closed();
+    await ana.next('room-state');
+    const comeBack = `${started.http}/rooms/${roomId}/requests-to-come-back`;
+    const asMarta = { Authorization: `Bearer ${tokenOf('marta')}` };
+
+    // Act
+    const asked = await fetch(comeBack, { method: 'POST', headers: asMarta });
+    const seen = await ana.next('room-state');
+    ana.send({ type: 'answer-request-to-come-back', playerId: martaId, letIn: true });
+    await ana.next('room-state');
+    const checked = await fetch(comeBack, { headers: asMarta });
+
+    // Assert
+    expect(asked.status).toBe(202);
+    expect(seen.requestsToComeBack).toEqual([
+      {
+        playerId: martaId,
+        nickname: 'Marta',
+        avatar: before.players.find(({ playerId }) => playerId === martaId)!.avatar,
+      },
+    ]);
+    expect(await checked.json()).toEqual({ status: 'let-in', joinedLate: false });
+    const after = await stateSeenBy(started.url, 'marta', roomId);
+    expect(after.players.map(({ nickname }) => nickname)).toEqual(['Ana', 'Luis', 'Marta']);
+  });
+
+  it('should tell an expelled player who connects again that they were expelled', async () => {
+    // Arrange
+    const { server: started, roomId, ana, marta } = await connectedLobby();
+    const before = await stateSeenBy(started.url, 'ana', roomId);
+    const martaId = before.players.find(({ nickname }) => nickname === 'Marta')!.playerId;
+    ana.send({ type: 'expel-player', playerId: martaId });
+    await marta.closed();
+
+    // Act
+    const again = await TestClient.open(started.url);
+    again.send({
+      type: 'connect',
+      contractVersion: CONTRACT_VERSION,
+      token: tokenOf('marta'),
+      roomId,
+      language: 'es',
+    });
+
+    // Assert
+    expect(await again.next('error')).toMatchObject({ code: 'player-expelled' });
   });
 
   it('should start the game for everyone, put together by the server', async () => {

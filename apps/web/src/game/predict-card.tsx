@@ -34,13 +34,21 @@ interface PredictCardProps {
   readonly onNext: () => void;
 }
 
-/** How many predictions are still to make: one per player to predict. */
+/**
+ * How many predictions are still to make: one per player to predict who is connected. Nobody has to
+ * predict who is away, as the room counts it.
+ */
 export function missingPredictions(
   playersToPredict: readonly string[],
   predictions: Predictions,
+  players: readonly Pick<Player, 'playerId' | 'connected'>[],
 ): number {
   const predicted = new Set(predictions.votePredictions.map(({ playerId }) => playerId));
-  return playersToPredict.filter((playerId) => !predicted.has(playerId)).length;
+  const away = new Set(
+    players.filter(({ connected }) => !connected).map(({ playerId }) => playerId),
+  );
+  return playersToPredict.filter((playerId) => !predicted.has(playerId) && !away.has(playerId))
+    .length;
 }
 
 /**
@@ -63,7 +71,7 @@ export function PredictCard({
   const headingId = useId();
   const voted = dilemma.options.find(({ optionId }) => optionId === vote);
   const votedColor = voted && optionColor(dilemma.options.length, dilemma.options.indexOf(voted));
-  const missing = missingPredictions(playersToPredict, predictions);
+  const missing = missingPredictions(playersToPredict, predictions, players);
   const toPredict = playersToPredict.flatMap((playerId) => {
     const player = players.find((candidate) => candidate.playerId === playerId);
     return player ? [player] : [];
@@ -168,8 +176,17 @@ function VotePredictionCard({
     <li className={styles.player}>
       <p className={styles.playerName}>
         <Avatar avatar={player.avatar} size="xs" dimmed={!player.connected} />
-        {player.nickname}
+        {player.connected
+          ? player.nickname
+          : `${player.nickname} · ${t('playerList.disconnected')}`}
+        {!player.connected && (
+          <span className={styles.optional}>
+            <Icon name="wifiOff" size={16} />
+            {t('predict.optional')}
+          </span>
+        )}
       </p>
+      {!player.connected && <p className={styles.awayNote}>{t('predict.awayNote')}</p>}
       <RadioGroup.Root
         className={styles.options}
         data-count={dilemma.options.length}

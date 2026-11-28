@@ -1,4 +1,5 @@
 import type { Clock } from '../../domain/ports/clock.port.ts';
+import type { Randomness } from '../../domain/ports/randomness.port.ts';
 import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import { moveOnIfEveryoneIsReady } from '../../domain/services/move-on-if-everyone-is-ready.ts';
 import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyone-answered.ts';
@@ -24,13 +25,16 @@ export class EraseGameDataUseCase implements EraseGameData {
   readonly #gameRepository: GameRepository;
   readonly #notifier: PlayerNotifier;
   readonly #clock: Clock;
+  readonly #randomness: Randomness;
 
   constructor(
     roomRepository: RoomRepository,
     gameRepository: GameRepository,
     notifier: PlayerNotifier,
     clock: Clock,
+    randomness: Randomness,
   ) {
+    this.#randomness = randomness;
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#notifier = notifier;
@@ -70,7 +74,7 @@ export class EraseGameDataUseCase implements EraseGameData {
     if (current && !room.isInLobby) {
       if (!current.runOutRound(now)) {
         revealIfEveryoneAnswered(room, current, now);
-        moveOnIfEveryoneIsReady(room, current, now);
+        moveOnIfEveryoneIsReady(room, current, now, this.#randomness);
       }
       handOverHostIfAway(room, current);
     }

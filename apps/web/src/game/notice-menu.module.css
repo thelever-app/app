@@ -1,0 +1,5 @@
+/* The menu of the game, at the top right of a notice that covers the whole screen. */
+.menu {
+  display: flex;
+  justify-content: flex-end;
+}

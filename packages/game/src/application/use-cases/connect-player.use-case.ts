@@ -1,3 +1,4 @@
+import { PlayerExpelledError } from '../../domain/errors/player-expelled.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
 import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
@@ -49,6 +50,7 @@ export class ConnectPlayerUseCase {
   async execute({ roomId, identity }: ConnectPlayerInput): Promise<ConnectPlayerOutput> {
     const room = await findRoom(this.#roomRepository, roomId);
     const playerId = room.playerWith(identity)?.id;
+    if (!playerId && room.isExpelled(identity)) throw new PlayerExpelledError(roomId);
     if (!playerId) throw new IdentityNotInRoomError(roomId);
 
     const connectionId = this.#idGenerator.generate();

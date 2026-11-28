@@ -151,6 +151,18 @@ export interface Database {
   room_expelled_identities: {
     room_id: string;
     identity: string;
+    /** In the order they were expelled. */
+    position: number;
+    /** Who they were; null for those expelled before the room kept it. */
+    player_id: string | null;
+    nickname: string | null;
+    avatar_face: string | null;
+    avatar_color: string | null;
+    /** The host did not let them back in this game. */
+    refused: boolean;
+    /** While they wait to be let back in. */
+    requested_at: Date | null;
+    seen_at: Date | null;
   };
   /**
    * The rounds of a room in order. A random one has its categories (null, every one); a specific
@@ -260,6 +272,8 @@ export interface Database {
     scored: boolean;
     /** Null when scored without any vote prediction made. */
     points: number | null;
+    /** Whether the player answered it for good, also without predicting a player who was away. */
+    answered: boolean;
   };
   answers: {
     game_id: string;

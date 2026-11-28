@@ -88,24 +88,16 @@ export function EndScreen({ game, onLeave, onRematch }: EndScreenProps) {
             </h1>
             <img src={mascotCelebrating} alt={t('end.mascot')} width={88} height={88} />
           </div>
-          {anonymous
-            ? mine?.mentalist && (
-                <span className={styles.mentalist}>
-                  <Icon name="psychology" size={18} />
-                  {t('ranking.mentalist')}
-                </span>
-              )
-            : mine &&
-              myTitles.length > 0 && (
-                <ul className={styles.myTitles} data-testid="end-my-titles">
-                  {myTitles.map(({ title }) => (
-                    <li key={title} className={styles.mentalist}>
-                      <Icon name={TITLE_ICONS[title]} size={18} />
-                      {t(`results.titles.${title}`)}
-                    </li>
-                  ))}
-                </ul>
-              )}
+          {mine && myTitles.length > 0 && (
+            <ul className={styles.myTitles} data-testid="end-my-titles">
+              {myTitles.map(({ title }) => (
+                <li key={title} className={styles.mentalist}>
+                  <Icon name={TITLE_ICONS[title]} size={18} />
+                  {t(`results.titles.${title}`)}
+                </li>
+              ))}
+            </ul>
+          )}
           {!inGame && <p className={styles.place}>{t('end.notInGame')}</p>}
           {mine && game.ranking && (
             <p className={styles.place} data-testid="end-place">
@@ -151,7 +143,7 @@ export function EndScreen({ game, onLeave, onRematch }: EndScreenProps) {
             <RankingList game={game} labelledBy={rankingId} />
           </section>
         )}
-        {!anonymous && (game.results?.titles.length ?? 0) > 0 && (
+        {(game.results?.titles.length ?? 0) > 0 && (
           <section className={styles.room} aria-labelledby={titlesId}>
             <h2 id={titlesId} className={styles.roomTitle}>
               {t('end.titles')}

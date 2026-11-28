@@ -22,6 +22,7 @@ import { RoundTakenError } from '../../errors/round-taken.error.ts';
 import { ConnectionChangedEvent } from '../../events/connection-changed.event.ts';
 import { LobbyChangedEvent } from '../../events/lobby-changed.event.ts';
 import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { NicknameVO } from '../../vos/nickname.vo.ts';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';
 
@@ -421,18 +422,30 @@ describe('Room', () => {
     });
   });
 
-  describe('changeAvatar', () => {
-    it('should change the avatar of the player and record that the lobby changed', () => {
+  describe('changeProfile', () => {
+    /** Luis keeps his nickname or his avatar, unless the test changes it. */
+    function luisWith(room: Room, change: { nickname?: string; avatar?: AvatarVO }): void {
+      const luis = room.playerWith('TestLuisIdentity') as { nickname: string; avatar: AvatarVO };
+      room.changeProfile(
+        'TestLuisId',
+        new NicknameVO(change.nickname ?? luis.nickname),
+        change.avatar ?? luis.avatar,
+      );
+    }
+
+    it('should change the nickname and the avatar of the player and record that the lobby changed', () => {
       // Arrange
       const room = lobbyOfThree();
       const avatar = new AvatarVO('face-12', 'teal');
 
       // Act
-      room.changeAvatar('TestLuisId', avatar);
+      luisWith(room, { nickname: ' Lucho ', avatar });
 
       // Assert
-      expect(room.playerWith('TestLuisIdentity')?.avatar).toEqual(avatar);
-      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'avatar-changed', 3)]);
+      const luis = room.playerWith('TestLuisIdentity');
+      expect(luis?.nickname).toBe('Lucho');
+      expect(luis?.avatar).toEqual(avatar);
+      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'profile-changed', 3)]);
     });
 
     it('should let the player take the avatar of someone with another nickname', () => {
@@ -440,7 +453,7 @@ describe('Room', () => {
       const room = lobbyOfThree();
 
       // Act
-      room.changeAvatar('TestLuisId', ANA_AVATAR);
+      luisWith(room, { avatar: ANA_AVATAR });
 
       // Assert
       expect(room.playerWith('TestLuisIdentity')?.avatar).toEqual(ANA_AVATAR);
@@ -452,20 +465,39 @@ describe('Room', () => {
       join(room, 'TestOtherAnaId', 'aná');
 
       // Act & Assert
-      expect(() => room.changeAvatar('TestOtherAnaId', ANA_AVATAR)).toThrow(
+      expect(() => room.changeProfile('TestOtherAnaId', new NicknameVO('aná'), ANA_AVATAR)).toThrow(
         NicknameAndAvatarTakenError,
       );
     });
 
-    it('should change nothing if the player already has that avatar', () => {
+    it('should throw an error if someone with the same avatar has that nickname', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      luisWith(room, { avatar: ANA_AVATAR });
+
+      // Act & Assert
+      expect(() => luisWith(room, { nickname: 'ana' })).toThrow(NicknameAndAvatarTakenError);
+      expect(room.playerWith('TestLuisIdentity')?.nickname).toBe('Luis');
+    });
+
+    it('should change nothing if the player already has that nickname and that avatar', () => {
       // Arrange
       const room = lobbyOfThree();
 
       // Act
-      room.changeAvatar('TestHostId', room.host.avatar);
+      room.changeProfile('TestHostId', new NicknameVO('Ana'), room.host.avatar);
 
       // Assert
       expect(room.pullEvents()).toEqual([]);
+    });
+
+    it('should throw an error once the game has started', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      room.startGame('TestHostId', 'TestGameId');
+
+      // Act & Assert
+      expect(() => luisWith(room, { nickname: 'Lucho' })).toThrow(GameInProgressError);
     });
   });
 
@@ -1272,7 +1304,7 @@ describe('Room', () => {
         players: room.players.map((player) => player.toSnapshot()),
         version: 3,
         connections: [{ playerId: 'TestLuisId', connectionId: 'TestConnectionId' }],
-        expelledIdentities: [],
+        expelled: [],
         chosenDilemmas: [],
         currentGameId: null,
         absentHostId: null,

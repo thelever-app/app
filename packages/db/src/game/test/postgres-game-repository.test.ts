@@ -196,7 +196,8 @@ describe('PostgresGameRepository inside a command', () => {
       .map(([row]) => row);
     expect(rewritten.sort()).toEqual(['game', `answer ${ana} ${second.id}`].sort());
     expect(after.get(`answer ${luis} ${first.id}`)).toBe(before.get(`answer ${luis} ${first.id}`));
-    expect(writes).toEqual(['insert games 1', 'insert answers 1']);
+    // Answering for good marks the dilemma as answered for the player too.
+    expect(writes).toEqual(['insert games 1', 'insert game_player_dilemmas 1', 'insert answers 1']);
   });
 
   it('should keep every change of a command that saves the game twice', async () => {
@@ -226,8 +227,10 @@ describe('PostgresGameRepository inside a command', () => {
     // The second save compares with the first one, not with what the command read.
     expect(writes).toEqual([
       'insert games 1',
+      'insert game_player_dilemmas 1',
       'insert answers 1',
       'insert games 1',
+      'insert game_player_dilemmas 1',
       'insert answers 1',
     ]);
   });

@@ -300,7 +300,7 @@ describe('SimulatedRoomConnection', () => {
       const { received } = await playing();
 
       // Act
-      await vi.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(90_000);
 
       // Assert
       expect(lastGame(received).round).toMatchObject({ phase: 'reveal', revealedBy: 'time' });

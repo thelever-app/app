@@ -2,10 +2,10 @@ import type { ErrorCodeDto } from '@thelever-app/protocol';
 import { useTranslation } from 'react-i18next';
 // Inline, in the page itself: these screens show when the network may be gone.
 import mascotWaving from '../assets/brand/mascot-waving.svg?inline';
-import mascotDoubting from '../assets/brand/mascot-doubting.svg?inline';
+import doubtingAtTrackEnd from '../assets/brand/doubting-at-track-end.svg?inline';
 import { Icon } from '../components/icon.tsx';
 import screen from './screen.module.css';
-import styles from './no-return-screen.module.css';
+import styles from './join-refusal.module.css';
 
 interface NoReturnScreenProps {
   /** Why the room will not take the player back, as the server said it. */
@@ -35,45 +35,44 @@ function variantOf(code: ErrorCodeDto | undefined): Variant {
   }
 }
 
-/** The room will not take the player back: what happened, and reloading when it may help. */
+/**
+ * The room will not take the player back: what happened, and the way on. Back to the start always,
+ * and reloading instead when it may help.
+ */
 export function NoReturnScreen({ code, onReload, onHome }: NoReturnScreenProps) {
   const { t } = useTranslation();
   const variant = variantOf(code);
-  const withReload = variant === 'update' || variant === 'identity' ? variant : undefined;
+  const reloads = variant === 'update' || variant === 'identity';
 
   return (
     <div className={screen.screen}>
-      <main className={styles.main}>
+      <div className={styles.body}>
+        <button type="button" className={styles.back} aria-label={t('home.back')} onClick={onHome}>
+          <Icon name="arrowBack" />
+        </button>
         <div className={styles.message}>
-          <div className={styles.titleRow}>
-            <h1 className={styles.title}>{t(`noReturn.${variant}.title`)}</h1>
+          {variant === 'update' ? (
             <span className={styles.mascot}>
-              <img
-                src={variant === 'update' ? mascotWaving : mascotDoubting}
-                alt=""
-                width={72}
-                height={72}
-              />
+              <img src={mascotWaving} alt="" width={112} height={112} />
             </span>
-          </div>
+          ) : (
+            <div className={styles.illustration}>
+              <img
+                src={doubtingAtTrackEnd}
+                alt={t('joinRefusal.illustration')}
+                width={360}
+                height={170}
+              />
+            </div>
+          )}
+          <h1 className={styles.title}>{t(`noReturn.${variant}.title`)}</h1>
           <p className={styles.text}>{t(`noReturn.${variant}.text`)}</p>
         </div>
-      </main>
-      {withReload && (
-        <footer className={styles.footer}>
-          <button type="button" className={styles.action} onClick={onReload}>
-            <Icon name="refresh" size={20} />
-            {t(`noReturn.${withReload}.action`)}
-          </button>
-        </footer>
-      )}
-      {variant === 'expelled' && (
-        <footer className={styles.footer}>
-          <button type="button" className={styles.action} onClick={onHome}>
-            {t('noReturn.expelled.action')}
-          </button>
-        </footer>
-      )}
+        <button type="button" className={styles.action} onClick={reloads ? onReload : onHome}>
+          {reloads && <Icon name="refresh" size={20} />}
+          {t(`noReturn.${variant}.action`)}
+        </button>
+      </div>
     </div>
   );
 }

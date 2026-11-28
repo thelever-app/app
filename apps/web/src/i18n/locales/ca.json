@@ -93,7 +93,9 @@
     "missing_many": "Falten {{count, number}} respostes",
     "missing_other": "Falten {{count, number}} respostes",
     "next": "Fet",
-    "aboutYouQuestion": "Què triarà cadascú?"
+    "aboutYouQuestion": "Què triarà cadascú?",
+    "optional": "Opcional",
+    "awayNote": "S’ha desconnectat. Mentre no torni, no cal fer-ne la predicció per respondre."
   },
   "distribution": {
     "question": "Com creus que es repartirà el grup?",
@@ -297,11 +299,13 @@
   "noReturn": {
     "gone": {
       "title": "Aquesta partida ja no hi és",
-      "text": "Si el grup continua jugant, demana l’enllaç nou."
+      "text": "Si el grup continua jugant, demana l’enllaç nou.",
+      "action": "Tornar a l’inici"
     },
     "device": {
       "title": "Aquest dispositiu no és a la partida",
-      "text": "Si t’hi vas unir des d’un altre, continua jugant en aquell. Si no, demana al grup un enllaç nou."
+      "text": "Si t’hi vas unir des d’un altre, continua jugant en aquell. Si no, demana al grup un enllaç nou.",
+      "action": "Tornar a l’inici"
     },
     "update": {
       "title": "Hi ha una versió nova de TheLever",
@@ -398,6 +402,12 @@
       "text": "ningú no veurà qui ha votat què."
     }
   },
+  "comeBack": {
+    "title": "Hem demanat a l’amfitrió que et deixi tornar",
+    "text": "T’han expulsat d’aquesta partida. Si l’amfitrió et deixa entrar, hi entraràs de seguida.",
+    "waiting": "Esperant que respongui",
+    "cancel": "Cancel·la"
+  },
   "joinRefusal": {
     "illustration": "La Palanca, dubtant, al costat d’un final de via",
     "room-code-not-found": {
@@ -439,9 +449,6 @@
     "copied": "Enllaç copiat",
     "showQr": "Mostrar el QR",
     "summary": "{{seconds}} s per dilema",
-    "roundCount_one": "{{count}} ronda",
-    "roundCount_many": "{{count}} rondes",
-    "roundCount_other": "{{count}} rondes",
     "configure": "Configurar",
     "adultsOnly": "Només per a majors de 18 anys",
     "rounds": {
@@ -475,7 +482,7 @@
     "players": "A la sala · {{count}}",
     "you": "{{name}} (tu)",
     "host": "Amfitrió",
-    "toChangeAvatar": "{{name}}. Toca per canviar el teu avatar",
+    "toChangeProfile": "{{name}}. Toca per canviar el teu nom i el teu avatar",
     "waiting": "Comparteix el codi o l’enllaç.",
     "start": "Començar la partida",
     "missing_one": "Falta {{count}} jugador per començar",
@@ -617,11 +624,24 @@
     "adultsOnly": "+18",
     "compromising": "Compromès"
   },
+  "requestToComeBack": {
+    "title": "{{name}} vol tornar a entrar",
+    "inLobby": "Has expulsat {{name}} d’aquesta partida. Amb «Deixa entrar», torna al vestíbul.",
+    "inGame": "Has expulsat {{name}} d’aquesta partida. Amb «Deixa entrar», s’uneix a la ronda en curs.",
+    "letIn": "Deixa entrar",
+    "refuse": "No",
+    "note": "Si dius que no, no ho podrà tornar a demanar en aquesta partida. Sí que podrà jugar la revenja."
+  },
   "expel": {
     "title": "Vols expulsar {{name}}?",
-    "text": "Sortirà de la sala i no podrà tornar a aquesta partida. En podrà jugar d’altres.",
+    "text": "Sortirà de la sala. Si intenta tornar a aquesta partida, et demanarà permís.",
     "confirm": "Expulsar",
     "cancel": "Cancel·lar"
+  },
+  "profile": {
+    "title": "El teu nom i avatar",
+    "nickname": "El teu nom",
+    "save": "Desa"
   },
   "avatarPicker": {
     "title": "Tria el teu avatar",
@@ -700,13 +720,24 @@
     "toDilemma": "Reacciona al dilema",
     "toVote": "Reacciona al seu vot",
     "toOwnVote": "Reacciona al teu vot",
-    "more": "Més emojis",
-    "anyEmoji": "Escriu un emoji",
-    "send": "Reaccionar",
-    "oneDilemma": "Una reacció per dilema; la nova substitueix l’anterior.",
-    "oneVote": "Una reacció per vot; la nova substitueix l’anterior.",
     "nominalPrivacy": "En aquesta sala tothom veurà qui ha reaccionat.",
-    "anonymousPrivacy": "En aquesta sala ningú no veurà qui ha reaccionat, només quants."
+    "anonymousPrivacy": "En aquesta sala ningú no veurà qui ha reaccionat, només quants.",
+    "allEmojis": "Tots els emojis",
+    "search": "Cerca un emoji",
+    "searchPlaceholder": "Cerca (opcional)",
+    "categories": "Categories",
+    "loading": "Carregant els emojis…",
+    "nothingFound": "Cap emoji amb «{{search}}»",
+    "groups": {
+      "faces": "Cares i emocions",
+      "people": "Gestos i persones",
+      "nature": "Animals i natura",
+      "food": "Menjar i beure",
+      "activity": "Activitats",
+      "travel": "Viatges i llocs",
+      "objects": "Objectes",
+      "symbols": "Símbols"
+    }
   },
   "results": {
     "label": "Resultats · {{step, number}} de {{total, number}}",
@@ -725,7 +756,9 @@
       "iman-de-reacciones": "Imán de reacciones",
       "enigma": "Enigma",
       "libro-abierto": "Libro abierto",
-      "el-mentalista": "El Mentalista"
+      "el-mentalista": "El Mentalista",
+      "ojo-de-halcon": "Ojo de halcón",
+      "el-rayo": "El Rayo"
     },
     "meanings": {
       "almas-gemelas": "La parella que millor s’ha endevinat el vot.",
@@ -734,7 +767,9 @@
       "iman-de-reacciones": "Qui ha rebut més reaccions als seus vots.",
       "enigma": "A qui menys li han encertat el vot.",
       "libro-abierto": "A qui més li han encertat el vot.",
-      "el-mentalista": "Qui ha endevinat millor el vot dels altres."
+      "el-mentalista": "Qui ha endevinat millor el vot dels altres.",
+      "ojo-de-halcon": "La millor predicció del repartiment en un sol dilema.",
+      "el-rayo": "Qui ha respost més ràpid de mitjana."
     },
     "facts": {
       "almas-gemelas": "S’han encertat {{count, number}} de {{of, number}} vots",
@@ -747,13 +782,27 @@
       "libro-abierto": "Li han encertat {{count, number}} de {{of, number}} vots",
       "el-mentalista_one": "{{count}} punt",
       "el-mentalista_many": "{{count, number}} punts",
-      "el-mentalista_other": "{{count, number}} punts"
+      "el-mentalista_other": "{{count, number}} punts",
+      "ojo-de-halcon_one": "{{count}} punt al dilema {{position, number}}",
+      "ojo-de-halcon_many": "{{count, number}} punts al dilema {{position, number}}",
+      "ojo-de-halcon_other": "{{count, number}} punts al dilema {{position, number}}",
+      "el-rayo_one": "{{count}} segon de mitjana",
+      "el-rayo_many": "{{count, number}} segons de mitjana",
+      "el-rayo_other": "{{count, number}} segons de mitjana"
     },
     "introTitle": "Resultats",
     "titleCount": "Títol {{position, number}} de {{total, number}}",
     "back": "Anterior",
     "runnerUpOf": "{{count, number}} de {{of, number}}",
-    "introNominal": "Títols, qui et coneix millor i classificació."
+    "introNominal": "Títols, qui et coneix millor i classificació.",
+    "group": {
+      "count": "El grup · {{position, number}} de {{total, number}}",
+      "divided": "El que més us ha dividit",
+      "united": "En el que més d’acord heu estat",
+      "dividedNote": "El repartiment més igualat de la partida.",
+      "unitedNote": "La major part del grup en una sola opció."
+    },
+    "toRanking": "Veure qui llegeix millor el grup"
   },
   "card": {
     "personalTitle": "La teva targeta",

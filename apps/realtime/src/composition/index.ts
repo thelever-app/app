@@ -41,6 +41,11 @@ import { CreateRoomEndpoint } from '../rooms/http/create-room.endpoint.ts';
 import { DilemmaPreviewEndpoint } from '../rooms/http/dilemma-preview.endpoint.ts';
 import { VoteAloneEndpoint } from '../rooms/http/vote-alone.endpoint.ts';
 import { WorldResultEndpoint } from '../rooms/http/world-result.endpoint.ts';
+import {
+  CancelRequestToComeBackEndpoint,
+  CheckRequestToComeBackEndpoint,
+  RequestToComeBackEndpoint,
+} from '../rooms/http/request-to-come-back.endpoint.ts';
 import { JoinRoomEndpoint } from '../rooms/http/join-room.endpoint.ts';
 import { RoomPreviewEndpoint } from '../rooms/http/room-preview.endpoint.ts';
 import { SearchDilemmasEndpoint } from '../rooms/http/search-dilemmas.endpoint.ts';
@@ -323,6 +328,9 @@ function httpEndpoints(
     requiringFirstAccess(new CreateRoomEndpoint(commands.createRoom, runCommand), gate),
     new RoomPreviewEndpoint(queries.getRoomPreview),
     requiringFirstAccess(new JoinRoomEndpoint(commands.joinRoom, roomLock, runCommand), gate),
+    new RequestToComeBackEndpoint(commands.requestToComeBack, roomLock, runCommand),
+    new CheckRequestToComeBackEndpoint(commands.checkRequestToComeBack, roomLock, runCommand),
+    new CancelRequestToComeBackEndpoint(commands.cancelRequestToComeBack, roomLock, runCommand),
     new SearchDilemmasEndpoint(queries.searchDilemmas),
     ...dilemmas,
   ];

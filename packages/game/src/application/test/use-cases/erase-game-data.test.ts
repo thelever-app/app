@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
 import { SEAL_BEFORE_FIRST_ACCESS } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
@@ -15,6 +16,7 @@ describe('EraseGameDataUseCase', () => {
       lobby.gameRepository,
       lobby.notifier,
       lobby.clock,
+      new SequentialRandomness(),
     );
 
     // Act
@@ -50,7 +52,13 @@ describe('EraseGameDataUseCase', () => {
     );
     game.answer(martaId, dilemmaId, { vote: vote ?? null, votePredictions: [] }, SEAL, clock.now());
     await gameRepository.save(game);
-    const erase = new EraseGameDataUseCase(roomRepository, gameRepository, notifier, clock);
+    const erase = new EraseGameDataUseCase(
+      roomRepository,
+      gameRepository,
+      notifier,
+      clock,
+      new SequentialRandomness(),
+    );
 
     // Act
     await erase.execute('TestMartaIdentity');
@@ -81,6 +89,7 @@ describe('EraseGameDataUseCase', () => {
       lobby.gameRepository,
       lobby.notifier,
       lobby.clock,
+      new SequentialRandomness(),
     );
 
     // Act
@@ -88,7 +97,7 @@ describe('EraseGameDataUseCase', () => {
 
     // Assert
     const room = await lobby.roomRepository.findById(lobby.roomId);
-    expect(room?.toSnapshot().expelledIdentities).toEqual([]);
+    expect(room?.toSnapshot().expelled).toEqual([]);
     expect(await lobby.roomRepository.findIdsTiedTo('TestMartaIdentity')).toEqual([]);
   });
 
@@ -100,6 +109,7 @@ describe('EraseGameDataUseCase', () => {
       lobby.gameRepository,
       lobby.notifier,
       lobby.clock,
+      new SequentialRandomness(),
     );
 
     // Act & Assert

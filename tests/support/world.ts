@@ -52,6 +52,12 @@ export class GameWorld extends World {
   /** Who left the game or is disconnected now: their screen does not follow the game. */
   readonly away = new Set<string>();
 
+  /** Who the host expelled from the lobby, in order. */
+  readonly expelled: string[] = [];
+
+  /** The screens of the group a step went through, in order. */
+  groupScreens: readonly { readonly which: 'divided' | 'united'; readonly dilemma: number }[] = [];
+
   /** The configuration a step changed, to compare with what a later step sees. */
   changes: Partial<SettingsView> = {};
 
@@ -288,13 +294,17 @@ export class GameWorld extends World {
     await this.throughTheResults();
   }
 
-  /** The game is on the first screen of its results: every round played as its plans say. */
+  /**
+   * The game is on its results: every round played as its plans say, on the first screen of the
+   * results, or still on the one where a step left it.
+   */
   async toTheResults(): Promise<void> {
     await this.game();
-    const last = (await this.driver.dilemmasOfTheGame()).length;
-    await this.toRevealOf(last);
     const viewer = this.present()[0];
     if (!viewer) throw new Error('Nobody is left to move on to the results');
+    if (await this.driver.resultsScreenSeenBy(viewer)) return;
+    const last = (await this.driver.dilemmasOfTheGame()).length;
+    await this.toRevealOf(last);
     if (!(await this.driver.resultsScreenSeenBy(viewer))) await this.everyoneMovesOn();
   }
 
@@ -342,7 +352,10 @@ export class GameWorld extends World {
     const host = await this.host();
     if ((await this.driver.revealSeenBy(host))?.position === position) return;
     const plans = this.plans.get(position);
-    for (const player of this.present()) {
+    // Who takes fewer seconds answers first; the others, at once, in their order.
+    const after = (player: string) => plans?.get(player)?.afterSeconds ?? -1;
+    const answering = [...this.present()].sort((one, other) => after(one) - after(other));
+    for (const player of answering) {
       const plan = plans?.get(player);
       if (plan === null || (await this.driver.hasAnswered(player))) continue;
       await this.driver.answer(player, plan);

@@ -18,7 +18,8 @@ interface GameMenuProps {
   readonly onRestart?: (() => void) | undefined;
   /** Whether the player already reported the dilemma on screen. */
   readonly reported?: boolean;
-  readonly onShowGroup: () => void;
+  /** Where the group is not on screen already. */
+  readonly onShowGroup?: (() => void) | undefined;
   /** Where the dilemma on screen can be reported: in the decision of its round and in its reveal. */
   readonly onReport?: (() => void) | undefined;
   readonly onLeave: () => void;
@@ -68,7 +69,9 @@ export function GameMenu({
                   onSelect={() => setIsRestartOpen(true)}
                 />
               )}
-              <MenuItem icon="groups" title={t('gameMenu.showGroup')} onSelect={onShowGroup} />
+              {onShowGroup && (
+                <MenuItem icon="groups" title={t('gameMenu.showGroup')} onSelect={onShowGroup} />
+              )}
               <ShareRow code={code} />
               <MenuItem icon="qrCode" title={t('gameMenu.showQr')} onSelect={onShowQr} />
               {onReport && !reported && (

@@ -1,10 +1,12 @@
 import type { GameStateDto } from '@thelever-app/protocol';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import wavingAtJunction from '../assets/brand/waving-at-junction.svg';
 import { isAnonymous } from '../components/players.ts';
 import screen from '../screens/screen.module.css';
 import styles from './late-join-notice.module.css';
+import notice from './notice-menu.module.css';
 
 /** What the screen to join leaves in the history when joining took the player into a game in progress. */
 export interface JoinedLateState {
@@ -27,18 +29,21 @@ export function useJoinedLate(): { readonly joinedLate: boolean; readonly forget
 interface LateJoinNoticeProps {
   readonly game: GameStateDto;
   readonly onEnter: () => void;
+  /** The menu of the game, to leave or invite from the notice too. */
+  readonly menu: ReactNode;
 }
 
 /**
  * Who joins once the game started learns where they come in: the round in progress, its reveal if it
  * is already showing and, in a nominal room, that they only vote in the round they join in deciding.
  */
-export function LateJoinNotice({ game, onEnter }: LateJoinNoticeProps) {
+export function LateJoinNotice({ game, onEnter, menu }: LateJoinNoticeProps) {
   const { t } = useTranslation();
   const host = game.players.find(({ playerId }) => playerId === game.hostId);
   return (
     <div className={screen.screen}>
       <div className={styles.body}>
+        <div className={notice.menu}>{menu}</div>
         <div className={styles.message}>
           <div className={styles.illustration}>
             <img src={wavingAtJunction} alt={t('lateJoin.illustration')} width={360} height={170} />

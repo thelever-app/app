@@ -93,7 +93,16 @@ describe('Room, rematch', () => {
     // Arrange
     const room = Room.restore({
       ...roomAfterAGame().toSnapshot(),
-      expelledIdentities: ['TestPedroIdentity'],
+      expelled: [
+        {
+          identity: 'TestPedroIdentity',
+          playerId: 'TestPedroId',
+          nickname: 'Pedro',
+          avatar: { face: 'face-09', color: 'olive' },
+          refused: false,
+          request: null,
+        },
+      ],
     });
 
     // Act

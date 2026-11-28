@@ -17,6 +17,7 @@ const GAME_STATE: GameStateDto = {
   roomVersion: 1,
   playerId: 'test-ana-id',
   code: 'K7M2Q',
+  requestsToComeBack: [],
   round: {
     position: 0,
     phase: 'decision',

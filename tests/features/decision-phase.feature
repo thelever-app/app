@@ -274,6 +274,24 @@ Feature: Decision phase
       Then "Ana" and "Marta" see "Luis" as disconnected
       And they still see that "Luis" has answered the first dilemma
 
+    Scenario: The gap goes to someone connected when its person is disconnected
+      Given "Marta" is chosen for the gap of a dilemma after the first
+      And "Marta" has disconnected
+      When the round of that dilemma starts
+      Then the person in the gap of that dilemma is "Ana" or "Luis"
+
+    @ui @screen
+    Scenario: A player who has answered can still leave the game
+      Given "Luis" has answered the first dilemma
+      When "Luis" waits for the others
+      Then "Luis" can leave the game from the menu of the game
+
+    @ui @screen
+    Scenario: A player who cannot get back to a game goes back to the start
+      Given "Luis" opens a game that no longer exists
+      Then "Luis" is told he cannot get back to it
+      And "Luis" can go back to the start
+
     @ui
     Scenario: The host leaves voluntarily
       Given "Luis" has been in the room longer than "Marta"
@@ -357,6 +375,30 @@ Feature: Decision phase
     Scenario: Points are calculated when each dilemma is revealed
       When the first dilemma is revealed
       Then the points of every player for the first dilemma are calculated
+
+    @ui
+    Scenario: Nobody has to predict a disconnected player
+      Given "Marta" has disconnected
+      When "Luis" votes the first dilemma and makes his vote prediction about "Ana"
+      Then the first dilemma counts as answered by "Luis"
+
+    @ui
+    Scenario: Players see that predicting a disconnected player is optional
+      Given "Marta" has disconnected
+      When "Luis" makes his predictions on the first dilemma
+      Then "Luis" sees "Marta" as disconnected and optional to predict
+
+    Scenario: A prediction about a disconnected player still scores
+      Given "Marta" voted "pull the lever" on the first dilemma and disconnected
+      And "Luis" made the vote prediction that "Marta" voted "pull the lever"
+      When the first dilemma is revealed
+      Then his vote prediction about "Marta" scores
+
+    Scenario: A player who has answered stays answered when someone reconnects
+      Given "Marta" has disconnected
+      And "Luis" has answered the first dilemma without a vote prediction about "Marta"
+      When "Marta" reconnects before the first dilemma is revealed
+      Then the first dilemma still counts as answered by "Luis"
 
   Rule: Predictions in a nominal room
 

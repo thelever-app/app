@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ChangeAvatarDto,
+  ChangeProfileDto,
   ChangeSettingsDto,
   ChooseRoundDilemmaDto,
   ClearRoundDilemmaDto,
@@ -76,9 +76,31 @@ const roomState = {
     },
   ],
   currentGameId: null,
+  requestsToComeBack: [],
 };
 
 describe('RoomStateDto', () => {
+  it('should give the host who asks to come back after being expelled', () => {
+    // Arrange
+    const forTheHost = {
+      ...roomState,
+      requestsToComeBack: [
+        { playerId: 'player-3', nickname: 'Sara', avatar: { face: 'face-05', color: 'rust' } },
+      ],
+    };
+
+    // Act & Assert
+    expect(RoomStateDto.parse(forTheHost)).toEqual(forTheHost);
+  });
+
+  it('should accept the host answering a request to come back', () => {
+    // Arrange
+    const answer = { type: 'answer-request-to-come-back', playerId: 'player-3', letIn: true };
+
+    // Act & Assert
+    expect(ClientMessageDto.parse(answer)).toEqual(answer);
+  });
+
   it('should accept a well-formed message from the network', () => {
     // Arrange
     const raw = JSON.parse(JSON.stringify(roomState)) as unknown;
@@ -214,7 +236,7 @@ describe('the commands of the lobby', () => {
   it('should accept each well-formed command and tell them apart by their type', () => {
     // Arrange
     const commands = [
-      { type: 'change-avatar', face: 'face-03', color: 'rust' },
+      { type: 'change-profile', nickname: 'Lucho', face: 'face-03', color: 'rust' },
       {
         type: 'change-settings',
         changes: {
@@ -253,11 +275,31 @@ describe('the commands of the lobby', () => {
   it('should reject an avatar outside the closed lists', () => {
     // Act & Assert
     expect(
-      ChangeAvatarDto.safeParse({ type: 'change-avatar', face: 'face-00', color: 'rust' }).success,
+      ChangeProfileDto.safeParse({
+        type: 'change-profile',
+        nickname: 'Luis',
+        face: 'face-00',
+        color: 'rust',
+      }).success,
     ).toBe(false);
     expect(
-      ChangeAvatarDto.safeParse({ type: 'change-avatar', face: 'face-01', color: 'pink' }).success,
+      ChangeProfileDto.safeParse({
+        type: 'change-profile',
+        nickname: 'Luis',
+        face: 'face-01',
+        color: 'pink',
+      }).success,
     ).toBe(false);
+  });
+
+  it('should take the nickname of a profile as when joining a room', () => {
+    // Act & Assert
+    const profile = { type: 'change-profile', face: 'face-01', color: 'rust' };
+    expect(ChangeProfileDto.safeParse({ ...profile, nickname: '' }).success).toBe(false);
+    expect(ChangeProfileDto.safeParse({ ...profile, nickname: 'a'.repeat(21) }).success).toBe(
+      false,
+    );
+    expect(ChangeProfileDto.safeParse({ ...profile, nickname: 'Lu\u202eis' }).success).toBe(false);
   });
 
   it('should reject a change of nothing, or of something that is not part of the configuration', () => {

@@ -1,3 +1,4 @@
+import { keepSomeoneInTheGap } from '../../domain/services/keep-someone-in-the-gap.ts';
 import { Game } from '../../domain/entities/game.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
@@ -191,6 +192,7 @@ export class StartGameUseCase {
     );
     room.startGame(playerId, game.id);
     game.start(room.players, this.#clock.now(), this.#randomness);
+    keepSomeoneInTheGap(room, game, this.#randomness);
     const events = room.pullEvents();
     await this.#gameRepository.save(game);
     await this.#roomRepository.save(room);

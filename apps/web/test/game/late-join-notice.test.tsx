@@ -1,8 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RoomContent } from '../../src/screens/room-screen.tsx';
 import { aGame } from '../support/game.ts';
-import { renderWithProviders } from '../support/render.tsx';
+import { renderWithProviders, roomThatSent } from '../support/render.tsx';
 
 const JOINED_LATE = { pathname: '/rooms/test-room-id', state: { joinedLate: true } };
 
@@ -58,6 +58,22 @@ describe('the notice of who joins once the game has started', () => {
     // Assert
     expect(screen.getByText(t('lateJoin.round', { position: 3, total: 3 }))).toBeDefined();
     expect(screen.queryByText(t('lateJoin.onlyVoteThisRound'), { exact: false })).toBeNull();
+  });
+
+  it('should let the player leave the game from its menu before entering the round', async () => {
+    // Arrange
+    const send = vi.fn();
+    const { t } = await renderWithProviders(<RoomContent />, {
+      connection: roomThatSent(thirdRound, send),
+      at: JOINED_LATE,
+    });
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
+    fireEvent.click(screen.getByRole('button', { name: t('gameMenu.leave') }));
+
+    // Assert
+    expect(send).toHaveBeenCalledWith({ type: 'leave-room' });
   });
 
   it('should take the player into the round, and not show the notice again', async () => {

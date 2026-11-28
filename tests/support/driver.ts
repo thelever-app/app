@@ -275,6 +275,11 @@ export interface AnswerPlan {
   readonly ready?: boolean;
   /** In a nominal room, the vote predictions, by name and text; the first option for everyone unless it says. */
   readonly predictions?: readonly { readonly player: string; readonly vote: string }[];
+  /**
+   * How many seconds after the round starts the player answers, at the earliest; who takes fewer
+   * answers before the others. Without it, they answer at once, in their turn.
+   */
+  readonly afterSeconds?: number;
 }
 
 /** What a player sees of their distribution prediction on the dilemma of the round. */
@@ -292,7 +297,7 @@ export interface RankedView {
   readonly position: number;
   readonly points: number;
   readonly mentalist: boolean;
-  /** In a nominal room, the names of the titles they won, as the badges next to them say. */
+  /** The names of the titles they won, as the badges next to them say, El Mentalista too. */
   readonly titles: readonly string[];
 }
 
@@ -303,7 +308,7 @@ export interface EndOfTheGameView {
   readonly gone: readonly string[];
   /** The ranking of the game, as at the end of its results. */
   readonly ranking: readonly RankedView[];
-  /** In a nominal room, every title of the game with who won it; none in an anonymous one. */
+  /** Every title of the game with who won it. */
   readonly titles: readonly TitleView[];
 }
 
@@ -329,9 +334,13 @@ export type ResultsScreenView =
       readonly winners: readonly (readonly string[])[];
       /** Whether each winner is shown with their avatar and the fact that earned it. */
       readonly withAvatarsAndFacts: boolean;
+      /** The fact of each winner: what it counts and, if it names one, the position of its dilemma (from 1). */
+      readonly facts: readonly { readonly count: number; readonly dilemma: number | null }[];
       readonly runnersUp: readonly (readonly string[])[];
     }
   | { readonly kind: 'known-best'; readonly by: readonly string[] }
+  /** In an anonymous room, the dilemma that divided the group the most, or united it, with its distribution. */
+  | { readonly kind: 'group'; readonly which: 'divided' | 'united'; readonly dilemma: number }
   | { readonly kind: 'ranking' };
 
 /** A title of the game and who won it, by the names the scenario gives them. */
@@ -584,6 +593,14 @@ export interface GameDriver {
   /** As `joinRoom`, but the player may be turned away: see `joinRefusalSeenBy`. */
   tryToJoinRoom(player: string): Promise<void>;
   joinRefusalSeenBy(player: string): Promise<JoinRefusal | undefined>;
+  /** Whether `player`, expelled from that game, waits for the host to let them back in. */
+  waitsToComeBack(player: string): Promise<boolean>;
+  /** Whom `viewer` is asked whether to let back in, one request at a time; undefined if nobody. */
+  requestToComeBackSeenBy(viewer: string): Promise<string | undefined>;
+  /** `viewer`, who has the host role, lets `player` back in or not. */
+  answerRequestToComeBack(viewer: string, player: string, letIn: boolean): Promise<void>;
+  /** `player` stops waiting to come back. */
+  cancelRequestToComeBack(player: string): Promise<void>;
   isInTheRoom(player: string): Promise<boolean>;
   /** Whether `player` is in the room while it has no game in progress. */
   isInTheLobby(player: string): Promise<boolean>;
@@ -600,6 +617,13 @@ export interface GameDriver {
   chooseAvatar(player: string, avatar: string): Promise<void>;
   /** Whether `player` is asked to choose another avatar, since someone with their nickname has it. */
   askedToChooseAnotherAvatar(player: string): Promise<boolean>;
+  /**
+   * In the lobby, `player` tries to change their nickname to that one, keeping their avatar; if
+   * someone with that avatar goes by it, they are asked to choose another one.
+   */
+  changeNickname(player: string, nickname: string): Promise<void>;
+  /** The nicknames whose row in the lobby `viewer` sees with the edit mark. Only on the device (@screen). */
+  editMarksSeenBy(viewer: string): Promise<string[]>;
 
   settingsSeenBy(viewer: string): Promise<SettingsView>;
   changeSettings(host: string, changes: Partial<SettingsView>): Promise<void>;
@@ -827,6 +851,8 @@ export interface GameDriver {
   didNotVoteRecordedFor(player: string): Promise<number[]>;
   /** Everything every player received or can ask for about the game, of any kind. */
   everythingPlayersSee(): Promise<object[]>;
+  /** Everything the players other than `player` received about the game, the states too. */
+  everythingOthersReceived(player: string): Promise<object[]>;
 
   /** What `player` declared in the first access, before the game starts. Only in the application. */
   declare(player: string, declaration: Declaration): Promise<void>;
@@ -886,6 +912,8 @@ export interface GameDriver {
   ): Promise<void>;
   /** The players whose vote `player` predicts in each dilemma, by name, as the room tells them. */
   playersToPredictBy(player: string): Promise<string[]>;
+  /** Whether `viewer` may leave `player` without a prediction, as disconnected. */
+  optionalToPredictFor(viewer: string, player: string): Promise<boolean>;
 
   // The distribution prediction, in an anonymous room
 
@@ -904,6 +932,15 @@ export interface GameDriver {
   /** `player` reacts in the reveal of the round to the vote of `to`, or to the dilemma for null. */
   react(player: string, to: string | null, emoji?: string): Promise<void>;
   reactionsSeenBy(viewer: string): Promise<ReactionsView>;
+  /** `player` opens the sheet to react to the dilemma, and in it every emoji. Only on screen. */
+  openAllEmojis(player: string): Promise<void>;
+  /**
+   * The categories `player` sees every emoji by, by the names of their tabs, and whether the
+   * keyboard of the phone is open: a field to write in has the focus. Only on screen.
+   */
+  allEmojisSeenBy(
+    player: string,
+  ): Promise<{ readonly categories: readonly string[]; readonly keyboardOpen: boolean }>;
   /** Every reaction the game keeps. Only in the application, or in its database. */
   reactionsRecorded(): Promise<RecordedReaction[]>;
   /** `player` gives «Buen dilema» to the dilemma of the reveal of the round. */
@@ -926,8 +963,8 @@ export interface GameDriver {
 
   /** The ranking, as the player sees it, once the rounds are over. */
   rankingSeenBy(viewer: string): Promise<readonly RankedView[] | undefined>;
-  /** Whether the player sees the titles of the game or who knows them best. */
-  titlesSeenBy(viewer: string): Promise<boolean>;
+  /** Whether the player sees who knows them best. */
+  knownBestSeenBy(viewer: string): Promise<boolean>;
   /** The screen of the results the player is on; undefined out of the results. */
   resultsScreenSeenBy(viewer: string): Promise<ResultsScreenView | undefined>;
   /** The screen of the results the device of `viewer` shows, from 0: behind the group's if they look back (@screen). */
@@ -1010,6 +1047,12 @@ export interface GameDriver {
   hostSeenBy(viewer: string): Promise<string>;
   /** `player` leaves the game on purpose. */
   leave(player: string): Promise<void>;
+  /** `player` opens the address of a game that no longer exists. Only on the device (@screen). */
+  openGoneGame(player: string): Promise<void>;
+  /** Whether `player` is told the game they opened is gone. Only on the device (@screen). */
+  toldGameIsGone(player: string): Promise<boolean>;
+  /** `player` goes back to the start from the screen that tells them so. Only on the device (@screen). */
+  goBackToTheStart(player: string): Promise<void>;
 
   // Sound and motion: they happen only on the device (@screen).
 

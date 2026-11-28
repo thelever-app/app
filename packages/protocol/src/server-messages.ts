@@ -13,7 +13,10 @@ import {
   RoundIdDto,
 } from './client-messages.ts';
 
-/** The titles of a game of a nominal room, in the order they are shown, El Mentalista the last. */
+/**
+ * The titles of a game: those of a nominal room, in the order they are shown, El Mentalista the
+ * last; and those of an anonymous room, Ojo de halcón and El Rayo, with El Mentalista too.
+ */
 export const TitleDto = z.enum([
   'almas-gemelas',
   'verso-suelto',
@@ -22,16 +25,28 @@ export const TitleDto = z.enum([
   'enigma',
   'libro-abierto',
   'el-mentalista',
+  'ojo-de-halcon',
+  'el-rayo',
 ]);
 
 /**
  * Who holds a title, or comes right after: one player, or the pair of Almas gemelas, with the fact
- * that earned it: how many of how many, or the points of El Mentalista.
+ * that earned it: how many of how many, or the points of El Mentalista. Ojo de halcón names the
+ * dilemma of its points; El Rayo counts milliseconds on average.
  */
 const TitleHolderDto = z.strictObject({
   playerIds: z.array(z.string().min(1)).min(1).max(2),
   count: z.number().int().nonnegative(),
   of: z.number().int().nonnegative().nullable(),
+  dilemmaId: z.string().min(1).optional(),
+});
+
+/** A dilemma of the card or a screen of the group, with how many chose each option, in the order of the catalog. */
+const GroupDilemmaDto = z.strictObject({
+  dilemmaId: z.string().min(1),
+  distribution: z.array(
+    z.strictObject({ optionId: z.string().min(1), count: z.number().int().nonnegative() }),
+  ),
 });
 
 /** Goes up with every change of the game. The client drops anything older than what it holds (ADR 0003). */
@@ -39,6 +54,15 @@ const GameVersionDto = z.number().int().nonnegative();
 
 /** Goes up with every change of the room: who is connected and, in the lobby, everything it shows. Ordered apart from the game version. */
 const RoomVersionDto = z.number().int().nonnegative();
+
+/** Only for the host: who was expelled and asks to come back, in the order they asked, as the player they were. */
+const RequestsToComeBackDto = z.array(
+  z.strictObject({
+    playerId: z.string().min(1),
+    nickname: z.string().min(1),
+    avatar: AvatarDto,
+  }),
+);
 
 /**
  * What the screen needs to draw the game: the round in progress and, once revealed, what its reveal
@@ -57,6 +81,7 @@ export const GameStateDto = z.strictObject({
   playerId: z.string().min(1),
   /** The code of the room, so the players can invite others during the game. */
   code: z.string().length(5),
+  requestsToComeBack: RequestsToComeBackDto,
   /** The round in progress: one dilemma, played by everyone at the same time. */
   round: z.strictObject({
     /** The position of its dilemma in the game, from 0. */
@@ -101,9 +126,10 @@ export const GameStateDto = z.strictObject({
     )
     .nullable(),
   /**
-   * Once the rounds are over: in a nominal room, the titles won, in their order, and who knows the
-   * player who receives it best, which only they get; for the card of the group, the dilemma that
-   * divided it the most. Null while the rounds go on.
+   * Once the rounds are over: the titles won, in their order; in a nominal room, who knows the
+   * player who receives it best, which only they get; for the card and the screens of the group,
+   * the dilemma that divided it the most and, if another, the one that united it the most. Null
+   * while the rounds go on.
    */
   results: z
     .strictObject({
@@ -120,15 +146,8 @@ export const GameStateDto = z.strictObject({
           points: z.number().int().nonnegative(),
         })
         .nullable(),
-      /** With how many chose each option, in the order of the catalog. */
-      mostDivisiveDilemma: z
-        .strictObject({
-          dilemmaId: z.string().min(1),
-          distribution: z.array(
-            z.strictObject({ optionId: z.string().min(1), count: z.number().int().nonnegative() }),
-          ),
-        })
-        .nullable(),
+      mostDivisiveDilemma: GroupDilemmaDto.nullable(),
+      mostUnanimousDilemma: GroupDilemmaDto.nullable(),
     })
     .nullable(),
   /** Whether the player who receives it plays the game: who joined the room once it had ended does not. */
@@ -373,6 +392,7 @@ export const RoomStateDto = z.strictObject({
     .min(1),
   /** Once the game starts, the player gets its state instead. */
   currentGameId: z.string().min(1).nullable(),
+  requestsToComeBack: RequestsToComeBackDto,
 });
 
 /** The host expelled the player who receives it: they are no longer in the room. */
@@ -477,6 +497,8 @@ export const ErrorCodeDto = z.enum([
   'too-many-notices',
   'too-many-requests',
   'moderation-notice-not-found',
+  'not-expelled',
+  'request-to-come-back-not-found',
 ]);
 
 /** The answer to a rejected message, on the same connection. */

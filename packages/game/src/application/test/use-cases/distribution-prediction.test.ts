@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
@@ -34,6 +35,7 @@ async function arrange() {
     notifier,
     game.clock,
     new InMemoryUsage(),
+    new SequentialRandomness(),
   );
   const getGameState = new GetGameStateUseCase(
     game.roomRepository,
@@ -134,16 +136,38 @@ describe('The distribution prediction, in an anonymous room', () => {
     );
   });
 
-  it('should end the game when the host moves everyone on from the ranking', async () => {
+  it('should give the titles of an anonymous room, and the dilemma that united the group only when another divided it', async () => {
+    // Arrange
+    const { anaId, luisId, martaId, stateOf, toTheResults } = await arrange();
+
+    // Act: every dilemma voted 3 to 0, so the first both divided and united the group.
+    await toTheResults({ [luisId]: 60, [martaId]: 60 });
+
+    // Assert
+    const { results } = await stateOf(luisId);
+    expect(results?.titles.map(({ title }) => title)).toContain('el-mentalista');
+    expect(results?.titles.find(({ title }) => title === 'el-mentalista')?.winners).toEqual([
+      { playerIds: [anaId], count: expect.any(Number) as number, of: null },
+    ]);
+    expect(results?.knownBestBy).toBeNull();
+    expect(results?.mostDivisiveDilemma).not.toBeNull();
+    expect(results?.mostUnanimousDilemma).toBeNull();
+  });
+
+  it('should end the game when the host moves everyone on through the results and from the ranking', async () => {
     // Arrange
     const { roomId, anaId, martaId, gameId, notifier, moveOn, stateOf, toTheResults } =
       await arrange();
     await toTheResults();
     const rounds = (await stateOf(martaId)).dilemmas.length;
 
-    // Act
-    await moveOn.execute({ roomId, playerId: anaId, fromPosition: rounds });
-    await moveOn.execute({ roomId, playerId: anaId, fromPosition: rounds });
+    // Act: the titles won and the screens of the group come before the ranking.
+    let step = 0;
+    while ((await stateOf(martaId)).stage.kind === 'results') {
+      await moveOn.execute({ roomId, playerId: anaId, fromPosition: rounds + step });
+      step += 1;
+    }
+    await moveOn.execute({ roomId, playerId: anaId, fromPosition: rounds + step - 1 });
 
     // Assert
     const state = await stateOf(martaId);
@@ -151,10 +175,14 @@ describe('The distribution prediction, in an anonymous room', () => {
     expect(state.ranking).not.toBeNull();
     const stages = notifier
       .receivedBy(martaId)
-      .filter((event) => event instanceof GameStageChangedEvent);
-    expect(stages.map(({ stage }) => stage)).toEqual(['results', 'ended']);
-    expect(stages.at(-1)).toEqual(
-      new GameStageChangedEvent(gameId, 'ended', anaId, state.gameVersion),
-    );
+      .filter((event) => event instanceof GameStageChangedEvent)
+      .map(({ stage }) => stage);
+    expect(stages).toEqual([...Array.from({ length: step }, () => 'results'), 'ended']);
+    expect(
+      notifier
+        .receivedBy(martaId)
+        .filter((event) => event instanceof GameStageChangedEvent)
+        .at(-1),
+    ).toEqual(new GameStageChangedEvent(gameId, 'ended', anaId, state.gameVersion));
   });
 });

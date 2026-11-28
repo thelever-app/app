@@ -89,6 +89,11 @@ export function JoinRoomForm({
         setPickingAvatar(true);
         return code;
       }
+      // Whoever was expelled asks the host to let them back in instead.
+      if (code === 'player-expelled') {
+        void navigate(`/rooms/${roomId}/come-back`);
+        return undefined;
+      }
       if (!isJoinRefusal(code)) return code;
       onRefused(code);
       return undefined;

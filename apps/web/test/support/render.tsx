@@ -20,9 +20,13 @@ interface ProvidersOptions {
   readonly at?: { readonly pathname: string; readonly state: unknown };
 }
 
-function roomThatSent(game: GameStateDto): RoomConnection {
+/** A room that has already sent this state, with what the screen sends to it. */
+export function roomThatSent(
+  game: GameStateDto,
+  send: RoomConnection['send'] = () => {},
+): RoomConnection {
   return {
-    send: () => {},
+    send,
     subscribe: (listener) => {
       listener(game);
       return () => {};
@@ -39,7 +43,7 @@ function roomThatSent(game: GameStateDto): RoomConnection {
 /** A wrapper with i18n in Spanish, a silent game and, if given, the room, and the `t` it translates with. */
 export async function providersFor({ game, at, ...options }: ProvidersOptions = {}) {
   const i18n = await createI18n('es');
-  const connection = game ? roomThatSent(game) : options.connection;
+  const connection = options.connection ?? (game ? roomThatSent(game) : undefined);
   function Providers({ children }: { readonly children: ReactNode }) {
     const content = connection ? (
       <RoomProvider connection={connection} fallback={null} rejected={() => null}>

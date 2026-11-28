@@ -1,5 +1,7 @@
 import {
   type AvatarFace,
+  type DilemmaLanguage,
+  genericNickname,
   type LobbyDilemma,
   type PlayerColor,
   Room,
@@ -196,13 +198,26 @@ export class PostgresRoomRepository implements RoomRepository {
 
   /** Who was expelled and the rounds: few rows, written again whole. */
   async #saveLobby(db: Transaction<GameTables>, snapshot: RoomSnapshot): Promise<void> {
-    const { id, expelledIdentities, settings, chosenDilemmas } = snapshot;
+    const { id, expelled, settings, chosenDilemmas } = snapshot;
     await db.deleteFrom('room_expelled_identities').where('room_id', '=', id).execute();
     await db.deleteFrom('room_rounds').where('room_id', '=', id).execute();
-    if (expelledIdentities.length > 0) {
+    if (expelled.length > 0) {
       await db
         .insertInto('room_expelled_identities')
-        .values(expelledIdentities.map((identity) => ({ room_id: id, identity })))
+        .values(
+          expelled.map((player, position) => ({
+            room_id: id,
+            identity: player.identity,
+            position,
+            player_id: player.playerId,
+            nickname: player.nickname,
+            avatar_face: player.avatar.face,
+            avatar_color: player.avatar.color,
+            refused: player.refused,
+            requested_at: player.request?.requestedAt ?? null,
+            seen_at: player.request?.seenAt ?? null,
+          })),
+        )
         .execute();
     }
     await db
@@ -288,8 +303,18 @@ function readRoom(db: Kysely<GameTables>, id: string) {
       jsonArrayFrom(
         eb
           .selectFrom('room_expelled_identities')
-          .select('room_expelled_identities.identity')
+          .select([
+            'room_expelled_identities.identity',
+            'room_expelled_identities.player_id',
+            'room_expelled_identities.nickname',
+            'room_expelled_identities.avatar_face',
+            'room_expelled_identities.avatar_color',
+            'room_expelled_identities.refused',
+            'room_expelled_identities.requested_at',
+            'room_expelled_identities.seen_at',
+          ])
           .whereRef('room_expelled_identities.room_id', '=', 'rooms.id')
+          .orderBy('room_expelled_identities.position')
           .orderBy('room_expelled_identities.identity'),
       ).as('expelled'),
       jsonArrayFrom(
@@ -360,7 +385,19 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
     ),
     version: row.version,
     connections: row.connections,
-    expelledIdentities: row.expelled.map(({ identity }) => identity),
+    // Who was expelled before the room kept who they were comes back under its generic nickname.
+    expelled: row.expelled.map((player, index) => ({
+      identity: player.identity,
+      playerId: player.player_id ?? `expelled-${index + 1}`,
+      nickname:
+        player.nickname ?? genericNickname(row.dilemma_language as DilemmaLanguage, index + 1),
+      avatar: { face: player.avatar_face ?? 'face-01', color: player.avatar_color ?? 'khaki' },
+      refused: player.refused,
+      request:
+        player.requested_at && player.seen_at
+          ? { requestedAt: new Date(player.requested_at), seenAt: new Date(player.seen_at) }
+          : null,
+    })),
     chosenDilemmas: row.rounds.flatMap((round) => {
       const dilemma = round.origin === 'players' ? lobbyDilemmaOf(round) : undefined;
       return dilemma ? [{ ...dilemma, roundId: round.roundId, playerId: round.chosenBy }] : [];

@@ -1,6 +1,7 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
 import { SOMEONE, type GameWorld } from '../support/world.ts';
+import { everyAnonymousTitle } from './reveal.steps.ts';
 
 const MINUTE = 60;
 
@@ -156,13 +157,12 @@ Then(
   'each player sees at the end of the game the ranking of who reads the group best',
   async function (this: GameWorld) {
     for (const viewer of this.present()) {
-      const { ranking, titles } = await endSeenBy(this, viewer);
+      const { ranking } = await endSeenBy(this, viewer);
       assert.deepEqual(ranking.map(({ player }) => player).sort(), [...this.present()].sort());
       assert.ok(
         ranking.some(({ mentalist }) => mentalist),
         `${viewer} sees no El Mentalista`,
       );
-      assert.deepEqual(titles, []);
     }
   },
 );
@@ -246,3 +246,44 @@ Then('she sees no invitation to donate', async function (this: GameWorld) {
   assert.equal(this.supportLine, undefined, 'the end of the game invites her to donate');
   assert.equal(await this.driver.supportCardSeenBy(this.player), undefined);
 });
+
+// The titles of an anonymous room at the end of the game
+
+Given(
+  '{string} is {string} and {string} is {string}',
+  function (this: GameWorld, hawkEye: string, first: string, fast: string, second: string) {
+    assert.deepEqual([first, second], ['Ojo de halcón', 'El Rayo']);
+    everyAnonymousTitle(this, hawkEye, fast);
+  },
+);
+
+Then(
+  'each player sees at the end of the game who got each title of an anonymous room',
+  async function (this: GameWorld) {
+    const titles = await this.driver.titlesOfTheGame();
+    assert.deepEqual(
+      titles.map(({ title }) => title),
+      ['Ojo de halcón', 'El Rayo', 'El Mentalista'],
+    );
+    for (const viewer of this.present()) {
+      const seen = (await endSeenBy(this, viewer)).titles;
+      assert.deepEqual(
+        seen.map(({ title, winners }) => ({ title, winners: winners.flat().sort() })),
+        titles.map(({ title, winners }) => ({ title, winners: winners.flat().sort() })),
+      );
+    }
+  },
+);
+
+Then(
+  'the ranking shows the badge of {string} next to {string} and the badge of {string} next to {string}',
+  async function (this: GameWorld, first: string, hawkEye: string, second: string, fast: string) {
+    for (const viewer of this.present()) {
+      const { ranking } = await endSeenBy(this, viewer);
+      const badgesOf = (player: string) =>
+        ranking.find((ranked) => ranked.player === player)?.titles ?? [];
+      assert.ok(badgesOf(hawkEye).includes(first), `${viewer} sees no ${first} next to ${hawkEye}`);
+      assert.ok(badgesOf(fast).includes(second), `${viewer} sees no ${second} next to ${fast}`);
+    }
+  },
+);

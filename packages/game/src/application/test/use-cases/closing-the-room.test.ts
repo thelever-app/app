@@ -1,3 +1,4 @@
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +50,7 @@ function useCasesOf(arranged: Awaited<ReturnType<typeof lobbyOfThree>>) {
       notifier,
       clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     disconnectConnections: new DisconnectConnectionsUseCase(roomRepository, notifier),
     leaveRoom: new LeaveRoomUseCase(
@@ -57,6 +59,7 @@ function useCasesOf(arranged: Awaited<ReturnType<typeof lobbyOfThree>>) {
       notifier,
       clock,
       new InMemoryUsage(),
+      new SequentialRandomness(),
     ),
     deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock),
   };

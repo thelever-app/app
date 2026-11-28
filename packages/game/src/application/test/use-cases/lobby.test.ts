@@ -1,7 +1,7 @@
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { describe, expect, it } from 'vitest';
-import { ChangeAvatarUseCase } from '../../use-cases/change-avatar.use-case.ts';
+import { ChangeProfileUseCase } from '../../use-cases/change-profile.use-case.ts';
 import { ChangeRoomSettingsUseCase } from '../../use-cases/change-room-settings.use-case.ts';
 import { ExpelPlayerUseCase } from '../../use-cases/expel-player.use-case.ts';
 import { GetRoomPreviewUseCase } from '../../use-cases/get-room-preview.use-case.ts';
@@ -58,7 +58,7 @@ async function arrange() {
           ],
         },
       }),
-    changeAvatar: new ChangeAvatarUseCase(roomRepository, notifier),
+    changeProfile: new ChangeProfileUseCase(roomRepository, notifier),
     chooseRoundDilemma: new ChooseRoundDilemmaUseCase(roomRepository, catalog, notifier),
     clearRoundDilemma: new ClearRoundDilemmaUseCase(roomRepository, notifier),
     expelPlayer: new ExpelPlayerUseCase(roomRepository, notifier),
@@ -151,28 +151,41 @@ describe('GetRoomPreviewUseCase', () => {
   });
 });
 
-describe('ChangeAvatarUseCase', () => {
-  it('should save the new avatar and tell everyone in the room', async () => {
+describe('ChangeProfileUseCase', () => {
+  it('should save the new nickname and avatar and tell everyone in the room', async () => {
     // Arrange
-    const { changeAvatar, notifier, roomRepository, roomId, luisId, martaId } = await arrange();
+    const { changeProfile, notifier, roomRepository, roomId, luisId, martaId } = await arrange();
 
     // Act
-    await changeAvatar.execute({ roomId, playerId: luisId, face: 'face-12', color: 'stone' });
+    await changeProfile.execute({
+      roomId,
+      playerId: luisId,
+      nickname: 'Lucho',
+      face: 'face-12',
+      color: 'stone',
+    });
 
     // Assert
     const luis = (await roomRepository.findById(roomId))?.players.find(({ id }) => id === luisId);
+    expect(luis?.nickname).toBe('Lucho');
     expect(luis?.avatar).toMatchObject({ face: 'face-12', color: 'stone' });
     expect(notifier.receivedBy(martaId)).toEqual([
-      new LobbyChangedEvent(roomId, 'avatar-changed', 3),
+      new LobbyChangedEvent(roomId, 'profile-changed', 3),
     ]);
   });
 
   it('should let a player take the avatar of someone with another nickname', async () => {
     // Arrange
-    const { changeAvatar, roomRepository, roomId, luisId } = await arrange();
+    const { changeProfile, roomRepository, roomId, luisId } = await arrange();
 
     // Act
-    await changeAvatar.execute({ roomId, playerId: luisId, face: 'face-01', color: 'khaki' });
+    await changeProfile.execute({
+      roomId,
+      playerId: luisId,
+      nickname: 'Luis',
+      face: 'face-01',
+      color: 'khaki',
+    });
 
     // Assert
     const luis = (await roomRepository.findById(roomId))?.players.find(({ id }) => id === luisId);
@@ -181,7 +194,7 @@ describe('ChangeAvatarUseCase', () => {
 
   it('should throw an error if someone with the same nickname has that avatar', async () => {
     // Arrange: a second Ana joins, and tries to take the avatar of the first one.
-    const { changeAvatar, joinRoom, roomId } = await arrange();
+    const { changeProfile, joinRoom, roomId } = await arrange();
     const { playerId } = await joinRoom.execute({
       roomId,
       nickname: 'ana',
@@ -191,7 +204,7 @@ describe('ChangeAvatarUseCase', () => {
 
     // Act & Assert
     await expect(
-      changeAvatar.execute({ roomId, playerId, face: 'face-01', color: 'khaki' }),
+      changeProfile.execute({ roomId, playerId, nickname: 'ana', face: 'face-01', color: 'khaki' }),
     ).rejects.toThrow(NicknameAndAvatarTakenError);
   });
 });

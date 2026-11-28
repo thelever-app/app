@@ -5,6 +5,7 @@ import { FixedIdGenerator } from '../../domain/test/support/fixed-id-generator.t
 import { FixedRandomness } from '../../domain/test/support/fixed-randomness.ts';
 import { configurationOf } from '../../domain/vos/ambience.vo.ts';
 import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { NicknameVO } from '../../domain/vos/nickname.vo.ts';
 
 /** When everything in these tests happens, unless a test says otherwise. */
 const NOW = new Date('2026-11-12T10:00:00Z');
@@ -285,7 +286,7 @@ export function describeRoomRepositoryContract(
         join(saved, 'Luis');
         join(saved, 'Marta');
         join(saved, 'Pablo');
-        saved.changeAvatar('TestLuisId', new AvatarVO('face-12', 'teal'));
+        saved.changeProfile('TestLuisId', new NicknameVO('Luis'), new AvatarVO('face-12', 'teal'));
         saved.changeSettings(
           'TestAnaId',
           {
@@ -355,6 +356,36 @@ export function describeRoomRepositoryContract(
         // Assert
         const found = await repository.findById('TestRoomId');
         expect(comparable(found?.toSnapshot())).toEqual(comparable(saved.toSnapshot()));
+      });
+
+      it('should keep who was expelled in order, who asks to come back and who was refused', async () => {
+        // Arrange
+        const repository = await create();
+        const saved = room();
+        join(saved, 'Luis');
+        join(saved, 'Marta');
+        join(saved, 'Pablo');
+        saved.expel('TestAnaId', 'TestPabloId');
+        saved.expel('TestAnaId', 'TestMartaId');
+        saved.requestToComeBack('TestMartaIdentity', NOW);
+        saved.requestToComeBack('TestPabloIdentity', NOW);
+        saved.answerRequestToComeBack(
+          'TestAnaId',
+          'TestPabloId',
+          false,
+          { underEighteen: false },
+          new FixedIdGenerator('TestPabloAgainId'),
+          new FixedRandomness(),
+          NOW,
+        );
+
+        // Act
+        await repository.save(saved);
+
+        // Assert
+        const found = await repository.findById('TestRoomId');
+        expect(found?.toSnapshot().expelled).toEqual(saved.toSnapshot().expelled);
+        expect(found?.requestsToComeBack.map(({ nickname }) => nickname)).toEqual(['Marta']);
       });
 
       it('should keep the dilemma a player chose, without them, once they are expelled', async () => {

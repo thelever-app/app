@@ -6,9 +6,13 @@ import {
 } from '@thelever-app/moderation';
 import {
   AnswerDilemmaUseCase,
+  AnswerRequestToComeBackUseCase,
+  CancelRequestToComeBackUseCase,
+  CheckRequestToComeBackUseCase,
+  RequestToComeBackUseCase,
   DistributionPredictionVO,
   type PredictedShare,
-  ChangeAvatarUseCase,
+  ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -279,6 +283,8 @@ const TITLE_NAMES: Readonly<Record<TitleDto, string>> = {
   enigma: 'Enigma',
   'libro-abierto': 'Libro abierto',
   'el-mentalista': 'El Mentalista',
+  'ojo-de-halcon': 'Ojo de halcón',
+  'el-rayo': 'El Rayo',
 };
 /** Test data: the vote the driver changes to; the second option of every dilemma. */
 const OTHER_VOTE = 'option-2';
@@ -458,6 +464,8 @@ interface AcceptancePlayer {
   /** Whether they were asked to choose another avatar, since someone with their nickname has it. */
   askedForAnotherAvatar: boolean;
   refusal: JoinRefusal | undefined;
+  /** Whether the device waits for the host to let them back in, after being expelled. */
+  comingBack: boolean;
   /** The open connection of the player, as a socket of the room server would hold it. */
   connectionId: string | undefined;
   /** The state of the room on the device, and how many changes of the lobby it had been told of. */
@@ -599,12 +607,16 @@ export class AcceptanceDriver implements GameDriver {
   readonly #getRoomPreview: GetRoomPreviewUseCase;
   readonly #joinRoom: JoinRoomUseCase;
   readonly #getRoomState: GetRoomStateUseCase;
-  readonly #changeAvatar: ChangeAvatarUseCase;
+  readonly #changeProfile: ChangeProfileUseCase;
   readonly #changeRoomSettings: ChangeRoomSettingsUseCase;
   readonly #chooseRoundDilemma: ChooseRoundDilemmaUseCase;
   readonly #clearRoundDilemma: ClearRoundDilemmaUseCase;
   readonly #searchDilemmas: SearchDilemmasUseCase;
   readonly #expelPlayer: ExpelPlayerUseCase;
+  readonly #requestToComeBack: RequestToComeBackUseCase;
+  readonly #checkRequestToComeBack: CheckRequestToComeBackUseCase;
+  readonly #cancelRequestToComeBack: CancelRequestToComeBackUseCase;
+  readonly #answerRequestToComeBack: AnswerRequestToComeBackUseCase;
   readonly #startGame: StartGameUseCase;
   readonly #answerDilemma: AnswerDilemmaUseCase;
   readonly #getGameState: GetGameStateUseCase;
@@ -678,12 +690,24 @@ export class AcceptanceDriver implements GameDriver {
       this.#usage,
     );
     this.#getRoomState = new GetRoomStateUseCase(rooms, catalog);
-    this.#changeAvatar = new ChangeAvatarUseCase(rooms, notifier);
+    this.#changeProfile = new ChangeProfileUseCase(rooms, notifier);
     this.#changeRoomSettings = new ChangeRoomSettingsUseCase(rooms, catalog, notifier);
     this.#chooseRoundDilemma = new ChooseRoundDilemmaUseCase(rooms, catalog, notifier);
     this.#clearRoundDilemma = new ClearRoundDilemmaUseCase(rooms, notifier);
     this.#searchDilemmas = new SearchDilemmasUseCase(rooms, catalog);
     this.#expelPlayer = new ExpelPlayerUseCase(rooms, notifier);
+    this.#requestToComeBack = new RequestToComeBackUseCase(rooms, notifier, clock);
+    this.#checkRequestToComeBack = new CheckRequestToComeBackUseCase(rooms, games, clock);
+    this.#cancelRequestToComeBack = new CancelRequestToComeBackUseCase(rooms, notifier);
+    this.#answerRequestToComeBack = new AnswerRequestToComeBackUseCase({
+      roomRepository: rooms,
+      gameRepository: games,
+      notifier,
+      idGenerator,
+      randomness,
+      clock,
+      sealProvider: this.#sealProvider,
+    });
     this.#startGame = new StartGameUseCase(
       {
         roomRepository: rooms,
@@ -736,18 +760,20 @@ export class AcceptanceDriver implements GameDriver {
       notifier,
       clock,
       this.#usage,
+      randomness,
     );
     this.#revealEarly = new RevealEarlyUseCase(rooms, games, notifier, clock);
     this.#runOutRound = new RunOutRoundUseCase(rooms, games, notifier, clock);
-    this.#moveOn = new MoveOnUseCase(rooms, games, notifier, clock, this.#usage);
+    this.#moveOn = new MoveOnUseCase(rooms, games, notifier, clock, this.#usage, randomness);
     this.#getReadyToMoveOn = new GetReadyToMoveOnUseCase(
       rooms,
       games,
       notifier,
       clock,
       this.#usage,
+      randomness,
     );
-    this.#leaveRoom = new LeaveRoomUseCase(rooms, games, notifier, clock, this.#usage);
+    this.#leaveRoom = new LeaveRoomUseCase(rooms, games, notifier, clock, this.#usage, randomness);
     this.#skipDilemma = new SkipDilemmaUseCase({
       roomRepository: rooms,
       gameRepository: games,
@@ -1176,7 +1202,8 @@ export class AcceptanceDriver implements GameDriver {
     } catch (error) {
       if (error instanceof RoomFullError) joiner.refusal = 'room-full';
       else if (error instanceof AdultsOnlyRoomError) joiner.refusal = 'adults-only';
-      else if (error instanceof PlayerExpelledError) joiner.refusal = 'expelled';
+      // Who was expelled from that game asks the host to come back, as their device does.
+      else if (error instanceof PlayerExpelledError) await this.#askToComeBack(player);
       else if (error instanceof NicknameAndAvatarTakenError) joiner.askedForAnotherAvatar = true;
       else throw error;
     }
@@ -1195,6 +1222,39 @@ export class AcceptanceDriver implements GameDriver {
 
   async joinRefusalSeenBy(player: string): Promise<JoinRefusal | undefined> {
     return this.#playerCalled(player).refusal;
+  }
+
+  async waitsToComeBack(player: string): Promise<boolean> {
+    await this.#followRequestToComeBack(player);
+    return this.#playerCalled(player).comingBack;
+  }
+
+  async requestToComeBackSeenBy(viewer: string): Promise<string | undefined> {
+    return (await this.#roomStateOf(viewer)).requestsToComeBack[0]?.nickname;
+  }
+
+  async answerRequestToComeBack(viewer: string, player: string, letIn: boolean): Promise<void> {
+    const asking = (await this.#roomStateOf(viewer)).requestsToComeBack.find(
+      ({ nickname }) => nickname === player,
+    );
+    if (!asking) throw new Error(`${viewer} is not asked about ${player}`);
+    await this.#answerRequestToComeBack.execute({
+      roomId: this.#currentRoomId(),
+      hostId: this.#playerIdOf(viewer),
+      playerId: asking.playerId,
+      letIn,
+    });
+    // The device of whoever asked learns the answer at once, as it would on its next check.
+    await this.#followRequestToComeBack(player);
+  }
+
+  async cancelRequestToComeBack(player: string): Promise<void> {
+    const leaving = this.#playerCalled(player);
+    await this.#cancelRequestToComeBack.execute({
+      roomId: this.#currentRoomId(),
+      identity: leaving.identity,
+    });
+    leaving.comingBack = false;
   }
 
   async isInTheRoom(player: string): Promise<boolean> {
@@ -1243,11 +1303,39 @@ export class AcceptanceDriver implements GameDriver {
       chooser.avatar = chosen;
       return;
     }
+    const { nickname } = await this.#inTheRoom(chooser.playerId);
+    await this.#changeProfileOf(player, { nickname, ...chosen });
+  }
+
+  async changeNickname(player: string, nickname: string): Promise<void> {
+    const { playerId } = this.#playerCalled(player);
+    if (!playerId) throw new Error(`${player} is not in the room`);
+    const { avatar } = await this.#inTheRoom(playerId);
+    await this.#changeProfileOf(player, { nickname, face: avatar.face, color: avatar.color });
+  }
+
+  async editMarksSeenBy(): Promise<string[]> {
+    throw new Error('Only the device shows the edit mark: the scenario must be @screen');
+  }
+
+  /** The player as the room keeps them. */
+  async #inTheRoom(playerId: string) {
+    const room = await this.#roomRepository.findById(this.#currentRoomId());
+    const player = room?.players.find(({ id }) => id === playerId);
+    if (!player) throw new Error(`${playerId} is not in the room`);
+    return player;
+  }
+
+  async #changeProfileOf(
+    player: string,
+    profile: { readonly nickname: string; readonly face: string; readonly color: string },
+  ): Promise<void> {
+    const chooser = this.#playerCalled(player);
     try {
-      await this.#changeAvatar.execute({
+      await this.#changeProfile.execute({
         roomId: this.#currentRoomId(),
-        playerId: chooser.playerId,
-        ...chosen,
+        playerId: chooser.playerId as string,
+        ...profile,
       });
       chooser.askedForAnotherAvatar = false;
     } catch (error) {
@@ -1820,6 +1908,12 @@ export class AcceptanceDriver implements GameDriver {
         ready: plan.ready ?? true,
       }),
     };
+    if (plan.afterSeconds !== undefined) {
+      // The player takes that long since the round started, if it has not passed already.
+      const startedAt = (await this.#currentGame()).round?.startedAt.getTime() ?? 0;
+      const at = startedAt + plan.afterSeconds * 1000;
+      this.#clock.advance(Math.max(0, at - this.#clock.now().getTime()));
+    }
     this.#drafts.set(player, draft);
     await this.#send(player, draft);
   }
@@ -1917,27 +2011,53 @@ export class AcceptanceDriver implements GameDriver {
     }));
   }
 
-  /** Whether the state of the player has titles won or who knows them best. */
-  async titlesSeenBy(viewer: string): Promise<boolean> {
+  /** Whether the state of the player has who knows them best. */
+  async knownBestSeenBy(viewer: string): Promise<boolean> {
     const { results } = await this.#gameStateOf(viewer);
-    return (results?.titles.length ?? 0) > 0 || (results?.knownBestBy ?? null) !== null;
+    return (results?.knownBestBy ?? null) !== null;
   }
 
+  /**
+   * The screen of the results the state of the player is on. In a nominal room, each title won,
+   * who knows them best and the ranking; in an anonymous one, each title won but El Mentalista,
+   * whom the ranking marks, the screens of the group with a dilemma and the ranking.
+   */
   async resultsScreenSeenBy(viewer: string): Promise<ResultsScreenView | undefined> {
-    const { stage, results } = await this.#gameStateOf(viewer);
+    const { stage, results, dilemmas } = await this.#gameStateOf(viewer);
     if (stage.kind !== 'results') return undefined;
-    if ((await this.#currentGame()).settings.variant === 'anonymous') return { kind: 'ranking' };
-    const titles = results?.titles ?? [];
+    const anonymous = (await this.#currentGame()).settings.variant === 'anonymous';
+    const titles = (results?.titles ?? []).filter(
+      ({ title }) => !anonymous || title !== 'el-mentalista',
+    );
     const step = stage.step ?? 0;
     const title = titles[step];
+    const positionOf = (dilemmaId: string | undefined) =>
+      dilemmaId === undefined
+        ? null
+        : dilemmas.findIndex((dilemma) => dilemma.dilemmaId === dilemmaId) + 1;
     if (title) {
       return {
         kind: 'title',
         title: TITLE_NAMES[title.title],
         winners: title.winners.map(({ playerIds }) => playerIds.map((id) => this.#nameOf(id))),
         withAvatarsAndFacts: true,
+        facts: title.winners.map(({ count, dilemmaId }) => ({
+          count,
+          dilemma: positionOf(dilemmaId),
+        })),
         runnersUp: title.runnersUp.map(({ playerIds }) => playerIds.map((id) => this.#nameOf(id))),
       };
+    }
+    if (anonymous) {
+      const group = [
+        { which: 'divided' as const, dilemma: results?.mostDivisiveDilemma },
+        { which: 'united' as const, dilemma: results?.mostUnanimousDilemma },
+      ].flatMap(({ which, dilemma }) =>
+        dilemma
+          ? [{ kind: 'group' as const, which, dilemma: positionOf(dilemma.dilemmaId) ?? 0 }]
+          : [],
+      );
+      return group[step - titles.length] ?? { kind: 'ranking' };
     }
     if (step === titles.length) {
       return {
@@ -2050,6 +2170,14 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   // Reactions and likes
+
+  async openAllEmojis(): Promise<void> {
+    throw new Error('Only the device shows every emoji: the scenario must be @screen');
+  }
+
+  async allEmojisSeenBy(): Promise<never> {
+    throw new Error('Only the device shows every emoji: the scenario must be @screen');
+  }
 
   async react(player: string, to: string | null, emoji = '😂'): Promise<void> {
     const { round } = await this.#gameStateOf(player);
@@ -2843,6 +2971,8 @@ export class AcceptanceDriver implements GameDriver {
 
   async disconnect(player: string): Promise<void> {
     const connected = this.#playerCalled(player);
+    // A device in the lobby has the room open, although no step opened it.
+    if (!connected.connectionId && (await this.isInTheLobby(player))) await this.reconnect(player);
     if (!connected.connectionId) {
       throw new Error(`The scenario disconnects ${player}, who is not connected`);
     }
@@ -2856,11 +2986,19 @@ export class AcceptanceDriver implements GameDriver {
 
   async reconnect(player: string): Promise<void> {
     const connecting = this.#playerCalled(player);
-    const { connectionId } = await this.#connectPlayer.execute({
-      roomId: this.#currentRoomId(),
-      identity: connecting.identity,
-    });
-    connecting.connectionId = connectionId;
+    try {
+      const { playerId, connectionId } = await this.#connectPlayer.execute({
+        roomId: this.#currentRoomId(),
+        identity: connecting.identity,
+      });
+      connecting.playerId = playerId;
+      connecting.connectionId = connectionId;
+    } catch (error) {
+      // Who was expelled while away asks the host to come back, as their device does.
+      if (!(error instanceof PlayerExpelledError)) throw error;
+      connecting.connectionId = undefined;
+      await this.#askToComeBack(player);
+    }
   }
 
   async tryToReconnect(player: string): Promise<boolean> {
@@ -2961,6 +3099,15 @@ export class AcceptanceDriver implements GameDriver {
     return game
       .didNotVoteOf(this.#playerIdOf(player))
       .map(({ dilemmaId }) => positions.indexOf(dilemmaId) + 1);
+  }
+
+  async everythingOthersReceived(player: string): Promise<object[]> {
+    const received: object[] = [];
+    for (const [name, { playerId }] of this.#players) {
+      if (!playerId || name === player) continue;
+      received.push(...this.#notifier.receivedBy(playerId), await this.#gameStateOf(name));
+    }
+    return received;
   }
 
   async everythingPlayersSee(): Promise<object[]> {
@@ -3160,6 +3307,13 @@ export class AcceptanceDriver implements GameDriver {
       vote: optionIdOf(draft.dilemmaId, prediction.vote),
     }));
     await this.#send(player, draft);
+  }
+
+  async optionalToPredictFor(viewer: string, player: string): Promise<boolean> {
+    const { players, playersToPredict } = await this.#gameStateOf(viewer);
+    const playerId = this.#playerIdOf(player);
+    const seen = players.find((candidate) => candidate.playerId === playerId);
+    return playersToPredict.includes(playerId) && seen?.connected === false;
   }
 
   async playersToPredictBy(player: string): Promise<string[]> {
@@ -3476,6 +3630,40 @@ export class AcceptanceDriver implements GameDriver {
     return found;
   }
 
+  /** The device of who was expelled asks to come back, or is told it was refused for that game. */
+  async #askToComeBack(player: string): Promise<void> {
+    const asking = this.#playerCalled(player);
+    try {
+      await this.#requestToComeBack.execute({
+        roomId: this.#currentRoomId(),
+        identity: asking.identity,
+      });
+      asking.comingBack = true;
+      asking.refusal = undefined;
+    } catch (error) {
+      if (!(error instanceof PlayerExpelledError)) throw error;
+      asking.comingBack = false;
+      asking.refusal = 'expelled';
+    }
+  }
+
+  /** The device that waits to come back checks how it goes: let in, it opens the room. */
+  async #followRequestToComeBack(player: string): Promise<void> {
+    const asking = this.#playerCalled(player);
+    if (!asking.comingBack) return;
+    const { status } = await this.#checkRequestToComeBack.execute({
+      roomId: this.#currentRoomId(),
+      identity: asking.identity,
+    });
+    if (status === 'waiting') return;
+    asking.comingBack = false;
+    if (status === 'refused') asking.refusal = 'expelled';
+    if (status !== 'let-in') return;
+    asking.screen = undefined;
+    await this.reconnect(player);
+    await this.#screenOf(player);
+  }
+
   async #expel(host: string, player: string): Promise<void> {
     await this.#expelPlayer.execute({
       roomId: this.#currentRoomId(),
@@ -3577,6 +3765,7 @@ export class AcceptanceDriver implements GameDriver {
       avatar: undefined,
       askedForAnotherAvatar: false,
       refusal: undefined,
+      comingBack: false,
       connectionId: undefined,
       screen: undefined,
       played: [],
@@ -3634,6 +3823,18 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device looks back at the results: the scenario must be @screen');
   }
 
+  async openGoneGame(): Promise<void> {
+    throw new Error('Only the device opens an address: the scenario must be @screen');
+  }
+
+  async toldGameIsGone(): Promise<boolean> {
+    throw new Error('Only the device opens an address: the scenario must be @screen');
+  }
+
+  async goBackToTheStart(): Promise<void> {
+    throw new Error('Only the device opens an address: the scenario must be @screen');
+  }
+
   async soundsHeardBy(): Promise<string[]> {
     throw new Error('Only the device plays sounds: the scenario must be @screen');
   }
@@ -3681,6 +3882,7 @@ export class AcceptanceDriver implements GameDriver {
       this.#gameRepository,
       this.#notifier,
       this.#clock,
+      new SequentialRandomness(),
     );
     const stores = [
       new FirstAccessPersonalData(this.#firstAccesses),
@@ -3807,6 +4009,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#gameRepository,
           this.#notifier,
           this.#clock,
+          new SequentialRandomness(),
         ),
       ),
       new DeletionLogInIdentity(
