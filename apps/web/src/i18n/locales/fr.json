@@ -720,11 +720,24 @@
     "toDilemma": "Réagis au dilemme",
     "toVote": "Réagis à son vote",
     "toOwnVote": "Réagis à ton vote",
-    "more": "Plus d’emojis",
-    "anyEmoji": "Écris un emoji",
-    "send": "Réagir",
     "nominalPrivacy": "Dans cette salle, tout le monde verra qui a réagi.",
-    "anonymousPrivacy": "Dans cette salle, personne ne verra qui a réagi, seulement combien."
+    "anonymousPrivacy": "Dans cette salle, personne ne verra qui a réagi, seulement combien.",
+    "allEmojis": "Tous les emojis",
+    "search": "Rechercher un emoji",
+    "searchPlaceholder": "Rechercher (facultatif)",
+    "categories": "Catégories",
+    "loading": "Chargement des emojis…",
+    "nothingFound": "Aucun emoji pour « {{search}} »",
+    "groups": {
+      "faces": "Visages et émotions",
+      "people": "Gestes et personnes",
+      "nature": "Animaux et nature",
+      "food": "Nourriture et boissons",
+      "activity": "Activités",
+      "travel": "Voyages et lieux",
+      "objects": "Objets",
+      "symbols": "Symboles"
+    }
   },
   "results": {
     "label": "Résultats · {{step, number}} sur {{total, number}}",

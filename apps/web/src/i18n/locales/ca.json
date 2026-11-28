@@ -720,11 +720,24 @@
     "toDilemma": "Reacciona al dilema",
     "toVote": "Reacciona al seu vot",
     "toOwnVote": "Reacciona al teu vot",
-    "more": "Més emojis",
-    "anyEmoji": "Escriu un emoji",
-    "send": "Reaccionar",
     "nominalPrivacy": "En aquesta sala tothom veurà qui ha reaccionat.",
-    "anonymousPrivacy": "En aquesta sala ningú no veurà qui ha reaccionat, només quants."
+    "anonymousPrivacy": "En aquesta sala ningú no veurà qui ha reaccionat, només quants.",
+    "allEmojis": "Tots els emojis",
+    "search": "Cerca un emoji",
+    "searchPlaceholder": "Cerca (opcional)",
+    "categories": "Categories",
+    "loading": "Carregant els emojis…",
+    "nothingFound": "Cap emoji amb «{{search}}»",
+    "groups": {
+      "faces": "Cares i emocions",
+      "people": "Gestos i persones",
+      "nature": "Animals i natura",
+      "food": "Menjar i beure",
+      "activity": "Activitats",
+      "travel": "Viatges i llocs",
+      "objects": "Objectes",
+      "symbols": "Símbols"
+    }
   },
   "results": {
     "label": "Resultats · {{step, number}} de {{total, number}}",

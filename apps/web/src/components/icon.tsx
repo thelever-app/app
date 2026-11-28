@@ -52,6 +52,13 @@ import volumeUp from '@material-symbols/svg-500/rounded/volume_up-fill.svg?url';
 import addReaction from '@material-symbols/svg-500/rounded/add_reaction.svg?url';
 import callSplit from '@material-symbols/svg-500/rounded/call_split.svg?url';
 import bolt from '@material-symbols/svg-500/rounded/bolt-fill.svg?url';
+import mood from '@material-symbols/svg-500/rounded/mood-fill.svg?url';
+import wavingHand from '@material-symbols/svg-500/rounded/waving_hand-fill.svg?url';
+import pets from '@material-symbols/svg-500/rounded/pets-fill.svg?url';
+import restaurant from '@material-symbols/svg-500/rounded/restaurant-fill.svg?url';
+import sportsSoccer from '@material-symbols/svg-500/rounded/sports_soccer-fill.svg?url';
+import flight from '@material-symbols/svg-500/rounded/flight-fill.svg?url';
+import lightbulb from '@material-symbols/svg-500/rounded/lightbulb-fill.svg?url';
 import campaign from '@material-symbols/svg-500/rounded/campaign-fill.svg?url';
 import favorite from '@material-symbols/svg-500/rounded/favorite-fill.svg?url';
 import balance from '@material-symbols/svg-500/rounded/balance-fill.svg?url';
@@ -122,6 +129,13 @@ const ICONS = {
   addReaction,
   callSplit,
   bolt,
+  mood,
+  wavingHand,
+  pets,
+  restaurant,
+  sportsSoccer,
+  flight,
+  lightbulb,
   campaign,
   favorite,
   balance,

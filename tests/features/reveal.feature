@@ -109,6 +109,19 @@ Feature: Reveal
       Then all players see the reaction
       And the reaction is recorded as from "Luis" to the first dilemma
 
+    @ui
+    Scenario: A player reacts with an emoji that is not at hand
+      Given the reveal is on the first dilemma
+      When "Luis" opens all the emojis and reacts to the dilemma with "🦄"
+      Then all players see the reaction "🦄" of "Luis"
+
+    @ui @screen
+    Scenario: All the emojis are chosen without the keyboard
+      Given the reveal is on the first dilemma
+      When "Luis" opens all the emojis
+      Then "Luis" sees them by category
+      And the keyboard does not open
+
     Scenario: Only one reaction per person and dilemma
       Given "Luis" has reacted to the first dilemma
       When "Luis" reacts again to it

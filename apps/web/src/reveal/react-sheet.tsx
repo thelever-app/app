@@ -2,16 +2,11 @@ import { Dialog } from 'radix-ui';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
+import { AllEmojis } from './all-emojis.tsx';
 import styles from './react-sheet.module.css';
 
-/** The emojis at hand; with «+», any other the keyboard of the phone writes. */
+/** The emojis at hand; with «+», every other one, by category. */
 export const QUICK_EMOJIS = ['😂', '😮', '🤔', '👏', '❤️'] as const;
-
-/** One emoji of what the player typed: the first character as the eye sees it. */
-function firstEmoji(text: string): string {
-  const [first] = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text.trim());
-  return first?.segment ?? '';
-}
 
 interface ReactSheetProps {
   readonly open: boolean;
@@ -28,7 +23,7 @@ interface ReactSheetProps {
   readonly onReact: (emoji: string) => void;
 }
 
-/** To react with one emoji: five at hand and, with «+», any other. A new one replaces the one before. */
+/** To react with one emoji: five at hand and, with «+», every other one. A new one replaces the one before. */
 export function ReactSheet({
   open,
   onOpenChange,
@@ -42,13 +37,10 @@ export function ReactSheet({
 }: ReactSheetProps) {
   const { t } = useTranslation();
   const promptId = useId();
-  const [typing, setTyping] = useState(false);
-  const [typed, setTyped] = useState('');
+  const [browsing, setBrowsing] = useState(false);
   const choose = (emoji: string) => {
-    if (emoji === '') return;
     onReact(emoji);
-    setTyping(false);
-    setTyped('');
+    setBrowsing(false);
     onOpenChange(false);
   };
 
@@ -83,35 +75,14 @@ export function ReactSheet({
             <button
               type="button"
               className={styles.more}
-              aria-label={t('react.more')}
-              aria-expanded={typing}
-              onClick={() => setTyping(!typing)}
+              aria-label={t('react.allEmojis')}
+              aria-expanded={browsing}
+              onClick={() => setBrowsing(!browsing)}
             >
-              <Icon name="add" size={22} />
+              <Icon name={browsing ? 'close' : 'add'} size={22} />
             </button>
           </div>
-          {typing && (
-            <form
-              className={styles.typed}
-              onSubmit={(event) => {
-                event.preventDefault();
-                choose(firstEmoji(typed));
-              }}
-            >
-              <input
-                className={styles.input}
-                aria-label={t('react.anyEmoji')}
-                placeholder={t('react.anyEmoji')}
-                value={typed}
-                maxLength={16}
-                autoFocus
-                onChange={(event) => setTyped(event.target.value)}
-              />
-              <button type="submit" className={styles.send} disabled={firstEmoji(typed) === ''}>
-                {t('react.send')}
-              </button>
-            </form>
-          )}
+          {browsing && <AllEmojis current={current} onChoose={choose} />}
           {notes.map((note) => (
             <p key={note} className={styles.note}>
               {note}

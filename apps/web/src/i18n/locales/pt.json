@@ -720,11 +720,24 @@
     "toDilemma": "Reage ao dilema",
     "toVote": "Reage a este voto",
     "toOwnVote": "Reage ao teu voto",
-    "more": "Mais emojis",
-    "anyEmoji": "Escreve um emoji",
-    "send": "Reagir",
     "nominalPrivacy": "Nesta sala todos verão quem reagiu.",
-    "anonymousPrivacy": "Nesta sala ninguém verá quem reagiu, só quantos."
+    "anonymousPrivacy": "Nesta sala ninguém verá quem reagiu, só quantos.",
+    "allEmojis": "Todos os emojis",
+    "search": "Procurar um emoji",
+    "searchPlaceholder": "Procurar (opcional)",
+    "categories": "Categorias",
+    "loading": "A carregar os emojis…",
+    "nothingFound": "Nenhum emoji com «{{search}}»",
+    "groups": {
+      "faces": "Caras e emoções",
+      "people": "Gestos e pessoas",
+      "nature": "Animais e natureza",
+      "food": "Comida e bebida",
+      "activity": "Atividades",
+      "travel": "Viagens e lugares",
+      "objects": "Objetos",
+      "symbols": "Símbolos"
+    }
   },
   "results": {
     "label": "Resultados · {{step, number}} de {{total, number}}",

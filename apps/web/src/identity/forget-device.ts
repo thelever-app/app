@@ -1,15 +1,19 @@
 import { getApps } from 'firebase/app';
 import { getAuth, signOut } from 'firebase/auth';
 
-/** Where the app keeps everything of the player on the device: every key starts so. */
-const KEY_PREFIX = 'thelever.';
+/**
+ * Where the app keeps everything on the device: every key of its own starts so, and so does what
+ * its picker of emojis keeps, the emojis in the language of the player.
+ */
+const KEY_PREFIXES: readonly string[] = ['thelever.', 'frimousse/'];
 /** The access code of a closed environment is the environment's, not the player's: it stays. */
 const KEPT_KEYS: readonly string[] = ['thelever.accessCode'];
 
 function forgetIn(storage: Storage): void {
   try {
     for (const key of Object.keys(storage)) {
-      if (key.startsWith(KEY_PREFIX) && !KEPT_KEYS.includes(key)) storage.removeItem(key);
+      const kept = !KEY_PREFIXES.some((prefix) => key.startsWith(prefix));
+      if (!kept && !KEPT_KEYS.includes(key)) storage.removeItem(key);
     }
   } catch {
     // A device that keeps nothing has nothing to forget.

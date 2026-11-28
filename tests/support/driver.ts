@@ -932,6 +932,15 @@ export interface GameDriver {
   /** `player` reacts in the reveal of the round to the vote of `to`, or to the dilemma for null. */
   react(player: string, to: string | null, emoji?: string): Promise<void>;
   reactionsSeenBy(viewer: string): Promise<ReactionsView>;
+  /** `player` opens the sheet to react to the dilemma, and in it every emoji. Only on screen. */
+  openAllEmojis(player: string): Promise<void>;
+  /**
+   * The categories `player` sees every emoji by, by the names of their tabs, and whether the
+   * keyboard of the phone is open: a field to write in has the focus. Only on screen.
+   */
+  allEmojisSeenBy(
+    player: string,
+  ): Promise<{ readonly categories: readonly string[]; readonly keyboardOpen: boolean }>;
   /** Every reaction the game keeps. Only in the application, or in its database. */
   reactionsRecorded(): Promise<RecordedReaction[]>;
   /** `player` gives «Buen dilema» to the dilemma of the reveal of the round. */

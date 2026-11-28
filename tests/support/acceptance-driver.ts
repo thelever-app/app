@@ -2171,6 +2171,14 @@ export class AcceptanceDriver implements GameDriver {
 
   // Reactions and likes
 
+  async openAllEmojis(): Promise<void> {
+    throw new Error('Only the device shows every emoji: the scenario must be @screen');
+  }
+
+  async allEmojisSeenBy(): Promise<never> {
+    throw new Error('Only the device shows every emoji: the scenario must be @screen');
+  }
+
   async react(player: string, to: string | null, emoji = '😂'): Promise<void> {
     const { round } = await this.#gameStateOf(player);
     await this.#react.execute({

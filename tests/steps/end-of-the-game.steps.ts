@@ -224,6 +224,43 @@ When('{string} reacts to the dilemma', async function (this: GameWorld, player: 
   this.player = player;
 });
 
+When(
+  '{string} opens all the emojis and reacts to the dilemma with {string}',
+  async function (this: GameWorld, player: string, emoji: string) {
+    await this.toRevealOf(1);
+    await this.driver.react(player, null, emoji);
+    this.player = player;
+  },
+);
+
+When('{string} opens all the emojis', async function (this: GameWorld, player: string) {
+  await this.toRevealOf(1);
+  await this.driver.openAllEmojis(player);
+  this.player = player;
+});
+
+Then(
+  'all players see the reaction {string} of {string}',
+  async function (this: GameWorld, emoji: string, player: string) {
+    for (const viewer of this.present()) {
+      const { dilemma } = await this.driver.reactionsSeenBy(viewer);
+      assert.ok(
+        dilemma.some((reaction) => reaction.emoji === emoji && reaction.by.includes(player)),
+        `${viewer} does not see the reaction ${emoji} of ${player}`,
+      );
+    }
+  },
+);
+
+Then('{string} sees them by category', async function (this: GameWorld, player: string) {
+  const { categories } = await this.driver.allEmojisSeenBy(player);
+  assert.ok(categories.length > 1, `${player} sees ${categories.length} categories`);
+});
+
+Then('the keyboard does not open', async function (this: GameWorld) {
+  assert.equal((await this.driver.allEmojisSeenBy(this.player)).keyboardOpen, false);
+});
+
 Then('all players see the reaction', async function (this: GameWorld) {
   for (const viewer of this.present()) {
     const { dilemma } = await this.driver.reactionsSeenBy(viewer);

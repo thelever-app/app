@@ -391,9 +391,8 @@ const SCREEN = {
   like: spanish('reveal.like'),
   dilemmaReactions: spanish('reveal.dilemmaReactions'),
   reactToDilemma: spanish('reveal.reactToDilemma'),
-  moreEmojis: spanish('react.more'),
-  anyEmoji: spanish('react.anyEmoji'),
-  sendEmoji: spanish('react.send'),
+  allEmojis: spanish('react.allEmojis'),
+  emojiCategories: spanish('react.categories'),
   rematch: spanish('end.rematch'),
   restart: spanish('gameMenu.restart'),
   restartTitle: spanish('restartGame.title'),
@@ -3040,6 +3039,52 @@ export class E2eDriver implements GameDriver {
   async react(player: string, to: string | null, emoji = '😂'): Promise<void> {
     const reactor = this.#playerCalled(player);
     const { page } = screenOf(reactor);
+    await this.#openTheSheetToReact(reactor, to);
+    const sheet = page.getByRole('dialog');
+    const quick = sheet.getByRole('button', { name: emoji, exact: true });
+    if ((await quick.count()) > 0) {
+      await quick.click();
+    } else {
+      await this.#chooseAmongAllEmojis(page, emoji);
+    }
+    await sheet.waitFor({ state: 'hidden' });
+    const aboutId = to === null ? null : this.#playerCalled(to).playerId;
+    await waitUntil(() => {
+      const yours = lastGameOf(reactor)?.reveal?.yourReactions;
+      if (!yours) return undefined;
+      return aboutId === null
+        ? yours.dilemma === emoji || undefined
+        : yours.votes.some((vote) => vote.aboutId === aboutId && vote.emoji === emoji) || undefined;
+    }, `${player} gets their reaction back`);
+  }
+
+  async openAllEmojis(player: string): Promise<void> {
+    const opener = this.#playerCalled(player);
+    const { page } = screenOf(opener);
+    await this.#openTheSheetToReact(opener, null);
+    await page.getByRole('dialog').getByRole('button', { name: SCREEN.allEmojis }).click();
+    await page.getByRole('dialog').getByRole('gridcell').first().waitFor();
+  }
+
+  async allEmojisSeenBy(
+    player: string,
+  ): Promise<{ readonly categories: readonly string[]; readonly keyboardOpen: boolean }> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const tabs = page
+      .getByRole('dialog')
+      .getByRole('tablist', { name: SCREEN.emojiCategories })
+      .getByRole('tab');
+    const categories = await tabs.evaluateAll((items) =>
+      items.map((item) => item.getAttribute('aria-label') ?? ''),
+    );
+    // The phone opens its keyboard for the field to write in that has the focus.
+    const keyboardOpen = (await page.locator('input:focus, textarea:focus').count()) > 0;
+    return { categories, keyboardOpen };
+  }
+
+  /** In the reveal, the sheet to react to the vote of `to`, or to the dilemma for null. */
+  async #openTheSheetToReact(reactor: E2ePlayer, to: string | null): Promise<void> {
+    const { page } = screenOf(reactor);
     const region = page.getByRole('main', { name: SCREEN.reveal });
     await region.waitFor();
     if (to === null) {
@@ -3054,24 +3099,27 @@ export class E2eDriver implements GameDriver {
         .getByRole('button', { name: spanish('reveal.reactToVoteOf', { name }), exact: true })
         .click();
     }
+    await page.getByRole('dialog').waitFor();
+  }
+
+  /**
+   * «Todos los emojis», and each tab until the category that has it, without writing anything:
+   * the list starts each category where its tab jumps, and shows its first rows.
+   */
+  async #chooseAmongAllEmojis(page: Page, emoji: string): Promise<void> {
     const sheet = page.getByRole('dialog');
-    const quick = sheet.getByRole('button', { name: emoji, exact: true });
-    if ((await quick.count()) > 0) {
-      await quick.click();
-    } else {
-      await sheet.getByRole('button', { name: SCREEN.moreEmojis }).click();
-      await sheet.getByRole('textbox', { name: SCREEN.anyEmoji }).fill(emoji);
-      await sheet.getByRole('button', { name: SCREEN.sendEmoji }).click();
+    await sheet.getByRole('button', { name: SCREEN.allEmojis }).click();
+    await sheet.getByRole('gridcell').first().waitFor();
+    const tabs = sheet.getByRole('tablist', { name: SCREEN.emojiCategories }).getByRole('tab');
+    for (let tab = 0; tab < (await tabs.count()); tab += 1) {
+      await tabs.nth(tab).click();
+      const found = sheet.getByRole('gridcell').filter({ hasText: emoji });
+      if (await steady(async () => (await found.count()) > 0)) {
+        await found.first().click();
+        return;
+      }
     }
-    await sheet.waitFor({ state: 'hidden' });
-    const aboutId = to === null ? null : this.#playerCalled(to).playerId;
-    await waitUntil(() => {
-      const yours = lastGameOf(reactor)?.reveal?.yourReactions;
-      if (!yours) return undefined;
-      return aboutId === null
-        ? yours.dilemma === emoji || undefined
-        : yours.votes.some((vote) => vote.aboutId === aboutId && vote.emoji === emoji) || undefined;
-    }, `${player} gets their reaction back`);
+    throw new Error(`No category of every emoji has ${emoji}`);
   }
 
   /** The chips of the dilemma, by who they name or how many they count, and those under each vote. */
