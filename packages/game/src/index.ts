@@ -264,6 +264,7 @@ export {
 export {
   GetRoomStateUseCase,
   type GetRoomStateInput,
+  type GetRoomStateForEachInput,
   type GetRoomStateOutput,
   type LobbyRound,
   type LobbyRoundDilemma,
@@ -350,6 +351,7 @@ export {
 export {
   GetGameStateUseCase,
   type GetGameStateInput,
+  type GetGameStateForEachInput,
   type GetGameStateOutput,
 } from './application/use-cases/get-game-state.use-case.ts';
 export {
