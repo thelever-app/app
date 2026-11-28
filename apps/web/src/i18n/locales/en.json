@@ -451,7 +451,7 @@
     "players": "In the room · {{count}}",
     "you": "{{name}} (you)",
     "host": "Host",
-    "toChangeAvatar": "{{name}}. Tap to change your avatar",
+    "toChangeProfile": "{{name}}. Tap to change your name and your avatar",
     "waiting": "Share the code or the link.",
     "start": "Start the game",
     "missing_one": "{{count}} more player needed to start",
@@ -596,6 +596,11 @@
     "text": "They'll leave the room and can't come back to this game. They can still play others.",
     "confirm": "Remove",
     "cancel": "Cancel"
+  },
+  "profile": {
+    "title": "Your name and avatar",
+    "nickname": "Your name",
+    "save": "Save"
   },
   "avatarPicker": {
     "title": "Pick your avatar",

@@ -476,7 +476,7 @@
     "players": "En la sala · {{count}}",
     "you": "{{name}} (tú)",
     "host": "Anfitrión",
-    "toChangeAvatar": "{{name}}. Toca para cambiar tu avatar",
+    "toChangeProfile": "{{name}}. Toca para cambiar tu nombre y tu avatar",
     "waiting": "Comparte el código o el enlace.",
     "start": "Empezar la partida",
     "missing_one": "Falta {{count}} jugador para empezar",
@@ -623,6 +623,11 @@
     "text": "Saldrá de la sala y no podrá volver a esta partida. Podrá jugar otras.",
     "confirm": "Expulsar",
     "cancel": "Cancelar"
+  },
+  "profile": {
+    "title": "Tu nombre y avatar",
+    "nickname": "Tu nombre",
+    "save": "Guardar"
   },
   "avatarPicker": {
     "title": "Elige tu avatar",

@@ -451,7 +451,7 @@
     "players": "Im Raum · {{count}}",
     "you": "{{name}} (du)",
     "host": "Gastgeber",
-    "toChangeAvatar": "{{name}}. Tippen, um deinen Avatar zu ändern",
+    "toChangeProfile": "{{name}}. Tippe, um deinen Namen und deinen Avatar zu ändern",
     "waiting": "Teile den Code oder den Link.",
     "start": "Spiel starten",
     "missing_one": "Es fehlt noch {{count}} Spieler zum Start",
@@ -596,6 +596,11 @@
     "text": "Die Person verlässt den Raum und kann diesem Spiel nicht wieder beitreten. Andere Spiele sind weiter möglich.",
     "confirm": "Entfernen",
     "cancel": "Abbrechen"
+  },
+  "profile": {
+    "title": "Dein Name und Avatar",
+    "nickname": "Dein Name",
+    "save": "Speichern"
   },
   "avatarPicker": {
     "title": "Wähle deinen Avatar",

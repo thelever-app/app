@@ -476,7 +476,7 @@
     "players": "Nella stanza · {{count}}",
     "you": "{{name}} (tu)",
     "host": "Host",
-    "toChangeAvatar": "{{name}}. Tocca per cambiare il tuo avatar",
+    "toChangeProfile": "{{name}}. Tocca per cambiare il tuo nome e il tuo avatar",
     "waiting": "Condividi il codice o il link.",
     "start": "Inizia la partita",
     "missing_one": "Manca {{count}} giocatore per iniziare",
@@ -623,6 +623,11 @@
     "text": "Uscirà dalla stanza e non potrà tornare in questa partita. Potrà giocarne altre.",
     "confirm": "Espelli",
     "cancel": "Annulla"
+  },
+  "profile": {
+    "title": "Il tuo nome e avatar",
+    "nickname": "Il tuo nome",
+    "save": "Salva"
   },
   "avatarPicker": {
     "title": "Scegli il tuo avatar",

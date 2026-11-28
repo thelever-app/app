@@ -733,39 +733,77 @@ describe('LobbyScreen', () => {
       expect(screen.getByText(t('lobby.guestWait', { host: 'Ana' }))).toBeDefined();
     });
 
-    it('should take any avatar, also one that someone else in the room has', async () => {
+    it('should show on the own row that the nickname and the avatar can be changed, and only there', async () => {
+      // Act
+      const { t } = await renderLobby(aRoom(AS_LUIS));
+
+      // Assert
+      const own = screen.getByRole('button', {
+        name: t('lobby.toChangeProfile', { name: 'Luis' }),
+      });
+      expect(own.querySelector('[data-edit-mark]')).not.toBeNull();
+      expect(document.querySelectorAll('[data-edit-mark]')).toHaveLength(1);
+    });
+
+    it('should change the nickname and take any avatar, also one that someone else in the room has', async () => {
       // Arrange
       const { t, send } = await renderLobby(aRoom(AS_LUIS));
       fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.toChangeAvatar', { name: 'Luis' }) }),
+        screen.getByRole('button', { name: t('lobby.toChangeProfile', { name: 'Luis' }) }),
       );
 
       // Act: Ana has the first face in teal.
+      fireEvent.change(screen.getByRole('textbox', { name: t('profile.nickname') }), {
+        target: { value: 'Lucho' },
+      });
       fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.colors.teal') }));
       fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.face', { number: 1 }) }));
-      fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.use') }));
+      fireEvent.click(screen.getByRole('button', { name: t('profile.save') }));
 
       // Assert
-      expect(send).toHaveBeenCalledWith({ type: 'change-avatar', face: 'face-01', color: 'teal' });
+      expect(send).toHaveBeenCalledWith({
+        type: 'change-profile',
+        nickname: 'Lucho',
+        face: 'face-01',
+        color: 'teal',
+      });
     });
 
-    it('should leave out the avatar of someone with the same nickname', async () => {
-      // Arrange: Luis renames himself «ana» in this lobby, where Ana has the first face in teal.
-      const room = aRoom(AS_LUIS);
-      const players = room.players.map((player) =>
-        player.playerId === AS_LUIS.playerId ? { ...player, nickname: 'ana' } : player,
-      );
-      const { t } = await renderLobby({ ...room, players });
+    it('should leave out the avatar of someone with the nickname the player writes', async () => {
+      // Arrange: in this lobby Ana has the first face in teal.
+      const { t } = await renderLobby(aRoom(AS_LUIS));
       fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.toChangeAvatar', { name: 'ana' }) }),
+        screen.getByRole('button', { name: t('lobby.toChangeProfile', { name: 'Luis' }) }),
       );
 
       // Act
+      fireEvent.change(screen.getByRole('textbox', { name: t('profile.nickname') }), {
+        target: { value: 'ana' },
+      });
       fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.colors.teal') }));
 
       // Assert
       const anas = screen.getByRole('button', { name: t('avatarPicker.face', { number: 1 }) });
       expect(anas).toHaveProperty('disabled', true);
+    });
+
+    it('should not save a profile without a nickname', async () => {
+      // Arrange
+      const { t } = await renderLobby(aRoom(AS_LUIS));
+      fireEvent.click(
+        screen.getByRole('button', { name: t('lobby.toChangeProfile', { name: 'Luis' }) }),
+      );
+
+      // Act
+      fireEvent.change(screen.getByRole('textbox', { name: t('profile.nickname') }), {
+        target: { value: '  ' },
+      });
+
+      // Assert
+      expect(screen.getByRole('button', { name: t('profile.save') })).toHaveProperty(
+        'disabled',
+        true,
+      );
     });
 
     it('should say so when someone with the same nickname took that avatar meanwhile', async () => {
@@ -774,7 +812,7 @@ describe('LobbyScreen', () => {
 
       // Act
       act(() =>
-        deliver({ type: 'error', code: 'nickname-and-avatar-taken', command: 'change-avatar' }),
+        deliver({ type: 'error', code: 'nickname-and-avatar-taken', command: 'change-profile' }),
       );
 
       // Assert
