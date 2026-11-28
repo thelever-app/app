@@ -12,14 +12,16 @@ import { identityOf } from '../http/authentication.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
 import { parseBody } from '../http/parse-body.ts';
 import type { RunCommand } from '../rooms/run-command.ts';
+import { instruments } from '../telemetry/instruments.ts';
 import { clientAddressOf, type CountryLookup } from './country-lookup.ts';
 import { type FirstAccessGate, statusOf } from '@thelever-app/integrations/first-access';
 
 /**
  * GET /first-access: whoever opens the app. The first time, it begins their first access in the
  * region of the country of the address of the call, which is not kept, and the first visit is
- * recorded with where it came from, as the parameters of the link the app opened with say; every
- * time, it keeps when they opened it. It answers where their first access is.
+ * recorded with where it came from, as the parameters of the link the app opened with say, and
+ * counted by country and region, without the identity; every time, it keeps when they opened it.
+ * It answers where their first access is.
  */
 export class OpenAppEndpoint implements HttpEndpoint {
   readonly method = 'get';
@@ -48,12 +50,14 @@ export class OpenAppEndpoint implements HttpEndpoint {
   async handle(req: Request, res: Response): Promise<void> {
     const identity = identityOf(res);
     const country = this.#countries.countryOf(clientAddressOf(req));
-    const status = await this.#runCommand(async () =>
-      statusOf(
-        await this.#openApp.execute({ identity, country }),
-        await this.#getConsent.execute(identity),
-      ),
-    );
+    const { status, began } = await this.#runCommand(async () => {
+      const { firstAccess, began } = await this.#openApp.execute({ identity, country });
+      return { status: statusOf(firstAccess, await this.#getConsent.execute(identity)), began };
+    });
+    // Only once it is kept: a first access the transaction lost does not count.
+    if (began) {
+      instruments().firstAccesses.add(1, { country: country ?? 'unknown', region: status.region });
+    }
     // A malformed link records the visit without its origin; the visit itself is never lost.
     const query = VisitOriginQueryDto.safeParse(req.query);
     const { utm_source, utm_campaign, utm_content, ref } = query.success ? query.data : {};

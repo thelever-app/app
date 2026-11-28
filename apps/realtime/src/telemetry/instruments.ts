@@ -10,6 +10,11 @@ export interface Instruments {
   readonly eventDelay: Histogram;
   /** Errors logged, by their message, which is always a fixed text. */
   readonly errors: Counter;
+  /**
+   * Identities that open the app for the first time, by `country` (ISO 3166-1 alpha-2, or
+   * `unknown`) and `region`: a count, never tied to the identity.
+   */
+  readonly firstAccesses: Counter;
 }
 
 /** Up to 2.5 s, finer below half a second. */
@@ -39,6 +44,9 @@ export function instruments(): Instruments {
       advice: MILLISECONDS,
     }),
     errors: meter.createCounter('thelever.errors', { description: 'Errors logged' }),
+    firstAccesses: meter.createCounter('thelever.first_accesses', {
+      description: 'Identities that open the app for the first time',
+    }),
   };
   return created;
 }

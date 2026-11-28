@@ -1,6 +1,7 @@
 import { currentVersionOf, PUBLISHED_VERSIONS } from '@thelever-app/consent';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { CountryLookup } from '../../first-access/country-lookup.ts';
+import { recordMetrics } from '../support/recorded-metrics.ts';
 import {
   bearer,
   JOIN_AVATAR,
@@ -28,6 +29,8 @@ class FakeCountryLookup implements CountryLookup {
 const TERMS = currentVersionOf('terms-of-use', PUBLISHED_VERSIONS);
 const CONSENT = currentVersionOf('game-consent', PUBLISHED_VERSIONS);
 
+const recorded = recordMetrics();
+
 const servers: Awaited<ReturnType<typeof startRoomServer>>[] = [];
 
 afterEach(async () => {
@@ -40,16 +43,23 @@ async function server(countries = new FakeCountryLookup()) {
   return started;
 }
 
-/** A call of a newcomer, who has not opened the app yet, from that address through the proxy. */
+/**
+ * A call of a newcomer, who has not opened the app yet unless the test did, from that address
+ * through the proxy.
+ */
 async function call(
   http: string,
   path: string,
-  { body, from }: { readonly body?: object; readonly from?: string } = {},
+  {
+    body,
+    from,
+    as = 'newcomer',
+  }: { readonly body?: object; readonly from?: string; readonly as?: string } = {},
 ) {
   return fetch(`${http}${path}`, {
     method: body ? 'POST' : 'GET',
     headers: {
-      Authorization: bearer('newcomer'),
+      Authorization: bearer(as),
       'Content-Type': 'application/json',
       // What the browser sent first, and then the address Google's proxy saw.
       ...(from && { 'X-Forwarded-For': `203.0.113.99, ${from}` }),
@@ -226,5 +236,39 @@ describe('the first access', () => {
     // Assert
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ code: 'not-current-version' });
+  });
+});
+
+/** The first accesses counted so far in this file, by `country region`. */
+async function firstAccesses(): Promise<ReadonlyMap<string, number>> {
+  const points = await recorded.pointsOf('thelever.first_accesses');
+  return new Map(
+    points.map(({ attributes, value }) => [
+      `${String(attributes['country'])} ${String(attributes['region'])}`,
+      Number(value),
+    ]),
+  );
+}
+
+describe('the first accesses by country', () => {
+  it('should count each identity that opens the app for the first time once, with its country and region', async () => {
+    // Arrange
+    const { http } = await server();
+    const before = await firstAccesses();
+
+    // Act
+    await call(http, '/first-access', { as: 'lucia', from: '198.51.100.10' });
+    await call(http, '/first-access', { as: 'lucia', from: '198.51.100.10' });
+    await call(http, '/first-access', { as: 'marco', from: '198.51.100.10' });
+    await call(http, '/first-access', { as: 'nora', from: '198.51.100.20' });
+    await call(http, '/first-access', { as: 'otto', from: '203.0.113.1' });
+
+    // Assert
+    const after = await firstAccesses();
+    const counted = (key: string) => (after.get(key) ?? 0) - (before.get(key) ?? 0);
+    expect(counted('ES eea')).toBe(2);
+    expect(counted('GB blocked')).toBe(1);
+    expect(counted('unknown rest-of-world')).toBe(1);
+    expect(counted('US rest-of-world')).toBe(0);
   });
 });
