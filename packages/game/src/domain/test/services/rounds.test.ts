@@ -84,16 +84,17 @@ function vote(game: Game, playerId: string): void {
 }
 
 describe('revealIfEveryoneAnswered', () => {
-  it('should reveal the dilemma once everyone connected has answered, not waiting for who left', () => {
+  it('should reveal the dilemma once everyone has answered, waiting for who is disconnected but not for who left', () => {
     // Arrange
     const { room, game } = roomAndGame();
     vote(game, 'Ana');
     room.disconnect('Luis', 'LuisConnection', NOW);
+    vote(game, 'Marta');
 
     // Act & Assert
     revealIfEveryoneAnswered(room, game, AT);
     expect(game.isInDecisionPhase).toBe(true);
-    vote(game, 'Marta');
+    game.leave('Luis');
     revealIfEveryoneAnswered(room, game, AT);
     expect(game.round?.revealedBy).toBe('everyone');
   });

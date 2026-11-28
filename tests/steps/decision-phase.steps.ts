@@ -45,6 +45,31 @@ Given('{string} has answered the first dilemma', async function (this: GameWorld
   this.player = player;
 });
 
+Given(
+  '{string} and {string} have answered the first dilemma',
+  async function (this: GameWorld, first: string, second: string) {
+    await this.game();
+    await this.driver.answer(first);
+    await this.driver.answer(second);
+  },
+);
+
+Then('the first dilemma is not revealed yet', async function (this: GameWorld) {
+  for (const viewer of this.present()) {
+    assert.equal(await this.driver.dilemmaShownTo(viewer), 1);
+    assert.equal(await this.driver.revealSeenBy(viewer), undefined, `${viewer} sees the reveal`);
+  }
+});
+
+Then('{string} can reveal it early', async function (this: GameWorld, host: string) {
+  assert.ok(await this.driver.canRevealEarly(host), `${host} cannot reveal early`);
+});
+
+Then('{string} can answer the first dilemma', async function (this: GameWorld, player: string) {
+  assert.equal(await this.driver.dilemmaShownTo(player), 1);
+  assert.ok(await this.driver.canAnswer(player), `${player} cannot answer`);
+});
+
 When(
   '{string}, {string} and {string} answer the first dilemma',
   async function (this: GameWorld, first: string, second: string, third: string) {

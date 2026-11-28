@@ -189,7 +189,7 @@ describe('Round commands', () => {
   });
 
   describe('DisconnectPlayerUseCase', () => {
-    it('should not let the round wait for who disconnects without answering', async () => {
+    it('should let the round wait for who disconnects without answering, so they can still vote', async () => {
       // Arrange
       const arranged = await arrange();
       const { disconnectPlayer, gameRepository, connections, roomId, gameId } = arranged;
@@ -205,10 +205,8 @@ describe('Round commands', () => {
 
       // Assert
       const game = await gameRepository.findById(gameId);
-      expect(game?.phase).toBe('reveal');
-      expect(game?.didNotVoteOf(martaId)).toEqual([
-        { dilemmaId: arranged.dilemmaIds[0], reason: 'not-answered' },
-      ]);
+      expect(game?.phase).toBe('decision');
+      expect(game?.didNotVoteOf(martaId)).toEqual([]);
     });
 
     it('should reveal by time a dilemma whose time is over when the last one left disconnects', async () => {

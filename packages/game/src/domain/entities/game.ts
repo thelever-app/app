@@ -582,15 +582,16 @@ export class Game {
   }
 
   /**
-   * Reveals the dilemma of the round once every player who is connected and has not left has
-   * answered it. With nobody connected it waits for its time. Whether it revealed it.
+   * Reveals the dilemma of the round once every player who has not left has answered it, also who
+   * is disconnected: a drop of the network takes nobody's vote away, and the host reveals it early
+   * when the group does not want to wait. Who is connected tells only whom nobody has to predict.
+   * Whether it revealed it.
    */
   revealIfEveryoneAnswered(connectedPlayerIds: readonly string[], at: Date): boolean {
     if (!this.isInDecisionPhase) return false;
-    const connected = new Set(connectedPlayerIds);
-    this.#answerWithoutWhoIsAway(connected, at);
-    const present = this.#activePlayerIds().filter((playerId) => connected.has(playerId));
-    if (present.length === 0 || !present.every((playerId) => this.hasAnswered(playerId))) {
+    this.#answerWithoutWhoIsAway(new Set(connectedPlayerIds), at);
+    const playing = this.#activePlayerIds();
+    if (playing.length === 0 || !playing.every((playerId) => this.hasAnswered(playerId))) {
       return false;
     }
     this.reveal('everyone', at);

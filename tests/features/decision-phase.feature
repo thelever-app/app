@@ -246,11 +246,18 @@ Feature: Decision phase
       Then the first dilemma is revealed to every player
 
     @ui
-    Scenario: The round does not wait for a disconnected player
+    Scenario: The round waits for a disconnected player
       Given "Marta" has disconnected without answering the first dilemma
       When "Ana" and "Luis" answer it
-      Then the first dilemma is revealed to every player
-      And "Marta" is recorded as "did not vote" for the first dilemma
+      Then the first dilemma is not revealed yet
+      And "Ana" can reveal it early
+
+    @ui
+    Scenario: A player whose connection drops for a moment can still answer
+      Given "Ana" and "Luis" have answered the first dilemma
+      And "Marta" has disconnected without answering the first dilemma
+      When "Marta" reconnects before the first dilemma is revealed
+      Then "Marta" can answer the first dilemma
 
     @ui
     Scenario: A disconnected player gets back to the current round
