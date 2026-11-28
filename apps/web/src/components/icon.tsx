@@ -42,6 +42,7 @@ import shuffle from '@material-symbols/svg-500/rounded/shuffle.svg?url';
 import sync from '@material-symbols/svg-500/rounded/sync.svg?url';
 import visibility from '@material-symbols/svg-500/rounded/visibility-fill.svg?url';
 import visibilityOff from '@material-symbols/svg-500/rounded/visibility_off-fill.svg?url';
+import wifiOff from '@material-symbols/svg-500/rounded/wifi_off-fill.svg?url';
 import adultsOnly from '@material-symbols/svg-500/rounded/18_up_rating-fill.svg?url';
 import info from '@material-symbols/svg-500/rounded/info-fill.svg?url';
 import heartBroken from '@material-symbols/svg-500/rounded/heart_broken-fill.svg?url';
@@ -176,6 +177,7 @@ const ICONS = {
   timer,
   visibility,
   visibilityOff,
+  wifiOff,
   visibilityOutline,
   volumeOff,
   volumeUp,

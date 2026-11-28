@@ -93,7 +93,9 @@
     "missing_many": "Il manque {{count, number}} réponses",
     "missing_other": "Il manque {{count, number}} réponses",
     "next": "Terminé",
-    "aboutYouQuestion": "Que va choisir chacun ?"
+    "aboutYouQuestion": "Que va choisir chacun ?",
+    "optional": "Facultatif",
+    "awayNote": "Cette personne s’est déconnectée. Tant qu’elle n’est pas revenue, tu peux répondre sans la prédire."
   },
   "distribution": {
     "question": "Comment le groupe va-t-il se répartir, à ton avis ?",

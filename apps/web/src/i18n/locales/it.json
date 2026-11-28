@@ -93,7 +93,9 @@
     "missing_many": "Mancano {{count, number}} risposte",
     "missing_other": "Mancano {{count, number}} risposte",
     "next": "Fatto",
-    "aboutYouQuestion": "Cosa sceglierà ciascuno?"
+    "aboutYouQuestion": "Cosa sceglierà ciascuno?",
+    "optional": "Facoltativo",
+    "awayNote": "Questa persona si è disconnessa. Finché non torna, puoi rispondere senza fare la previsione su di lei."
   },
   "distribution": {
     "question": "Come pensi si dividerà il gruppo?",

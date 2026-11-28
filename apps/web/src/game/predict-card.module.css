@@ -61,6 +61,25 @@
   font-weight: 500;
 }
 
+/* Who is away can be left without a prediction: the room does not wait for it. */
+.optional {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.awayNote {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  color: var(--color-ink-muted);
+}
+
 .hidden {
   composes: hidden from './sheet.module.css';
 }

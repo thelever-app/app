@@ -83,7 +83,9 @@
     "missing_one": "{{count}} answer to go",
     "missing_other": "{{count, number}} answers to go",
     "next": "Done",
-    "aboutYouQuestion": "What will each person choose?"
+    "aboutYouQuestion": "What will each person choose?",
+    "optional": "Optional",
+    "awayNote": "They’re disconnected. Until they’re back, you can answer without predicting them."
   },
   "distribution": {
     "question": "How do you think the group will split?",

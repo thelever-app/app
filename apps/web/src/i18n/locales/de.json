@@ -83,7 +83,9 @@
     "missing_one": "Noch {{count}} Antwort offen",
     "missing_other": "Noch {{count, number}} Antworten offen",
     "next": "Fertig",
-    "aboutYouQuestion": "Was wählt jede Person?"
+    "aboutYouQuestion": "Was wählt jede Person?",
+    "optional": "Optional",
+    "awayNote": "Diese Person ist offline. Bis sie zurück ist, kannst du ohne Tipp zu ihr antworten."
   },
   "distribution": {
     "question": "Wie wird sich die Gruppe wohl aufteilen?",

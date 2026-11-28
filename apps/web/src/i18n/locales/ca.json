@@ -93,7 +93,9 @@
     "missing_many": "Falten {{count, number}} respostes",
     "missing_other": "Falten {{count, number}} respostes",
     "next": "Fet",
-    "aboutYouQuestion": "Què triarà cadascú?"
+    "aboutYouQuestion": "Què triarà cadascú?",
+    "optional": "Opcional",
+    "awayNote": "S’ha desconnectat. Mentre no torni, no cal fer-ne la predicció per respondre."
   },
   "distribution": {
     "question": "Com creus que es repartirà el grup?",
