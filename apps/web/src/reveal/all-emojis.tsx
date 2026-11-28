@@ -112,7 +112,7 @@ export function AllEmojis({
       className={styles.picker}
       role="region"
       aria-label={t('react.allEmojis')}
-      locale={LOCALES[i18n.language] ?? 'es'}
+      locale={LOCALES[i18n.resolvedLanguage ?? 'es'] ?? 'es'}
       emojibaseUrl={EMOJI_DATA_URL}
       columns={8}
       onEmojiSelect={({ emoji }) => onChoose(emoji)}

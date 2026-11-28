@@ -9,7 +9,7 @@ import type { JoinedLateState } from '../game/late-join-notice.tsx';
 import { HOME_PATH } from '../home-path.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
-import { JoinRefusal } from './join-refusal.tsx';
+import { isJoinRefusal, JoinRefusal, type JoinRefusalCode } from './join-refusal.tsx';
 import screen from './screen.module.css';
 import styles from './join-refusal.module.css';
 
@@ -18,52 +18,70 @@ export const CHECK_EVERY_MS = 2000;
 
 /**
  * Whoever was expelled from the room asks its host to let them back in, and waits: once let in,
- * into the room; told no, the screen of who was expelled. Leaving the screen stops asking.
+ * into the room; told no, the screen of who was expelled; with the room gone, its refusal. It asks
+ * how it goes only once the room has the request, and asks again if the room lost it while they
+ * still wait. Leaving the screen stops asking.
  */
 export function ComeBackScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const api = useRoomApi();
   const { roomId = '' } = useParams();
-  const [refused, setRefused] = useState(false);
+  const [refusal, setRefusal] = useState<JoinRefusalCode | null>(null);
   // Once answered, leaving the screen has nothing to stop.
   const waiting = useRef(true);
 
   useEffect(() => {
     let current = true;
-    const follow = ({ status, joinedLate }: RequestToComeBackResponseDto) => {
-      if (!current || status === 'waiting') return;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => void api.requestToComeBack(roomId).then(follow, failed);
+    const checkLater = () => {
+      next = setTimeout(
+        () => void api.checkRequestToComeBack(roomId).then(follow, failed),
+        CHECK_EVERY_MS,
+      );
+    };
+    const stop = (refused: JoinRefusalCode) => {
       waiting.current = false;
-      if (status === 'refused') {
-        setRefused(true);
-      } else if (status === 'let-in') {
+      setRefusal(refused);
+    };
+    function follow({ status, joinedLate }: RequestToComeBackResponseDto) {
+      if (!current) return;
+      if (status === 'waiting') {
+        checkLater();
+      } else if (status === 'none') {
+        // The room no longer has the request, but the player still waits on this screen.
+        ask();
+      } else if (status === 'refused') {
+        stop('player-expelled');
+      } else {
+        waiting.current = false;
         const state: JoinedLateState | null = joinedLate ? { joinedLate: true } : null;
         void navigate(`/rooms/${roomId}`, { replace: true, state });
-      } else {
-        void navigate(HOME_PATH, { replace: true });
       }
-    };
-    const failed = (error: unknown) => {
+    }
+    function failed(error: unknown) {
       if (!current) return;
       const code = error instanceof RoomApiError ? error.code : undefined;
-      // Told no before, or never expelled: the room says which.
-      if (code === 'player-expelled') follow({ status: 'refused', joinedLate: false });
-      else if (code === 'not-expelled') follow({ status: 'let-in', joinedLate: false });
-      else console.error(error);
-    };
-    api.requestToComeBack(roomId).then(follow, failed);
-    const timer = setInterval(() => {
-      if (waiting.current) api.checkRequestToComeBack(roomId).then(follow, failed);
-    }, CHECK_EVERY_MS);
+      // Told no before, never expelled, or a room that will not take them: the room says which.
+      if (code === 'not-expelled') follow({ status: 'let-in', joinedLate: false });
+      else if (isJoinRefusal(code)) stop(code);
+      else {
+        // Anything else may pass: the screen asks again in a while.
+        console.error(error);
+        checkLater();
+      }
+    }
+    ask();
     return () => {
       current = false;
-      clearInterval(timer);
+      clearTimeout(next);
       if (waiting.current) void api.cancelRequestToComeBack(roomId).catch(() => {});
     };
   }, [api, navigate, roomId]);
 
   const cancel = () => void navigate(HOME_PATH);
-  if (refused) return <JoinRefusal code="player-expelled" onAction={cancel} />;
+  if (refusal) return <JoinRefusal code={refusal} onAction={cancel} />;
   return (
     <div className={screen.screen}>
       <div className={styles.body}>

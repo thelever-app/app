@@ -11,7 +11,7 @@ import { useRoom } from './room-provider.tsx';
  */
 export function RequestToComeBackSheet() {
   const { t } = useTranslation();
-  const { lobby, game, send } = useRoom();
+  const { lobby, game, send, rejection } = useRoom();
   const [request] = (lobby ?? game)?.requestsToComeBack ?? [];
   if (!request) return null;
   const answer = (letIn: boolean) =>
@@ -40,6 +40,12 @@ export function RequestToComeBackSheet() {
           <AlertDialog.Cancel className={sheet.secondary} onClick={() => answer(false)}>
             {t('requestToComeBack.refuse')}
           </AlertDialog.Cancel>
+          {/* As when someone took the last place: the host may still say no. */}
+          {rejection?.command === 'answer-request-to-come-back' && (
+            <p role="alert" className={sheet.hint}>
+              {t(`roomErrors.${rejection.code}`, { defaultValue: t('roomErrors.unknown') })}
+            </p>
+          )}
           <p className={sheet.hint}>{t('requestToComeBack.note')}</p>
         </AlertDialog.Content>
       </AlertDialog.Portal>

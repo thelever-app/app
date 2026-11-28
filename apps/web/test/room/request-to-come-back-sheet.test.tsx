@@ -1,6 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RequestToComeBackSheet } from '../../src/room/request-to-come-back-sheet.tsx';
+import { fakeConnection } from '../support/fake-connection.ts';
 import { aGame } from '../support/game.ts';
 import { renderWithProviders, roomThatSent } from '../support/render.tsx';
 
@@ -55,5 +56,23 @@ describe('RequestToComeBackSheet', () => {
 
     // Assert
     expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('should say why the room did not take the answer, and keep asking', async () => {
+    // Arrange
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(<RequestToComeBackSheet />, {
+      connection: fake.connection,
+    });
+    act(() => fake.deliver(ASKED));
+
+    // Act
+    act(() =>
+      fake.deliver({ type: 'error', command: 'answer-request-to-come-back', code: 'room-full' }),
+    );
+
+    // Assert
+    expect(screen.getByRole('alert').textContent).toBe(t('roomErrors.room-full'));
+    expect(screen.getByRole('button', { name: t('requestToComeBack.refuse') })).toBeDefined();
   });
 });

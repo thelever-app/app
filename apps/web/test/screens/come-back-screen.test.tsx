@@ -1,15 +1,19 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { RequestToComeBackResponseDto } from '@thelever-app/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RoomApiError } from '../../src/room/room-api.ts';
 import { ComeBackScreen } from '../../src/screens/come-back-screen.tsx';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 
 const WAITING: RequestToComeBackResponseDto = { status: 'waiting', joinedLate: false };
 
-async function renderComeBack(answers: readonly RequestToComeBackResponseDto[]) {
+async function renderComeBack(
+  answers: readonly RequestToComeBackResponseDto[],
+  asked: () => Promise<RequestToComeBackResponseDto> = async () => WAITING,
+) {
   const checks = [...answers];
   const api = fakeRoomApi({
-    requestToComeBack: vi.fn(async () => WAITING),
+    requestToComeBack: vi.fn(asked),
     checkRequestToComeBack: vi.fn(async () => checks.shift() ?? WAITING),
     cancelRequestToComeBack: vi.fn(async () => {}),
   });
@@ -85,5 +89,52 @@ describe('ComeBackScreen', () => {
     // Assert
     await waitFor(() => expect(location()).toBe('/app'));
     expect(api.cancelRequestToComeBack).toHaveBeenCalledWith('test-room-id');
+  });
+
+  it('should ask how it goes only once the room has the request', async () => {
+    // Arrange
+    let answer: (response: RequestToComeBackResponseDto) => void = () => {};
+    const { api } = await renderComeBack(
+      [],
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+
+    // Act
+    await nextCheck();
+    const before = vi.mocked(api.checkRequestToComeBack).mock.calls.length;
+    await act(async () => answer(WAITING));
+    await nextCheck();
+
+    // Assert
+    expect(before).toBe(0);
+    expect(api.checkRequestToComeBack).toHaveBeenCalledWith('test-room-id');
+  });
+
+  it('should ask again when the room no longer has the request, as the player still waits', async () => {
+    // Arrange
+    const { api, location, t } = await renderComeBack([{ status: 'none', joinedLate: false }]);
+
+    // Act
+    await nextCheck();
+
+    // Assert
+    await waitFor(() => expect(api.requestToComeBack).toHaveBeenCalledTimes(2));
+    expect(location()).toBe('/rooms/test-room-id/come-back');
+    expect(screen.getByRole('heading', { name: t('comeBack.title') })).toBeDefined();
+  });
+
+  it('should tell the player when the room is gone', async () => {
+    // Act
+    const { t } = await renderComeBack([], async () => {
+      throw new RoomApiError('room-not-found');
+    });
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { name: t('joinRefusal.room-not-found.title') }),
+    ).toBeDefined();
   });
 });
