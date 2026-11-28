@@ -113,6 +113,21 @@ describe('WithdrawNicknameUseCase', () => {
     expect(notifier.receivedBy(anaId)).toEqual([expect.any(LobbyChangedEvent)]);
   });
 
+  it('should give the generic nickname to who was expelled by it, before they ask to come back', async () => {
+    // Arrange
+    const { withdrawNickname, roomRepository, roomId, anaId, martaId } = await arrange();
+    const lobby = await roomRepository.findById(roomId);
+    lobby!.expel(anaId, martaId);
+    await roomRepository.save(lobby!);
+
+    // Act
+    await withdrawNickname.execute({ identity: 'TestMartaIdentity', nickname: 'Marta' });
+
+    // Assert
+    const room = await roomRepository.findById(roomId);
+    expect(room?.toSnapshot().expelled.map(({ nickname }) => nickname)).toEqual(['Jugador 3']);
+  });
+
   it('should leave a player who goes by another nickname now as they are', async () => {
     // Arrange
     const { withdrawNickname, roomRepository, roomId, anaId, martaId, notifier } = await arrange();

@@ -159,7 +159,7 @@ export type RequestToComeBackStatus = 'waiting' | 'let-in' | 'refused' | 'none';
 
 interface Expelled {
   readonly playerId: string;
-  readonly nickname: string;
+  nickname: string;
   readonly avatar: AvatarVO;
   refused: boolean;
   request: { readonly requestedAt: Date; seenAt: Date } | null;
@@ -404,9 +404,17 @@ export class Room {
   /**
    * The team withdrew the nickname of the player behind that identity: if they go by it here, they
    * take the generic nickname of the room, with their number in it, at any moment of the room.
-   * Whether they did.
+   * Who was expelled by it would come back with it: they take the next generic one. Whether they
+   * did.
    */
   withdrawNickname(identity: string, nickname: string): boolean {
+    const expelled = this.#expelled.get(identity);
+    if (expelled && new NicknameVO(expelled.nickname).sameAs(new NicknameVO(nickname))) {
+      expelled.nickname = genericNickname(this.#settings.dilemmaLanguage, this.#players.length + 1);
+      if (expelled.request) this.#changeRequestsToComeBack();
+      else this.#version += 1;
+      return true;
+    }
     const index = this.#players.findIndex((player) => player.identity === identity);
     const player = this.#players[index];
     if (!player || !new NicknameVO(player.nickname).sameAs(new NicknameVO(nickname))) return false;

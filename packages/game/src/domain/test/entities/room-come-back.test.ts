@@ -274,4 +274,38 @@ describe('Room, with a request to come back', () => {
       expect(restored.requestsToComeBack.map(({ nickname }) => nickname)).toEqual(['Sara']);
     });
   });
+
+  describe('withdrawNickname', () => {
+    it('should give who was expelled the generic nickname, so they do not come back with the one withdrawn', () => {
+      // Arrange
+      const room = roomWithSaraExpelled();
+      room.requestToComeBack('TestSaraIdentity', NOW);
+      room.pullEvents();
+
+      // Act
+      const withdrawn = room.withdrawNickname('TestSaraIdentity', 'sara');
+
+      // Assert
+      expect(withdrawn).toBe(true);
+      expect(room.requestsToComeBack).toEqual([
+        { playerId: 'TestSaraId', nickname: 'Jugador 3', avatar: SARA_AVATAR },
+      ]);
+      expect(room.pullEvents()).toEqual([
+        new RequestsToComeBackChangedEvent('TestRoomId', room.version),
+      ]);
+      expect(letSaraIn(room)?.nickname).toBe('Jugador 3');
+    });
+
+    it('should leave who was expelled as they were for another nickname', () => {
+      // Arrange
+      const room = roomWithSaraExpelled();
+
+      // Act
+      const withdrawn = room.withdrawNickname('TestSaraIdentity', 'Luis');
+
+      // Assert
+      expect(withdrawn).toBe(false);
+      expect(room.toSnapshot().expelled[0]?.nickname).toBe('Sara');
+    });
+  });
 });

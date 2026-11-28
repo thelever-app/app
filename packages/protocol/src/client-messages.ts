@@ -22,7 +22,9 @@ import { z } from 'zod';
  * says the language it was read in and may say it may be illegal, and a player reports the
  * nickname of another (`report-nickname`). 17 since a player changes their nickname in the lobby
  * too (`change-profile`, for `change-avatar`), and the host answers who asks to come back after
- * being expelled (`answer-request-to-come-back`), whom the room state gives them.
+ * being expelled (`answer-request-to-come-back`), whom the room state gives them. 18 since an
+ * anonymous room has titles of its own (`ojo-de-halcon`, with the dilemma of its points, and
+ * `el-rayo`) and the results give the dilemma that united the group the most.
  */
 export const CONTRACT_VERSION = 18;
 

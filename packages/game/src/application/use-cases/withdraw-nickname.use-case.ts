@@ -27,7 +27,8 @@ export class WithdrawNicknameUseCase implements WithdrawNickname {
   }
 
   async execute({ identity, nickname }: WithdrawNicknameInput): Promise<void> {
-    for (const roomId of await this.#roomRepository.findIdsWith(identity)) {
+    // Also the rooms that expelled them, which would let them back in by it.
+    for (const roomId of await this.#roomRepository.findIdsTiedTo(identity)) {
       const room = await this.#roomRepository.findById(roomId);
       if (!room?.withdrawNickname(identity, nickname)) continue;
       const events = room.pullEvents();
