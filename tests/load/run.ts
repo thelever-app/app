@@ -2,19 +2,28 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import {
+  type AnswerDilemmaDto,
+  type AvatarDto,
   CONTRACT_VERSION,
+  type ConnectDto,
+  type CreateRoomRequestDto,
   CreateRoomResponseDto,
+  FirstAccessResponseDto,
   type GameStateDto,
+  type JoinRoomRequestDto,
+  type MoveOnDto,
   ServerMessageDto,
   type ServerMessageDto as ServerMessage,
+  type StartGameDto,
 } from '@thelever-app/protocol';
-import { SEED_DILEMMAS } from '@thelever-app/dilemmas/seed';
 
 /**
  * Load test of the room server: many rooms at once, every player answering every round, and the
  * time from a player sending an answer to the news that they answered reaching each of the others,
- * measured in this one process, with one clock. The host moves everyone on from each reveal. `pnpm --filter @thelever-app/tests load`, against the local
- * stack (LOAD_TARGET=local, the default) or dev (LOAD_TARGET=dev, with APP_CHECK_DEBUG_TOKEN).
+ * measured in this one process, with one clock. The host moves everyone on from each reveal.
+ * `pnpm --filter @thelever-app/tests load`, against the local stack (LOAD_TARGET=local, the
+ * default) or dev (LOAD_TARGET=dev, with APP_CHECK_DEBUG_TOKEN and the access code of dev in
+ * LOAD_ACCESS_CODE).
  */
 
 interface Target {
@@ -22,14 +31,30 @@ interface Target {
   /** An anonymous ID token for a new player, and the App Check token every call carries, if any. */
   readonly signUp: () => Promise<string>;
   readonly appCheckToken: () => Promise<string | undefined>;
+  /** The access code of a closed environment, which every call to the room server carries. */
+  readonly accessCode: string | undefined;
 }
 
 /**
- * 3 rooms of 50 by default, 150 sockets, within the 500 dev takes today; LOAD_ROOMS=50 for the
- * whole of the requirement, once the room server is sized for it.
+ * The rooms of the test, by their number of players, as LOAD_MIX writes them: by default the
+ * requirement, a room of 50 while 50 rooms of 8 play at once (450 sockets).
  */
-const ROOMS = Number(process.env.LOAD_ROOMS ?? 3);
-const PLAYERS = Number(process.env.LOAD_PLAYERS ?? 50);
+const MIX = (process.env.LOAD_MIX ?? '1x50,50x8').split(',').map((part) => {
+  const [rooms, players] = part.split('x').map(Number);
+  if (!Number.isInteger(rooms) || !Number.isInteger(players) || players! < 2) {
+    throw new Error(`LOAD_MIX: "${part}" is not rooms x players, such as 1x50`);
+  }
+  return { rooms: rooms!, players: players! };
+});
+const describeMix = () =>
+  MIX.map(({ rooms, players }) => `${rooms} room${rooms === 1 ? '' : 's'} of ${players}`).join(
+    ' and ',
+  );
+/** Rooms an identity may create each minute, and rooms it may join, as the room server allows. */
+const CREATES_PER_MINUTE = 5;
+const JOINS_PER_MINUTE = 20;
+/** The year of birth every player of the test declares: an adult's. */
+const BIRTH_YEAR = 1990;
 /** How long a player reads, votes and predicts each dilemma, at random within this range, within its minute. */
 const THINK_MS = [15000, 45000] as const;
 /** How long the group comments on each reveal before the host moves on. */
@@ -43,6 +68,7 @@ function localTarget(): Target {
     realtime: process.env.LOAD_REALTIME ?? 'http://localhost:3000',
     signUp: () => signUp(`${auth}/accounts:signUp?key=demo-api-key`, {}),
     appCheckToken: async () => undefined,
+    accessCode: undefined,
   };
 }
 
@@ -52,6 +78,8 @@ function devTarget(): Target {
   ) as { realtimeUrl: string; firebase: { apiKey: string; appId: string; projectId: string } };
   const debugToken = process.env.APP_CHECK_DEBUG_TOKEN;
   if (!debugToken) throw new Error('APP_CHECK_DEBUG_TOKEN is not set (see .env)');
+  const accessCode = process.env.LOAD_ACCESS_CODE;
+  if (!accessCode) throw new Error('LOAD_ACCESS_CODE is not set: the access code of dev');
   // The browser key only takes calls from the web's own addresses.
   const referer = { Referer: `https://${config.firebase.projectId}.web.app/` };
   const { apiKey, appId, projectId } = config.firebase;
@@ -64,6 +92,7 @@ function devTarget(): Target {
         'X-Firebase-AppCheck': await (appCheck ??= exchangeDebugToken()),
       }),
     appCheckToken: () => (appCheck ??= exchangeDebugToken()),
+    accessCode,
   };
 
   async function exchangeDebugToken(): Promise<string> {
@@ -98,6 +127,8 @@ const traceparent = () =>
 /** A player of the test: their socket, their id once connected, and what they have sent. */
 interface LoadPlayer {
   readonly token: string;
+  /** How many players their room has, by which the latencies are told apart. */
+  readonly roomSize: number;
   socket?: WebSocket;
   playerId?: string;
   /** The last state of the game the player got. */
@@ -109,16 +140,19 @@ interface LoadPlayer {
 }
 
 /** What the run measured. */
-const latencies: number[] = [];
+/** The latencies of each answer heard by each other player, by the number of players of the room. */
+const latencies = new Map<number, number[]>();
 const rejections = new Map<string, number>();
 let socketFailures = 0;
 /** Frames that do not follow the contract: they are counted, never thrown from a listener. */
 let unreadableMessages = 0;
-let answersSent = 0;
+/** By the number of players of the room. */
+const answersSent = new Map<number, number>();
 /** When each player sent each answer, by `playerId:position` of the round. */
 const sentAt = new Map<string, number>();
 
-async function post<T>(
+/** A call to the room server as the player of the token: a POST with its body, or else a GET. */
+async function call<T>(
   target: Target,
   path: string,
   token: string,
@@ -127,61 +161,93 @@ async function post<T>(
 ): Promise<T> {
   const appCheck = await target.appCheckToken();
   const response = await fetch(`${target.realtime}${path}`, {
-    method: 'POST',
+    method: body === undefined ? 'GET' : 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
       traceparent: traceparent(),
       ...(appCheck ? { 'X-Firebase-AppCheck': appCheck } : {}),
+      ...(target.accessCode ? { 'X-Access-Code': target.accessCode } : {}),
     },
-    body: JSON.stringify(body),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!response.ok) throw new Error(`${path} ${response.status} ${await response.text()}`);
   return parse(await response.json());
 }
 
+/** When each identity made, or will make, its calls of each kind, in order. */
+const scheduled = new Map<string, number[]>();
+
+/**
+ * Waits for the turn of this call, so that no minute holds more than that many calls of the kind
+ * by the same identity: the room server would answer the next one too-many-requests.
+ */
+async function withinLimit(kind: string, token: string, perMinute: number): Promise<void> {
+  const key = `${kind}:${token}`;
+  const calls = scheduled.get(key) ?? [];
+  scheduled.set(key, calls);
+  // A second to spare, for the calls that take longer to arrive.
+  const earlier = calls.at(-perMinute);
+  const at = Math.max(Date.now(), earlier === undefined ? 0 : earlier + 61_000);
+  calls.push(at);
+  await new Promise((resolve) => setTimeout(resolve, at - Date.now()));
+}
+
+/** Goes through the first access as an adult who accepts the terms of use and the game consent. */
+async function completeFirstAccess(target: Target, token: string): Promise<void> {
+  const parse = (value: unknown) => FirstAccessResponseDto.parse(value);
+  const { current } = await call(target, '/first-access', token, undefined, parse);
+  await call(target, '/first-access/age', token, { birthYear: BIRTH_YEAR }, parse);
+  for (const document of ['terms-of-use', 'game-consent'] as const) {
+    await call(
+      target,
+      '/first-access/documents',
+      token,
+      { document, version: current[document] },
+      parse,
+    );
+  }
+}
+
 /** Every player of the load test wears the same avatar: their nicknames already tell them apart. */
-const LOAD_AVATAR = { face: 'face-01', color: 'khaki' };
+const LOAD_AVATAR: AvatarDto = { face: 'face-01', color: 'khaki' };
 
 /** Sets up one room with every player in it, in the lobby; returns the room. */
 async function setUpRoom(target: Target, players: readonly LoadPlayer[]): Promise<string> {
   const [host, ...others] = players;
-  const { roomId } = await post(
+  await withinLimit('create', host!.token, CREATES_PER_MINUTE);
+  const { roomId } = await call(
     target,
     '/rooms',
     host!.token,
     {
       nickname: 'Host',
+      ambience: 'classic',
       avatar: LOAD_AVATAR,
       dilemmaLanguage: 'es',
-    },
+    } satisfies CreateRoomRequestDto,
     (value) => CreateRoomResponseDto.parse(value),
   );
   await Promise.all(
-    others.map((player, index) =>
-      post(
+    others.map(async (player, index) => {
+      await withinLimit('join', player.token, JOINS_PER_MINUTE);
+      await call(
         target,
         `/rooms/${roomId}/players`,
         player.token,
-        { nickname: `P${index}`, avatar: LOAD_AVATAR },
+        { nickname: `P${index}`, avatar: LOAD_AVATAR } satisfies JoinRoomRequestDto,
         () => {},
-      ),
-    ),
+      );
+    }),
   );
   return roomId;
 }
 
-/** The host picks every dilemma of the seed, so the game has as many as it can, and starts it. */
+/** The host starts the game, which the room server puts together from the classic ambience. */
 function startGame([host]: readonly LoadPlayer[]): void {
-  const socket = host!.socket!;
-  socket.send(
-    JSON.stringify({
-      type: 'pick-dilemmas',
-      dilemmaIds: SEED_DILEMMAS.map(({ id }) => id),
-      traceparent: traceparent(),
-    }),
+  host!.socket!.send(
+    JSON.stringify({ type: 'start-game', traceparent: traceparent() } satisfies StartGameDto),
   );
-  socket.send(JSON.stringify({ type: 'start-game', traceparent: traceparent() }));
 }
 
 /**
@@ -207,7 +273,7 @@ async function connect(target: Target, player: LoadPlayer, roomId: string): Prom
           roomId,
           language: 'es',
           traceparent: traceparent(),
-        }),
+        } satisfies ConnectDto),
       );
     });
     let gameStarted: () => void = () => {};
@@ -226,7 +292,10 @@ async function connect(target: Target, player: LoadPlayer, roomId: string): Prom
         player.onState?.();
       } else if (message.type === 'player-answered') {
         const at = sentAt.get(`${message.playerId}:${player.state?.round.position}`);
-        if (at !== undefined) latencies.push(performance.now() - at);
+        if (at === undefined) return;
+        const heard = latencies.get(player.roomSize) ?? [];
+        heard.push(performance.now() - at);
+        latencies.set(player.roomSize, heard);
       } else if (message.type === 'error') {
         rejections.set(message.code, (rejections.get(message.code) ?? 0) + 1);
         if (message.command === 'connect') reject(new Error(`connect rejected: ${message.code}`));
@@ -259,7 +328,8 @@ function until(player: LoadPlayer, reached: (state: GameStateDto) => boolean): P
 
 /**
  * Answers every round in full, thinking a while before each one: the vote and, in this nominal
- * room, every prediction. The host moves everyone on from each reveal, but the last.
+ * room, every prediction; the person in the gap only predicts. The host moves everyone on from
+ * each reveal, but the last.
  */
 async function play(player: LoadPlayer, isHost: boolean): Promise<void> {
   const { dilemmas } = player.state!;
@@ -267,23 +337,30 @@ async function play(player: LoadPlayer, isHost: boolean): Promise<void> {
     await until(player, ({ round }) => round.position === position);
     const [min, max] = THINK_MS;
     await new Promise((resolve) => setTimeout(resolve, min + Math.random() * (max - min)));
-    const vote = dilemma.options[0]!.optionId;
+    const option = dilemma.options[0]!.optionId;
     sentAt.set(`${player.playerId}:${position}`, performance.now());
-    answersSent += 1;
+    answersSent.set(player.roomSize, (answersSent.get(player.roomSize) ?? 0) + 1);
     player.socket!.send(
       JSON.stringify({
         type: 'answer-dilemma',
         dilemmaId: dilemma.dilemmaId,
-        vote,
-        votePredictions: player.state!.playersToPredict.map((playerId) => ({ playerId, vote })),
+        vote: dilemma.personInTheGap === player.playerId ? null : option,
+        votePredictions: player.state!.playersToPredict.map((playerId) => ({
+          playerId,
+          vote: option,
+        })),
         traceparent: traceparent(),
-      }),
+      } satisfies AnswerDilemmaDto),
     );
     await until(player, ({ round }) => round.position === position && round.phase === 'reveal');
     if (!isHost || position === dilemmas.length - 1) continue;
     await new Promise((resolve) => setTimeout(resolve, REVEAL_MS));
     player.socket!.send(
-      JSON.stringify({ type: 'move-on', fromPosition: position, traceparent: traceparent() }),
+      JSON.stringify({
+        type: 'move-on',
+        fromPosition: position,
+        traceparent: traceparent(),
+      } satisfies MoveOnDto),
     );
   }
 }
@@ -295,9 +372,24 @@ function percentile(sorted: readonly number[], p: number): number {
 const target = process.env.LOAD_TARGET === 'dev' ? devTarget() : localTarget();
 const started = performance.now();
 
-// The same players fill every room: an identity is only once in each room.
-const tokens = await Promise.all(Array.from({ length: PLAYERS }, () => target.signUp()));
-const rooms = Array.from({ length: ROOMS }, () => tokens.map((token): LoadPlayer => ({ token })));
+// The same guests fill every room, as an identity is only once in each room, and each host creates
+// as many rooms as a minute allows. The largest rooms are set up first.
+const newPlayer = async () => {
+  const token = await target.signUp();
+  await completeFirstAccess(target, token);
+  return token;
+};
+const sizes = MIX.flatMap(({ rooms, players }) => Array.from({ length: rooms }, () => players));
+const hosts = await Promise.all(
+  Array.from({ length: Math.ceil(sizes.length / CREATES_PER_MINUTE) }, newPlayer),
+);
+const guests = await Promise.all(Array.from({ length: Math.max(...sizes) - 1 }, newPlayer));
+const rooms = sizes.map((size, room) =>
+  [hosts[Math.floor(room / CREATES_PER_MINUTE)]!, ...guests.slice(0, size - 1)].map(
+    (token): LoadPlayer => ({ token, roomSize: size }),
+  ),
+);
+const sockets = sizes.reduce((sum, size) => sum + size, 0);
 const roomIds: string[] = [];
 for (let index = 0; index < rooms.length; index += SETUP_IN_PARALLEL) {
   roomIds.push(
@@ -306,17 +398,17 @@ for (let index = 0; index < rooms.length; index += SETUP_IN_PARALLEL) {
     )),
   );
 }
-console.log(`set up ${ROOMS} rooms of ${PLAYERS} in ${Math.round(performance.now() - started)} ms`);
+console.log(`set up ${describeMix()} in ${Math.round(performance.now() - started)} ms`);
 
 await Promise.all(
   rooms.flatMap((players, room) =>
     players.map((player) => connect(target, player, roomIds[room]!)),
   ),
 );
-console.log(`connected ${ROOMS * PLAYERS} sockets`);
+console.log(`connected ${sockets} sockets`);
 for (const players of rooms) startGame(players);
 await Promise.all(rooms.flat().map((player) => player.started));
-console.log(`started ${ROOMS} games`);
+console.log(`started ${rooms.length} games`);
 
 const playing = performance.now();
 await Promise.all(
@@ -326,25 +418,35 @@ await Promise.all(
 await new Promise((resolve) => setTimeout(resolve, 3000));
 for (const player of rooms.flat()) player.socket?.close();
 
-const sorted = [...latencies].sort((a, b) => a - b);
-const expected = answersSent * (PLAYERS - 1);
+/** What the rooms of each size measured, the requirement in each. */
+const bySize = Object.fromEntries(
+  MIX.map(({ players }) => {
+    const sorted = [...(latencies.get(players) ?? [])].sort((a, b) => a - b);
+    const sent = answersSent.get(players) ?? 0;
+    return [
+      `rooms of ${players}`,
+      {
+        answersSent: sent,
+        deliveries: { expected: sent * (players - 1), received: sorted.length },
+        latencyMs: {
+          p50: Math.round(percentile(sorted, 50)),
+          p95: Math.round(percentile(sorted, 95)),
+          p99: Math.round(percentile(sorted, 99)),
+          max: Math.round(sorted.at(-1) ?? NaN),
+        },
+      },
+    ];
+  }),
+);
 console.log(
   JSON.stringify(
     {
       target: process.env.LOAD_TARGET ?? 'local',
-      rooms: ROOMS,
-      playersPerRoom: PLAYERS,
-      sockets: ROOMS * PLAYERS,
+      mix: describeMix(),
+      sockets,
       socketFailures,
       unreadableMessages,
-      answersSent,
-      deliveries: { expected, received: latencies.length },
-      latencyMs: {
-        p50: Math.round(percentile(sorted, 50)),
-        p95: Math.round(percentile(sorted, 95)),
-        p99: Math.round(percentile(sorted, 99)),
-        max: Math.round(sorted.at(-1) ?? NaN),
-      },
+      ...bySize,
       rejections: Object.fromEntries(rejections),
       playingSeconds: Math.round((performance.now() - playing) / 1000),
     },
