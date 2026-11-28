@@ -5,6 +5,7 @@ import { FixedIdGenerator } from '../../domain/test/support/fixed-id-generator.t
 import { FixedRandomness } from '../../domain/test/support/fixed-randomness.ts';
 import { configurationOf } from '../../domain/vos/ambience.vo.ts';
 import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { NicknameVO } from '../../domain/vos/nickname.vo.ts';
 
 /** When everything in these tests happens, unless a test says otherwise. */
 const NOW = new Date('2026-11-12T10:00:00Z');
@@ -285,7 +286,7 @@ export function describeRoomRepositoryContract(
         join(saved, 'Luis');
         join(saved, 'Marta');
         join(saved, 'Pablo');
-        saved.changeAvatar('TestLuisId', new AvatarVO('face-12', 'teal'));
+        saved.changeProfile('TestLuisId', new NicknameVO('Luis'), new AvatarVO('face-12', 'teal'));
         saved.changeSettings(
           'TestAnaId',
           {

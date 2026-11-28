@@ -155,6 +155,25 @@ Feature: Join a room
     Then everyone in the lobby sees the new avatar
 
   @ui
+  Scenario: The player changes the nickname in the lobby
+    Given "Luis" is in the lobby
+    When "Luis" changes his nickname to "Lucho"
+    Then everyone in the lobby sees "Lucho" with the avatar "Luis" had
+
+  @ui
+  Scenario: Nobody takes the nickname of a player with the same avatar in the lobby
+    Given a lobby with "Ana" and "Luis", who have the same avatar
+    When "Luis" tries to change his nickname to "ana"
+    Then "Luis" keeps his nickname
+    And is asked to choose another nickname or another avatar
+
+  @ui @screen
+  Scenario: The player sees that their nickname and avatar can be changed
+    Given "Luis" is in the lobby
+    Then "Luis" sees the edit mark on his own nickname and avatar
+    And on nobody else's
+
+  @ui
   Scenario: Two players can share an avatar
     Given a lobby with a player called "Ana"
     When "Luis" joins with the avatar of "Ana"

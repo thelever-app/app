@@ -3,7 +3,7 @@ import type { DomainEvent } from './domain-event.ts';
 export type LobbyChange =
   | 'player-joined'
   | 'player-expelled'
-  | 'avatar-changed'
+  | 'profile-changed'
   | 'nickname-withdrawn'
   | 'settings-changed'
   | 'dilemmas-changed'

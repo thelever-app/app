@@ -12,7 +12,7 @@ import {
 import { loadSeedDilemmas } from '@thelever-app/dilemmas/seed';
 import {
   AnswerDilemmaUseCase,
-  ChangeAvatarUseCase,
+  ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -248,7 +248,7 @@ export class SimulatedRoomConnection implements RoomConnection {
       getRoomState: new GetRoomStateUseCase(rooms, catalog),
       getGameState: new GetGameStateUseCase(rooms, games, catalog, likes),
       searchDilemmas: new SearchDilemmasUseCase(rooms, catalog),
-      changeAvatar: new ChangeAvatarUseCase(rooms, notifier),
+      changeProfile: new ChangeProfileUseCase(rooms, notifier),
       changeSettings: new ChangeRoomSettingsUseCase(rooms, catalog, notifier),
       chooseRoundDilemma: new ChooseRoundDilemmaUseCase(rooms, catalog, notifier),
       clearRoundDilemma: new ClearRoundDilemmaUseCase(rooms, notifier),
@@ -548,10 +548,11 @@ export class SimulatedRoomConnection implements RoomConnection {
       case 'restart-game':
         await useCases.restartGame.execute({ roomId, playerId });
         return;
-      case 'change-avatar':
-        await useCases.changeAvatar.execute({
+      case 'change-profile':
+        await useCases.changeProfile.execute({
           roomId,
           playerId,
+          nickname: message.nickname,
           face: message.face,
           color: message.color,
         });

@@ -1,5 +1,5 @@
 import type {
-  ChangeAvatarUseCase,
+  ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -16,7 +16,7 @@ import type { SocketMessageHandler } from './socket-message-handler.ts';
 
 /** The use cases behind the commands of the lobby. */
 export interface LobbyUseCases {
-  readonly changeAvatar: ChangeAvatarUseCase;
+  readonly changeProfile: ChangeProfileUseCase;
   readonly changeSettings: ChangeRoomSettingsUseCase;
   readonly chooseRoundDilemma: ChooseRoundDilemmaUseCase;
   readonly clearRoundDilemma: ClearRoundDilemmaUseCase;
@@ -32,9 +32,9 @@ export function lobbyCommandHandlers(
 ): SocketMessageHandler[] {
   return [
     new RoomCommandHandler(
-      'change-avatar',
-      ({ face, color }, { roomId, playerId }) =>
-        useCases.changeAvatar.execute({ roomId, playerId, face, color }),
+      'change-profile',
+      ({ nickname, face, color }, { roomId, playerId }) =>
+        useCases.changeProfile.execute({ roomId, playerId, nickname, face, color }),
       roomLock,
       runCommand,
     ),

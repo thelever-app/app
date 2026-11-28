@@ -7,7 +7,7 @@ import {
 } from '@thelever-app/dilemmas';
 import {
   AnswerDilemmaUseCase,
-  ChangeAvatarUseCase,
+  ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -209,7 +209,7 @@ export function gameCommands({
       randomness,
     ),
     disconnectConnections: new DisconnectConnectionsUseCase(roomRepository, notifier),
-    changeAvatar: new ChangeAvatarUseCase(roomRepository, notifier),
+    changeProfile: new ChangeProfileUseCase(roomRepository, notifier),
     changeSettings: new ChangeRoomSettingsUseCase(roomRepository, catalog, notifier),
     chooseRoundDilemma: new ChooseRoundDilemmaUseCase(roomRepository, catalog, notifier),
     clearRoundDilemma: new ClearRoundDilemmaUseCase(roomRepository, notifier),

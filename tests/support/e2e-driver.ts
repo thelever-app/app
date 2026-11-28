@@ -293,7 +293,9 @@ const SCREEN = {
   expelFromTheRoom: 'Expulsar de la sala',
   expel: 'Expulsar',
   expelled: 'Te han sacado de la sala',
-  toChangeAvatar: /Toca para cambiar tu avatar$/,
+  toChangeProfile: /Toca para cambiar tu nombre y tu avatar$/,
+  profileNickname: 'Tu nombre',
+  saveProfile: 'Guardar',
   face: (number: number) => `Cara ${number}`,
   colors: {
     khaki: 'Caqui',
@@ -1364,7 +1366,7 @@ export class E2eDriver implements GameDriver {
     const chooser = this.#playerCalled(player);
     const { page } = screenOf(chooser);
     const [face = '', color = ''] = avatar.split('/');
-    const opener = chooser.playerId ? SCREEN.toChangeAvatar : SCREEN.changeAvatar;
+    const opener = chooser.playerId ? SCREEN.toChangeProfile : SCREEN.changeAvatar;
     await page.getByRole('button', { name: opener }).click();
     const picker = page.getByRole('dialog');
     const colorName = SCREEN.colors[color as keyof typeof SCREEN.colors];
@@ -1378,7 +1380,9 @@ export class E2eDriver implements GameDriver {
       return;
     }
     await button.click();
-    await picker.getByRole('button', { name: SCREEN.useAvatar }).click();
+    await picker
+      .getByRole('button', { name: chooser.playerId ? SCREEN.saveProfile : SCREEN.useAvatar })
+      .click();
     if (!chooser.playerId) return;
     const playerId = chooser.playerId;
     await this.#untilEveryoneSees(`${player} has the avatar ${avatar}`, (lobby) =>
@@ -1391,6 +1395,38 @@ export class E2eDriver implements GameDriver {
 
   async askedToChooseAnotherAvatar(player: string): Promise<boolean> {
     return this.#playerCalled(player).askedForAnotherAvatar;
+  }
+
+  /** In the sheet of the own row, which does not save a nickname that would look like another player. */
+  async changeNickname(player: string, nickname: string): Promise<void> {
+    const chooser = this.#playerCalled(player);
+    const { page } = screenOf(chooser);
+    await page.getByRole('button', { name: SCREEN.toChangeProfile }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('textbox', { name: SCREEN.profileNickname }).fill(nickname);
+    const save = sheet.getByRole('button', { name: SCREEN.saveProfile });
+    chooser.askedForAnotherAvatar = await save.isDisabled();
+    if (chooser.askedForAnotherAvatar) {
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'hidden' });
+      return;
+    }
+    await save.click();
+    const playerId = chooser.playerId;
+    await this.#untilEveryoneSees(`${player} goes by ${nickname}`, (lobby) =>
+      lobby.players.some((seen) => seen.playerId === playerId && seen.nickname === nickname),
+    );
+  }
+
+  async editMarksSeenBy(viewer: string): Promise<string[]> {
+    const { page } = screenOf(this.#playerCalled(viewer));
+    const rows = page
+      .locator('li[data-player-id]')
+      .filter({ has: page.locator('[data-edit-mark]') });
+    await rows.first().waitFor();
+    return Promise.all(
+      (await rows.all()).map(async (row) => (await row.getAttribute('data-nickname')) ?? ''),
+    );
   }
 
   /**

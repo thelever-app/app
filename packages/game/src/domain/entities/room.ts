@@ -348,14 +348,19 @@ export class Room {
     return pickOne(free, randomness);
   }
 
-  /** The player changes to any avatar but one that someone with the same nickname has. */
-  changeAvatar(playerId: string, avatar: AvatarVO): void {
+  /**
+   * In the lobby, the player changes their nickname and their avatar at once: to any, as when they
+   * joined, but nobody may have both the nickname and the avatar of another player.
+   */
+  changeProfile(playerId: string, nickname: NicknameVO, avatar: AvatarVO): void {
+    if (!this.isInLobby) throw new GameInProgressError(this.id);
     const player = this.#player(playerId);
-    if (player.avatar.equals(avatar)) return;
-    this.#ensureNobodyLooksTheSame(new NicknameVO(player.nickname), avatar, playerId);
+    if (player.nickname === nickname.value && player.avatar.equals(avatar)) return;
+    this.#ensureNobodyLooksTheSame(nickname, avatar, playerId);
 
+    player.rename(nickname);
     player.wear(avatar);
-    this.#changeLobby('avatar-changed');
+    this.#changeLobby('profile-changed');
   }
 
   /**

@@ -266,9 +266,9 @@ export {
   type LobbyRoundDilemma,
 } from './application/use-cases/get-room-state.use-case.ts';
 export {
-  ChangeAvatarUseCase,
-  type ChangeAvatarInput,
-} from './application/use-cases/change-avatar.use-case.ts';
+  ChangeProfileUseCase,
+  type ChangeProfileInput,
+} from './application/use-cases/change-profile.use-case.ts';
 export {
   ChangeRoomSettingsUseCase,
   type ChangeRoomSettingsInput,

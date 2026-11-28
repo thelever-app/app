@@ -33,7 +33,7 @@ export {
   withoutHiddenCharacters,
   AvatarFaceDto,
   CategoryDto,
-  ChangeAvatarDto,
+  ChangeProfileDto,
   AmbienceDto,
   AmbienceOrCustomDto,
   ChangeSettingsDto,

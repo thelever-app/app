@@ -600,6 +600,13 @@ export interface GameDriver {
   chooseAvatar(player: string, avatar: string): Promise<void>;
   /** Whether `player` is asked to choose another avatar, since someone with their nickname has it. */
   askedToChooseAnotherAvatar(player: string): Promise<boolean>;
+  /**
+   * In the lobby, `player` tries to change their nickname to that one, keeping their avatar; if
+   * someone with that avatar goes by it, they are asked to choose another one.
+   */
+  changeNickname(player: string, nickname: string): Promise<void>;
+  /** The nicknames whose row in the lobby `viewer` sees with the edit mark. Only on the device (@screen). */
+  editMarksSeenBy(viewer: string): Promise<string[]>;
 
   settingsSeenBy(viewer: string): Promise<SettingsView>;
   changeSettings(host: string, changes: Partial<SettingsView>): Promise<void>;

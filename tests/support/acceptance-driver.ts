@@ -8,7 +8,7 @@ import {
   AnswerDilemmaUseCase,
   DistributionPredictionVO,
   type PredictedShare,
-  ChangeAvatarUseCase,
+  ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -599,7 +599,7 @@ export class AcceptanceDriver implements GameDriver {
   readonly #getRoomPreview: GetRoomPreviewUseCase;
   readonly #joinRoom: JoinRoomUseCase;
   readonly #getRoomState: GetRoomStateUseCase;
-  readonly #changeAvatar: ChangeAvatarUseCase;
+  readonly #changeProfile: ChangeProfileUseCase;
   readonly #changeRoomSettings: ChangeRoomSettingsUseCase;
   readonly #chooseRoundDilemma: ChooseRoundDilemmaUseCase;
   readonly #clearRoundDilemma: ClearRoundDilemmaUseCase;
@@ -678,7 +678,7 @@ export class AcceptanceDriver implements GameDriver {
       this.#usage,
     );
     this.#getRoomState = new GetRoomStateUseCase(rooms, catalog);
-    this.#changeAvatar = new ChangeAvatarUseCase(rooms, notifier);
+    this.#changeProfile = new ChangeProfileUseCase(rooms, notifier);
     this.#changeRoomSettings = new ChangeRoomSettingsUseCase(rooms, catalog, notifier);
     this.#chooseRoundDilemma = new ChooseRoundDilemmaUseCase(rooms, catalog, notifier);
     this.#clearRoundDilemma = new ClearRoundDilemmaUseCase(rooms, notifier);
@@ -1245,11 +1245,39 @@ export class AcceptanceDriver implements GameDriver {
       chooser.avatar = chosen;
       return;
     }
+    const { nickname } = await this.#inTheRoom(chooser.playerId);
+    await this.#changeProfileOf(player, { nickname, ...chosen });
+  }
+
+  async changeNickname(player: string, nickname: string): Promise<void> {
+    const { playerId } = this.#playerCalled(player);
+    if (!playerId) throw new Error(`${player} is not in the room`);
+    const { avatar } = await this.#inTheRoom(playerId);
+    await this.#changeProfileOf(player, { nickname, face: avatar.face, color: avatar.color });
+  }
+
+  async editMarksSeenBy(): Promise<string[]> {
+    throw new Error('Only the device shows the edit mark: the scenario must be @screen');
+  }
+
+  /** The player as the room keeps them. */
+  async #inTheRoom(playerId: string) {
+    const room = await this.#roomRepository.findById(this.#currentRoomId());
+    const player = room?.players.find(({ id }) => id === playerId);
+    if (!player) throw new Error(`${playerId} is not in the room`);
+    return player;
+  }
+
+  async #changeProfileOf(
+    player: string,
+    profile: { readonly nickname: string; readonly face: string; readonly color: string },
+  ): Promise<void> {
+    const chooser = this.#playerCalled(player);
     try {
-      await this.#changeAvatar.execute({
+      await this.#changeProfile.execute({
         roomId: this.#currentRoomId(),
-        playerId: chooser.playerId,
-        ...chosen,
+        playerId: chooser.playerId as string,
+        ...profile,
       });
       chooser.askedForAnotherAvatar = false;
     } catch (error) {

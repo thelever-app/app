@@ -196,18 +196,18 @@ describe('the lobby over the room sockets', () => {
     });
   });
 
-  it('should show everyone the avatar a player takes, even one someone else has', async () => {
+  it('should show everyone the nickname and the avatar a player takes, even an avatar someone else has', async () => {
     // Arrange
     const { server: started, roomId, ana, luis } = await connectedLobby();
     const before = await stateSeenBy(started.url, 'ana', roomId);
     const anas = before.players.find(({ nickname }) => nickname === 'Ana')!.avatar;
 
     // Act
-    luis.send({ type: 'change-avatar', ...anas });
+    luis.send({ type: 'change-profile', nickname: 'Lucho', ...anas });
     const seen = await ana.next('room-state');
 
     // Assert
-    expect(seen.players.find(({ nickname }) => nickname === 'Luis')?.avatar).toEqual(anas);
+    expect(seen.players.find(({ nickname }) => nickname === 'Lucho')?.avatar).toEqual(anas);
   });
 
   it('should let a player choose the dilemma of a round that nobody can tell is theirs, and only them take it out', async () => {

@@ -269,6 +269,70 @@ Then(
   },
 );
 
+When(
+  '{string} changes his nickname to {string}',
+  async function (this: GameWorld, player: string, nickname: string) {
+    this.avatar = await this.avatarOf(player);
+    await this.isInTheRoom(SOMEONE.anotherPlayer);
+    await this.driver.changeNickname(player, nickname);
+  },
+);
+
+Then(
+  'everyone in the lobby sees {string} with the avatar {string} had',
+  async function (this: GameWorld, nickname: string, player: string) {
+    for (const viewer of this.inRoom) {
+      const seen = await this.driver.playersSeenBy(viewer);
+      const avatar = seen.find((candidate) => candidate.nickname === nickname)?.avatar;
+      assert.equal(
+        avatar,
+        this.avatar,
+        `${viewer} does not see ${nickname} with the avatar of ${player}`,
+      );
+    }
+  },
+);
+
+Given(
+  'a lobby with {string} and {string}, who have the same avatar',
+  async function (this: GameWorld, first: string, second: string) {
+    await this.hostIs(first);
+    await this.isInTheRoom(second);
+    await this.driver.chooseAvatar(second, await this.avatarOf(first));
+    assert.equal(await this.avatarOf(second), await this.avatarOf(first));
+  },
+);
+
+When(
+  '{string} tries to change his nickname to {string}',
+  async function (this: GameWorld, player: string, nickname: string) {
+    this.player = player;
+    await this.driver.changeNickname(player, nickname);
+  },
+);
+
+Then('{string} keeps his nickname', async function (this: GameWorld, player: string) {
+  assert.equal(await this.driver.nicknameOfIn(await this.host(), player), player);
+});
+
+Then('is asked to choose another nickname or another avatar', async function (this: GameWorld) {
+  assert.ok(await this.driver.askedToChooseAnotherAvatar(this.player));
+});
+
+Then(
+  '{string} sees the edit mark on his own nickname and avatar',
+  async function (this: GameWorld, player: string) {
+    this.player = player;
+    assert.ok((await this.driver.editMarksSeenBy(player)).includes(player));
+  },
+);
+
+Then("on nobody else's", async function (this: GameWorld) {
+  // Someone else in the lobby, whose row has nothing to edit.
+  await this.isInTheRoom(SOMEONE.anotherPlayer);
+  assert.deepEqual(await this.driver.editMarksSeenBy(this.player), [this.player]);
+});
+
 Given('a lobby with a player called {string}', async function (this: GameWorld, nickname: string) {
   await this.isInTheRoom(nickname);
 });
