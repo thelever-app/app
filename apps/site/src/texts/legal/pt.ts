@@ -1,6 +1,7 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23 de novembro de 2026';
+const COOKIES_UPDATED = '28 de novembro de 2026';
 const PRIVACY_UPDATED = '27 de novembro de 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
@@ -205,7 +206,7 @@ export const appCookies: OwnPage = {
   title: 'Cookies da app',
   description:
     'O que a app do TheLever guarda no teu dispositivo, para quê e como mudar o que aceitas.',
-  updated: UPDATED,
+  updated: COOKIES_UPDATED,
   sections: [
     {
       heading: 'O que são',
@@ -299,6 +300,18 @@ export const appCookies: OwnPage = {
             'thelever.toldAnonymous',
             'TheLever',
             'Que já te avisámos de que a sala é anónima',
+            'Até fechares o separador',
+          ],
+          [
+            'frimousse/data/…',
+            'TheLever',
+            'Os emojis do seletor de reações, na tua língua, para não os descarregar sempre que o abres',
+            'Até apagares os teus dados ou os do navegador',
+          ],
+          [
+            'frimousse/metadata/…',
+            'TheLever',
+            'Que emojis o teu navegador consegue mostrar',
             'Até fechares o separador',
           ],
           [
