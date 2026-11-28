@@ -17,6 +17,7 @@ import {
   ProgressUpdatedEvent,
   ReactionsChangedEvent,
   ReadyToMoveOnChangedEvent,
+  RequestsToComeBackChangedEvent,
   RoundStartedEvent,
 } from '@thelever-app/game';
 import { type Kysely, sql } from 'kysely';
@@ -140,6 +141,8 @@ function decisionPhaseEventOf(event: Record<string, unknown>): DomainEvent {
         Boolean(event.left),
         Number(event.roomVersion),
       );
+    case 'RequestsToComeBackChanged':
+      return new RequestsToComeBackChangedEvent(String(event.roomId), Number(event.roomVersion));
     case 'PlayerJoinedLate':
       return new PlayerJoinedLateEvent(
         String(event.gameId),

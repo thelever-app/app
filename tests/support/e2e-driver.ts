@@ -293,6 +293,13 @@ const SCREEN = {
   expelFromTheRoom: 'Expulsar de la sala',
   expel: 'Expulsar',
   expelled: 'Te han sacado de la sala',
+  comeBack: spanish('comeBack.title'),
+  cancelComeBack: spanish('comeBack.cancel'),
+  askedToComeBack: new RegExp(
+    `^${escaped(spanish('requestToComeBack.title', { name: '@' })).replace('@', '(.+)')}$`,
+  ),
+  letIn: spanish('requestToComeBack.letIn'),
+  refuseToLetIn: spanish('requestToComeBack.refuse'),
   toChangeProfile: /Toca para cambiar tu nombre y tu avatar$/,
   profileNickname: 'Tu nombre',
   saveProfile: 'Guardar',
@@ -558,6 +565,8 @@ const WAIT_TIMEOUT_MS = 10_000;
 const MOVED_ON_NOTICE_MS = 3000;
 /** Long enough for the longest wait between two attempts to reconnect, 10 s, and the attempt itself. */
 const RECONNECTION_TIMEOUT_MS = 15_000;
+/** The screen that waits to come back asks how it goes every 2 seconds. */
+const COME_BACK_CHECK_TIMEOUT_MS = 10_000;
 /**
  * The players with a screen of their own. A Given that fills a room brings in the rest over HTTP,
  * without a browser: fifty browsers do not fit in a test.
@@ -1250,17 +1259,33 @@ export class E2eDriver implements GameDriver {
       return;
     }
     await page.getByRole('button', { name: SCREEN.enter }).click();
+    await this.#arrive(joiner, nickname, statesBefore);
+  }
 
+  /**
+   * Where the screen of `joiner` lands once the room takes them in, or not: the lobby, the game,
+   * a refusal or, expelled from that game, the wait for the host to let them back in.
+   */
+  async #arrive(joiner: E2ePlayer, nickname: string, statesBefore: number): Promise<void> {
+    const player = joiner.name;
+    const { page, received } = screenOf(joiner);
     // Who comes back to a game in progress, having left it, gets the game instead of the lobby;
     // who joins it late, first the notice of where they come in.
     const inGame = page.getByText(SCREEN.position);
     const lateJoin = page.getByRole('heading', { name: SCREEN.lateJoin });
+    const comeBack = page.getByRole('heading', { name: SCREEN.comeBack });
     await page
       .locator('[data-testid="room-code"], [role="alert"] h1')
       .or(inGame)
       .or(lateJoin)
+      .or(comeBack)
       .first()
       .waitFor();
+    if ((await comeBack.count()) > 0) {
+      joiner.nickname = nickname;
+      await this.#afterAskingToComeBack(joiner);
+      return;
+    }
     if ((await lateJoin.count()) > 0) {
       joiner.nickname = nickname;
       await page.getByRole('button', { name: SCREEN.enterTheRound }).click();
@@ -1301,6 +1326,81 @@ export class E2eDriver implements GameDriver {
 
   async joinRefusalSeenBy(player: string): Promise<JoinRefusal | undefined> {
     return this.#playerCalled(player).refusal;
+  }
+
+  async waitsToComeBack(player: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(player));
+    return steady(() => page.getByRole('heading', { name: SCREEN.comeBack }).isVisible());
+  }
+
+  async requestToComeBackSeenBy(viewer: string): Promise<string | undefined> {
+    const { page } = screenOf(this.#playerCalled(viewer));
+    return steady(async () => {
+      const titles = await page.getByRole('alertdialog').locator('h2').allTextContents();
+      return titles.map((title) => SCREEN.askedToComeBack.exec(title)?.[1]).find(Boolean);
+    });
+  }
+
+  async answerRequestToComeBack(viewer: string, player: string, letIn: boolean): Promise<void> {
+    const asking = this.#playerCalled(player);
+    const { page } = screenOf(this.#playerCalled(viewer));
+    const title = spanish('requestToComeBack.title', { name: asking.nickname });
+    const request = page
+      .getByRole('alertdialog')
+      .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+    await request.waitFor();
+    const statesBefore = asking.screen?.received.filter(isState).length ?? 0;
+    await request
+      .getByRole('button', { name: letIn ? SCREEN.letIn : SCREEN.refuseToLetIn, exact: true })
+      .click();
+    await this.#untilTheHostHears(`${player} was answered`, (asked) =>
+      asked.every((nickname) => nickname !== asking.nickname),
+    );
+    if (!asking.screen) return;
+    // The screen that waits asks how it goes every little while, and follows the answer.
+    const comeBack = asking.screen.page.getByRole('heading', { name: SCREEN.comeBack });
+    await comeBack.waitFor({ state: 'hidden', timeout: COME_BACK_CHECK_TIMEOUT_MS });
+    await this.#arrive(asking, asking.nickname, statesBefore);
+  }
+
+  async cancelRequestToComeBack(player: string): Promise<void> {
+    const leaving = this.#playerCalled(player);
+    const { page } = screenOf(leaving);
+    await page.getByRole('button', { name: SCREEN.cancelComeBack, exact: true }).click();
+    await this.#untilTheHostHears(`${player} cancelled`, (asked) =>
+      asked.every((nickname) => nickname !== leaving.nickname),
+    );
+  }
+
+  /** The screen of who was expelled asked to come back: the host hears it, or the room says no. */
+  async #afterAskingToComeBack(joiner: E2ePlayer): Promise<void> {
+    const { page } = screenOf(joiner);
+    const refusal = page.locator('[role="alert"] h1');
+    await waitUntilAsync(
+      async () =>
+        (await refusal.count()) > 0 ||
+        this.#hostHasHeard((asked) => asked.includes(joiner.nickname)),
+    );
+    joiner.refusal = await this.#refusalOn(page);
+  }
+
+  /** Waits until whoever has the host role, with the room open, hears the requests to come back so. */
+  async #untilTheHostHears(
+    what: string,
+    heard: (asked: readonly string[]) => boolean,
+  ): Promise<void> {
+    await waitUntil(() => this.#hostHasHeard(heard), `the host hears that ${what}`);
+  }
+
+  #hostHasHeard(heard: (asked: readonly string[]) => boolean): boolean {
+    return [...this.#players.values()].some((player) => {
+      const last = player.screen?.online ? player.screen.received.findLast(isState) : undefined;
+      return (
+        last !== undefined &&
+        last.hostId === player.playerId &&
+        heard(last.requestsToComeBack.map(({ nickname }) => nickname))
+      );
+    });
   }
 
   /** As the host sees the room: whoever left it or never entered is not there. */
@@ -1901,7 +2001,10 @@ export class E2eDriver implements GameDriver {
       `${player} is out`,
       (lobby) => !lobby.players.some(({ playerId }) => playerId === expelled.playerId),
     );
-    await expelled.screen?.page.getByRole('heading', { name: SCREEN.expelled }).waitFor();
+    // Who is away learns it only when their screen connects again.
+    if (expelled.screen?.online) {
+      await expelled.screen.page.getByRole('heading', { name: SCREEN.expelled }).waitFor();
+    }
   }
 
   async canExpel(host: string, player: string): Promise<boolean> {
@@ -3862,11 +3965,17 @@ export class E2eDriver implements GameDriver {
     const statesBefore = screen.received.filter(isState).length;
     screen.online = true;
 
-    await waitUntil(
-      () => screen.received.filter(isState).length > statesBefore || undefined,
-      `${player} gets a fresh state from the room server`,
+    // Who was expelled while away is taken to ask the host to come back.
+    const comeBack = screen.page.getByRole('heading', { name: SCREEN.comeBack });
+    await waitUntilAsync(
+      async () =>
+        screen.received.filter(isState).length > statesBefore || (await comeBack.count()) > 0,
       RECONNECTION_TIMEOUT_MS,
     );
+    if ((await comeBack.count()) > 0) {
+      await this.#afterAskingToComeBack(reconnecting);
+      return;
+    }
     await this.#untilOthersHear(reconnecting, 'is connected', ({ connected }) => connected);
   }
 

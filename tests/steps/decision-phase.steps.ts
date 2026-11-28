@@ -1086,6 +1086,18 @@ Given(
   },
 );
 
+Given(
+  '{string} disconnected during the game and {string} became the host',
+  async function (this: GameWorld, host: string, successor: string) {
+    await this.isInTheRoom(successor);
+    await this.game();
+    await this.driver.disconnect(host);
+    this.away.add(host);
+    await this.driver.runOutRound();
+    assert.equal(await this.driver.hostSeenBy(successor), successor);
+  },
+);
+
 When('{string} reconnects during the game', async function (this: GameWorld, player: string) {
   await this.driver.reconnect(player);
   this.away.delete(player);

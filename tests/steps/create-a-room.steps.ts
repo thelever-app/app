@@ -337,11 +337,14 @@ Then('{string} leaves the room', async function (this: GameWorld, player: string
   assert.equal(await this.driver.isInTheRoom(player), false);
 });
 
-Then('{string} cannot join that game again', async function (this: GameWorld, player: string) {
-  await this.driver.tryToJoinRoom(player);
-  assert.equal(await this.driver.joinRefusalSeenBy(player), 'expelled');
-  assert.equal(await this.driver.isInTheRoom(player), false);
-});
+Then(
+  '{string} cannot join that game again unless the host lets her back in',
+  async function (this: GameWorld, player: string) {
+    await this.driver.tryToJoinRoom(player);
+    assert.equal(await this.driver.isInTheRoom(player), false);
+    assert.ok(await this.driver.waitsToComeBack(player), `${player} does not wait to come back`);
+  },
+);
 
 Then('the host has no option to expel players', async function (this: GameWorld) {
   const host = await this.host();

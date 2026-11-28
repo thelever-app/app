@@ -19,6 +19,9 @@ export {
   type ChosenDilemma,
   type RoundChange,
   type RoomSettingsChanges,
+  type ExpelledSnapshot,
+  type RequestToComeBackStatus,
+  REQUEST_TO_COME_BACK_LASTS_MS,
 } from './domain/entities/room.ts';
 export {
   ANY_CONTENT,
@@ -269,6 +272,18 @@ export {
   ChangeProfileUseCase,
   type ChangeProfileInput,
 } from './application/use-cases/change-profile.use-case.ts';
+export {
+  AnswerRequestToComeBackUseCase,
+  type AnswerRequestToComeBackInput,
+  CancelRequestToComeBackUseCase,
+  CheckRequestToComeBackUseCase,
+  RequestToComeBackUseCase,
+  type RequestToComeBackInput,
+  type RequestToComeBackOutput,
+} from './application/use-cases/request-to-come-back.use-case.ts';
+export { NotExpelledError } from './domain/errors/not-expelled.error.ts';
+export { RequestToComeBackNotFoundError } from './domain/errors/request-to-come-back-not-found.error.ts';
+export { RequestsToComeBackChangedEvent } from './domain/events/requests-to-come-back-changed.event.ts';
 export {
   ChangeRoomSettingsUseCase,
   type ChangeRoomSettingsInput,

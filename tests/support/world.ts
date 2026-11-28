@@ -52,6 +52,9 @@ export class GameWorld extends World {
   /** Who left the game or is disconnected now: their screen does not follow the game. */
   readonly away = new Set<string>();
 
+  /** Who the host expelled from the lobby, in order. */
+  readonly expelled: string[] = [];
+
   /** The configuration a step changed, to compare with what a later step sees. */
   changes: Partial<SettingsView> = {};
 

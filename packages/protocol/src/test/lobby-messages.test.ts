@@ -76,9 +76,31 @@ const roomState = {
     },
   ],
   currentGameId: null,
+  requestsToComeBack: [],
 };
 
 describe('RoomStateDto', () => {
+  it('should give the host who asks to come back after being expelled', () => {
+    // Arrange
+    const forTheHost = {
+      ...roomState,
+      requestsToComeBack: [
+        { playerId: 'player-3', nickname: 'Sara', avatar: { face: 'face-05', color: 'rust' } },
+      ],
+    };
+
+    // Act & Assert
+    expect(RoomStateDto.parse(forTheHost)).toEqual(forTheHost);
+  });
+
+  it('should accept the host answering a request to come back', () => {
+    // Arrange
+    const answer = { type: 'answer-request-to-come-back', playerId: 'player-3', letIn: true };
+
+    // Act & Assert
+    expect(ClientMessageDto.parse(answer)).toEqual(answer);
+  });
+
   it('should accept a well-formed message from the network', () => {
     // Arrange
     const raw = JSON.parse(JSON.stringify(roomState)) as unknown;

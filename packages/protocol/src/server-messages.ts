@@ -40,6 +40,15 @@ const GameVersionDto = z.number().int().nonnegative();
 /** Goes up with every change of the room: who is connected and, in the lobby, everything it shows. Ordered apart from the game version. */
 const RoomVersionDto = z.number().int().nonnegative();
 
+/** Only for the host: who was expelled and asks to come back, in the order they asked, as the player they were. */
+const RequestsToComeBackDto = z.array(
+  z.strictObject({
+    playerId: z.string().min(1),
+    nickname: z.string().min(1),
+    avatar: AvatarDto,
+  }),
+);
+
 /**
  * What the screen needs to draw the game: the round in progress and, once revealed, what its reveal
  * shows; who is playing and who answered the dilemma of the round (in an anonymous room, only how
@@ -57,6 +66,7 @@ export const GameStateDto = z.strictObject({
   playerId: z.string().min(1),
   /** The code of the room, so the players can invite others during the game. */
   code: z.string().length(5),
+  requestsToComeBack: RequestsToComeBackDto,
   /** The round in progress: one dilemma, played by everyone at the same time. */
   round: z.strictObject({
     /** The position of its dilemma in the game, from 0. */
@@ -373,6 +383,7 @@ export const RoomStateDto = z.strictObject({
     .min(1),
   /** Once the game starts, the player gets its state instead. */
   currentGameId: z.string().min(1).nullable(),
+  requestsToComeBack: RequestsToComeBackDto,
 });
 
 /** The host expelled the player who receives it: they are no longer in the room. */
@@ -477,6 +488,8 @@ export const ErrorCodeDto = z.enum([
   'too-many-notices',
   'too-many-requests',
   'moderation-notice-not-found',
+  'not-expelled',
+  'request-to-come-back-not-found',
 ]);
 
 /** The answer to a rejected message, on the same connection. */

@@ -1,4 +1,5 @@
 import type {
+  AnswerRequestToComeBackUseCase,
   ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
@@ -17,6 +18,8 @@ import type { SocketMessageHandler } from './socket-message-handler.ts';
 /** The use cases behind the commands of the lobby. */
 export interface LobbyUseCases {
   readonly changeProfile: ChangeProfileUseCase;
+  /** In the lobby and during the game: whoever was expelled may ask to come back at any moment. */
+  readonly answerRequestToComeBack: AnswerRequestToComeBackUseCase;
   readonly changeSettings: ChangeRoomSettingsUseCase;
   readonly chooseRoundDilemma: ChooseRoundDilemmaUseCase;
   readonly clearRoundDilemma: ClearRoundDilemmaUseCase;
@@ -35,6 +38,18 @@ export function lobbyCommandHandlers(
       'change-profile',
       ({ nickname, face, color }, { roomId, playerId }) =>
         useCases.changeProfile.execute({ roomId, playerId, nickname, face, color }),
+      roomLock,
+      runCommand,
+    ),
+    new RoomCommandHandler(
+      'answer-request-to-come-back',
+      ({ playerId: expelledPlayerId, letIn }, { roomId, playerId }) =>
+        useCases.answerRequestToComeBack.execute({
+          roomId,
+          hostId: playerId,
+          playerId: expelledPlayerId,
+          letIn,
+        }),
       roomLock,
       runCommand,
     ),

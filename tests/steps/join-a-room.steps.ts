@@ -172,19 +172,174 @@ Then('does not enter the room', async function (this: GameWorld) {
   assert.equal(await this.driver.isInTheRoom(this.player), false);
 });
 
-Given('a player who was expelled from a room', async function (this: GameWorld) {
-  this.player = SOMEONE.player;
-  await this.isInTheRoom(this.player);
-  await this.driver.expel(await this.host(), this.player);
-  this.inRoom.delete(this.player);
+// Coming back after being expelled
+
+/**
+ * The host expels `player` from the lobby, while they are connected or, if so, away. Marta stays
+ * with the host, so they can play the game.
+ */
+async function expelFromTheLobby(
+  world: GameWorld,
+  player: string,
+  host: string,
+  away = false,
+): Promise<void> {
+  await world.hostIs(host);
+  await world.isInTheRoom('Marta');
+  await world.isInTheRoom(player);
+  if (away) await world.driver.disconnect(player);
+  await world.driver.expel(host, player);
+  world.inRoom.delete(player);
+  world.expelled.push(player);
+}
+
+Given(
+  '{string} was expelled from the lobby of {string}',
+  async function (this: GameWorld, player: string, host: string) {
+    await expelFromTheLobby(this, player, host);
+  },
+);
+
+Given(
+  '{string} was expelled from the lobby of {string} while he was disconnected',
+  async function (this: GameWorld, player: string, host: string) {
+    await expelFromTheLobby(this, player, host, true);
+  },
+);
+
+Given(
+  '{string} and {string} were expelled from the lobby of {string}',
+  async function (this: GameWorld, first: string, second: string, host: string) {
+    await expelFromTheLobby(this, first, host);
+    await expelFromTheLobby(this, second, host);
+  },
+);
+
+Given(
+  '{string} has asked {string} to come back after being expelled',
+  async function (this: GameWorld, player: string, host: string) {
+    await expelFromTheLobby(this, player, host);
+    await this.driver.tryToJoinRoom(player);
+    assert.ok(await this.driver.waitsToComeBack(player), `${player} does not wait to come back`);
+  },
+);
+
+Given(
+  '{string} has asked {string} to come back',
+  async function (this: GameWorld, player: string, host: string) {
+    await this.driver.tryToJoinRoom(player);
+    assert.equal(await this.driver.requestToComeBackSeenBy(host), player);
+  },
+);
+
+When('{string} tries to join that game again', async function (this: GameWorld, player: string) {
+  await this.driver.tryToJoinRoom(player);
 });
 
-When('the player tries to join that game again', async function (this: GameWorld) {
-  await this.driver.tryToJoinRoom(this.player);
+When('{string} asks to come back', async function (this: GameWorld, player: string) {
+  await this.driver.tryToJoinRoom(player);
 });
 
-Then('the player does not enter the room', async function (this: GameWorld) {
-  assert.equal(await this.driver.isInTheRoom(this.player), false);
+When('both ask to come back at the same time', async function (this: GameWorld) {
+  // The room server takes them one after the other.
+  for (const player of this.expelled) await this.driver.tryToJoinRoom(player);
+});
+
+When('{string} reconnects to the room', async function (this: GameWorld, player: string) {
+  await this.driver.reconnect(player);
+});
+
+When(
+  '{string} lets {string} back in',
+  async function (this: GameWorld, host: string, player: string) {
+    await this.driver.answerRequestToComeBack(host, player, true);
+    this.inRoom.add(player);
+  },
+);
+
+When(
+  '{string} does not let {string} back in',
+  async function (this: GameWorld, host: string, player: string) {
+    await this.driver.answerRequestToComeBack(host, player, false);
+  },
+);
+
+When('{string} cancels the request', async function (this: GameWorld, player: string) {
+  await this.driver.cancelRequestToComeBack(player);
+});
+
+Then('{string} does not enter the room', async function (this: GameWorld, player: string) {
+  assert.equal(await this.driver.isInTheRoom(player), false);
+});
+
+Then(
+  '{string} waits for {string} to let him back in',
+  async function (this: GameWorld, player: string, host: string) {
+    assert.equal(await this.host(), host);
+    assert.ok(await this.driver.waitsToComeBack(player), `${player} does not wait to come back`);
+  },
+);
+
+Then(
+  '{string} is asked whether to let {string} back in',
+  async function (this: GameWorld, host: string, player: string) {
+    assert.equal(await this.driver.requestToComeBackSeenBy(host), player);
+  },
+);
+
+Then(
+  '{string} is no longer asked whether to let {string} back in',
+  async function (this: GameWorld, host: string, player: string) {
+    assert.notEqual(await this.driver.requestToComeBackSeenBy(host), player);
+  },
+);
+
+Then('{string} enters the lobby', async function (this: GameWorld, player: string) {
+  assert.ok(await this.driver.isInTheLobby(player), `${player} is not in the lobby`);
+});
+
+Then(
+  '{string} joins the {word} round like any player who joins late',
+  async function (this: GameWorld, player: string, ordinal: string) {
+    const round = roundCalled(ordinal);
+    assert.equal(await this.driver.dilemmaShownTo(player), round);
+    assert.ok(await this.driver.canAnswer(player), `${player} cannot answer`);
+    assert.deepEqual(
+      await this.driver.didNotVoteRecordedFor(player),
+      Array.from({ length: round - 1 }, (_, index) => index + 1),
+    );
+  },
+);
+
+Then(
+  '{string} is told he cannot join this game again',
+  async function (this: GameWorld, player: string) {
+    assert.equal(await this.driver.joinRefusalSeenBy(player), 'expelled');
+    assert.equal(await this.driver.isInTheRoom(player), false);
+  },
+);
+
+Then(
+  '{string} cannot ask again to come back to this game',
+  async function (this: GameWorld, player: string) {
+    await this.driver.tryToJoinRoom(player);
+    assert.equal(await this.driver.joinRefusalSeenBy(player), 'expelled');
+    assert.equal(await this.driver.waitsToComeBack(player), false);
+    assert.equal(await this.driver.requestToComeBackSeenBy(await this.host()), undefined);
+  },
+);
+
+Then('{string} is asked about one of them', async function (this: GameWorld, host: string) {
+  const asked = await this.driver.requestToComeBackSeenBy(host);
+  assert.ok(asked && this.expelled.includes(asked), `${host} is asked about ${asked}`);
+  this.player = asked;
+});
+
+Then('once she answers, about the other', async function (this: GameWorld) {
+  const host = await this.host();
+  await this.driver.answerRequestToComeBack(host, this.player, true);
+  const other = this.expelled.find((player) => player !== this.player);
+  assert.equal(await this.driver.requestToComeBackSeenBy(host), other);
 });
 
 // Avatars and nicknames

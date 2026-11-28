@@ -245,7 +245,7 @@ Feature: Create a room
     Given a lobby with players "Ana", "Luis" and "Marta"
     When the host expels "Marta"
     Then "Marta" leaves the room
-    And "Marta" cannot join that game again
+    And "Marta" cannot join that game again unless the host lets her back in
 
   @ui
   Scenario: Players cannot be expelled once the game has started

@@ -21,7 +21,8 @@ import { z } from 'zod';
  * settings, and nobody chooses an ambience apart. 16 since moderation: a report of a dilemma
  * says the language it was read in and may say it may be illegal, and a player reports the
  * nickname of another (`report-nickname`). 17 since a player changes their nickname in the lobby
- * too (`change-profile`, for `change-avatar`).
+ * too (`change-profile`, for `change-avatar`), and the host answers who asks to come back after
+ * being expelled (`answer-request-to-come-back`), whom the room state gives them.
  */
 export const CONTRACT_VERSION = 17;
 
@@ -380,6 +381,14 @@ export const ChangeProfileDto = z.strictObject({
   traceparent: TraceparentDto.optional(),
 });
 
+/** The host lets back in someone expelled who asks to come back, as the player they were, or not. */
+export const AnswerRequestToComeBackDto = z.strictObject({
+  type: z.literal('answer-request-to-come-back'),
+  playerId: z.string().min(1),
+  letIn: z.boolean(),
+  traceparent: TraceparentDto.optional(),
+});
+
 /** The host changes some of the configuration of the room, before the game starts. */
 export const ChangeSettingsDto = z.strictObject({
   type: z.literal('change-settings'),
@@ -423,6 +432,7 @@ export const ClientMessageDto = z.discriminatedUnion('type', [
   ConnectDto,
   AnswerDilemmaDto,
   ChangeProfileDto,
+  AnswerRequestToComeBackDto,
   ChangeSettingsDto,
   ChooseRoundDilemmaDto,
   ClearRoundDilemmaDto,
@@ -447,6 +457,7 @@ export const ClientMessageTypeDto = z.enum([
   'connect',
   'answer-dilemma',
   'change-profile',
+  'answer-request-to-come-back',
   'change-settings',
   'choose-round-dilemma',
   'clear-round-dilemma',
@@ -478,6 +489,7 @@ export type ContentAgeDto = z.infer<typeof ContentAgeDto>;
 export type ContentCompromisingDto = z.infer<typeof ContentCompromisingDto>;
 export type RoundContentDto = z.infer<typeof RoundContentDto>;
 export type ChangeProfileDto = z.infer<typeof ChangeProfileDto>;
+export type AnswerRequestToComeBackDto = z.infer<typeof AnswerRequestToComeBackDto>;
 export type ChangeSettingsDto = z.infer<typeof ChangeSettingsDto>;
 export type RoundSettingsDto = z.infer<typeof RoundSettingsDto>;
 export type RoundCategoriesDto = z.infer<typeof RoundCategoriesDto>;

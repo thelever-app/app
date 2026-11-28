@@ -1304,7 +1304,7 @@ describe('Room', () => {
         players: room.players.map((player) => player.toSnapshot()),
         version: 3,
         connections: [{ playerId: 'TestLuisId', connectionId: 'TestConnectionId' }],
-        expelledIdentities: [],
+        expelled: [],
         chosenDilemmas: [],
         currentGameId: null,
         absentHostId: null,

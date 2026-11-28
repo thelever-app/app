@@ -9,7 +9,10 @@ import { NicknameAndAvatarTakenError } from '../errors/nickname-and-avatar-taken
 import { NotEnoughPlayersError } from '../errors/not-enough-players.error.ts';
 import { NotChooserError } from '../errors/not-chooser.error.ts';
 import { NotHostError } from '../errors/not-host.error.ts';
+import { NotExpelledError } from '../errors/not-expelled.error.ts';
 import { PlayerExpelledError } from '../errors/player-expelled.error.ts';
+import { RequestToComeBackNotFoundError } from '../errors/request-to-come-back-not-found.error.ts';
+import { RequestsToComeBackChangedEvent } from '../events/requests-to-come-back-changed.event.ts';
 import { PlayerNotInRoomError } from '../errors/player-not-in-room.error.ts';
 import { RoomClosedError } from '../errors/room-closed.error.ts';
 import { AdultsOnlyRoomError } from '../errors/adults-only-room.error.ts';
@@ -111,8 +114,8 @@ export interface RoomSnapshot {
   readonly version: number;
   /** Every open connection of each connected player. */
   readonly connections: readonly { readonly playerId: string; readonly connectionId: string }[];
-  /** Who was expelled from the game the lobby is getting ready. */
-  readonly expelledIdentities: readonly string[];
+  /** Who was expelled from the game the lobby is getting ready, and their requests to come back. */
+  readonly expelled: readonly ExpelledSnapshot[];
   /** The dilemmas the players chose for their rounds; the specific ones are in the settings. */
   readonly chosenDilemmas: readonly ChosenDilemma[];
   readonly currentGameId: string | null;
@@ -126,6 +129,40 @@ export interface RoomSnapshot {
   readonly lastConnectedAt: Date;
   /** When every player had left; the room closes too after a while with nobody connected. */
   readonly closedAt: Date | null;
+}
+
+/** How long a request to come back lasts without its player asking about it. */
+export const REQUEST_TO_COME_BACK_LASTS_MS = 15_000;
+
+/** A player expelled from the game the lobby gets ready: who they were, and what they asked. */
+export interface ExpelledSnapshot {
+  readonly identity: string;
+  /** The player they were, which names their request to come back. */
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly avatar: { readonly face: string; readonly color: string };
+  /** The host did not let them back in: they may not ask again in this game. */
+  readonly refused: boolean;
+  /** While they wait to be let back in: when they asked, and when they last asked about it. */
+  readonly request: { readonly requestedAt: Date; readonly seenAt: Date } | null;
+}
+
+/** Someone expelled waiting for the host to let them back in, as the host sees them. */
+export interface RequestToComeBack {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly avatar: AvatarVO;
+}
+
+/** Where a request to come back is for whoever asked: waiting, let in, refused or not there. */
+export type RequestToComeBackStatus = 'waiting' | 'let-in' | 'refused' | 'none';
+
+interface Expelled {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly avatar: AvatarVO;
+  refused: boolean;
+  request: { readonly requestedAt: Date; seenAt: Date } | null;
 }
 
 export interface CreateRoomProps {
@@ -160,7 +197,8 @@ export class Room {
   #version = 0;
   /** The ids of the open connections of each player; a player without any is disconnected. */
   readonly #connections = new Map<string, Set<string>>();
-  readonly #expelledIdentities = new Set<string>();
+  /** By identity, in the order they were expelled. */
+  readonly #expelled = new Map<string, Expelled>();
   #chosenDilemmas: ChosenDilemma[] = [];
   #currentGameId: IdVO | null = null;
   readonly #leftPlayerIds = new Set<string>();
@@ -318,7 +356,7 @@ export class Room {
       }
       return existing;
     }
-    if (this.#expelledIdentities.has(identity)) throw new PlayerExpelledError(this.id);
+    if (this.#expelled.has(identity)) throw new PlayerExpelledError(this.id);
     if (this.#players.length >= MAXIMUM_PLAYERS) throw new RoomFullError(this.id);
     if (underEighteen && this.#settings.adultsOnly) throw new AdultsOnlyRoomError(this.id);
 
@@ -383,7 +421,7 @@ export class Room {
    * room and tied to nobody, and the room forgets it expelled them.
    */
   forget(identity: string): void {
-    const wasExpelled = this.#expelledIdentities.delete(identity);
+    const wasExpelled = this.#expelled.delete(identity);
     const index = this.#players.findIndex((player) => player.identity === identity);
     const player = this.#players[index];
     if (!player) {
@@ -552,8 +590,128 @@ export class Room {
     this.#chosenDilemmas = this.#chosenDilemmas.map((chosen) =>
       chosen.playerId === playerId ? { ...chosen, playerId: null } : chosen,
     );
-    this.#expelledIdentities.add(player.identity);
+    this.#expelled.set(player.identity, {
+      playerId: player.id,
+      nickname: player.nickname,
+      avatar: player.avatar,
+      refused: false,
+      request: null,
+    });
     this.#changeLobby('player-expelled');
+  }
+
+  /** Whether the player behind that identity was expelled from the game the lobby gets ready. */
+  isExpelled(identity: string): boolean {
+    return this.#expelled.has(identity);
+  }
+
+  /** Who is waiting for the host to let them back in, in the order they asked. */
+  get requestsToComeBack(): readonly RequestToComeBack[] {
+    return [...this.#expelled.values()]
+      .filter(({ request }) => request !== null)
+      .sort(
+        (one, other) =>
+          (one.request as { requestedAt: Date }).requestedAt.getTime() -
+          (other.request as { requestedAt: Date }).requestedAt.getTime(),
+      )
+      .map(({ playerId, nickname, avatar }) => ({ playerId, nickname, avatar }));
+  }
+
+  /**
+   * Someone expelled asks the host to let them back in, as the player they were. Asking again while
+   * they wait changes nothing; who the host did not let in may not ask again in this game.
+   */
+  requestToComeBack(identity: string, at: Date): void {
+    const expelled = this.#expelled.get(identity);
+    if (!expelled) throw new NotExpelledError(this.id);
+    if (expelled.refused) throw new PlayerExpelledError(this.id);
+    if (expelled.request) {
+      expelled.request.seenAt = new Date(at);
+      return;
+    }
+    expelled.request = { requestedAt: new Date(at), seenAt: new Date(at) };
+    this.#changeRequestsToComeBack();
+  }
+
+  /** Where the request to come back of that identity is, which counts as it still waiting. */
+  requestToComeBackOf(identity: string, at: Date): RequestToComeBackStatus {
+    if (this.playerWith(identity)) return 'let-in';
+    const expelled = this.#expelled.get(identity);
+    if (expelled?.refused) return 'refused';
+    if (!expelled?.request) return 'none';
+    expelled.request.seenAt = new Date(at);
+    return 'waiting';
+  }
+
+  /** The identity behind the request to come back of who was that player, if they ask. */
+  identityAskingAs(playerId: string): string | undefined {
+    return [...this.#expelled].find(
+      ([, expelled]) => expelled.playerId === playerId && expelled.request !== null,
+    )?.[0];
+  }
+
+  /** Whoever was waiting to come back stops asking. */
+  cancelRequestToComeBack(identity: string): void {
+    const expelled = this.#expelled.get(identity);
+    if (!expelled?.request) return;
+    expelled.request = null;
+    this.#changeRequestsToComeBack();
+  }
+
+  /**
+   * The host lets back in the player expelled as that player, or does not. Let in, they come back
+   * as a new player with the nickname and avatar they had, or another avatar if someone with their
+   * nickname took it meanwhile. Not let in, they may not ask again in this game. A request nobody
+   * asked about for a while is dropped without letting anyone in. The player let in, if any.
+   */
+  answerRequestToComeBack(
+    hostId: string,
+    playerId: string,
+    letIn: boolean,
+    { underEighteen }: { readonly underEighteen: boolean },
+    idGenerator: IdGenerator,
+    randomness: Randomness,
+    at: Date,
+  ): Player | null {
+    this.#player(hostId);
+    if (hostId !== this.#hostId) throw new NotHostError(hostId);
+    const [identity, expelled] =
+      [...this.#expelled].find(
+        ([, candidate]) => candidate.playerId === playerId && candidate.request,
+      ) ?? [];
+    if (!identity || !expelled?.request) throw new RequestToComeBackNotFoundError(playerId);
+
+    const stale = at.getTime() - expelled.request.seenAt.getTime() > REQUEST_TO_COME_BACK_LASTS_MS;
+    expelled.request = null;
+    if (stale || !letIn) {
+      if (!stale) expelled.refused = true;
+      this.#changeRequestsToComeBack();
+      return null;
+    }
+    const nickname = new NicknameVO(expelled.nickname);
+    const avatar = this.#looksLikeAnother(nickname, expelled.avatar)
+      ? pickOne(
+          AvatarVO.all().filter((free) => !this.#looksLikeAnother(nickname, free)),
+          randomness,
+        )
+      : expelled.avatar;
+    this.#expelled.delete(identity);
+    this.#changeRequestsToComeBack();
+    try {
+      return this.join(
+        { nickname: expelled.nickname, identity, avatar, underEighteen },
+        idGenerator,
+        at,
+      );
+    } catch (error) {
+      this.#expelled.set(identity, expelled);
+      throw error;
+    }
+  }
+
+  #changeRequestsToComeBack(): void {
+    this.#version += 1;
+    this.#events.push(new RequestsToComeBackChangedEvent(this.id, this.#version));
   }
 
   /** The fewest players a game of this room starts with, by its variant. */
@@ -629,7 +787,7 @@ export class Room {
       );
     }
     this.#leftPlayerIds.clear();
-    this.#expelledIdentities.clear();
+    this.#expelled.clear();
     this.#currentGameId = null;
     this.#changeLobby('rematch-started');
   }
@@ -765,7 +923,17 @@ export class Room {
       connections: [...this.#connections].flatMap(([playerId, open]) =>
         [...open].map((connectionId) => ({ playerId, connectionId })),
       ),
-      expelledIdentities: [...this.#expelledIdentities],
+      expelled: [...this.#expelled].map(([identity, expelled]) => ({
+        identity,
+        playerId: expelled.playerId,
+        nickname: expelled.nickname,
+        avatar: { face: expelled.avatar.face, color: expelled.avatar.color },
+        refused: expelled.refused,
+        request: expelled.request && {
+          requestedAt: new Date(expelled.request.requestedAt),
+          seenAt: new Date(expelled.request.seenAt),
+        },
+      })),
       chosenDilemmas: this.chosenDilemmas,
       currentGameId: this.currentGameId,
       absentHostId: this.#absentHostId,
@@ -788,7 +956,16 @@ export class Room {
       open.add(new IdVO(connectionId).value);
       room.#connections.set(playerId, open);
     }
-    for (const identity of snapshot.expelledIdentities) room.#expelledIdentities.add(identity);
+    for (const { identity, avatar, request, ...expelled } of snapshot.expelled) {
+      room.#expelled.set(identity, {
+        ...expelled,
+        avatar: new AvatarVO(avatar.face, avatar.color),
+        request: request && {
+          requestedAt: new Date(request.requestedAt),
+          seenAt: new Date(request.seenAt),
+        },
+      });
+    }
     room.#chosenDilemmas = snapshot.chosenDilemmas.map((chosen) => ({ ...chosen }));
     room.#currentGameId = snapshot.currentGameId === null ? null : new IdVO(snapshot.currentGameId);
     room.#absentHostId = snapshot.absentHostId;

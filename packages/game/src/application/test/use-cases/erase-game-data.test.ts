@@ -97,7 +97,7 @@ describe('EraseGameDataUseCase', () => {
 
     // Assert
     const room = await lobby.roomRepository.findById(lobby.roomId);
-    expect(room?.toSnapshot().expelledIdentities).toEqual([]);
+    expect(room?.toSnapshot().expelled).toEqual([]);
     expect(await lobby.roomRepository.findIdsTiedTo('TestMartaIdentity')).toEqual([]);
   });
 

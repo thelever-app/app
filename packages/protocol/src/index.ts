@@ -34,6 +34,7 @@ export {
   AvatarFaceDto,
   CategoryDto,
   ChangeProfileDto,
+  AnswerRequestToComeBackDto,
   AmbienceDto,
   AmbienceOrCustomDto,
   ChangeSettingsDto,
@@ -73,6 +74,7 @@ export {
 } from './client-messages.ts';
 export { CreateRoomRequestDto, CreateRoomResponseDto } from './http/create-room.ts';
 export { JoinRoomRequestDto, JoinRoomResponseDto } from './http/join-room.ts';
+export { RequestToComeBackResponseDto } from './http/request-to-come-back.ts';
 export { RoomPreviewResponseDto } from './http/room-preview.ts';
 export { DilemmaPreviewQueryDto, DilemmaPreviewResponseDto } from './http/dilemma-preview.ts';
 export {

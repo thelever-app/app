@@ -15,6 +15,7 @@ const gameState = {
   roomVersion: 2,
   playerId: 'player-2',
   code: 'K7M2Q',
+  requestsToComeBack: [],
   round: {
     position: 0,
     phase: 'reveal',

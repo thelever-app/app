@@ -584,6 +584,14 @@ export interface GameDriver {
   /** As `joinRoom`, but the player may be turned away: see `joinRefusalSeenBy`. */
   tryToJoinRoom(player: string): Promise<void>;
   joinRefusalSeenBy(player: string): Promise<JoinRefusal | undefined>;
+  /** Whether `player`, expelled from that game, waits for the host to let them back in. */
+  waitsToComeBack(player: string): Promise<boolean>;
+  /** Whom `viewer` is asked whether to let back in, one request at a time; undefined if nobody. */
+  requestToComeBackSeenBy(viewer: string): Promise<string | undefined>;
+  /** `viewer`, who has the host role, lets `player` back in or not. */
+  answerRequestToComeBack(viewer: string, player: string, letIn: boolean): Promise<void>;
+  /** `player` stops waiting to come back. */
+  cancelRequestToComeBack(player: string): Promise<void>;
   isInTheRoom(player: string): Promise<boolean>;
   /** Whether `player` is in the room while it has no game in progress. */
   isInTheLobby(player: string): Promise<boolean>;

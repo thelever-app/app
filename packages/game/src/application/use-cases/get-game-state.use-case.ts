@@ -1,3 +1,4 @@
+import { requestsToComeBackFor, type RequestToComeBackView } from './get-room-state.use-case.ts';
 import type {
   DidNotVoteReason,
   DilemmaReveal,
@@ -35,6 +36,8 @@ export interface GetGameStateOutput {
   readonly playerId: string;
   /** The code of the room, so the players can invite others during the game. */
   readonly code: string;
+  /** Only for the host: who was expelled and asks to come back, in the order they asked. */
+  readonly requestsToComeBack: readonly RequestToComeBackView[];
   /** The round in progress: which dilemma, its phase and when its time runs out. */
   readonly round: Omit<Round, 'dilemmaId' | 'startedAt' | 'revealedAt'>;
   /** Whether the game is in its rounds, which screen of its results or its end, and who moved everyone there. */
@@ -211,6 +214,7 @@ export class GetGameStateUseCase {
       roomVersion: room.version,
       playerId,
       code: room.code,
+      requestsToComeBack: requestsToComeBackFor(room, playerId),
       round: {
         position: round.position,
         phase: round.phase,

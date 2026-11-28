@@ -8,6 +8,10 @@ import {
 import {
   AnswerDilemmaUseCase,
   ChangeProfileUseCase,
+  AnswerRequestToComeBackUseCase,
+  CancelRequestToComeBackUseCase,
+  CheckRequestToComeBackUseCase,
+  RequestToComeBackUseCase,
   ChangeRoomSettingsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
@@ -147,6 +151,9 @@ const CANDIDATES_PER_ROUND = 3;
 export interface GameCommands extends LobbyUseCases, RoundUseCases {
   readonly createRoom: CreateRoomUseCase;
   readonly joinRoom: JoinRoomUseCase;
+  readonly requestToComeBack: RequestToComeBackUseCase;
+  readonly checkRequestToComeBack: CheckRequestToComeBackUseCase;
+  readonly cancelRequestToComeBack: CancelRequestToComeBackUseCase;
   readonly connectPlayer: ConnectPlayerUseCase;
   readonly disconnectPlayer: DisconnectPlayerUseCase;
   readonly disconnectConnections: DisconnectConnectionsUseCase;
@@ -193,6 +200,22 @@ export function gameCommands({
       },
       usage,
     ),
+    requestToComeBack: new RequestToComeBackUseCase(roomRepository, notifier, clock),
+    checkRequestToComeBack: new CheckRequestToComeBackUseCase(
+      roomRepository,
+      gameRepository,
+      clock,
+    ),
+    cancelRequestToComeBack: new CancelRequestToComeBackUseCase(roomRepository, notifier),
+    answerRequestToComeBack: new AnswerRequestToComeBackUseCase({
+      roomRepository,
+      gameRepository,
+      notifier,
+      idGenerator,
+      randomness,
+      clock,
+      sealProvider,
+    }),
     connectPlayer: new ConnectPlayerUseCase(
       roomRepository,
       gameRepository,

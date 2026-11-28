@@ -358,6 +358,36 @@ export function describeRoomRepositoryContract(
         expect(comparable(found?.toSnapshot())).toEqual(comparable(saved.toSnapshot()));
       });
 
+      it('should keep who was expelled in order, who asks to come back and who was refused', async () => {
+        // Arrange
+        const repository = await create();
+        const saved = room();
+        join(saved, 'Luis');
+        join(saved, 'Marta');
+        join(saved, 'Pablo');
+        saved.expel('TestAnaId', 'TestPabloId');
+        saved.expel('TestAnaId', 'TestMartaId');
+        saved.requestToComeBack('TestMartaIdentity', NOW);
+        saved.requestToComeBack('TestPabloIdentity', NOW);
+        saved.answerRequestToComeBack(
+          'TestAnaId',
+          'TestPabloId',
+          false,
+          { underEighteen: false },
+          new FixedIdGenerator('TestPabloAgainId'),
+          new FixedRandomness(),
+          NOW,
+        );
+
+        // Act
+        await repository.save(saved);
+
+        // Assert
+        const found = await repository.findById('TestRoomId');
+        expect(found?.toSnapshot().expelled).toEqual(saved.toSnapshot().expelled);
+        expect(found?.requestsToComeBack.map(({ nickname }) => nickname)).toEqual(['Marta']);
+      });
+
       it('should keep the dilemma a player chose, without them, once they are expelled', async () => {
         // Arrange: Luis chose the dilemma of round 1 and the room was saved with it.
         const repository = await create();
