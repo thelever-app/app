@@ -44,6 +44,11 @@ jobs:
           SERVICE_ACCOUNT: deployer@${{ env.PROJECT }}.iam.gserviceaccount.com
         run: .github/scripts/gcp-auth.sh
 
+      # Dev is on only while a deploy or a load of the catalog runs (ops/dev.sh).
+      - name: Turn dev on
+        if: inputs.environment == 'dev'
+        run: ops/dev.sh on
+
       - name: Load the catalog
         run: |
           gcloud run jobs execute catalog-import --project "$PROJECT" --region europe-southwest1 \
@@ -54,3 +59,8 @@ jobs:
         run: |
           gcloud run jobs execute generate-site --project "$PROJECT" --region europe-southwest1 \
             --wait --quiet
+
+      # Also when a step before failed, so dev is never left on.
+      - name: Turn dev off
+        if: always() && inputs.environment == 'dev'
+        run: ops/dev.sh off
