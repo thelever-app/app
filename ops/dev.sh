@@ -20,7 +20,9 @@ case "${1:-}" in
     if [ "$(activation_policy)" != ALWAYS ]; then
       gcloud sql instances patch thelever --project "$project" --activation-policy always --quiet
     fi
-    gcloud run services update realtime --project "$project" --region "$region" --scaling auto --quiet
+    # Turning it off clears the cap of the whole service, which dev keeps at 3 instances.
+    gcloud run services update realtime --project "$project" --region "$region" \
+      --scaling auto --max 3 --quiet
     ;;
   off)
     gcloud run services update realtime --project "$project" --region "$region" --scaling 0 --quiet

@@ -60,7 +60,12 @@ jobs:
           gcloud run jobs execute generate-site --project "$PROJECT" --region europe-southwest1 \
             --wait --quiet
 
-      # Also when a step before failed, so dev is never left on.
+      # Also when a step before failed, so dev is never left on. Signed in again: a load may last
+      # longer than the hour the first sign-in gives gcloud.
       - name: Turn dev off
         if: always() && inputs.environment == 'dev'
-        run: ops/dev.sh off
+        env:
+          SERVICE_ACCOUNT: deployer@${{ env.PROJECT }}.iam.gserviceaccount.com
+        run: |
+          .github/scripts/gcp-auth.sh
+          ops/dev.sh off
