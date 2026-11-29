@@ -3,6 +3,7 @@ import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
 import { ConnectPlayerUseCase } from '../../use-cases/connect-player.use-case.ts';
+import { DisconnectConnectionsUseCase } from '../../use-cases/disconnect-connections.use-case.ts';
 import { DisconnectPlayerUseCase } from '../../use-cases/disconnect-player.use-case.ts';
 import { GetGameStateUseCase } from '../../use-cases/get-game-state.use-case.ts';
 import { GetRoomStateUseCase } from '../../use-cases/get-room-state.use-case.ts';
@@ -62,11 +63,22 @@ async function arrange() {
     connections.set(playerId, connectionId);
   }
   const ports = { roomRepository, gameRepository, notifier, clock };
+  const usage = new InMemoryUsage();
   return {
     ...game,
     notifier,
     likes,
     connections,
+    connectPlayer,
+    usage,
+    disconnectConnections: new DisconnectConnectionsUseCase(
+      roomRepository,
+      gameRepository,
+      notifier,
+      clock,
+      usage,
+      new SequentialRandomness(),
+    ),
     answerDilemma: new AnswerDilemmaUseCase({ ...ports, sealProvider, dilemmaCatalog: catalog }),
     revealEarly: new RevealEarlyUseCase(roomRepository, gameRepository, notifier, clock),
     moveOn: new MoveOnUseCase(
@@ -334,6 +346,44 @@ describe('The end of the game', () => {
       expect(notifier.receivedBy(luisId)).toContainEqual(
         new HostChangedEvent(roomId, luisId, expect.any(Number)),
       );
+    });
+  });
+
+  describe('DisconnectConnectionsUseCase', () => {
+    it('should record the end of a game that the last one not ready leaves by losing their connection', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { disconnectConnections, connectPlayer, getReadyToMoveOn, getGameState, usage } =
+        arranged;
+      const { connections, roomId, gameId, anaId, luisId, martaId, dilemmaIds } = arranged;
+      await toTheLastReveal(arranged);
+      let state = await getGameState.execute({ gameId, playerId: anaId, language: 'es' });
+      let from = dilemmaIds.length - 1;
+
+      // Act
+      // Each screen of the results waits only for Luis, and is left when he loses his connection.
+      for (let screen = 0; state.stage.kind !== 'ended' && screen < 10; screen += 1) {
+        for (const playerId of [anaId, martaId]) {
+          await getReadyToMoveOn.execute({ roomId, playerId, fromPosition: from });
+        }
+        await disconnectConnections.execute({
+          roomId,
+          connections: [{ playerId: luisId, connectionId: connections.get(luisId)! }],
+          at: new Date(0),
+        });
+        const { connectionId } = await connectPlayer.execute({
+          roomId,
+          identity: 'TestLuisIdentity',
+        });
+        connections.set(luisId, connectionId);
+        state = await getGameState.execute({ gameId, playerId: anaId, language: 'es' });
+        from = dilemmaIds.length + (state.stage.step ?? 0);
+      }
+
+      // Assert
+      expect(usage.facts).toEqual([
+        { kind: 'game-ended', identities: expect.any(Array), players: 3, roomId, gameId },
+      ]);
     });
   });
 
