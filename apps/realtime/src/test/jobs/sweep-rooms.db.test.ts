@@ -14,7 +14,15 @@ import {
   DisconnectConnectionsUseCase,
   Room,
 } from '@thelever-app/game';
-import { ManualClock, SequentialIdGenerator } from '@thelever-app/game/in-memory';
+import {
+  InMemoryGameRepository,
+  InMemoryPlayerNotifier,
+  InMemoryRoomRepository,
+  InMemoryUsage,
+  ManualClock,
+  SequentialIdGenerator,
+  SequentialRandomness,
+} from '@thelever-app/game/in-memory';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sweepRooms } from '../../jobs/sweep-rooms.ts';
 import { SILENT_AFTER_MS } from '../../rooms/silent-instances.ts';
@@ -62,6 +70,17 @@ function minutesAgo(minutes: number): Date {
 
 /** Closes no connection: as if the room behind a dead instance could not be read. */
 class FailingDisconnectConnections extends DisconnectConnectionsUseCase {
+  constructor() {
+    super(
+      new InMemoryRoomRepository(),
+      new InMemoryGameRepository(),
+      new InMemoryPlayerNotifier(),
+      new ManualClock(new Date()),
+      new InMemoryUsage(),
+      new SequentialRandomness(),
+    );
+  }
+
   override async execute(): Promise<void> {
     throw new Error('The room cannot be read');
   }
@@ -72,17 +91,22 @@ async function sweep(
 ): Promise<readonly string[]> {
   const db = database.db();
   const rooms = new PostgresRoomRepository(db, 'TestJob');
+  const games = new PostgresGameRepository(db);
+  const clock = new ManualClock(new Date());
   const { deletedRoomIds } = await sweepRooms({
     instances: new PostgresInstances(db),
     disconnectConnections:
       disconnectConnections ??
-      new DisconnectConnectionsUseCase(rooms, new PostgresPlayerNotifier(db)),
+      new DisconnectConnectionsUseCase(
+        rooms,
+        games,
+        new PostgresPlayerNotifier(db),
+        clock,
+        new InMemoryUsage(),
+        new SequentialRandomness(),
+      ),
     runCommand: (command) => inTransaction(db, command),
-    deleteClosedRooms: new DeleteClosedRoomsUseCase(
-      rooms,
-      new PostgresGameRepository(db),
-      new ManualClock(new Date()),
-    ),
+    deleteClosedRooms: new DeleteClosedRoomsUseCase(rooms, games, clock),
     silentAfterMs: SILENT_AFTER_MS,
     logger: new ConsoleLogger(),
   });
@@ -142,12 +166,9 @@ describe('sweepRooms', () => {
     await lastSeenAgo('TestDeadInstance', 2 * 60 * 60);
     const closed = roomOf('P3X8W', minutesAgo(60));
     await new PostgresRoomRepository(database.db(), 'TestDeadInstance').save(closed);
-    const rooms = new PostgresRoomRepository(database.db(), 'TestJob');
 
     // Act
-    const swept = sweep(
-      new FailingDisconnectConnections(rooms, new PostgresPlayerNotifier(database.db())),
-    );
+    const swept = sweep(new FailingDisconnectConnections());
 
     // Assert
     await expect(swept).rejects.toThrow('The room cannot be read');

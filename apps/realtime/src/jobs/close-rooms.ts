@@ -3,15 +3,14 @@ import {
   databaseConfigFrom,
   openDatabase,
   inTransaction,
-  PostgresGameRepository,
   PostgresInstances,
-  PostgresPlayerNotifier,
-  PostgresRoomRepository,
 } from '@thelever-app/db';
 import { DeleteClosedRoomsUseCase, DisconnectConnectionsUseCase } from '@thelever-app/game';
+import { privacyUseCases } from '../composition/privacy.ts';
+import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import { SILENT_AFTER_MS } from '../rooms/silent-instances.ts';
-import { SystemClock } from '../rooms/system-clock.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
+import { privacyDependenciesIn } from './privacy-dependencies.ts';
 import { sweepRooms } from './sweep-rooms.ts';
 
 // The Cloud Run job close-rooms, which Cloud Scheduler runs every hour: no closed room lasts more
@@ -29,19 +28,24 @@ const database = await openDatabase<Database>(databaseConfigFrom(process.env), {
   logger,
 });
 const db = database.db;
-// The job serves no connection: the repository never saves one under this name.
-const rooms = new PostgresRoomRepository(db, 'close-rooms');
+// The job serves no connection: the repository never saves one under this name. A game that ends
+// when it closes the connections of a dead instance is recorded in the analytics, as in the rooms.
+const dependencies = privacyDependenciesIn(db, 'close-rooms');
+const { roomRepository, gameRepository, notifier, clock } = dependencies;
 
 try {
   await sweepRooms({
     instances: new PostgresInstances(db),
-    disconnectConnections: new DisconnectConnectionsUseCase(rooms, new PostgresPlayerNotifier(db)),
-    runCommand: (command) => inTransaction(db, command),
-    deleteClosedRooms: new DeleteClosedRoomsUseCase(
-      rooms,
-      new PostgresGameRepository(db),
-      new SystemClock(),
+    disconnectConnections: new DisconnectConnectionsUseCase(
+      roomRepository,
+      gameRepository,
+      notifier,
+      clock,
+      privacyUseCases(dependencies).usage,
+      new CryptoRandomness(),
     ),
+    runCommand: (command) => inTransaction(db, command),
+    deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock),
     silentAfterMs: SILENT_AFTER_MS,
     logger,
   });

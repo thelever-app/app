@@ -3,13 +3,19 @@ import {
   type Database,
   type DatabaseClient,
   inTransaction,
+  PostgresGameRepository,
   PostgresInstances,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
 } from '@thelever-app/db';
 import { useTestDatabase } from '@thelever-app/db/test';
 import { AvatarVO, DisconnectConnectionsUseCase, Room } from '@thelever-app/game';
-import { SequentialIdGenerator } from '@thelever-app/game/in-memory';
+import {
+  InMemoryUsage,
+  ManualClock,
+  SequentialIdGenerator,
+  SequentialRandomness,
+} from '@thelever-app/game/in-memory';
 import { describe, expect, it } from 'vitest';
 import { InstanceKeeper } from '../../rooms/instance-keeper.ts';
 
@@ -60,7 +66,14 @@ describe('InstanceKeeper', () => {
       });
       const keeper = new InstanceKeeper(
         instances,
-        new DisconnectConnectionsUseCase(rooms, new PostgresPlayerNotifier(db)),
+        new DisconnectConnectionsUseCase(
+          rooms,
+          new PostgresGameRepository(db),
+          new PostgresPlayerNotifier(db),
+          new ManualClock(new Date()),
+          new InMemoryUsage(),
+          new SequentialRandomness(),
+        ),
         (command) => inTransaction(db, command),
         {
           instanceId: 'TestInstance',
