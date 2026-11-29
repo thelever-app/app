@@ -7,13 +7,21 @@ import { readdirSync, readFileSync } from 'node:fs';
  * one is found by its name, or its display name, and updated, or created if it does not exist
  * yet, so running it again changes only what changed here. The log-based metrics go first, so
  * their alerts exist before their first log line. An alert on a metric of the room server that
- * does not exist yet is skipped, and created by a later run. The alerts go by email to the owner
- * of the projects.
+ * does not exist yet is skipped, and created by a later run. The alerts of the scheduled jobs are
+ * only for prod, and deleted from dev. The alerts go by email to the owner of the projects.
  */
 
 const ALERTS_EMAIL = 'devopsrdc@gmail.com';
 const MONITORING = 'https://monitoring.googleapis.com';
 const LOGGING = 'https://logging.googleapis.com';
+
+/** Only prod runs these jobs on a schedule: dev stops its database between deploys (ops/dev.sh). */
+const SCHEDULED_JOB_ALERTS = new Set([
+  'close-rooms.json',
+  'generate-site.json',
+  'publish-world-results.json',
+  'sync-moderation.json',
+]);
 
 const environment = process.argv[2];
 if (environment !== 'dev' && environment !== 'prod') {
@@ -119,6 +127,10 @@ async function applyAlerts(channel: string): Promise<void> {
   for (const file of files.sort()) {
     const policy = withChannel(read(`./alerts/${file}`), channel);
     const existing = alertPolicies.find(({ displayName }) => displayName === policy.displayName);
+    if (environment !== 'prod' && SCHEDULED_JOB_ALERTS.has(file)) {
+      if (existing) await deleteAlert(existing);
+      continue;
+    }
     try {
       await applyAlert(policy, existing);
     } catch (error) {
@@ -140,6 +152,11 @@ async function applyAlert(
     await call('POST', `${MONITORING}/v3/projects/${project}/alertPolicies`, policy);
     console.log(`created alert "${policy.displayName}"`);
   }
+}
+
+async function deleteAlert(existing: Named): Promise<void> {
+  await call('DELETE', `${MONITORING}/v3/${existing.name}`);
+  console.log(`deleted alert "${existing.displayName}"`);
 }
 
 /** The policy sends its notifications, and those it repeats, to the email of the alerts. */
