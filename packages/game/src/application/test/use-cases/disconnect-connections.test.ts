@@ -1,3 +1,5 @@
+import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { describe, expect, it } from 'vitest';
 import { ConnectPlayerUseCase } from '../../use-cases/connect-player.use-case.ts';
 import { DisconnectConnectionsUseCase } from '../../use-cases/disconnect-connections.use-case.ts';
@@ -26,7 +28,14 @@ async function arrange() {
   const ana = await connectPlayer.execute({ roomId: game.roomId, identity: 'TestAnaIdentity' });
   const luis1 = await connectPlayer.execute({ roomId: game.roomId, identity: 'TestLuisIdentity' });
   const luis2 = await connectPlayer.execute({ roomId: game.roomId, identity: 'TestLuisIdentity' });
-  const disconnectConnections = new DisconnectConnectionsUseCase(game.roomRepository, notifier);
+  const disconnectConnections = new DisconnectConnectionsUseCase(
+    game.roomRepository,
+    game.gameRepository,
+    notifier,
+    game.clock,
+    new InMemoryUsage(),
+    new SequentialRandomness(),
+  );
   return { ...game, notifier, disconnectConnections, ana, luis1, luis2 };
 }
 

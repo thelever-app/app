@@ -3,6 +3,7 @@ import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
 import { ConnectPlayerUseCase } from '../../use-cases/connect-player.use-case.ts';
+import { DisconnectConnectionsUseCase } from '../../use-cases/disconnect-connections.use-case.ts';
 import { DisconnectPlayerUseCase } from '../../use-cases/disconnect-player.use-case.ts';
 import { JoinRoomUseCase } from '../../use-cases/join-room.use-case.ts';
 import { LeaveRoomUseCase } from '../../use-cases/leave-room.use-case.ts';
@@ -26,6 +27,9 @@ import { gameInDecisionPhase } from '../support/game-in-decision-phase.ts';
 
 /** The time per dilemma of the room: a minute and a half, the one a new room starts with. */
 const TIME_PER_DILEMMA = 90_000;
+
+/** When an instance that died was last seen alive: before the round started, so it never counts. */
+const LAST_SEEN_AT = new Date('2026-01-01T00:00:00Z');
 
 /** Ana hosts Luis and Marta in an anonymous game, all three connected. */
 async function arrange() {
@@ -114,6 +118,14 @@ async function arrange() {
       new InMemoryUsage(),
       new SequentialRandomness(),
     ),
+    disconnectConnections: new DisconnectConnectionsUseCase(
+      game.roomRepository,
+      game.gameRepository,
+      notifier,
+      game.clock,
+      new InMemoryUsage(),
+      new SequentialRandomness(),
+    ),
     joinRoom: new JoinRoomUseCase(
       {
         sealProvider: new InMemorySealProvider(),
@@ -124,6 +136,21 @@ async function arrange() {
       new InMemoryUsage(),
     ),
   };
+}
+
+/** The instance that served those players died: their connections close at once. */
+async function instanceDies(
+  { disconnectConnections, connections, roomId }: Awaited<ReturnType<typeof arrange>>,
+  ...playerIds: string[]
+): Promise<void> {
+  await disconnectConnections.execute({
+    roomId,
+    connections: playerIds.map((playerId) => ({
+      playerId,
+      connectionId: connections.get(playerId)!,
+    })),
+    at: LAST_SEEN_AT,
+  });
 }
 
 /** Each player votes the dilemma of the round, in the order given. */
@@ -274,6 +301,71 @@ describe('Round commands', () => {
       // Assert
       expect((await gameRepository.findById(gameId))?.round?.position).toBe(1);
       expect((await roomRepository.findById(roomId))?.host.id).toBe(luisId);
+    });
+  });
+
+  describe('DisconnectConnectionsUseCase', () => {
+    it('should let the round wait for who loses their connections without answering', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { gameRepository, gameId, anaId, luisId, martaId } = arranged;
+      await vote(arranged, 0, anaId);
+
+      // Act
+      await instanceDies(arranged, luisId, martaId);
+
+      // Assert
+      expect((await gameRepository.findById(gameId))?.phase).toBe('decision');
+    });
+
+    it('should reveal by time, as of now, a dilemma whose time is over', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { gameRepository, notifier, clock, gameId, anaId, luisId, martaId } = arranged;
+      await vote(arranged, 0, anaId, luisId);
+      clock.advance(TIME_PER_DILEMMA);
+
+      // Act
+      await instanceDies(arranged, martaId);
+
+      // Assert
+      expect((await gameRepository.findById(gameId))?.round?.revealedBy).toBe('time');
+      expect(notifier.receivedBy(anaId).at(-1)).toBeInstanceOf(DilemmaRevealedEvent);
+    });
+
+    it('should move everyone on once the ones still connected are ready', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { getReadyToMoveOn, gameRepository, notifier, roomId, gameId } = arranged;
+      const { anaId, luisId, martaId } = arranged;
+      await vote(arranged, 0, anaId, luisId, martaId);
+      await getReadyToMoveOn.execute({ roomId, playerId: anaId, fromPosition: 0 });
+
+      // Act
+      await instanceDies(arranged, luisId, martaId);
+
+      // Assert
+      expect((await gameRepository.findById(gameId))?.round).toMatchObject({
+        position: 1,
+        movedOnBy: null,
+      });
+      expect(notifier.receivedBy(anaId).at(-1)).toBeInstanceOf(RoundStartedEvent);
+    });
+
+    it('should pass the role of a host who loses their connections in the reveal', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { roomRepository, notifier, roomId, anaId, luisId, martaId } = arranged;
+      await vote(arranged, 0, anaId, luisId, martaId);
+
+      // Act
+      await instanceDies(arranged, anaId);
+
+      // Assert
+      expect((await roomRepository.findById(roomId))?.host.id).toBe(luisId);
+      expect(notifier.receivedBy(martaId)).toContainEqual(
+        new HostChangedEvent(roomId, luisId, expect.any(Number)),
+      );
     });
   });
 

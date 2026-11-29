@@ -52,7 +52,14 @@ function useCasesOf(arranged: Awaited<ReturnType<typeof lobbyOfThree>>) {
       new InMemoryUsage(),
       new SequentialRandomness(),
     ),
-    disconnectConnections: new DisconnectConnectionsUseCase(roomRepository, notifier),
+    disconnectConnections: new DisconnectConnectionsUseCase(
+      roomRepository,
+      gameRepository,
+      notifier,
+      clock,
+      new InMemoryUsage(),
+      new SequentialRandomness(),
+    ),
     leaveRoom: new LeaveRoomUseCase(
       roomRepository,
       gameRepository,

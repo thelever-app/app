@@ -1,14 +1,12 @@
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
-import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
-import { moveOnIfEveryoneIsReady } from '../../domain/services/move-on-if-everyone-is-ready.ts';
-import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyone-answered.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
 import { findRoom } from './find-room.ts';
 import { notifyGame } from './notify-game.ts';
 import { recordEndIfJustEnded } from './record-usage.ts';
+import { stopWaitingForDisconnected } from './stop-waiting-for-disconnected.ts';
 import type { Usage } from '../ports/usage.port.ts';
 
 export interface DisconnectPlayerInput {
@@ -55,15 +53,8 @@ export class DisconnectPlayerUseCase {
     const gameId = room.currentGameId;
     const game = gameId ? await this.#gameRepository.findById(gameId) : undefined;
     const stageBefore = game?.stage.kind;
-    // Neither the round nor its reveal waits for who disconnects; past its time, the round is
-    // revealed by time.
-    const notRevealedByTime =
-      game?.playerIds.includes(playerId) && !game.runOutRound(this.#clock.now());
-    if (game && notRevealedByTime) revealIfEveryoneAnswered(room, game, this.#clock.now());
-    // Before moving on: the next round needs a host who can reveal it early.
-    if (game) handOverHostIfAway(room, game);
-    if (game && notRevealedByTime) {
-      moveOnIfEveryoneIsReady(room, game, this.#clock.now(), this.#randomness);
+    if (game) {
+      stopWaitingForDisconnected({ room, game }, [playerId], this.#clock.now(), this.#randomness);
     }
     const roomEvents = room.pullEvents();
     const gameEvents = game?.pullEvents() ?? [];
