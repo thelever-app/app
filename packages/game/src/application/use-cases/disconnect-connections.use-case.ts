@@ -59,9 +59,10 @@ export class DisconnectConnectionsUseCase {
         disconnections.push({ playerIds: otherPlayerIds, event });
       }
     }
-    const disconnectedIds = [...new Set(connections.map(({ playerId }) => playerId))].filter(
-      (playerId) => !room.isConnected(playerId),
-    );
+    // A player may have left the room, or been expelled, since their connections were looked up.
+    const disconnectedIds = room.players
+      .map(({ id }) => id)
+      .filter((id) => connections.some(({ playerId }) => playerId === id) && !room.isConnected(id));
     const gameId = room.currentGameId;
     const game = gameId ? await this.#gameRepository.findById(gameId) : undefined;
     const stageBefore = game?.stage.kind;

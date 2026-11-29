@@ -129,6 +129,21 @@ describe('DisconnectConnectionsUseCase', () => {
       expect(notifier.receivedBy(anaId)).toHaveLength(before);
     });
 
+    it('should skip a player who is no longer in the room', async () => {
+      // Arrange
+      const { disconnectConnections, roomRepository, roomId, anaId, ana } = await arrange();
+
+      // Act
+      await disconnectConnections.execute({
+        roomId,
+        connections: [{ playerId: 'TestGonePlayerId', connectionId: 'TestGoneConnectionId' }, ana],
+        at: CLOSED_AT,
+      });
+
+      // Assert
+      expect((await roomRepository.findById(roomId))?.isConnected(anaId)).toBe(false);
+    });
+
     it('should throw an error if the room does not exist', async () => {
       // Arrange
       const { disconnectConnections, ana } = await arrange();
