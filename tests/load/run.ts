@@ -400,11 +400,17 @@ for (let index = 0; index < rooms.length; index += SETUP_IN_PARALLEL) {
 }
 console.log(`set up ${describeMix()} in ${Math.round(performance.now() - started)} ms`);
 
-await Promise.all(
-  rooms.flatMap((players, room) =>
-    players.map((player) => connect(target, player, roomIds[room]!)),
-  ),
-);
+// As many rooms at a time as are set up: hundreds of sockets in the same instant leave no time for
+// the room server to start another instance, which nobody arriving at a game does.
+for (let index = 0; index < rooms.length; index += SETUP_IN_PARALLEL) {
+  await Promise.all(
+    rooms
+      .slice(index, index + SETUP_IN_PARALLEL)
+      .flatMap((players, room) =>
+        players.map((player) => connect(target, player, roomIds[index + room]!)),
+      ),
+  );
+}
 console.log(`connected ${sockets} sockets`);
 for (const players of rooms) startGame(players);
 await Promise.all(rooms.flat().map((player) => player.started));
