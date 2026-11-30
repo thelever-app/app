@@ -50,7 +50,7 @@ export async function respond(
   acceptLanguage = '',
 ): Promise<SiteResponse> {
   if (path === '/') return home(languageFor(acceptLanguage, languages));
-  if (path === '/robots.txt') return robots(environment, origin);
+  if (path === '/robots.txt') return robots(environment, origin, languages);
   if (path === '/ads.txt') return adsTxt(adsenseClient);
   if (path === '/.well-known/security.txt') return securityTxt(origin);
   if (path === '/sitemap.xml') {
@@ -171,11 +171,29 @@ function securityTxt(origin: string): SiteResponse {
   };
 }
 
-/** dev keeps every crawler out; prod lets them in, and tells them where the sitemap is. */
-function robots(environment: Environment, origin: string): SiteResponse {
+/**
+ * dev keeps every crawler out. prod lets them into the public web only, and tells them where the
+ * sitemap is: every other address is the app, whose pages are never indexed, and crawling them
+ * would only take the time of crawlers away from the dilemmas.
+ */
+function robots(
+  environment: Environment,
+  origin: string,
+  languages: readonly string[],
+): SiteResponse {
   const body =
     environment === 'prod'
-      ? `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`
+      ? [
+          'User-agent: *',
+          'Allow: /$',
+          ...languages.map((language) => `Allow: /${language}/`),
+          'Allow: /_site/',
+          'Allow: /ads.txt',
+          'Disallow: /',
+          '',
+          `Sitemap: ${origin}/sitemap.xml`,
+          '',
+        ].join('\n')
       : 'User-agent: *\nDisallow: /\n';
   return {
     status: 200,

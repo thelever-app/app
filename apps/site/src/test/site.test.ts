@@ -401,6 +401,27 @@ describe('the public web', () => {
     );
   });
 
+  it('should let crawlers into the public web only in prod, keeping them out of the app', async () => {
+    // Act
+    const robots = await answer('/robots.txt', { dilemmas: [], withdrawn: [] });
+
+    // Assert
+    expect(robots.body).toBe(
+      [
+        'User-agent: *',
+        'Allow: /$',
+        'Allow: /es/',
+        'Allow: /en/',
+        'Allow: /_site/',
+        'Allow: /ads.txt',
+        'Disallow: /',
+        '',
+        'Sitemap: https://thelever.test/sitemap.xml',
+        '',
+      ].join('\n'),
+    );
+  });
+
   it('should keep every page out of search engines in dev', async () => {
     // Act
     const page = await answer(
