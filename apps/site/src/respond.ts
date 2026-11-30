@@ -188,6 +188,7 @@ function robots(
           'Allow: /$',
           ...languages.map((language) => `Allow: /${language}/`),
           'Allow: /_site/',
+          'Allow: /sitemap.xml',
           'Allow: /ads.txt',
           'Disallow: /',
           '',

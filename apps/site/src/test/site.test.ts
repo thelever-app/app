@@ -413,6 +413,7 @@ describe('the public web', () => {
         'Allow: /es/',
         'Allow: /en/',
         'Allow: /_site/',
+        'Allow: /sitemap.xml',
         'Allow: /ads.txt',
         'Disallow: /',
         '',
