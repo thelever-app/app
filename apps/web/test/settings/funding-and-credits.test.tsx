@@ -20,6 +20,19 @@ describe('FundingScreen', () => {
     expect(donate.getAttribute('href')).toBe(TEST_DONATION_URL);
     expect(donate.getAttribute('target')).toBe('_blank');
   });
+
+  it('should tell only the ads and research inside the app of Google Play, without the donations', async () => {
+    // Act
+    const { t } = await renderAtRoute(<FundingScreen />, { inPlayApp: true });
+
+    // Assert
+    expect(screen.getByText(t('firstAccess.funding.ads.text'))).toBeDefined();
+    expect(screen.getByText(t('firstAccess.funding.research.text'))).toBeDefined();
+    expect(screen.queryByText(t('firstAccess.funding.donations.text'))).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: t('firstAccess.funding.donations.label') }),
+    ).toBeNull();
+  });
 });
 
 describe('CreditsScreen', () => {

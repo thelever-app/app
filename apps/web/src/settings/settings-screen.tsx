@@ -90,23 +90,25 @@ export function SettingsScreen({
     <div className={screen.screen}>
       <SettingsHeader title={t('appSettings.title')} back={HOME_PATH} />
       <main className={styles.main}>
-        <a
-          className={styles.support}
-          href={donationUrl}
-          target="_blank"
-          rel="noopener"
-          aria-label={t('appSettings.support.label')}
-          aria-describedby={supportText}
-        >
-          <Icon name="favorite" size={22} />
-          <span className={styles.rowText}>
-            <span>{t('appSettings.support.title')}</span>
-            <span id={supportText} className={styles.rowDetail}>
-              {t('appSettings.support.text')}
+        {donationUrl && (
+          <a
+            className={styles.support}
+            href={donationUrl}
+            target="_blank"
+            rel="noopener"
+            aria-label={t('appSettings.support.label')}
+            aria-describedby={supportText}
+          >
+            <Icon name="favorite" size={22} />
+            <span className={styles.rowText}>
+              <span>{t('appSettings.support.title')}</span>
+              <span id={supportText} className={styles.rowDetail}>
+                {t('appSettings.support.text')}
+              </span>
             </span>
-          </span>
-          <Icon name="openInNew" size={20} />
-        </a>
+            <Icon name="openInNew" size={20} />
+          </a>
+        )}
         <Block title={t('appSettings.game')}>
           <button type="button" className={styles.row} onClick={() => setChoosingLanguage(true)}>
             <Icon name="translate" size={22} />

@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
 import { keepInstallPrompt } from './install/install-prompt.ts';
+import { inPlayApp } from './install/play-app.ts';
 import { DonationUrlProvider } from './config/donation-url.tsx';
 import { loadWebConfig } from './config/web-config.ts';
 import { deviceAccessCode } from './identity/access-code.ts';
@@ -84,7 +85,7 @@ async function start(): Promise<void> {
           <RoomApiProvider api={api}>
             <OpenRoomProvider openRoom={openRoom}>
               <SoundProvider effects={effects} preference={preference}>
-                <DonationUrlProvider donationUrl={config.donationUrl}>
+                <DonationUrlProvider donationUrl={inPlayApp() ? undefined : config.donationUrl}>
                   <BrowserRouter>
                     <App adsenseClient={config.adsenseClient} />
                   </BrowserRouter>

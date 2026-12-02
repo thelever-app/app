@@ -2523,8 +2523,9 @@ export class AcceptanceDriver implements GameDriver {
     const beforeTheFooter =
       body.match(/<section class="support"[\s\S]*?<\/section>\s*<\/div>\s*<\/main>/)?.[0] ?? '';
     const afterTheArguments =
-      body.match(/class="dilemma-arguments"[\s\S]*?<p class="support-line">[\s\S]*?<\/p>/)?.[0] ??
-      '';
+      body.match(
+        /class="dilemma-arguments"[\s\S]*?<p class="support-line"[^>]*>[\s\S]*?<\/p>/,
+      )?.[0] ?? '';
     return {
       inTheFooter: footer.includes(link),
       beforeTheFooter: beforeTheFooter.includes(link),

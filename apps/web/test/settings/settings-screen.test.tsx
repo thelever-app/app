@@ -23,6 +23,14 @@ describe('SettingsScreen', () => {
     expect(first?.textContent).toContain(t('appSettings.support.text'));
   });
 
+  it('should not offer to support TheLever inside the app of Google Play', async () => {
+    // Act
+    const { t } = await renderAtRoute(<SettingsScreen />, { inPlayApp: true });
+
+    // Assert
+    expect(screen.queryByText(t('appSettings.support.title'))).toBeNull();
+  });
+
   it('should show the app in the language chosen at once, and keep it on the device', async () => {
     // Arrange
     const { t, i18n } = await renderAtRoute(<SettingsScreen />);

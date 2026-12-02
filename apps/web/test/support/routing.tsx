@@ -74,6 +74,8 @@ interface RouteOptions {
   readonly at?: string | { readonly pathname: string; readonly state: unknown };
   /** The path of the route that shows `ui`, with its parameters; any address by default. */
   readonly path?: string;
+  /** Whether the web runs inside the app of Google Play, which shows no donations. */
+  readonly inPlayApp?: boolean;
 }
 
 /**
@@ -82,7 +84,7 @@ interface RouteOptions {
  */
 export async function renderAtRoute(
   ui: ReactNode,
-  { api, at = '/', path = '*' }: RouteOptions = {},
+  { api, at = '/', path = '*', inPlayApp = false }: RouteOptions = {},
 ) {
   const i18n = await createI18n('es');
   const preference = soundPreference();
@@ -90,7 +92,7 @@ export async function renderAtRoute(
     <I18nextProvider i18n={i18n}>
       <RoomApiProvider api={api ?? fakeRoomApi()}>
         <SoundProvider effects={SILENT} preference={preference}>
-          <DonationUrlProvider donationUrl={TEST_DONATION_URL}>
+          <DonationUrlProvider donationUrl={inPlayApp ? undefined : TEST_DONATION_URL}>
             <MemoryRouter initialEntries={[at]}>
               <Routes>
                 <Route path={path} element={ui} />

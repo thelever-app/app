@@ -119,14 +119,17 @@ jobs:
       # /{language}/…, so it goes before the web, whose rewrites need it. Hosting calls it as anyone,
       # so anyone may invoke it; it runs as an account that may only read the bucket. The deploy
       # waits until its new revision is ready.
+      # ANDROID_APP_FINGERPRINTS, only in prod: the SHA-256 fingerprints of the keys of the app of
+      # Google Play, separated by spaces, which assetlinks.json declares.
       - name: Deploy the service of the public web
         env:
           ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
+          ANDROID_APP_FINGERPRINTS: ${{ vars.ANDROID_APP_FINGERPRINTS }}
         run: |
           gcloud run deploy site --project "$PROJECT" --region europe-southwest1 \
             --image "$(cat site-image.txt)" \
             --service-account "site-server@$PROJECT.iam.gserviceaccount.com" \
-            --set-env-vars "ENVIRONMENT=$ENVIRONMENT,SITE_BUCKET=$PROJECT-site,SITE_ORIGIN=https://$WEB_DOMAIN,ADSENSE_CLIENT=$ADSENSE_CLIENT" \
+            --set-env-vars "ENVIRONMENT=$ENVIRONMENT,SITE_BUCKET=$PROJECT-site,SITE_ORIGIN=https://$WEB_DOMAIN,ADSENSE_CLIENT=$ADSENSE_CLIENT,ANDROID_APP_FINGERPRINTS=$ANDROID_APP_FINGERPRINTS" \
             --min-instances 0 --max-instances 2 --concurrency 80 \
             --quiet
 

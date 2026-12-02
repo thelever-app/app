@@ -68,7 +68,7 @@ export function homeBody(
         )}
       </ul>
     </section>
-    <section class="support" aria-label="${texts.support.link}">
+    <section class="support" data-donation aria-label="${texts.support.link}">
       <h2>${texts.support.heading}</h2>
       <p>${texts.support.text}</p>
       <a class="button" href="${donationUrl}">${icon('favorite')}${texts.support.link}</a>
@@ -274,7 +274,7 @@ export function dilemmaBody(
           </article>`;
         })}
         <p class="credit">${texts.dilemma.byTheTeam}</p>
-        <p class="support-line">
+        <p class="support-line" data-donation>
           ${texts.support.line} <a href="${donationUrl}">${texts.support.link}</a>
         </p>
         ${ads ? adUnit('side', ads, texts) : ''}

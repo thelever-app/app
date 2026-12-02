@@ -23,6 +23,11 @@ export interface RespondOptions {
   readonly languages: readonly string[];
   /** The publisher id of AdSense, ca-pub-…, which ads.txt declares; none until there is an account. */
   readonly adsenseClient?: string;
+  /**
+   * The SHA-256 fingerprints of the certificates that sign the app of Google Play, which
+   * assetlinks.json declares; none in an environment without it.
+   */
+  readonly androidAppFingerprints?: readonly string[];
 }
 
 /** A page changes at most once a day, when the site is generated again. */
@@ -46,13 +51,14 @@ const FALLBACK_LANGUAGE = 'es';
 export async function respond(
   path: string,
   site: PublishedSite,
-  { environment, origin, adsenseClient, languages }: RespondOptions,
+  { environment, origin, adsenseClient, androidAppFingerprints, languages }: RespondOptions,
   acceptLanguage = '',
 ): Promise<SiteResponse> {
   if (path === '/') return home(languageFor(acceptLanguage, languages));
   if (path === '/robots.txt') return robots(environment, origin, languages);
   if (path === '/ads.txt') return adsTxt(adsenseClient);
   if (path === '/.well-known/security.txt') return securityTxt(origin);
+  if (path === '/.well-known/assetlinks.json') return assetLinks(androidAppFingerprints);
   if (path === '/sitemap.xml') {
     return page(200, await site.read(SITEMAP_FILE), 'application/xml; charset=utf-8', environment);
   }
@@ -146,6 +152,31 @@ function adsTxt(adsenseClient: string | undefined): SiteResponse {
     status: 200,
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': CACHE },
     body: `google.com, ${adsenseClient.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`,
+  };
+}
+
+/** The package of the app of Google Play, which opens the web as a Trusted Web Activity. */
+export const ANDROID_APP_PACKAGE = 'app.thelever';
+
+/**
+ * The Digital Asset Links of the domain: the app of Google Play may open the web without the bar
+ * of the browser, as long as it is signed with one of these certificates.
+ */
+function assetLinks(fingerprints: readonly string[] | undefined): SiteResponse {
+  if (!fingerprints?.length) return { status: 404, headers: { ...NOINDEX } };
+  return {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': CACHE },
+    body: JSON.stringify([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: ANDROID_APP_PACKAGE,
+          sha256_cert_fingerprints: fingerprints,
+        },
+      },
+    ]),
   };
 }
 
