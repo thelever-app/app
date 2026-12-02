@@ -9,6 +9,7 @@ import {
 import WebSocket from 'ws';
 import { SEED_DILEMMAS } from '@thelever-app/dilemmas/seed';
 import { composeRealtimeServer, type Storage } from '../../composition/index.ts';
+import type { AppPage } from '../../sent-games/app-page.ts';
 import { type CountryLookup, NoCountryLookup } from '../../first-access/country-lookup.ts';
 import { type AccessGate, OpenAccess } from '../../identity/access-gate.ts';
 import { type AppCheckVerifier, UncheckedAppCheck } from '../../identity/app-check-verifier.ts';
@@ -78,8 +79,9 @@ export async function finishFirstAccess(
  * The HTTP server of the room server, as the composition root builds it but with the fake token
  * verifier, where the players of the tests have finished the first access.
  */
-export async function composedHttpServer() {
+export async function composedHttpServer({ appPage }: { readonly appPage?: AppPage } = {}) {
   const { http } = await composeRealtimeServer({
+    ...(appPage && { appPage }),
     tokenVerifier: new FakeTokenVerifier(),
     appCheckVerifier: new UncheckedAppCheck(),
     accessGate: new OpenAccess(),

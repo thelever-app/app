@@ -34,7 +34,7 @@ export const TitleDto = z.enum([
  * that earned it: how many of how many, or the points of El Mentalista. Ojo de halcón names the
  * dilemma of its points; El Rayo counts milliseconds on average.
  */
-const TitleHolderDto = z.strictObject({
+export const TitleHolderDto = z.strictObject({
   playerIds: z.array(z.string().min(1)).min(1).max(2),
   count: z.number().int().nonnegative(),
   of: z.number().int().nonnegative().nullable(),
@@ -42,7 +42,7 @@ const TitleHolderDto = z.strictObject({
 });
 
 /** A dilemma of the card or a screen of the group, with how many chose each option, in the order of the catalog. */
-const GroupDilemmaDto = z.strictObject({
+export const GroupDilemmaDto = z.strictObject({
   dilemmaId: z.string().min(1),
   distribution: z.array(
     z.strictObject({ optionId: z.string().min(1), count: z.number().int().nonnegative() }),
@@ -499,6 +499,18 @@ export const ErrorCodeDto = z.enum([
   'moderation-notice-not-found',
   'not-expelled',
   'request-to-come-back-not-found',
+  'sent-game-not-found',
+  'sent-game-closed',
+  'sent-game-not-closed',
+  'adults-only-sent-game',
+  'member-claimed',
+  'already-a-member',
+  'not-a-member',
+  'member-not-found',
+  'duplicate-nickname',
+  'too-many-members',
+  'invalid-deadline',
+  'dilemma-out-of-order',
 ]);
 
 /** The answer to a rejected message, on the same connection. */

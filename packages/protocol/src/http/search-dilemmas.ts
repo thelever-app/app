@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CategoryDto } from '../client-messages.ts';
+import { CategoryDto, LanguageDto } from '../client-messages.ts';
 
 /**
  * GET /rooms/:roomId/dilemmas?category=…&q=…&after=…: the dilemmas of the catalog that suit the
@@ -10,6 +10,16 @@ export const SearchDilemmasQueryDto = z.strictObject({
   category: CategoryDto.optional(),
   q: z.string().min(1).max(100).optional(),
   after: z.string().min(1).max(500).optional(),
+});
+
+/**
+ * GET /dilemmas-to-send?language=…&adultsOnly=…&compromising=…&category=…&q=…&after=…: the same
+ * search for a sent game, which has no room yet: from what the sender set.
+ */
+export const SearchDilemmasToSendQueryDto = SearchDilemmasQueryDto.extend({
+  language: LanguageDto,
+  adultsOnly: z.enum(['true', 'false']),
+  compromising: z.enum(['true', 'false']),
 });
 
 export const SearchDilemmasResponseDto = z.strictObject({
@@ -31,3 +41,4 @@ export const SearchDilemmasResponseDto = z.strictObject({
 
 export type SearchDilemmasQueryDto = z.infer<typeof SearchDilemmasQueryDto>;
 export type SearchDilemmasResponseDto = z.infer<typeof SearchDilemmasResponseDto>;
+export type SearchDilemmasToSendQueryDto = z.infer<typeof SearchDilemmasToSendQueryDto>;

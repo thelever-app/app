@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GameTimer } from '../game/game-timer.tsx';
+import { inRoom, type PlayState } from '../game/play-state.ts';
 import { GroupProgressSheet } from './group-progress-sheet.tsx';
 import { Icon } from './icon.tsx';
 import {
@@ -22,7 +23,8 @@ const VISIBLE_PLAYERS = 4;
 export const MOVED_ON_NOTICE_MS = 3000;
 
 interface ProgressStripProps {
-  readonly game: GameStateDto;
+  /** In a sent game, without its time nor the group: each member answers at their own pace. */
+  readonly game: PlayState;
   /** What the first row says: the dilemma of the round and, past its vote, where the player is. */
   readonly label: string;
   /** «Más opciones», at the end of the first row. */
@@ -37,7 +39,8 @@ interface ProgressStripProps {
  * everyone on to the round, in the place of «Ver todos», so it covers nothing of the dilemma.
  */
 export function ProgressStrip({ game, label, menu, showGroup = true }: ProgressStripProps) {
-  const { position, movedOnBy } = game.round;
+  const { position } = game.round;
+  const movedOnBy = inRoom(game) ? game.round.movedOnBy : null;
   const [seenPosition, setSeenPosition] = useState(position);
   const [mover, setMover] = useState(movedOnBy);
   if (position !== seenPosition) {
@@ -54,11 +57,11 @@ export function ProgressStrip({ game, label, menu, showGroup = true }: ProgressS
     <header className={styles.header}>
       <div className={styles.top}>
         <p className={styles.position}>{label}</p>
-        <GameTimer game={game} />
+        {inRoom(game) && <GameTimer game={game} />}
         {menu}
       </div>
       <StationLine stations={game.dilemmas.length} passed={position} />
-      {showGroup && <Group game={game} mover={mover} />}
+      {showGroup && inRoom(game) && <Group game={game} mover={mover} />}
     </header>
   );
 }

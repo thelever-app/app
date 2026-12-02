@@ -12,6 +12,13 @@
         }
       },
       {
+        "source": "/sent/**",
+        "run": {
+          "serviceId": "realtime",
+          "region": "europe-southwest1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/app.html"
       }

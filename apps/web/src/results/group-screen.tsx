@@ -1,4 +1,5 @@
-import { GAP_MARKER, type GameStateDto } from '@thelever-app/protocol';
+import { GAP_MARKER } from '@thelever-app/protocol';
+import type { PlayState } from '../game/play-state.ts';
 import { useId, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
@@ -21,7 +22,7 @@ export function GroupScreen({
   position,
   total,
 }: {
-  readonly game: GameStateDto;
+  readonly game: PlayState;
   readonly screen: GroupScreenContent;
   /** Where the screen is among the screens of the group, from 0. */
   readonly position: number;

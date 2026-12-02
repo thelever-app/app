@@ -13,6 +13,8 @@ import type {
   PublicPageView,
   RoomChoices,
   RoundSetting,
+  SentGameSetup,
+  SentResultView,
   SettingsView,
   MarkedDilemma,
   SupportLineView,
@@ -167,8 +169,35 @@ export class GameWorld extends World {
   /** What a step does once the rounds are over, before the game ends. */
   readonly beforeTheEnd: (() => Promise<void>)[] = [];
 
+  /** The device each member of a sent game plays on, by their nickname. */
+  readonly memberDevices = new Map<string, string>();
+
+  /** The game a step set up to send, for a later step to send it. */
+  sendSetup: SentGameSetup | undefined;
+
+  /** The nicknames a step wrote before trying to add another one, to compare with what is added. */
+  written: readonly string[] = [];
+
+  /** The member of a sent game a step talks about as "it" or by no name. */
+  member: string | undefined;
+
+  /** The nicknames a step said are still missing in the sent game. */
+  missing: readonly string[] = [];
+
+  /** What a member saw going through the result of the sent game. */
+  sentResult: SentResultView | undefined;
+
+  /** How many likes a step gave in the result of the sent game. */
+  likesGiven = 0;
+
+  /** The vote a member had in a dilemma before changing it. */
+  voteBefore: string | null | undefined;
+
   /** The dilemmas of the test data the scenario calls by a name, by that name. */
   readonly #named = new Map<string, string>();
+
+  #sentGameSetup: SentGameSetup | undefined;
+  #sentGameSent = false;
 
   #host: string | undefined;
   #choices: RoomChoices = {};
@@ -398,6 +427,83 @@ export class GameWorld extends World {
   beforeTheGame(): void {
     if (this.#gameStarted) throw new Error('A step sets up the game after it started');
     if (!this.#gameRequested) throw new Error('A step sets up a game the scenario does not play');
+  }
+
+  /** The sent game of the scenario, sent once a step needs it, so earlier steps can set it up. */
+  setUpSentGame(setup: SentGameSetup): void {
+    if (this.#sentGameSent) throw new Error('A step sets up the sent game after it was sent');
+    this.#sentGameSetup = { ...this.#sentGameSetup, ...setup };
+    this.memberDevices.set(setup.sender, setup.sender);
+  }
+
+  /** Whether the scenario plays a sent game. */
+  get hasSentGame(): boolean {
+    return this.#sentGameSetup !== undefined;
+  }
+
+  /** A step changes how the sent game of the scenario is set up, before it is sent. */
+  changeSentGame(changes: Partial<SentGameSetup>): void {
+    if (!this.#sentGameSetup) throw new Error('The scenario has no sent game to change');
+    this.setUpSentGame({ ...this.#sentGameSetup, ...changes });
+  }
+
+  /** The sent game of the scenario, which its sender sends if no step has yet. */
+  async sentGame(): Promise<SentGameSetup> {
+    const setup = this.#sentGameSetup;
+    if (!setup) throw new Error('The scenario has no sent game');
+    if (!this.#sentGameSent) {
+      await this.driver.sentGameOf(setup);
+      this.#sentGameSent = true;
+    }
+    return setup;
+  }
+
+  /**
+   * The device a member of the sent game plays on: the one a step gave them or, for the first one
+   * no step gave a device, the player's, so the scenario sees it on screen; another of their own
+   * for the rest.
+   */
+  deviceOf(nickname: string): string {
+    const known = this.memberDevices.get(nickname);
+    if (known) return known;
+    const taken = new Set(this.memberDevices.values());
+    const device = taken.has(this.player) ? nickname : this.player;
+    this.memberDevices.set(nickname, device);
+    return device;
+  }
+
+  /**
+   * The member has claimed their nickname on their device: on screen on the player's, without a
+   * screen on another one.
+   */
+  async claimed(nickname: string): Promise<string> {
+    const setup = await this.sentGame();
+    const device = this.deviceOf(nickname);
+    if (nickname === setup.sender) return device;
+    if ((await this.driver.nicknameClaimedBy(device)) === nickname) return device;
+    if (device === this.player) await this.driver.claimNickname(device, nickname);
+    else await this.driver.claimOnAnotherDevice(device, nickname);
+    return device;
+  }
+
+  /**
+   * The sent game of the scenario has closed by its deadline, after its sender answered every
+   * dilemma, so its result has votes to show.
+   */
+  async closeSentGame(): Promise<void> {
+    const { sender } = await this.sentGame();
+    await this.driver.answerSentDilemmas(this.deviceOf(sender));
+    await this.driver.endTheDeadline();
+  }
+
+  /** The player goes through the first access on a new device, declaring that age. */
+  async declaredAge(age: number): Promise<void> {
+    await this.driver.newDevice(this.player, { country: 'ES' });
+    await this.driver.openApp(this.player);
+    await this.driver.declareAge(this.player, age);
+    await this.driver.acceptTerms(this.player);
+    await this.driver.giveGameConsent(this.player);
+    await this.driver.answerCookieConsent(this.player);
   }
 
   /** Who in the room follows the game on their screen now. */

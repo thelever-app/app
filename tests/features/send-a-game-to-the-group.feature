@@ -1,0 +1,77 @@
+Feature: Send a game to the group
+  As a sender
+  I want to send a game to my group with their nicknames
+  So that we can play together even when we cannot meet
+
+  Background:
+    Given a device that has completed the first access
+
+  @ui
+  Scenario: The sender sends a game to the group
+    Given a player on the home screen
+    When the player sends to the group a game with "Luis", "Marta" and "Pablo" as "Ana"
+    Then a sent game is created with "Ana", "Luis", "Marta" and "Pablo" as members
+    And the share sheet opens with the message and the link of the sent game
+    And "Ana" sees that the game has been sent
+
+  Scenario: Every member but the sender gets a random avatar
+    When "Ana" sends a game to "Luis", "Marta" and "Pablo"
+    Then "Ana" keeps the avatar chosen before sending
+    And no two members of the sent game have the same avatar
+
+  @ui
+  Scenario: A nickname cannot be added twice
+    Given a sender who has added "Luis"
+    When the sender tries to add "luis" again
+    Then the nickname is not added
+
+  Scenario: A sent game has at most 50 members
+    Given a sender who has added 49 other people
+    When the sender tries to add one more
+    Then the nickname is not added
+
+  @ui
+  Scenario: An anonymous game needs 3 people
+    Given a sender who has added only "Luis"
+    When the sender reaches the ambience step
+    Then No filter is locked because it needs 3 people
+    And the settings do not allow an anonymous game
+
+  @ui
+  Scenario: A sender under 18 cannot choose dilemmas for adults
+    Given a sender who declared being 17
+    When the sender reaches the ambience step
+    Then Spicy and No filter are locked for being only for adults
+
+  @ui
+  Scenario: The settings have a deadline instead of time per dilemma
+    When the sender reaches the settings of the game
+    Then the deadline is 24 hours, with 48 hours and 1 week as the other options
+    And there is no time per dilemma
+    And no round can have the players origin
+
+  @ui
+  Scenario: The message says who sends it, when it closes and that it is for adults
+    Given a Spicy game of "Ana" with a deadline that ends tomorrow at 16:00
+    When "Ana" sends it
+    Then the message says that "Ana" sent it and that it closes tomorrow at 16:00
+    And says that it is only for over 18
+
+  @ui
+  Scenario: The sender sees the sent game even without sharing it
+    When the sender closes the share sheet without sending
+    Then the sender sees that the game has been sent
+    And can share the link again
+
+  @ui
+  Scenario: Sending needs the game consent
+    Given the player withdrew the game consent
+    When the player tries to send a game to the group
+    Then the player is asked for the game consent
+
+  @ui
+  Scenario: A member sends another game to the same group
+    Given a sent game of "Ana" with "Luis", "Marta" and "Pablo" that has closed
+    When "Luis" chooses to send another to the group from the end of the game
+    Then "Luis" sees the first step with "Luis", "Ana", "Marta" and "Pablo" already written
+    And "Luis" is the sender of the new game

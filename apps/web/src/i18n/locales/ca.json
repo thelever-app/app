@@ -324,7 +324,7 @@
     }
   },
   "createRoom": {
-    "title": "Sala nova",
+    "title": "Partida nova",
     "nickname": "El teu sobrenom",
     "nicknamePlaceholder": "Com et veurà el grup",
     "submit": "Crear una sala",
@@ -333,7 +333,9 @@
       "nickname": "Escriu el teu sobrenom",
       "ambience": "Tria un ambient"
     },
-    "ambience": "Quin ambient voleu?"
+    "ambience": "Quin ambient voleu?",
+    "joinQuestion": "Ja han creat la partida?",
+    "joinLink": "Uneix-t’hi amb el codi"
   },
   "joinRoom": {
     "roomOf": "Sala de {{host}} · {{code}}",
@@ -368,11 +370,12 @@
   },
   "home": {
     "title": "Juguem?",
-    "create": "Crear una sala",
-    "joinWithCode": "Unir-me amb un codi",
     "back": "Tornar",
-    "createHint": "Només una persona del grup, després convida els altres",
-    "joinHint": "Si algú ja ha creat la sala"
+    "waysToPlay": "Maneres de jugar",
+    "playLive": "Jugar en directe",
+    "playLiveHint": "Tots alhora, cadascú amb el seu mòbil",
+    "sendToGroup": "Enviar al grup",
+    "sendToGroupHint": "Es vota per separat. El resultat arriba quan hàgiu votat tots"
   },
   "joinCode": {
     "title": "Escriu el codi de la sala",
@@ -1188,5 +1191,135 @@
   "badges": {
     "players": "{{minimum}}+ jugadors",
     "anonymous": "Anònim"
+  },
+  "sentGame": {
+    "anonymousNote": "En aquesta partida ningú veu qui ha votat què.",
+    "home": "Tornar a l’inici",
+    "end": {
+      "sendAnother": "Enviar-ne una altra al grup",
+      "deletion": "El resultat s’esborra {{when}}."
+    },
+    "loading": "Obrint la partida…",
+    "when": {
+      "today": "avui a les {{time}}",
+      "tomorrow": "demà a les {{time}}",
+      "weekday": "el {{weekday}} a les {{time}}",
+      "date": "el {{weekday}} {{day}} a les {{time}}"
+    },
+    "send": {
+      "title": "Enviar al grup",
+      "step": "Pas {{step, number}} de {{total, number}}",
+      "progress": "Progrés",
+      "close": "Tancar",
+      "back": "Pas anterior",
+      "next": "Següent",
+      "who": {
+        "title": "Qui hi juga?",
+        "lead": "Escriu els sobrenoms del grup. En obrir l’enllaç, cadascú triarà el seu.",
+        "others": "Els altres",
+        "other": "Sobrenom d’una altra persona",
+        "add": "Afegir",
+        "remove": "Treure {{name}}",
+        "fixed": "Un cop enviada, no es pot canviar.",
+        "missingNickname": "Escriu el teu sobrenom",
+        "missingMember": "Afegeix com a mínim una persona"
+      },
+      "ambience": {
+        "title": "Quin ambient voleu?",
+        "lead": "Porta 8 dilemes. Els podràs canviar a l’últim pas.",
+        "needs": "Necessita {{count, number}} persones",
+        "anonymous": "Ningú no veurà què vota cadascú, només qui falta per votar. Si en tancar han votat menys de 3, aquell dilema no mostra el repartiment.",
+        "missing": "Tria un ambient"
+      },
+      "settings": {
+        "lead": "Els mateixos que en una sala. Si no toques res, es juga l’ambient tal qual.",
+        "fewPeople": "Necessita 3 persones i sou {{people, number}}.",
+        "ambienceHint": "Torna a 8 rondes aleatòries; el termini i els dilemes nous es mantenen.",
+        "roundsHint": "Cada ronda juga un dilema aleatori o un que tries tu.",
+        "compromisingHint": "Et poden deixar en evidència davant d’algú del grup.",
+        "pickHint": "Només hi surten dilemes aptes per a aquesta partida. Un dilema que ja és en una altra ronda no es pot repetir.",
+        "deadline": "Termini",
+        "deadlines": {
+          "24": "24 hores",
+          "48": "48 hores",
+          "168": "1 setmana"
+        },
+        "deadlineHint": "Tanca {{when}}, o abans si voteu tots.",
+        "submit": "Crear i enviar al grup",
+        "sending": "Enviant la partida…"
+      }
+    },
+    "share": {
+      "invite_today": "{{sender}} us ha enviat una partida de TheLever. Voteu abans d’avui a les {{time}}",
+      "invite_tomorrow": "{{sender}} us ha enviat una partida de TheLever. Voteu abans de demà a les {{time}}",
+      "invite_weekday": "{{sender}} us ha enviat una partida de TheLever. Voteu abans del {{weekday}} a les {{time}}",
+      "invite_date": "{{sender}} us ha enviat una partida de TheLever. Voteu abans del {{weekday}} {{day}} a les {{time}}",
+      "adultsOnly": "Només +18",
+      "reminder_one": "Falta {{names}} per votar la partida de {{sender}}. Tanca {{when}}",
+      "reminder_other": "Falten {{names}} per votar la partida de {{sender}}. Tanca {{when}}",
+      "result": "Ja tenim el resultat de la partida de {{sender}}",
+      "reminder_many": "Falten {{names}} per votar la partida de {{sender}}. Tanca {{when}}"
+    },
+    "sent": {
+      "title": "Ara vota tu",
+      "text": "El resultat surt quan voteu tots o {{when}}, al mateix enllaç.",
+      "missing": "Falta per votar",
+      "summary_one": "{{ambience}} · {{count}} dilema",
+      "summary_other": "{{ambience}} · {{count, number}} dilemes",
+      "vote": "Votar ara",
+      "summary_many": "{{ambience}} · {{count, number}} dilemes"
+    },
+    "who": {
+      "gameOf": "Partida de {{sender}}",
+      "ambience": "Ambient",
+      "nominalLead": "Partida nominal.",
+      "nominalText": "A la revelació tothom veurà què ha votat cadascú.",
+      "anonymousLead": "Partida anònima.",
+      "anonymousText": "Ningú no veurà qui ha votat què.",
+      "adultsLead": "Amb dilemes +18.",
+      "adultsText": "Només hi poden entrar majors de 18 anys.",
+      "compromisingLead": "Amb dilemes compromesos.",
+      "compromisingText": "Alguns et poden deixar en evidència davant d’algú de la partida.",
+      "question": "Qui ets?",
+      "taken": "{{name}}, ja triat",
+      "start": "Començar a votar",
+      "missing": "Tria el teu sobrenom",
+      "claimedMeanwhile": "Algú acaba de triar aquest sobrenom. Tria’n un altre."
+    },
+    "play": {
+      "next": "Següent dilema",
+      "finish": "Acabar"
+    },
+    "finished": {
+      "title": "Has acabat",
+      "remind": "Recordar-ho al grup",
+      "change": "Canviar les meves respostes"
+    },
+    "last": {
+      "title": "Ja tenim el resultat",
+      "notify": "Avisar el grup",
+      "see": "Veure el resultat"
+    },
+    "reveal": {
+      "voted_one": "Ha votat {{count}} de {{total, number}}.",
+      "voted_other": "Heu votat {{count, number}} de {{total, number}}.",
+      "voted_many": "Heu votat {{count, number}} de {{total, number}}."
+    },
+    "errors": {
+      "gone": {
+        "title": "Aquesta partida ja no hi és",
+        "text": "Els resultats s’esborren 24 hores després de tancar."
+      },
+      "taken": {
+        "title": "Ja han triat tots",
+        "text": "Si vas triar el sobrenom en un altre mòbil o navegador, obre-ho allà."
+      },
+      "adults": {
+        "title": "Aquesta partida té dilemes +18",
+        "text": "Només hi poden entrar majors de 18 anys."
+      },
+      "failed": "No s’ha pogut obrir la partida.",
+      "retry": "Tornar-ho a provar"
+    }
   }
 }

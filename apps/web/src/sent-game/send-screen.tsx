@@ -1,0 +1,636 @@
+import type { TFunction } from 'i18next';
+import {
+  AMBIENCE_SETTINGS,
+  type AmbienceDto,
+  type AvatarDto,
+  type DeadlineHoursDto,
+  NICKNAME_MAX_LENGTH,
+  type SendGameRequestDto,
+  withoutHiddenCharacters,
+} from '@thelever-app/protocol';
+import { type ReactNode, useCallback, useReducer, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
+import { AvatarButton } from '../avatar/avatar-button.tsx';
+import { randomAvatar } from '../avatar/random-avatar.ts';
+import { Icon } from '../components/icon.tsx';
+import { VariantBadges } from '../components/variant-badges.tsx';
+import { useUnderEighteen } from '../first-access/device-age.tsx';
+import { playedDilemmas } from '../game/played-dilemmas.ts';
+import { HOME_PATH } from '../home-path.ts';
+import { deviceLanguage } from '../i18n/i18n.ts';
+import { lastNickname, rememberNickname } from '../identity/last-nickname.ts';
+import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from '../lobby/ambiences.ts';
+import { AvatarPickerSheet } from '../lobby/avatar-picker-sheet.tsx';
+import {
+  type DraftRound,
+  type EditedSettings,
+  type PlaySettings,
+  presetRounds,
+  SENT_GAME_ORIGINS,
+  SettingsEditor,
+} from '../lobby/room-settings-sheet.tsx';
+import settingsStyles from '../lobby/room-settings-sheet.module.css';
+import sheet from '../lobby/sheet.module.css';
+import type { DilemmaSource } from '../lobby/use-dilemma-search.ts';
+import { useRoomApi } from '../room/room-api-context.tsx';
+import { codeOf } from '../screens/room-error.ts';
+import { useAccessGate } from '../screens/use-access-gate.tsx';
+import form from '../screens/form.module.css';
+import screen from '../screens/screen.module.css';
+import {
+  canAdd,
+  fitsPeople,
+  missingWho,
+  peopleOf,
+  sendWizard,
+  startWizard,
+  type SendAction,
+  type SendWizard,
+  type Sent,
+} from './send-wizard.ts';
+import { sentGameLink, sentGamePath } from './sent-game-paths.ts';
+import { shareWithLink } from './share-sent-game.ts';
+import { whenOf, whenPartsOf } from './when.ts';
+import styles from './send-screen.module.css';
+
+/** What «Enviar otra al grupo» opens the steps with: the same group, the new sender first. */
+export interface SendAnother {
+  readonly nickname: string;
+  readonly avatar: AvatarDto;
+  readonly members: readonly string[];
+}
+
+/** The settings of a sent game: those of every way to play, and its deadline. */
+type SentSettings = PlaySettings & { readonly deadlineHours: DeadlineHoursDto };
+
+type SentRound = NonNullable<SendGameRequestDto['settings']>['rounds'][number];
+
+const DEADLINES: readonly DeadlineHoursDto[] = [24, 48, 168];
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * When a game sent now closes, as the message to the group says it, on the clock of this device:
+ * the server, which makes the preview of the link, has no clock of the sender to say it with.
+ */
+function deadlineTextOf(deadlineHours: number, t: TFunction, language: string): string {
+  const now = new Date();
+  return whenOf(new Date(now.getTime() + deadlineHours * HOUR_MS), now, t, language);
+}
+const STEPS = ['who', 'ambience', 'settings'] as const;
+
+/** Whether the location state brings the group of another sent game. */
+function isSendAnother(state: unknown): state is SendAnother {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'members' in state &&
+    Array.isArray((state as SendAnother).members)
+  );
+}
+
+/**
+ * /send: the three steps to send a game to the group, on one address: who plays, the ambience and
+ * the settings; then the share sheet of the phone, and «Ahora vota tú». From the end of a sent
+ * game, the steps open with the same group already written.
+ */
+export function SendScreen() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { state: another } = useLocation();
+  const [wizard, dispatch] = useReducer(sendWizard, another, (from: unknown) =>
+    isSendAnother(from)
+      ? startWizard({ ...from, fromAnother: true })
+      : startWizard({ nickname: lastNickname(), avatar: randomAvatar() }),
+  );
+  const home = () => void navigate(HOME_PATH);
+
+  if (wizard.sent) {
+    return <SentScreen wizard={wizard} sent={wizard.sent} onHome={home} />;
+  }
+  const number = STEPS.indexOf(wizard.step as (typeof STEPS)[number]) + 1;
+  return (
+    <div className={`${screen.screen} ${screen.fixed}`}>
+      <header className={styles.header}>
+        <div className={styles.top}>
+          {wizard.step === 'who' ? (
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t('sentGame.send.close')}
+              onClick={home}
+            >
+              <Icon name="close" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t('sentGame.send.back')}
+              onClick={() => dispatch({ type: 'back' })}
+            >
+              <Icon name="arrowBack" />
+            </button>
+          )}
+          <span className={styles.what}>{t('sentGame.send.title')}</span>
+          <span className={styles.stepOf}>
+            {t('sentGame.send.step', { step: number, total: STEPS.length })}
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label={t('sentGame.send.progress')}
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+          aria-valuenow={number}
+          className={styles.progress}
+        >
+          {STEPS.map((step, index) => (
+            <span key={step} data-done={index < number || undefined} />
+          ))}
+        </div>
+      </header>
+      {wizard.step === 'who' && <WhoStep wizard={wizard} dispatch={dispatch} />}
+      {wizard.step === 'ambience' && <AmbienceStep wizard={wizard} dispatch={dispatch} />}
+      {wizard.step === 'settings' && wizard.ambience && (
+        <SettingsStep wizard={wizard} ambience={wizard.ambience} dispatch={dispatch} />
+      )}
+    </div>
+  );
+}
+
+interface StepProps {
+  readonly wizard: SendWizard;
+  readonly dispatch: (action: SendAction) => void;
+}
+
+function Intro({ title, lead }: { readonly title: string; readonly lead: string }) {
+  return (
+    <div className={styles.intro}>
+      <h1 className={styles.title}>{title}</h1>
+      <p className={styles.lead}>{lead}</p>
+    </div>
+  );
+}
+
+function Footer({ children }: { readonly children: ReactNode }) {
+  return <footer className={styles.footer}>{children}</footer>;
+}
+
+/** «¿Quién juega?»: the sender's nickname and avatar, and the nicknames of the others. */
+function WhoStep({ wizard, dispatch }: StepProps) {
+  const { t } = useTranslation();
+  const [pickingAvatar, setPickingAvatar] = useState(false);
+  const missing = missingWho(wizard);
+  const add = () => dispatch({ type: 'add' });
+  return (
+    <>
+      <main className={styles.main} tabIndex={0}>
+        <Intro title={t('sentGame.send.who.title')} lead={t('sentGame.send.who.lead')} />
+        <div className={form.identity}>
+          <AvatarButton avatar={wizard.avatar} onClick={() => setPickingAvatar(true)} />
+          <label className={form.field}>
+            {t('createRoom.nickname')}
+            <input
+              className={form.input}
+              name="nickname"
+              maxLength={NICKNAME_MAX_LENGTH}
+              autoComplete="nickname"
+              placeholder={t('createRoom.nicknamePlaceholder')}
+              value={wizard.nickname}
+              onChange={(event) =>
+                dispatch({
+                  type: 'nickname',
+                  nickname: withoutHiddenCharacters(event.target.value),
+                })
+              }
+            />
+          </label>
+        </div>
+        <div className={styles.others}>
+          <span className={styles.label} id="send-others">
+            {t('sentGame.send.who.others')}
+          </span>
+          {wizard.members.length > 0 && (
+            <ul className={styles.chips} aria-labelledby="send-others">
+              {wizard.members.map((member) => (
+                <li key={member} className={styles.chip}>
+                  {member}
+                  <button
+                    type="button"
+                    aria-label={t('sentGame.send.who.remove', { name: member })}
+                    onClick={() => dispatch({ type: 'remove', nickname: member })}
+                  >
+                    <Icon name="close" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className={styles.addRow}
+            onSubmit={(event) => {
+              event.preventDefault();
+              add();
+            }}
+          >
+            <input
+              className={form.input}
+              aria-label={t('sentGame.send.who.other')}
+              placeholder={t('sentGame.send.who.other')}
+              maxLength={NICKNAME_MAX_LENGTH}
+              autoComplete="off"
+              value={wizard.draft}
+              onChange={(event) =>
+                dispatch({ type: 'draft', draft: withoutHiddenCharacters(event.target.value) })
+              }
+            />
+            <button type="submit" className={styles.add} disabled={!canAdd(wizard)}>
+              {t('sentGame.send.who.add')}
+            </button>
+          </form>
+          <p className={styles.note}>{t('sentGame.send.who.fixed')}</p>
+        </div>
+      </main>
+      <Footer>
+        <button
+          type="button"
+          className={styles.primary}
+          disabled={missing !== undefined}
+          onClick={() => dispatch({ type: 'next' })}
+        >
+          {missing === 'nickname'
+            ? t('sentGame.send.who.missingNickname')
+            : missing === 'member'
+              ? t('sentGame.send.who.missingMember')
+              : t('sentGame.send.next')}
+        </button>
+      </Footer>
+      {pickingAvatar && (
+        <AvatarPickerSheet
+          current={wizard.avatar}
+          taken={[]}
+          onChoose={(avatar) => dispatch({ type: 'avatar', avatar })}
+          onClose={() => setPickingAvatar(false)}
+        />
+      )}
+    </>
+  );
+}
+
+/** «¿Qué ambiente queréis?»: as creating a room, with what the group is too small for locked. */
+function AmbienceStep({ wizard, dispatch }: StepProps) {
+  const { t } = useTranslation();
+  const underEighteen = useUnderEighteen();
+  const people = peopleOf(wizard);
+  return (
+    <>
+      <main className={styles.main} tabIndex={0}>
+        <Intro title={t('sentGame.send.ambience.title')} lead={t('sentGame.send.ambience.lead')} />
+        <fieldset className={form.choice}>
+          <legend className={settingsStyles.hidden}>{t('createRoom.ambience')}</legend>
+          <div className={form.ambiences}>
+            {AMBIENCES.map((ambience) => {
+              const few = !fitsPeople(ambience, people);
+              const minor = underEighteen && isForAdults(ambience);
+              const locked = few || minor;
+              return (
+                <label key={ambience} className={form.ambience} data-locked={locked || undefined}>
+                  <input
+                    className={form.radio}
+                    type="radio"
+                    name="ambience"
+                    value={ambience}
+                    disabled={locked}
+                    checked={wizard.ambience === ambience}
+                    onChange={() => dispatch({ type: 'ambience', ambience })}
+                  />
+                  <span className={form.ambienceIcon}>
+                    <Icon name={locked ? 'lock' : AMBIENCE_ICONS[ambience]} size={22} />
+                  </span>
+                  <span className={form.ambienceText}>
+                    <span className={form.ambienceHead}>
+                      <span className={form.ambienceName}>{t(`ambience.${ambience}.name`)}</span>
+                      <VariantBadges variant={variantOf(ambience)} withAnonymous off={locked} />
+                    </span>
+                    <span>{t(`ambience.${ambience}.line`)}</span>
+                    <span className={form.ambienceNote}>
+                      {few
+                        ? t('sentGame.send.ambience.needs', { count: 3 })
+                        : minor
+                          ? t('ambience.onlyAdults')
+                          : t(`ambience.${ambience}.example`)}
+                    </span>
+                  </span>
+                  {!locked && (
+                    <span className={form.ambienceMark}>
+                      <Icon
+                        name={wizard.ambience === ambience ? 'checkCircle' : 'radioUnchecked'}
+                      />
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        {wizard.ambience === 'no-filter' && (
+          <p className={styles.note}>{t('sentGame.send.ambience.anonymous')}</p>
+        )}
+      </main>
+      <Footer>
+        <button
+          type="button"
+          className={styles.primary}
+          disabled={wizard.ambience === undefined}
+          onClick={() => dispatch({ type: 'next' })}
+        >
+          {wizard.ambience === undefined
+            ? t('sentGame.send.ambience.missing')
+            : t('sentGame.send.next')}
+        </button>
+      </Footer>
+    </>
+  );
+}
+
+/** The rounds as a sent game takes them; none of them a specific round without its dilemma. */
+function sentRoundsOf(rounds: readonly DraftRound[]): SentRound[] {
+  return rounds.flatMap((round): SentRound[] =>
+    round.origin === 'random'
+      ? [
+          {
+            origin: 'random' as const,
+            categories: round.categories && [...round.categories],
+            content: round.content,
+          },
+        ]
+      : round.origin === 'specific' && round.dilemma
+        ? [{ origin: 'specific' as const, dilemmaId: round.dilemma.dilemmaId }]
+        : [],
+  );
+}
+
+/**
+ * «Ajustes de la partida»: the settings of a room, with the deadline instead of the time per
+ * dilemma and without rounds of the players. Untouched, the game plays the ambience as it is.
+ */
+function SettingsStep({
+  wizard,
+  ambience,
+  dispatch,
+}: StepProps & { readonly ambience: AmbienceDto }) {
+  const { t, i18n } = useTranslation();
+  const api = useRoomApi();
+  const underEighteen = useUnderEighteen();
+  const { withAccess, accessCodeScreen } = useAccessGate();
+  const [error, setError] = useState<string>();
+  const [sending, setSending] = useState(false);
+  const people = peopleOf(wizard);
+  const language = deviceLanguage(i18n);
+  // When the step opened: the deadline it shows counts from then, not from each render.
+  const [openedAt] = useState(() => Date.now());
+  const preset = AMBIENCE_SETTINGS[ambience];
+  const [initial] = useState(() => ({
+    settings: {
+      variant: preset.variant,
+      adultsOnly: preset.adultsOnly,
+      compromisingDilemmas: preset.compromisingDilemmas,
+      newDilemmas: true,
+      deadlineHours: 24 as DeadlineHoursDto,
+    },
+    rounds: presetRounds(preset.rounds),
+  }));
+  const sourceFor = useCallback(
+    (settings: SentSettings): DilemmaSource => ({
+      key: `${language}|${settings.adultsOnly}|${settings.compromisingDilemmas}`,
+      search: (criteria) =>
+        api.searchDilemmasToSend({
+          language,
+          adultsOnly: settings.adultsOnly,
+          compromising: settings.compromisingDilemmas,
+          ...criteria,
+        }),
+    }),
+    [api, language],
+  );
+
+  const send = async ({ settings, rounds, ambience: shown }: EditedSettings<SentSettings>) => {
+    const { deadlineHours, ...play } = settings;
+    // Untouched, the server plays the ambience as it sets it.
+    const asTheAmbience = shown === ambience && play.newDilemmas;
+    const request: SendGameRequestDto = {
+      nickname: wizard.nickname.trim(),
+      avatar: wizard.avatar,
+      members: [...wizard.members],
+      ambience,
+      deadlineHours,
+      deadlineText: deadlineTextOf(deadlineHours, t, i18n.language),
+      dilemmaLanguage: language,
+      playedDilemmaIds: playedDilemmas(),
+      ...(wizard.fromAnother && { fromAnother: true }),
+      ...(!asTheAmbience && { settings: { ...play, rounds: sentRoundsOf(rounds) } }),
+    };
+    setSending(true);
+    setError(undefined);
+    try {
+      const sent = await withAccess(() => api.sendGame(request));
+      if (!sent) return;
+      rememberNickname(request.nickname);
+      dispatch({
+        type: 'sent',
+        ...sent,
+        ambience: shown,
+        dilemmaCount: sentRoundsOf(rounds).length,
+      });
+      const parts = whenPartsOf(new Date(sent.deadlineAt), new Date(), i18n.language);
+      const invite = t(`sentGame.share.invite_${parts.kind}`, {
+        sender: request.nickname,
+        ...parts,
+      });
+      await shareWithLink(
+        play.adultsOnly ? `${invite} · ${t('sentGame.share.adultsOnly')}` : invite,
+        sentGameLink(sent.sentGameId),
+      );
+    } catch (failure) {
+      setError(codeOf(failure));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <>
+      <SettingsEditor<SentSettings>
+        settings={initial.settings}
+        ambience={ambience}
+        rounds={initial.rounds}
+        ambiences={AMBIENCE_SETTINGS}
+        origins={SENT_GAME_ORIGINS}
+        adultsLocked={underEighteen ? t('ambience.onlyAdults') : undefined}
+        anonymousLocked={people < 3 ? t('sentGame.send.settings.fewPeople', { people }) : undefined}
+        sourceFor={sourceFor}
+        texts={{
+          ambienceHint: t('sentGame.send.settings.ambienceHint'),
+          roundsHint: t('sentGame.send.settings.roundsHint'),
+          compromisingHint: t('sentGame.send.settings.compromisingHint'),
+          pickHint: t('sentGame.send.settings.pickHint'),
+        }}
+        contentClassName={`${styles.main} ${settingsStyles.content}`}
+        intro={<Intro title={t('settings.title')} lead={t('sentGame.send.settings.lead')} />}
+        timing={(settings, change) => (
+          <fieldset className={settingsStyles.group}>
+            <legend className={settingsStyles.legend}>
+              {t('sentGame.send.settings.deadline')}
+            </legend>
+            <div className={settingsStyles.options}>
+              {DEADLINES.map((deadlineHours) => (
+                <label key={deadlineHours} className={settingsStyles.option}>
+                  <input
+                    type="radio"
+                    name="deadline"
+                    checked={settings.deadlineHours === deadlineHours}
+                    onChange={() => change({ deadlineHours })}
+                  />
+                  {t(`sentGame.send.settings.deadlines.${deadlineHours}`)}
+                </label>
+              ))}
+            </div>
+            <span className={sheet.hint}>
+              {t('sentGame.send.settings.deadlineHint', {
+                when: whenOf(
+                  new Date(openedAt + settings.deadlineHours * HOUR_MS),
+                  new Date(openedAt),
+                  t,
+                  i18n.language,
+                ),
+              })}
+            </span>
+          </fieldset>
+        )}
+      >
+        {(edited) => (
+          <Footer>
+            {error && (
+              <p role="alert" className={styles.error}>
+                {t(`roomErrors.${error}`, { defaultValue: t('roomErrors.unknown') })}
+              </p>
+            )}
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={edited.unfilled || sending}
+              onClick={() => void send(edited)}
+            >
+              <Icon name="send" size={20} />
+              {sending ? t('sentGame.send.settings.sending') : t('sentGame.send.settings.submit')}
+            </button>
+          </Footer>
+        )}
+      </SettingsEditor>
+      {accessCodeScreen}
+    </>
+  );
+}
+
+/** «Ahora vota tú»: sent, the sender votes it first, or shares the link again. */
+function SentScreen({
+  wizard,
+  sent,
+  onHome,
+}: {
+  readonly wizard: SendWizard;
+  readonly sent: Sent;
+  readonly onHome: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { sentGameId, deadlineAt } = sent;
+  const [now] = useState(() => new Date());
+  const link = sentGameLink(sentGameId);
+  const deadline = new Date(deadlineAt);
+  const parts = whenPartsOf(deadline, now, i18n.language);
+  const invite = t(`sentGame.share.invite_${parts.kind}`, { sender: wizard.nickname, ...parts });
+  return (
+    <div className={`${screen.screen} ${screen.fixed}`}>
+      <header className={styles.header}>
+        <div className={styles.top}>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label={t('sentGame.home')}
+            onClick={onHome}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+      </header>
+      <main className={styles.main} tabIndex={0}>
+        <SentSummary
+          title={t('sentGame.sent.title')}
+          text={t('sentGame.sent.text', { when: whenOf(deadline, now, t, i18n.language) })}
+          missing={[t('playerList.you', { name: wizard.nickname }), ...wizard.members]}
+          summary={t('sentGame.sent.summary', {
+            ambience: t(`ambience.${sent.ambience}.name`),
+            count: sent.dilemmaCount,
+          })}
+        />
+      </main>
+      <Footer>
+        <button
+          type="button"
+          className={styles.primary}
+          onClick={() => void navigate(sentGamePath(sentGameId))}
+        >
+          {t('sentGame.sent.vote')}
+        </button>
+        <button
+          type="button"
+          className={styles.secondary}
+          data-link={link}
+          onClick={() => void shareWithLink(invite, link)}
+        >
+          <Icon name="iosShare" size={20} />
+          {t('gameMenu.share')}
+        </button>
+      </Footer>
+    </div>
+  );
+}
+
+/** What a sent game says once sent or finished: who is missing, and what it plays. */
+export function SentSummary({
+  title,
+  text,
+  missing,
+  summary,
+  icon = 'send',
+}: {
+  readonly title: string;
+  readonly text: string;
+  readonly missing: readonly string[];
+  readonly summary: string;
+  readonly icon?: 'send' | 'check';
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span aria-hidden="true" className={styles.badge}>
+        <Icon name={icon} size={28} />
+      </span>
+      <div className={styles.intro}>
+        <h1 className={styles.title}>{title}</h1>
+        <p className={styles.lead}>{text}</p>
+      </div>
+      <section className={styles.missing} aria-label={t('sentGame.sent.missing')}>
+        <span className={styles.missingLabel}>{t('sentGame.sent.missing')}</span>
+        <ul className={styles.names}>
+          {missing.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+        <span className={styles.note}>{summary}</span>
+      </section>
+    </>
+  );
+}

@@ -303,7 +303,7 @@
     }
   },
   "createRoom": {
-    "title": "Neuer Raum",
+    "title": "Neues Spiel",
     "nickname": "Dein Spitzname",
     "nicknamePlaceholder": "So sieht dich die Gruppe",
     "submit": "Raum erstellen",
@@ -312,7 +312,9 @@
       "nickname": "Gib deinen Spitznamen ein",
       "ambience": "Wähle eine Stimmung"
     },
-    "ambience": "Welche Stimmung wollt ihr?"
+    "ambience": "Welche Stimmung wollt ihr?",
+    "joinQuestion": "Hat schon jemand das Spiel erstellt?",
+    "joinLink": "Mit dem Code beitreten"
   },
   "joinRoom": {
     "roomOf": "Raum von {{host}} · {{code}}",
@@ -346,11 +348,12 @@
   },
   "home": {
     "title": "Lust auf eine Runde?",
-    "create": "Raum erstellen",
-    "joinWithCode": "Mit Code beitreten",
     "back": "Zurück",
-    "createHint": "Nur eine Person der Gruppe, dann lädst du die anderen ein",
-    "joinHint": "Wenn schon jemand den Raum erstellt hat"
+    "waysToPlay": "Spielweisen",
+    "playLive": "Live spielen",
+    "playLiveHint": "Alle gleichzeitig, jede Person am eigenen Handy",
+    "sendToGroup": "An die Gruppe senden",
+    "sendToGroupHint": "Jede Person stimmt für sich ab. Das Ergebnis kommt, wenn alle abgestimmt haben"
   },
   "joinCode": {
     "title": "Gib den Raumcode ein",
@@ -1151,5 +1154,132 @@
   "badges": {
     "players": "{{minimum}}+ Spielende",
     "anonymous": "Anonym"
+  },
+  "sentGame": {
+    "anonymousNote": "In diesem Spiel sieht niemand, wer was gewählt hat.",
+    "home": "Zurück zum Start",
+    "end": {
+      "sendAnother": "Noch eins an die Gruppe senden",
+      "deletion": "Das Ergebnis wird {{when}} gelöscht."
+    },
+    "loading": "Das Spiel wird geöffnet …",
+    "when": {
+      "today": "heute um {{time}}",
+      "tomorrow": "morgen um {{time}}",
+      "weekday": "am {{weekday}} um {{time}}",
+      "date": "am {{weekday}}, dem {{day}}., um {{time}}"
+    },
+    "send": {
+      "title": "An die Gruppe senden",
+      "step": "Schritt {{step, number}} von {{total, number}}",
+      "progress": "Fortschritt",
+      "close": "Schließen",
+      "back": "Vorheriger Schritt",
+      "next": "Weiter",
+      "who": {
+        "title": "Wer spielt mit?",
+        "lead": "Schreib die Spitznamen der Gruppe. Beim Öffnen des Links wählt jede Person ihren.",
+        "others": "Die anderen",
+        "other": "Spitzname einer anderen Person",
+        "add": "Hinzufügen",
+        "remove": "{{name}} entfernen",
+        "fixed": "Nach dem Senden lässt es sich nicht mehr ändern.",
+        "missingNickname": "Schreib deinen Spitznamen",
+        "missingMember": "Füge mindestens eine Person hinzu"
+      },
+      "ambience": {
+        "title": "Welche Stimmung wollt ihr?",
+        "lead": "Es bringt 8 Dilemmata mit. Im letzten Schritt kannst du sie ändern.",
+        "needs": "Braucht {{count, number}} Personen",
+        "anonymous": "Niemand sieht, wer was wählt, nur wer noch fehlt. Haben beim Schließen weniger als 3 abgestimmt, zeigt dieses Dilemma keine Verteilung.",
+        "missing": "Wähl eine Stimmung"
+      },
+      "settings": {
+        "lead": "Dieselben wie in einem Raum. Änderst du nichts, wird die Stimmung so gespielt, wie sie ist.",
+        "fewPeople": "Braucht 3 Personen, und ihr seid {{people, number}}.",
+        "ambienceHint": "Setzt auf 8 zufällige Runden zurück; die Frist und neue Dilemmata bleiben.",
+        "roundsHint": "Jede Runde spielt ein zufälliges Dilemma oder eines, das du wählst.",
+        "compromisingHint": "Sie können dich vor jemandem aus der Gruppe bloßstellen.",
+        "pickHint": "Es erscheinen nur Dilemmata, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
+        "deadline": "Frist",
+        "deadlines": {
+          "24": "24 Stunden",
+          "48": "48 Stunden",
+          "168": "1 Woche"
+        },
+        "deadlineHint": "Schließt {{when}} oder früher, wenn alle abgestimmt haben.",
+        "submit": "Erstellen und an die Gruppe senden",
+        "sending": "Das Spiel wird gesendet …"
+      }
+    },
+    "share": {
+      "invite_today": "{{sender}} hat euch ein TheLever-Spiel geschickt. Stimmt bis heute um {{time}} ab",
+      "invite_tomorrow": "{{sender}} hat euch ein TheLever-Spiel geschickt. Stimmt bis morgen um {{time}} ab",
+      "invite_weekday": "{{sender}} hat euch ein TheLever-Spiel geschickt. Stimmt bis {{weekday}} um {{time}} ab",
+      "invite_date": "{{sender}} hat euch ein TheLever-Spiel geschickt. Stimmt bis {{weekday}}, den {{day}}., um {{time}} ab",
+      "adultsOnly": "Nur ab 18",
+      "reminder_one": "{{names}} muss im Spiel von {{sender}} noch abstimmen. Es schließt {{when}}",
+      "reminder_other": "{{names}} müssen im Spiel von {{sender}} noch abstimmen. Es schließt {{when}}",
+      "result": "Das Ergebnis vom Spiel von {{sender}} ist da"
+    },
+    "sent": {
+      "title": "Jetzt stimmst du ab",
+      "text": "Das Ergebnis kommt, sobald alle abgestimmt haben, spätestens {{when}}, unter demselben Link.",
+      "missing": "Noch nicht abgestimmt",
+      "summary_one": "{{ambience}} · {{count}} Dilemma",
+      "summary_other": "{{ambience}} · {{count, number}} Dilemmata",
+      "vote": "Jetzt abstimmen"
+    },
+    "who": {
+      "gameOf": "Spiel von {{sender}}",
+      "ambience": "Stimmung",
+      "nominalLead": "Offenes Spiel.",
+      "nominalText": "Bei der Auflösung sehen alle, wer was gewählt hat.",
+      "anonymousLead": "Anonymes Spiel.",
+      "anonymousText": "Niemand sieht, wer was gewählt hat.",
+      "adultsLead": "Mit Dilemmata ab 18.",
+      "adultsText": "Nur Volljährige können mitspielen.",
+      "compromisingLead": "Mit heiklen Dilemmata.",
+      "compromisingText": "Manche können dich vor jemandem im Spiel bloßstellen.",
+      "question": "Wer bist du?",
+      "taken": "{{name}}, schon gewählt",
+      "start": "Abstimmen beginnen",
+      "missing": "Wähl deinen Spitznamen",
+      "claimedMeanwhile": "Jemand hat gerade diesen Spitznamen gewählt. Wähl einen anderen."
+    },
+    "play": {
+      "next": "Nächstes Dilemma",
+      "finish": "Fertig"
+    },
+    "finished": {
+      "title": "Du bist fertig",
+      "remind": "Die Gruppe erinnern",
+      "change": "Meine Antworten ändern"
+    },
+    "last": {
+      "title": "Das Ergebnis ist da",
+      "notify": "Der Gruppe Bescheid geben",
+      "see": "Ergebnis ansehen"
+    },
+    "reveal": {
+      "voted_one": "{{count}} von {{total, number}} hat abgestimmt.",
+      "voted_other": "{{count, number}} von {{total, number}} haben abgestimmt."
+    },
+    "errors": {
+      "gone": {
+        "title": "Dieses Spiel gibt es nicht mehr",
+        "text": "Ergebnisse werden 24 Stunden nach dem Schließen gelöscht."
+      },
+      "taken": {
+        "title": "Alle haben schon gewählt",
+        "text": "Wenn du deinen Spitznamen auf einem anderen Handy oder Browser gewählt hast, öffne es dort."
+      },
+      "adults": {
+        "title": "Dieses Spiel hat Dilemmata ab 18",
+        "text": "Nur Volljährige können mitspielen."
+      },
+      "failed": "Das Spiel konnte nicht geöffnet werden.",
+      "retry": "Erneut versuchen"
+    }
   }
 }

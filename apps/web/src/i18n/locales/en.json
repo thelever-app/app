@@ -303,7 +303,7 @@
     }
   },
   "createRoom": {
-    "title": "New room",
+    "title": "New game",
     "nickname": "Your nickname",
     "nicknamePlaceholder": "How the group will see you",
     "submit": "Create room",
@@ -312,7 +312,9 @@
       "nickname": "Type your nickname",
       "ambience": "Choose an ambience"
     },
-    "ambience": "What ambience do you want?"
+    "ambience": "What ambience do you want?",
+    "joinQuestion": "Has someone already created the game?",
+    "joinLink": "Join with the code"
   },
   "joinRoom": {
     "roomOf": "{{host}}'s room · {{code}}",
@@ -346,11 +348,12 @@
   },
   "home": {
     "title": "Shall we play?",
-    "create": "Create room",
-    "joinWithCode": "Join with a code",
     "back": "Back",
-    "createHint": "Just one person in the group, then invite the others",
-    "joinHint": "If someone has already created the room"
+    "waysToPlay": "Ways to play",
+    "playLive": "Play live",
+    "playLiveHint": "Everyone at once, each on their phone",
+    "sendToGroup": "Send to the group",
+    "sendToGroupHint": "Everyone votes separately. The result arrives once you have all voted"
   },
   "joinCode": {
     "title": "Type the room code",
@@ -1151,5 +1154,132 @@
   "badges": {
     "players": "{{minimum}}+ players",
     "anonymous": "Anonymous"
+  },
+  "sentGame": {
+    "anonymousNote": "In this game nobody sees who voted what.",
+    "home": "Back to the start",
+    "end": {
+      "sendAnother": "Send another to the group",
+      "deletion": "The result is deleted {{when}}."
+    },
+    "loading": "Opening the game…",
+    "when": {
+      "today": "today at {{time}}",
+      "tomorrow": "tomorrow at {{time}}",
+      "weekday": "on {{weekday}} at {{time}}",
+      "date": "on {{weekday}} {{day}} at {{time}}"
+    },
+    "send": {
+      "title": "Send to the group",
+      "step": "Step {{step, number}} of {{total, number}}",
+      "progress": "Progress",
+      "close": "Close",
+      "back": "Previous step",
+      "next": "Next",
+      "who": {
+        "title": "Who’s playing?",
+        "lead": "Write the nicknames of the group. When they open the link, each one will choose theirs.",
+        "others": "The others",
+        "other": "Someone else’s nickname",
+        "add": "Add",
+        "remove": "Remove {{name}}",
+        "fixed": "Once sent, it can’t be changed.",
+        "missingNickname": "Write your nickname",
+        "missingMember": "Add at least one person"
+      },
+      "ambience": {
+        "title": "What vibe do you want?",
+        "lead": "It brings 8 dilemmas. You can change them in the last step.",
+        "needs": "Needs {{count, number}} people",
+        "anonymous": "Nobody will see what each one votes, only who has yet to vote. If fewer than 3 have voted when it closes, that dilemma won’t show the split.",
+        "missing": "Choose a vibe"
+      },
+      "settings": {
+        "lead": "The same as in a room. If you don’t touch anything, the vibe plays as it is.",
+        "fewPeople": "Needs 3 people and there are {{people, number}} of you.",
+        "ambienceHint": "Goes back to 8 random rounds; the deadline and new dilemmas stay.",
+        "roundsHint": "Each round plays a random dilemma or one you choose.",
+        "compromisingHint": "They can put you on the spot in front of someone in the group.",
+        "pickHint": "Only dilemmas suitable for this game appear. A dilemma already in another round can’t be repeated.",
+        "deadline": "Deadline",
+        "deadlines": {
+          "24": "24 hours",
+          "48": "48 hours",
+          "168": "1 week"
+        },
+        "deadlineHint": "Closes {{when}}, or earlier if you all vote.",
+        "submit": "Create and send to the group",
+        "sending": "Sending the game…"
+      }
+    },
+    "share": {
+      "invite_today": "{{sender}} sent you a TheLever game. Vote before today at {{time}}",
+      "invite_tomorrow": "{{sender}} sent you a TheLever game. Vote before tomorrow at {{time}}",
+      "invite_weekday": "{{sender}} sent you a TheLever game. Vote before {{weekday}} at {{time}}",
+      "invite_date": "{{sender}} sent you a TheLever game. Vote before {{weekday}} {{day}} at {{time}}",
+      "adultsOnly": "18+ only",
+      "reminder_one": "{{names}} has yet to vote in {{sender}}’s game. It closes {{when}}",
+      "reminder_other": "{{names}} have yet to vote in {{sender}}’s game. It closes {{when}}",
+      "result": "The result of {{sender}}’s game is ready"
+    },
+    "sent": {
+      "title": "Now it’s your turn to vote",
+      "text": "The result comes out once you all vote or {{when}}, on the same link.",
+      "missing": "Yet to vote",
+      "summary_one": "{{ambience}} · {{count}} dilemma",
+      "summary_other": "{{ambience}} · {{count, number}} dilemmas",
+      "vote": "Vote now"
+    },
+    "who": {
+      "gameOf": "{{sender}}’s game",
+      "ambience": "Vibe",
+      "nominalLead": "Named game.",
+      "nominalText": "In the reveal everyone will see what each one voted.",
+      "anonymousLead": "Anonymous game.",
+      "anonymousText": "Nobody will see who voted what.",
+      "adultsLead": "With 18+ dilemmas.",
+      "adultsText": "Only people over 18 can join.",
+      "compromisingLead": "With awkward dilemmas.",
+      "compromisingText": "Some may put you on the spot in front of someone in the game.",
+      "question": "Who are you?",
+      "taken": "{{name}}, already chosen",
+      "start": "Start voting",
+      "missing": "Choose your nickname",
+      "claimedMeanwhile": "Someone just chose that nickname. Choose another."
+    },
+    "play": {
+      "next": "Next dilemma",
+      "finish": "Finish"
+    },
+    "finished": {
+      "title": "You’re done",
+      "remind": "Remind the group",
+      "change": "Change my answers"
+    },
+    "last": {
+      "title": "The result is ready",
+      "notify": "Tell the group",
+      "see": "See the result"
+    },
+    "reveal": {
+      "voted_one": "{{count}} of {{total, number}} voted.",
+      "voted_other": "{{count, number}} of {{total, number}} of you voted."
+    },
+    "errors": {
+      "gone": {
+        "title": "This game is no longer here",
+        "text": "Results are deleted 24 hours after closing."
+      },
+      "taken": {
+        "title": "Everyone has already chosen",
+        "text": "If you chose your nickname on another phone or browser, open it there."
+      },
+      "adults": {
+        "title": "This game has 18+ dilemmas",
+        "text": "Only people over 18 can join."
+      },
+      "failed": "The game couldn’t be opened.",
+      "retry": "Try again"
+    }
   }
 }

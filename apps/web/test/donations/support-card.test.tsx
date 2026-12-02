@@ -1,8 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SupportCard } from '../../src/donations/support-card.tsx';
+import { SupportCard, useSupportCard } from '../../src/donations/support-card.tsx';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import { renderAtRoute, TEST_DONATION_URL } from '../support/routing.tsx';
+
+/** The card as the home shows it, with its own state. */
+function OwnSupportCard() {
+  return <SupportCard card={useSupportCard()} />;
+}
 
 afterEach(() => {
   localStorage.clear();
@@ -12,7 +17,7 @@ afterEach(() => {
 function renderFor(underEighteen: boolean, inPlayApp = false) {
   return renderAtRoute(
     <UnderEighteenProvider underEighteen={underEighteen}>
-      <SupportCard />
+      <OwnSupportCard />
     </UnderEighteenProvider>,
     { inPlayApp },
   );

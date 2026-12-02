@@ -61,37 +61,79 @@
   font-weight: 600;
 }
 
-.create,
-.join {
+/* The two ways to play, the same size: playing live stands out in the colour of the brand. */
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.playLive,
+.send {
+  min-height: 76px;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 0 18px;
+  gap: 14px;
+  padding: 12px 18px;
   border: 0;
   border-radius: var(--radius-lg);
   font: inherit;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
   text-align: left;
   color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
   cursor: pointer;
 }
 
-.create {
-  min-height: 72px;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 600;
+.playLive {
   background: var(--color-primary);
-  color: var(--color-on-primary);
-  box-shadow: inset 0 0 0 2px var(--color-on-primary);
 }
 
-.join {
-  min-height: 64px;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 500;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
+.send {
+  background: var(--color-surface);
+}
+
+.wayIcon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-primary);
+}
+
+/* Under the title of the create step: who already has a room joins it with its code. */
+.joinRow {
+  margin-top: -12px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.joinText {
+  flex-grow: 1;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+
+.joinLink {
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The name of the button and, below it, who presses it. */

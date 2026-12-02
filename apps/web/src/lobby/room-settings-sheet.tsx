@@ -12,7 +12,7 @@ import {
   type RoundSettingsDto,
 } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
-import { useId, useState } from 'react';
+import { type ReactNode, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
@@ -20,6 +20,8 @@ import { VariantBadges } from '../components/variant-badges.tsx';
 import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from './ambiences.ts';
 import { CATEGORIES, type Category } from './categories.ts';
 import { PickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
+import { type DilemmaSource, roomDilemmas } from './use-dilemma-search.ts';
+import { useRoomApi } from '../room/room-api-context.tsx';
 import { roundNumbersByDilemma, toggledCategory } from './rounds.ts';
 import styles from './room-settings-sheet.module.css';
 import sheet from './sheet.module.css';
@@ -40,8 +42,14 @@ interface RoomSettingsSheetProps {
   readonly onClose: () => void;
 }
 
+/** What every way to play sets the same: the room adds its time per dilemma, a sent game its deadline. */
+export type PlaySettings = Pick<
+  RoomSettingsDto,
+  'variant' | 'adultsOnly' | 'compromisingDilemmas' | 'newDilemmas'
+>;
+
 /** The dilemma the host set for a specific round, with what the screen knows to describe it. */
-interface RoundDilemma {
+export interface RoundDilemma {
   readonly dilemmaId: string;
   readonly text: string;
   /** Only for one the host chose in this sheet: the lobby only says its text. */
@@ -52,7 +60,7 @@ interface RoundDilemma {
  * A round as the host is setting it. `key` tells it apart on screen; `id` is the one the room gave
  * it, none for a round the host adds. A specific round has no dilemma until the host chooses one.
  */
-type DraftRound =
+export type DraftRound =
   | {
       readonly key: number;
       readonly id: number | undefined;
@@ -71,11 +79,17 @@ type DraftRound =
 type Origin = DraftRound['origin'];
 
 const TIMES_PER_DILEMMA = [30, 45, 60, 90] as const;
-const ORIGINS: readonly (readonly [Origin, IconName])[] = [
+/** Where the dilemma of a round may come from, with its symbol. */
+export type Origins = readonly (readonly [Origin, IconName])[];
+
+const ORIGINS: Origins = [
   ['random', 'shuffle'],
   ['specific', 'pushPin'],
   ['players', 'groupsOutline'],
 ];
+
+/** A sent game has no lobby where a player chooses a dilemma: no rounds of the players. */
+export const SENT_GAME_ORIGINS: Origins = ORIGINS.filter(([origin]) => origin !== 'players');
 
 function draftOf(rounds: readonly LobbyRoundDto[]): DraftRound[] {
   return rounds.map((round): DraftRound => {
@@ -98,7 +112,7 @@ function draftOf(rounds: readonly LobbyRoundDto[]): DraftRound[] {
 }
 
 /** The rounds as the room takes them; none of them a specific round without its dilemma. */
-function settingsOf(rounds: readonly DraftRound[]): RoundSettingsDto[] {
+export function settingsOf(rounds: readonly DraftRound[]): RoundSettingsDto[] {
   return rounds.flatMap((round): RoundSettingsDto[] => {
     const id = round.id === undefined ? {} : { id: round.id };
     switch (round.origin) {
@@ -143,13 +157,24 @@ function withOrigin(round: DraftRound, origin: Origin): DraftRound {
 
 const ANY_CONTENT: RoundContentDto = { age: 'any', compromising: 'any' };
 
+/** The rounds an ambience sets, as new ones, with keys below `first`. */
+export function presetRounds(preset: AmbienceSettingsDto['rounds'], first = -1): DraftRound[] {
+  return preset.map(({ content }, index): DraftRound => ({
+    key: first - index,
+    id: undefined,
+    origin: 'random',
+    categories: null,
+    content,
+  }));
+}
+
 /** Whether the settings let the random rounds choose that part of their content. */
-function allows(settings: RoomSettingsDto, axis: keyof RoundContentDto): boolean {
+function allows(settings: PlaySettings, axis: keyof RoundContentDto): boolean {
   return axis === 'age' ? settings.adultsOnly : settings.compromisingDilemmas;
 }
 
 /** The content with each part the settings do not allow back to any. */
-function allowedIn(settings: RoomSettingsDto, content: RoundContentDto): RoundContentDto {
+function allowedIn(settings: PlaySettings, content: RoundContentDto): RoundContentDto {
   return {
     age: allows(settings, 'age') ? content.age : 'any',
     compromising: allows(settings, 'compromising') ? content.compromising : 'any',
@@ -157,33 +182,87 @@ function allowedIn(settings: RoomSettingsDto, content: RoundContentDto): RoundCo
 }
 
 /** What the settings start from: the room as it is, or the ambience the host chose in them. */
-interface Starting {
+interface Starting<S extends PlaySettings> {
   readonly ambience: AmbienceOrCustomDto;
-  readonly settings: RoomSettingsDto;
+  readonly settings: S;
   readonly rounds: readonly DraftRound[];
 }
 
+/** What the editor has on screen, for the way on to take. */
+export interface EditedSettings<S extends PlaySettings> {
+  readonly settings: S;
+  readonly rounds: readonly DraftRound[];
+  /** The ambience whose configuration it is, or custom. */
+  readonly ambience: AmbienceOrCustomDto;
+  /** Some specific round still has no dilemma: nothing can be saved yet. */
+  readonly unfilled: boolean;
+}
+
+/** What only some of the ways to play say on the settings, in their own words. */
+export interface SettingsTexts {
+  /** What choosing an ambience keeps. */
+  readonly ambienceHint: string;
+  /** Where the dilemma of each round comes from. */
+  readonly roundsHint: string;
+  /** What a compromising dilemma may do. */
+  readonly compromisingHint: string;
+  /** What the search of a specific round shows. */
+  readonly pickHint: string;
+}
+
+export interface SettingsEditorProps<S extends PlaySettings> {
+  readonly settings: S;
+  readonly ambience: AmbienceOrCustomDto;
+  readonly rounds: readonly DraftRound[];
+  /** What each ambience sets. */
+  readonly ambiences: Readonly<Record<AmbienceDto, AmbienceSettingsDto>>;
+  /** Where the dilemma of a round may come from. */
+  readonly origins: Origins;
+  /** Why nothing for adults can be turned on, if it cannot: someone under 18 plays. */
+  readonly adultsLocked: string | undefined;
+  /** Why the game cannot be anonymous, if it cannot: too few people to send it to. */
+  readonly anonymousLocked: string | undefined;
+  /** For a round of the players, the dilemma one of them already chose. */
+  readonly chosenIn?: (id: number | undefined) => RoundDilemma | null;
+  /** Where the dilemma of a specific round is searched, for the settings on screen: stable. */
+  readonly sourceFor: (settings: S) => DilemmaSource;
+  readonly texts?: Partial<SettingsTexts>;
+  readonly contentClassName: string;
+  /** What the settings open with, where they are a screen of their own. */
+  readonly intro?: ReactNode;
+  /** How long it plays: the time per dilemma of a room, the deadline of a sent game. */
+  readonly timing: (settings: S, change: (changes: Partial<S>) => void) => ReactNode;
+  /** The way on, with what is on screen. */
+  readonly children: (edited: EditedSettings<S>) => ReactNode;
+}
+
 /**
- * The host changes the configuration of the room and its rounds before starting. Choosing an
- * ambience fills the fields in with what it sets, without closing, and the room only takes it on
- * saving; the ambience shows as custom once a field it sets moves away from it. A change that rules
- * out part of the content of a round takes it back to any.
+ * The settings of a game and its rounds, as the host of a room or the sender of a game sets them.
+ * Choosing an ambience fills the fields in with what it sets; the ambience shows as custom once a
+ * field it sets moves away from it. A change that rules out part of the content of a round takes it
+ * back to any.
  */
-export function RoomSettingsSheet({
-  roomId,
+export function SettingsEditor<S extends PlaySettings>({
   settings,
   ambience,
-  hasPlayerUnderEighteen,
   rounds,
-  onSave,
   ambiences,
-  onClose,
-}: RoomSettingsSheetProps) {
+  origins,
+  adultsLocked,
+  anonymousLocked,
+  chosenIn = () => null,
+  sourceFor,
+  texts = {},
+  contentClassName,
+  intro,
+  timing,
+  children,
+}: SettingsEditorProps<S>) {
   const { t } = useTranslation();
   const minimumId = useId();
   const [draft, setDraft] = useState(settings);
-  const [draftRounds, setDraftRounds] = useState(() => draftOf(rounds));
-  // Every round opens folded into its summary line; only the one the host edits unfolds.
+  const [draftRounds, setDraftRounds] = useState<readonly DraftRound[]>(rounds);
+  // Every round opens folded into its summary line; only the one being edited unfolds.
   const [unfolded, setUnfolded] = useState<number | undefined>(undefined);
   // Only one round shows its categories at a time.
   const [expanded, setExpanded] = useState<number | undefined>(undefined);
@@ -192,16 +271,12 @@ export function RoomSettingsSheet({
     setExpanded(undefined);
   };
   const [choosingAmbience, setChoosingAmbience] = useState(false);
-  const [starting, setStarting] = useState<Starting>(() => ({
-    ambience,
-    settings,
-    rounds: draftOf(rounds),
-  }));
-  // The round whose dilemma the host is choosing, over the settings.
+  const [starting, setStarting] = useState<Starting<S>>(() => ({ ambience, settings, rounds }));
+  // The round whose dilemma is being chosen, over the settings.
   const [picking, setPicking] = useState<number | undefined>(undefined);
-  const change = (changes: Partial<RoomSettingsDto>) => {
+  const change = (changes: Partial<S>) => {
     const next = { ...draft, ...changes };
-    // Making the room nominal turns compromising dilemmas off.
+    // Making the game nominal turns compromising dilemmas off.
     if (next.variant === 'nominal') next.compromisingDilemmas = false;
     setDraft(next);
     setDraftRounds(
@@ -213,11 +288,6 @@ export function RoomSettingsSheet({
   const changeRound = (key: number, round: DraftRound) =>
     setDraftRounds(draftRounds.map((before) => (before.key === key ? round : before)));
 
-  /** The dilemma a player chose for a round of the players, as the lobby has it now. */
-  const chosenIn = (id: number | undefined) => {
-    const round = rounds.find(({ roundId }) => roundId === id);
-    return round?.origin === 'players' ? round.dilemma : null;
-  };
   const dilemmaIdOf = (round: DraftRound) =>
     round.origin === 'specific'
       ? round.dilemma?.dilemmaId
@@ -228,20 +298,9 @@ export function RoomSettingsSheet({
   const unfilled = draftRounds.some((round) => round.origin === 'specific' && !round.dilemma);
   const full = draftRounds.length >= MAXIMUM_ROUNDS;
 
-  /** Sends what changed: the settings, and the rounds whole if any of them changed. */
-  const save = () => {
-    const changes: ChangeSettingsDto['changes'] = changesBetween(settings, draft);
-    const after = settingsOf(draftRounds);
-    if (JSON.stringify(after) !== JSON.stringify(settingsOf(draftOf(rounds)))) {
-      changes.rounds = after;
-    }
-    if (Object.keys(changes).length > 0) onSave(changes);
-    onClose();
-  };
-
-  /** A key for a round the host adds, below every key on screen. */
+  /** A key for a round being added, below every key on screen. */
   const newKey = () => Math.min(0, ...draftRounds.map((round) => round.key)) - 1;
-  /** A round the host adds comes unfolded, to set it at once. */
+  /** A round being added comes unfolded, to set it at once. */
   const addRound = () => {
     const key = newKey();
     setDraftRounds([
@@ -251,18 +310,11 @@ export function RoomSettingsSheet({
     unfold(key);
   };
 
-  /** The fields take what the ambience sets, as new rounds; the room takes it on saving. */
+  /** The fields take what the ambience sets, as new rounds. */
   const chooseAmbience = (option: AmbienceDto) => {
     const { variant, adultsOnly, compromisingDilemmas, rounds: preset } = ambiences[option];
-    const first = newKey();
     const next = { ...draft, variant, adultsOnly, compromisingDilemmas };
-    const nextRounds = preset.map(({ content }, index): DraftRound => ({
-      key: first - index,
-      id: undefined,
-      origin: 'random',
-      categories: null,
-      content,
-    }));
+    const nextRounds = presetRounds(preset, newKey());
     setDraft(next);
     setDraftRounds(nextRounds);
     unfold(undefined);
@@ -278,263 +330,229 @@ export function RoomSettingsSheet({
     JSON.stringify(settingsOf(draftRounds)) !== JSON.stringify(settingsOf(starting.rounds));
   const shownAmbience: AmbienceOrCustomDto = movedAway ? 'custom' : starting.ambience;
 
+  const source = useMemo(() => sourceFor(draft), [sourceFor, draft]);
   const pickingIndex = draftRounds.findIndex(({ key }) => key === picking);
   const pickingRound = draftRounds[pickingIndex];
+  const lockedOf = (option: AmbienceDto) =>
+    isForAdults(option) && adultsLocked
+      ? adultsLocked
+      : variantOf(option) === 'anonymous'
+        ? anonymousLocked
+        : undefined;
 
   return (
     <>
-      <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-        <Dialog.Portal>
-          <Dialog.Overlay className={sheet.overlay} />
-          <Dialog.Content className={sheet.sheet} aria-describedby={undefined}>
-            <div aria-hidden="true" className={sheet.handle} />
-            <div className={sheet.top}>
-              <Dialog.Title className={sheet.title}>{t('settings.title')}</Dialog.Title>
-              <Dialog.Close className={sheet.close} aria-label={t('settings.close')}>
-                <Icon name="close" />
-              </Dialog.Close>
-            </div>
-            <div className={`${sheet.content} ${styles.content}`}>
-              <div className={styles.ambienceCard}>
-                <button
-                  type="button"
-                  className={styles.ambienceTop}
-                  aria-expanded={choosingAmbience}
-                  aria-controls="settings-ambiences"
-                  onClick={() => setChoosingAmbience(!choosingAmbience)}
-                >
-                  <Icon name={AMBIENCE_ICONS[shownAmbience]} size={22} />
-                  <span className={styles.ambienceNow}>
-                    <span>
-                      <span className={styles.ambienceLabel}>{t('settings.ambience.label')}</span>{' '}
-                      {t(`ambience.${shownAmbience}.name`)}
-                    </span>
-                    <VariantBadges variant={draft.variant} withAnonymous />
-                  </span>
-                  <span className={styles.ambienceChange}>
-                    {t('settings.ambience.change')}
-                    <Icon name={choosingAmbience ? 'expandLess' : 'expandMore'} size={22} />
-                  </span>
-                </button>
-                {choosingAmbience && (
-                  <div id="settings-ambiences" className={styles.ambienceOptions}>
-                    <span className={sheet.hint}>{t('settings.ambience.hint')}</span>
-                    <div role="radiogroup" aria-label={t('settings.ambience.label')}>
-                      {AMBIENCES.map((option) => {
-                        const locked = hasPlayerUnderEighteen && isForAdults(option);
-                        return (
-                          <button
-                            key={option}
-                            type="button"
-                            role="radio"
-                            aria-checked={shownAmbience === option}
-                            disabled={locked}
-                            className={styles.ambienceOption}
-                            onClick={() => chooseAmbience(option)}
-                          >
-                            <span className={styles.ambienceOptionIcon}>
-                              <Icon name={locked ? 'lock' : AMBIENCE_ICONS[option]} size={20} />
-                            </span>
-                            <span className={styles.ambienceOptionText}>
-                              <span className={styles.ambienceOptionHead}>
-                                <span className={styles.ambienceOptionName}>
-                                  {t(`ambience.${option}.name`)}
-                                </span>
-                                <VariantBadges
-                                  variant={variantOf(option)}
-                                  withAnonymous
-                                  off={locked}
-                                />
-                              </span>
-                              <span className={sheet.hint}>
-                                {locked ? t('ambience.minorInRoom') : t(`ambience.${option}.line`)}
-                              </span>
-                            </span>
-                            {!locked && (
-                              <Icon
-                                name={shownAmbience === option ? 'checkCircle' : 'radioUnchecked'}
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <fieldset className={styles.group}>
-                <legend className={styles.legend}>{t('settings.reveal')}</legend>
-                <div className={styles.segmented}>
-                  {(['nominal', 'anonymous'] as const).map((variant) => (
-                    <label key={variant} className={`${styles.segment} ${styles.variantSegment}`}>
-                      <input
-                        type="radio"
-                        name="variant"
-                        checked={draft.variant === variant}
-                        aria-describedby={`${minimumId}-${variant}`}
-                        onChange={() => change({ variant })}
-                      />
-                      <span className={styles.variantName}>
-                        <Icon
-                          name={variant === 'nominal' ? 'visibility' : 'visibilityOff'}
-                          size={18}
-                        />
-                        {t(`settings.${variant}`)}
+      <div className={contentClassName}>
+        {intro}
+        <div className={styles.ambienceCard}>
+          <button
+            type="button"
+            className={styles.ambienceTop}
+            aria-expanded={choosingAmbience}
+            aria-controls="settings-ambiences"
+            onClick={() => setChoosingAmbience(!choosingAmbience)}
+          >
+            <Icon name={AMBIENCE_ICONS[shownAmbience]} size={22} />
+            <span className={styles.ambienceNow}>
+              <span>
+                <span className={styles.ambienceLabel}>{t('settings.ambience.label')}</span>{' '}
+                {t(`ambience.${shownAmbience}.name`)}
+              </span>
+              <VariantBadges variant={draft.variant} withAnonymous />
+            </span>
+            <span className={styles.ambienceChange}>
+              {t('settings.ambience.change')}
+              <Icon name={choosingAmbience ? 'expandLess' : 'expandMore'} size={22} />
+            </span>
+          </button>
+          {choosingAmbience && (
+            <div id="settings-ambiences" className={styles.ambienceOptions}>
+              <span className={sheet.hint}>
+                {texts.ambienceHint ?? t('settings.ambience.hint')}
+              </span>
+              <div role="radiogroup" aria-label={t('settings.ambience.label')}>
+                {AMBIENCES.map((option) => {
+                  const locked = lockedOf(option);
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      role="radio"
+                      aria-checked={shownAmbience === option}
+                      disabled={locked !== undefined}
+                      className={styles.ambienceOption}
+                      onClick={() => chooseAmbience(option)}
+                    >
+                      <span className={styles.ambienceOptionIcon}>
+                        <Icon name={locked ? 'lock' : AMBIENCE_ICONS[option]} size={20} />
                       </span>
-                      <span
-                        id={`${minimumId}-${variant}`}
-                        aria-hidden="true"
-                        className={styles.variantMinimum}
-                        data-testid={`minimum-players-${variant}`}
-                      >
-                        {t('badges.players', { minimum: MINIMUM_PLAYERS[variant] })}
+                      <span className={styles.ambienceOptionText}>
+                        <span className={styles.ambienceOptionHead}>
+                          <span className={styles.ambienceOptionName}>
+                            {t(`ambience.${option}.name`)}
+                          </span>
+                          <VariantBadges
+                            variant={variantOf(option)}
+                            withAnonymous
+                            off={locked !== undefined}
+                          />
+                        </span>
+                        <span className={sheet.hint}>{locked ?? t(`ambience.${option}.line`)}</span>
                       </span>
-                    </label>
-                  ))}
-                </div>
-                <span className={sheet.hint}>
-                  {t(
-                    draft.variant === 'nominal' ? 'settings.nominalHint' : 'settings.anonymousHint',
-                  )}
-                </span>
-              </fieldset>
-
-              <label className={styles.switch}>
-                <span className={styles.switchText}>
-                  <span className={styles.switchLabel}>{t('settings.adultsOnly.label')}</span>
-                  <span className={sheet.hint}>
-                    {hasPlayerUnderEighteen && !draft.adultsOnly
-                      ? t('ambience.minorInRoom')
-                      : t('settings.adultsOnly.hint')}
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={draft.adultsOnly}
-                  disabled={hasPlayerUnderEighteen && !draft.adultsOnly}
-                  onChange={(event) => change({ adultsOnly: event.target.checked })}
-                />
-              </label>
-
-              <label className={styles.switch}>
-                <span className={styles.switchText}>
-                  <span className={styles.switchLabel}>{t('settings.compromising.label')}</span>
-                  <span className={sheet.hint}>
-                    {draft.variant === 'anonymous'
-                      ? t('settings.compromising.hint')
-                      : t('settings.compromising.onlyAnonymous')}
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={draft.compromisingDilemmas}
-                  disabled={draft.variant !== 'anonymous'}
-                  onChange={(event) => change({ compromisingDilemmas: event.target.checked })}
-                />
-              </label>
-
-              <fieldset className={styles.group}>
-                <legend className={styles.legend}>{t('settings.timePerDilemma')}</legend>
-                <div className={styles.options}>
-                  {TIMES_PER_DILEMMA.map((timePerDilemmaSeconds) => (
-                    <label key={timePerDilemmaSeconds} className={styles.option}>
-                      <input
-                        type="radio"
-                        name="timePerDilemma"
-                        checked={draft.timePerDilemmaSeconds === timePerDilemmaSeconds}
-                        onChange={() => change({ timePerDilemmaSeconds })}
-                      />
-                      {t('settings.seconds', { count: timePerDilemmaSeconds })}
-                    </label>
-                  ))}
-                </div>
-                <span className={sheet.hint}>{t('settings.timeHint')}</span>
-              </fieldset>
-
-              <section className={styles.roundsSection} aria-labelledby="settings-rounds">
-                <div className={styles.roundsTop}>
-                  <h2 id="settings-rounds" className={styles.legend}>
-                    {t('settings.rounds.title', { count: draftRounds.length })}
-                  </h2>
-                  <span className={sheet.hint}>
-                    {t('settings.rounds.range', { maximum: MAXIMUM_ROUNDS })}
-                  </span>
-                </div>
-                <span className={sheet.hint}>{t('settings.rounds.hint')}</span>
-                {draft.adultsOnly !== draft.compromisingDilemmas && (
-                  <p className={styles.contentHint}>
-                    <Icon name="info" size={20} />
-                    <span>
-                      {t(
-                        draft.adultsOnly
-                          ? 'settings.content.needsCompromising'
-                          : 'settings.content.needsAdults',
+                      {!locked && (
+                        <Icon name={shownAmbience === option ? 'checkCircle' : 'radioUnchecked'} />
                       )}
-                    </span>
-                  </p>
-                )}
-                <ol className={styles.rounds}>
-                  {draftRounds.map((round, index) => (
-                    <RoundCard
-                      key={round.key}
-                      round={round}
-                      number={index + 1}
-                      only={draftRounds.length === 1}
-                      settings={draft}
-                      chosen={chosenIn(round.id)}
-                      unfolded={unfolded === round.key}
-                      onUnfold={(open) => unfold(open ? round.key : undefined)}
-                      expanded={expanded === round.key}
-                      onExpand={(open) => setExpanded(open ? round.key : undefined)}
-                      onChange={(changed) => changeRound(round.key, changed)}
-                      onRemove={() => {
-                        setDraftRounds(draftRounds.filter(({ key }) => key !== round.key));
-                        unfold(undefined);
-                      }}
-                      onPick={() => setPicking(round.key)}
-                    />
-                  ))}
-                </ol>
-                <button
-                  type="button"
-                  className={styles.addRound}
-                  disabled={full}
-                  onClick={addRound}
-                >
-                  <Icon name="add" size={22} />
-                  {full
-                    ? t('settings.rounds.full', { maximum: MAXIMUM_ROUNDS })
-                    : t('settings.rounds.add')}
-                </button>
-              </section>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
 
-              <label className={styles.switch}>
-                <span className={styles.switchText}>
-                  <span className={styles.switchLabel}>{t('settings.newDilemmas.label')}</span>
-                  <span className={sheet.hint}>{t('settings.newDilemmas.hint')}</span>
-                </span>
+        <fieldset className={styles.group}>
+          <legend className={styles.legend}>{t('settings.reveal')}</legend>
+          <div className={styles.segmented}>
+            {(['nominal', 'anonymous'] as const).map((variant) => (
+              <label key={variant} className={`${styles.segment} ${styles.variantSegment}`}>
                 <input
-                  type="checkbox"
-                  role="switch"
-                  checked={draft.newDilemmas}
-                  onChange={(event) => change({ newDilemmas: event.target.checked })}
+                  type="radio"
+                  name="variant"
+                  checked={draft.variant === variant}
+                  disabled={variant === 'anonymous' && anonymousLocked !== undefined}
+                  aria-describedby={`${minimumId}-${variant}`}
+                  onChange={() => change({ variant } as Partial<S>)}
                 />
+                <span className={styles.variantName}>
+                  <Icon name={variant === 'nominal' ? 'visibility' : 'visibilityOff'} size={18} />
+                  {t(`settings.${variant}`)}
+                </span>
+                <span
+                  id={`${minimumId}-${variant}`}
+                  aria-hidden="true"
+                  className={styles.variantMinimum}
+                  data-testid={`minimum-players-${variant}`}
+                >
+                  {t('badges.players', { minimum: MINIMUM_PLAYERS[variant] })}
+                </span>
               </label>
-            </div>
-            <div className={sheet.footer}>
-              <button type="button" className={sheet.primary} disabled={unfilled} onClick={save}>
-                {t('settings.save')}
-              </button>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+            ))}
+          </div>
+          <span className={sheet.hint}>
+            {anonymousLocked ??
+              t(draft.variant === 'nominal' ? 'settings.nominalHint' : 'settings.anonymousHint')}
+          </span>
+        </fieldset>
+
+        <label className={styles.switch}>
+          <span className={styles.switchText}>
+            <span className={styles.switchLabel}>{t('settings.adultsOnly.label')}</span>
+            <span className={sheet.hint}>
+              {adultsLocked && !draft.adultsOnly ? adultsLocked : t('settings.adultsOnly.hint')}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={draft.adultsOnly}
+            disabled={adultsLocked !== undefined && !draft.adultsOnly}
+            onChange={(event) => change({ adultsOnly: event.target.checked } as Partial<S>)}
+          />
+        </label>
+
+        <label className={styles.switch}>
+          <span className={styles.switchText}>
+            <span className={styles.switchLabel}>{t('settings.compromising.label')}</span>
+            <span className={sheet.hint}>
+              {draft.variant === 'anonymous'
+                ? (texts.compromisingHint ?? t('settings.compromising.hint'))
+                : t('settings.compromising.onlyAnonymous')}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={draft.compromisingDilemmas}
+            disabled={draft.variant !== 'anonymous'}
+            onChange={(event) =>
+              change({ compromisingDilemmas: event.target.checked } as Partial<S>)
+            }
+          />
+        </label>
+
+        {timing(draft, change)}
+
+        <section className={styles.roundsSection} aria-labelledby="settings-rounds">
+          <div className={styles.roundsTop}>
+            <h2 id="settings-rounds" className={styles.legend}>
+              {t('settings.rounds.title', { count: draftRounds.length })}
+            </h2>
+            <span className={sheet.hint}>
+              {t('settings.rounds.range', { maximum: MAXIMUM_ROUNDS })}
+            </span>
+          </div>
+          <span className={sheet.hint}>{texts.roundsHint ?? t('settings.rounds.hint')}</span>
+          {draft.adultsOnly !== draft.compromisingDilemmas && (
+            <p className={styles.contentHint}>
+              <Icon name="info" size={20} />
+              <span>
+                {t(
+                  draft.adultsOnly
+                    ? 'settings.content.needsCompromising'
+                    : 'settings.content.needsAdults',
+                )}
+              </span>
+            </p>
+          )}
+          <ol className={styles.rounds}>
+            {draftRounds.map((round, index) => (
+              <RoundCard
+                key={round.key}
+                round={round}
+                number={index + 1}
+                only={draftRounds.length === 1}
+                settings={draft}
+                origins={origins}
+                chosen={round.origin === 'players' ? chosenIn(round.id) : null}
+                unfolded={unfolded === round.key}
+                onUnfold={(open) => unfold(open ? round.key : undefined)}
+                expanded={expanded === round.key}
+                onExpand={(open) => setExpanded(open ? round.key : undefined)}
+                onChange={(changed) => changeRound(round.key, changed)}
+                onRemove={() => {
+                  setDraftRounds(draftRounds.filter(({ key }) => key !== round.key));
+                  unfold(undefined);
+                }}
+                onPick={() => setPicking(round.key)}
+              />
+            ))}
+          </ol>
+          <button type="button" className={styles.addRound} disabled={full} onClick={addRound}>
+            <Icon name="add" size={22} />
+            {full
+              ? t('settings.rounds.full', { maximum: MAXIMUM_ROUNDS })
+              : t('settings.rounds.add')}
+          </button>
+        </section>
+
+        <label className={styles.switch}>
+          <span className={styles.switchText}>
+            <span className={styles.switchLabel}>{t('settings.newDilemmas.label')}</span>
+            <span className={sheet.hint}>{t('settings.newDilemmas.hint')}</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={draft.newDilemmas}
+            onChange={(event) => change({ newDilemmas: event.target.checked } as Partial<S>)}
+          />
+        </label>
+      </div>
+      {children({ settings: draft, rounds: draftRounds, ambience: shownAmbience, unfilled })}
       {pickingRound && (
         <PickRoundDilemmaSheet
-          roomId={roomId}
+          source={source}
+          hint={texts.pickHint}
           roundNumber={pickingIndex + 1}
           current={dilemmaIdOf(pickingRound)}
           taken={roundNumbersByDilemma(
@@ -562,10 +580,110 @@ export function RoomSettingsSheet({
   );
 }
 
+/**
+ * The host changes the configuration of the room and its rounds before starting; the room only
+ * takes it on saving, and only what changed.
+ */
+export function RoomSettingsSheet({
+  roomId,
+  settings,
+  ambience,
+  hasPlayerUnderEighteen,
+  rounds,
+  onSave,
+  ambiences,
+  onClose,
+}: RoomSettingsSheetProps) {
+  const { t } = useTranslation();
+  const api = useRoomApi();
+  const sourceFor = useCallback(() => roomDilemmas(api, roomId), [api, roomId]);
+  const [initialRounds] = useState(() => draftOf(rounds));
+
+  /** The dilemma a player chose for a round of the players, as the lobby has it now. */
+  const chosenIn = (id: number | undefined) => {
+    const round = rounds.find(({ roundId }) => roundId === id);
+    return round?.origin === 'players' ? round.dilemma : null;
+  };
+
+  /** Sends what changed: the settings, and the rounds whole if any of them changed. */
+  const save = (draft: RoomSettingsDto, draftRounds: readonly DraftRound[]) => {
+    const changes: ChangeSettingsDto['changes'] = changesBetween(settings, draft);
+    const after = settingsOf(draftRounds);
+    if (JSON.stringify(after) !== JSON.stringify(settingsOf(draftOf(rounds)))) {
+      changes.rounds = after;
+    }
+    if (Object.keys(changes).length > 0) onSave(changes);
+    onClose();
+  };
+
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={sheet.overlay} />
+        <Dialog.Content className={sheet.sheet} aria-describedby={undefined}>
+          <div aria-hidden="true" className={sheet.handle} />
+          <div className={sheet.top}>
+            <Dialog.Title className={sheet.title}>{t('settings.title')}</Dialog.Title>
+            <Dialog.Close className={sheet.close} aria-label={t('settings.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
+          </div>
+          <SettingsEditor
+            settings={settings}
+            ambience={ambience}
+            rounds={initialRounds}
+            ambiences={ambiences}
+            origins={ORIGINS}
+            adultsLocked={hasPlayerUnderEighteen ? t('ambience.minorInRoom') : undefined}
+            anonymousLocked={undefined}
+            chosenIn={chosenIn}
+            sourceFor={sourceFor}
+            contentClassName={`${sheet.content} ${styles.content}`}
+            timing={(draft, change) => (
+              <fieldset className={styles.group}>
+                <legend className={styles.legend}>{t('settings.timePerDilemma')}</legend>
+                <div className={styles.options}>
+                  {TIMES_PER_DILEMMA.map((timePerDilemmaSeconds) => (
+                    <label key={timePerDilemmaSeconds} className={styles.option}>
+                      <input
+                        type="radio"
+                        name="timePerDilemma"
+                        checked={draft.timePerDilemmaSeconds === timePerDilemmaSeconds}
+                        onChange={() => change({ timePerDilemmaSeconds })}
+                      />
+                      {t('settings.seconds', { count: timePerDilemmaSeconds })}
+                    </label>
+                  ))}
+                </div>
+                <span className={sheet.hint}>{t('settings.timeHint')}</span>
+              </fieldset>
+            )}
+          >
+            {({ settings: draft, rounds: draftRounds, unfilled }) => (
+              <div className={sheet.footer}>
+                <button
+                  type="button"
+                  className={sheet.primary}
+                  disabled={unfilled}
+                  onClick={() => save(draft, draftRounds)}
+                >
+                  {t('settings.save')}
+                </button>
+              </div>
+            )}
+          </SettingsEditor>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
 interface RoundCardProps {
   readonly round: DraftRound;
   /** The settings on screen, which decide the contents a random round may have. */
-  readonly settings: RoomSettingsDto;
+  readonly settings: PlaySettings;
+  /** Where its dilemma may come from. */
+  readonly origins: Origins;
   /** From 1, in the order the game plays them. */
   readonly number: number;
   /** The only round left, which the host cannot remove. */
@@ -590,6 +708,7 @@ interface RoundCardProps {
 function RoundCard({
   round,
   settings,
+  origins,
   number,
   only,
   chosen,
@@ -641,7 +760,7 @@ function RoundCard({
               role="radiogroup"
               aria-label={t('settings.rounds.origin', { number })}
             >
-              {ORIGINS.map(([origin, originIcon]) => (
+              {origins.map(([origin, originIcon]) => (
                 <button
                   key={origin}
                   type="button"
@@ -808,7 +927,7 @@ function RoundCard({
  */
 function summaryOf(
   round: DraftRound,
-  settings: RoomSettingsDto,
+  settings: PlaySettings,
   chosen: { readonly text: string } | null,
   someone: string,
   t: Translate,

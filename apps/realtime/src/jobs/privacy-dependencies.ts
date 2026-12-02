@@ -12,6 +12,7 @@ import {
   PostgresModerationNoticeRepository,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
+  PostgresSentGameRepository,
   PostgresWorldResultRepository,
 } from '@thelever-app/db';
 import type { PrivacyDependencies } from '../composition/privacy.ts';
@@ -34,6 +35,7 @@ export function privacyDependenciesIn(db: DatabaseClient, jobName: string): Priv
     likes: new PostgresDilemmaLikes(db),
     roomRepository: new PostgresRoomRepository(db, jobName),
     gameRepository: new PostgresGameRepository(db),
+    sentGameRepository: new PostgresSentGameRepository(db),
     issues: new PostgresIssueRepository(db),
     moderationNotices: new PostgresModerationNoticeRepository(db),
     notifier: new PostgresPlayerNotifier(db),

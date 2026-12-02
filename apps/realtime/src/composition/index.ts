@@ -31,11 +31,27 @@ import { KeyedLock } from '../concurrency/keyed-lock.ts';
 import { authentication } from '../http/authentication.ts';
 import { httpErrorHandler } from '../http/error-handler.ts';
 import { HealthEndpoint } from '../http/health.endpoint.ts';
+import { type AppPage, FetchedAppPage } from '../sent-games/app-page.ts';
+import { SentGamePageEndpoint } from '../sent-games/sent-game-page.endpoint.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
 import type { AccessGate } from '../identity/access-gate.ts';
 import type { AppCheckVerifier } from '../identity/app-check-verifier.ts';
 import type { TokenVerifier } from '../identity/token-verifier.ts';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
+import { RandomLinkIdGenerator } from '../rooms/random-link-id-generator.ts';
+import {
+  AnswerSentDilemmaEndpoint,
+  ClaimNicknameEndpoint,
+  GetSentGameEndpoint,
+  LikeSentDilemmaEndpoint,
+  ReportSentDilemmaEndpoint,
+  SendGameEndpoint,
+  type SentGameUseCases,
+  ShareSentGameEndpoint,
+  SkipSentDilemmaEndpoint,
+  SearchDilemmasToSendEndpoint,
+  SentGamePreviewEndpoint,
+} from '../sent-games/sent-game.endpoints.ts';
 import { errorCodeOf } from '../rooms/error-codes.ts';
 import { CreateRoomEndpoint } from '../rooms/http/create-room.endpoint.ts';
 import { DilemmaPreviewEndpoint } from '../rooms/http/dilemma-preview.endpoint.ts';
@@ -85,6 +101,7 @@ import {
   gameCommands,
   type GameQueries,
   gameQueries,
+  sentGameUseCases,
 } from './use-cases.ts';
 
 export type { Storage } from './storage.ts';
@@ -107,6 +124,11 @@ export interface RealtimeConfiguration {
   readonly countryLookup: CountryLookup;
   /** The versions of the legal documents published; those of the code unless a test says otherwise. */
   readonly publishedVersions?: PublishedVersions;
+  /**
+   * The page of the web app, which the link to a sent game answers with; the one the first web
+   * origin serves unless a test says otherwise.
+   */
+  readonly appPage?: AppPage;
 }
 
 /** The HTTP server, not listening yet, and the room sockets attached to it. */
@@ -129,6 +151,8 @@ export async function composeRealtimeServer(
   const catalog = dilemmaCatalog(repositories.dilemmaRepository, repositories.dilemmaQueries);
   const clock = new SystemClock();
   const published = configuration.publishedVersions ?? PUBLISHED_VERSIONS;
+  // The first origin of the web is the one its links lead to, as the deploy lists it.
+  const webOrigin = configuration.webOrigins[0] ?? '';
 
   // 2. The queries, and with them what sends each player the state of their room. One holder per
   // room at a time in this instance: its commands never interleave, and an event of the room
@@ -165,6 +189,17 @@ export async function composeRealtimeServer(
     privacy.objectsToAnalytics,
   );
   const moderation = moderationUseCases({ ...repositories, notifier, idGenerator, clock, logger });
+  const sentGames = sentGameUseCases({
+    ...repositories,
+    catalog,
+    idGenerator,
+    linkIdGenerator: new RandomLinkIdGenerator(),
+    randomness,
+    clock,
+    sealProvider: firstAccess.sealProvider,
+    usage: privacy.usage,
+    moderation,
+  });
   const commands = gameCommands({
     ...repositories,
     moderation,
@@ -202,6 +237,12 @@ export async function composeRealtimeServer(
           firstAccess.gate,
         ),
         ...moderationEndpoints(moderation, runCommand),
+        ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
+        new SentGamePageEndpoint(
+          sentGames.getSentGamePreview,
+          configuration.appPage ?? new FetchedAppPage(`${webOrigin}/app.html`),
+          webOrigin,
+        ),
       ],
       {
         authenticate: authentication(
@@ -369,6 +410,33 @@ function moderationEndpoints(
     new IllegalContentNoticeEndpoint(moderation.receiveIllegalContentNotice, runCommand),
     new ModerationNoticesEndpoint(moderation.getModerationNotices),
     new SeeModerationNoticeEndpoint(moderation.seeModerationNotice, runCommand),
+  ];
+}
+
+/**
+ * The routes of the sent games. Only who finished the first access sends one, opens one or claims a
+ * nickname: the age decides whether they see a game for adults.
+ */
+function sentGameEndpoints(
+  sentGames: SentGameUseCases,
+  runCommand: RunCommand,
+  gate: FirstAccessGate,
+): HttpEndpoint[] {
+  return [
+    requiringFirstAccess(new SendGameEndpoint(sentGames.sendGame, runCommand), gate),
+    requiringFirstAccess(new GetSentGameEndpoint(sentGames.getSentGame), gate),
+    requiringFirstAccess(new ClaimNicknameEndpoint(sentGames.claimNickname, runCommand), gate),
+    requiringFirstAccess(
+      new AnswerSentDilemmaEndpoint(sentGames.answerSentDilemma, runCommand),
+      gate,
+    ),
+    new ReportSentDilemmaEndpoint(sentGames.reportSentDilemma, runCommand),
+    new SkipSentDilemmaEndpoint(sentGames.skipSentDilemma, runCommand),
+    new LikeSentDilemmaEndpoint(sentGames.likeSentDilemma, runCommand),
+    new ShareSentGameEndpoint(sentGames.recordSentGameShare),
+    // Before the first access, which it says who invites to.
+    new SentGamePreviewEndpoint(sentGames.getSentGamePreview),
+    requiringFirstAccess(new SearchDilemmasToSendEndpoint(sentGames.searchDilemmasToSend), gate),
   ];
 }
 

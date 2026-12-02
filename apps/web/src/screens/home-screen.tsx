@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import mascotWaving from '../assets/brand/mascot-waving.svg';
 import { Icon } from '../components/icon.tsx';
-import { SupportCard } from '../donations/support-card.tsx';
-import { InstallOffer } from '../install/install-offer.tsx';
+import { SupportCard, useSupportCard } from '../donations/support-card.tsx';
+import { InstallOffer, useInstallOffer } from '../install/install-offer.tsx';
+import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { ModerationNotices } from '../moderation/moderation-notices.tsx';
 import { SETTINGS_PATH } from '../settings/settings-paths.ts';
 import { CreateRoomForm } from './create-room-form.tsx';
@@ -14,13 +15,19 @@ import styles from './home-screen.module.css';
 /** Creating a room is a step of the start, without an address of its own; the code has /join. */
 type Step = 'start' | 'create';
 
-/** /: create a room, or join one with its code. */
+/**
+ * /app: «¿Jugamos?», the two ways to play: now, creating a room, whose step also leads to join one
+ * with its code; or sending a game to the group. Below them, one notice at most: to install the
+ * app, or else to support it.
+ */
 export function HomeScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const createHintId = useId();
-  const joinHintId = useId();
+  const playLiveHintId = useId();
+  const sendHintId = useId();
   const [step, setStep] = useState<Step>('start');
+  const install = useInstallOffer();
+  const support = useSupportCard();
   const back = (
     <button
       type="button"
@@ -38,6 +45,13 @@ export function HomeScreen() {
         <div className={styles.step} data-step="create">
           {back}
           <h1 className={styles.stepTitle}>{t('createRoom.title')}</h1>
+          <Link className={styles.joinRow} to="/join">
+            <Icon name="pin" size={22} />
+            <span className={styles.joinText}>
+              {t('createRoom.joinQuestion')}{' '}
+              <span className={styles.joinLink}>{t('createRoom.joinLink')}</span>
+            </span>
+          </Link>
           <CreateRoomForm />
         </div>
       </div>
@@ -61,37 +75,41 @@ export function HomeScreen() {
       <div aria-hidden="true" className={styles.stripe} />
       <main className={styles.main} data-column>
         <h1 className={styles.title}>{t('home.title')}</h1>
-        {/* Under each button, who presses it: only one person of the group creates the room. */}
-        <button
-          type="button"
-          className={styles.create}
-          aria-describedby={createHintId}
-          onClick={() => setStep('create')}
-        >
-          <Icon name="addCircle" size={26} />
-          <span className={styles.buttonText}>
-            {t('home.create')}
-            <span id={createHintId} aria-hidden="true" className={styles.buttonHint}>
-              {t('home.createHint')}
+        <div role="group" aria-label={t('home.waysToPlay')} className={styles.ways}>
+          <button
+            type="button"
+            className={styles.playLive}
+            aria-describedby={playLiveHintId}
+            onClick={() => setStep('create')}
+          >
+            <span aria-hidden="true" className={styles.wayIcon}>
+              <Icon name="playArrow" size={24} />
             </span>
-          </span>
-        </button>
-        <button
-          type="button"
-          className={styles.join}
-          aria-describedby={joinHintId}
-          onClick={() => void navigate('/join')}
-        >
-          <Icon name="pin" />
-          <span className={styles.buttonText}>
-            {t('home.joinWithCode')}
-            <span id={joinHintId} aria-hidden="true" className={styles.buttonHint}>
-              {t('home.joinHint')}
+            <span className={styles.buttonText}>
+              {t('home.playLive')}
+              <span id={playLiveHintId} aria-hidden="true" className={styles.buttonHint}>
+                {t('home.playLiveHint')}
+              </span>
             </span>
-          </span>
-        </button>
-        <SupportCard />
-        <InstallOffer />
+          </button>
+          <button
+            type="button"
+            className={styles.send}
+            aria-describedby={sendHintId}
+            onClick={() => void navigate(SEND_PATH)}
+          >
+            <span aria-hidden="true" className={styles.wayIcon}>
+              <Icon name="send" size={24} />
+            </span>
+            <span className={styles.buttonText}>
+              {t('home.sendToGroup')}
+              <span id={sendHintId} aria-hidden="true" className={styles.buttonHint}>
+                {t('home.sendToGroupHint')}
+              </span>
+            </span>
+          </button>
+        </div>
+        {install.shown ? <InstallOffer offer={install} /> : <SupportCard card={support} />}
       </main>
       <ModerationNotices />
     </div>

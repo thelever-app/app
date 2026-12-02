@@ -52,15 +52,26 @@ import {
   type GameStateDto,
   type RoomStateDto,
   FirstAccessResponseDto,
+  AMBIENCE_SETTINGS,
+  SendGameRequestDto,
+  SendGameResponseDto,
+  SentGameDto,
 } from '@thelever-app/protocol';
 import { isDeepStrictEqual } from 'node:util';
 import { currentVersionOf, PUBLISHED_VERSIONS } from '@thelever-app/consent';
 import {
+  AvatarVO,
   DistributionPredictionVO,
   GAME_LIKE_WEIGHT,
   type PredictedShare,
 } from '@thelever-app/game';
-import type { AmbienceOrCustom, Category, DilemmaLanguage, GameStage } from '@thelever-app/game';
+import type {
+  AmbienceOrCustom,
+  Category,
+  DilemmaLanguage,
+  DilemmaOrigin,
+  GameStage,
+} from '@thelever-app/game';
 import type {
   BrowserContext,
   BrowserContextOptions,
@@ -123,10 +134,22 @@ import type {
   SupportLineView,
   SwitchView,
   VisitOriginView,
+  SendAmbienceOption,
+  SendScreenView,
+  SentDilemmaView,
+  SentGameInvitationView,
+  SentGameRefusal,
+  SentGameReminderView,
+  SentGameSetup,
+  SentMemberKept,
+  SentMemberView,
+  SentResultView,
+  WayToPlay,
 } from './driver.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import {
   catalogEntryOf,
+  GAP_DILEMMA_IDS,
   explorationSlotsFor,
   roundsForAGameOf,
   SPANISH_OPTION_TEXTS,
@@ -246,7 +269,6 @@ const POSITIONS = LanguageDto.options.map(
 /** What the driver looks for on screen, in the language of the browsers: es.json of the web. */
 const SCREEN = {
   create: 'Crear sala',
-  joinWithCode: 'Unirme con un código',
   nickname: 'Tu apodo',
   natureGroup: '¿Con quién vas a jugar?',
   code: 'Código de la sala',
@@ -585,6 +607,14 @@ interface PlayerScreen {
   online: boolean;
   /** The identity the page signed in with, as its calls to the room server carry it. */
   identity: string | undefined;
+  /** The sent game as the page last got it from the room server. */
+  sentGame: SentGameDto | undefined;
+  /** What the page shared through the share sheet of the phone, in order. */
+  readonly shares: { readonly text: string; readonly url: string }[];
+  /** Whether the player closes the share sheet without sharing when it opens. */
+  closesTheShareSheet: boolean;
+  /** Whether the page has the share sheet of a phone, which a sent game shares through. */
+  shareSheet: boolean;
 }
 
 /** One player of the scenario, by the name the scenario gives them. */
@@ -650,6 +680,15 @@ export class E2eDriver implements GameDriver {
   #startingDilemmaLeftOut = false;
   /** Who opened the last link to play a dilemma with the group. */
   #linkOpener: string | undefined;
+  /** The devices a Given brings in without a browser, by their names. */
+  readonly #devicesWithoutScreen = new Map<string, DeviceWithoutScreen>();
+  /** The sent game of the scenario, and the last one any device sent. */
+  #sentGameId: string | undefined;
+  #lastSentGameId: string | undefined;
+  /** Where in the shares of each sender the one of the game they sent last is. */
+  readonly #sharedOnSending = new Map<string, number>();
+  /** Where in the shares of each member their last reminder to the group is. */
+  readonly #reminders = new Map<string, number>();
 
   constructor(stack: E2eStack) {
     this.#stack = stack;
@@ -1088,7 +1127,8 @@ export class E2eDriver implements GameDriver {
     if (player.creatingRoom) return;
     const { page } = screenOf(player);
     await page.goto(`${this.#stack.webUrl}/app`);
-    await page.getByRole('button', { name: textIn(deviceLanguage, 'home.create') }).click();
+    await page.getByRole('button', { name: textIn(deviceLanguage, 'home.playLive') }).click();
+    await page.getByRole('heading', { name: textIn(deviceLanguage, 'createRoom.title') }).waitFor();
     await page
       .getByRole('button', { name: textIn(deviceLanguage, 'avatarPicker.change') })
       .waitFor();
@@ -1207,8 +1247,7 @@ export class E2eDriver implements GameDriver {
   async typeRoomCode(player: string, code: string): Promise<void> {
     const opener = await this.#withScreen(player);
     const { page } = screenOf(opener);
-    await page.goto(`${this.#stack.webUrl}/app`);
-    await page.getByRole('button', { name: SCREEN.joinWithCode }).click();
+    await page.goto(`${this.#stack.webUrl}/join`);
     await page.getByRole('textbox', { name: SCREEN.code }).fill(code);
   }
 
@@ -2054,7 +2093,7 @@ export class E2eDriver implements GameDriver {
     const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
     if (!(await group.isVisible())) {
       await page.goto(`${this.#stack.webUrl}/app`);
-      await page.getByRole('button', { name: spanish('home.create') }).click();
+      await page.getByRole('button', { name: spanish('home.playLive') }).click();
       await group.waitFor();
     }
     const offered: AmbienceOption[] = [];
@@ -2236,20 +2275,35 @@ export class E2eDriver implements GameDriver {
   // Who creates the room
 
   /** Under each button of the start, the line that says who presses it. */
-  async homeSaysWhoCreatesTheRoom(player: string): Promise<{ create: boolean; join: boolean }> {
+  /** The buttons of the group of the ways to play on the home screen. */
+  async waysToPlaySeenBy(player: string): Promise<readonly WayToPlay[]> {
     const { page } = screenOf(await this.#withScreen(player));
     await page.goto(`${this.#stack.webUrl}/app`);
-    const says = async (button: string, hint: string) =>
-      (await page
-        .getByRole('button', { name: spanish(button), exact: true })
-        .getAttribute('aria-describedby')) !== null &&
-      (await page
-        .getByRole('button', { name: spanish(button), exact: true })
-        .textContent())!.includes(spanish(hint));
-    return {
-      create: await says('home.create', 'home.createHint'),
-      join: await says('home.joinWithCode', 'home.joinHint'),
-    };
+    const ways = page.getByRole('group', { name: spanish('home.waysToPlay') });
+    await ways.waitFor();
+    const offered: WayToPlay[] = [];
+    for (const button of await ways.getByRole('button').all()) {
+      const name = (await button.textContent()) ?? '';
+      // Each button says what it is, then a line on how that way plays.
+      const way = name.startsWith(spanish('home.playLive'))
+        ? 'play-live'
+        : name.startsWith(spanish('home.sendToGroup'))
+          ? 'send-to-the-group'
+          : undefined;
+      if (!way) {
+        throw new Error(`The home screen offers a way to play the driver does not know: ${name}`);
+      }
+      offered.push(way);
+    }
+    return offered;
+  }
+
+  async chooseToJoinWithACode(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await page
+      .getByRole('link', { name: new RegExp(escaped(spanish('createRoom.joinLink'))) })
+      .click();
+    await page.getByRole('textbox', { name: SCREEN.code }).waitFor();
   }
 
   /** The host of the scenario stays its host: this room only its own host uses. */
@@ -2436,7 +2490,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(leaver);
     const playerId = this.#playerIdOf(leaver);
     await page.getByRole('button', { name: spanish('compromisingNotice.leave') }).click();
-    await page.getByRole('button', { name: SCREEN.create }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
     await this.#untilEveryoneSees(`${player} out of the room`, (lobby) =>
       lobby.players.every((seen) => seen.playerId !== playerId),
     );
@@ -5182,7 +5236,7 @@ export class E2eDriver implements GameDriver {
   async goBackToTheStart(player: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(player));
     await page.getByRole('button', { name: spanish('noReturn.gone.action') }).click();
-    await page.getByRole('button', { name: SCREEN.create }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
   }
 
   /** From the menu of the game: the screen goes back home, and the others hear it. */
@@ -5193,7 +5247,7 @@ export class E2eDriver implements GameDriver {
     if (!lastGameOf(leaver)) {
       // From the lobby: out of the room.
       await page.getByRole('button', { name: spanish('lobby.leave'), exact: true }).click();
-      await page.getByRole('button', { name: SCREEN.create }).waitFor();
+      await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
       await this.#untilEveryoneSees(`${player} out of the room`, (lobby) =>
         lobby.players.every((seen) => seen.playerId !== playerId),
       );
@@ -5205,7 +5259,7 @@ export class E2eDriver implements GameDriver {
       await page.getByRole('button', { name: SCREEN.moreOptions }).click();
       await page.getByRole('button', { name: SCREEN.leave }).click();
     }
-    await page.getByRole('button', { name: SCREEN.create }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
     await waitUntil(
       () =>
         this.#othersThan(leaver).every((other) => {
@@ -5521,6 +5575,10 @@ export class E2eDriver implements GameDriver {
       link: undefined,
       online: true,
       identity: undefined,
+      sentGame: undefined,
+      shares: [],
+      closesTheShareSheet: false,
+      shareSheet: false,
     };
     const player: E2ePlayer = {
       name,
@@ -5621,8 +5679,13 @@ export class E2eDriver implements GameDriver {
     return context;
   }
 
-  /** A player a Given brings in over HTTP, signed in on the Auth emulator, with no browser. */
-  async #joinWithoutScreen(name: string, nickname: string): Promise<void> {
+  /**
+   * A device without a browser, signed in on the Auth emulator, through the first access as an
+   * adult as a screen would have gone; the same one for the same name.
+   */
+  async #signedInWithoutScreen(name: string): Promise<DeviceWithoutScreen> {
+    const known = this.#devicesWithoutScreen.get(name);
+    if (known) return known;
     const signUp = await fetch(
       `http://${this.#stack.authEmulatorHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`,
       {
@@ -5631,17 +5694,18 @@ export class E2eDriver implements GameDriver {
         body: JSON.stringify({ returnSecureToken: true }),
       },
     );
-    const { idToken } = (await signUp.json()) as { readonly idToken: string };
-    const { roomId, code } = this.#lobbyOf(this.#hostName());
-    const authorization = {
+    const { idToken, localId } = (await signUp.json()) as {
+      readonly idToken: string;
+      readonly localId: string;
+    };
+    const headers = {
       Authorization: `Bearer ${idToken}`,
       'X-Access-Code': this.#stack.accessCode,
     };
-    // Through the first access as an adult, as a screen would have gone.
     const firstAccess = async (path: string, body?: object) => {
       const response = await fetch(`${this.#stack.realtimeUrl}${path}`, {
         method: body ? 'POST' : 'GET',
-        headers: { ...authorization, 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         ...(body && { body: JSON.stringify(body) }),
       });
       if (!response.ok) throw new Error(`${name} could not go through ${path}: ${response.status}`);
@@ -5652,6 +5716,15 @@ export class E2eDriver implements GameDriver {
     for (const document of ['terms-of-use', 'game-consent'] as const) {
       await firstAccess('/first-access/documents', { document, version: current[document] });
     }
+    const device: DeviceWithoutScreen = { headers, identity: localId, refusal: undefined };
+    this.#devicesWithoutScreen.set(name, device);
+    return device;
+  }
+
+  /** A player a Given brings in over HTTP, signed in on the Auth emulator, with no browser. */
+  async #joinWithoutScreen(name: string, nickname: string): Promise<void> {
+    const { headers: authorization } = await this.#signedInWithoutScreen(name);
+    const { roomId, code } = this.#lobbyOf(this.#hostName());
     const previewed = await fetch(`${this.#stack.realtimeUrl}/rooms/by-code/${code}`, {
       headers: authorization,
     });
@@ -6142,6 +6215,909 @@ export class E2eDriver implements GameDriver {
       .click();
     await page.waitForFunction(`localStorage.getItem('${PERSONALISED_ADS_KEY}') === 'no'`);
     return true;
+  }
+
+  // Sending a game to the group
+
+  async openTheScreenToSend(sender: string): Promise<void> {
+    const player = await this.#withScreen(sender);
+    await this.#withTheShareSheet(player);
+    const { page } = screenOf(player);
+    if (await page.getByRole('progressbar', { name: SENT_SCREEN.progress }).isVisible()) return;
+    await page.goto(`${this.#stack.webUrl}/app`);
+    await page.getByRole('button', { name: spanish('home.sendToGroup') }).click();
+    await page.getByRole('heading', { name: SENT_SCREEN.who }).waitFor();
+    await page.getByRole('textbox', { name: SENT_SCREEN.nickname }).fill(sender);
+  }
+
+  async avatarToSendWith(sender: string): Promise<string> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    const avatar = page.getByRole('main').locator('[data-face]').first();
+    return `${await avatar.getAttribute('data-face')}/${await avatar.getAttribute('data-color')}`;
+  }
+
+  /** The nickname in its field, and «Añadir» if the screen lets it be pressed. */
+  async addMember(sender: string, nickname: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    const field = page.getByRole('textbox', { name: SENT_SCREEN.other });
+    await field.fill(nickname);
+    const add = page.getByRole('button', { name: SENT_SCREEN.add, exact: true });
+    if (!(await add.isEnabled())) return;
+    await add.click();
+    await waitUntilAsync(async () => (await field.inputValue()) === '');
+  }
+
+  async membersWrittenBy(sender: string): Promise<readonly string[]> {
+    return membersWrittenOn(screenOf(this.#playerCalled(sender)).page);
+  }
+
+  async toTheAmbienceStep(sender: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    await page.getByRole('button', { name: SENT_SCREEN.next, exact: true }).click();
+    await page.getByRole('heading', { name: SENT_SCREEN.ambience }).waitFor();
+  }
+
+  /** Each card of the step: locked, and the note that says why. */
+  async ambiencesToSendWith(sender: string): Promise<readonly SendAmbienceOption[]> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
+    await group.waitFor();
+    const offered: SendAmbienceOption[] = [];
+    for (const card of await group.locator('label').all()) {
+      const radio = card.locator('input[type="radio"]');
+      const ambience = (await radio.getAttribute('value')) as Ambience;
+      const text = (await card.textContent()) ?? '';
+      const locked = await radio.isDisabled();
+      const lockedBecause = !locked
+        ? null
+        : text.includes(spanish('sentGame.send.ambience.needs', { count: 3 }))
+          ? ('too-few-people' as const)
+          : text.includes(spanish('ambience.onlyAdults'))
+            ? ('only-adults' as const)
+            : undefined;
+      if (lockedBecause === undefined) throw new Error(`${ambience} is locked and says no why`);
+      offered.push({ ambience, lockedBecause });
+    }
+    return offered;
+  }
+
+  async toTheSettingsToSend(sender: string, ambience: Ambience): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    if (await page.getByRole('heading', { name: SENT_SCREEN.settings }).isVisible()) return;
+    if (await page.getByRole('heading', { name: SENT_SCREEN.who }).isVisible()) {
+      await this.toTheAmbienceStep(sender);
+    }
+    await chooseAmbience(page, spanish(`ambience.${ambience}.name`));
+    await page.getByRole('button', { name: SENT_SCREEN.next, exact: true }).click();
+    await page.getByRole('heading', { name: SENT_SCREEN.settings }).waitFor();
+  }
+
+  async deadlinesToSendWith(
+    sender: string,
+  ): Promise<{ readonly chosen: number; readonly offered: readonly number[] }> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    const deadlines = page.getByRole('group', { name: SENT_SCREEN.deadline });
+    const offered: number[] = [];
+    let chosen = 0;
+    for (const radio of await deadlines.getByRole('radio').all()) {
+      const name = (await radio.locator('xpath=..').textContent()) ?? '';
+      const hours = [24, 48, 168].find(
+        (candidate) => name.trim() === spanish(`sentGame.send.settings.deadlines.${candidate}`),
+      );
+      if (hours === undefined) throw new Error(`The screen offers a deadline of "${name}"`);
+      offered.push(hours);
+      if (await radio.isChecked()) chosen = hours;
+    }
+    return { chosen, offered };
+  }
+
+  async timePerDilemmaToSendWith(sender: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    await page.getByRole('group', { name: SENT_SCREEN.deadline }).waitFor();
+    return (await page.getByRole('group', { name: SCREEN.timePerDilemma }).count()) > 0;
+  }
+
+  /** Where the dilemma of the first round can come from, unfolded. */
+  async roundOriginsToSendWith(sender: string): Promise<readonly DilemmaOrigin[]> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    const head = page.getByRole('button', { name: roundHeadName(1) });
+    if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    const origins = page.getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.origin(1) });
+    const names = await origins.getByRole('radio').allTextContents();
+    return names.map((name) => {
+      const origin = (['random', 'specific', 'players'] as const).find(
+        (candidate) => name.trim() === ROUNDS_ON_SCREEN.origins[candidate](),
+      );
+      if (!origin) throw new Error(`A round offers the origin "${name}"`);
+      return origin;
+    });
+  }
+
+  async anonymousToSendWith(sender: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    const anonymous = page.getByRole('radio', { name: SCREEN.variants.anonymous, exact: true });
+    return anonymous.isEnabled();
+  }
+
+  /**
+   * The room server cannot be told the time: it answers the game it sends as if it had sent it at
+   * the time that makes its deadline end tomorrow at that time, and the database of the run keeps
+   * it so, so the room server says the same afterwards.
+   */
+  async deadlineEndsTomorrowAt(sender: string, time: string): Promise<void> {
+    const { context } = screenOf(this.#playerCalled(sender));
+    const [hours, minutes] = time.split(':').map(Number);
+    await context.route(`${new URL(this.#stack.realtimeUrl).origin}/sent-games`, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const response = await route.fetch();
+      const sent = SendGameResponseDto.parse(await response.json());
+      const { deadlineHours } = SendGameRequestDto.parse(route.request().postDataJSON());
+      // On the clock of the browsers of the run, which is the one of this process.
+      const deadlineAt = new Date();
+      deadlineAt.setDate(deadlineAt.getDate() + 1);
+      deadlineAt.setHours(hours!, minutes!, 0, 0);
+      await this.#withDatabase((db) =>
+        db
+          .updateTable('sent_games')
+          .set({ created_at: new Date(deadlineAt.getTime() - deadlineHours * HOUR_MS) })
+          .where('id', '=', sent.sentGameId)
+          .execute(),
+      );
+      await route.fulfill({ response, json: { ...sent, deadlineAt: deadlineAt.toISOString() } });
+    });
+  }
+
+  async closeTheShareSheetOnSending(sender: string): Promise<void> {
+    const player = this.#playerCalled(sender);
+    await this.#withTheShareSheet(player);
+    screenOf(player).closesTheShareSheet = true;
+  }
+
+  async sendAGame(sender: string, setup: SentGameSetup): Promise<void> {
+    await this.openTheScreenToSend(sender);
+    const player = this.#playerCalled(sender);
+    const { page } = screenOf(player);
+    await page.getByRole('textbox', { name: SENT_SCREEN.nickname }).fill(setup.sender);
+    const written = await membersWrittenOn(page);
+    for (const nickname of setup.members.filter((member) => !written.includes(member))) {
+      await this.addMember(sender, nickname);
+    }
+    assert.deepEqual(await membersWrittenOn(page), setup.members);
+    await this.toTheSettingsToSend(sender, setup.ambience ?? 'classic');
+    if (setup.deadlineHours) {
+      await chooseOption(page, spanish(`sentGame.send.settings.deadlines.${setup.deadlineHours}`));
+    }
+    if (setup.anonymous) await chooseOption(page, SCREEN.variants.anonymous);
+    const shared = screenOf(player).shares.length;
+    await page.getByRole('button', { name: SENT_SCREEN.submit }).click();
+    await page.getByRole('heading', { name: SENT_SCREEN.sent }).waitFor();
+    const link = await page.getByRole('button', { name: SCREEN.share }).getAttribute('data-link');
+    const sentGameId = /\/sent\/([^/?#]+)$/.exec(link ?? '')?.[1];
+    if (!sentGameId) throw new Error(`The screen links to no sent game: ${link}`);
+    this.#lastSentGameId = decodeURIComponent(sentGameId);
+    this.#sharedOnSending.set(sender, shared);
+  }
+
+  async invitationSharedBy(sender: string): Promise<SentGameInvitationView | undefined> {
+    const screen = screenOf(this.#playerCalled(sender));
+    const sentAt = this.#sharedOnSending.get(sender);
+    // What the sheet that opened on sending got, which it shared unless closed.
+    const shared = sentAt === undefined ? undefined : screen.shares[sentAt];
+    if (!shared || screen.closesTheShareSheet) return undefined;
+    const adultsOnly = ` · ${spanish('sentGame.share.adultsOnly')}`;
+    const invite = shared.text.endsWith(adultsOnly)
+      ? shared.text.slice(0, -adultsOnly.length)
+      : shared.text;
+    for (const day of ['today', 'tomorrow', 'weekday', 'date'] as const) {
+      const said = templateOf(`sentGame.share.invite_${day}`).exec(invite)?.groups;
+      if (!said) continue;
+      return {
+        sender: said.sender ?? '',
+        closes: { day, time: said.time ?? '' },
+        adultsOnly: invite !== shared.text,
+        leadsToTheSentGame: await this.#leadsToTheSentGame(shared.url, this.#lastSentGameId),
+      };
+    }
+    throw new Error(`The message of the sent game says something else: ${shared.text}`);
+  }
+
+  async seesTheGameSent(sender: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    const sent = page.getByRole('heading', { name: SENT_SCREEN.sent });
+    return steady(() => sent.isVisible());
+  }
+
+  /** «Compartir enlace» on the screen of the game sent, and the sheet shares it this time. */
+  async canShareTheSentGameAgain(sender: string): Promise<boolean> {
+    const screen = screenOf(this.#playerCalled(sender));
+    screen.closesTheShareSheet = false;
+    const before = screen.shares.length;
+    await screen.page.getByRole('button', { name: SCREEN.share }).click();
+    const shared = await waitUntil(() => screen.shares[before], `${sender} shares the link again`);
+    return this.#leadsToTheSentGame(shared.url, this.#lastSentGameId);
+  }
+
+  async tryToSendAGame(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.goto(`${this.#stack.webUrl}/send`);
+  }
+
+  /** As the database of the run keeps them. */
+  async membersOfTheSentGame(): Promise<readonly SentMemberKept[]> {
+    const sentGameId = this.#lastSentGameId;
+    if (!sentGameId) throw new Error('No game has been sent');
+    const members = await this.#withDatabase((db) =>
+      db
+        .selectFrom('sent_game_members')
+        .select(['nickname', 'avatar_face', 'avatar_color', 'identity'])
+        .where('sent_game_id', '=', sentGameId)
+        .orderBy('position')
+        .execute(),
+    );
+    return members.map(({ nickname, avatar_face, avatar_color, identity }) => ({
+      nickname,
+      avatar: `${avatar_face}/${avatar_color}`,
+      claimed: identity !== null,
+    }));
+  }
+
+  async senderOfTheSentGame(): Promise<string> {
+    const sentGameId = this.#lastSentGameId;
+    if (!sentGameId) throw new Error('No game has been sent');
+    const { nickname } = await this.#withDatabase((db) =>
+      db
+        .selectFrom('sent_games')
+        .innerJoin('sent_game_members', (join) =>
+          join
+            .onRef('sent_game_members.sent_game_id', '=', 'sent_games.id')
+            .onRef('sent_game_members.id', '=', 'sent_games.sender_member_id'),
+        )
+        .select('sent_game_members.nickname')
+        .where('sent_games.id', '=', sentGameId)
+        .executeTakeFirstOrThrow(),
+    );
+    return nickname;
+  }
+
+  /**
+   * The device remembers it went through the result, as it does once it reaches its end, so the
+   * link opens at the end; there, «Enviar otra al grupo».
+   */
+  async chooseToSendAnother(user: string): Promise<void> {
+    const player = this.#playerCalled(user);
+    const { page } = screenOf(player);
+    const sentGameId = this.#sentGameIdOf(player);
+    await page.evaluate(([key, id]) => localStorage.setItem(`${key}${id}`, '1'), [
+      SENT_GAME_SEEN_KEY,
+      sentGameId,
+    ] as const);
+    await this.openTheSentGameLink(user);
+    await page.getByRole('heading', { name: SCREEN.endTitle }).waitFor();
+    await page.getByRole('button', { name: spanish('sentGame.end.sendAnother') }).click();
+    await page.getByRole('heading', { name: SENT_SCREEN.who }).waitFor();
+  }
+
+  async sendScreenSeenBy(user: string): Promise<SendScreenView | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    if (
+      !(await steady(() =>
+        page.getByRole('progressbar', { name: SENT_SCREEN.progress }).isVisible(),
+      ))
+    ) {
+      return undefined;
+    }
+    const steps = [
+      ['who', SENT_SCREEN.who],
+      ['ambience', SENT_SCREEN.ambience],
+      ['settings', SENT_SCREEN.settings],
+    ] as const;
+    for (const [step, title] of steps) {
+      if (!(await page.getByRole('heading', { name: title }).isVisible())) continue;
+      const nickname = page.getByRole('textbox', { name: SENT_SCREEN.nickname });
+      return {
+        step,
+        sender: step === 'who' ? await nickname.inputValue() : '',
+        members: step === 'who' ? await membersWrittenOn(page) : [],
+      };
+    }
+    throw new Error(`${user} is on a step to send a game the driver does not know`);
+  }
+
+  // Playing a sent game
+
+  /** Its sender sends it over HTTP, from a device without a screen. */
+  async sentGameOf(setup: SentGameSetup): Promise<void> {
+    const device = await this.#signedInWithoutScreen(setup.sender);
+    const [avatar] = AvatarVO.all();
+    const request: SendGameRequestDto = {
+      nickname: setup.sender,
+      avatar: { face: avatar!.face, color: avatar!.color } as SendGameRequestDto['avatar'],
+      members: [...setup.members],
+      ambience: setup.ambience ?? 'classic',
+      deadlineHours: setup.deadlineHours ?? 24,
+      deadlineText: 'mañana a las 16:00',
+      dilemmaLanguage: 'es',
+      // Test data: the device of the sender played the dilemmas with the gap, so the game plays
+      // none. The person in the gap does not vote theirs, and the scenarios count what each member
+      // votes.
+      playedDilemmaIds: [...GAP_DILEMMA_IDS],
+      ...(setup.anonymous && {
+        settings: {
+          ...AMBIENCE_SETTINGS.classic,
+          variant: 'anonymous',
+          newDilemmas: true,
+          rounds: [...AMBIENCE_SETTINGS.classic.rounds],
+        },
+      }),
+    };
+    const sent = await this.#call(device, 'POST', '/sent-games', request);
+    const { sentGameId } = SendGameResponseDto.parse(await sent.json());
+    this.#sentGameId = sentGameId;
+    this.#lastSentGameId = sentGameId;
+  }
+
+  async claimOnAnotherDevice(device: string, nickname: string): Promise<void> {
+    const signedIn = await this.#signedInWithoutScreen(device);
+    const claimed = await this.#claimWithoutScreen(signedIn, nickname);
+    if (!claimed.ok) throw new Error(`${device} could not claim ${nickname}: ${claimed.status}`);
+  }
+
+  async openTheSentGameLink(user: string): Promise<void> {
+    await this.#openTheLink(user, this.#scenarioSentGameId());
+  }
+
+  async openAnUnknownSentGameLink(user: string): Promise<void> {
+    await this.#openTheLink(user, UNKNOWN_SENT_GAME_ID);
+  }
+
+  /** «¿Quién eres?»: each nickname with its avatar, and whether it can be chosen. */
+  async membersSeenBy(user: string): Promise<readonly SentMemberView[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const question = page.getByRole('radiogroup', { name: SENT_SCREEN.question });
+    if (!(await steady(() => question.isVisible()))) return [];
+    const taken = templateOf('sentGame.who.taken');
+    return question.getByRole('radio').evaluateAll((radios, takenSource) => {
+      const takenPattern = new RegExp(takenSource);
+      return radios.map((radio) => {
+        const text = (radio.textContent ?? '').trim();
+        const avatar = radio.querySelector('[data-face]');
+        return {
+          nickname: takenPattern.exec(text)?.groups?.name ?? text,
+          avatar: `${avatar?.getAttribute('data-face')}/${avatar?.getAttribute('data-color')}`,
+          claimable: !radio.hasAttribute('disabled'),
+        };
+      });
+    }, taken.source);
+  }
+
+  async claimNickname(user: string, nickname: string): Promise<void> {
+    const player = await this.#withScreen(user);
+    const { page } = screenOf(player);
+    const question = page.getByRole('radiogroup', { name: SENT_SCREEN.question });
+    if (!(await question.isVisible())) await this.openTheSentGameLink(user);
+    await question.getByRole('radio', { name: nickname, exact: true }).click();
+    await page.getByRole('button', { name: spanish('sentGame.who.start') }).click();
+    await question
+      .waitFor({ state: 'hidden' })
+      .catch(() =>
+        page.getByRole('alert').filter({ hasText: SENT_SCREEN.claimedMeanwhile }).waitFor(),
+      );
+    await this.#sentGameOn(player, (game) => game.you !== null);
+  }
+
+  /** Two devices without a screen ask the room server for the nickname at the same moment. */
+  async claimAtOnce(devices: readonly string[], nickname: string): Promise<void> {
+    const signedIn = await Promise.all(
+      devices.map((device) => this.#signedInWithoutScreen(device)),
+    );
+    await Promise.all(signedIn.map((device) => this.#claimWithoutScreen(device, nickname)));
+  }
+
+  async nicknameClaimedBy(user: string): Promise<string | undefined> {
+    const game = await this.#sentGameKnownTo(user);
+    const you = game?.you;
+    return you
+      ? game.members.find(({ memberId }) => memberId === you.memberId)?.nickname
+      : undefined;
+  }
+
+  async toldToChooseAnotherNickname(user: string): Promise<boolean> {
+    const device = this.#devicesWithoutScreen.get(user);
+    if (device) return device.refusal === 'member-claimed';
+    const { page } = screenOf(this.#playerCalled(user));
+    const alert = page.getByRole('alert').filter({ hasText: SENT_SCREEN.claimedMeanwhile });
+    return steady(() => alert.isVisible());
+  }
+
+  async sentGameRefusalSeenBy(user: string): Promise<SentGameRefusal | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await untilTheSentGameShows(page);
+    for (const refusal of ['gone', 'taken', 'adults'] as const) {
+      const title = page.getByRole('heading', {
+        name: spanish(`sentGame.errors.${refusal}.title`),
+      });
+      if (await title.isVisible()) return refusal;
+    }
+    return undefined;
+  }
+
+  async askedWhoTheyAre(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await untilTheSentGameShows(page);
+    const question = page.getByRole('radiogroup', { name: SENT_SCREEN.question });
+    return steady(() => question.isVisible());
+  }
+
+  /** The position on the strip of the dilemma, and the option of the vote that shows chosen. */
+  async sentDilemmaSeenBy(user: string): Promise<SentDilemmaView | undefined> {
+    const player = this.#playerCalled(user);
+    const { page } = screenOf(player);
+    await untilTheSentGameShows(page);
+    if (!(await steady(async () => (await page.getByText(SCREEN.position).count()) > 0))) {
+      return undefined;
+    }
+    const position = await positionOn(page);
+    const game = await this.#sentGameOn(player, (seen) => seen.you !== null);
+    const dilemma = game.you!.dilemmas[position - 1]!;
+    let chosen: string | null = null;
+    for (const { text } of dilemma.options) {
+      const option = page.getByRole('radio', { name: text, exact: true });
+      if ((await option.count()) > 0 && (await option.isChecked())) chosen = text;
+    }
+    return { position, chosen };
+  }
+
+  async answerSentDilemmas(user: string, count = Infinity): Promise<void> {
+    const device = this.#devicesWithoutScreen.get(user);
+    if (device && !this.#players.get(user)?.screen) {
+      await this.#answerWithoutScreen(device, count);
+      return;
+    }
+    const player = this.#playerCalled(user);
+    for (let answered = 0; answered < count; answered++) {
+      const shown = await this.sentDilemmaSeenBy(user);
+      if (!shown) {
+        if (count === Infinity) return;
+        throw new Error(`${user} has no dilemma left to answer`);
+      }
+      const game = await this.#sentGameOn(player, (seen) => seen.you !== null);
+      const { options } = game.you!.dilemmas[shown.position - 1]!;
+      await this.#answerOnScreen(player, shown.position, options[0]!.text);
+    }
+  }
+
+  async dilemmasOfTheSentGame(): Promise<number> {
+    const sentGameId = this.#scenarioSentGameId();
+    const dilemmas = await this.#withDatabase((db) =>
+      db
+        .selectFrom('sent_game_dilemmas')
+        .select('dilemma_id')
+        .where('sent_game_id', '=', sentGameId)
+        .execute(),
+    );
+    return dilemmas.length;
+  }
+
+  async timerSeenBy(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByText(SCREEN.position).waitFor();
+    return steady(async () => (await page.getByRole('timer').count()) > 0);
+  }
+
+  async chooseToChangeTheAnswers(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: spanish('sentGame.finished.change') }).click();
+    await page.getByText(SCREEN.position).waitFor();
+  }
+
+  async changeTheSentAnswer(user: string): Promise<void> {
+    const player = this.#playerCalled(user);
+    const shown = await this.sentDilemmaSeenBy(user);
+    if (!shown) throw new Error(`${user} is on no dilemma to change`);
+    const game = await this.#sentGameOn(player, (seen) => seen.you !== null);
+    const other = game.you!.dilemmas[shown.position - 1]!.options.find(
+      ({ text }) => text !== shown.chosen,
+    );
+    if (!other) throw new Error(`The dilemma ${shown.position} has no other option`);
+    await this.#answerOnScreen(player, shown.position, other.text);
+  }
+
+  async sentVoteOf(user: string, position: number): Promise<string | null | undefined> {
+    const game = await this.#sentGameKnownTo(user);
+    const dilemma = game?.you?.dilemmas[position - 1];
+    const answer = game?.you?.answers.find(({ dilemmaId }) => dilemmaId === dilemma?.dilemmaId);
+    if (!dilemma || !answer) return undefined;
+    return answer.vote === null
+      ? null
+      : (dilemma.options.find(({ optionId }) => optionId === answer.vote)?.text ?? answer.vote);
+  }
+
+  async finishTheSentGame(user: string): Promise<void> {
+    await this.answerSentDilemmas(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    await page
+      .getByRole('heading', { name: spanish('sentGame.finished.title') })
+      .or(page.getByRole('heading', { name: spanish('sentGame.last.title') }))
+      .waitFor();
+  }
+
+  async missingSeenBy(user: string): Promise<readonly string[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const missing = page.getByRole('region', { name: SENT_SCREEN.missing });
+    await missing.waitFor();
+    return (await missing.getByRole('listitem').allTextContents()).map((name) => name.trim());
+  }
+
+  /**
+   * The votes of others in what the page got from the room server, and the options of the dilemmas
+   * on screen, where nothing but the page of a dilemma shows them.
+   */
+  async othersAnswersSeenBy(user: string): Promise<number> {
+    const player = this.#playerCalled(user);
+    const { page } = screenOf(player);
+    const game = await this.#sentGameOn(player, (seen) => seen.you !== null);
+    const own = game.you!.memberId;
+    const received = (game.result?.reveals ?? [])
+      .flatMap(({ votes }) => votes)
+      .filter(({ playerId, vote }) => playerId !== own && vote !== null).length;
+    const texts = new Set(
+      game.you!.dilemmas.flatMap(({ options }) => options.map(({ text }) => text)),
+    );
+    let shown = 0;
+    for (const text of texts) shown += await page.getByText(text, { exact: true }).count();
+    return received + shown;
+  }
+
+  async remindTheGroup(user: string): Promise<void> {
+    const screen = screenOf(this.#playerCalled(user));
+    const before = screen.shares.length;
+    await screen.page.getByRole('button', { name: spanish('sentGame.finished.remind') }).click();
+    await waitUntil(() => screen.shares[before], `${user} reminds the group`);
+    this.#reminders.set(user, before);
+  }
+
+  /** The message of the reminder, and whether it says when the game closes as the screen says it. */
+  async reminderSharedBy(user: string): Promise<SentGameReminderView | undefined> {
+    const player = this.#playerCalled(user);
+    const screen = screenOf(player);
+    const at = this.#reminders.get(user);
+    const shared = at === undefined ? undefined : screen.shares[at];
+    if (!shared) return undefined;
+    const said = [
+      templateOf('sentGame.share.reminder_one'),
+      templateOf('sentGame.share.reminder_other'),
+    ]
+      .map((template) => template.exec(shared.text)?.groups)
+      .find(Boolean);
+    if (!said) throw new Error(`The reminder says something else: ${shared.text}`);
+    return {
+      missing: (said.names ?? '').split(/, | y /),
+      saysWhenItCloses: said.when === (await closingSaidOn(screen.page)),
+      leadsToTheSentGame: await this.#leadsToTheSentGame(shared.url, this.#sentGameId),
+    };
+  }
+
+  async sentGameClosed(): Promise<boolean> {
+    throw new Error('The scenario reads whether the game closed: it must not be @ui');
+  }
+
+  async resultReadyToldTo(): Promise<{
+    readonly ready: boolean;
+    readonly canTellTheGroup: boolean;
+  }> {
+    throw new Error('The scenario reads what closed the game: it must not be @ui');
+  }
+
+  /** Its deadline ended a minute ago, in the database of the run. */
+  async endTheDeadline(): Promise<void> {
+    const sentGameId = this.#scenarioSentGameId();
+    await this.#withDatabase(async (db) => {
+      const { deadline_hours } = await db
+        .selectFrom('sent_games')
+        .select('deadline_hours')
+        .where('id', '=', sentGameId)
+        .executeTakeFirstOrThrow();
+      await db
+        .updateTable('sent_games')
+        .set({ created_at: new Date(Date.now() - deadline_hours * HOUR_MS - 60_000) })
+        .where('id', '=', sentGameId)
+        .execute();
+    });
+  }
+
+  async letHoursPassSinceTheSentGameClosed(): Promise<void> {
+    throw new Error('The hourly job runs in the application: the scenario must not be @ui');
+  }
+
+  /** As the page got the result from the room server. */
+  async didNotVoteSeenBy(user: string): Promise<readonly number[]> {
+    const player = this.#playerCalled(user);
+    const game = await this.#sentGameOn(player, (seen) => seen.result !== null);
+    const ids = game.you!.dilemmas.map(({ dilemmaId }) => dilemmaId);
+    return game.result!.didNotVote.map(({ dilemmaId }) => ids.indexOf(dilemmaId) + 1);
+  }
+
+  async canAnswerTheSentGame(): Promise<boolean> {
+    throw new Error('The scenario tries what the room server takes: it must not be @ui');
+  }
+
+  /** From the passage to the reveals, each reveal, each screen of the results, to the end. */
+  async sentResultSeenBy(user: string): Promise<SentResultView> {
+    const player = this.#playerCalled(user);
+    const { page } = screenOf(player);
+    const game = await this.#sentGameOn(player, (seen) => seen.result !== null);
+    const reveals: SentResultView['reveals'][number][] = [];
+    for (let position = 1; position <= game.dilemmaCount; position++) {
+      await page.getByRole('main', { name: SCREEN.reveal }).waitFor();
+      await page.getByText(SCREEN.positionOf(position)).first().waitFor();
+      const reactions =
+        (await page.getByRole('button', { name: /^Reaccionar al/ }).count()) +
+        (await page.getByRole('list', { name: SCREEN.dilemmaReactions }).count()) +
+        (await page.getByText(spanish('reveal.reactToVoteHint')).count());
+      const waits =
+        (await page.getByText(SCREEN.readyToMoveOn).count()) +
+        (await page.getByText(SCREEN.waitingForTheRest).count());
+      reveals.push({ position, reactions: reactions > 0, waitsForOthers: waits > 0 });
+      const last = position === game.dilemmaCount;
+      await page.getByRole('button', { name: last ? SCREEN.toResults : SCREEN.next }).click();
+    }
+    const end = page.getByRole('heading', { name: SCREEN.endTitle });
+    const label = page.getByText(SCREEN.resultsLabel);
+    const titles = new Set<string>();
+    let results = false;
+    for (let screens = 0; ; screens++) {
+      await label.or(end).first().waitFor();
+      if (await end.isVisible()) break;
+      if (screens > MAXIMUM_RESULTS_SCREENS) throw new Error('The results never end');
+      results = true;
+      for (const title of await page
+        .locator('section[data-title]')
+        .evaluateAll((sections) => sections.map((section) => section.getAttribute('data-title')))) {
+        titles.add(spanish(`results.titles.${title}`));
+      }
+      const shown = await label.textContent();
+      await page
+        .getByRole('button', { name: SCREEN.resultsNext, exact: true })
+        .or(page.getByRole('button', { name: SCREEN.toRanking, exact: true }))
+        .or(page.getByRole('button', { name: SCREEN.rankingNext, exact: true }))
+        .first()
+        .click();
+      await waitUntilAsync(
+        async () =>
+          (await end.isVisible()) || (await label.textContent().catch(() => shown)) !== shown,
+      );
+    }
+    return {
+      reveals,
+      results,
+      titles: [...titles],
+      saysWhenItIsDeleted:
+        (await page.getByText(spanishPattern('sentGame.end.deletion')).count()) > 0,
+    };
+  }
+
+  async sentResultShownTo(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const result = page
+      .getByRole('main', { name: SCREEN.reveal })
+      .or(page.getByText(unanchored(templateOf('sentGame.reveal.voted_one'))))
+      .or(page.getByText(unanchored(templateOf('sentGame.reveal.voted_other'))));
+    await result.first().waitFor();
+    return result.first().isVisible();
+  }
+
+  async likeInTheSentResult(): Promise<void> {
+    throw new Error('The scenario reads what is kept of the game: it must not be @ui');
+  }
+
+  async whatIsKeptOfTheSentGame(): Promise<{ readonly game: boolean; readonly likes: number }> {
+    throw new Error('The scenario reads what is kept of the game: it must not be @ui');
+  }
+
+  /** The page opens the link, and the screen of the sent game shows. */
+  async #openTheLink(user: string, sentGameId: string): Promise<void> {
+    const player = await this.#withScreen(user);
+    await this.#withTheShareSheet(player);
+    const screen = screenOf(player);
+    screen.sentGame = undefined;
+    await screen.page.goto(`${this.#stack.webUrl}/sent/${encodeURIComponent(sentGameId)}`);
+    await untilTheSentGameShows(screen.page);
+  }
+
+  /**
+   * A phone with a share sheet, which a sent game shares through: what it shares, the driver keeps,
+   * and the sheet closes without sharing when the player closes it. And what the page gets of the
+   * sent game, the driver reads too.
+   */
+  async #withTheShareSheet(player: E2ePlayer): Promise<void> {
+    const screen = screenOf(player);
+    if (screen.shareSheet) return;
+    screen.shareSheet = true;
+    await screen.context.exposeBinding(
+      SHARE_SHEET_BINDING,
+      (_source, shared: { readonly text?: string; readonly url?: string }) => {
+        screen.shares.push({ text: shared.text ?? '', url: shared.url ?? '' });
+        return screen.closesTheShareSheet;
+      },
+    );
+    // The sheet answers whether the player closed it, and sharing fails then, as on a phone.
+    const install = `Object.defineProperty(Navigator.prototype, 'share', {
+      configurable: true,
+      value: async (data) => {
+        if (await window.${SHARE_SHEET_BINDING}({ text: data.text, url: data.url })) {
+          throw new DOMException('The share sheet was closed', 'AbortError');
+        }
+      },
+    });`;
+    await screen.context.addInitScript({ content: install });
+    await screen.page.evaluate(install);
+    const realtime = new URL(this.#stack.realtimeUrl).origin;
+    screen.context.on('response', (response) => {
+      const url = new URL(response.url());
+      if (url.origin !== realtime || response.request().method() !== 'GET') return;
+      if (!/^\/sent-games\/[^/]+$/.test(url.pathname) || !response.ok()) return;
+      void response.json().then(
+        (json: unknown) => {
+          const parsed = SentGameDto.safeParse(json);
+          if (parsed.success) screen.sentGame = parsed.data;
+        },
+        () => undefined,
+      );
+    });
+  }
+
+  /** The sent game as the page last got it, once it is as `check` says. */
+  async #sentGameOn(
+    player: E2ePlayer,
+    check: (game: SentGameDto) => boolean,
+  ): Promise<SentGameDto> {
+    const screen = screenOf(player);
+    return waitUntil(
+      () => (screen.sentGame && check(screen.sentGame) ? screen.sentGame : undefined),
+      `the page of ${player.name} gets the sent game`,
+    );
+  }
+
+  /** The sent game as the device last got it: from its page, or from the room server if it has none. */
+  async #sentGameKnownTo(user: string): Promise<SentGameDto | undefined> {
+    const device = this.#devicesWithoutScreen.get(user);
+    const screen = this.#players.get(user)?.screen;
+    if (screen) return screen.sentGame;
+    if (!device || !this.#sentGameId) return undefined;
+    return this.#sentGameWithoutScreen(device);
+  }
+
+  async #sentGameWithoutScreen(device: DeviceWithoutScreen): Promise<SentGameDto> {
+    const response = await this.#call(
+      device,
+      'GET',
+      `/sent-games/${encodeURIComponent(this.#scenarioSentGameId())}?language=es`,
+    );
+    return SentGameDto.parse(await response.json());
+  }
+
+  /** The device without a screen claims the nickname; what the room server answered, it keeps. */
+  async #claimWithoutScreen(
+    device: DeviceWithoutScreen,
+    nickname: string,
+  ): Promise<globalThis.Response> {
+    const game = await this.#sentGameWithoutScreen(device);
+    const member = game.members.find((candidate) => candidate.nickname === nickname);
+    if (!member) throw new Error(`The sent game has no member called ${nickname}`);
+    const claimed = await fetch(
+      `${this.#stack.realtimeUrl}/sent-games/${encodeURIComponent(game.sentGameId)}/members/${member.memberId}/claim`,
+      {
+        method: 'POST',
+        headers: { ...device.headers, 'Content-Type': 'application/json' },
+        body: '{}',
+      },
+    );
+    device.refusal = claimed.ok
+      ? undefined
+      : ((await claimed.clone().json()) as { readonly code?: string }).code;
+    return claimed;
+  }
+
+  /** As the steps of the sent games do it: the first option, and the same predicted of everyone. */
+  async #answerWithoutScreen(device: DeviceWithoutScreen, count: number): Promise<void> {
+    for (let answered = 0; answered < count; answered++) {
+      const game = await this.#sentGameWithoutScreen(device);
+      const you = game.you;
+      if (!you || you.nextPosition === null || game.closed) {
+        if (count === Infinity) return;
+        throw new Error('The device has no dilemma left to answer');
+      }
+      const dilemma = you.dilemmas[you.nextPosition]!;
+      const vote = dilemma.options[0]!.optionId;
+      await this.#call(
+        device,
+        'PUT',
+        `/sent-games/${encodeURIComponent(game.sentGameId)}/answers/${encodeURIComponent(dilemma.dilemmaId)}`,
+        {
+          vote: dilemma.personInTheGap === you.memberId ? null : vote,
+          votePredictions: dilemma.playersToPredict.map((playerId) => ({ playerId, vote })),
+          ready: game.settings.variant === 'anonymous',
+          language: 'es',
+        },
+      );
+    }
+  }
+
+  /**
+   * On screen, the dilemma in that position: the option and «Continuar»; the same option predicted
+   * of everyone in a nominal game, or the distribution as it comes in an anonymous one; and on.
+   */
+  async #answerOnScreen(player: E2ePlayer, position: number, option: string): Promise<void> {
+    const { page } = screenOf(player);
+    const game = await this.#sentGameOn(player, (seen) => seen.you !== null);
+    const you = game.you!;
+    const dilemma = you.dilemmas[position - 1]!;
+    await page.getByRole('radio', { name: option, exact: true }).click();
+    await page.getByRole('button', { name: SCREEN.continue }).click();
+    if (game.settings.variant === 'nominal') {
+      for (const playerId of dilemma.playersToPredict) {
+        const { nickname } = game.members.find((member) => member.memberId === playerId)!;
+        await page
+          .getByRole('radiogroup', { name: SCREEN.voteOf(nickname) })
+          .getByRole('radio', { name: option, exact: true })
+          .click();
+      }
+    }
+    const last = position === game.dilemmaCount;
+    await page
+      .getByRole('button', {
+        name: spanish(last ? 'sentGame.play.finish' : 'sentGame.play.next'),
+        exact: true,
+      })
+      .click();
+    const voted = dilemma.options.find(({ text }) => text === option)!.optionId;
+    await this.#sentGameOn(player, (seen) =>
+      (seen.you?.answers ?? []).some(
+        (answer) => answer.dilemmaId === dilemma.dilemmaId && answer.vote === voted,
+      ),
+    );
+    await page.getByText(SCREEN.positionOf(position)).waitFor({ state: 'hidden' });
+  }
+
+  /** Whether the link opens the sent game for someone who follows it, as the room server keeps it. */
+  async #leadsToTheSentGame(link: string, sentGameId: string | undefined): Promise<boolean> {
+    if (!sentGameId || link !== `${this.#stack.webUrl}/sent/${encodeURIComponent(sentGameId)}`) {
+      return false;
+    }
+    const follower = await this.#signedInWithoutScreen(LINK_FOLLOWER);
+    const preview = await fetch(
+      `${this.#stack.realtimeUrl}/sent-games/${encodeURIComponent(sentGameId)}/preview`,
+      { headers: follower.headers },
+    );
+    return preview.ok;
+  }
+
+  async #call(
+    device: DeviceWithoutScreen,
+    method: 'GET' | 'POST' | 'PUT',
+    path: string,
+    body?: object,
+  ): Promise<globalThis.Response> {
+    const response = await fetch(`${this.#stack.realtimeUrl}${path}`, {
+      method,
+      headers: { ...device.headers, 'Content-Type': 'application/json' },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+    if (!response.ok) {
+      throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
+    }
+    return response;
+  }
+
+  #sentGameIdOf(player: E2ePlayer): string {
+    const sentGameId = screenOf(player).sentGame?.sentGameId ?? this.#sentGameId;
+    if (!sentGameId) throw new Error(`${player.name} has no sent game`);
+    return sentGameId;
+  }
+
+  #scenarioSentGameId(): string {
+    if (!this.#sentGameId) throw new Error('The scenario has no sent game');
+    return this.#sentGameId;
   }
 }
 
@@ -6639,4 +7615,108 @@ function resultsScreensOf(game: GameStateDto, anonymous: boolean): number {
     Boolean,
   ).length;
   return shown + group + 1;
+}
+
+/** What the steps to send a game and the screens of a sent game say, from es.json of the web. */
+const SENT_SCREEN = {
+  progress: spanish('sentGame.send.progress'),
+  who: spanish('sentGame.send.who.title'),
+  ambience: spanish('sentGame.send.ambience.title'),
+  settings: spanish('settings.title'),
+  nickname: spanish('createRoom.nickname'),
+  other: spanish('sentGame.send.who.other'),
+  add: spanish('sentGame.send.who.add'),
+  next: spanish('sentGame.send.next'),
+  deadline: spanish('sentGame.send.settings.deadline'),
+  submit: spanish('sentGame.send.settings.submit'),
+  sent: spanish('sentGame.sent.title'),
+  question: spanish('sentGame.who.question'),
+  claimedMeanwhile: spanish('sentGame.who.claimedMeanwhile'),
+  missing: spanish('sentGame.sent.missing'),
+} as const;
+
+/** Where the web keeps that the device went through the result of a sent game (sent-game-result.tsx). */
+const SENT_GAME_SEEN_KEY = 'thelever.sentGameSeen.';
+
+/** Test data: the id of a link that leads to no sent game. */
+const UNKNOWN_SENT_GAME_ID = 'TestUnknownSentGame';
+
+/** Test data: who follows a link shared, to see where it leads. */
+const LINK_FOLLOWER = 'Someone who follows the link';
+
+/** What the share sheet of the browsers of the run calls, in this process. */
+const SHARE_SHEET_BINDING = '__theleverShareSheet';
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** More screens of the results than any game has: past them, the results never end. */
+const MAXIMUM_RESULTS_SCREENS = 20;
+
+/** A device a Given brings in without a browser, and what the room server answered it last. */
+interface DeviceWithoutScreen {
+  readonly headers: Readonly<Record<string, string>>;
+  readonly identity: string;
+  /** The code of the error of its last claim of a nickname; none if it got it. */
+  refusal: string | undefined;
+}
+
+/**
+ * The text of the Spanish catalog under the key, whatever its placeholders say, each one a group
+ * named after it: «Quitar a {{name}}» reads the name of «Quitar a Luis».
+ */
+function templateOf(key: string): RegExp {
+  const text = textIn('es', key);
+  let source = '';
+  let last = 0;
+  for (const placeholder of text.matchAll(/\{\{(\w+)[^}]*\}\}/g)) {
+    source += `${escaped(text.slice(last, placeholder.index))}(?<${placeholder[1]}>.+?)`;
+    last = placeholder.index + placeholder[0].length;
+  }
+  return new RegExp(`^${source}${escaped(text.slice(last))}$`);
+}
+
+/** The same text anywhere within a longer one. */
+function unanchored(pattern: RegExp): RegExp {
+  return new RegExp(pattern.source.replace(/^\^/, '').replace(/\$$/, ''));
+}
+
+/** The nicknames of the others the first step to send a game has, by the buttons that remove them. */
+async function membersWrittenOn(page: Page): Promise<string[]> {
+  const remove = templateOf('sentGame.send.who.remove');
+  const labels = await page
+    .getByRole('button', { name: unanchored(remove) })
+    .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label') ?? ''));
+  return labels.map((label) => remove.exec(label)?.groups?.name ?? label);
+}
+
+/** When the sent game closes, as its screen says it in the line of when the result comes out. */
+async function closingSaidOn(page: Page): Promise<string | undefined> {
+  const said = templateOf('sentGame.sent.text');
+  const line = page.getByText(unanchored(said));
+  await line.waitFor();
+  return said.exec(((await line.textContent()) ?? '').trim())?.groups?.when;
+}
+
+/** The page of a sent game shows something other than that it is opening it. */
+async function untilTheSentGameShows(page: Page): Promise<void> {
+  const headings = [
+    'sentGame.finished.title',
+    'sentGame.last.title',
+    'sentGame.errors.gone.title',
+    'sentGame.errors.taken.title',
+    'sentGame.errors.adults.title',
+    'end.title',
+  ].map((key) => page.getByRole('heading', { name: spanish(key) }));
+  await [
+    page.getByRole('radiogroup', { name: SENT_SCREEN.question }),
+    page.getByText(SCREEN.position),
+    page.getByRole('main', { name: SCREEN.reveal }),
+    page.getByText(unanchored(templateOf('sentGame.reveal.voted_one'))),
+    page.getByText(unanchored(templateOf('sentGame.reveal.voted_other'))),
+    page.getByText(spanish('sentGame.errors.failed')),
+    ...headings,
+  ]
+    .reduce((any, locator) => any.or(locator))
+    .first()
+    .waitFor();
 }

@@ -118,7 +118,7 @@ function setUp() {
     accept: new AcceptDocumentUseCase(acceptances, PUBLISHED, clock),
     worldResults,
     likes,
-    usage: new AnalyticsUsage(record),
+    usage: new AnalyticsUsage(record, (sentGameId) => `TestDigestOf${sentGameId}`),
     report: new ReceiveDilemmaReportUseCase({
       issues,
       outbox: new InMemoryOutbox(),

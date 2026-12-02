@@ -82,8 +82,28 @@ export {
   WorldResultQueryDto,
   WorldResultResponseDto,
 } from './http/world-result.ts';
-export { SearchDilemmasQueryDto, SearchDilemmasResponseDto } from './http/search-dilemmas.ts';
+export {
+  SearchDilemmasQueryDto,
+  SearchDilemmasResponseDto,
+  SearchDilemmasToSendQueryDto,
+} from './http/search-dilemmas.ts';
 export { HttpErrorDto } from './http/http-error.ts';
+export {
+  AMBIENCE_SETTINGS,
+  DeadlineHoursDto,
+  MAXIMUM_MEMBERS,
+  SendGameRequestDto,
+  SendGameResponseDto,
+  SentGameDto,
+  SentGamePreviewResponseDto,
+  SentGameQueryDto,
+  ClaimNicknameRequestDto,
+  AnswerSentDilemmaRequestDto,
+  ReportSentDilemmaRequestDto,
+  SkipSentDilemmaRequestDto,
+  LikeSentDilemmaRequestDto,
+  ShareSentGameRequestDto,
+} from './http/sent-game.ts';
 export {
   IllegalContentNoticeRequestDto,
   ModerationNoticeDto,

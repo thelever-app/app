@@ -1,16 +1,25 @@
 import { Dialog } from 'radix-ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { CATEGORIES, type Category } from './categories.ts';
 import { MoreDilemmas } from './more-dilemmas.tsx';
-import { type FoundDilemma, useDilemmaSearch } from './use-dilemma-search.ts';
+import { useRoomApi } from '../room/room-api-context.tsx';
+import {
+  type DilemmaSource,
+  type FoundDilemma,
+  roomDilemmas,
+  useDilemmaSearch,
+} from './use-dilemma-search.ts';
 import styles from './pick-round-dilemma-sheet.module.css';
 import sheet from './sheet.module.css';
 
 interface PickRoundDilemmaSheetProps {
-  readonly roomId: string;
+  /** Where the dilemmas are searched: those that suit the room, or the game to send. */
+  readonly source: DilemmaSource;
+  /** What the search shows, in the words of the room or of the sent game. */
+  readonly hint?: string | undefined;
   /** The number of the round, from 1, in the order the game plays them. */
   readonly roundNumber: number;
   /** The dilemma the round has now, checked from the start. */
@@ -26,7 +35,8 @@ interface PickRoundDilemmaSheetProps {
  * category and by text and chooses one that is in no other round. A full screen over the lobby.
  */
 export function PickRoundDilemmaSheet({
-  roomId,
+  source,
+  hint,
   roundNumber,
   current,
   taken,
@@ -39,7 +49,7 @@ export function PickRoundDilemmaSheet({
   // The one checked, once the player taps it; the one the round has until then.
   const [chosen, setChosen] = useState<FoundDilemma | undefined>(undefined);
   const chosenId = chosen?.dilemmaId ?? current;
-  const search = useDilemmaSearch(roomId, { category, text });
+  const search = useDilemmaSearch(source, { category, text });
   const found = search.status === 'failed' ? [] : search.dilemmas;
 
   const confirm = () => {
@@ -94,7 +104,7 @@ export function PickRoundDilemmaSheet({
             </div>
           </header>
           <div className={styles.list} aria-busy={search.status === 'searching'}>
-            <p className={sheet.hint}>{t('pickDilemmas.hint')}</p>
+            <p className={sheet.hint}>{hint ?? t('pickDilemmas.hint')}</p>
             {search.status === 'found' && found.length === 0 && (
               <p className={sheet.hint}>{t('pickDilemmas.empty')}</p>
             )}
@@ -180,4 +190,14 @@ export function PickRoundDilemmaSheet({
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+/** The sheet, searching the dilemmas that suit the room. */
+export function RoomPickRoundDilemmaSheet({
+  roomId,
+  ...props
+}: Omit<PickRoundDilemmaSheetProps, 'source' | 'hint'> & { readonly roomId: string }) {
+  const api = useRoomApi();
+  const source = useMemo(() => roomDilemmas(api, roomId), [api, roomId]);
+  return <PickRoundDilemmaSheet source={source} {...props} />;
 }

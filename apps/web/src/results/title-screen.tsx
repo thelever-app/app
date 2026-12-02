@@ -1,4 +1,5 @@
 import type { GameStateDto } from '@thelever-app/protocol';
+import type { PlayState } from '../game/play-state.ts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
@@ -20,7 +21,7 @@ export function TitleScreen({
   position,
   total,
 }: {
-  readonly game: GameStateDto;
+  readonly game: PlayState;
   readonly title: GameTitle;
   /** Where the title is among the titles with a screen, from 0. */
   readonly position: number;

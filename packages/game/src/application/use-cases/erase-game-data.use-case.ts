@@ -6,6 +6,7 @@ import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyo
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
+import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
 import { notifyGame } from './notify-game.ts';
 import { notifyRoom } from './notify-room.ts';
 
@@ -18,7 +19,8 @@ export interface EraseGameData {
  * Who withdrew the game consent or deleted their data keeps nothing in the rooms that are still
  * kept: they leave each one, their answers, predictions and reactions go, and so do those of the
  * others about them; for the others they stay as the generic nickname of the room, tied to nobody.
- * From a lobby they are simply out of it.
+ * From a lobby they are simply out of it. In each sent game, the member they claimed is free again,
+ * without their answers nor what the others predicted about them.
  */
 export class EraseGameDataUseCase implements EraseGameData {
   readonly #roomRepository: RoomRepository;
@@ -26,6 +28,7 @@ export class EraseGameDataUseCase implements EraseGameData {
   readonly #notifier: PlayerNotifier;
   readonly #clock: Clock;
   readonly #randomness: Randomness;
+  readonly #sentGameRepository: SentGameRepository | undefined;
 
   constructor(
     roomRepository: RoomRepository,
@@ -33,8 +36,10 @@ export class EraseGameDataUseCase implements EraseGameData {
     notifier: PlayerNotifier,
     clock: Clock,
     randomness: Randomness,
+    sentGameRepository?: SentGameRepository,
   ) {
     this.#randomness = randomness;
+    this.#sentGameRepository = sentGameRepository;
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#notifier = notifier;
@@ -44,6 +49,14 @@ export class EraseGameDataUseCase implements EraseGameData {
   async execute(identity: string): Promise<void> {
     for (const roomId of await this.#roomRepository.findIdsTiedTo(identity)) {
       await this.#eraseFrom(roomId, identity);
+    }
+    const sentGames = this.#sentGameRepository;
+    if (!sentGames) return;
+    for (const sentGameId of await sentGames.findIdsWith(identity)) {
+      const game = await sentGames.findById(sentGameId);
+      if (!game) continue;
+      game.forget(identity);
+      await sentGames.save(game);
     }
   }
 

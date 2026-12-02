@@ -5,7 +5,11 @@ import {
   inTransaction,
   PostgresInstances,
 } from '@thelever-app/db';
-import { DeleteClosedRoomsUseCase, DisconnectConnectionsUseCase } from '@thelever-app/game';
+import {
+  CloseSentGamesUseCase,
+  DeleteClosedRoomsUseCase,
+  DisconnectConnectionsUseCase,
+} from '@thelever-app/game';
 import { privacyUseCases } from '../composition/privacy.ts';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import { SILENT_AFTER_MS } from '../rooms/silent-instances.ts';
@@ -14,8 +18,10 @@ import { privacyDependenciesIn } from './privacy-dependencies.ts';
 import { sweepRooms } from './sweep-rooms.ts';
 
 // The Cloud Run job close-rooms, which Cloud Scheduler runs every hour: no closed room lasts more
-// than an hour and a quarter. It ends with an error if a room could not be deleted, so the next
-// run tries again and the alert of the job fires.
+// than an hour and a quarter. It also records the sent games whose deadline ended as closed, which
+// anyone opening them already sees, and deletes those closed a day before or more. It ends
+// with an error if a room or a sent game could not be handled, so the next run tries again and the
+// alert of the job fires.
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error('FIREBASE_PROJECT_ID is not set');
 const logger = new CloudLoggingLogger({ projectId });
@@ -31,7 +37,8 @@ const db = database.db;
 // The job serves no connection: the repository never saves one under this name. A game that ends
 // when it closes the connections of a dead instance is recorded in the analytics, as in the rooms.
 const dependencies = privacyDependenciesIn(db, 'close-rooms');
-const { roomRepository, gameRepository, notifier, clock } = dependencies;
+const { roomRepository, gameRepository, sentGameRepository, notifier, clock } = dependencies;
+const usage = privacyUseCases(dependencies).usage;
 
 try {
   await sweepRooms({
@@ -41,7 +48,7 @@ try {
       gameRepository,
       notifier,
       clock,
-      privacyUseCases(dependencies).usage,
+      usage,
       new CryptoRandomness(),
     ),
     runCommand: (command) => inTransaction(db, command),
@@ -51,6 +58,21 @@ try {
   });
 } catch (error) {
   logger.error('closing the rooms failed', error);
+  process.exitCode = 1;
+}
+try {
+  const { closedIds, deletedIds } = await new CloseSentGamesUseCase(
+    sentGameRepository,
+    clock,
+    usage,
+    (command) => inTransaction(db, command),
+  ).execute();
+  logger.info('sent games closed and deleted', {
+    closed: closedIds.length,
+    deleted: deletedIds.length,
+  });
+} catch (error) {
+  logger.error('closing the sent games failed', error);
   process.exitCode = 1;
 } finally {
   await database.close();

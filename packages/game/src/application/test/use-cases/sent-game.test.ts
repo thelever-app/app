@@ -1,0 +1,567 @@
+import { describe, expect, it } from 'vitest';
+import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
+import { InMemoryDilemmaReports } from '../../../adapters/in-memory/in-memory-dilemma-reports.ts';
+import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
+import { InMemorySentGameRepository } from '../../../adapters/in-memory/in-memory-sent-game-repository.ts';
+import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
+import { ManualClock } from '../../../adapters/in-memory/manual-clock.ts';
+import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id-generator.ts';
+import { SequentialLinkIdGenerator } from '../../../adapters/in-memory/sequential-link-id-generator.ts';
+import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
+import { AdultsOnlySentGameError } from '../../../domain/errors/adults-only-sent-game.error.ts';
+import { InvalidRoomSettingError } from '../../../domain/errors/invalid-room-setting.error.ts';
+import { NotAMemberError } from '../../../domain/errors/not-a-member.error.ts';
+import { SentGameNotFoundError } from '../../../domain/errors/sent-game-not-found.error.ts';
+import type { Seal } from '../../../domain/vos/answer.vo.ts';
+import { InMemoryGameRepository } from '../../../adapters/in-memory/in-memory-game-repository.ts';
+import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
+import { InMemoryRoomRepository } from '../../../adapters/in-memory/in-memory-room-repository.ts';
+import { EraseGameDataUseCase } from '../../use-cases/erase-game-data.use-case.ts';
+import { AnswerSentDilemmaUseCase } from '../../use-cases/answer-sent-dilemma.use-case.ts';
+import { ClaimNicknameUseCase } from '../../use-cases/claim-nickname.use-case.ts';
+import { CloseSentGamesUseCase } from '../../use-cases/close-sent-games.use-case.ts';
+import { GetSentGamePreviewUseCase } from '../../use-cases/get-sent-game-preview.use-case.ts';
+import { GetSentGameUseCase } from '../../use-cases/get-sent-game.use-case.ts';
+import { RecordSentGameShareUseCase } from '../../use-cases/record-sent-game-share.use-case.ts';
+import { ReportSentDilemmaUseCase } from '../../use-cases/report-sent-dilemma.use-case.ts';
+import { SearchDilemmasToSendUseCase } from '../../use-cases/search-dilemmas-to-send.use-case.ts';
+import { SendGameUseCase } from '../../use-cases/send-game.use-case.ts';
+import { SkipSentDilemmaUseCase } from '../../use-cases/skip-sent-dilemma.use-case.ts';
+import { CANDIDATES_PER_ROUND, EXPLORATION_SLOTS, lobbyCatalog } from '../support/test-catalog.ts';
+
+const ADULT: Seal = {
+  gameConsentVersion: 'TestGameConsentVersion',
+  researchConsentVersion: null,
+  commercialLicenceConsentVersion: null,
+  underEighteen: false,
+  objectsToAnalytics: false,
+};
+const MINOR: Seal = { ...ADULT, underEighteen: true };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function arrange() {
+  const repository = new InMemorySentGameRepository();
+  const catalog = lobbyCatalog();
+  const sealProvider = new InMemorySealProvider(
+    new Map([
+      ['TestAnaIdentity', ADULT],
+      ['TestLuisIdentity', ADULT],
+      ['TestMartaIdentity', ADULT],
+      ['TestPabloIdentity', ADULT],
+      ['TestMinorIdentity', MINOR],
+    ]),
+  );
+  const clock = new ManualClock(new Date('2026-12-02T15:00:00Z'));
+  const usage = new InMemoryUsage();
+  const reports = new InMemoryDilemmaReports();
+  const send = new SendGameUseCase(
+    {
+      repository,
+      dilemmaCatalog: catalog,
+      sealProvider,
+      idGenerator: new SequentialIdGenerator(),
+      linkIdGenerator: new SequentialLinkIdGenerator(),
+      randomness: new SequentialRandomness(),
+      clock,
+      usage,
+    },
+    EXPLORATION_SLOTS,
+    CANDIDATES_PER_ROUND,
+  );
+  const get = new GetSentGameUseCase({
+    repository,
+    dilemmaCatalog: catalog,
+    likes: new InMemoryDilemmaLikes(),
+    sealProvider,
+    clock,
+  });
+  return {
+    repository,
+    clock,
+    usage,
+    reports,
+    send,
+    get,
+    claim: new ClaimNicknameUseCase(repository, sealProvider, usage),
+    answer: new AnswerSentDilemmaUseCase(repository, sealProvider, clock, usage),
+    report: new ReportSentDilemmaUseCase(repository, reports, clock),
+    skip: new SkipSentDilemmaUseCase(repository, clock, usage),
+    share: new RecordSentGameShareUseCase(repository, usage),
+    close: new CloseSentGamesUseCase(repository, clock, usage),
+    search: new SearchDilemmasToSendUseCase(catalog, sealProvider),
+    preview: new GetSentGamePreviewUseCase(repository, clock),
+  };
+}
+
+type Arranged = ReturnType<typeof arrange>;
+
+async function anaSends(
+  { send }: Arranged,
+  { ambience = 'classic', others = ['Luis', 'Marta', 'Pablo'], deadlineHours = 24 } = {},
+) {
+  return send.execute({
+    identity: 'TestAnaIdentity',
+    senderNickname: 'Ana',
+    senderAvatar: { face: 'face-01', color: 'teal' },
+    memberNicknames: others,
+    ambience,
+    deadlineHours,
+    deadlineText: 'mañana a las 16:00',
+    dilemmaLanguage: 'es',
+  });
+}
+
+async function memberIdOf(arranged: Arranged, sentGameId: string, nickname: string) {
+  const view = await arranged.get.execute({
+    identity: 'TestAnaIdentity',
+    sentGameId,
+    language: 'es',
+  });
+  return view.members.find((member) => member.nickname === nickname)!.memberId;
+}
+
+/** The member answers every dilemma they have left, voting the first option and predicting it of everyone. */
+async function finishes(arranged: Arranged, sentGameId: string, identity: string) {
+  const view = await arranged.get.execute({ identity, sentGameId, language: 'es' });
+  for (const dilemma of view.you!.dilemmas.slice(view.you!.nextPosition ?? Infinity)) {
+    const option = dilemma.options[0]!.optionId;
+    await arranged.answer.execute({
+      identity,
+      sentGameId,
+      dilemmaId: dilemma.dilemmaId,
+      answer: {
+        vote: dilemma.personInTheGap === view.you!.memberId ? null : option,
+        votePredictions: dilemma.playersToPredict.map((playerId) => ({ playerId, vote: option })),
+        ready: view.settings.variant === 'anonymous',
+      },
+    });
+  }
+}
+
+describe('Sending a game to the group', () => {
+  it('sends a game of 8 dilemmas from the ambience, with a deadline, and records it', async () => {
+    const arranged = arrange();
+
+    const { sentGameId, deadlineAt } = await anaSends(arranged);
+
+    const view = await arranged.get.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(deadlineAt).toEqual(new Date('2026-12-03T15:00:00Z'));
+    expect(view.dilemmaCount).toBe(8);
+    expect(view.members.map(({ nickname, claimed }) => [nickname, claimed])).toEqual([
+      ['Ana', true],
+      ['Luis', false],
+      ['Marta', false],
+      ['Pablo', false],
+    ]);
+    expect(view.you?.nextPosition).toBe(0);
+    expect(arranged.usage.facts).toContainEqual({
+      kind: 'sent-game-sent',
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      members: 4,
+      deadlineHours: 24,
+      fromAnother: false,
+    });
+  });
+
+  it('sends nothing for adults if the sender is under 18', async () => {
+    const arranged = arrange();
+
+    await expect(
+      arranged.send.execute({
+        identity: 'TestMinorIdentity',
+        senderNickname: 'Ana',
+        senderAvatar: { face: 'face-01', color: 'teal' },
+        memberNicknames: ['Luis'],
+        ambience: 'spicy',
+        deadlineHours: 24,
+        deadlineText: 'mañana a las 16:00',
+        dilemmaLanguage: 'es',
+      }),
+    ).rejects.toThrow(AdultsOnlySentGameError);
+  });
+
+  it('leaves out the dilemmas the sender played', async () => {
+    const arranged = arrange();
+    const played = Array.from({ length: 10 }, (_, index) => `TestCatalog${index + 1}`);
+
+    const { sentGameId } = await arranged.send.execute({
+      identity: 'TestAnaIdentity',
+      senderNickname: 'Ana',
+      senderAvatar: { face: 'face-01', color: 'teal' },
+      memberNicknames: ['Luis'],
+      ambience: 'classic',
+      deadlineHours: 48,
+      deadlineText: 'mañana a las 16:00',
+      dilemmaLanguage: 'es',
+      playedDilemmaIds: played,
+    });
+
+    const game = await arranged.repository.findById(sentGameId);
+    expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)).not.toEqual(
+      expect.arrayContaining(played.slice(0, 1)),
+    );
+  });
+});
+
+describe('Sending a game with the settings the sender changed', () => {
+  const changed = {
+    variant: 'nominal' as const,
+    adultsOnly: false,
+    compromisingDilemmas: false,
+    newDilemmas: false,
+    rounds: [
+      { origin: 'specific' as const, dilemmaId: 'TestHonesty1' },
+      {
+        origin: 'random' as const,
+        categories: null,
+        content: { age: 'adults-only' as const, compromising: 'any' as const },
+      },
+    ],
+  };
+
+  it('plays the rounds the sender set, a specific dilemma first', async () => {
+    const arranged = arrange();
+
+    const { sentGameId } = await arranged.send.execute({
+      identity: 'TestAnaIdentity',
+      senderNickname: 'Ana',
+      senderAvatar: { face: 'face-01', color: 'teal' },
+      memberNicknames: ['Luis'],
+      ambience: 'classic',
+      settings: changed,
+      deadlineHours: 168,
+      deadlineText: 'mañana a las 16:00',
+      dilemmaLanguage: 'es',
+    });
+
+    const game = await arranged.repository.findById(sentGameId);
+    expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)[0]).toBe('TestHonesty1');
+    expect(game?.dilemmas).toHaveLength(2);
+    expect(game?.settings.play.rounds[1]).toMatchObject({ content: { age: 'any' } });
+    expect(game?.settings.deadlineHours).toBe(168);
+  });
+
+  it('has no round of the players', async () => {
+    const arranged = arrange();
+
+    await expect(
+      arranged.send.execute({
+        identity: 'TestAnaIdentity',
+        senderNickname: 'Ana',
+        senderAvatar: { face: 'face-01', color: 'teal' },
+        memberNicknames: ['Luis'],
+        ambience: 'classic',
+        settings: { ...changed, rounds: [{ origin: 'players' }] },
+        deadlineHours: 24,
+        deadlineText: 'mañana a las 16:00',
+        dilemmaLanguage: 'es',
+      }),
+    ).rejects.toThrow(InvalidRoomSettingError);
+  });
+});
+
+describe('Playing a sent game', () => {
+  it('shows the members to who opens the link, but nothing of the game until they claim one', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+
+    const view = await arranged.get.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      language: 'es',
+    });
+
+    expect(view.sender.nickname).toBe('Ana');
+    expect(view.you).toBeNull();
+    expect(view.result).toBeNull();
+  });
+
+  it('lets who opens the link claim a free nickname, and records it', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+
+    const view = await arranged.get.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(view.you?.memberId).toBe(luis);
+    expect(view.you?.dilemmas[0]?.playersToPredict).toHaveLength(3);
+    expect(arranged.usage.facts).toContainEqual({
+      kind: 'sent-game-claimed',
+      identity: 'TestLuisIdentity',
+      sentGameId,
+    });
+  });
+
+  it('shows nothing of a game for adults to who is under 18', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged, { ambience: 'spicy' });
+
+    await expect(
+      arranged.get.execute({ identity: 'TestMinorIdentity', sentGameId, language: 'es' }),
+    ).rejects.toThrow(AdultsOnlySentGameError);
+  });
+
+  it('says a link that matches no sent game does not exist', async () => {
+    const arranged = arrange();
+
+    await expect(
+      arranged.get.execute({
+        identity: 'TestLuisIdentity',
+        sentGameId: 'TestMissing',
+        language: 'es',
+      }),
+    ).rejects.toThrow(SentGameNotFoundError);
+  });
+
+  it('only takes answers from a device that claimed a nickname', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+
+    await expect(
+      arranged.answer.execute({
+        identity: 'TestLuisIdentity',
+        sentGameId,
+        dilemmaId: 'TestCatalog1',
+        answer: { vote: 'TestOption' },
+      }),
+    ).rejects.toThrow(NotAMemberError);
+  });
+
+  it('closes once every member finished, records who finished and the closing, and shows the result', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged, { others: ['Luis'] });
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+    await finishes(arranged, sentGameId, 'TestAnaIdentity');
+
+    const waiting = await arranged.get.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(waiting.closed).toBe(false);
+    expect(
+      waiting.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname),
+    ).toEqual(['Luis']);
+
+    arranged.clock.advance(60 * 60 * 1000);
+    await finishes(arranged, sentGameId, 'TestLuisIdentity');
+
+    const view = await arranged.get.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(view.closed).toBe(true);
+    expect(view.result?.reveals).toHaveLength(8);
+    expect(view.result?.ranking).toHaveLength(2);
+    expect(view.deletedAt).toEqual(new Date('2026-12-03T16:00:00Z'));
+    expect(arranged.usage.facts.filter(({ kind }) => kind === 'sent-game-finished')).toHaveLength(
+      2,
+    );
+    expect(arranged.usage.facts).toContainEqual({
+      kind: 'sent-game-closed',
+      identities: ['TestAnaIdentity', 'TestLuisIdentity'],
+      sentGameId,
+      by: 'everyone',
+      members: 2,
+      msToClose: 60 * 60 * 1000,
+    });
+  });
+
+  it('reports a dilemma to Moderation and lets the member skip it as offensive', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const view = await arranged.get.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    const dilemmaId = view.you!.dilemmas[0]!.dilemmaId;
+
+    await arranged.report.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      dilemmaId,
+      reason: 'offensive',
+      language: 'es',
+    });
+    await arranged.skip.execute({ identity: 'TestAnaIdentity', sentGameId, dilemmaId });
+
+    const after = await arranged.get.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(after.you?.nextPosition).toBe(1);
+    expect(arranged.reports.reports).toHaveLength(1);
+  });
+
+  it('records a reminder to the group', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+
+    await arranged.share.execute({ identity: 'TestAnaIdentity', sentGameId, what: 'reminder' });
+
+    expect(arranged.usage.facts).toContainEqual({
+      kind: 'sent-game-shared',
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      what: 'reminder',
+    });
+  });
+});
+
+describe('Closing and deleting sent games', () => {
+  it('records the closing by the deadline, then deletes the game a day later', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+
+    arranged.clock.advance(DAY_MS);
+    const closing = await arranged.close.execute();
+    arranged.clock.advance(DAY_MS - 1);
+    const early = await arranged.close.execute();
+    arranged.clock.advance(1);
+    const deleting = await arranged.close.execute();
+
+    expect(closing).toEqual({ closedIds: [sentGameId], deletedIds: [] });
+    expect(early).toEqual({ closedIds: [], deletedIds: [] });
+    expect(deleting).toEqual({ closedIds: [], deletedIds: [sentGameId] });
+    expect(await arranged.repository.findById(sentGameId)).toBeUndefined();
+    expect(arranged.usage.facts).toContainEqual({
+      kind: 'sent-game-closed',
+      identities: ['TestAnaIdentity'],
+      sentGameId,
+      by: 'deadline',
+      members: 4,
+      msToClose: DAY_MS,
+    });
+  });
+});
+
+describe('Erasing the game data of an identity', () => {
+  it('frees the member they claimed in each sent game, without their answers', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+    await finishes(arranged, sentGameId, 'TestLuisIdentity');
+    const erase = new EraseGameDataUseCase(
+      new InMemoryRoomRepository(),
+      new InMemoryGameRepository(),
+      new InMemoryPlayerNotifier(),
+      arranged.clock,
+      new SequentialRandomness(),
+      arranged.repository,
+    );
+
+    await erase.execute('TestLuisIdentity');
+
+    const game = await arranged.repository.findById(sentGameId);
+    expect(game?.memberOf('TestLuisIdentity')).toBeNull();
+    expect(game?.answersOf(luis)).toEqual([]);
+  });
+});
+
+describe('Searching the dilemmas to send', () => {
+  it('finds only dilemmas of the catalog that suit the game the sender sets up', async () => {
+    const { search } = arrange();
+
+    const { dilemmas } = await search.execute({
+      identity: 'TestAnaIdentity',
+      language: 'es',
+      adultsOnly: false,
+      compromisingDilemmas: false,
+    });
+
+    const ids = dilemmas.map(({ dilemmaId }) => dilemmaId);
+    expect(ids).not.toContain('TestNew1');
+    expect(ids).not.toContain('TestCompromising1');
+    expect(dilemmas.every(({ minimumAge }) => minimumAge === 16)).toBe(true);
+  });
+
+  it('finds those for adults in a game for adults, never for someone under 18', async () => {
+    const { search } = arrange();
+    const forAdults = {
+      language: 'es',
+      adultsOnly: true,
+      compromisingDilemmas: true,
+    };
+
+    const adult = await search.execute({ identity: 'TestAnaIdentity', ...forAdults });
+    const minor = await search.execute({ identity: 'TestMinorIdentity', ...forAdults });
+
+    expect(adult.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(
+      expect.arrayContaining(['TestCatalog1', 'TestCompromising1']),
+    );
+    expect(minor.dilemmas.every(({ minimumAge }) => minimumAge === 16)).toBe(true);
+  });
+
+  it('finds only the dilemmas with what is searched and of the category given', async () => {
+    const { search } = arrange();
+    const settings = {
+      identity: 'TestAnaIdentity',
+      language: 'es',
+      adultsOnly: true,
+      compromisingDilemmas: false,
+    };
+
+    const family = await search.execute({ ...settings, text: 'family' });
+    const honesty = await search.execute({ ...settings, category: 'honesty' });
+
+    expect(family.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual([
+      'TestCatalog3',
+      'TestCatalog4',
+      'TestCatalog5',
+    ]);
+    expect(honesty.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual([
+      'TestHonesty1',
+      'TestHonesty2',
+    ]);
+  });
+});
+
+describe('The preview of the link to a sent game', () => {
+  it('tells who sent it and what it plays, in the language of the sender', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged, { ambience: 'spicy' });
+
+    const preview = await arranged.preview.execute(sentGameId);
+
+    expect(preview).toEqual({
+      senderNickname: 'Ana',
+      senderAvatar: { face: 'face-01', color: 'teal' },
+      ambience: 'spicy',
+      dilemmaCount: 8,
+      adultsOnly: true,
+      deadlineText: 'mañana a las 16:00',
+      language: 'es',
+    });
+  });
+
+  it('no longer says when it closes once closed', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    arranged.clock.advance(DAY_MS);
+
+    const preview = await arranged.preview.execute(sentGameId);
+
+    expect(preview?.deadlineText).toBeNull();
+  });
+
+  it('tells nothing of a link that leads to no game', async () => {
+    const { preview } = arrange();
+
+    expect(await preview.execute('TestUnknownSentGame')).toBeNull();
+  });
+});

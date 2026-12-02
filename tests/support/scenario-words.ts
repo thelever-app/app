@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { DilemmaLanguage, ReportReason } from '@thelever-app/game';
+import type { Ambience, DilemmaLanguage, ReportReason } from '@thelever-app/game';
 
 /** The languages as the scenarios name them. */
 const LANGUAGES: Readonly<Record<string, DilemmaLanguage>> = {
@@ -10,6 +10,13 @@ const LANGUAGES: Readonly<Record<string, DilemmaLanguage>> = {
   Italian: 'it',
   Portuguese: 'pt',
   Catalan: 'ca',
+};
+
+/** The ambiences by the name the scenarios give them. */
+export const AMBIENCE_NAMES: Readonly<Record<string, Ambience>> = {
+  Classic: 'classic',
+  Spicy: 'spicy',
+  'No filter': 'no-filter',
 };
 
 /** The reasons to report a dilemma as the scenarios write them. */
@@ -33,4 +40,11 @@ export function reportReasonNamed(text: string): ReportReason {
   const reason = REPORT_REASONS[text];
   assert.ok(reason, `The steps do not know the reason "${text}"`);
   return reason;
+}
+
+/** The ambience a scenario names, such as «No filter». */
+export function ambienceNamed(name: string): Ambience {
+  const ambience = AMBIENCE_NAMES[name];
+  assert.ok(ambience, `The steps do not know the ambience "${name}"`);
+  return ambience;
 }

@@ -25,6 +25,30 @@ export type AnalyticsFact =
       readonly roomId: string;
       readonly gameId: string;
       readonly players: number;
+    }
+  /** It sent a game to its group, with that many members and that deadline; another, or not. */
+  | {
+      readonly kind: 'sent-game-sent';
+      readonly sentGameId: string;
+      readonly members: number;
+      readonly deadlineHours: number;
+      readonly fromAnother: boolean;
+    }
+  /** It claimed a nickname of a sent game; it finished its dilemmas. */
+  | { readonly kind: 'sent-game-claimed' | 'sent-game-finished'; readonly sentGameId: string }
+  /** A sent game it is a member of closed: because everyone finished, or its deadline ended. */
+  | {
+      readonly kind: 'sent-game-closed';
+      readonly sentGameId: string;
+      readonly by: 'everyone' | 'deadline';
+      readonly members: number;
+      readonly msToClose: number;
+    }
+  /** It reminded the group who is missing, or told it the result is ready. */
+  | {
+      readonly kind: 'sent-game-shared';
+      readonly sentGameId: string;
+      readonly what: 'reminder' | 'result';
     };
 
 export type AnalyticsEventKind = AnalyticsFact['kind'];

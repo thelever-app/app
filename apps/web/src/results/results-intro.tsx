@@ -1,4 +1,4 @@
-import type { GameStateDto } from '@thelever-app/protocol';
+import type { PlayState } from '../game/play-state.ts';
 import { useTranslation } from 'react-i18next';
 import mascotCelebrating from '../assets/brand/mascot-celebrating.svg';
 import { isAnonymous } from '../components/players.ts';
@@ -8,7 +8,7 @@ import styles from '../reveal/reveal-intro.module.css';
 export const RESULTS_INTRO_MS = 2000;
 
 /** «Resultados»: the brief passage from the reveal of the last round to the results, and what comes. */
-export function ResultsIntro({ game }: { readonly game: GameStateDto }) {
+export function ResultsIntro({ game }: { readonly game: PlayState }) {
   const { t } = useTranslation();
   return (
     <div className={styles.screen} role="status">

@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+import type { SentGameRepository } from '../../application/ports/sent-game-repository.port.ts';
+import { SentGame } from '../../domain/entities/sent-game.ts';
+import { FixedRandomness } from '../../domain/test/support/fixed-randomness.ts';
+import { playSettingsOf } from '../../domain/vos/ambience.vo.ts';
+import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+
+/** With milliseconds, so a repository that rounds times fails. */
+const SENT_AT = new Date('2026-12-02T15:00:00.123Z');
+const LATER = new Date('2026-12-02T18:00:00.456Z');
+const HOUR = 60 * 60 * 1000;
+
+/** Two different seals, so a repository that mixes them up fails. */
+const ANA_SEAL = {
+  gameConsentVersion: 'TestGameConsentVersion2',
+  researchConsentVersion: 'TestResearchConsentVersion1',
+  commercialLicenceConsentVersion: 'TestCommercialLicenceConsentVersion1',
+  underEighteen: false,
+  objectsToAnalytics: false,
+};
+const LUIS_SEAL = {
+  ...ANA_SEAL,
+  gameConsentVersion: 'TestGameConsentVersion1',
+  objectsToAnalytics: true,
+};
+
+/**
+ * Ana sends a game of No filter of three dilemmas, the second with the gap, to Luis, Marta and
+ * Pablo, with a deadline of 48 hours; not the defaults, so a repository that loses them fails.
+ */
+export function sentGame(id = 'TestSentGameId'): SentGame {
+  return SentGame.send(
+    {
+      id,
+      sender: {
+        nickname: 'Ana',
+        avatar: new AvatarVO('face-03', 'rust'),
+        identity: `TestAnaIdentity${id}`,
+        underEighteen: false,
+      },
+      memberNicknames: ['Luis', 'Marta', 'Pablo'],
+      settings: {
+        ambience: 'no-filter',
+        play: playSettingsOf('no-filter', {
+          dilemmaLanguage: 'ca',
+          newDilemmas: false,
+        }).toSnapshot(),
+        deadlineHours: 48,
+        deadlineText: 'mañana a las 16:00',
+      },
+      dilemmas: ['TestDilemma1', 'TestDilemma2', 'TestDilemma3'].map((dilemmaId, index) => ({
+        dilemmaId,
+        version: index + 1,
+        optionIds: ['TestPull', 'TestWait', 'TestRun'],
+        hasGap: index === 1,
+        fixedOrder: index === 2,
+      })),
+      at: SENT_AT,
+      memberIds: [`${id}Ana`, `${id}Luis`, `${id}Marta`, `${id}Pablo`],
+    },
+    new FixedRandomness(2, 1),
+  );
+}
+
+/**
+ * What every SentGameRepository must do, in memory or in PostgreSQL (ADR 0002). `create` returns a
+ * repository with no sent games.
+ */
+export function describeSentGameRepositoryContract(
+  name: string,
+  create: () => Promise<SentGameRepository>,
+): void {
+  describe(`${name} (SentGameRepository contract)`, () => {
+    it('gives back a sent game as it was saved, with its members, answers, reports and closing', async () => {
+      const repository = await create();
+      const game = sentGame();
+      const [ana, luis] = game.members.map(({ id }) => id) as [string, string];
+      game.claim(luis, 'TestLuisIdentity', false);
+      game.answer(
+        ana,
+        'TestDilemma1',
+        { vote: 'TestWait', ready: true, language: 'ca' },
+        ANA_SEAL,
+        LATER,
+      );
+      game.answer(
+        luis,
+        'TestDilemma1',
+        {
+          vote: 'TestRun',
+          ready: true,
+          distributionPrediction: [
+            { optionId: 'TestPull', share: 20 },
+            { optionId: 'TestWait', share: 30 },
+            { optionId: 'TestRun', share: 50 },
+          ],
+        },
+        LUIS_SEAL,
+        LATER,
+      );
+      game.recordReport(luis, 'TestDilemma2', true);
+      game.skip(luis, 'TestDilemma2', LATER);
+      game.recordReport(ana, 'TestDilemma3', false);
+      game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 48 * HOUR));
+
+      await repository.save(game);
+
+      expect((await repository.findById(game.id))?.toSnapshot()).toEqual(game.toSnapshot());
+    });
+
+    it('keeps what changes when saved again, and nothing of before', async () => {
+      const repository = await create();
+      const game = sentGame();
+      const [ana] = game.members.map(({ id }) => id) as [string];
+      game.answer(ana, 'TestDilemma1', { vote: 'TestPull', ready: true }, ANA_SEAL, LATER);
+      await repository.save(game);
+      game.answer(ana, 'TestDilemma1', { vote: 'TestRun', ready: true }, ANA_SEAL, LATER);
+      game.forget(`TestAnaIdentityTestSentGameId`);
+
+      await repository.save(game);
+
+      expect((await repository.findById(game.id))?.toSnapshot()).toEqual(game.toSnapshot());
+    });
+
+    it('finds nothing for an id it does not have', async () => {
+      expect(await (await create()).findById('TestMissing')).toBeUndefined();
+    });
+
+    it('finds the sent games where a member was claimed with an identity', async () => {
+      const repository = await create();
+      const one = sentGame('TestOne');
+      const other = sentGame('TestOther');
+      one.claim(one.members[1]!.id, 'TestLuisIdentity', false);
+      await repository.save(one);
+      await repository.save(other);
+
+      expect(await repository.findIdsWith('TestLuisIdentity')).toEqual(['TestOne']);
+      expect(await repository.findIdsWith('TestAnaIdentityTestOther')).toEqual(['TestOther']);
+    });
+
+    it('finds those whose deadline ended and are not recorded as closed, then those due for deletion', async () => {
+      const repository = await create();
+      const game = sentGame();
+      await repository.save(game);
+      const deadline = new Date(SENT_AT.getTime() + 48 * HOUR);
+
+      expect(await repository.findIdsDueToClose(new Date(deadline.getTime() - 1))).toEqual([]);
+      expect(await repository.findIdsDueToClose(deadline)).toEqual([game.id]);
+
+      game.closeIfDeadlineEnded(deadline);
+      await repository.save(game);
+      const dayAfter = new Date(deadline.getTime() + 24 * HOUR);
+
+      expect(await repository.findIdsDueToClose(dayAfter)).toEqual([]);
+      expect(await repository.findIdsDueForDeletion(new Date(dayAfter.getTime() - 1))).toEqual([]);
+      expect(await repository.findIdsDueForDeletion(dayAfter)).toEqual([game.id]);
+    });
+
+    it('deletes a sent game with everything it holds', async () => {
+      const repository = await create();
+      const game = sentGame();
+      const [ana] = game.members.map(({ id }) => id) as [string];
+      game.answer(ana, 'TestDilemma1', { vote: 'TestPull', ready: true }, ANA_SEAL, LATER);
+      await repository.save(game);
+
+      await repository.delete(game.id);
+
+      expect(await repository.findById(game.id)).toBeUndefined();
+      expect(await repository.findIdsWith('TestAnaIdentityTestSentGameId')).toEqual([]);
+    });
+  });
+}

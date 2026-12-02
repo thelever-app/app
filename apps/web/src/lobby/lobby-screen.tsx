@@ -18,7 +18,7 @@ import type { Category } from './categories.ts';
 import { ExpelSheet } from './expel-sheet.tsx';
 import { JoinAnotherRoomCard } from './join-another-room-card.tsx';
 import { shareInvitation, spelled } from './invitation.ts';
-import { PickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
+import { RoomPickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
 import { QrScreen } from './qr-screen.tsx';
 import { AMBIENCE_ICONS } from './ambiences.ts';
 import { CompromisingNotice } from './compromising-notice.tsx';
@@ -372,7 +372,7 @@ export function LobbyScreen() {
       )}
       {!warned && <CompromisingNotice onUnderstood={() => setWarned(true)} onLeave={leave} />}
       {choosing && (
-        <PickRoundDilemmaSheet
+        <RoomPickRoundDilemmaSheet
           roomId={lobby.roomId}
           roundNumber={lobby.rounds.indexOf(choosing) + 1}
           taken={roundNumbersByDilemma(lobby.rounds.map((round) => dilemmaOf(round)?.dilemmaId))}

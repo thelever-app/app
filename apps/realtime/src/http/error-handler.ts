@@ -31,6 +31,13 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'moderation-notice-not-found': 404,
   'player-expelled': 403,
   'not-expelled': 403,
+  'sent-game-not-found': 404,
+  'member-not-found': 404,
+  'adults-only-sent-game': 403,
+  'not-a-member': 403,
+  'duplicate-nickname': 400,
+  'too-many-members': 400,
+  'invalid-deadline': 400,
 };
 
 /** Whether Express could not read the body as JSON. */

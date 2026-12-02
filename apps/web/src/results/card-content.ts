@@ -1,4 +1,5 @@
-import { GAP_MARKER, type AvatarDto, type GameStateDto } from '@thelever-app/protocol';
+import { GAP_MARKER, type AvatarDto } from '@thelever-app/protocol';
+import type { PlayState } from '../game/play-state.ts';
 import type { TFunction } from 'i18next';
 import type { IconName } from '../components/icon.tsx';
 import { TITLE_ICONS, soulmatesOf, titlesOf } from './titles.ts';
@@ -56,7 +57,7 @@ type Translate = TFunction;
  * The card of a player of a nominal room: their place, who knows them best and their titles, with
  * the partner of Almas gemelas. The nicknames of the others only if the player shows them.
  */
-export function personalCardOf(game: GameStateDto, t: Translate, showNames: boolean): CardContent {
+export function personalCardOf(game: PlayState, t: Translate, showNames: boolean): CardContent {
   const playerOf = (playerId: string) =>
     game.players.find((player) => player.playerId === playerId);
   const personOf = (playerId: string): CardPerson[] => {
@@ -105,7 +106,7 @@ export function personalCardOf(game: GameStateDto, t: Translate, showNames: bool
  * The card of the group of an anonymous room: how many dilemmas it played and the one that divided
  * it the most, with how it split; nothing of any player, the gap written as «alguien del grupo».
  */
-export function groupCardOf(game: GameStateDto, t: Translate): CardContent {
+export function groupCardOf(game: PlayState, t: Translate): CardContent {
   const divisive = game.results?.mostDivisiveDilemma;
   const dilemma = game.dilemmas.find(({ dilemmaId }) => dilemmaId === divisive?.dilemmaId);
   const someone = t('pickDilemmas.someone');

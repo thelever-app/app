@@ -1,0 +1,149 @@
+import {
+  type AmbienceDto,
+  type AmbienceOrCustomDto,
+  type AvatarDto,
+  MAXIMUM_MEMBERS,
+  MINIMUM_PLAYERS,
+  VARIANT_OF_AMBIENCE,
+} from '@thelever-app/protocol';
+
+/** Where the sender is: who plays, the ambience, the settings, and the game once sent. */
+export type SendStep = 'who' | 'ambience' | 'settings' | 'sent';
+
+export interface SendWizard {
+  readonly step: SendStep;
+  readonly nickname: string;
+  readonly avatar: AvatarDto;
+  /** The nicknames of the others, in the order the sender wrote them. */
+  readonly members: readonly string[];
+  /** The nickname being written, before adding it. */
+  readonly draft: string;
+  readonly ambience: AmbienceDto | undefined;
+  /** Another game to the same group, from the end of a sent game. */
+  readonly fromAnother: boolean;
+  /** Once sent: its link, when it closes and what it plays. */
+  readonly sent: Sent | undefined;
+}
+
+/** A game once sent. */
+export interface Sent {
+  readonly sentGameId: string;
+  readonly deadlineAt: string;
+  /** The ambience it plays, or custom once the sender changed what it sets. */
+  readonly ambience: AmbienceOrCustomDto;
+  readonly dilemmaCount: number;
+}
+
+export type SendAction =
+  | { readonly type: 'nickname'; readonly nickname: string }
+  | { readonly type: 'avatar'; readonly avatar: AvatarDto }
+  | { readonly type: 'draft'; readonly draft: string }
+  | { readonly type: 'add' }
+  | { readonly type: 'remove'; readonly nickname: string }
+  | { readonly type: 'ambience'; readonly ambience: AmbienceDto }
+  | { readonly type: 'next' }
+  | { readonly type: 'back' }
+  | ({ readonly type: 'sent' } & Sent);
+
+/** Nicknames are told apart without their spaces at the ends and their case. */
+function sameNickname(one: string, other: string): boolean {
+  return one.trim().toLocaleLowerCase() === other.trim().toLocaleLowerCase();
+}
+
+/** Whether the nickname written can be added: new, not the sender's, and with room for it. */
+export function canAdd({ nickname, members, draft }: SendWizard): boolean {
+  const written = draft.trim();
+  return (
+    written !== '' &&
+    !sameNickname(written, nickname) &&
+    !members.some((member) => sameNickname(member, written)) &&
+    members.length < MAXIMUM_MEMBERS - 1
+  );
+}
+
+/** How many play: the sender and the others. */
+export function peopleOf({ members }: Pick<SendWizard, 'members'>): number {
+  return members.length + 1;
+}
+
+/** Whether the ambience can be played by that many people: an anonymous one needs three. */
+export function fitsPeople(ambience: AmbienceDto, people: number): boolean {
+  return people >= MINIMUM_PLAYERS[VARIANT_OF_AMBIENCE[ambience]];
+}
+
+/** What the first step still misses before going on; none once nothing is missing. */
+export function missingWho({ nickname, members }: SendWizard): 'nickname' | 'member' | undefined {
+  if (nickname.trim() === '') return 'nickname';
+  if (members.length === 0) return 'member';
+  return undefined;
+}
+
+export function startWizard(start: {
+  readonly nickname: string;
+  readonly avatar: AvatarDto;
+  readonly members?: readonly string[];
+  readonly fromAnother?: boolean;
+}): SendWizard {
+  return {
+    step: 'who',
+    nickname: start.nickname,
+    avatar: start.avatar,
+    members: start.members ?? [],
+    draft: '',
+    ambience: undefined,
+    fromAnother: start.fromAnother ?? false,
+    sent: undefined,
+  };
+}
+
+/**
+ * The three steps to send a game: who plays, the ambience and the settings. An ambience the group
+ * is too small for is let go on the way back to it; once sent, nothing changes any more.
+ */
+export function sendWizard(state: SendWizard, action: SendAction): SendWizard {
+  if (state.step === 'sent') return state;
+  switch (action.type) {
+    case 'nickname':
+      return { ...state, nickname: action.nickname };
+    case 'avatar':
+      return { ...state, avatar: action.avatar };
+    case 'draft':
+      return { ...state, draft: action.draft };
+    case 'add':
+      return canAdd(state)
+        ? { ...state, members: [...state.members, state.draft.trim()], draft: '' }
+        : state;
+    case 'remove':
+      return { ...state, members: state.members.filter((member) => member !== action.nickname) };
+    case 'ambience':
+      return fitsPeople(action.ambience, peopleOf(state))
+        ? { ...state, ambience: action.ambience }
+        : state;
+    case 'next':
+      if (state.step === 'who' && missingWho(state) === undefined) {
+        const fits = state.ambience && fitsPeople(state.ambience, peopleOf(state));
+        return { ...state, step: 'ambience', ambience: fits ? state.ambience : undefined };
+      }
+      if (state.step === 'ambience' && state.ambience !== undefined) {
+        return { ...state, step: 'settings' };
+      }
+      return state;
+    case 'back':
+      return state.step === 'settings'
+        ? { ...state, step: 'ambience' }
+        : state.step === 'ambience'
+          ? { ...state, step: 'who' }
+          : state;
+    case 'sent':
+      return {
+        ...state,
+        step: 'sent',
+        sent: {
+          sentGameId: action.sentGameId,
+          deadlineAt: action.deadlineAt,
+          ambience: action.ambience,
+          dilemmaCount: action.dilemmaCount,
+        },
+      };
+  }
+}

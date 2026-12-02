@@ -1,4 +1,4 @@
-import type { GameStateDto } from '@thelever-app/protocol';
+import { inRoom, type PlayState } from '../game/play-state.ts';
 import { rememberFinishedGame } from '../install/install-offer-state.ts';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,18 +17,24 @@ import { TitlesSummary } from './titles-summary.tsx';
 import styles from './end-screen.module.css';
 
 interface EndScreenProps {
-  readonly game: GameStateDto;
+  readonly game: PlayState;
+  /** Out of the room or, from a sent game, back to the start. */
   readonly onLeave: () => void;
-  /** The host takes who is still in the room to the lobby of a new game. */
-  readonly onRematch: () => void;
+  /** In a room: the host takes who is still in it to the lobby of a new game. */
+  readonly onRematch?: (() => void) | undefined;
+  /** In a sent game: another one to the same group, instead of the rematch. */
+  readonly onSendAnother?: (() => void) | undefined;
+  /** In a sent game: when its result is deleted, instead of when the room closes. */
+  readonly deletion?: string | undefined;
 }
 
 /**
  * The end of the game: the place of the player, who is still in the room and who has left, the
- * card to share, the rematch for the host and the way out. Nothing is played any more, and the
- * device keeps the dilemmas the player played, so the next rooms put first what nobody played.
+ * card to share, the rematch for the host and the way out; in a sent game, another one to the same
+ * group and when the result is deleted. Nothing is played any more, and the device keeps the
+ * dilemmas the player played, so the next games put first what nobody played.
  */
-export function EndScreen({ game, onLeave, onRematch }: EndScreenProps) {
+export function EndScreen({ game, onLeave, onRematch, onSendAnother, deletion }: EndScreenProps) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
   const titleId = useId();
@@ -43,8 +49,9 @@ export function EndScreen({ game, onLeave, onRematch }: EndScreenProps) {
   const mine = game.ranking?.find(({ playerId }) => playerId === game.playerId);
   const staying = game.players.filter(({ left }) => !left);
   const gone = game.players.filter(({ left }) => left).map(({ nickname }) => nickname);
-  const host = game.players.find(({ playerId }) => playerId === game.hostId);
-  const isHost = game.hostId === game.playerId;
+  const room = inRoom(game) ? game : undefined;
+  const host = room && game.players.find(({ playerId }) => playerId === room.hostId);
+  const isHost = room?.hostId === game.playerId;
   const myTitles = titlesOf(game.results, game.playerId);
   const knowers = (game.results?.knownBestBy?.playerIds ?? []).flatMap((playerId) =>
     game.players.filter((player) => player.playerId === playerId),
@@ -52,7 +59,8 @@ export function EndScreen({ game, onLeave, onRematch }: EndScreenProps) {
 
   // Once per game: a new state of the same game, as someone leaves, keeps the same dilemmas. Who
   // came once it had ended played none of them.
-  const { gameId, inGame } = game;
+  const gameId = room?.gameId ?? 'sent-game';
+  const inGame = room?.inGame ?? true;
   const played = inGame ? playedIn(game).join() : '';
   useEffect(() => {
     if (played === '') return;
@@ -118,10 +126,16 @@ export function EndScreen({ game, onLeave, onRematch }: EndScreenProps) {
           )}
         </div>
         <div className={styles.actions}>
-          {isHost && (
+          {isHost && onRematch && (
             <button type="button" className={styles.rematch} onClick={onRematch}>
               <Icon name="replay" size={20} />
               {t('end.rematch')}
+            </button>
+          )}
+          {onSendAnother && (
+            <button type="button" className={styles.rematch} onClick={onSendAnother}>
+              <Icon name="send" size={20} />
+              {t('sentGame.end.sendAnother')}
             </button>
           )}
           {inGame && (
@@ -151,29 +165,31 @@ export function EndScreen({ game, onLeave, onRematch }: EndScreenProps) {
             <TitlesSummary game={game} labelledBy={titlesId} />
           </section>
         )}
-        <section className={styles.room} aria-labelledby={roomId}>
-          <h2 id={roomId} className={styles.roomTitle}>
-            {t('end.inRoom', { count: staying.length })}
-          </h2>
-          <ul className={styles.avatars}>
-            {staying.map((player) => (
-              <li key={player.playerId} className={styles.inRoom}>
-                <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
-                <span className={styles.inRoomName}>{nameOf(player)}</span>
-              </li>
-            ))}
-          </ul>
-          {gone.length > 0 && (
-            <p className={styles.gone}>
-              {t('end.gone', { count: gone.length, names: list(gone) })}
-            </p>
-          )}
-        </section>
+        {room && (
+          <section className={styles.room} aria-labelledby={roomId}>
+            <h2 id={roomId} className={styles.roomTitle}>
+              {t('end.inRoom', { count: staying.length })}
+            </h2>
+            <ul className={styles.avatars}>
+              {staying.map((player) => (
+                <li key={player.playerId} className={styles.inRoom}>
+                  <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
+                  <span className={styles.inRoomName}>{nameOf(player)}</span>
+                </li>
+              ))}
+            </ul>
+            {gone.length > 0 && (
+              <p className={styles.gone}>
+                {t('end.gone', { count: gone.length, names: list(gone) })}
+              </p>
+            )}
+          </section>
+        )}
       </main>
       <footer className={styles.footer}>
-        <span className={styles.closes}>{t('end.closes')}</span>
+        <span className={styles.closes}>{deletion ?? t('end.closes')}</span>
         <button type="button" className={styles.leave} onClick={onLeave}>
-          {t('end.leave')}
+          {room ? t('end.leave') : t('sentGame.home')}
         </button>
       </footer>
       {inGame && (

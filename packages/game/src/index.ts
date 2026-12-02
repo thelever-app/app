@@ -81,6 +81,8 @@ export { NicknameVO } from './domain/vos/nickname.vo.ts';
 export { RoomCodeVO } from './domain/vos/room-code.vo.ts';
 export {
   RoomSettingsVO,
+  PlaySettingsVO,
+  type PlaySettingsSnapshot,
   DILEMMA_LANGUAGES,
   TIMES_PER_DILEMMA_IN_SECONDS,
   MINIMUM_ROUNDS,
@@ -97,6 +99,7 @@ export {
   ambienceOf,
   configurationOf,
   keptForANewRoom,
+  playSettingsOf,
   settingsOf,
   type Ambience,
   type AmbienceConfiguration,
@@ -140,6 +143,7 @@ export { DilemmaUnlikedEvent } from './domain/events/dilemma-unliked.event.ts';
 export type { IdGenerator } from './domain/ports/id-generator.port.ts';
 export type { Randomness } from './domain/ports/randomness.port.ts';
 export type { Clock } from './domain/ports/clock.port.ts';
+export type { LinkIdGenerator } from './domain/ports/link-id-generator.port.ts';
 export { MissingArgumentError } from './domain/errors/missing-argument.error.ts';
 export { IdMissingError } from './domain/errors/id-missing.error.ts';
 export { NicknameMissingError } from './domain/errors/nickname-missing.error.ts';
@@ -391,3 +395,77 @@ export {
   ForgetLikesUseCase,
   type LikeData,
 } from './application/use-cases/likes-personal-data.use-case.ts';
+
+// Sent games (glossary, «Partida enviada»)
+export {
+  SentGame,
+  DEADLINES_IN_HOURS,
+  DEFAULT_DEADLINE_HOURS,
+  KEPT_AFTER_CLOSING_MS,
+  type ClosedBy,
+  type DeadlineHours,
+  type SentGameMember,
+  type SentGameSettings,
+  type SentGameSnapshot,
+} from './domain/entities/sent-game.ts';
+export { SentGameClosedError } from './domain/errors/sent-game-closed.error.ts';
+export { SentGameNotClosedError } from './domain/errors/sent-game-not-closed.error.ts';
+export { SentGameNotFoundError } from './domain/errors/sent-game-not-found.error.ts';
+export { InvalidDeadlineError } from './domain/errors/invalid-deadline.error.ts';
+export { DuplicateNicknameError } from './domain/errors/duplicate-nickname.error.ts';
+export { TooManyMembersError } from './domain/errors/too-many-members.error.ts';
+export { MemberClaimedError } from './domain/errors/member-claimed.error.ts';
+export { AlreadyAMemberError } from './domain/errors/already-a-member.error.ts';
+export { MemberNotFoundError } from './domain/errors/member-not-found.error.ts';
+export { NotAMemberError } from './domain/errors/not-a-member.error.ts';
+export { DilemmaOutOfOrderError } from './domain/errors/dilemma-out-of-order.error.ts';
+export { AdultsOnlySentGameError } from './domain/errors/adults-only-sent-game.error.ts';
+export type { SentGameRepository } from './application/ports/sent-game-repository.port.ts';
+export {
+  SendGameUseCase,
+  type SendGameInput,
+  type SendGameOutput,
+  type SentGameSettingsInput,
+} from './application/use-cases/send-game.use-case.ts';
+export {
+  GetSentGameUseCase,
+  type GetSentGameInput,
+  type GetSentGameOutput,
+} from './application/use-cases/get-sent-game.use-case.ts';
+export {
+  ClaimNicknameUseCase,
+  type ClaimNicknameInput,
+} from './application/use-cases/claim-nickname.use-case.ts';
+export {
+  AnswerSentDilemmaUseCase,
+  type AnswerSentDilemmaInput,
+} from './application/use-cases/answer-sent-dilemma.use-case.ts';
+export {
+  ReportSentDilemmaUseCase,
+  type ReportSentDilemmaInput,
+} from './application/use-cases/report-sent-dilemma.use-case.ts';
+export {
+  SkipSentDilemmaUseCase,
+  type SkipSentDilemmaInput,
+} from './application/use-cases/skip-sent-dilemma.use-case.ts';
+export {
+  LikeSentDilemmaUseCase,
+  type LikeSentDilemmaInput,
+} from './application/use-cases/like-sent-dilemma.use-case.ts';
+export {
+  RecordSentGameShareUseCase,
+  type RecordSentGameShareInput,
+} from './application/use-cases/record-sent-game-share.use-case.ts';
+export {
+  SearchDilemmasToSendUseCase,
+  type SearchDilemmasToSendInput,
+} from './application/use-cases/search-dilemmas-to-send.use-case.ts';
+export {
+  GetSentGamePreviewUseCase,
+  type SentGamePreview,
+} from './application/use-cases/get-sent-game-preview.use-case.ts';
+export {
+  CloseSentGamesUseCase,
+  type CloseSentGamesOutput,
+} from './application/use-cases/close-sent-games.use-case.ts';
+export type { DilemmaRevealed } from './domain/services/dilemma-rules.ts';

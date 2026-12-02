@@ -1,0 +1,444 @@
+import { Given, Then, When } from '@cucumber/cucumber';
+import assert from 'node:assert/strict';
+import { SOMEONE, type GameWorld } from '../support/world.ts';
+
+/** The dilemmas as the scenarios count them. */
+const ORDINALS: Readonly<Record<string, number>> = {
+  first: 1,
+  second: 2,
+  third: 3,
+  fourth: 4,
+  fifth: 5,
+  sixth: 6,
+  seventh: 7,
+  eighth: 8,
+};
+
+function ordinalOf(ordinal: string): number {
+  const position = ORDINALS[ordinal];
+  assert.ok(position, `the scenario says the "${ordinal}" dilemma`);
+  return position;
+}
+
+/** The positions (from 1) from `from` to `to`. */
+function positions(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, index) => from + index);
+}
+
+/** The sent game of the scenario plays that many dilemmas. */
+async function playsDilemmas(world: GameWorld, total: number): Promise<void> {
+  await world.sentGame();
+  assert.equal(await world.driver.dilemmasOfTheSentGame(), total);
+}
+
+/** The member claims their nickname and answers that many dilemmas, every one if none. */
+async function answered(world: GameWorld, member: string, count?: number): Promise<void> {
+  const device = await world.claimed(member);
+  await world.driver.answerSentDilemmas(device, count);
+}
+
+/** The position of the dilemma the device of the member is on. */
+async function positionOf(world: GameWorld, member: string): Promise<number | undefined> {
+  return (await world.driver.sentDilemmaSeenBy(world.deviceOf(member)))?.position;
+}
+
+Given(
+  'a sent game of {string} with {string}, {string} and {string} and a deadline of {int} hours',
+  function (
+    this: GameWorld,
+    sender: string,
+    first: string,
+    second: string,
+    third: string,
+    hours: number,
+  ) {
+    assert.ok(hours === 24 || hours === 48 || hours === 168, `${hours} hours is not a deadline`);
+    this.setUpSentGame({ sender, members: [first, second, third], deadlineHours: hours });
+  },
+);
+
+// Claiming a nickname
+
+Given(
+  '{string} has already been claimed on another device',
+  async function (this: GameWorld, member: string) {
+    await this.sentGame();
+    this.memberDevices.set(member, member);
+    await this.driver.claimOnAnotherDevice(member, member);
+  },
+);
+
+When('the player opens the link of the sent game', async function (this: GameWorld) {
+  await this.sentGame();
+  await this.driver.openTheSentGameLink(this.player);
+});
+
+Then('the player sees every member with their avatar', async function (this: GameWorld) {
+  const seen = await this.driver.membersSeenBy(this.player);
+  const kept = await this.driver.membersOfTheSentGame();
+  assert.deepEqual(
+    seen.map(({ nickname, avatar }) => ({ nickname, avatar })),
+    kept.map(({ nickname, avatar }) => ({ nickname, avatar })),
+  );
+});
+
+Then(
+  'cannot claim {string} nor {string}',
+  async function (this: GameWorld, first: string, second: string) {
+    const seen = await this.driver.membersSeenBy(this.player);
+    for (const nickname of [first, second]) {
+      assert.equal(seen.find((member) => member.nickname === nickname)?.claimable, false);
+    }
+  },
+);
+
+When('the player claims {string}', async function (this: GameWorld, member: string) {
+  await this.sentGame();
+  this.memberDevices.set(member, this.player);
+  await this.driver.claimNickname(this.player, member);
+});
+
+Then(
+  'the player answers the first dilemma as {string}',
+  async function (this: GameWorld, member: string) {
+    assert.equal(await this.driver.nicknameClaimedBy(this.player), member);
+    assert.equal((await this.driver.sentDilemmaSeenBy(this.player))?.position, 1);
+  },
+);
+
+Given(
+  /^the player claimed "([^"]*)"(?: on this device)?$/,
+  async function (this: GameWorld, member: string) {
+    this.memberDevices.set(member, this.player);
+    await this.claimed(member);
+  },
+);
+
+When('the player opens the link of the sent game again', async function (this: GameWorld) {
+  await this.driver.openTheSentGameLink(this.player);
+});
+
+Then('the player is not asked who they are', async function (this: GameWorld) {
+  assert.equal(await this.driver.askedWhoTheyAre(this.player), false);
+  assert.ok(await this.driver.sentDilemmaSeenBy(this.player), 'the player sees no dilemma');
+});
+
+Given('every member has been claimed on other devices', async function (this: GameWorld) {
+  const { sender, members } = await this.sentGame();
+  for (const member of members.filter((nickname) => nickname !== sender)) {
+    this.memberDevices.set(member, member);
+    await this.driver.claimOnAnotherDevice(member, member);
+  }
+});
+
+Then('the player is told that every nickname has been claimed', async function (this: GameWorld) {
+  assert.equal(await this.driver.sentGameRefusalSeenBy(this.player), 'taken');
+});
+
+When(
+  'two devices claim {string} at the same time',
+  async function (this: GameWorld, member: string) {
+    await this.sentGame();
+    this.viewers = ['A device', 'Another device'];
+    await this.driver.claimAtOnce(this.viewers, member);
+  },
+);
+
+Then('only one of them gets {string}', async function (this: GameWorld, member: string) {
+  const claimed = await Promise.all(
+    this.viewers.map((device) => this.driver.nicknameClaimedBy(device)),
+  );
+  assert.equal(claimed.filter((nickname) => nickname === member).length, 1);
+  this.viewers = this.viewers.filter((_, index) => claimed[index] !== member);
+});
+
+Then('the other is told to choose another nickname', async function (this: GameWorld) {
+  const [other] = this.viewers;
+  assert.ok(other, 'every device got the nickname');
+  assert.equal(await this.driver.nicknameClaimedBy(other), undefined);
+  assert.ok(await this.driver.toldToChooseAnotherNickname(other));
+});
+
+Given('the sent game is Spicy', function (this: GameWorld) {
+  this.changeSentGame({ ambience: 'spicy' });
+});
+
+Given('the player declared being {int}', async function (this: GameWorld, age: number) {
+  this.player = SOMEONE.anotherPlayer;
+  await this.declaredAge(age);
+});
+
+Then('the player is told that the game has dilemmas for adults', async function (this: GameWorld) {
+  assert.equal(await this.driver.sentGameRefusalSeenBy(this.player), 'adults');
+});
+
+Then('does not see the members', async function (this: GameWorld) {
+  assert.deepEqual(await this.driver.membersSeenBy(this.player), []);
+});
+
+When('the player opens a link that does not match any sent game', async function (this: GameWorld) {
+  await this.driver.openAnUnknownSentGameLink(this.player);
+});
+
+Then('the player is told that the game is no longer there', async function (this: GameWorld) {
+  assert.equal(await this.driver.sentGameRefusalSeenBy(this.player), 'gone');
+});
+
+// Answering at your own pace
+
+Then(
+  /^"([^"]*)" goes on (?:to|with) the (\w+) dilemma$/,
+  async function (this: GameWorld, member: string, ordinal: string) {
+    assert.equal(await positionOf(this, member), ordinalOf(ordinal));
+  },
+);
+
+Then('no dilemma has a timer', async function (this: GameWorld) {
+  assert.ok(this.member, 'no step answered a dilemma');
+  assert.equal(await this.driver.timerSeenBy(this.deviceOf(this.member)), false);
+});
+
+Given(
+  '{string} has answered {int} of the {int} dilemmas',
+  async function (this: GameWorld, member: string, count: number, total: number) {
+    await playsDilemmas(this, total);
+    await answered(this, member, count);
+  },
+);
+
+When(
+  '{string} opens the link of the sent game again',
+  async function (this: GameWorld, member: string) {
+    await this.driver.openTheSentGameLink(this.deviceOf(member));
+  },
+);
+
+Given(
+  '{string} has answered the {int} dilemmas',
+  async function (this: GameWorld, member: string, total: number) {
+    await playsDilemmas(this, total);
+    await answered(this, member);
+  },
+);
+
+When('{string} chooses to change the answers', async function (this: GameWorld, member: string) {
+  this.member = member;
+  await this.driver.chooseToChangeTheAnswers(this.deviceOf(member));
+});
+
+Then(
+  '{string} sees the first dilemma with the answer already given',
+  async function (this: GameWorld, member: string) {
+    const device = this.deviceOf(member);
+    this.voteBefore = await this.driver.sentVoteOf(device, 1);
+    assert.ok(this.voteBefore, `${member} has no vote in the first dilemma`);
+    assert.deepEqual(await this.driver.sentDilemmaSeenBy(device), {
+      position: 1,
+      chosen: this.voteBefore,
+    });
+  },
+);
+
+Then('can change it', async function (this: GameWorld) {
+  assert.ok(this.member, 'no step said who changes the answers');
+  const device = this.deviceOf(this.member);
+  await this.driver.changeTheSentAnswer(device);
+  const after = await this.driver.sentVoteOf(device, 1);
+  assert.ok(after, `${this.member} has no vote in the first dilemma`);
+  assert.notEqual(after, this.voteBefore);
+});
+
+Given('the sent game is anonymous', function (this: GameWorld) {
+  this.changeSentGame({ anonymous: true });
+});
+
+Given(
+  '{string} and {string} have answered the {int} dilemmas',
+  async function (this: GameWorld, first: string, second: string, total: number) {
+    await playsDilemmas(this, total);
+    for (const member of [first, second]) await answered(this, member);
+  },
+);
+
+When('{string} finishes', async function (this: GameWorld, member: string) {
+  this.member = member;
+  await this.driver.finishTheSentGame(this.deviceOf(member));
+});
+
+Then(
+  '{string} sees that {string} and {string} are missing',
+  async function (this: GameWorld, member: string, first: string, second: string) {
+    assert.deepEqual(await this.driver.missingSeenBy(this.deviceOf(member)), [first, second]);
+  },
+);
+
+Then('sees no answer of anyone', async function (this: GameWorld) {
+  assert.ok(this.member, 'no step said who looks');
+  assert.equal(await this.driver.othersAnswersSeenBy(this.deviceOf(this.member)), 0);
+});
+
+Given(
+  '{string} and {string} are missing',
+  async function (this: GameWorld, first: string, second: string) {
+    const { sender, members } = await this.sentGame();
+    this.missing = [first, second];
+    for (const member of [sender, ...members].filter((name) => !this.missing.includes(name))) {
+      await answered(this, member);
+    }
+  },
+);
+
+When('{string} chooses to remind the group', async function (this: GameWorld, member: string) {
+  this.member = member;
+  await this.driver.remindTheGroup(this.deviceOf(member));
+});
+
+Then(
+  'the share sheet opens with who is missing, when the game closes and the link',
+  async function (this: GameWorld) {
+    assert.ok(this.member, 'no step said who reminds the group');
+    assert.deepEqual(await this.driver.reminderSharedBy(this.deviceOf(this.member)), {
+      missing: this.missing,
+      saysWhenItCloses: true,
+      leadsToTheSentGame: true,
+    });
+  },
+);
+
+// The sent game closes
+
+Given(
+  '{string}, {string} and {string} have answered the {int} dilemmas',
+  async function (this: GameWorld, first: string, second: string, third: string, total: number) {
+    await playsDilemmas(this, total);
+    for (const member of [first, second, third]) await answered(this, member);
+    assert.equal(await this.driver.sentGameClosed(), false);
+  },
+);
+
+When(
+  '{string} answers the {int} dilemmas',
+  async function (this: GameWorld, member: string, total: number) {
+    await playsDilemmas(this, total);
+    this.member = member;
+    await answered(this, member);
+  },
+);
+
+Then('the sent game closes', async function (this: GameWorld) {
+  assert.equal(await this.driver.sentGameClosed(), true);
+});
+
+Then(
+  '{string} is told that the result is ready and can tell the group',
+  async function (this: GameWorld, member: string) {
+    assert.deepEqual(await this.driver.resultReadyToldTo(this.deviceOf(member)), {
+      ready: true,
+      canTellTheGroup: true,
+    });
+  },
+);
+
+When('the deadline ends', async function (this: GameWorld) {
+  await this.driver.endTheDeadline();
+});
+
+Then(
+  'the last {int} dilemmas count as did not vote for {string}',
+  async function (this: GameWorld, count: number, member: string) {
+    const total = await this.driver.dilemmasOfTheSentGame();
+    assert.deepEqual(
+      await this.driver.didNotVoteSeenBy(this.deviceOf(member)),
+      positions(total - count + 1, total),
+    );
+  },
+);
+
+Then('no member can answer or change anything', async function (this: GameWorld) {
+  const { sender } = await this.sentGame();
+  const devices = new Set([this.deviceOf(sender), ...this.memberDevices.values()]);
+  for (const device of devices) {
+    if (!(await this.driver.nicknameClaimedBy(device))) continue;
+    assert.equal(await this.driver.canAnswerTheSentGame(device), false, `${device} still can`);
+  }
+});
+
+Given('the sent game has closed', async function (this: GameWorld) {
+  await this.closeSentGame();
+});
+
+When('{string} opens the link of the sent game', async function (this: GameWorld, member: string) {
+  const device = this.deviceOf(member);
+  await this.driver.openTheSentGameLink(device);
+  await this.claimed(member);
+  this.member = member;
+});
+
+Then(
+  '{string} sees the reveal of each dilemma without reactions and without waiting for anyone',
+  async function (this: GameWorld, member: string) {
+    this.sentResult = await this.driver.sentResultSeenBy(this.deviceOf(member));
+    const total = await this.driver.dilemmasOfTheSentGame();
+    assert.deepEqual(
+      this.sentResult.reveals,
+      positions(1, total).map((position) => ({
+        position,
+        reactions: false,
+        waitsForOthers: false,
+      })),
+    );
+  },
+);
+
+Then('then the game results without {string}', function (this: GameWorld, title: string) {
+  assert.ok(this.sentResult?.results, 'the results did not follow the reveals');
+  assert.ok(!this.sentResult.titles.includes(title), `the results show ${title}`);
+});
+
+Then('then the end of the game with when the result is deleted', function (this: GameWorld) {
+  assert.equal(this.sentResult?.saysWhenItIsDeleted, true);
+});
+
+Given('{string} never claimed their nickname', async function (this: GameWorld, member: string) {
+  const members = await this.driver.membersOfTheSentGame();
+  assert.equal(members.find(({ nickname }) => nickname === member)?.claimed, false);
+});
+
+Then('the player sees the result', async function (this: GameWorld) {
+  assert.ok(await this.driver.sentResultShownTo(this.player));
+});
+
+Then(
+  'every dilemma counts as did not vote for {string}',
+  async function (this: GameWorld, member: string) {
+    const total = await this.driver.dilemmasOfTheSentGame();
+    assert.deepEqual(
+      await this.driver.didNotVoteSeenBy(this.deviceOf(member)),
+      positions(1, total),
+    );
+  },
+);
+
+Given('the sent game closed {int} hours ago', async function (this: GameWorld, hours: number) {
+  await this.closeSentGame();
+  const { sender } = await this.sentGame();
+  await this.driver.likeInTheSentResult(this.deviceOf(sender), 1);
+  this.likesGiven = 1;
+  await this.driver.letHoursPassSinceTheSentGameClosed(hours);
+});
+
+Then(
+  'nothing of the sent game is kept but what is kept when a room closes',
+  async function (this: GameWorld) {
+    // A room that closes keeps the likes given in it, which count for the rating of the dilemmas.
+    assert.deepEqual(await this.driver.whatIsKeptOfTheSentGame(), {
+      game: false,
+      likes: this.likesGiven,
+    });
+  },
+);
+
+Then('its link says that the game is no longer there', async function (this: GameWorld) {
+  await this.driver.openTheSentGameLink(this.player);
+  assert.equal(await this.driver.sentGameRefusalSeenBy(this.player), 'gone');
+});

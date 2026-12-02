@@ -119,6 +119,19 @@ Then('sees that room after pressing the button to enter', async function (this: 
   assert.equal(preview?.host, await this.host());
 });
 
+Given('a player on the screen to create a room', async function (this: GameWorld) {
+  this.player = SOMEONE.player;
+  await this.driver.openRoomCreation(this.player);
+});
+
+When('the player chooses to join with a code', async function (this: GameWorld) {
+  await this.driver.chooseToJoinWithACode(this.player);
+});
+
+Then('the player sees the join screen', async function (this: GameWorld) {
+  assert.ok(await this.driver.isOnJoinCodeScreen(this.player));
+});
+
 When('a player enters a code that does not match any room', async function (this: GameWorld) {
   this.player = SOMEONE.player;
   await this.driver.typeRoomCode(this.player, UNKNOWN_ROOM_CODE);

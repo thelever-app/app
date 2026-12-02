@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import {
   EraseModerationDataUseCase,
   ExportModerationDataUseCase,
@@ -81,6 +81,28 @@ import {
   EraseGameDataUseCase,
   ExportLikesUseCase,
   ForgetLikesUseCase,
+  AdultsOnlySentGameError,
+  AnswerSentDilemmaUseCase,
+  ClaimNicknameUseCase,
+  CloseSentGamesUseCase,
+  DEADLINES_IN_HOURS,
+  DEFAULT_DEADLINE_HOURS,
+  DuplicateNicknameError,
+  GetSentGamePreviewUseCase,
+  GetSentGameUseCase,
+  LikeSentDilemmaUseCase,
+  MemberClaimedError,
+  RecordSentGameShareUseCase,
+  SendGameUseCase,
+  SentGameClosedError,
+  SentGameNotFoundError,
+  TooManyMembersError,
+  type DeadlineHours,
+  type DilemmaOrigin,
+  type GetSentGameOutput,
+  type SendGameInput,
+  type SentGame,
+  type SentGameSettingsInput,
   type AmbienceOrCustom,
   type Category,
   type DilemmaLanguage,
@@ -95,6 +117,9 @@ import {
   InMemoryRoomRepository,
   SequentialIdGenerator,
   SequentialRandomness,
+  InMemorySentGameRepository,
+  InMemoryUsage,
+  SequentialLinkIdGenerator,
   type InMemoryDilemma,
 } from '@thelever-app/game/in-memory';
 import {
@@ -260,6 +285,18 @@ import type {
   TitleView,
   VisitOriginView,
   WorldResultView,
+  SendAmbienceOption,
+  SendScreenView,
+  SentDilemmaView,
+  SentGameInvitationView,
+  SentGameRefusal,
+  SentGameReminderView,
+  SentGameSetup,
+  SentMemberKept,
+  SentMemberView,
+  SentResultView,
+  WayToPlay,
+  WhenView,
 } from './driver.ts';
 import {
   CANDIDATES_PER_ROUND,
@@ -268,7 +305,9 @@ import {
   explorationSlotsFor,
   roundsForAGameOf,
   SPANISH_OPTION_TEXTS,
+  GAP_DILEMMA_IDS,
   TEST_DILEMMAS,
+  TWO_OPTION_DILEMMA_IDS,
 } from './test-catalog.ts';
 
 /** Test data: the vote the driver casts when a step does not say which one; the first option. */
@@ -425,6 +464,108 @@ function roundChangeOf(round: LobbyRound): RoundChange {
   }
 }
 
+/** What the steps to send a game hold on a device, before sending and once sent. */
+interface SendScreen {
+  step: 'who' | 'ambience' | 'settings' | 'sent';
+  nickname: string;
+  avatar: Avatar;
+  /** The nicknames of the others, in the order written. */
+  members: readonly string[];
+  ambience: Ambience | undefined;
+  deadlineHours: DeadlineHours;
+  /** Whether the sender made it anonymous in the settings. */
+  anonymous: boolean;
+  /** Whether it is another one to the same group, from the end of a sent game. */
+  fromAnother: boolean;
+  /** Whether the sender closes the share sheet on sending, which only the device knows. */
+  closesTheShareSheet: boolean;
+  /** The game sent from these steps, and whether its link was shared. */
+  sent:
+    | { readonly sentGameId: string; readonly deadlineAt: Date; readonly shared: boolean }
+    | undefined;
+}
+
+/** What a game to send changes from what the steps hold, to ask the application about it. */
+type SendChanges = Partial<
+  Pick<SendScreen, 'nickname' | 'members' | 'ambience' | 'deadlineHours' | 'anonymous'>
+> & { readonly settings?: SentGameSettingsInput };
+
+/** What the screen of the link of a sent game holds on a device. */
+interface SentGameScreen {
+  readonly sentGameId: string;
+  /** The position (from 0) of the answer the member is changing, while they change them. */
+  changing: number | undefined;
+  /** Whether someone else claimed the nickname the device chose at the same moment. */
+  claimedMeanwhile: boolean;
+  /** Whether the member's own answer closed the game. */
+  closedIt: boolean;
+  /** Whether the member shared a reminder to the group. */
+  reminded: boolean;
+}
+
+/** The avatar the screens of the driver show first, before anyone changes it. */
+const FIRST_AVATAR: Avatar = (() => {
+  const [first] = AvatarVO.all();
+  if (!first) throw new Error('There are no avatars');
+  return { face: first.face, color: first.color };
+})();
+
+/** Test data: someone a player could send a game to. */
+const SOMEONE_ELSE = 'Someone else';
+
+/** Test data: the id of a link that leads to no sent game. */
+const UNKNOWN_SENT_GAME_ID = 'TestUnknownSentGame';
+
+const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+
+/** The settings of a game to send as the sender may change them: those of Classic, 8 random rounds. */
+const SETTINGS_TO_SEND: SentGameSettingsInput = {
+  variant: 'nominal',
+  adultsOnly: false,
+  compromisingDilemmas: false,
+  newDilemmas: true,
+  rounds: Array.from({ length: 8 }, () => ({ origin: 'random' as const, categories: null })),
+};
+
+/** The steps to send a game as they open, with the nickname given. */
+function newSendScreen(nickname: string): SendScreen {
+  return {
+    step: 'who',
+    nickname,
+    avatar: FIRST_AVATAR,
+    members: [],
+    ambience: undefined,
+    deadlineHours: DEFAULT_DEADLINE_HOURS,
+    anonymous: false,
+    fromAnother: false,
+    closesTheShareSheet: false,
+    sent: undefined,
+  };
+}
+
+/** A moment as a sent game says it from `now`, on the clock of the tests, which is in UTC. */
+function whenAsSaid(at: Date, now: Date): WhenView {
+  const days = Math.round(
+    (Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()) -
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) /
+      MS_PER_DAY,
+  );
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+  return {
+    day: days <= 0 ? 'today' : days === 1 ? 'tomorrow' : days <= 6 ? 'weekday' : 'date',
+    time: `${twoDigits(at.getUTCHours())}:${twoDigits(at.getUTCMinutes())}`,
+  };
+}
+
+/** What the link shows when the application refuses to show the sent game: nothing. */
+function refusedOrThrow(error: unknown): undefined {
+  if (error instanceof SentGameNotFoundError || error instanceof AdultsOnlySentGameError) {
+    return undefined;
+  }
+  throw error;
+}
+
 /** One player of the scenario, as the driver knows them. */
 /** A device a scenario of the first access brings in, and what its screen went through. */
 interface AcceptanceDevice {
@@ -545,7 +686,9 @@ export class AcceptanceDriver implements GameDriver {
   /** What the last request by email came to. */
   #dataRequestOutcome: DataRequestOutcome | undefined;
   /** What Game records of its use, as analytics events. */
-  readonly #usage = new AnalyticsUsage(this.#recordAnalyticsEvent);
+  readonly #usage = new AnalyticsUsage(this.#recordAnalyticsEvent, (sentGameId) =>
+    createHash('sha256').update(sentGameId).digest('base64url'),
+  );
   readonly #firstAccessSeals = new FirstAccessSealProvider(
     this.#getFirstAccess,
     this.#getConsent,
@@ -602,6 +745,57 @@ export class AcceptanceDriver implements GameDriver {
   #visitorVote: string | undefined;
   #worldResultSeen: GetWorldResultOutput | undefined;
   #visitorRoomId: string | undefined;
+  /** The sent games, and what the steps to send and the link of each device hold. */
+  readonly #sentGames = new InMemorySentGameRepository();
+  readonly #sendScreens = new Map<string, SendScreen>();
+  readonly #sentGameScreens = new Map<string, SentGameScreen>();
+  /** The sent game of the scenario, and the last one any device sent. */
+  #sentGameId: string | undefined;
+  #lastSentGameId: string | undefined;
+  /** The dilemmas each sent game played, to look for what is kept of them once it is deleted. */
+  readonly #sentGameDilemmas = new Map<string, readonly string[]>();
+  #sentGameCommands: Promise<unknown> = Promise.resolve();
+  readonly #sendGame = new SendGameUseCase(
+    {
+      repository: this.#sentGames,
+      dilemmaCatalog: this.#catalog,
+      sealProvider: this.#sealProvider,
+      idGenerator: new SequentialIdGenerator(),
+      linkIdGenerator: new SequentialLinkIdGenerator(),
+      randomness: new SequentialRandomness(),
+      clock: this.#clock,
+      usage: this.#usage,
+    },
+    EXPLORATION_SLOTS,
+    CANDIDATES_PER_ROUND,
+  );
+  readonly #getSentGame = new GetSentGameUseCase({
+    repository: this.#sentGames,
+    dilemmaCatalog: this.#catalog,
+    likes: this.#likes,
+    sealProvider: this.#sealProvider,
+    clock: this.#clock,
+  });
+  readonly #getSentGamePreview = new GetSentGamePreviewUseCase(this.#sentGames, this.#clock);
+  readonly #claimNickname = new ClaimNicknameUseCase(
+    this.#sentGames,
+    this.#sealProvider,
+    this.#usage,
+  );
+  readonly #answerSentDilemma = new AnswerSentDilemmaUseCase(
+    this.#sentGames,
+    this.#sealProvider,
+    this.#clock,
+    this.#usage,
+  );
+  readonly #likeSentDilemma = new LikeSentDilemmaUseCase(
+    this.#sentGames,
+    this.#likes,
+    this.#sealProvider,
+    this.#clock,
+  );
+  readonly #recordSentGameShare = new RecordSentGameShareUseCase(this.#sentGames, this.#usage);
+  readonly #closeSentGames = new CloseSentGamesUseCase(this.#sentGames, this.#clock, this.#usage);
 
   readonly #createRoom: CreateRoomUseCase;
   readonly #getRoomPreview: GetRoomPreviewUseCase;
@@ -1628,10 +1822,43 @@ export class AcceptanceDriver implements GameDriver {
     );
   }
 
-  // Who creates the room
+  // The ways to play, and who creates the room
 
-  homeSaysWhoCreatesTheRoom(): Promise<{ create: boolean; join: boolean }> {
-    throw new Error('Only the device shows the home screen: the scenario must be @screen');
+  /**
+   * The ways the application lets the player play, past the first access as the room server asks
+   * for it: creating a room, and sending a game.
+   */
+  async waysToPlaySeenBy(player: string): Promise<readonly WayToPlay[]> {
+    const { identity } = this.#introduce(player);
+    if (!(await this.#passesTheFirstAccess(identity))) return [];
+    const ways: WayToPlay[] = [];
+    const { roomId } = await new CreateRoomUseCase(
+      new InMemoryRoomRepository(),
+      this.#catalog,
+      new SequentialIdGenerator(),
+      new SequentialRandomness(),
+      this.#clock,
+      this.#sealProvider,
+      new InMemoryUsage(),
+    ).execute({
+      ambience: DEFAULT_CHOICES.ambience,
+      hostNickname: player,
+      hostIdentity: identity,
+      hostAvatar: FIRST_AVATAR,
+      dilemmaLanguage: DEFAULT_CHOICES.deviceLanguage,
+    });
+    if (roomId) ways.push('play-live');
+    const refusal = await this.#refusalToSend(player, {
+      nickname: player,
+      members: [SOMEONE_ELSE],
+    });
+    if (refusal === undefined) ways.push('send-to-the-group');
+    return ways;
+  }
+
+  /** The join screen comes with its field of the code empty. */
+  async chooseToJoinWithACode(player: string): Promise<void> {
+    await this.typeRoomCode(player, '');
   }
 
   /** The room of the scenario stays the room the driver plays: this one only its host uses. */
@@ -3884,6 +4111,7 @@ export class AcceptanceDriver implements GameDriver {
       this.#notifier,
       this.#clock,
       new SequentialRandomness(),
+      this.#sentGames,
     );
     const stores = [
       new FirstAccessPersonalData(this.#firstAccesses),
@@ -4011,6 +4239,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#notifier,
           this.#clock,
           new SequentialRandomness(),
+          this.#sentGames,
         ),
       ),
       new DeletionLogInIdentity(
@@ -4072,5 +4301,739 @@ export class AcceptanceDriver implements GameDriver {
 
   async personalDataOf(user: string): Promise<Readonly<Record<string, unknown>>> {
     return this.#personalData().exportData.execute(this.#playerCalled(user).identity);
+  }
+
+  // Sending a game to the group
+
+  async openTheScreenToSend(sender: string): Promise<void> {
+    const { identity } = this.#introduce(sender);
+    // The room server lets nobody send a game before the first access.
+    if (this.#devices.has(identity)) await this.#firstAccessGate.ensureDone(identity);
+    const open = this.#sendScreens.get(sender);
+    if (open && open.step !== 'sent') return;
+    this.#sendScreens.set(sender, newSendScreen(sender));
+  }
+
+  async avatarToSendWith(sender: string): Promise<string> {
+    return avatarText(this.#sendScreenOf(sender).avatar);
+  }
+
+  /** The screen adds the nickname if the application would send the game with it. */
+  async addMember(sender: string, nickname: string): Promise<void> {
+    const screen = this.#sendScreenOf(sender);
+    const members = [...screen.members, nickname];
+    const refusal = await this.#refusalToSend(sender, { members });
+    if (refusal instanceof DuplicateNicknameError || refusal instanceof TooManyMembersError) return;
+    if (refusal) throw refusal;
+    screen.members = members;
+  }
+
+  async membersWrittenBy(sender: string): Promise<readonly string[]> {
+    return this.#sendScreens.get(sender)?.members ?? [];
+  }
+
+  async toTheAmbienceStep(sender: string): Promise<void> {
+    const screen = this.#sendScreenOf(sender);
+    if (screen.members.length === 0) throw new Error(`${sender} goes on without anyone to send to`);
+    screen.step = 'ambience';
+  }
+
+  /** Each ambience is locked for the reason the application would not send the game with it. */
+  async ambiencesToSendWith(sender: string): Promise<readonly SendAmbienceOption[]> {
+    return Promise.all(
+      AMBIENCES.map(async (ambience) => {
+        const refusal = await this.#refusalToSend(sender, { ambience });
+        if (refusal instanceof AdultsOnlySentGameError) {
+          return { ambience, lockedBecause: 'only-adults' as const };
+        }
+        if (refusal instanceof NotEnoughPlayersError) {
+          return { ambience, lockedBecause: 'too-few-people' as const };
+        }
+        if (refusal) throw refusal;
+        return { ambience, lockedBecause: null };
+      }),
+    );
+  }
+
+  async toTheSettingsToSend(sender: string, ambience: Ambience): Promise<void> {
+    const screen = this.#sendScreenOf(sender);
+    const refusal = await this.#refusalToSend(sender, { ambience });
+    if (refusal) throw refusal;
+    screen.ambience = ambience;
+    screen.step = 'settings';
+  }
+
+  /** The deadline the application sends with unless told, and those it takes. */
+  async deadlinesToSendWith(
+    sender: string,
+  ): Promise<{ readonly chosen: number; readonly offered: readonly number[] }> {
+    const screen = this.#sendScreenOf(sender);
+    const offered: number[] = [];
+    for (const deadlineHours of DEADLINES_IN_HOURS) {
+      if (!(await this.#refusalToSend(sender, { deadlineHours }))) offered.push(deadlineHours);
+    }
+    return { chosen: screen.deadlineHours, offered };
+  }
+
+  /** Whether the game the application would send keeps a time per dilemma. */
+  async timePerDilemmaToSendWith(sender: string): Promise<boolean> {
+    const game = await this.#tryToSend(sender, {});
+    return 'timePerDilemmaSeconds' in game.settings.play;
+  }
+
+  /** The origins of a round the application takes in a game to send. */
+  async roundOriginsToSendWith(sender: string): Promise<readonly DilemmaOrigin[]> {
+    const origins: DilemmaOrigin[] = [];
+    const rounds: Readonly<Record<DilemmaOrigin, RoundChange>> = {
+      random: { origin: 'random', categories: null },
+      specific: { origin: 'specific', dilemmaId: TWO_OPTION_DILEMMA_IDS[0]! },
+      players: { origin: 'players' },
+    };
+    for (const [origin, round] of Object.entries(rounds) as [DilemmaOrigin, RoundChange][]) {
+      const settings = {
+        ...SETTINGS_TO_SEND,
+        rounds: [round, ...SETTINGS_TO_SEND.rounds.slice(1)],
+      };
+      if (!(await this.#refusalToSend(sender, { settings }))) origins.push(origin);
+    }
+    return origins;
+  }
+
+  async anonymousToSendWith(sender: string): Promise<boolean> {
+    const refusal = await this.#refusalToSend(sender, { anonymous: true });
+    if (refusal instanceof NotEnoughPlayersError) return false;
+    if (refusal) throw refusal;
+    return true;
+  }
+
+  /** The clock of the application gets to that time today, or tomorrow if it is past it. */
+  async deadlineEndsTomorrowAt(sender: string, time: string): Promise<void> {
+    const screen = this.#sendScreenOf(sender);
+    if (screen.deadlineHours !== 24) throw new Error(`${sender} sends with another deadline`);
+    const [hours, minutes] = time.split(':').map(Number);
+    const now = this.#clock.now();
+    const at = new Date(now);
+    at.setUTCHours(hours!, minutes!, 0, 0);
+    if (at.getTime() < now.getTime()) at.setUTCDate(at.getUTCDate() + 1);
+    this.#clock.advance(at.getTime() - now.getTime());
+  }
+
+  /** Closing the share sheet is the device's: the application never learns of it. */
+  async closeTheShareSheetOnSending(sender: string): Promise<void> {
+    this.#sendScreenOf(sender).closesTheShareSheet = true;
+  }
+
+  async sendAGame(sender: string, setup: SentGameSetup): Promise<void> {
+    await this.openTheScreenToSend(sender);
+    const screen = this.#sendScreenOf(sender);
+    screen.nickname = setup.sender;
+    for (const nickname of setup.members.filter((member) => !screen.members.includes(member))) {
+      await this.addMember(sender, nickname);
+    }
+    if (screen.members.join() !== setup.members.join()) {
+      throw new Error(`${sender} could not write ${setup.members.join(', ')}`);
+    }
+    screen.ambience = setup.ambience ?? screen.ambience ?? DEFAULT_CHOICES.ambience;
+    screen.deadlineHours = setup.deadlineHours ?? screen.deadlineHours;
+    screen.anonymous = setup.anonymous ?? screen.anonymous;
+    const { identity, played } = this.#playerCalled(sender);
+    const { sentGameId, deadlineAt } = await this.#sentGameCommand(() =>
+      this.#sendGame.execute(this.#sendInput(identity, screen, played)),
+    );
+    screen.step = 'sent';
+    screen.sent = { sentGameId, deadlineAt, shared: !screen.closesTheShareSheet };
+    await this.#sent(sentGameId);
+  }
+
+  /** What the message says comes from what the application has of the game, and its link. */
+  async invitationSharedBy(sender: string): Promise<SentGameInvitationView | undefined> {
+    const sent = this.#sendScreens.get(sender)?.sent;
+    if (!sent?.shared) return undefined;
+    const preview = await this.#getSentGamePreview.execute(sent.sentGameId);
+    if (!preview) return undefined;
+    return {
+      sender: preview.senderNickname,
+      closes: whenAsSaid(sent.deadlineAt, this.#clock.now()),
+      adultsOnly: preview.adultsOnly,
+      leadsToTheSentGame: true,
+    };
+  }
+
+  /** The game the screen says was sent is one the device sent and plays as its sender. */
+  async seesTheGameSent(sender: string): Promise<boolean> {
+    const sent = this.#sendScreens.get(sender)?.sent;
+    if (!sent) return false;
+    const view = await this.#getSentGame.execute({
+      identity: this.#playerCalled(sender).identity,
+      sentGameId: sent.sentGameId,
+      language: DEFAULT_CHOICES.deviceLanguage,
+    });
+    return view.you?.memberId === view.sender.memberId;
+  }
+
+  /** The link the screen shares again leads to the game it sent. */
+  async canShareTheSentGameAgain(sender: string): Promise<boolean> {
+    const sent = this.#sendScreens.get(sender)?.sent;
+    return sent !== undefined && (await this.#getSentGamePreview.execute(sent.sentGameId)) !== null;
+  }
+
+  async tryToSendAGame(user: string): Promise<void> {
+    try {
+      await this.openTheScreenToSend(user);
+    } catch (error) {
+      if (!(error instanceof FirstAccessRequiredError)) throw error;
+    }
+  }
+
+  async membersOfTheSentGame(): Promise<readonly SentMemberKept[]> {
+    const game = await this.#sentGameKept(this.#lastSentGameId);
+    return game.members.map(({ nickname, avatar, identity }) => ({
+      nickname,
+      avatar: avatarText(avatar),
+      claimed: identity !== null,
+    }));
+  }
+
+  async senderOfTheSentGame(): Promise<string> {
+    const game = await this.#sentGameKept(this.#lastSentGameId);
+    const sender = game.members.find(({ id }) => id === game.senderId);
+    if (!sender) throw new Error('The sent game has no sender');
+    return sender.nickname;
+  }
+
+  /**
+   * From the end of the result the application shows the member, the steps open with the group of
+   * that game: the member as the sender, and the others.
+   */
+  async chooseToSendAnother(user: string): Promise<void> {
+    const view = await this.#sentGameViewOf(user);
+    if (!view.you || !view.result) throw new Error(`${user} is not at the end of a sent game`);
+    const { memberId } = view.you;
+    const you = view.members.find((member) => member.memberId === memberId)!;
+    this.#sendScreens.set(user, {
+      step: 'who',
+      nickname: you.nickname,
+      avatar: you.avatar,
+      members: view.members
+        .filter((member) => member.memberId !== memberId)
+        .map(({ nickname }) => nickname),
+      ambience: undefined,
+      deadlineHours: DEFAULT_DEADLINE_HOURS,
+      anonymous: false,
+      fromAnother: true,
+      closesTheShareSheet: false,
+      sent: undefined,
+    });
+  }
+
+  async sendScreenSeenBy(user: string): Promise<SendScreenView | undefined> {
+    const screen = this.#sendScreens.get(user);
+    return screen && { step: screen.step, sender: screen.nickname, members: screen.members };
+  }
+
+  // Playing a sent game
+
+  async sentGameOf(setup: SentGameSetup): Promise<void> {
+    const sender = setup.sender;
+    const { identity, played } = this.#introduce(sender);
+    const screen: SendScreen = {
+      ...newSendScreen(sender),
+      members: [...setup.members],
+      ambience: setup.ambience ?? DEFAULT_CHOICES.ambience,
+      deadlineHours: setup.deadlineHours ?? DEFAULT_DEADLINE_HOURS,
+      anonymous: setup.anonymous ?? false,
+    };
+    // Test data: the device of the sender played the dilemmas with the gap, so the game plays none.
+    // The person in the gap does not vote theirs, and the scenarios count what each member votes.
+    const { sentGameId } = await this.#sentGameCommand(() =>
+      this.#sendGame.execute(this.#sendInput(identity, screen, [...played, ...GAP_DILEMMA_IDS])),
+    );
+    this.#sentGameId = sentGameId;
+    await this.#sent(sentGameId);
+    // The sender plays it on the device that sent it.
+    await this.#openTheLink(sender, sentGameId);
+  }
+
+  async claimOnAnotherDevice(device: string, nickname: string): Promise<void> {
+    await this.openTheSentGameLink(device);
+    await this.#claim(device, nickname);
+    if (this.#sentGameScreenOf(device).claimedMeanwhile) {
+      throw new Error(`${device} could not claim ${nickname}`);
+    }
+  }
+
+  async openTheSentGameLink(user: string): Promise<void> {
+    await this.#openTheLink(user, this.#scenarioSentGameId());
+  }
+
+  async openAnUnknownSentGameLink(user: string): Promise<void> {
+    await this.#openTheLink(user, UNKNOWN_SENT_GAME_ID);
+  }
+
+  /** The members the application shows who has not claimed one, if it shows them anything. */
+  async membersSeenBy(user: string): Promise<readonly SentMemberView[]> {
+    const view = await this.#sentGameViewOf(user).catch(refusedOrThrow);
+    if (!view || view.you || view.members.every(({ claimed }) => claimed)) return [];
+    return view.members.map(({ nickname, avatar, claimed }) => ({
+      nickname,
+      avatar: avatarText(avatar),
+      claimable: !claimed,
+    }));
+  }
+
+  async claimNickname(user: string, nickname: string): Promise<void> {
+    if (!this.#sentGameScreens.has(user)) await this.openTheSentGameLink(user);
+    await this.#claim(user, nickname);
+  }
+
+  /** As the room server, which runs each claim in a command of its own, one after the other. */
+  async claimAtOnce(devices: readonly string[], nickname: string): Promise<void> {
+    for (const device of devices) await this.openTheSentGameLink(device);
+    await Promise.all(devices.map((device) => this.#claim(device, nickname)));
+  }
+
+  async nicknameClaimedBy(user: string): Promise<string | undefined> {
+    const sentGameId = this.#sentGameScreens.get(user)?.sentGameId ?? this.#sentGameId;
+    const game = sentGameId && (await this.#sentGames.findById(sentGameId));
+    return (game && game.memberOf(identityOf(user))?.nickname) || undefined;
+  }
+
+  async toldToChooseAnotherNickname(user: string): Promise<boolean> {
+    return this.#sentGameScreenOf(user).claimedMeanwhile;
+  }
+
+  async sentGameRefusalSeenBy(user: string): Promise<SentGameRefusal | undefined> {
+    try {
+      const view = await this.#sentGameViewOf(user);
+      return !view.you && view.members.every(({ claimed }) => claimed) ? 'taken' : undefined;
+    } catch (error) {
+      if (error instanceof SentGameNotFoundError) return 'gone';
+      if (error instanceof AdultsOnlySentGameError) return 'adults';
+      throw error;
+    }
+  }
+
+  async askedWhoTheyAre(user: string): Promise<boolean> {
+    return (await this.membersSeenBy(user)).length > 0;
+  }
+
+  /** The dilemma the member answers: the next one, or the one they change; none once finished. */
+  async sentDilemmaSeenBy(user: string): Promise<SentDilemmaView | undefined> {
+    const view = await this.#sentGameViewOf(user);
+    const position = this.#positionOn(user, view);
+    if (!view.you || position === undefined) return undefined;
+    const { dilemmaId } = view.you.dilemmas[position]!;
+    const vote = view.you.answers.find((answer) => answer.dilemmaId === dilemmaId)?.vote;
+    return { position: position + 1, chosen: vote ? optionTextOf(dilemmaId, vote) : null };
+  }
+
+  async answerSentDilemmas(user: string, count = Infinity): Promise<void> {
+    if (!this.#sentGameScreens.has(user)) await this.openTheSentGameLink(user);
+    for (let answered = 0; answered < count; answered++) {
+      const view = await this.#sentGameViewOf(user);
+      const position = this.#positionOn(user, view);
+      if (!view.you || position === undefined) {
+        if (count === Infinity) return;
+        throw new Error(`${user} has no dilemma left to answer`);
+      }
+      const dilemma = view.you.dilemmas[position]!;
+      await this.#answerSent(user, view, dilemma.options[0]!.optionId);
+    }
+  }
+
+  async dilemmasOfTheSentGame(): Promise<number> {
+    return (await this.#sentGameKept(this.#scenarioSentGameId())).dilemmas.length;
+  }
+
+  /** A timer would count from a time the game kept: it keeps none per dilemma nor per answer. */
+  async timerSeenBy(user: string): Promise<boolean> {
+    const game = await this.#sentGameKept(this.#sentGameScreenOf(user).sentGameId);
+    const member = game.memberOf(this.#playerCalled(user).identity);
+    if (!member) throw new Error(`${user} plays no member of the sent game`);
+    return (
+      'timePerDilemmaSeconds' in game.settings.play ||
+      game.answersOf(member.id).some(({ responseTimeMs }) => responseTimeMs !== null)
+    );
+  }
+
+  async chooseToChangeTheAnswers(user: string): Promise<void> {
+    const view = await this.#sentGameViewOf(user);
+    if (!view.you || view.you.nextPosition !== null || view.closed) {
+      throw new Error(`${user} has not finished a sent game still open`);
+    }
+    const answered = this.#answeredPositions(view);
+    this.#sentGameScreenOf(user).changing = answered[0];
+  }
+
+  async changeTheSentAnswer(user: string): Promise<void> {
+    const view = await this.#sentGameViewOf(user);
+    const position = this.#sentGameScreenOf(user).changing;
+    if (!view.you || position === undefined) throw new Error(`${user} changes no answer`);
+    const { dilemmaId, options } = view.you.dilemmas[position]!;
+    const before = view.you.answers.find((answer) => answer.dilemmaId === dilemmaId)?.vote;
+    const other = options.find(({ optionId }) => optionId !== before);
+    if (!other) throw new Error(`The dilemma ${dilemmaId} has no other option`);
+    await this.#answerSent(user, view, other.optionId);
+  }
+
+  async sentVoteOf(user: string, position: number): Promise<string | null | undefined> {
+    const game = await this.#sentGameKept(this.#sentGameScreenOf(user).sentGameId);
+    const member = game.memberOf(this.#playerCalled(user).identity);
+    const dilemma = game.dilemmas[position - 1];
+    if (!member || !dilemma) return undefined;
+    const answer = game
+      .answersOf(member.id)
+      .find(({ dilemmaId }) => dilemmaId === dilemma.dilemmaId);
+    if (!answer) return undefined;
+    return answer.vote === null ? null : optionTextOf(dilemma.dilemmaId, answer.vote);
+  }
+
+  async finishTheSentGame(user: string): Promise<void> {
+    this.#sentGameScreenOf(user).changing = undefined;
+    await this.answerSentDilemmas(user);
+  }
+
+  async missingSeenBy(user: string): Promise<readonly string[]> {
+    const view = await this.#sentGameViewOf(user);
+    return view.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname);
+  }
+
+  /** The votes of others in what the application gives the device. */
+  /**
+   * What the view of `user` holds of the answers of the others: their votes in a result, anything
+   * the members carry beyond who they are and whether they finished, and answers in their own part
+   * beyond the dilemmas they answered.
+   */
+  async othersAnswersSeenBy(user: string): Promise<number> {
+    const view = await this.#sentGameViewOf(user);
+    const own = view.you?.memberId;
+    const votesInTheResult = (view.result?.reveals ?? [])
+      .flatMap(({ votes }) => votes)
+      .filter(({ playerId, vote }) => playerId !== own && vote !== null).length;
+    const whoTheyAre = new Set(['memberId', 'nickname', 'avatar', 'claimed', 'finished']);
+    const moreOfTheMembers = view.members.flatMap((member) =>
+      Object.keys(member).filter((key) => !whoTheyAre.has(key)),
+    ).length;
+    const answeredByThem = view.you ? (view.you.nextPosition ?? view.dilemmaCount) : 0;
+    const moreAnswers = Math.max(0, (view.you?.answers.length ?? 0) - answeredByThem);
+    return votesInTheResult + moreOfTheMembers + moreAnswers;
+  }
+
+  async remindTheGroup(user: string): Promise<void> {
+    const screen = this.#sentGameScreenOf(user);
+    await this.#recordSentGameShare.execute({
+      identity: this.#playerCalled(user).identity,
+      sentGameId: screen.sentGameId,
+      what: 'reminder',
+    });
+    screen.reminded = true;
+  }
+
+  /** What the reminder says comes from what the application has of the game, and its link. */
+  async reminderSharedBy(user: string): Promise<SentGameReminderView | undefined> {
+    const screen = this.#sentGameScreenOf(user);
+    if (!screen.reminded) return undefined;
+    const view = await this.#sentGameViewOf(user);
+    return {
+      missing: view.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname),
+      saysWhenItCloses: !view.closed && view.deadlineAt.getTime() > this.#clock.now().getTime(),
+      leadsToTheSentGame: (await this.#getSentGamePreview.execute(screen.sentGameId)) !== null,
+    };
+  }
+
+  async sentGameClosed(): Promise<boolean> {
+    const game = await this.#sentGameKept(this.#scenarioSentGameId());
+    return game.isClosedAt(this.#clock.now());
+  }
+
+  /** The member's own answer closed the game, which has its result, and its link leads to it. */
+  async resultReadyToldTo(
+    user: string,
+  ): Promise<{ readonly ready: boolean; readonly canTellTheGroup: boolean }> {
+    const screen = this.#sentGameScreenOf(user);
+    const view = await this.#sentGameViewOf(user);
+    return {
+      ready: screen.closedIt && view.result !== null,
+      canTellTheGroup: (await this.#getSentGamePreview.execute(screen.sentGameId)) !== null,
+    };
+  }
+
+  async endTheDeadline(): Promise<void> {
+    const game = await this.#sentGameKept(this.#scenarioSentGameId());
+    this.#clock.advance(Math.max(0, game.deadlineAt.getTime() - this.#clock.now().getTime()));
+    await this.#closeSentGames.execute();
+  }
+
+  async letHoursPassSinceTheSentGameClosed(hours: number): Promise<void> {
+    this.#clock.advance(hours * MS_PER_HOUR);
+    await this.#closeSentGames.execute();
+  }
+
+  async didNotVoteSeenBy(user: string): Promise<readonly number[]> {
+    const view = await this.#sentGameViewOf(user);
+    if (!view.you || !view.result) throw new Error(`${user} sees no result`);
+    const ids = view.you.dilemmas.map(({ dilemmaId }) => dilemmaId);
+    return view.result.didNotVote.map(({ dilemmaId }) => ids.indexOf(dilemmaId) + 1);
+  }
+
+  /** Whether the application takes the member's answer to the first dilemma, as it is or new. */
+  async canAnswerTheSentGame(user: string): Promise<boolean> {
+    const view = await this.#sentGameViewOf(user);
+    if (!view.you) return false;
+    const { dilemmaId, options } = view.you.dilemmas[0]!;
+    const before = view.you.answers.find((answer) => answer.dilemmaId === dilemmaId)?.vote;
+    try {
+      await this.#answerSent(user, view, before ?? options[0]!.optionId, 0);
+      return true;
+    } catch (error) {
+      if (error instanceof SentGameClosedError) return false;
+      throw error;
+    }
+  }
+
+  /**
+   * The result as the application gives it: each reveal there at once, with what it carries, the
+   * results and when it is deleted.
+   */
+  async sentResultSeenBy(user: string): Promise<SentResultView> {
+    const view = await this.#sentGameViewOf(user);
+    const reveals = view.result?.reveals ?? [];
+    return {
+      reveals: reveals.map((reveal) => ({
+        position: reveal.position + 1,
+        reactions: 'dilemmaReactions' in reveal || 'voteReactions' in reveal,
+        waitsForOthers: !view.closed,
+      })),
+      results: (view.result?.ranking.length ?? 0) > 0,
+      titles: (view.result?.titles ?? []).map(({ title }) => TITLE_NAMES[title]),
+      saysWhenItIsDeleted: view.deletedAt !== null,
+    };
+  }
+
+  async sentResultShownTo(user: string): Promise<boolean> {
+    const view = await this.#sentGameViewOf(user);
+    return view.you !== null && view.result !== null;
+  }
+
+  async likeInTheSentResult(user: string, position: number): Promise<void> {
+    const screen = this.#sentGameScreens.get(user);
+    if (!screen) await this.openTheSentGameLink(user);
+    await this.#likeSentDilemma.execute({
+      identity: this.#playerCalled(user).identity,
+      sentGameId: this.#sentGameScreenOf(user).sentGameId,
+      position: position - 1,
+      liked: true,
+    });
+  }
+
+  async whatIsKeptOfTheSentGame(): Promise<{ readonly game: boolean; readonly likes: number }> {
+    const sentGameId = this.#scenarioSentGameId();
+    const dilemmaIds = this.#sentGameDilemmas.get(sentGameId) ?? [];
+    return {
+      game: (await this.#sentGames.findById(sentGameId)) !== undefined,
+      likes: this.#likes.likes.filter(({ dilemmaId }) => dilemmaIds.includes(dilemmaId)).length,
+    };
+  }
+
+  /** The device that opens the link is past the first access, as the room server asks it to be. */
+  async #openTheLink(user: string, sentGameId: string): Promise<void> {
+    const { identity } = this.#introduce(user);
+    if (!(await this.#passesTheFirstAccess(identity))) {
+      throw new Error(`${user} opens the link before the first access`);
+    }
+    this.#sentGameScreens.set(user, {
+      sentGameId,
+      changing: undefined,
+      claimedMeanwhile: false,
+      closedIt: false,
+      reminded: false,
+    });
+  }
+
+  /** The device claims the member with that nickname; another device may have just claimed it. */
+  async #claim(user: string, nickname: string): Promise<void> {
+    const screen = this.#sentGameScreenOf(user);
+    const game = await this.#sentGameKept(screen.sentGameId);
+    const member = game.members.find((candidate) => candidate.nickname === nickname);
+    if (!member) throw new Error(`The sent game has no member called ${nickname}`);
+    try {
+      await this.#sentGameCommand(() =>
+        this.#claimNickname.execute({
+          identity: this.#playerCalled(user).identity,
+          sentGameId: screen.sentGameId,
+          memberId: member.id,
+        }),
+      );
+      screen.claimedMeanwhile = false;
+    } catch (error) {
+      if (!(error instanceof MemberClaimedError)) throw error;
+      screen.claimedMeanwhile = true;
+    }
+  }
+
+  /**
+   * The member answers the dilemma they are on, or the one in that position: that vote, the same
+   * predicted of everyone they predict, and Ready in an anonymous game; the person in the gap
+   * predicts alone. Changing answers, they go on to the next one they answered.
+   */
+  async #answerSent(
+    user: string,
+    view: GetSentGameOutput,
+    vote: string,
+    at = this.#positionOn(user, view),
+  ): Promise<void> {
+    const screen = this.#sentGameScreenOf(user);
+    const you = view.you!;
+    const dilemma = you.dilemmas[at!]!;
+    await this.#sentGameCommand(() =>
+      this.#answerSentDilemma.execute({
+        identity: this.#playerCalled(user).identity,
+        sentGameId: screen.sentGameId,
+        dilemmaId: dilemma.dilemmaId,
+        answer: {
+          vote: dilemma.personInTheGap === you.memberId ? null : vote,
+          votePredictions: dilemma.playersToPredict.map((playerId) => ({ playerId, vote })),
+          ready: view.settings.variant === 'anonymous',
+          language: DEFAULT_CHOICES.deviceLanguage,
+        },
+      }),
+    );
+    if (screen.changing !== undefined) {
+      screen.changing = this.#answeredPositions(view).find((answered) => answered > at!);
+    }
+    const after = await this.#sentGameViewOf(user);
+    screen.closedIt ||= !view.closed && after.closed;
+  }
+
+  /** The position (from 0) of the dilemma the device is on; none once finished or closed. */
+  #positionOn(user: string, view: GetSentGameOutput): number | undefined {
+    if (!view.you || view.closed) return undefined;
+    return this.#sentGameScreenOf(user).changing ?? view.you.nextPosition ?? undefined;
+  }
+
+  /** The positions (from 0) of the dilemmas the member answered. */
+  #answeredPositions(view: GetSentGameOutput): number[] {
+    const you = view.you!;
+    return you.dilemmas.flatMap(({ dilemmaId }, position) =>
+      you.answers.some((answer) => answer.dilemmaId === dilemmaId) ? [position] : [],
+    );
+  }
+
+  /** What the application shows the device of the sent game it has open. */
+  async #sentGameViewOf(user: string): Promise<GetSentGameOutput> {
+    return this.#getSentGame.execute({
+      identity: this.#playerCalled(user).identity,
+      sentGameId: this.#sentGameScreenOf(user).sentGameId,
+      language: DEFAULT_CHOICES.deviceLanguage,
+    });
+  }
+
+  #sentGameScreenOf(user: string): SentGameScreen {
+    const screen = this.#sentGameScreens.get(user);
+    if (!screen) throw new Error(`${user} has opened no link of a sent game`);
+    return screen;
+  }
+
+  #sendScreenOf(sender: string): SendScreen {
+    const screen = this.#sendScreens.get(sender);
+    if (!screen) throw new Error(`${sender} is not on the steps to send a game`);
+    return screen;
+  }
+
+  #scenarioSentGameId(): string {
+    if (!this.#sentGameId) throw new Error('The scenario has no sent game');
+    return this.#sentGameId;
+  }
+
+  async #sentGameKept(sentGameId: string | undefined): Promise<SentGame> {
+    const game = sentGameId && (await this.#sentGames.findById(sentGameId));
+    if (!game) throw new Error('The scenario has no sent game kept');
+    return game;
+  }
+
+  /** A game was sent: the last one, whose dilemmas the scenario may look for after it is deleted. */
+  async #sent(sentGameId: string): Promise<void> {
+    this.#lastSentGameId = sentGameId;
+    const game = await this.#sentGameKept(sentGameId);
+    this.#sentGameDilemmas.set(
+      sentGameId,
+      game.dilemmas.map(({ dilemmaId }) => dilemmaId),
+    );
+  }
+
+  /** What the steps to send a game hand the application, as the web sends it. */
+  #sendInput(identity: string, screen: SendScreen, played: readonly string[]): SendGameInput {
+    return {
+      identity,
+      senderNickname: screen.nickname,
+      senderAvatar: screen.avatar,
+      memberNicknames: screen.members,
+      ambience: screen.ambience ?? DEFAULT_CHOICES.ambience,
+      ...(screen.anonymous && { settings: { ...SETTINGS_TO_SEND, variant: 'anonymous' as const } }),
+      deadlineHours: screen.deadlineHours,
+      deadlineText: 'mañana a las 16:00',
+      dilemmaLanguage: DEFAULT_CHOICES.deviceLanguage,
+      playedDilemmaIds: played,
+      fromAnother: screen.fromAnother,
+    };
+  }
+
+  /**
+   * Why the application would not send the game the sender has set up, with those changes, if it
+   * would not.
+   */
+  async #refusalToSend(sender: string, changes: SendChanges): Promise<Error | undefined> {
+    try {
+      await this.#tryToSend(sender, changes);
+      return undefined;
+    } catch (error) {
+      if (error instanceof Error) return error;
+      throw error;
+    }
+  }
+
+  /**
+   * The game the application would send, as the sender has set it up with those changes, which it
+   * sends to a store of its own that nothing else reads.
+   */
+  async #tryToSend(sender: string, changes: SendChanges): Promise<SentGame> {
+    const { identity, played } = this.#introduce(sender);
+    const { settings, ...rest } = changes;
+    const screen = { ...(this.#sendScreens.get(sender) ?? newSendScreen(sender)), ...rest };
+    const repository = new InMemorySentGameRepository();
+    const { sentGameId } = await new SendGameUseCase(
+      {
+        repository,
+        dilemmaCatalog: this.#catalog,
+        sealProvider: this.#sealProvider,
+        idGenerator: new SequentialIdGenerator(),
+        linkIdGenerator: new SequentialLinkIdGenerator(),
+        randomness: new SequentialRandomness(),
+        clock: this.#clock,
+        usage: new InMemoryUsage(),
+      },
+      EXPLORATION_SLOTS,
+      CANDIDATES_PER_ROUND,
+    ).execute({ ...this.#sendInput(identity, screen, played), ...(settings && { settings }) });
+    return (await repository.findById(sentGameId))!;
+  }
+
+  /** Whether the device is past the first access; one the scenario never brought in finished it. */
+  async #passesTheFirstAccess(identity: string): Promise<boolean> {
+    if (!this.#devices.has(identity)) return true;
+    try {
+      await this.#firstAccessGate.ensureDone(identity);
+      return true;
+    } catch (error) {
+      if (error instanceof FirstAccessRequiredError) return false;
+      throw error;
+    }
+  }
+
+  /** One command on the sent games at a time, as the room server runs each locking its game. */
+  async #sentGameCommand<T>(command: () => Promise<T>): Promise<T> {
+    const run = this.#sentGameCommands.then(command, command);
+    this.#sentGameCommands = run.catch(() => undefined);
+    return run;
   }
 }

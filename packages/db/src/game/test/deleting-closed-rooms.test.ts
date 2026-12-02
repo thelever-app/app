@@ -45,7 +45,8 @@ const GAME_DATA = [
  * dilemmas, the likes, the instances of the room server, the first access and the legal
  * documents each identity accepted, the reports of dilemmas, which Moderation keeps 3 years, the
  * deletion log, the objections to product analytics and the analytics events. Counters and the
- * history go here when they come.
+ * history go here when they come. The sent games have no room: they are deleted on their own, a day
+ * after they close.
  */
 const KEPT = [
   'dilemmas',
@@ -70,6 +71,11 @@ const KEPT = [
   'illegal_content_notices',
   'moderation_outbox',
   'moderation_notices',
+  'sent_games',
+  'sent_game_dilemmas',
+  'sent_game_members',
+  'sent_game_member_dilemmas',
+  'sent_game_answers',
 ];
 
 /** How many rows each table of the app has, by its name. */

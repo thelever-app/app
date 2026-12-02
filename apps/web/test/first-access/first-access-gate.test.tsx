@@ -54,6 +54,25 @@ describe('FirstAccessGate', () => {
     expect(openApp).toHaveBeenCalledWith(search);
   });
 
+  it('should welcome whoever opens the link of a sent game with who sent it', async () => {
+    // Arrange
+    const openApp = vi.fn(async () => ASKS_FOR_THE_AGE);
+    const previewSentGame = vi.fn(async () => ({
+      sender: { nickname: 'Ana', avatar: { face: 'face-01', color: 'teal' } as const },
+    }));
+
+    // Act
+    await renderAtRoute(gate(), {
+      api: fakeRoomApi({ openApp, previewSentGame }),
+      at: '/sent/test-sent-game-id',
+    });
+
+    // Assert
+    expect(await screen.findByText('Ana te invita a jugar')).toBeDefined();
+    expect(previewSentGame).toHaveBeenCalledWith('test-sent-game-id');
+    expect(openApp).toHaveBeenCalledWith('?ref=sent-game');
+  });
+
   it('should ask for the year of birth with no year chosen and no minimum age', async () => {
     // Arrange
     const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_AGE) });

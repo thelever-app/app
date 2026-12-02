@@ -7,6 +7,9 @@ import { JoinScreen } from './screens/join-screen.tsx';
 import { PlayDilemmaScreen } from './screens/play-dilemma-screen.tsx';
 import { VoteAloneScreen } from './vote-alone/vote-alone-screen.tsx';
 import { RoomScreen } from './screens/room-screen.tsx';
+import { SendScreen } from './sent-game/send-screen.tsx';
+import { SentGameScreen } from './sent-game/sent-game-screen.tsx';
+import { SEND_PATH } from './sent-game/sent-game-paths.ts';
 import { ComeBackScreen } from './screens/come-back-screen.tsx';
 import { IllegalContentScreen } from './moderation/illegal-content-screen.tsx';
 import { ContactScreen } from './settings/contact-screen.tsx';
@@ -31,6 +34,7 @@ import {
  * The addresses of the web. The room, not its game, has the address: it outlives the rematch,
  * and its lobby and its game share it. The app starts at /app: the root of the domain is the home
  * of the public web. A public page of a dilemma leads to /new/:publicId to play it with the group.
+ * A game is sent to the group from /send, and its link, /sent/:sentGameId, is the only key to it.
  * Any other address goes back to the start of the app. Every address waits for the first access
  * of the device, and then opens, but the web form of illegal content, which anyone sends without
  * the app.
@@ -54,6 +58,8 @@ function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefin
         <Route path="/new/:publicId" element={<PlayDilemmaScreen />} />
         <Route path="/vote/:publicId" element={<VoteAloneScreen />} />
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
+        <Route path={SEND_PATH} element={<SendScreen />} />
+        <Route path="/sent/:sentGameId" element={<SentGameScreen />} />
         <Route path="/rooms/:roomId/come-back" element={<ComeBackScreen />} />
         <Route path={SETTINGS_PATH} element={<SettingsScreen adsenseClient={adsenseClient} />} />
         <Route path={FUNDING_PATH} element={<FundingScreen />} />
