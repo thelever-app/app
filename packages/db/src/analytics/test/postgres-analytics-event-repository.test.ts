@@ -37,3 +37,30 @@ describe('PostgresAnalyticsEventRepository inside a command', () => {
     expect(kept.map(({ id }) => id)).toEqual(['event-1', 'event-2']);
   });
 });
+
+describe('PostgresAnalyticsEventRepository with the sent games', () => {
+  it('should keep every kind of event of a sent game', async () => {
+    await emptyTables(database.db());
+    const repository = new PostgresAnalyticsEventRepository(database.db());
+    const facts: AnalyticsEvent['fact'][] = [
+      {
+        kind: 'sent-game-sent',
+        sentGameId: 'sent-1',
+        members: 4,
+        deadlineHours: 24,
+        fromAnother: false,
+      },
+      { kind: 'sent-game-claimed', sentGameId: 'sent-1' },
+      { kind: 'sent-game-finished', sentGameId: 'sent-1' },
+      { kind: 'sent-game-closed', sentGameId: 'sent-1', by: 'deadline', members: 4, msToClose: 1 },
+      { kind: 'sent-game-shared', sentGameId: 'sent-1', what: 'reminder' },
+    ];
+
+    for (const [index, fact] of facts.entries()) {
+      await repository.record({ ...eventOf(`event-${index}`), fact });
+    }
+
+    const kept = await repository.ofIdentity('identity-1');
+    expect(kept.map(({ fact }) => fact.kind)).toEqual(facts.map(({ kind }) => kind));
+  });
+});

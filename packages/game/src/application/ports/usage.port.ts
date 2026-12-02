@@ -34,6 +34,8 @@ export type UsageFact =
   /** A sent game closed: because everyone finished, or its deadline ended. */
   | {
       readonly kind: 'sent-game-closed';
+      /** Who claimed a member, each once: who never opened the link is tied to nobody. */
+      readonly identities: readonly string[];
       readonly sentGameId: string;
       readonly by: 'everyone' | 'deadline';
       readonly members: number;

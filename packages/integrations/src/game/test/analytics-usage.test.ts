@@ -1,0 +1,77 @@
+import type {
+  RecordAnalyticsEvent,
+  RecordAnalyticsEventInput,
+} from '@thelever-app/analytics/published';
+import { describe, expect, it } from 'vitest';
+import { AnalyticsUsage } from '../analytics-usage.ts';
+
+/** Keeps what it is asked to record. */
+function recording(): {
+  readonly record: RecordAnalyticsEvent;
+  readonly recorded: RecordAnalyticsEventInput[];
+} {
+  const recorded: RecordAnalyticsEventInput[] = [];
+  const record = {
+    execute: async (input: RecordAnalyticsEventInput) => {
+      recorded.push(input);
+    },
+  } as unknown as RecordAnalyticsEvent;
+  return { record, recorded };
+}
+
+describe('AnalyticsUsage with the sent games', () => {
+  it('records the closing of a sent game for each member who claimed a nickname', async () => {
+    const { record, recorded } = recording();
+
+    await new AnalyticsUsage(record).record({
+      kind: 'sent-game-closed',
+      identities: ['ana', 'luis'],
+      sentGameId: 'sent-1',
+      by: 'everyone',
+      members: 4,
+      msToClose: 3_600_000,
+    });
+
+    expect(recorded).toEqual(
+      ['ana', 'luis'].map((identity) => ({
+        identity,
+        fact: {
+          kind: 'sent-game-closed',
+          sentGameId: 'sent-1',
+          by: 'everyone',
+          members: 4,
+          msToClose: 3_600_000,
+        },
+      })),
+    );
+  });
+
+  it('records the sending, a nickname claimed, a member who finished and a share for who did it', async () => {
+    const { record, recorded } = recording();
+    const usage = new AnalyticsUsage(record);
+
+    await usage.record({
+      kind: 'sent-game-sent',
+      identity: 'ana',
+      sentGameId: 'sent-1',
+      members: 3,
+      deadlineHours: 48,
+      fromAnother: true,
+    });
+    await usage.record({ kind: 'sent-game-claimed', identity: 'luis', sentGameId: 'sent-1' });
+    await usage.record({ kind: 'sent-game-finished', identity: 'luis', sentGameId: 'sent-1' });
+    await usage.record({
+      kind: 'sent-game-shared',
+      identity: 'luis',
+      sentGameId: 'sent-1',
+      what: 'result',
+    });
+
+    expect(recorded.map(({ identity, fact }) => [identity, fact.kind])).toEqual([
+      ['ana', 'sent-game-sent'],
+      ['luis', 'sent-game-claimed'],
+      ['luis', 'sent-game-finished'],
+      ['luis', 'sent-game-shared'],
+    ]);
+  });
+});

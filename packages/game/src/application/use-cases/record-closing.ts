@@ -12,6 +12,7 @@ export async function recordClosingIfJustClosed(
   if (wasClosed || !closing) return;
   await recordUsage(usage, {
     kind: 'sent-game-closed',
+    identities: game.members.flatMap(({ identity }) => (identity === null ? [] : [identity])),
     sentGameId: game.id,
     by: closing.by,
     members: game.members.length,

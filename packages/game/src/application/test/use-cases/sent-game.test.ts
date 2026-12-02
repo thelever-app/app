@@ -362,6 +362,7 @@ describe('Playing a sent game', () => {
     );
     expect(arranged.usage.facts).toContainEqual({
       kind: 'sent-game-closed',
+      identities: ['TestAnaIdentity', 'TestLuisIdentity'],
       sentGameId,
       by: 'everyone',
       members: 2,
@@ -430,6 +431,7 @@ describe('Closing and deleting sent games', () => {
     expect(await arranged.repository.findById(sentGameId)).toBeUndefined();
     expect(arranged.usage.facts).toContainEqual({
       kind: 'sent-game-closed',
+      identities: ['TestAnaIdentity'],
       sentGameId,
       by: 'deadline',
       members: 4,

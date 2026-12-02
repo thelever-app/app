@@ -31,6 +31,45 @@ export class AnalyticsUsage implements Usage {
             },
           });
         }
+        return;
+      case 'sent-game-sent':
+        await this.#record.execute({
+          identity: fact.identity,
+          fact: {
+            kind: fact.kind,
+            sentGameId: fact.sentGameId,
+            members: fact.members,
+            deadlineHours: fact.deadlineHours,
+            fromAnother: fact.fromAnother,
+          },
+        });
+        return;
+      case 'sent-game-claimed':
+      case 'sent-game-finished':
+        await this.#record.execute({
+          identity: fact.identity,
+          fact: { kind: fact.kind, sentGameId: fact.sentGameId },
+        });
+        return;
+      case 'sent-game-closed':
+        for (const identity of fact.identities) {
+          await this.#record.execute({
+            identity,
+            fact: {
+              kind: fact.kind,
+              sentGameId: fact.sentGameId,
+              by: fact.by,
+              members: fact.members,
+              msToClose: fact.msToClose,
+            },
+          });
+        }
+        return;
+      case 'sent-game-shared':
+        await this.#record.execute({
+          identity: fact.identity,
+          fact: { kind: fact.kind, sentGameId: fact.sentGameId, what: fact.what },
+        });
     }
   }
 }
