@@ -735,10 +735,12 @@ export interface GameDriver {
   /** Whether the line of each ambience to create a room with says what it adds to the one before. Only on screen. */
   ambiencesSayWhatTheyAdd(player: string): Promise<boolean>;
 
-  // Who creates the room
+  // The ways to play, and who creates the room
 
-  /** Whether each button of the home screen says who presses it. Only on screen. */
-  homeSaysWhoCreatesTheRoom(player: string): Promise<{ create: boolean; join: boolean }>;
+  /** The ways to play the home screen offers `player`: now, in a room, or sending a game. */
+  waysToPlaySeenBy(player: string): Promise<readonly WayToPlay[]>;
+  /** From the screen to create a room, `player` chooses to join one with its code instead. */
+  chooseToJoinWithACode(player: string): Promise<void>;
   /** `host` creates a room apart from the room of the scenario, and stays alone in it; its code. */
   createRoomOfTheirOwn(host: string): Promise<string>;
   /** Whether `player` is alone in the lobby of the room they created apart. */
@@ -1237,6 +1239,226 @@ export interface GameDriver {
   openCookieChoices(user: string): Promise<void>;
   /** Whether `user` changes what they allow in the cookie manager opened again, ads included. */
   cookieChoicesChangeableBy(user: string): Promise<boolean>;
+
+  // Sending a game to the group. `sender` is the device that sends it, `user` any device.
+
+  /** `sender` opens the steps to send a game, with the name of the device as their nickname. */
+  openTheScreenToSend(sender: string): Promise<void>;
+  /** The avatar the steps to send show as the sender's, before sending. */
+  avatarToSendWith(sender: string): Promise<string>;
+  /** `sender` writes the nickname of another person and tries to add it. */
+  addMember(sender: string, nickname: string): Promise<void>;
+  /** The nicknames of the others `sender` has added, in order. */
+  membersWrittenBy(sender: string): Promise<readonly string[]>;
+  /** `sender` goes on to the step of the ambience, from the first one. */
+  toTheAmbienceStep(sender: string): Promise<void>;
+  /** The ambiences the step offers `sender`, and why each locked one is. */
+  ambiencesToSendWith(sender: string): Promise<readonly SendAmbienceOption[]>;
+  /** `sender` goes on to the settings of the game, with that ambience. */
+  toTheSettingsToSend(sender: string, ambience: Ambience): Promise<void>;
+  /** The deadline the settings of `sender` come with, and the ones they offer, in hours. */
+  deadlinesToSendWith(
+    sender: string,
+  ): Promise<{ readonly chosen: number; readonly offered: readonly number[] }>;
+  /** Whether the settings of `sender` offer a time per dilemma. */
+  timePerDilemmaToSendWith(sender: string): Promise<boolean>;
+  /** Where the dilemma of a round can come from, in the settings of `sender`. */
+  roundOriginsToSendWith(sender: string): Promise<readonly DilemmaOrigin[]>;
+  /** Whether the settings of `sender` let the game be anonymous. */
+  anonymousToSendWith(sender: string): Promise<boolean>;
+  /** Whatever `sender` sends, its deadline ends tomorrow at that time («16:00»), on their clock. */
+  deadlineEndsTomorrowAt(sender: string, time: string): Promise<void>;
+  /** `sender` will close the share sheet without sharing when it opens on sending. */
+  closeTheShareSheetOnSending(sender: string): Promise<void>;
+  /** `sender` goes through the steps, from where they are, and sends the game as it is set up. */
+  sendAGame(sender: string, setup: SentGameSetup): Promise<void>;
+  /** What the share sheet that opened on sending had: the message and the link. */
+  invitationSharedBy(sender: string): Promise<SentGameInvitationView | undefined>;
+  /** Whether `sender` sees that the game has been sent. */
+  seesTheGameSent(sender: string): Promise<boolean>;
+  /** Whether `sender` can share again the link of the game they sent, without sharing it on sending. */
+  canShareTheSentGameAgain(sender: string): Promise<boolean>;
+  /** `user` tries to open the steps to send a game. */
+  tryToSendAGame(user: string): Promise<void>;
+  /** The members of the last game sent, as kept: each nickname, its avatar and whether claimed. */
+  membersOfTheSentGame(): Promise<readonly SentMemberKept[]>;
+  /** The nickname of the sender of the last game sent. */
+  senderOfTheSentGame(): Promise<string>;
+  /** From the end of the result of the sent game, `user` chooses to send another to the group. */
+  chooseToSendAnother(user: string): Promise<void>;
+  /** Where `user` is on the steps to send a game, and what they have written; none out of them. */
+  sendScreenSeenBy(user: string): Promise<SendScreenView | undefined>;
+
+  // Playing a sent game: the sent game of the scenario, unless a step says.
+
+  /** The sent game of the scenario, sent by the device called as its sender, without a screen. */
+  sentGameOf(setup: SentGameSetup): Promise<void>;
+  /** A device called `device`, without a screen, claims the nickname. */
+  claimOnAnotherDevice(device: string, nickname: string): Promise<void>;
+  /** `user` opens the link of the sent game of the scenario. */
+  openTheSentGameLink(user: string): Promise<void>;
+  /** `user` opens a link of a sent game that does not exist. */
+  openAnUnknownSentGameLink(user: string): Promise<void>;
+  /** The members `user` sees after opening the link, before claiming one; none if they see none. */
+  membersSeenBy(user: string): Promise<readonly SentMemberView[]>;
+  /** `user` claims the nickname on the screen of the link, which they open if they have not. */
+  claimNickname(user: string, nickname: string): Promise<void>;
+  /** Each of those devices, without a screen, claims the nickname at the same moment. */
+  claimAtOnce(devices: readonly string[], nickname: string): Promise<void>;
+  /** The nickname the device of `user` has claimed, as kept; none if it claimed none. */
+  nicknameClaimedBy(user: string): Promise<string | undefined>;
+  /** Whether `user` was told that someone just chose the nickname and to choose another. */
+  toldToChooseAnotherNickname(user: string): Promise<boolean>;
+  /** Why the link does not let `user` in, if it does not. */
+  sentGameRefusalSeenBy(user: string): Promise<SentGameRefusal | undefined>;
+  /** Whether `user` is asked who they are. */
+  askedWhoTheyAre(user: string): Promise<boolean>;
+  /** The dilemma `user` answers, if they are on one. */
+  sentDilemmaSeenBy(user: string): Promise<SentDilemmaView | undefined>;
+  /**
+   * The device of `user` answers that many of the dilemmas it has left, every one if none: its first
+   * option, and the same predicted of everyone; on its screen, if it has one.
+   */
+  answerSentDilemmas(user: string, count?: number): Promise<void>;
+  /** How many dilemmas the sent game of the scenario plays. */
+  dilemmasOfTheSentGame(): Promise<number>;
+  /** Whether `user` sees a timer on the dilemma they answer. */
+  timerSeenBy(user: string): Promise<boolean>;
+  /** `user`, who finished, chooses to change their answers. */
+  chooseToChangeTheAnswers(user: string): Promise<void>;
+  /** `user` chooses the other option of the dilemma they are changing, and confirms it. */
+  changeTheSentAnswer(user: string): Promise<void>;
+  /** The text of the option the member of `user` voted in that dilemma (from 1), as kept. */
+  sentVoteOf(user: string, position: number): Promise<string | null | undefined>;
+  /** `user` answers whatever they have left and reaches the end of their part. */
+  finishTheSentGame(user: string): Promise<void>;
+  /** Who `user` sees is still missing, by their nicknames. */
+  missingSeenBy(user: string): Promise<readonly string[]>;
+  /** How many answers of other members `user` gets to see. */
+  othersAnswersSeenBy(user: string): Promise<number>;
+  /** `user` chooses to remind the group. */
+  remindTheGroup(user: string): Promise<void>;
+  /** What the share sheet of the reminder of `user` had. */
+  reminderSharedBy(user: string): Promise<SentGameReminderView | undefined>;
+  /** Whether the sent game of the scenario is closed. */
+  sentGameClosed(): Promise<boolean>;
+  /** Whether `user` is told that the result is ready, and can tell the group. */
+  resultReadyToldTo(
+    user: string,
+  ): Promise<{ readonly ready: boolean; readonly canTellTheGroup: boolean }>;
+  /** The deadline of the sent game of the scenario ends, and it closes. */
+  endTheDeadline(): Promise<void>;
+  /** That many hours pass since the sent game closed, and the hourly job runs. */
+  letHoursPassSinceTheSentGameClosed(hours: number): Promise<void>;
+  /** The dilemmas (from 1) that count as did not vote for the member of `user`, in the result. */
+  didNotVoteSeenBy(user: string): Promise<readonly number[]>;
+  /** Whether the member of `user` can still answer, or change, the first dilemma. */
+  canAnswerTheSentGame(user: string): Promise<boolean>;
+  /** `user` goes through the whole result, from the first reveal to the end. */
+  sentResultSeenBy(user: string): Promise<SentResultView>;
+  /** Whether `user` sees the result of the sent game. */
+  sentResultShownTo(user: string): Promise<boolean>;
+  /** In the result, `user` likes the dilemma in that position (from 1). */
+  likeInTheSentResult(user: string, position: number): Promise<void>;
+  /** Whether anything of the sent game of the scenario is kept, and how many likes given in it. */
+  whatIsKeptOfTheSentGame(): Promise<{ readonly game: boolean; readonly likes: number }>;
+}
+
+/** A way to play the home screen offers. */
+export type WayToPlay = 'play-now' | 'send-to-the-group';
+
+/** A game as a sender sets it up to send; the driver chooses what it does not say. */
+export interface SentGameSetup {
+  /** The nickname the sender plays with. */
+  readonly sender: string;
+  /** The nicknames of the others, in order. */
+  readonly members: readonly string[];
+  /** Classic unless it says. */
+  readonly ambience?: Ambience;
+  /** 24 unless it says. */
+  readonly deadlineHours?: 24 | 48 | 168;
+  /** Whether the sender makes it anonymous in the settings. */
+  readonly anonymous?: boolean;
+}
+
+/** An ambience as the steps to send a game offer it, and why it is locked if it is. */
+export interface SendAmbienceOption {
+  readonly ambience: Ambience;
+  readonly lockedBecause: 'too-few-people' | 'only-adults' | null;
+}
+
+/** A moment as a sent game says it: the day, from today, and the time, «16:00». */
+export interface WhenView {
+  readonly day: 'today' | 'tomorrow' | 'weekday' | 'date';
+  readonly time: string;
+}
+
+/** What the message of a game sent to the group says, and whether its link opens it. */
+export interface SentGameInvitationView {
+  readonly sender: string;
+  readonly closes: WhenView;
+  readonly adultsOnly: boolean;
+  readonly leadsToTheSentGame: boolean;
+}
+
+/** What the reminder of a sent game says, and whether its link opens it. */
+export interface SentGameReminderView {
+  /** By their nicknames, in their order. */
+  readonly missing: readonly string[];
+  readonly saysWhenItCloses: boolean;
+  readonly leadsToTheSentGame: boolean;
+}
+
+/** A member of a sent game as kept. */
+export interface SentMemberKept {
+  readonly nickname: string;
+  /** Face and colour, as one text, as `PlayerView` writes them. */
+  readonly avatar: string;
+  readonly claimed: boolean;
+}
+
+/** A member of a sent game as the screen to choose a nickname shows them. */
+export interface SentMemberView {
+  readonly nickname: string;
+  /** Face and colour, as one text, as `PlayerView` writes them. */
+  readonly avatar: string;
+  readonly claimable: boolean;
+}
+
+/** Why the link of a sent game does not let a device in. */
+export type SentGameRefusal = 'gone' | 'taken' | 'adults';
+
+/** The dilemma of a sent game a member answers. */
+export interface SentDilemmaView {
+  /** From 1. */
+  readonly position: number;
+  /** The text of the option chosen on it; null if none is. */
+  readonly chosen: string | null;
+}
+
+/** What a member saw going through the result of a sent game. */
+export interface SentResultView {
+  /** Each reveal, in order: whether it offered to react, and whether it waited for anyone. */
+  readonly reveals: readonly {
+    readonly position: number;
+    readonly reactions: boolean;
+    readonly waitsForOthers: boolean;
+  }[];
+  /** Whether it went through the screens of the results after the reveals. */
+  readonly results: boolean;
+  /** The names of the titles the results showed. */
+  readonly titles: readonly string[];
+  /** Whether the end said when the result is deleted. */
+  readonly saysWhenItIsDeleted: boolean;
+}
+
+/** Where a device is on the steps to send a game, and what is written on them. */
+export interface SendScreenView {
+  readonly step: 'who' | 'ambience' | 'settings' | 'sent';
+  /** The nickname of the sender. */
+  readonly sender: string;
+  /** The nicknames of the others, in order. */
+  readonly members: readonly string[];
 }
 
 /** The code for requests by email, as a screen shows it and as the room server keeps it. */

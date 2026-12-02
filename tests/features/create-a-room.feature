@@ -13,11 +13,10 @@ Feature: Create a room
     And the host is not asked for the nature of the group
     And the host is not asked whether the group plays together or remotely
 
-  @ui @screen
-  Scenario: The home screen says who should create the room
+  @ui
+  Scenario: The home screen offers the two ways to play
     Given a player on the home screen
-    Then "Create room" says that only one person of the group creates it and invites the others
-    And "Join with a code" says it is for when someone has already created the room
+    Then the player can play now or send to the group
 
   @ui
   Scenario: A host alone in the lobby can join another room

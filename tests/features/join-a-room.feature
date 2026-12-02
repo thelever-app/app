@@ -226,6 +226,12 @@ Feature: Join a room
     Then the player is told the room does not exist
 
   @ui
+  Scenario: The player reaches the code from the screen to create a room
+    Given a player on the screen to create a room
+    When the player chooses to join with a code
+    Then the player sees the join screen
+
+  @ui
   Scenario: An expelled player asks the host to come back
     Given "Luis" was expelled from the lobby of "Ana"
     When "Luis" tries to join that game again

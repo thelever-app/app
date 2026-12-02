@@ -1,18 +1,12 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { Ambience, OffReason, RoundContent, RoundView } from '../support/driver.ts';
+import { AMBIENCE_NAMES, ambienceNamed } from '../support/scenario-words.ts';
 import { catalogEntryOf } from '../support/test-catalog.ts';
 import type { GameWorld } from '../support/world.ts';
 
-/** The ambiences by the name the scenarios give them. */
-const AMBIENCES: Readonly<Record<string, Ambience>> = {
-  Classic: 'classic',
-  Spicy: 'spicy',
-  'No filter': 'no-filter',
-};
-
 /** The ambience a lobby shows by the name the scenarios give it, custom too. */
-const SHOWN: Readonly<Record<string, string>> = { ...AMBIENCES, Custom: 'custom' };
+const SHOWN: Readonly<Record<string, string>> = { ...AMBIENCE_NAMES, Custom: 'custom' };
 
 /** Why something is off, by the reason the scenarios give. */
 const REASONS: Readonly<Record<string, OffReason>> = {
@@ -60,12 +54,6 @@ const CONTENTS_OF: Readonly<Record<Ambience, readonly RoundContent[]>> = {
     'adults-only and compromising',
   ].map(contentCalled),
 };
-
-function ambienceCalled(name: string): Ambience {
-  const ambience = AMBIENCES[name];
-  if (!ambience) throw new Error(`The steps do not know the ambience "${name}"`);
-  return ambience;
-}
 
 function reasonCalled(reason: string): OffReason {
   const known = REASONS[reason];
@@ -132,7 +120,7 @@ Then(
     const offered = await this.driver.ambiencesToCreateWith(this.player);
     assert.deepEqual(
       offered.map(({ ambience }) => ambience),
-      [first, second, third].map(ambienceCalled),
+      [first, second, third].map(ambienceNamed),
     );
     assert.ok(
       offered.every(({ described }) => described),
@@ -152,7 +140,7 @@ Then('the player cannot create the room without choosing one', async function (t
 When(
   /^(?:a player|the host) creates a room with the ambience "([^"]*)"$/,
   async function (this: GameWorld, name: string) {
-    this.beginRoomCreation(this.player ?? 'Ana', { ambience: ambienceCalled(name) });
+    this.beginRoomCreation(this.player ?? 'Ana', { ambience: ambienceNamed(name) });
     this.player = await this.host();
   },
 );
@@ -160,7 +148,7 @@ When(
 When(
   'the player creates a room with the ambience {string}',
   async function (this: GameWorld, name: string) {
-    const ambience = ambienceCalled(name);
+    const ambience = ambienceNamed(name);
     if (this.dilemmaToPlayWithTheGroup) {
       await this.driver.createTheRoomOfTheDilemma(ambience);
       return;
@@ -208,7 +196,7 @@ Then(
   async function (this: GameWorld, first: string, second: string, reason: string) {
     const offered = await this.driver.ambiencesToCreateWith(this.player);
     for (const name of [first, second]) {
-      const option = offered.find(({ ambience }) => ambience === ambienceCalled(name));
+      const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
       assert.equal(option?.offBecause, reasonCalled(reason), `${name} is not off`);
     }
     const classic = offered.find(({ ambience }) => ambience === 'classic');
@@ -221,7 +209,7 @@ Then(
 Given(
   /^a (?:host who (?:has just )?created a room|room) with the ambience "([^"]*)"$/,
   async function (this: GameWorld, name: string) {
-    this.beginRoomCreation('Ana', { ambience: ambienceCalled(name) });
+    this.beginRoomCreation('Ana', { ambience: ambienceNamed(name) });
     await this.host();
   },
 );
@@ -229,7 +217,7 @@ Given(
 Given(
   /^(?:a room|a host in the lobby of a room) created with the ambience "([^"]*)"$/,
   async function (this: GameWorld, name: string) {
-    this.beginRoomCreation('Ana', { ambience: ambienceCalled(name) });
+    this.beginRoomCreation('Ana', { ambience: ambienceNamed(name) });
     await this.host();
   },
 );
@@ -237,7 +225,7 @@ Given(
 Given(
   'the host has chosen the ambience {string} in the settings',
   async function (this: GameWorld, name: string) {
-    await this.driver.chooseAmbience(await this.host(), ambienceCalled(name));
+    await this.driver.chooseAmbience(await this.host(), ambienceNamed(name));
   },
 );
 
@@ -257,7 +245,7 @@ const CONFIGURATION_OF: Readonly<
 Then(
   'the settings stay open with the configuration of {string}',
   async function (this: GameWorld, name: string) {
-    const ambience = ambienceCalled(name);
+    const ambience = ambienceNamed(name);
     const seen = await this.driver.openSettingsSeenBy(await this.host());
     assert.ok(seen, 'the settings closed');
     assert.deepEqual(seen, { ambience, ...CONFIGURATION_OF[ambience] });
@@ -268,7 +256,7 @@ Then(
   'the settings show the room as {string} before saving',
   async function (this: GameWorld, name: string) {
     const seen = await this.driver.openSettingsSeenBy(await this.host());
-    assert.equal(seen?.ambience, name === 'Custom' ? 'custom' : ambienceCalled(name));
+    assert.equal(seen?.ambience, name === 'Custom' ? 'custom' : ambienceNamed(name));
   },
 );
 
@@ -327,7 +315,7 @@ Then(
 Then(
   'the room keeps every other setting of {string}',
   async function (this: GameWorld, name: string) {
-    const ambience = ambienceCalled(name);
+    const ambience = ambienceNamed(name);
     const host = await this.host();
     const settings = await this.driver.settingsSeenBy(host);
     assert.equal(settings.variant, ambience === 'no-filter' ? 'anonymous' : 'nominal');
@@ -360,7 +348,7 @@ Then(
     assert.equal((await this.driver.adultsOnlySwitchSeenBy(host)).offBecause, off);
     const offered = await this.driver.ambiencesInTheSettings(host);
     for (const name of [first, second]) {
-      const option = offered.find(({ ambience }) => ambience === ambienceCalled(name));
+      const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
       assert.equal(option?.offBecause, off, `${name} is not off`);
     }
   },
@@ -397,7 +385,7 @@ Then(
     assert.equal(first, 1);
     assert.equal(await this.driver.firstRoundDilemmaOfTheVisitorRoom(), dilemma);
     const rounds = await this.driver.roundsOfTheVisitorRoom();
-    const contents = CONTENTS_OF[ambienceCalled(name)];
+    const contents = CONTENTS_OF[ambienceNamed(name)];
     for (let round = from; round <= to; round += 1) {
       assert.deepEqual(rounds[round - 1], {
         origin: 'random',
@@ -483,14 +471,14 @@ Given(
 When(
   'the host chooses the ambience {string} in the settings',
   async function (this: GameWorld, name: string) {
-    await this.driver.chooseAmbience(await this.host(), ambienceCalled(name));
+    await this.driver.chooseAmbience(await this.host(), ambienceNamed(name));
   },
 );
 
 When(
   'the host chooses the ambience {string} in the settings and saves',
   async function (this: GameWorld, name: string) {
-    await this.driver.saveAmbience(await this.host(), ambienceCalled(name));
+    await this.driver.saveAmbience(await this.host(), ambienceNamed(name));
   },
 );
 
@@ -499,7 +487,7 @@ When('closes the settings without saving', async function (this: GameWorld) {
 });
 
 Then('the room has the configuration of {string}', async function (this: GameWorld, name: string) {
-  assert.equal(await this.driver.ambienceSeenBy(await this.host()), ambienceCalled(name));
+  assert.equal(await this.driver.ambienceSeenBy(await this.host()), ambienceNamed(name));
 });
 
 Then('round {int} is random', async function (this: GameWorld, round: number) {
@@ -761,7 +749,7 @@ Then(
   async function (this: GameWorld, name: string) {
     const preview = await this.driver.roomPreviewSeenBy(this.player);
     assert.ok(preview, 'the player sees no room');
-    assert.equal(preview.ambience, ambienceCalled(name));
+    assert.equal(preview.ambience, ambienceNamed(name));
     assert.equal(preview.variant, 'anonymous');
     assert.equal(preview.adultsOnly, true);
     assert.equal(preview.compromisingDilemmas, true);
@@ -854,7 +842,7 @@ Then(
   'the ambience {string} shows the badge {string}',
   async function (this: GameWorld, name: string, badge: string) {
     const offered = await this.driver.ambiencesToCreateWith(this.player);
-    const option = offered.find(({ ambience }) => ambience === ambienceCalled(name));
+    const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
     assert.ok(option, `${name} is not offered`);
     assert.equal(option.minimumPlayers, minimumOn(badge));
   },
@@ -865,7 +853,7 @@ Then(
   async function (this: GameWorld, name: string, badge: string) {
     assert.equal(badge, 'Anonymous');
     const offered = await this.driver.ambiencesToCreateWith(this.player);
-    const option = offered.find(({ ambience }) => ambience === ambienceCalled(name));
+    const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
     assert.ok(option?.markedAnonymous, `${name} is not marked as anonymous`);
   },
 );
@@ -875,7 +863,7 @@ Then(
   async function (this: GameWorld, first: string, second: string) {
     const offered = await this.driver.ambiencesToCreateWith(this.player);
     for (const name of [first, second]) {
-      const option = offered.find(({ ambience }) => ambience === ambienceCalled(name));
+      const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
       assert.equal(option?.markedAnonymous, false, `${name} is marked as anonymous`);
     }
   },
@@ -884,7 +872,7 @@ Then(
 Then(
   '{string} says it has what {string} has, plus adult topics',
   async function (this: GameWorld, spicy: string, classic: string) {
-    assert.deepEqual([spicy, classic].map(ambienceCalled), ['spicy', 'classic']);
+    assert.deepEqual([spicy, classic].map(ambienceNamed), ['spicy', 'classic']);
     assert.ok(await this.driver.ambiencesSayWhatTheyAdd(this.player));
   },
 );
@@ -892,7 +880,7 @@ Then(
 Then(
   '{string} says it has what {string} has, plus compromising questions, and that it is anonymous',
   async function (this: GameWorld, noFilter: string, spicy: string) {
-    assert.deepEqual([noFilter, spicy].map(ambienceCalled), ['no-filter', 'spicy']);
+    assert.deepEqual([noFilter, spicy].map(ambienceNamed), ['no-filter', 'spicy']);
     assert.ok(await this.driver.ambiencesSayWhatTheyAdd(this.player));
   },
 );
@@ -961,12 +949,12 @@ Given(
 );
 
 Then('the ambience {string} is chosen', async function (this: GameWorld, name: string) {
-  assert.equal(await this.driver.ambienceChosenToPlayTheDilemma(), ambienceCalled(name));
+  assert.equal(await this.driver.ambienceChosenToPlayTheDilemma(), ambienceNamed(name));
 });
 
 When(
   'the visitor chooses the ambience {string} and creates the room',
   async function (this: GameWorld, name: string) {
-    await this.driver.createTheRoomOfTheDilemma(ambienceCalled(name));
+    await this.driver.createTheRoomOfTheDilemma(ambienceNamed(name));
   },
 );

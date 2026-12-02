@@ -646,23 +646,16 @@ Then(
   },
 );
 
+// The ways to play
+
+Then('the player can play now or send to the group', async function (this: GameWorld) {
+  assert.deepEqual(await this.driver.waysToPlaySeenBy(this.player), [
+    'play-now',
+    'send-to-the-group',
+  ]);
+});
+
 // Who creates the room
-
-Then(
-  '{string} says that only one person of the group creates it and invites the others',
-  async function (this: GameWorld, button: string) {
-    assert.equal(button, 'Create room');
-    assert.ok((await this.driver.homeSaysWhoCreatesTheRoom(this.player)).create);
-  },
-);
-
-Then(
-  '{string} says it is for when someone has already created the room',
-  async function (this: GameWorld, button: string) {
-    assert.equal(button, 'Join with a code');
-    assert.ok((await this.driver.homeSaysWhoCreatesTheRoom(this.player)).join);
-  },
-);
 
 Given(
   '{string} and {string} have each created a room',

@@ -34,6 +34,14 @@ When('the first round starts', async function (this: GameWorld) {
 // Answering the dilemma of the round
 
 When('{string} answers the first dilemma', async function (this: GameWorld, player: string) {
+  // A member of a sent game answers it at their own pace, with no round in common.
+  if (this.hasSentGame) {
+    const device = this.deviceOf(player);
+    assert.equal((await this.driver.sentDilemmaSeenBy(device))?.position, 1);
+    await this.driver.answerSentDilemmas(device, 1);
+    this.member = player;
+    return;
+  }
   await this.game();
   await this.driver.answer(player);
   this.player = player;
