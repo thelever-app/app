@@ -164,6 +164,11 @@ export function useRoom(): Room {
   return room;
 }
 
+/** The room, where the screen is in one; a screen shared with a sent game has none. */
+export function useOptionalRoom(): Room | undefined {
+  return useContext(RoomContext);
+}
+
 /** The room of a screen that only shows while the player has a game. */
 export function useGame(): Room & { readonly game: GameStateDto } {
   const room = useRoom();

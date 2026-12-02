@@ -1,0 +1,300 @@
+import type { ReportReasonDto, SentGameDto } from '@thelever-app/protocol';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import doubtingAtTrackEnd from '../assets/brand/doubting-at-track-end.svg?inline';
+import { Avatar } from '../avatar/avatar.tsx';
+import { Icon } from '../components/icon.tsx';
+import { VariantBadges } from '../components/variant-badges.tsx';
+import type { Shared } from '../game/game-menu.tsx';
+import { AMBIENCE_ICONS } from '../lobby/ambiences.ts';
+import type { AnswerDraft } from '../room/room-provider.tsx';
+import { DilemmaScreen } from '../screens/dilemma-screen.tsx';
+import refusal from '../screens/join-refusal.module.css';
+import screen from '../screens/screen.module.css';
+import { SentSummary } from './send-screen.tsx';
+import sendStyles from './send-screen.module.css';
+import { type ClaimedSentGame, sentPlayOf } from './sent-game-view.ts';
+import styles from './sent-game-screens.module.css';
+
+/**
+ * «¿Quién eres?»: whose game it is, what it plays, and the nicknames the sender wrote; the ones
+ * already chosen cannot be chosen again. Choosing one is for good, on this device.
+ */
+export function WhoAreYouScreen({
+  game,
+  claimedMeanwhile,
+  onClaim,
+  onHome,
+}: {
+  readonly game: SentGameDto;
+  /** Someone else chose the nickname at the same moment: the device chooses another. */
+  readonly claimedMeanwhile: boolean;
+  readonly onClaim: (memberId: string) => Promise<void>;
+  readonly onHome: () => void;
+}) {
+  const { t } = useTranslation();
+  const [chosen, setChosen] = useState<string>();
+  const [claiming, setClaiming] = useState(false);
+  const { settings } = game;
+  const anonymous = settings.variant === 'anonymous';
+  const notes = [
+    anonymous
+      ? (['visibilityOff', 'anonymousLead', 'anonymousText'] as const)
+      : (['visibility', 'nominalLead', 'nominalText'] as const),
+    ...(settings.adultsOnly ? [['adultsOnly', 'adultsLead', 'adultsText'] as const] : []),
+    ...(settings.compromisingDilemmas
+      ? [['heartBroken', 'compromisingLead', 'compromisingText'] as const]
+      : []),
+  ];
+  const available = chosen !== undefined && !claiming;
+  return (
+    <div className={screen.screen}>
+      <div className={styles.screen}>
+        <button
+          type="button"
+          className={styles.back}
+          aria-label={t('sentGame.home')}
+          onClick={onHome}
+        >
+          <Icon name="arrowBack" />
+        </button>
+        <div className={styles.game}>
+          <h1 className={styles.gameOf}>
+            {t('sentGame.who.gameOf', { sender: game.sender.nickname })}
+          </h1>
+          <p className={styles.ambience}>
+            <Icon name={AMBIENCE_ICONS[settings.ambience]} size={22} />
+            {t(`ambience.${settings.ambience}.name`)}
+            <VariantBadges variant={settings.variant} withAnonymous />
+            <span className={styles.ambienceLabel}>{t('sentGame.who.ambience')}</span>
+          </p>
+          {notes.map(([icon, lead, text]) => (
+            <p key={lead} className={styles.note}>
+              <Icon name={icon} size={20} />
+              <span>
+                <strong>{t(`sentGame.who.${lead}`)}</strong> {t(`sentGame.who.${text}`)}
+              </span>
+            </p>
+          ))}
+        </div>
+        <fieldset className={styles.question}>
+          <legend className={styles.legend}>{t('sentGame.who.question')}</legend>
+          {claimedMeanwhile && (
+            <p role="alert" className={styles.alert}>
+              {t('sentGame.who.claimedMeanwhile')}
+            </p>
+          )}
+          <div role="radiogroup" aria-label={t('sentGame.who.question')} className={styles.members}>
+            {game.members.map((member) => (
+              <button
+                key={member.memberId}
+                type="button"
+                role="radio"
+                aria-checked={chosen === member.memberId}
+                disabled={member.claimed}
+                className={styles.member}
+                onClick={() => setChosen(member.memberId)}
+              >
+                <Avatar avatar={member.avatar} size="s" dimmed={member.claimed} />
+                {member.claimed
+                  ? t('sentGame.who.taken', { name: member.nickname })
+                  : member.nickname}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className={styles.spacer} />
+        <button
+          type="button"
+          className={sendStyles.primary}
+          disabled={!available}
+          onClick={() => {
+            if (chosen === undefined) return;
+            setClaiming(true);
+            void onClaim(chosen).finally(() => {
+              setClaiming(false);
+              setChosen(undefined);
+            });
+          }}
+        >
+          {chosen === undefined ? t('sentGame.who.missing') : t('sentGame.who.start')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The dilemma of a sent game at that position, as in a room without its time, its group nor its
+ * code: each member answers at their own pace. The answer goes complete, once the member confirms
+ * it: a sent game keeps no half answers.
+ */
+export function SentPlayScreen({
+  game,
+  position,
+  onAnswer,
+  onReport,
+  onSkip,
+  onShareLink,
+}: {
+  readonly game: ClaimedSentGame;
+  readonly position: number;
+  readonly onAnswer: (answer: AnswerDraft) => void;
+  readonly onReport: (dilemmaId: string, reason: ReportReasonDto, comment: string) => void;
+  readonly onSkip: (dilemmaId: string) => void;
+  readonly onShareLink: () => Promise<Shared>;
+}) {
+  const { t } = useTranslation();
+  // What the screen holds of the answer until the member confirms it; only then does it go.
+  const held = useRef<AnswerDraft>(undefined);
+  const last = position === game.dilemmaCount - 1;
+  return (
+    <DilemmaScreen
+      key={position}
+      game={sentPlayOf(game, position)}
+      onAnswer={(answer) => {
+        held.current = answer;
+      }}
+      onDone={() => {
+        if (held.current) onAnswer(held.current);
+      }}
+      onReport={onReport}
+      onSkip={onSkip}
+      onShareLink={onShareLink}
+      nextLabel={last ? t('sentGame.play.finish') : t('sentGame.play.next')}
+    />
+  );
+}
+
+/** The bar at the top of a screen out of the dilemmas: back to the start of the app. */
+function CloseHeader({ onHome }: { readonly onHome: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <header className={sendStyles.header}>
+      <div className={sendStyles.top}>
+        <button
+          type="button"
+          className={sendStyles.iconButton}
+          aria-label={t('sentGame.home')}
+          onClick={onHome}
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/** «Has terminado»: who is still missing, a reminder to the group, and changing the answers. */
+export function FinishedScreen({
+  game,
+  text,
+  summary,
+  onRemind,
+  onChange,
+  onHome,
+}: {
+  readonly game: SentGameDto;
+  /** When the result comes out. */
+  readonly text: string;
+  /** What it plays: «Clásica · 8 dilemas». */
+  readonly summary: string;
+  readonly onRemind: () => void;
+  readonly onChange: (() => void) | undefined;
+  readonly onHome: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={`${screen.screen} ${screen.fixed}`}>
+      <CloseHeader onHome={onHome} />
+      <main className={sendStyles.main} tabIndex={0}>
+        <SentSummary
+          icon="check"
+          title={t('sentGame.finished.title')}
+          text={text}
+          missing={game.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname)}
+          summary={summary}
+        />
+      </main>
+      <footer className={sendStyles.footer}>
+        <button type="button" className={sendStyles.primary} onClick={onRemind}>
+          <Icon name="iosShare" size={20} />
+          {t('sentGame.finished.remind')}
+        </button>
+        {onChange && (
+          <button type="button" className={sendStyles.secondary} onClick={onChange}>
+            {t('sentGame.finished.change')}
+          </button>
+        )}
+      </footer>
+    </div>
+  );
+}
+
+/** «Ya está el resultado»: the member's answer closed the game; they tell the group, then see it. */
+export function LastScreen({
+  onNotify,
+  onSee,
+  onHome,
+}: {
+  readonly onNotify: () => void;
+  readonly onSee: () => void;
+  readonly onHome: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={`${screen.screen} ${screen.fixed}`}>
+      <CloseHeader onHome={onHome} />
+      <main className={sendStyles.main} tabIndex={0}>
+        <span aria-hidden="true" className={sendStyles.badge}>
+          <Icon name="check" size={28} />
+        </span>
+        <h1 className={sendStyles.title}>{t('sentGame.last.title')}</h1>
+      </main>
+      <footer className={sendStyles.footer}>
+        <button type="button" className={sendStyles.primary} onClick={onNotify}>
+          <Icon name="iosShare" size={20} />
+          {t('sentGame.last.notify')}
+        </button>
+        <button type="button" className={sendStyles.secondary} onClick={onSee}>
+          {t('sentGame.last.see')}
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+/** The sent game cannot be opened here: it is gone, every nickname is taken, or it is for adults. */
+export function SentGameRefusal({
+  reason,
+  onHome,
+}: {
+  readonly reason: 'gone' | 'taken' | 'adults';
+  readonly onHome: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={screen.screen}>
+      <div className={refusal.body}>
+        <button type="button" className={refusal.back} aria-label={t('home.back')} onClick={onHome}>
+          <Icon name="arrowBack" />
+        </button>
+        <div className={refusal.message}>
+          <div className={refusal.illustration}>
+            <img
+              src={doubtingAtTrackEnd}
+              alt={t('joinRefusal.illustration')}
+              width={360}
+              height={170}
+            />
+          </div>
+          <h1 className={refusal.title}>{t(`sentGame.errors.${reason}.title`)}</h1>
+          <p className={refusal.text}>{t(`sentGame.errors.${reason}.text`)}</p>
+        </div>
+        <button type="button" className={refusal.action} onClick={onHome}>
+          {t('sentGame.home')}
+        </button>
+      </div>
+    </div>
+  );
+}

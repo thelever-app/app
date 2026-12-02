@@ -1,6 +1,7 @@
 import type { GameStateDto } from '@thelever-app/protocol';
 import { useTranslation } from 'react-i18next';
-import { useRoom } from '../room/room-provider.tsx';
+import { useOptionalRoom } from '../room/room-provider.tsx';
+import { useProvidedSelfPlayerId } from './self-player.tsx';
 
 type Player = GameStateDto['players'][number];
 
@@ -46,11 +47,17 @@ export function pendingCountOf(game: Pick<GameStateDto, 'players' | 'answeredCou
   return Math.max(0, inGame - game.answeredCount);
 }
 
-/** The id of the player using the screen, as the room says, in the lobby or in the game. */
+/**
+ * The id of the player using the screen, as the room says, in the lobby or in the game; in a sent
+ * game, as its screens say.
+ */
 export function useSelfPlayerId(): string {
-  const { lobby, game } = useRoom();
-  const playerId = game?.playerId ?? lobby?.playerId;
-  if (playerId === undefined) throw new Error('useSelfPlayerId needs the lobby or the game');
+  const provided = useProvidedSelfPlayerId();
+  const room = useOptionalRoom();
+  const playerId = provided ?? room?.game?.playerId ?? room?.lobby?.playerId;
+  if (playerId === undefined) {
+    throw new Error('useSelfPlayerId needs the lobby, the game or a sent game');
+  }
   return playerId;
 }
 

@@ -324,7 +324,7 @@
     }
   },
   "createRoom": {
-    "title": "Nuova stanza",
+    "title": "Nuova partita",
     "nickname": "Il tuo nickname",
     "nicknamePlaceholder": "Come ti vedrà il gruppo",
     "submit": "Crea stanza",
@@ -333,7 +333,9 @@
       "nickname": "Scrivi il tuo nickname",
       "ambience": "Scegli un’atmosfera"
     },
-    "ambience": "Che atmosfera volete?"
+    "ambience": "Che atmosfera volete?",
+    "joinQuestion": "Qualcuno ha già creato la partita?",
+    "joinLink": "Entra con il codice"
   },
   "joinRoom": {
     "roomOf": "Stanza di {{host}} · {{code}}",
@@ -368,11 +370,12 @@
   },
   "home": {
     "title": "Giochiamo?",
-    "create": "Crea stanza",
-    "joinWithCode": "Entra con un codice",
     "back": "Indietro",
-    "createHint": "Solo una persona del gruppo, poi invita gli altri",
-    "joinHint": "Se qualcuno ha già creato la stanza"
+    "waysToPlay": "Modi di giocare",
+    "playNow": "Gioca ora",
+    "playNowHint": "Tutti insieme, ognuno col suo telefono",
+    "sendToGroup": "Invia al gruppo",
+    "sendToGroupHint": "Ognuno vota quando può; il risultato, quando avrete votato tutti"
   },
   "joinCode": {
     "title": "Scrivi il codice della stanza",
@@ -1188,5 +1191,135 @@
   "badges": {
     "players": "{{minimum}}+ giocatori",
     "anonymous": "Anonimo"
+  },
+  "sentGame": {
+    "anonymousNote": "In questa partita nessuno vede chi ha votato cosa.",
+    "home": "Torna all’inizio",
+    "end": {
+      "sendAnother": "Inviane un’altra al gruppo",
+      "deletion": "Il risultato viene cancellato {{when}}."
+    },
+    "loading": "Apertura della partita…",
+    "when": {
+      "today": "oggi alle {{time}}",
+      "tomorrow": "domani alle {{time}}",
+      "weekday": "{{weekday}} alle {{time}}",
+      "date": "{{weekday}} {{day}} alle {{time}}"
+    },
+    "send": {
+      "title": "Invia al gruppo",
+      "step": "Passo {{step, number}} di {{total, number}}",
+      "progress": "Avanzamento",
+      "close": "Chiudi",
+      "back": "Passo precedente",
+      "next": "Avanti",
+      "who": {
+        "title": "Chi gioca?",
+        "lead": "Scrivi i nickname del gruppo. Aprendo il link, ognuno sceglierà il suo.",
+        "others": "Gli altri",
+        "other": "Nickname di un’altra persona",
+        "add": "Aggiungi",
+        "remove": "Togli {{name}}",
+        "fixed": "Una volta inviata, non si può più cambiare.",
+        "missingNickname": "Scrivi il tuo nickname",
+        "missingMember": "Aggiungi almeno una persona"
+      },
+      "ambience": {
+        "title": "Che atmosfera volete?",
+        "lead": "Porta 8 dilemmi. Potrai cambiarli nell’ultimo passo.",
+        "needs": "Servono {{count, number}} persone",
+        "anonymous": "Nessuno vedrà cosa vota ciascuno, solo chi deve ancora votare. Se alla chiusura hanno votato meno di 3 persone, quel dilemma non mostra la ripartizione.",
+        "missing": "Scegli un’atmosfera"
+      },
+      "settings": {
+        "lead": "Le stesse di una stanza. Se non tocchi nulla, si gioca l’atmosfera così com’è.",
+        "fewPeople": "Servono 3 persone e siete in {{people, number}}.",
+        "ambienceHint": "Torna a 8 round casuali; la scadenza e i dilemmi nuovi restano.",
+        "roundsHint": "Ogni round gioca un dilemma casuale o uno che scegli tu.",
+        "compromisingHint": "Possono metterti in imbarazzo davanti a qualcuno del gruppo.",
+        "pickHint": "Compaiono solo dilemmi adatti a questa partita. Un dilemma già in un altro round non si può ripetere.",
+        "deadline": "Scadenza",
+        "deadlines": {
+          "24": "24 ore",
+          "48": "48 ore",
+          "168": "1 settimana"
+        },
+        "deadlineHint": "Si chiude {{when}}, o prima se votate tutti.",
+        "submit": "Crea e invia al gruppo",
+        "sending": "Invio della partita…"
+      }
+    },
+    "share": {
+      "invite_today": "{{sender}} vi ha inviato una partita di TheLever. Votate entro oggi alle {{time}}",
+      "invite_tomorrow": "{{sender}} vi ha inviato una partita di TheLever. Votate entro domani alle {{time}}",
+      "invite_weekday": "{{sender}} vi ha inviato una partita di TheLever. Votate entro {{weekday}} alle {{time}}",
+      "invite_date": "{{sender}} vi ha inviato una partita di TheLever. Votate entro {{weekday}} {{day}} alle {{time}}",
+      "adultsOnly": "Solo 18+",
+      "reminder_one": "Manca {{names}} da votare nella partita di {{sender}}. Si chiude {{when}}",
+      "reminder_other": "Mancano {{names}} da votare nella partita di {{sender}}. Si chiude {{when}}",
+      "result": "Il risultato della partita di {{sender}} è pronto",
+      "reminder_many": "Mancano {{names}} da votare nella partita di {{sender}}. Si chiude {{when}}"
+    },
+    "sent": {
+      "title": "Ora vota tu",
+      "text": "Il risultato esce quando votate tutti o {{when}}, allo stesso link.",
+      "missing": "Devono ancora votare",
+      "summary_one": "{{ambience}} · {{count}} dilemma",
+      "summary_other": "{{ambience}} · {{count, number}} dilemmi",
+      "vote": "Vota ora",
+      "summary_many": "{{ambience}} · {{count, number}} dilemmi"
+    },
+    "who": {
+      "gameOf": "Partita di {{sender}}",
+      "ambience": "Atmosfera",
+      "nominalLead": "Partita nominale.",
+      "nominalText": "Nella rivelazione tutti vedranno cosa ha votato ciascuno.",
+      "anonymousLead": "Partita anonima.",
+      "anonymousText": "Nessuno vedrà chi ha votato cosa.",
+      "adultsLead": "Con dilemmi 18+.",
+      "adultsText": "Possono entrare solo i maggiorenni.",
+      "compromisingLead": "Con dilemmi compromettenti.",
+      "compromisingText": "Alcuni possono metterti in imbarazzo davanti a qualcuno della partita.",
+      "question": "Chi sei?",
+      "taken": "{{name}}, già scelto",
+      "start": "Inizia a votare",
+      "missing": "Scegli il tuo nickname",
+      "claimedMeanwhile": "Qualcuno ha appena scelto quel nickname. Scegline un altro."
+    },
+    "play": {
+      "next": "Dilemma successivo",
+      "finish": "Finisci"
+    },
+    "finished": {
+      "title": "Hai finito",
+      "remind": "Ricordalo al gruppo",
+      "change": "Cambia le mie risposte"
+    },
+    "last": {
+      "title": "Il risultato è pronto",
+      "notify": "Avvisa il gruppo",
+      "see": "Vedi il risultato"
+    },
+    "reveal": {
+      "voted_one": "Ha votato {{count}} su {{total, number}}.",
+      "voted_other": "Avete votato in {{count, number}} su {{total, number}}.",
+      "voted_many": "Avete votato in {{count, number}} su {{total, number}}."
+    },
+    "errors": {
+      "gone": {
+        "title": "Questa partita non c’è più",
+        "text": "I risultati vengono cancellati 24 ore dopo la chiusura."
+      },
+      "taken": {
+        "title": "Hanno già scelto tutti",
+        "text": "Se hai scelto il nickname su un altro telefono o browser, aprilo lì."
+      },
+      "adults": {
+        "title": "Questa partita ha dilemmi 18+",
+        "text": "Possono entrare solo i maggiorenni."
+      },
+      "failed": "Non è stato possibile aprire la partita.",
+      "retry": "Riprova"
+    }
   }
 }

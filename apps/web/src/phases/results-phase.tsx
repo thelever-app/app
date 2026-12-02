@@ -137,7 +137,8 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   );
 }
 
-function ResultsStep({
+/** A screen of the results: its header, what it shows, and the ways back and on. */
+export function ResultsStep({
   header,
   next,
   onBack,

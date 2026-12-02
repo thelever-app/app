@@ -1,0 +1,291 @@
+import type { AvatarDto, ReportReasonDto, SentGameDto } from '@thelever-app/protocol';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router';
+import { SelfPlayerIdProvider } from '../components/self-player.tsx';
+import { HOME_PATH } from '../home-path.ts';
+import { deviceLanguage } from '../i18n/i18n.ts';
+import type { AnswerDraft } from '../room/room-provider.tsx';
+import { RoomApiError } from '../room/room-api.ts';
+import { useRoomApi } from '../room/room-api-context.tsx';
+import { useAccessGate } from '../screens/use-access-gate.tsx';
+import screen from '../screens/screen.module.css';
+import refusal from '../screens/join-refusal.module.css';
+import type { SendAnother } from './send-screen.tsx';
+import {
+  FinishedScreen,
+  LastScreen,
+  SentGameRefusal,
+  SentPlayScreen,
+  WhoAreYouScreen,
+} from './sent-game-play.tsx';
+import { SEND_PATH, sentGameLink } from './sent-game-paths.ts';
+import { SentGameResult } from './sent-game-result.tsx';
+import { type ClaimedSentGame, isClaimed } from './sent-game-view.ts';
+import { shareWithLink } from './share-sent-game.ts';
+import { serverClock, whenOf } from './when.ts';
+import styles from './sent-game-screens.module.css';
+
+/** How often the screen asks again while it waits for the others. */
+const REFRESH_MS = 30_000;
+
+type Load =
+  | { readonly status: 'loading' }
+  | { readonly status: 'loaded'; readonly game: SentGameDto; readonly now: () => Date }
+  | { readonly status: 'failed'; readonly code: string | undefined };
+
+/**
+ * /sent/:sentGameId: the link of a sent game, the only key to it. The device chooses its nickname
+ * once, answers each dilemma at its own pace, waits for the others, and sees the result once the
+ * game closes. It asks for the game again when it comes back to the screen, and every half minute.
+ */
+export function SentGameScreen() {
+  const { sentGameId = '' } = useParams();
+  const api = useRoomApi();
+  const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const language = deviceLanguage(i18n);
+  const { withAccess, accessCodeScreen } = useAccessGate();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [claimedMeanwhile, setClaimedMeanwhile] = useState(false);
+  // While the member changes their answers: the positions they answered, and where they are.
+  const [changing, setChanging] = useState<number | undefined>(undefined);
+  // The member's own answer closed the game: they tell the group before seeing it.
+  const [closedIt, setClosedIt] = useState(false);
+  const [failedAnswer, setFailedAnswer] = useState(0);
+
+  // What the server says of the game now, as the screen shows it; nothing while it asks the access code.
+  const fetchLoad = useCallback(
+    (): Promise<Load | undefined> =>
+      withAccess(() => api.sentGame(sentGameId, language)).then(
+        (game) => game && { status: 'loaded', game, now: serverClock(game.serverTime) },
+        (failure: unknown) => ({
+          status: 'failed',
+          code: failure instanceof RoomApiError ? failure.code : undefined,
+        }),
+      ),
+    [api, sentGameId, language, withAccess],
+  );
+  const refresh = useCallback(
+    () =>
+      fetchLoad().then((loaded) => {
+        if (loaded) setLoad(loaded);
+        return loaded?.status === 'loaded' ? loaded.game : undefined;
+      }),
+    [fetchLoad],
+  );
+
+  useEffect(() => {
+    let active = true;
+    const again = () => {
+      if (document.visibilityState !== 'visible') return;
+      void fetchLoad().then((loaded) => {
+        if (active && loaded) setLoad(loaded);
+      });
+    };
+    again();
+    document.addEventListener('visibilitychange', again);
+    const every = setInterval(again, REFRESH_MS);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', again);
+      clearInterval(every);
+    };
+  }, [fetchLoad]);
+
+  const home = () => void navigate(HOME_PATH);
+  const link = sentGameLink(sentGameId);
+
+  if (accessCodeScreen) return accessCodeScreen;
+  if (load.status === 'loading') {
+    return (
+      <div className={screen.screen}>
+        <p role="status" className={styles.status}>
+          {t('sentGame.loading')}
+        </p>
+      </div>
+    );
+  }
+  if (load.status === 'failed') {
+    if (load.code === 'sent-game-not-found') return <SentGameRefusal reason="gone" onHome={home} />;
+    if (load.code === 'adults-only-sent-game') {
+      return <SentGameRefusal reason="adults" onHome={home} />;
+    }
+    return (
+      <div className={screen.screen}>
+        <div className={refusal.body}>
+          <div className={refusal.message}>
+            <p role="alert" className={refusal.text}>
+              {t('sentGame.errors.failed')}
+            </p>
+          </div>
+          <button type="button" className={refusal.action} onClick={() => void refresh()}>
+            {t('sentGame.errors.retry')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const { game, now } = load;
+  const when = (at: string | null) => (at ? whenOf(new Date(at), now(), t, i18n.language) : '');
+
+  if (!isClaimed(game)) {
+    if (game.members.every(({ claimed }) => claimed)) {
+      return <SentGameRefusal reason="taken" onHome={home} />;
+    }
+    return (
+      <WhoAreYouScreen
+        game={game}
+        claimedMeanwhile={claimedMeanwhile}
+        onHome={home}
+        onClaim={async (memberId) => {
+          try {
+            await withAccess(() => api.claimNickname(sentGameId, memberId));
+            setClaimedMeanwhile(false);
+          } catch (failure) {
+            setClaimedMeanwhile(
+              failure instanceof RoomApiError && failure.code === 'member-claimed',
+            );
+          }
+          await refresh();
+        }}
+      />
+    );
+  }
+
+  const you = game.members.find(({ memberId }) => memberId === game.you.memberId)!;
+  const share = (text: string, what?: 'reminder' | 'result') =>
+    shareWithLink(text, link).then((shared) => {
+      if (what) void api.shareSentGame(sentGameId, what).catch(() => undefined);
+      return shared;
+    });
+  const shareLink = () => share(t('sentGame.share.result', { sender: game.sender.nickname }));
+  const invite = () => {
+    const missing = game.members
+      .filter(({ finished }) => !finished)
+      .map(({ nickname }) => nickname);
+    void share(
+      t('sentGame.share.reminder', {
+        count: missing.length,
+        names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(missing),
+        sender: game.sender.nickname,
+        when: when(game.deadlineAt),
+      }),
+      'reminder',
+    );
+  };
+  const report = (dilemmaId: string, reason: ReportReasonDto, comment: string) =>
+    void api
+      .reportSentDilemma(sentGameId, {
+        dilemmaId,
+        reason,
+        language,
+        ...(comment.trim() && { comment: comment.trim() }),
+      })
+      .catch(() => undefined);
+  const summary = t('sentGame.sent.summary', {
+    ambience: t(`ambience.${game.settings.ambience}.name`),
+    count: game.dilemmaCount,
+  });
+
+  let content;
+  if (game.closed && closedIt) {
+    content = (
+      <LastScreen
+        onHome={home}
+        onSee={() => setClosedIt(false)}
+        onNotify={() =>
+          void share(t('sentGame.share.result', { sender: game.sender.nickname }), 'result')
+        }
+      />
+    );
+  } else if (game.closed) {
+    content = (
+      <SentGameResult
+        game={game}
+        deletion={t('sentGame.end.deletion', { when: when(game.deletedAt) })}
+        onHome={home}
+        onShareLink={shareLink}
+        onReport={report}
+        onLike={(position, liked) => api.likeSentDilemma(sentGameId, position, liked)}
+        onSendAnother={() =>
+          void navigate(SEND_PATH, {
+            state: sendAnotherOf(game, you.nickname, you.avatar),
+          })
+        }
+      />
+    );
+  } else {
+    const answered = game.you.dilemmas.flatMap(({ dilemmaId }, position) =>
+      game.you.answers.some((answer) => answer.dilemmaId === dilemmaId) ? [position] : [],
+    );
+    const position = changing ?? game.you.nextPosition;
+    if (position === null || position === undefined) {
+      content = (
+        <FinishedScreen
+          game={game}
+          text={t('sentGame.sent.text', { when: when(game.deadlineAt) })}
+          summary={summary}
+          onRemind={invite}
+          onChange={answered.length > 0 ? () => setChanging(answered[0]) : undefined}
+          onHome={home}
+        />
+      );
+    } else {
+      const answer = async (draft: AnswerDraft) => {
+        const { dilemmaId, vote, votePredictions, distributionPrediction, ready } = draft;
+        try {
+          await api.answerSentDilemma(sentGameId, dilemmaId, {
+            vote,
+            language,
+            ...(votePredictions && { votePredictions }),
+            ...(distributionPrediction && { distributionPrediction }),
+            ...(ready !== undefined && { ready }),
+          });
+        } catch {
+          // Shown again from what the game has: the member answers it once more.
+          setFailedAnswer((failed) => failed + 1);
+        }
+        if (changing !== undefined) {
+          const next = answered.find((candidate) => candidate > changing);
+          setChanging(next);
+        }
+        const after = await refresh();
+        if (after?.closed) setClosedIt(true);
+      };
+      content = (
+        <SentPlayScreen
+          key={`${position}:${failedAnswer}`}
+          game={game}
+          position={position}
+          onAnswer={(draft) => void answer(draft)}
+          onReport={report}
+          onSkip={(dilemmaId) =>
+            void api
+              .skipSentDilemma(sentGameId, dilemmaId)
+              .catch(() => undefined)
+              .then(refresh)
+          }
+          onShareLink={shareLink}
+        />
+      );
+    }
+  }
+  return <SelfPlayerIdProvider playerId={game.you.memberId}>{content}</SelfPlayerIdProvider>;
+}
+
+/** «Enviar otra al grupo»: the same group, whoever presses it as the sender of the next one. */
+export function sendAnotherOf(
+  game: ClaimedSentGame,
+  nickname: string,
+  avatar: AvatarDto,
+): SendAnother {
+  return {
+    nickname,
+    avatar,
+    members: game.members
+      .filter(({ memberId }) => memberId !== game.you.memberId)
+      .map((member) => member.nickname),
+  };
+}

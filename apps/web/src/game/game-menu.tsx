@@ -7,11 +7,16 @@ import { useMuted } from '../sound/sound-context.tsx';
 import styles from './game-menu.module.css';
 import { RestartGameDialog } from './restart-game-dialog.tsx';
 
+/** How a share went: shared with the sheet of the device, copied, or the browser refused to copy. */
+export type Shared = 'shared' | 'copied' | 'refused';
+
 interface GameMenuProps {
-  /** The code of the room, to invite others during the game. */
-  readonly code: string;
+  /** The code of the room, to invite others during the game; a sent game has none. */
+  readonly code?: string | undefined;
   /** Shows the QR of the room at full screen, which outlives the screen of the phase. */
-  readonly onShowQr: () => void;
+  readonly onShowQr?: (() => void) | undefined;
+  /** In a sent game, shares its link: the only key to it. */
+  readonly onShareLink?: (() => Promise<Shared>) | undefined;
   /** Only for the host, in the decision of a round: reveals its dilemma without waiting. */
   readonly onRevealEarly?: (() => void) | undefined;
   /** Only for the host, in the rounds: takes everyone back to the lobby, once confirmed. */
@@ -22,13 +27,15 @@ interface GameMenuProps {
   readonly onShowGroup?: (() => void) | undefined;
   /** Where the dilemma on screen can be reported: in the decision of its round and in its reveal. */
   readonly onReport?: (() => void) | undefined;
-  readonly onLeave: () => void;
+  /** In a room; a sent game is never left, its link stays. */
+  readonly onLeave?: (() => void) | undefined;
 }
 
 /** «Más opciones» and the menu of the game it opens. */
 export function GameMenu({
   code,
   onShowQr,
+  onShareLink,
   onRevealEarly,
   onRestart,
   reported,
@@ -72,8 +79,16 @@ export function GameMenu({
               {onShowGroup && (
                 <MenuItem icon="groups" title={t('gameMenu.showGroup')} onSelect={onShowGroup} />
               )}
-              <ShareRow code={code} />
-              <MenuItem icon="qrCode" title={t('gameMenu.showQr')} onSelect={onShowQr} />
+              {code !== undefined && (
+                <ShareRow
+                  share={() => shareInvitation(code, t('lobby.shareText', { code }))}
+                  subtitle={t('gameMenu.code', { code })}
+                />
+              )}
+              {onShareLink && <ShareRow share={onShareLink} />}
+              {onShowQr && (
+                <MenuItem icon="qrCode" title={t('gameMenu.showQr')} onSelect={onShowQr} />
+              )}
               {onReport && !reported && (
                 <MenuItem
                   icon="flag"
@@ -92,10 +107,14 @@ export function GameMenu({
               )}
               <SoundRow />
             </ul>
-            <hr className={styles.divider} />
-            <ul className={styles.items}>
-              <MenuItem icon="logout" title={t('gameMenu.leave')} onSelect={onLeave} />
-            </ul>
+            {onLeave && (
+              <>
+                <hr className={styles.divider} />
+                <ul className={styles.items}>
+                  <MenuItem icon="logout" title={t('gameMenu.leave')} onSelect={onLeave} />
+                </ul>
+              </>
+            )}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -111,16 +130,22 @@ export function GameMenu({
 }
 
 /**
- * Shares the invitation link with the code under it, as the lobby does; it stays open to say so
- * when it copied the link instead.
+ * Shares the link, of the room with its code under it as the lobby does, or of the sent game; it
+ * stays open to say so when it copied the link instead.
  */
-function ShareRow({ code }: { readonly code: string }) {
+function ShareRow({
+  share: shareLink,
+  subtitle,
+}: {
+  readonly share: () => Promise<Shared>;
+  readonly subtitle?: string;
+}) {
   const { t } = useTranslation();
   const subtitleId = useId();
   const [copied, setCopied] = useState(false);
   const title = copied ? t('gameMenu.copied') : t('gameMenu.share');
   const share = async () => {
-    const shared = await shareInvitation(code, t('lobby.shareText', { code }));
+    const shared = await shareLink();
     if (shared === 'copied') setCopied(true);
   };
   return (
@@ -129,15 +154,17 @@ function ShareRow({ code }: { readonly code: string }) {
         type="button"
         className={styles.item}
         aria-label={title}
-        aria-describedby={subtitleId}
+        aria-describedby={subtitle ? subtitleId : undefined}
         onClick={() => void share()}
       >
         <Icon name="iosShare" size={22} />
         <span className={styles.itemText}>
           <span className={styles.itemTitle}>{title}</span>
-          <span id={subtitleId} className={styles.itemSubtitle} data-testid="game-room-code">
-            {t('gameMenu.code', { code })}
-          </span>
+          {subtitle && (
+            <span id={subtitleId} className={styles.itemSubtitle} data-testid="game-room-code">
+              {subtitle}
+            </span>
+          )}
         </span>
       </button>
     </li>

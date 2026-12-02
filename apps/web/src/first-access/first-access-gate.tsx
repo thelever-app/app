@@ -33,7 +33,7 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
   const { withAccess, accessCodeScreen } = useAccessGate();
   const { pathname, search } = useLocation();
   // Where the visit came from is in the address the app opened with, not in the ones after it.
-  const [openedWith] = useState(search);
+  const [openedWith] = useState(() => withSentGameRef(pathname, search));
   const [status, setStatus] = useState<FirstAccessResponseDto>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -41,6 +41,7 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
   const [inviter, setInviter] = useState<Inviter>();
   const [cookies, setCookies] = useState(hasAnsweredCookies);
   const code = matchPath('/join/:code', pathname)?.params.code;
+  const sentGameId = matchPath('/sent/:sentGameId', pathname)?.params.sentGameId;
 
   useEffect(() => {
     let active = true;
@@ -57,20 +58,27 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
     };
   }, [api, withAccess, attempt, openedWith]);
 
-  // Whoever comes from the link of a room sees who invites them; without it, the welcome of always.
+  // Whoever comes from the link of a room, or of a sent game, sees who invites them; without it,
+  // the welcome of always.
   const welcoming = status?.step === 'age' && !started;
   useEffect(() => {
-    if (!welcoming || code === undefined) return;
+    if (!welcoming || (code === undefined && sentGameId === undefined)) return;
     let active = true;
-    api.previewRoom(code).then(
-      (preview) =>
-        active && setInviter({ nickname: preview.hostNickname, avatar: preview.hostAvatar }),
+    const preview: Promise<Inviter> =
+      code !== undefined
+        ? api.previewRoom(code).then(({ hostNickname, hostAvatar }) => ({
+            nickname: hostNickname,
+            avatar: hostAvatar,
+          }))
+        : api.previewSentGame(sentGameId!).then(({ sender }) => sender);
+    preview.then(
+      (inviter) => active && setInviter(inviter),
       () => undefined,
     );
     return () => {
       active = false;
     };
-  }, [api, code, welcoming]);
+  }, [api, code, sentGameId, welcoming]);
 
   const cookiesDone = useCallback(() => setCookies(true), []);
 
@@ -125,4 +133,15 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
         />
       );
   }
+}
+
+/**
+ * The query the visit is recorded with: a link to a sent game says nothing of where it came from,
+ * so its first visit is marked as coming from a sent game, unless the link says otherwise.
+ */
+export function withSentGameRef(pathname: string, search: string): string {
+  if (matchPath('/sent/:sentGameId', pathname) === null) return search;
+  const query = new URLSearchParams(search);
+  if (!query.has('ref')) query.set('ref', 'sent-game');
+  return `?${query.toString()}`;
 }

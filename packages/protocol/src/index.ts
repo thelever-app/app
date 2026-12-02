@@ -89,11 +89,13 @@ export {
 } from './http/search-dilemmas.ts';
 export { HttpErrorDto } from './http/http-error.ts';
 export {
+  AMBIENCE_SETTINGS,
   DeadlineHoursDto,
   MAXIMUM_MEMBERS,
   SendGameRequestDto,
   SendGameResponseDto,
   SentGameDto,
+  SentGamePreviewResponseDto,
   SentGameQueryDto,
   ClaimNicknameRequestDto,
   AnswerSentDilemmaRequestDto,

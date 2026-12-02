@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { closeOffer, mayOffer } from './install-offer-state.ts';
-import { installPrompt } from './install-prompt.ts';
+import { installPrompt, type InstallPromptEvent } from './install-prompt.ts';
 import styles from './install-offer.module.css';
 
 /** Whether the app already runs from the home screen of the device. */
@@ -18,17 +18,40 @@ function isIos(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent);
 }
 
+/** Whether the offer to install the app shows, with what it offers and how to close it. */
+export interface InstallOfferState {
+  readonly shown: boolean;
+  /** The offer of the browser, where it makes one. */
+  readonly offered: InstallPromptEvent | undefined;
+  readonly close: () => void;
+}
+
 /**
- * A discreet offer to install the app on the home screen: with the offer of the browser
- * where it makes one, and with how to do it on iOS. Once closed, it comes back only after 30 days
- * and a finished game.
+ * Whether the offer to install shows: not once installed, nor where the browser makes no offer but
+ * on iOS; once closed, it comes back only after 30 days and a finished game. The home asks it
+ * before showing it, since it shows one notice at most.
  */
-export function InstallOffer() {
-  const { t } = useTranslation();
+export function useInstallOffer(): InstallOfferState {
   const offered = useSyncExternalStore(installPrompt.subscribe, installPrompt.current);
   const [closed, setClosed] = useState(() => !mayOffer(Date.now()));
-  const ios = isIos();
-  if (closed || isInstalled() || (!offered && !ios)) return null;
+  return {
+    shown: !closed && !isInstalled() && (offered !== undefined || isIos()),
+    offered,
+    close: () => {
+      closeOffer(Date.now());
+      setClosed(true);
+    },
+  };
+}
+
+/**
+ * A discreet offer to install the app on the home screen: with the offer of the browser where it
+ * makes one, and with how to do it on iOS.
+ */
+export function InstallOffer({ offer }: { readonly offer: InstallOfferState }) {
+  const { t } = useTranslation();
+  const { offered } = offer;
+  if (!offer.shown) return null;
   return (
     <aside className={styles.offer} aria-label={t('installOffer.title')}>
       <Icon name="mobileArrowDown" />
@@ -52,10 +75,7 @@ export function InstallOffer() {
         type="button"
         className={styles.close}
         aria-label={t('installOffer.close')}
-        onClick={() => {
-          closeOffer(Date.now());
-          setClosed(true);
-        }}
+        onClick={offer.close}
       >
         <Icon name="close" size={20} />
       </button>

@@ -16,6 +16,13 @@ import {
   RequestToComeBackResponseDto,
   RoomPreviewResponseDto,
   SearchDilemmasResponseDto,
+  type AnswerSentDilemmaRequestDto,
+  type ReportSentDilemmaRequestDto,
+  type SendGameRequestDto,
+  SendGameResponseDto,
+  SentGameDto,
+  SentGamePreviewResponseDto,
+  type ShareSentGameRequestDto,
   WorldResultResponseDto,
 } from '@thelever-app/protocol';
 import type { AccessCode } from '../identity/access-code.ts';
@@ -84,6 +91,36 @@ export interface RoomApi {
     /** One category, or every one; what the player typed, looked for in the text and the tags. */
     criteria: { readonly category?: CategoryDto; readonly q?: string; readonly after?: string },
   ): Promise<SearchDilemmasResponseDto>;
+  /** Searches the catalog for a round of a game to send, from what the sender set: it has no room yet. */
+  searchDilemmasToSend(criteria: {
+    readonly language: string;
+    readonly adultsOnly: boolean;
+    readonly compromising: boolean;
+    readonly category?: CategoryDto;
+    readonly q?: string;
+    readonly after?: string;
+  }): Promise<SearchDilemmasResponseDto>;
+  /** Sends a game to the group: its link is the only key to it. */
+  sendGame(request: SendGameRequestDto): Promise<SendGameResponseDto>;
+  /** Who sent a game, for the welcome of a device that opens its link before its first access. */
+  previewSentGame(sentGameId: string): Promise<SentGamePreviewResponseDto>;
+  /** What this device sees of a sent game, with its dilemmas in the language of the device. */
+  sentGame(sentGameId: string, language: string): Promise<SentGameDto>;
+  /** The device claims the nickname of a member, for good. */
+  claimNickname(sentGameId: string, memberId: string): Promise<void>;
+  /** A complete answer to a dilemma of the sent game, or a change to one. */
+  answerSentDilemma(
+    sentGameId: string,
+    dilemmaId: string,
+    answer: AnswerSentDilemmaRequestDto,
+  ): Promise<void>;
+  reportSentDilemma(sentGameId: string, report: ReportSentDilemmaRequestDto): Promise<void>;
+  /** Skips a dilemma of the sent game the member reported as offensive. */
+  skipSentDilemma(sentGameId: string, dilemmaId: string): Promise<void>;
+  /** «Buen dilema» on the reveal at that position, or takes it back. */
+  likeSentDilemma(sentGameId: string, position: number, liked: boolean): Promise<void>;
+  /** The member shared a reminder, or that the result is ready. */
+  shareSentGame(sentGameId: string, what: ShareSentGameRequestDto['what']): Promise<void>;
   /** Anyone sends the web form of illegal content, without the first access. */
   sendIllegalContentNotice(notice: IllegalContentNoticeRequestDto): Promise<void>;
   /** The decisions the player has not seen yet, the oldest first, for the app to show on opening. */
@@ -149,7 +186,7 @@ export function httpRoomApi({
   const base = realtimeUrl.replace(/^ws/, 'http');
 
   async function call<T>(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     schema: Schema<T>,
     body?: unknown,
@@ -243,6 +280,56 @@ export function httpRoomApi({
         SearchDilemmasResponseDto,
       );
     },
+    searchDilemmasToSend: ({ language, adultsOnly, compromising, category, q, after }) => {
+      const query = new URLSearchParams({
+        language,
+        adultsOnly: String(adultsOnly),
+        compromising: String(compromising),
+      });
+      if (category) query.set('category', category);
+      if (q) query.set('q', q);
+      if (after) query.set('after', after);
+      return call('GET', `/dilemmas-to-send?${query.toString()}`, SearchDilemmasResponseDto);
+    },
+    sendGame: (request) => call('POST', '/sent-games', SendGameResponseDto, request),
+    previewSentGame: (sentGameId) =>
+      call(
+        'GET',
+        `/sent-games/${encodeURIComponent(sentGameId)}/preview`,
+        SentGamePreviewResponseDto,
+      ),
+    sentGame: (sentGameId, language) =>
+      call(
+        'GET',
+        `/sent-games/${encodeURIComponent(sentGameId)}?${new URLSearchParams({ language }).toString()}`,
+        SentGameDto,
+      ),
+    claimNickname: (sentGameId, memberId) =>
+      call(
+        'POST',
+        `/sent-games/${encodeURIComponent(sentGameId)}/members/${encodeURIComponent(memberId)}/claim`,
+        NO_CONTENT,
+        {},
+      ),
+    answerSentDilemma: (sentGameId, dilemmaId, answer) =>
+      call(
+        'PUT',
+        `/sent-games/${encodeURIComponent(sentGameId)}/answers/${encodeURIComponent(dilemmaId)}`,
+        NO_CONTENT,
+        answer,
+      ),
+    reportSentDilemma: (sentGameId, report) =>
+      call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/reports`, NO_CONTENT, report),
+    skipSentDilemma: (sentGameId, dilemmaId) =>
+      call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/skips`, NO_CONTENT, {
+        dilemmaId,
+      }),
+    likeSentDilemma: (sentGameId, position, liked) =>
+      call('PUT', `/sent-games/${encodeURIComponent(sentGameId)}/likes/${position}`, NO_CONTENT, {
+        liked,
+      }),
+    shareSentGame: (sentGameId, what) =>
+      call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/shares`, NO_CONTENT, { what }),
     sendIllegalContentNotice: (notice) =>
       call('POST', '/illegal-content-notices', NO_CONTENT, notice),
     moderationNotices: async () =>

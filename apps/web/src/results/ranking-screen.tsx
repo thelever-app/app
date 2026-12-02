@@ -1,21 +1,24 @@
-import type { GameStateDto } from '@thelever-app/protocol';
+import { inRoom, type PlayState } from '../game/play-state.ts';
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { Icon } from '../components/icon.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
-import { GameMenu } from '../game/game-menu.tsx';
+import { GameMenu, type Shared } from '../game/game-menu.tsx';
 import { Players } from '../reveal/reveal-screen.tsx';
 import { TITLE_ICONS, titlesOf } from './titles.ts';
 import styles from './ranking-screen.module.css';
 
 interface RankingScreenProps {
-  readonly game: GameStateDto;
+  readonly game: PlayState;
   /** The way on: with the group, to the end of the game, or back to its screen; none for who only watches. */
   readonly next: ReactNode | undefined;
-  readonly onLeave: () => void;
-  readonly onShowQr: () => void;
+  /** In a room: the way out and its QR. */
+  readonly onLeave?: (() => void) | undefined;
+  readonly onShowQr?: (() => void) | undefined;
+  /** In a sent game: shares its link. */
+  readonly onShareLink?: (() => Promise<Shared>) | undefined;
   /** Where the ranking is among the screens of the results. */
   readonly label?: string;
   /** The player looks back, on their own, at the screen before. */
@@ -32,6 +35,7 @@ export function RankingScreen({
   next,
   onLeave,
   onShowQr,
+  onShareLink,
   label,
   onBack,
 }: RankingScreenProps) {
@@ -39,6 +43,7 @@ export function RankingScreen({
   const [isGroupOpen, setIsGroupOpen] = useState(false);
   const titleId = useId();
   const nominal = !isAnonymous(game);
+  const room = inRoom(game) ? game : undefined;
 
   return (
     <div className={styles.screen}>
@@ -46,13 +51,14 @@ export function RankingScreen({
         <div className={styles.top}>
           <p className={styles.label}>{label ?? t('ranking.label')}</p>
           <GameMenu
-            code={game.code}
+            code={room?.code}
             onShowQr={onShowQr}
-            onShowGroup={() => setIsGroupOpen(true)}
+            onShareLink={onShareLink}
+            onShowGroup={room && (() => setIsGroupOpen(true))}
             onLeave={onLeave}
           />
         </div>
-        <Players players={game.players} selfId={game.playerId} />
+        {room && <Players players={room.players} selfId={room.playerId} />}
       </header>
       <main className={styles.main} tabIndex={0} aria-labelledby={titleId}>
         <div className={styles.intro}>
@@ -78,7 +84,7 @@ export function RankingScreen({
         )}
         {next}
       </footer>
-      <GroupProgressSheet game={game} open={isGroupOpen} onOpenChange={setIsGroupOpen} />
+      {room && <GroupProgressSheet game={room} open={isGroupOpen} onOpenChange={setIsGroupOpen} />}
     </div>
   );
 }
@@ -88,7 +94,7 @@ export function RankingList({
   game,
   labelledBy,
 }: {
-  readonly game: GameStateDto;
+  readonly game: PlayState;
   /** The id of the heading that names the list. */
   readonly labelledBy: string;
 }) {

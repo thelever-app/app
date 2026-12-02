@@ -1,4 +1,4 @@
-import type { GameStateDto } from '@thelever-app/protocol';
+import type { PlayState } from '../game/play-state.ts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
@@ -7,7 +7,7 @@ import { usePlayerName } from '../components/players.ts';
 import styles from './results.module.css';
 
 /** Who knows the player best: only they see it. Everyone who shares it on a tie, or nobody. */
-export function KnowsScreen({ game }: { readonly game: GameStateDto }) {
+export function KnowsScreen({ game }: { readonly game: PlayState }) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
   const titleId = useId();

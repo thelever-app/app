@@ -324,7 +324,7 @@
     }
   },
   "createRoom": {
-    "title": "Nova sala",
+    "title": "Novo jogo",
     "nickname": "A tua alcunha",
     "nicknamePlaceholder": "Como o grupo te vai ver",
     "submit": "Criar sala",
@@ -333,7 +333,9 @@
       "nickname": "Escreve a tua alcunha",
       "ambience": "Escolhe um ambiente"
     },
-    "ambience": "Que ambiente querem?"
+    "ambience": "Que ambiente querem?",
+    "joinQuestion": "Já criaram o jogo?",
+    "joinLink": "Entra com o código"
   },
   "joinRoom": {
     "roomOf": "Sala de {{host}} · {{code}}",
@@ -368,11 +370,12 @@
   },
   "home": {
     "title": "Jogamos?",
-    "create": "Criar sala",
-    "joinWithCode": "Entrar com um código",
     "back": "Voltar",
-    "createHint": "Só uma pessoa do grupo, depois convida os outros",
-    "joinHint": "Se alguém já criou a sala"
+    "waysToPlay": "Formas de jogar",
+    "playNow": "Jogar agora",
+    "playNowHint": "Todos ao mesmo tempo, cada um no seu telemóvel",
+    "sendToGroup": "Enviar ao grupo",
+    "sendToGroupHint": "Cada um vota quando puder; o resultado, quando todos tiverem votado"
   },
   "joinCode": {
     "title": "Escreve o código da sala",
@@ -1188,5 +1191,135 @@
   "badges": {
     "players": "{{minimum}}+ jogadores",
     "anonymous": "Anónimo"
+  },
+  "sentGame": {
+    "anonymousNote": "Neste jogo ninguém vê quem votou em quê.",
+    "home": "Voltar ao início",
+    "end": {
+      "sendAnother": "Enviar outro ao grupo",
+      "deletion": "O resultado é apagado {{when}}."
+    },
+    "loading": "A abrir o jogo…",
+    "when": {
+      "today": "hoje às {{time}}",
+      "tomorrow": "amanhã às {{time}}",
+      "weekday": "{{weekday}} às {{time}}",
+      "date": "{{weekday}}, dia {{day}}, às {{time}}"
+    },
+    "send": {
+      "title": "Enviar ao grupo",
+      "step": "Passo {{step, number}} de {{total, number}}",
+      "progress": "Progresso",
+      "close": "Fechar",
+      "back": "Passo anterior",
+      "next": "Seguinte",
+      "who": {
+        "title": "Quem joga?",
+        "lead": "Escreve as alcunhas do grupo. Ao abrir o link, cada um escolherá a sua.",
+        "others": "Os outros",
+        "other": "Alcunha de outra pessoa",
+        "add": "Adicionar",
+        "remove": "Retirar {{name}}",
+        "fixed": "Depois de enviado, não se pode mudar.",
+        "missingNickname": "Escreve a tua alcunha",
+        "missingMember": "Adiciona pelo menos uma pessoa"
+      },
+      "ambience": {
+        "title": "Que ambiente querem?",
+        "lead": "Traz 8 dilemas. Podes mudá-los no último passo.",
+        "needs": "Precisa de {{count, number}} pessoas",
+        "anonymous": "Ninguém verá o que cada um vota, só quem falta votar. Se ao fechar votarem menos de 3, esse dilema não mostra a distribuição.",
+        "missing": "Escolhe um ambiente"
+      },
+      "settings": {
+        "lead": "As mesmas de uma sala. Se não mexeres em nada, joga-se o ambiente tal como está.",
+        "fewPeople": "Precisa de 3 pessoas e são {{people, number}}.",
+        "ambienceHint": "Volta a 8 rondas aleatórias; o prazo e os dilemas novos mantêm-se.",
+        "roundsHint": "Cada ronda joga um dilema aleatório ou um que escolhes tu.",
+        "compromisingHint": "Podem deixar-te em evidência perante alguém do grupo.",
+        "pickHint": "Só aparecem dilemas adequados a este jogo. Um dilema que já está noutra ronda não se pode repetir.",
+        "deadline": "Prazo",
+        "deadlines": {
+          "24": "24 horas",
+          "48": "48 horas",
+          "168": "1 semana"
+        },
+        "deadlineHint": "Fecha {{when}}, ou antes se todos votarem.",
+        "submit": "Criar e enviar ao grupo",
+        "sending": "A enviar o jogo…"
+      }
+    },
+    "share": {
+      "invite_today": "{{sender}} enviou-vos um jogo do TheLever. Votem antes de hoje às {{time}}",
+      "invite_tomorrow": "{{sender}} enviou-vos um jogo do TheLever. Votem antes de amanhã às {{time}}",
+      "invite_weekday": "{{sender}} enviou-vos um jogo do TheLever. Votem antes de {{weekday}} às {{time}}",
+      "invite_date": "{{sender}} enviou-vos um jogo do TheLever. Votem antes de {{weekday}}, dia {{day}}, às {{time}}",
+      "adultsOnly": "Só +18",
+      "reminder_one": "Falta {{names}} votar no jogo de {{sender}}. Fecha {{when}}",
+      "reminder_other": "Faltam {{names}} votar no jogo de {{sender}}. Fecha {{when}}",
+      "result": "Já está o resultado do jogo de {{sender}}",
+      "reminder_many": "Faltam {{names}} votar no jogo de {{sender}}. Fecha {{when}}"
+    },
+    "sent": {
+      "title": "Agora vota tu",
+      "text": "O resultado sai quando todos votarem ou {{when}}, no mesmo link.",
+      "missing": "Falta votar",
+      "summary_one": "{{ambience}} · {{count}} dilema",
+      "summary_other": "{{ambience}} · {{count, number}} dilemas",
+      "vote": "Votar agora",
+      "summary_many": "{{ambience}} · {{count, number}} dilemas"
+    },
+    "who": {
+      "gameOf": "Jogo de {{sender}}",
+      "ambience": "Ambiente",
+      "nominalLead": "Jogo nominal.",
+      "nominalText": "Na revelação todos verão o que cada um votou.",
+      "anonymousLead": "Jogo anónimo.",
+      "anonymousText": "Ninguém verá quem votou em quê.",
+      "adultsLead": "Com dilemas +18.",
+      "adultsText": "Só podem entrar maiores de 18.",
+      "compromisingLead": "Com dilemas comprometedores.",
+      "compromisingText": "Alguns podem deixar-te em evidência perante alguém do jogo.",
+      "question": "Quem és?",
+      "taken": "{{name}}, já escolhido",
+      "start": "Começar a votar",
+      "missing": "Escolhe a tua alcunha",
+      "claimedMeanwhile": "Alguém acabou de escolher essa alcunha. Escolhe outra."
+    },
+    "play": {
+      "next": "Dilema seguinte",
+      "finish": "Terminar"
+    },
+    "finished": {
+      "title": "Terminaste",
+      "remind": "Lembrar o grupo",
+      "change": "Mudar as minhas respostas"
+    },
+    "last": {
+      "title": "Já está o resultado",
+      "notify": "Avisar o grupo",
+      "see": "Ver o resultado"
+    },
+    "reveal": {
+      "voted_one": "Votou {{count}} de {{total, number}}.",
+      "voted_other": "Votaram {{count, number}} de {{total, number}}.",
+      "voted_many": "Votaram {{count, number}} de {{total, number}}."
+    },
+    "errors": {
+      "gone": {
+        "title": "Este jogo já não está disponível",
+        "text": "Os resultados são apagados 24 horas depois de fechar."
+      },
+      "taken": {
+        "title": "Já escolheram todos",
+        "text": "Se escolheste a tua alcunha noutro telemóvel ou browser, abre-o lá."
+      },
+      "adults": {
+        "title": "Este jogo tem dilemas +18",
+        "text": "Só podem entrar maiores de 18."
+      },
+      "failed": "Não foi possível abrir o jogo.",
+      "retry": "Tentar de novo"
+    }
   }
 }

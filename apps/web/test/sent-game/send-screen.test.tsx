@@ -1,0 +1,186 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
+import type { RoomApi } from '../../src/room/room-api.ts';
+import { SendScreen } from '../../src/sent-game/send-screen.tsx';
+import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
+
+afterEach(() => {
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+function renderSend(
+  api = fakeRoomApi(),
+  at: string | { pathname: string; state: unknown } = '/send',
+) {
+  return renderAtRoute(
+    <UnderEighteenProvider underEighteen={false}>
+      <SendScreen />
+    </UnderEighteenProvider>,
+    { api, at },
+  );
+}
+
+function addMember(nickname: string) {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Apodo de otra persona' }), {
+    target: { value: nickname },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
+}
+
+describe('SendScreen', () => {
+  it('should ask who plays first, with the nickname of the sender and those of the others', async () => {
+    // Arrange
+    await renderSend();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    const disabledBefore = (
+      screen.getByRole('button', { name: 'Añade al menos a una persona' }) as HTMLButtonElement
+    ).disabled;
+
+    // Act
+    addMember('Luis');
+
+    // Assert
+    expect(screen.getByRole('heading', { name: '¿Quién juega?' })).toBeDefined();
+    expect(disabledBefore).toBe(true);
+    expect(screen.getByRole('button', { name: 'Quitar a Luis' })).toBeDefined();
+    expect((screen.getByRole('button', { name: 'Siguiente' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+  });
+
+  it('should lock the anonymous ambience for two people', async () => {
+    // Arrange
+    await renderSend();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Assert
+    expect(screen.getByRole('heading', { name: '¿Qué ambiente queréis?' })).toBeDefined();
+    expect((screen.getByRole('radio', { name: /Sin filtro/ }) as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(screen.getByText('Necesita 3 personas')).toBeDefined();
+  });
+
+  it('should send the ambience as it is, share its link and ask the sender to vote', async () => {
+    // Arrange
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    }));
+    const { location } = await renderSend(fakeRoomApi({ sendGame }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(sendGame).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nickname: 'Ana',
+        members: ['Luis'],
+        ambience: 'classic',
+        deadlineHours: 24,
+        dilemmaLanguage: 'es',
+      }),
+    );
+    expect(sendGame.mock.calls[0]![0]).not.toHaveProperty('settings');
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0]![0]).toMatch(
+      /^Ana os ha enviado una partida de TheLever\. Votad antes de mañana a las .+\n.+\/sent\/test-sent-game-id$/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Votar ahora' }));
+    expect(location()).toBe('/sent/test-sent-game-id');
+  });
+
+  it('should send the settings once the sender changes them, with the deadline chosen', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    }));
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
+    await renderSend(fakeRoomApi({ sendGame }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('radio', { name: '1 semana' }));
+    fireEvent.click(screen.getByRole('switch', { name: /Incluir dilemas nuevos/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(sendGame).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deadlineHours: 168,
+        settings: expect.objectContaining({ newDilemmas: false, variant: 'nominal' }),
+      }),
+    );
+  });
+
+  it('should offer no rounds of the players, nor anonymous for two', async () => {
+    // Arrange
+    await renderSend();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getAllByRole('button', { name: /Ronda 1/ })[0]!);
+
+    // Assert
+    expect(screen.getByRole('heading', { name: 'Ajustes de la partida' })).toBeDefined();
+    expect(screen.queryByRole('radio', { name: /Jugadores/ })).toBeNull();
+    expect((screen.getByRole('radio', { name: /Anónimo/ }) as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(screen.getAllByText('Necesita 3 personas y sois 2.').length).toBeGreaterThan(0);
+  });
+
+  it('should open with the same group from another sent game', async () => {
+    // Act
+    await renderSend(fakeRoomApi(), {
+      pathname: '/send',
+      state: {
+        nickname: 'Luis',
+        avatar: { face: 'face-01', color: 'teal' },
+        members: ['Ana', 'Marta'],
+      },
+    });
+
+    // Assert
+    expect((screen.getByRole('textbox', { name: 'Tu apodo' }) as HTMLInputElement).value).toBe(
+      'Luis',
+    );
+    expect(screen.getByRole('button', { name: 'Quitar a Ana' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Quitar a Marta' })).toBeDefined();
+  });
+});

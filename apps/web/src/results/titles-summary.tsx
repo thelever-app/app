@@ -1,4 +1,4 @@
-import type { GameStateDto } from '@thelever-app/protocol';
+import type { PlayState } from '../game/play-state.ts';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { usePlayerName } from '../components/players.ts';
@@ -10,7 +10,7 @@ export function TitlesSummary({
   game,
   labelledBy,
 }: {
-  readonly game: GameStateDto;
+  readonly game: PlayState;
   /** The id of the heading that names the list. */
   readonly labelledBy: string;
 }) {

@@ -13,10 +13,50 @@ import {
   RoundCategoriesDto,
   RoundContentDto,
 } from '../client-messages.ts';
-import { GroupDilemmaDto, TitleDto, TitleHolderDto } from '../server-messages.ts';
+import {
+  type AmbienceSettingsDto,
+  GroupDilemmaDto,
+  TitleDto,
+  TitleHolderDto,
+} from '../server-messages.ts';
 
 /** How long a sent game gives its members to answer: 24 hours, 48 hours or a week. */
 export const DeadlineHoursDto = z.union([z.literal(24), z.literal(48), z.literal(168)]);
+
+const ANY = { age: 'any', compromising: 'any' } as const;
+const ADULTS = { age: 'adults-only', compromising: 'any' } as const;
+const COMPROMISING = { age: 'any', compromising: 'yes' } as const;
+const BOTH = { age: 'adults-only', compromising: 'yes' } as const;
+
+function randomRounds(contents: readonly AmbienceSettingsDto['rounds'][number]['content'][]) {
+  return contents.map((content) => ({ origin: 'random' as const, categories: null, content }));
+}
+
+/**
+ * What each ambience sets, as the room server sets it: a sent game has no lobby for the server to
+ * send it in, so the screen that sets one up reads it here.
+ */
+export const AMBIENCE_SETTINGS: Readonly<Record<z.infer<typeof AmbienceDto>, AmbienceSettingsDto>> =
+  {
+    classic: {
+      variant: 'nominal',
+      adultsOnly: false,
+      compromisingDilemmas: false,
+      rounds: randomRounds([ANY, ANY, ANY, ANY, ANY, ANY, ANY, ANY]),
+    },
+    spicy: {
+      variant: 'nominal',
+      adultsOnly: true,
+      compromisingDilemmas: false,
+      rounds: randomRounds([ANY, ADULTS, ANY, ADULTS, ANY, ADULTS, ANY, ADULTS]),
+    },
+    'no-filter': {
+      variant: 'anonymous',
+      adultsOnly: true,
+      compromisingDilemmas: true,
+      rounds: randomRounds([ANY, COMPROMISING, ADULTS, BOTH, ANY, COMPROMISING, ADULTS, BOTH]),
+    },
+  };
 
 /** At most 50 members, the sender too. */
 export const MAXIMUM_MEMBERS = 50;
@@ -201,6 +241,14 @@ export const SentGameDto = z.strictObject({
     .nullable(),
 });
 
+/**
+ * GET /sent-games/:sentGameId/preview: who sent it, for the welcome of a device that opens its link
+ * before its first access, as the preview of a room shows its host. Nothing of its members.
+ */
+export const SentGamePreviewResponseDto = z.strictObject({
+  sender: z.strictObject({ nickname: z.string().min(1), avatar: AvatarDto }),
+});
+
 /** POST /sent-games/:sentGameId/members/:memberId/claim: the device claims that nickname. */
 export const ClaimNicknameRequestDto = z.strictObject({});
 
@@ -235,6 +283,7 @@ export type DeadlineHoursDto = z.infer<typeof DeadlineHoursDto>;
 export type SendGameRequestDto = z.infer<typeof SendGameRequestDto>;
 export type SendGameResponseDto = z.infer<typeof SendGameResponseDto>;
 export type SentGameDto = z.infer<typeof SentGameDto>;
+export type SentGamePreviewResponseDto = z.infer<typeof SentGamePreviewResponseDto>;
 export type AnswerSentDilemmaRequestDto = z.infer<typeof AnswerSentDilemmaRequestDto>;
 export type ReportSentDilemmaRequestDto = z.infer<typeof ReportSentDilemmaRequestDto>;
 export type SkipSentDilemmaRequestDto = z.infer<typeof SkipSentDilemmaRequestDto>;

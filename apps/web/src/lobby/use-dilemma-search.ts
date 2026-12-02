@@ -1,6 +1,6 @@
 import type { SearchDilemmasResponseDto } from '@thelever-app/protocol';
 import { useEffect, useState } from 'react';
-import { useRoomApi } from '../room/room-api-context.tsx';
+import type { RoomApi } from '../room/room-api.ts';
 import type { Category } from './categories.ts';
 
 export type FoundDilemma = SearchDilemmasResponseDto['dilemmas'][number];
@@ -30,6 +30,27 @@ export type DilemmaSearch =
     }
   | { readonly status: 'failed' };
 
+/** What a page of the search asks for: one category or every one, what was typed, which page. */
+export interface SearchCriteria {
+  readonly category?: Category;
+  readonly q?: string;
+  readonly after?: string;
+}
+
+/**
+ * Where the search looks: the dilemmas that suit a room, or those that suit a game to send as it is
+ * set up so far. A new key searches again.
+ */
+export interface DilemmaSource {
+  readonly key: string;
+  readonly search: (criteria: SearchCriteria) => Promise<SearchDilemmasResponseDto>;
+}
+
+/** The dilemmas of the catalog that suit the room, as its server decides. */
+export function roomDilemmas(api: RoomApi, roomId: string): DilemmaSource {
+  return { key: roomId, search: (criteria) => api.searchDilemmas(roomId, criteria) };
+}
+
 /** How long the player has to stop typing before the search goes out. */
 export const TYPING_PAUSE_MS = 300;
 
@@ -46,20 +67,19 @@ type Answer =
   | { readonly request: string; readonly status: 'failed' };
 
 /**
- * The dilemmas of the catalog that suit the room, searched again whenever the criteria change: a
- * category at once, what the player types once they stop typing; twenty at a time, the next ones
- * when the player asks for them. The server decides what suits the room and in which order; the
- * screen only shows what it answers.
+ * The dilemmas of the catalog that suit the room or the game to send, searched again whenever the
+ * criteria change: a category at once, what the player types once they stop typing; twenty at a
+ * time, the next ones when the player asks for them. The server decides what suits it and in which
+ * order; the screen only shows what it answers.
  */
 export function useDilemmaSearch(
-  roomId: string,
+  source: DilemmaSource,
   { category, text }: DilemmaCriteria,
 ): DilemmaSearch {
-  const api = useRoomApi();
   const typed = text.trim();
   // What the player had typed when they last stopped typing.
   const [settled, setSettled] = useState(typed);
-  const request = `${roomId}|${category ?? ''}|${settled}`;
+  const request = `${source.key}|${category ?? ''}|${settled}`;
   // Each answer keeps the search it answers: while the last one answers another, it is searching.
   const [answer, setAnswer] = useState<Answer>();
 
@@ -72,28 +92,26 @@ export function useDilemmaSearch(
   useEffect(() => {
     // A slower answer to an older search must not replace the newer one.
     let current = true;
-    api
-      .searchDilemmas(roomId, { ...(category && { category }), ...(settled && { q: settled }) })
-      .then(
-        ({ dilemmas, next }) => {
-          if (!current) return;
-          setAnswer({
-            request,
-            status: 'found',
-            dilemmas,
-            next,
-            loadingMore: false,
-            moreFailed: false,
-          });
-        },
-        () => {
-          if (current) setAnswer({ request, status: 'failed' });
-        },
-      );
+    source.search({ ...(category && { category }), ...(settled && { q: settled }) }).then(
+      ({ dilemmas, next }) => {
+        if (!current) return;
+        setAnswer({
+          request,
+          status: 'found',
+          dilemmas,
+          next,
+          loadingMore: false,
+          moreFailed: false,
+        });
+      },
+      () => {
+        if (current) setAnswer({ request, status: 'failed' });
+      },
+    );
     return () => {
       current = false;
     };
-  }, [api, roomId, category, settled, request]);
+  }, [source, category, settled, request]);
 
   if (answer?.request !== request) {
     const before = answer?.status === 'found' ? answer.dilemmas : [];
@@ -115,8 +133,8 @@ export function useDilemmaSearch(
                 : latest,
             );
           onto((found) => ({ ...found, loadingMore: true, moreFailed: false }));
-          api
-            .searchDilemmas(roomId, {
+          source
+            .search({
               ...(category && { category }),
               ...(settled && { q: settled }),
               after: next,

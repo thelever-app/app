@@ -324,7 +324,7 @@
     }
   },
   "createRoom": {
-    "title": "Nouvelle salle",
+    "title": "Nouvelle partie",
     "nickname": "Ton pseudo",
     "nicknamePlaceholder": "Le nom que verra le groupe",
     "submit": "Créer la salle",
@@ -333,7 +333,9 @@
       "nickname": "Écris ton pseudo",
       "ambience": "Choisis une ambiance"
     },
-    "ambience": "Quelle ambiance voulez-vous ?"
+    "ambience": "Quelle ambiance voulez-vous ?",
+    "joinQuestion": "La partie est déjà créée ?",
+    "joinLink": "Rejoins-la avec le code"
   },
   "joinRoom": {
     "roomOf": "Salle de {{host}} · {{code}}",
@@ -368,11 +370,12 @@
   },
   "home": {
     "title": "On joue ?",
-    "create": "Créer une salle",
-    "joinWithCode": "Rejoindre avec un code",
     "back": "Retour",
-    "createHint": "Une seule personne du groupe, puis invite les autres",
-    "joinHint": "Si quelqu’un a déjà créé la salle"
+    "waysToPlay": "Façons de jouer",
+    "playNow": "Jouer maintenant",
+    "playNowHint": "Tous en même temps, chacun sur son téléphone",
+    "sendToGroup": "Envoyer au groupe",
+    "sendToGroupHint": "Chacun vote quand il peut ; le résultat, quand vous aurez tous voté"
   },
   "joinCode": {
     "title": "Écris le code de la salle",
@@ -1188,5 +1191,135 @@
   "badges": {
     "players": "{{minimum}}+ joueurs",
     "anonymous": "Anonyme"
+  },
+  "sentGame": {
+    "anonymousNote": "Dans cette partie, personne ne voit qui a voté quoi.",
+    "home": "Retour à l’accueil",
+    "end": {
+      "sendAnother": "En envoyer une autre au groupe",
+      "deletion": "Le résultat est supprimé {{when}}."
+    },
+    "loading": "Ouverture de la partie…",
+    "when": {
+      "today": "aujourd’hui à {{time}}",
+      "tomorrow": "demain à {{time}}",
+      "weekday": "{{weekday}} à {{time}}",
+      "date": "le {{weekday}} {{day}} à {{time}}"
+    },
+    "send": {
+      "title": "Envoyer au groupe",
+      "step": "Étape {{step, number}} sur {{total, number}}",
+      "progress": "Progression",
+      "close": "Fermer",
+      "back": "Étape précédente",
+      "next": "Suivant",
+      "who": {
+        "title": "Qui joue ?",
+        "lead": "Écris les pseudos du groupe. En ouvrant le lien, chacun choisira le sien.",
+        "others": "Les autres",
+        "other": "Pseudo d’une autre personne",
+        "add": "Ajouter",
+        "remove": "Retirer {{name}}",
+        "fixed": "Une fois envoyée, elle ne peut plus être modifiée.",
+        "missingNickname": "Écris ton pseudo",
+        "missingMember": "Ajoute au moins une personne"
+      },
+      "ambience": {
+        "title": "Quelle ambiance voulez-vous ?",
+        "lead": "Elle apporte 8 dilemmes. Tu pourras les changer à la dernière étape.",
+        "needs": "Il faut {{count, number}} personnes",
+        "anonymous": "Personne ne verra ce que vote chacun, seulement qui doit encore voter. Si moins de 3 ont voté à la fermeture, ce dilemme ne montre pas la répartition.",
+        "missing": "Choisis une ambiance"
+      },
+      "settings": {
+        "lead": "Les mêmes que dans un salon. Si tu ne touches à rien, l’ambiance se joue telle quelle.",
+        "fewPeople": "Il faut 3 personnes et vous êtes {{people, number}}.",
+        "ambienceHint": "Revient à 8 manches aléatoires ; le délai et les nouveaux dilemmes restent.",
+        "roundsHint": "Chaque manche joue un dilemme aléatoire ou un que tu choisis.",
+        "compromisingHint": "Ils peuvent te mettre dans l’embarras devant quelqu’un du groupe.",
+        "pickHint": "Seuls les dilemmes adaptés à cette partie apparaissent. Un dilemme déjà dans une autre manche ne peut pas être répété.",
+        "deadline": "Délai",
+        "deadlines": {
+          "24": "24 heures",
+          "48": "48 heures",
+          "168": "1 semaine"
+        },
+        "deadlineHint": "Se ferme {{when}}, ou avant si vous votez tous.",
+        "submit": "Créer et envoyer au groupe",
+        "sending": "Envoi de la partie…"
+      }
+    },
+    "share": {
+      "invite_today": "{{sender}} vous a envoyé une partie de TheLever. Votez avant aujourd’hui {{time}}",
+      "invite_tomorrow": "{{sender}} vous a envoyé une partie de TheLever. Votez avant demain {{time}}",
+      "invite_weekday": "{{sender}} vous a envoyé une partie de TheLever. Votez avant {{weekday}} {{time}}",
+      "invite_date": "{{sender}} vous a envoyé une partie de TheLever. Votez avant le {{weekday}} {{day}} {{time}}",
+      "adultsOnly": "Réservé aux 18 ans et plus",
+      "reminder_one": "{{names}} doit encore voter dans la partie de {{sender}}. Elle se ferme {{when}}",
+      "reminder_other": "{{names}} doivent encore voter dans la partie de {{sender}}. Elle se ferme {{when}}",
+      "result": "Le résultat de la partie de {{sender}} est prêt",
+      "reminder_many": "{{names}} doivent encore voter dans la partie de {{sender}}. Elle se ferme {{when}}"
+    },
+    "sent": {
+      "title": "À toi de voter",
+      "text": "Le résultat sort quand vous avez tous voté ou {{when}}, sur le même lien.",
+      "missing": "Doivent encore voter",
+      "summary_one": "{{ambience}} · {{count}} dilemme",
+      "summary_other": "{{ambience}} · {{count, number}} dilemmes",
+      "vote": "Voter maintenant",
+      "summary_many": "{{ambience}} · {{count, number}} dilemmes"
+    },
+    "who": {
+      "gameOf": "Partie de {{sender}}",
+      "ambience": "Ambiance",
+      "nominalLead": "Partie nominative.",
+      "nominalText": "À la révélation, tout le monde verra ce que chacun a voté.",
+      "anonymousLead": "Partie anonyme.",
+      "anonymousText": "Personne ne verra qui a voté quoi.",
+      "adultsLead": "Avec des dilemmes 18+.",
+      "adultsText": "Seules les personnes majeures peuvent entrer.",
+      "compromisingLead": "Avec des dilemmes gênants.",
+      "compromisingText": "Certains peuvent te mettre dans l’embarras devant quelqu’un de la partie.",
+      "question": "Qui es-tu ?",
+      "taken": "{{name}}, déjà choisi",
+      "start": "Commencer à voter",
+      "missing": "Choisis ton pseudo",
+      "claimedMeanwhile": "Quelqu’un vient de choisir ce pseudo. Choisis-en un autre."
+    },
+    "play": {
+      "next": "Dilemme suivant",
+      "finish": "Terminer"
+    },
+    "finished": {
+      "title": "Tu as terminé",
+      "remind": "Le rappeler au groupe",
+      "change": "Modifier mes réponses"
+    },
+    "last": {
+      "title": "Le résultat est prêt",
+      "notify": "Prévenir le groupe",
+      "see": "Voir le résultat"
+    },
+    "reveal": {
+      "voted_one": "{{count}} sur {{total, number}} a voté.",
+      "voted_other": "Vous avez voté à {{count, number}} sur {{total, number}}.",
+      "voted_many": "Vous avez voté à {{count, number}} sur {{total, number}}."
+    },
+    "errors": {
+      "gone": {
+        "title": "Cette partie n’existe plus",
+        "text": "Les résultats sont supprimés 24 heures après la fermeture."
+      },
+      "taken": {
+        "title": "Tout le monde a déjà choisi",
+        "text": "Si tu as choisi ton pseudo sur un autre téléphone ou navigateur, ouvre-le là-bas."
+      },
+      "adults": {
+        "title": "Cette partie contient des dilemmes 18+",
+        "text": "Seules les personnes majeures peuvent entrer."
+      },
+      "failed": "La partie n’a pas pu s’ouvrir.",
+      "retry": "Réessayer"
+    }
   }
 }

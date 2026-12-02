@@ -2,7 +2,7 @@ import {
   DistributionPredictionVO,
   type PredictedShare,
 } from '@thelever-app/game/distribution-prediction';
-import type { GameStateDto, ReportReasonDto } from '@thelever-app/protocol';
+import type { ReportReasonDto } from '@thelever-app/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
@@ -10,7 +10,8 @@ import { isAnonymous } from '../components/players.ts';
 import { ProgressStrip } from '../components/progress-strip.tsx';
 import { personInTheGapOf } from '../game/dilemma-text.tsx';
 import { DistributionPredictCard } from '../game/distribution-predict-card.tsx';
-import { GameMenu } from '../game/game-menu.tsx';
+import { GameMenu, type Shared } from '../game/game-menu.tsx';
+import { inRoom, type PlayState } from '../game/play-state.ts';
 import { Icon } from '../components/icon.tsx';
 import { GameToast } from '../game/game-toast.tsx';
 import { PredictCard, type Predictions } from '../game/predict-card.tsx';
@@ -21,18 +22,25 @@ import styles from './screen.module.css';
 import toast from './dilemma-screen.module.css';
 
 interface DilemmaScreenProps {
-  readonly game: GameStateDto;
+  /** The game of a room or, without its time, its group nor its code, a sent game. */
+  readonly game: PlayState;
   readonly onAnswer: (answer: AnswerDraft) => void;
   /** The player confirmed their answer with «Listo». */
   readonly onDone: () => void;
   /** Only for the host: opens «¿Revelar el dilema ya?». */
-  readonly onRevealEarly: (() => void) | undefined;
+  readonly onRevealEarly?: (() => void) | undefined;
   /** Only for the host: restarts the game, once confirmed. */
   readonly onRestart?: (() => void) | undefined;
   readonly onReport: (dilemmaId: string, reason: ReportReasonDto, comment: string) => void;
   readonly onSkip: (dilemmaId: string) => void;
-  readonly onLeave: () => void;
-  readonly onShowQr: () => void;
+  /** In a room; a sent game is never left. */
+  readonly onLeave?: (() => void) | undefined;
+  /** In a room: its QR. */
+  readonly onShowQr?: (() => void) | undefined;
+  /** In a sent game: shares its link. */
+  readonly onShareLink?: (() => Promise<Shared>) | undefined;
+  /** What the way on of the predictions says; «Listo» in a room. */
+  readonly nextLabel?: string | undefined;
 }
 
 const NO_PREDICTIONS: Predictions = { votePredictions: [] };
@@ -65,6 +73,8 @@ export function DilemmaScreen({
   onSkip,
   onLeave,
   onShowQr,
+  onShareLink,
+  nextLabel,
 }: DilemmaScreenProps) {
   const { t } = useTranslation();
   const { position } = game.round;
@@ -104,14 +114,16 @@ export function DilemmaScreen({
     onDone();
   };
 
+  const room = inRoom(game) ? game : undefined;
   const menu = (
     <GameMenu
-      code={game.code}
+      code={room?.code}
       onShowQr={onShowQr}
+      onShareLink={onShareLink}
       onRevealEarly={onRevealEarly}
       onRestart={onRestart}
       reported={reported}
-      onShowGroup={() => setIsGroupOpen(true)}
+      onShowGroup={room && (() => setIsGroupOpen(true))}
       onReport={() => setIsReportOpen(true)}
       onLeave={onLeave}
     />
@@ -170,6 +182,7 @@ export function DilemmaScreen({
             onAnswer({ dilemmaId, vote: answerVote, distributionPrediction: [...released] });
           }}
           onBack={backToTheVote}
+          nextLabel={nextLabel}
           onReady={() =>
             confirm({
               dilemmaId,
@@ -202,6 +215,7 @@ export function DilemmaScreen({
               backToTheVote();
             })
           }
+          nextLabel={nextLabel}
           onNext={() =>
             confirm({
               dilemmaId,
@@ -211,7 +225,7 @@ export function DilemmaScreen({
           }
         />
       )}
-      <GroupProgressSheet game={game} open={isGroupOpen} onOpenChange={setIsGroupOpen} />
+      {room && <GroupProgressSheet game={room} open={isGroupOpen} onOpenChange={setIsGroupOpen} />}
       <ReportSheet
         target={{ kind: 'dilemma' }}
         open={isReportOpen}

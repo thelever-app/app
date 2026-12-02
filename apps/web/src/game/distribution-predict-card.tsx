@@ -27,6 +27,8 @@ interface DistributionPredictCardProps {
   /** Back to the vote; none for the person in the gap, who has none. */
   readonly onBack: (() => void) | undefined;
   readonly onReady: () => void;
+  /** What the way on says; «Listo» in a room. */
+  readonly nextLabel?: string | undefined;
 }
 
 /** The keys that move a bar; any other, a Tab that lands on it, changes nothing to send. */
@@ -62,6 +64,7 @@ export function DistributionPredictCard({
   onRelease,
   onBack,
   onReady,
+  nextLabel,
 }: DistributionPredictCardProps) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -214,7 +217,7 @@ export function DistributionPredictCard({
           </button>
         )}
         <button type="button" className={styles.next} disabled={isSending} onClick={onReady}>
-          {t('predict.next')}
+          {nextLabel ?? t('predict.next')}
         </button>
       </footer>
     </>

@@ -96,6 +96,8 @@ import monitoring from '@material-symbols/svg-500/rounded/monitoring.svg?url';
 import restartAlt from '@material-symbols/svg-500/rounded/restart_alt.svg?url';
 import publicIcon from '@material-symbols/svg-500/rounded/public.svg?url';
 import history from '@material-symbols/svg-500/rounded/history.svg?url';
+import send from '@material-symbols/svg-500/rounded/send-fill.svg?url';
+import playArrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?url';
 import styles from './icon.module.css';
 
 /** The Material Symbols the screens use, hosted with the app: never loaded from Google. */
@@ -107,6 +109,8 @@ const ICONS = {
   restartAlt,
   public: publicIcon,
   history,
+  send,
+  playArrow,
   ad,
   autoDelete,
   cookie,

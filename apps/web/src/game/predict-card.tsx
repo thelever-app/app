@@ -32,6 +32,8 @@ interface PredictCardProps {
   /** Back to the vote; none for the person in the gap, who has none. */
   readonly onBack: (() => void) | undefined;
   readonly onNext: () => void;
+  /** What the way on says once every prediction is made; «Listo» in a room. */
+  readonly nextLabel?: string | undefined;
 }
 
 /**
@@ -66,6 +68,7 @@ export function PredictCard({
   onChange,
   onBack,
   onNext,
+  nextLabel,
 }: PredictCardProps) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -144,7 +147,9 @@ export function PredictCard({
           disabled={missing > 0 || isSending}
           onClick={onNext}
         >
-          {missing > 0 ? t('predict.missing', { count: missing }) : t('predict.next')}
+          {missing > 0
+            ? t('predict.missing', { count: missing })
+            : (nextLabel ?? t('predict.next'))}
         </button>
       </footer>
     </>

@@ -11,7 +11,8 @@ import { MoveOnButton } from '../components/move-on-button.tsx';
 import { Icon } from '../components/icon.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
 import { DilemmaText, personInTheGapOf } from '../game/dilemma-text.tsx';
-import { GameMenu } from '../game/game-menu.tsx';
+import { GameMenu, type Shared } from '../game/game-menu.tsx';
+import { inRoom, type PlayState } from '../game/play-state.ts';
 import { PlayerMenuSheet } from '../game/player-menu-sheet.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { ReportThanks } from '../game/report-thanks.tsx';
@@ -26,8 +27,8 @@ import {
 import { ReactSheet } from './react-sheet.tsx';
 import styles from './reveal-screen.module.css';
 
-type Game = GameStateDto;
-type Reveal = NonNullable<Game['reveal']>;
+type Game = PlayState;
+type Reveal = NonNullable<GameStateDto['reveal']>;
 type Player = Game['players'][number];
 
 /** How many players fit in the head of the reveal at 360 px; the rest are shown as +N. */
@@ -45,25 +46,32 @@ interface RevealScreenProps {
   readonly onMoveEveryoneOn: (() => void) | undefined;
   /** The last round, whose way on leads to the game results. */
   readonly isLast: boolean;
-  readonly onLeave: () => void;
-  readonly onShowQr: () => void;
+  /** In a room; a sent game is never left. */
+  readonly onLeave?: (() => void) | undefined;
+  /** In a room: its QR. */
+  readonly onShowQr?: (() => void) | undefined;
+  /** In a sent game: shares its link. */
+  readonly onShareLink?: (() => Promise<Shared>) | undefined;
   /** Only for the host: restarts the game, once confirmed. */
   readonly onRestart?: (() => void) | undefined;
   /** «Buen dilema», resolved once the server answers. */
   readonly onLike: () => Promise<void>;
   /** Takes back «Buen dilema», resolved once the server answers. */
   readonly onUnlike: () => Promise<void>;
-  /** A reaction to the dilemma or to a vote, resolved once the server answers. */
-  readonly onReact: (target: ReactionTarget, emoji: string) => Promise<void>;
+  /**
+   * A reaction to the dilemma or to a vote, resolved once the server answers; a sent game has no
+   * reactions, nobody would see them at the time.
+   */
+  readonly onReact?: ((target: ReactionTarget, emoji: string) => Promise<void>) | undefined;
   /** Reports the dilemma of the reveal to Moderation, once. */
   readonly onReport: (reason: ReportReasonDto, comment: string) => void;
-  /** Reports the nickname of another player to Moderation. */
-  readonly onReportNickname: (
-    playerId: string,
-    reason: NicknameReportReasonDto,
-    comment: string,
-  ) => void;
+  /** Reports the nickname of another player to Moderation, from the players of a room. */
+  readonly onReportNickname?:
+    ((playerId: string, reason: NicknameReportReasonDto, comment: string) => void) | undefined;
 }
+
+/** What reacting does where there are no reactions: nothing, which nothing on screen asks for. */
+const NO_REACTIONS = () => Promise.resolve();
 
 /** What the player is reporting from the reveal, if anything. */
 type Reporting =
@@ -84,6 +92,7 @@ export function RevealScreen({
   isLast,
   onLeave,
   onShowQr,
+  onShareLink,
   onRestart,
   onLike,
   onUnlike,
@@ -103,7 +112,8 @@ export function RevealScreen({
     reportedHere || game.reports.some(({ dilemmaId }) => dilemmaId === reveal.dilemmaId);
   const closeReport = () => setReporting({ step: 'none' });
   const [liked, toggleLike] = useOptimisticLike(reveal.youLiked, onLike, onUnlike);
-  const [yours, react] = useOptimisticReactions(reveal.yourReactions, onReact);
+  const [yours, react] = useOptimisticReactions(reveal.yourReactions, onReact ?? NO_REACTIONS);
+  const room = inRoom(game) ? game : undefined;
   const dilemma = game.dilemmas.find(({ dilemmaId }) => dilemmaId === reveal.dilemmaId)!;
   const person = personInTheGapOf(game, reveal);
   const anonymous = isAnonymous(game);
@@ -125,20 +135,23 @@ export function RevealScreen({
             {t('reveal.like')}
           </button>
           <GameMenu
-            code={game.code}
+            code={room?.code}
             onShowQr={onShowQr}
+            onShareLink={onShareLink}
             onRestart={onRestart}
             reported={reported}
-            onShowGroup={() => setIsGroupOpen(true)}
+            onShowGroup={room && (() => setIsGroupOpen(true))}
             onReport={() => setReporting({ step: 'dilemma' })}
             onLeave={onLeave}
           />
         </div>
-        <Players
-          players={game.players}
-          selfId={game.playerId}
-          onOpen={(player) => setReporting({ step: 'menu', player })}
-        />
+        {room && (
+          <Players
+            players={room.players}
+            selfId={room.playerId}
+            onOpen={(player) => setReporting({ step: 'menu', player })}
+          />
+        )}
       </header>
       <main
         className={styles.main}
@@ -158,18 +171,20 @@ export function RevealScreen({
             </span>
           </p>
         )}
-        <DilemmaReactions
-          game={game}
-          reactions={withYourReaction(
-            reveal.dilemmaReactions,
-            reveal.yourReactions.dilemma,
-            yours.dilemma,
-            game.playerId,
-            anonymous,
-          )}
-          yours={yours.dilemma}
-          onReact={() => setReacting({ kind: 'dilemma' })}
-        />
+        {onReact && (
+          <DilemmaReactions
+            game={game}
+            reactions={withYourReaction(
+              reveal.dilemmaReactions,
+              reveal.yourReactions.dilemma,
+              yours.dilemma,
+              game.playerId,
+              anonymous,
+            )}
+            yours={yours.dilemma}
+            onReact={() => setReacting({ kind: 'dilemma' })}
+          />
+        )}
         {personPlayer && (
           <AboutCard
             person={personPlayer}
@@ -180,7 +195,12 @@ export function RevealScreen({
           />
         )}
         {anonymous ? (
-          <AnonymousResult reveal={reveal} dilemma={dilemma} person={person} />
+          <AnonymousResult
+            reveal={reveal}
+            dilemma={dilemma}
+            person={person}
+            note={room ? t('reveal.anonymousNote') : t('sentGame.anonymousNote')}
+          />
         ) : (
           <NominalResult
             game={game}
@@ -189,7 +209,7 @@ export function RevealScreen({
             person={person}
             aboutYou={aboutYou}
             yours={yours}
-            onReactTo={(playerId) => setReacting({ kind: 'vote', playerId })}
+            onReactTo={onReact && ((playerId) => setReacting({ kind: 'vote', playerId }))}
           />
         )}
       </main>
@@ -203,7 +223,7 @@ export function RevealScreen({
           />
         </footer>
       )}
-      <GroupProgressSheet game={game} open={isGroupOpen} onOpenChange={setIsGroupOpen} />
+      {room && <GroupProgressSheet game={room} open={isGroupOpen} onOpenChange={setIsGroupOpen} />}
       <ReportSheet
         target={{ kind: 'dilemma' }}
         open={reporting.step === 'dilemma'}
@@ -222,7 +242,7 @@ export function RevealScreen({
           onClose={closeReport}
         />
       )}
-      {reporting.step === 'nickname' && (
+      {reporting.step === 'nickname' && onReportNickname && (
         <ReportSheet
           target={{ kind: 'nickname', nickname: nameOf(reporting.player) }}
           open
@@ -602,7 +622,8 @@ function NominalResult({
   readonly aboutYou: boolean;
   /** The reactions of the player, as they see them now. */
   readonly yours: YourReactions;
-  readonly onReactTo: (playerId: string) => void;
+  /** None where there are no reactions: the votes are only shown. */
+  readonly onReactTo: ((playerId: string) => void) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
@@ -694,23 +715,20 @@ function NominalResult({
                       data-player-id={voter.playerId}
                       aria-label={label}
                     >
-                      <button
-                        type="button"
-                        className={styles.voterButton}
-                        aria-label={t('reveal.reactToVoteOf', { name: nameOf(voter) })}
-                        onClick={() => onReactTo(voter.playerId)}
-                      >
-                        <Avatar avatar={voter.avatar} size="s" />
-                        <span aria-hidden="true">{nameOf(voter)}</span>
-                        {result === 'missed' && (
-                          <span aria-hidden="true" className={styles.guess}>
-                            {t('reveal.guessed', { letter })}
-                          </span>
-                        )}
-                        {(result === 'right' || result === 'missed') && (
-                          <Icon name={result === 'right' ? 'check' : 'close'} size={18} />
-                        )}
-                      </button>
+                      {onReactTo ? (
+                        <button
+                          type="button"
+                          className={styles.voterButton}
+                          aria-label={t('reveal.reactToVoteOf', { name: nameOf(voter) })}
+                          onClick={() => onReactTo(voter.playerId)}
+                        >
+                          <VoterContent voter={voter} result={result} letter={letter} />
+                        </button>
+                      ) : (
+                        <span className={styles.voterButton}>
+                          <VoterContent voter={voter} result={result} letter={letter} />
+                        </span>
+                      )}
                       {reactions.length > 0 && (
                         <ul
                           className={styles.voteReactions}
@@ -739,7 +757,7 @@ function NominalResult({
           </section>
         );
       })}
-      <p className={styles.reactHint}>{t('reveal.reactToVoteHint')}</p>
+      {onReactTo && <p className={styles.reactHint}>{t('reveal.reactToVoteHint')}</p>}
       {absent.length > 0 && (
         <p className={styles.absent}>
           <span className={styles.absentAvatars}>
@@ -757,7 +775,43 @@ function NominalResult({
   );
 }
 
-function AnonymousResult({ reveal, dilemma, person }: Omit<ResultProps, 'game'>) {
+/** The avatar and the nickname of who voted an option, with how the prediction of the player went. */
+function VoterContent({
+  voter,
+  result,
+  letter,
+}: {
+  readonly voter: Player;
+  readonly result: 'self' | 'none' | 'right' | 'missed';
+  readonly letter: string;
+}) {
+  const { t } = useTranslation();
+  const nameOf = usePlayerName();
+  return (
+    <>
+      <Avatar avatar={voter.avatar} size="s" />
+      <span aria-hidden="true">{nameOf(voter)}</span>
+      {result === 'missed' && (
+        <span aria-hidden="true" className={styles.guess}>
+          {t('reveal.guessed', { letter })}
+        </span>
+      )}
+      {(result === 'right' || result === 'missed') && (
+        <Icon name={result === 'right' ? 'check' : 'close'} size={18} />
+      )}
+    </>
+  );
+}
+
+function AnonymousResult({
+  reveal,
+  dilemma,
+  person,
+  note,
+}: Omit<ResultProps, 'game'> & {
+  /** That nobody sees who voted what, in a room or in a sent game. */
+  readonly note: string;
+}) {
   const { t } = useTranslation();
   const didNot = reveal.didNotVoteCount;
 
@@ -821,7 +875,7 @@ function AnonymousResult({ reveal, dilemma, person }: Omit<ResultProps, 'game'>)
       )}
       <p className={styles.anonymousHint}>
         {didNot > 0 && <>{t('reveal.anonymousDidNotVote', { count: didNot })} </>}
-        {t('reveal.anonymousNote')}
+        {note}
       </p>
     </div>
   );

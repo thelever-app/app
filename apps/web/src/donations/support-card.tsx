@@ -6,17 +6,36 @@ import { useUnderEighteen } from '../first-access/device-age.tsx';
 import { closeSupportCard, supportCardClosed } from './support-card-state.ts';
 import styles from './donations.module.css';
 
+/** Whether the card to support TheLever shows, with where it leads and how to close it. */
+export interface SupportCardState {
+  /** The page of the donations, only where the card shows. */
+  readonly donationUrl: string | undefined;
+  readonly close: () => void;
+}
+
 /**
- * The card of the home that invites an adult to support TheLever with a donation, on its page
- * outside the app; once closed, it does not come back on the device. Nothing for under 18s, nor
- * inside the app of Google Play.
+ * Whether the card shows: once closed, it does not come back on the device; nothing for under 18s,
+ * nor inside the app of Google Play. The home asks it before showing it, since it shows one notice
+ * at most.
  */
-export function SupportCard() {
-  const { t } = useTranslation();
+export function useSupportCard(): SupportCardState {
   const donationUrl = useDonationUrl();
   const underEighteen = useUnderEighteen();
   const [closed, setClosed] = useState(supportCardClosed);
-  if (!donationUrl || underEighteen || closed) return null;
+  return {
+    donationUrl: donationUrl && !underEighteen && !closed ? donationUrl : undefined,
+    close: () => {
+      closeSupportCard();
+      setClosed(true);
+    },
+  };
+}
+
+/** The card of the home that invites an adult to support TheLever with a donation, on its page outside the app. */
+export function SupportCard({ card }: { readonly card: SupportCardState }) {
+  const { t } = useTranslation();
+  const { donationUrl } = card;
+  if (!donationUrl) return null;
   const link = t('donations.card.link');
   return (
     <aside className={styles.card} aria-label={link}>
@@ -39,10 +58,7 @@ export function SupportCard() {
         type="button"
         className={styles.close}
         aria-label={t('donations.card.close')}
-        onClick={() => {
-          closeSupportCard();
-          setClosed(true);
-        }}
+        onClick={card.close}
       >
         <Icon name="close" size={20} />
       </button>
