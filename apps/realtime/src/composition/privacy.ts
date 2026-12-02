@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import {
   type AnalyticsEventRepository,
@@ -166,7 +167,7 @@ export function privacyUseCases(dependencies: PrivacyDependencies): PrivacyUseCa
     liftAnalyticsObjection: new LiftAnalyticsObjectionUseCase(analyticsObjections),
     objectsToAnalytics,
     recordAnalyticsEvent,
-    usage: new AnalyticsUsage(recordAnalyticsEvent),
+    usage: new AnalyticsUsage(recordAnalyticsEvent, digestOfLink),
     requestDataDeletion: new RequestDataDeletionUseCase(dataDeletions, idGenerator, clock),
   };
 }
@@ -219,4 +220,9 @@ export function personalDataUseCases(
       exportData: new ExportPersonalDataUseCase(stores),
     }),
   };
+}
+
+/** A digest of the id of the link to a sent game, for the analytics: it never opens the game. */
+function digestOfLink(sentGameId: string): string {
+  return createHash('sha256').update(sentGameId).digest('base64url');
 }

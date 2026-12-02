@@ -138,6 +138,49 @@ describe('SentGameScreen', () => {
     });
   });
 
+  it('should stay on the dilemma whose change failed while changing the answers', async () => {
+    // Arrange
+    const answerSentDilemma = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const luis = asLuis();
+    const answered = (dilemmaId: string, vote: string) => ({
+      dilemmaId,
+      vote,
+      votePredictions: [
+        { playerId: 'test-ana', vote },
+        { playerId: 'test-marta', vote },
+      ],
+      distributionPrediction: null,
+      ready: false,
+    });
+    const finished: SentGameDto = {
+      ...luis,
+      you: {
+        ...luis.you!,
+        nextPosition: null,
+        answers: [
+          answered('test-dilemma-1', 'test-option-1a'),
+          answered('test-dilemma-2', 'test-option-2a'),
+        ],
+      },
+    };
+    const { rendered, sentGame } = openLink([finished], { answerSentDilemma });
+    await rendered;
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar mis respuestas' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Opción 1B' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente dilema' }));
+
+    // Assert
+    await waitFor(() => expect(answerSentDilemma).toHaveBeenCalledTimes(1));
+    // Once the game is read again after the failure, the screen is still on that dilemma.
+    await waitFor(() => expect(sentGame).toHaveBeenCalledTimes(2));
+    expect(screen.getByText('Dilema 1 de 2')).toBeDefined();
+  });
+
   it('should say who is missing once finished, and remind them with the link', async () => {
     // Arrange
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});

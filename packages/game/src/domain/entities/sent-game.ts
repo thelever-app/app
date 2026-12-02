@@ -39,7 +39,7 @@ import { AnswerVO, type AnswerProps, type Seal } from '../vos/answer.vo.ts';
 import { AvatarVO } from '../vos/avatar.vo.ts';
 import { DilemmaVO } from '../vos/dilemma.vo.ts';
 import { IdVO } from '../vos/id.vo.ts';
-import { NicknameVO } from '../vos/nickname.vo.ts';
+import { genericNickname, NicknameVO } from '../vos/nickname.vo.ts';
 import {
   PlaySettingsVO,
   type PlaySettingsSnapshot,
@@ -53,7 +53,7 @@ export const DEADLINES_IN_HOURS = [24, 48, 168] as const;
 export type DeadlineHours = (typeof DEADLINES_IN_HOURS)[number];
 export const DEFAULT_DEADLINE_HOURS: DeadlineHours = 24;
 
-/** How long the data of a sent game are kept once it closes (RES-83). */
+/** How long the data of a sent game are kept once it closes. */
 export const KEPT_AFTER_CLOSING_MS = 24 * 60 * 60 * 1000;
 
 const MS_PER_HOUR = 60 * 60 * 1000;
@@ -113,7 +113,7 @@ export interface SentGameSnapshot {
 
 interface MemberState {
   readonly id: string;
-  readonly nickname: NicknameVO;
+  nickname: NicknameVO;
   readonly avatar: AvatarVO;
   identity: IdVO | null;
   readonly optionOrders: Map<string, readonly string[]>;
@@ -442,9 +442,11 @@ export class SentGame {
     this.#closeIfEveryoneFinished(at);
   }
 
-  /** The member reported a dilemma, once. Reported as offensive, they may skip it. */
-  recordReport(memberId: string, dilemmaId: string, offensive: boolean, at: Date): void {
-    this.#ensureOpen(at);
+  /**
+   * The member reported a dilemma, once, also from the result: Moderation must hear of it while the
+   * game is kept. Reported as offensive while the game is open, they may skip it.
+   */
+  recordReport(memberId: string, dilemmaId: string, offensive: boolean): void {
     this.#dilemmaOf(dilemmaId);
     const member = this.#stateOf(memberId);
     if (member.reports.has(dilemmaId)) throw new DilemmaAlreadyReportedError(dilemmaId);
@@ -612,7 +614,8 @@ export class SentGame {
 
   /**
    * Whoever is behind the device withdrew the game consent or deleted their data: the member is free
-   * again, without their answers, nor what the others predicted about them.
+   * again, as «Jugador N» like a forgotten player of a room, without their answers, nor what the
+   * others predicted about them.
    */
   forget(identity: string): void {
     const member = [...this.#members.values()].find(
@@ -620,6 +623,7 @@ export class SentGame {
     );
     if (!member) return;
     member.identity = null;
+    member.nickname = this.#genericNicknameFor(member);
     member.answers.clear();
     member.reports.clear();
     member.skipped.clear();
@@ -707,6 +711,18 @@ export class SentGame {
     this.#closedAt = new Date(at);
     this.#closedBy = 'everyone';
     this.#version += 1;
+  }
+
+  /** «Jugador N», with the place of the member, or the next number no other member has. */
+  #genericNicknameFor(member: MemberState): NicknameVO {
+    const others = [...this.#members.values()].filter(({ id }) => id !== member.id);
+    let number = [...this.#members.keys()].indexOf(member.id) + 1;
+    let generic = new NicknameVO(genericNickname(this.#settings.play.dilemmaLanguage, number));
+    while (others.some(({ nickname }) => nickname.sameAs(generic))) {
+      number += 1;
+      generic = new NicknameVO(genericNickname(this.#settings.play.dilemmaLanguage, number));
+    }
+    return generic;
   }
 
   #ensureOpen(at: Date): void {

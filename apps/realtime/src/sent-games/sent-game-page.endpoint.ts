@@ -29,14 +29,17 @@ export class SentGamePageEndpoint implements HttpEndpoint {
 
   async handle(req: Request<{ sentGameId: string }>, res: Response): Promise<void> {
     const { sentGameId } = req.params;
+    // Without its preview the link still opens the app: a chat only shows less of it.
     const [preview, html] = await Promise.all([
-      this.#preview.execute(sentGameId),
+      this.#preview.execute(sentGameId).catch(() => null),
       this.#appPage.html(),
     ]);
     const texts = previewTextsIn(preview?.language ?? 'es');
-    const title = preview
-      ? `${texts.title(preview.senderNickname)} · ${texts.closes(preview.deadlineText)}`
-      : 'TheLever.app';
+    const title = !preview
+      ? 'TheLever.app'
+      : preview.deadlineText === null
+        ? texts.title(preview.senderNickname)
+        : `${texts.title(preview.senderNickname)} · ${texts.closes(preview.deadlineText)}`;
     const description = preview
       ? texts.description(
           texts.ambiences[preview.ambience],
@@ -63,7 +66,8 @@ export class SentGamePageEndpoint implements HttpEndpoint {
       .type('html')
       // The deadline and the ambience never change, but the page of the app does with each deploy.
       .set('Cache-Control', 'no-cache')
-      .send(html.replace('</head>', `${tags}</head>`));
+      // A function, so no `$` a nickname writes is read as a pattern of the replacement.
+      .send(html.replace('</head>', () => `${tags}</head>`));
   }
 }
 

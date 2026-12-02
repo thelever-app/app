@@ -12,7 +12,7 @@ export interface CloseSentGamesOutput {
 
 /**
  * Records the closing of the sent games whose deadline ended, which anyone opening them already sees
- * as closed, and deletes those closed a day ago or more with everything they hold (RES-83). One it
+ * as closed, and deletes those closed a day ago or more with everything they hold. One it
  * cannot handle does not stop the others; it fails at the end, so the next run tries again.
  */
 export class CloseSentGamesUseCase {

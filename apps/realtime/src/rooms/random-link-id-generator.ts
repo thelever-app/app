@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { LinkIdGenerator } from '@thelever-app/game';
 
-/** How many random bytes the link of a sent game has: 128 bits (RNF-23). */
+/** How many random bytes the link of a sent game has: 128 bits. */
 const LINK_ID_BYTES = 16;
 
 /**

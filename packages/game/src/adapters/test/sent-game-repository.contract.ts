@@ -28,7 +28,7 @@ const LUIS_SEAL = {
  * Ana sends a game of No filter of three dilemmas, the second with the gap, to Luis, Marta and
  * Pablo, with a deadline of 48 hours; not the defaults, so a repository that loses them fails.
  */
-function sentGame(id = 'TestSentGameId'): SentGame {
+export function sentGame(id = 'TestSentGameId'): SentGame {
   return SentGame.send(
     {
       id,
@@ -98,9 +98,9 @@ export function describeSentGameRepositoryContract(
         LUIS_SEAL,
         LATER,
       );
-      game.recordReport(luis, 'TestDilemma2', true, LATER);
+      game.recordReport(luis, 'TestDilemma2', true);
       game.skip(luis, 'TestDilemma2', LATER);
-      game.recordReport(ana, 'TestDilemma3', false, LATER);
+      game.recordReport(ana, 'TestDilemma3', false);
       game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 48 * HOUR));
 
       await repository.save(game);

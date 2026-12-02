@@ -54,7 +54,7 @@ export class ReportSentDilemmaUseCase {
     const dilemma = game.dilemmas.find((played) => played.dilemmaId === dilemmaId);
     if (!dilemma) throw new DilemmaNotInGameError(dilemmaId);
     const at = this.#clock.now();
-    game.recordReport(member.id, dilemmaId, reason === 'offensive', at);
+    game.recordReport(member.id, dilemmaId, reason === 'offensive');
     await this.#repository.save(game);
     await this.#reports.report({
       dilemmaId,

@@ -1,4 +1,5 @@
 import type { AmbienceOrCustom } from '../../domain/vos/ambience.vo.ts';
+import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
 
 /**
@@ -11,8 +12,11 @@ export interface SentGamePreview {
   readonly ambience: AmbienceOrCustom;
   readonly dilemmaCount: number;
   readonly adultsOnly: boolean;
-  /** When it closes, as the device of the sender said it in its message: «mañana a las 16:00». */
-  readonly deadlineText: string;
+  /**
+   * When it closes, as the device of the sender said it in its message, «mañana a las 16:00»; null
+   * once closed, when that is no longer so.
+   */
+  readonly deadlineText: string | null;
   /** The language of the device of the sender, which the game takes: the one the preview speaks. */
   readonly language: string;
 }
@@ -20,9 +24,11 @@ export interface SentGamePreview {
 /** The preview of the link to a sent game; none once it is gone, or for a link that never led to one. */
 export class GetSentGamePreviewUseCase {
   readonly #repository: SentGameRepository;
+  readonly #clock: Clock;
 
-  constructor(repository: SentGameRepository) {
+  constructor(repository: SentGameRepository, clock: Clock) {
     this.#repository = repository;
+    this.#clock = clock;
   }
 
   async execute(sentGameId: string): Promise<SentGamePreview | null> {
@@ -36,7 +42,7 @@ export class GetSentGamePreviewUseCase {
       ambience,
       dilemmaCount: game.dilemmas.length,
       adultsOnly: play.adultsOnly,
-      deadlineText: game.settings.deadlineText,
+      deadlineText: game.isClosedAt(this.#clock.now()) ? null : game.settings.deadlineText,
       language: play.dilemmaLanguage,
     };
   }

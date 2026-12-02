@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import {
   EraseModerationDataUseCase,
   ExportModerationDataUseCase,
@@ -686,7 +686,9 @@ export class AcceptanceDriver implements GameDriver {
   /** What the last request by email came to. */
   #dataRequestOutcome: DataRequestOutcome | undefined;
   /** What Game records of its use, as analytics events. */
-  readonly #usage = new AnalyticsUsage(this.#recordAnalyticsEvent);
+  readonly #usage = new AnalyticsUsage(this.#recordAnalyticsEvent, (sentGameId) =>
+    createHash('sha256').update(sentGameId).digest('base64url'),
+  );
   readonly #firstAccessSeals = new FirstAccessSealProvider(
     this.#getFirstAccess,
     this.#getConsent,
@@ -774,7 +776,7 @@ export class AcceptanceDriver implements GameDriver {
     sealProvider: this.#sealProvider,
     clock: this.#clock,
   });
-  readonly #getSentGamePreview = new GetSentGamePreviewUseCase(this.#sentGames);
+  readonly #getSentGamePreview = new GetSentGamePreviewUseCase(this.#sentGames, this.#clock);
   readonly #claimNickname = new ClaimNicknameUseCase(
     this.#sentGames,
     this.#sealProvider,
@@ -4697,12 +4699,24 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   /** The votes of others in what the application gives the device. */
+  /**
+   * What the view of `user` holds of the answers of the others: their votes in a result, anything
+   * the members carry beyond who they are and whether they finished, and answers in their own part
+   * beyond the dilemmas they answered.
+   */
   async othersAnswersSeenBy(user: string): Promise<number> {
     const view = await this.#sentGameViewOf(user);
     const own = view.you?.memberId;
-    return (view.result?.reveals ?? [])
+    const votesInTheResult = (view.result?.reveals ?? [])
       .flatMap(({ votes }) => votes)
       .filter(({ playerId, vote }) => playerId !== own && vote !== null).length;
+    const whoTheyAre = new Set(['memberId', 'nickname', 'avatar', 'claimed', 'finished']);
+    const moreOfTheMembers = view.members.flatMap((member) =>
+      Object.keys(member).filter((key) => !whoTheyAre.has(key)),
+    ).length;
+    const answeredByThem = view.you ? (view.you.nextPosition ?? view.dilemmaCount) : 0;
+    const moreAnswers = Math.max(0, (view.you?.answers.length ?? 0) - answeredByThem);
+    return votesInTheResult + moreOfTheMembers + moreAnswers;
   }
 
   async remindTheGroup(user: string): Promise<void> {

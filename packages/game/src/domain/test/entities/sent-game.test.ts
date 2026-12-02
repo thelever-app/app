@@ -304,7 +304,7 @@ describe('A sent game', () => {
       expect(() => game.skip('Ana', 'TestDilemma1', LATER)).toThrow(
         DilemmaNotReportedAsOffensiveError,
       );
-      game.recordReport('Ana', 'TestDilemma1', true, LATER);
+      game.recordReport('Ana', 'TestDilemma1', true);
       game.skip('Ana', 'TestDilemma1', LATER);
 
       expect(game.nextPositionOf('Ana')).toBe(1);
@@ -317,6 +317,18 @@ describe('A sent game', () => {
       finishNominal(game, 'Luis');
 
       expect(game.missingMemberIds).toEqual(['Marta', 'Pablo']);
+    });
+
+    it('records a report also once closed, as Moderation must hear of it from the result', () => {
+      const game = sentGame();
+      game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
+
+      game.recordReport('Ana', 'TestDilemma1', true);
+
+      expect(game.reportsOf('Ana')).toEqual([{ dilemmaId: 'TestDilemma1', offensive: true }]);
+      expect(() => game.skip('Ana', 'TestDilemma1', AFTER_THE_DEADLINE)).toThrow(
+        SentGameClosedError,
+      );
     });
   });
 
@@ -440,6 +452,7 @@ describe('A sent game', () => {
     game.forget('TestLuisIdentity');
 
     expect(game.memberOf('TestLuisIdentity')).toBeNull();
+    expect(game.members.find(({ id }) => id === 'Luis')?.nickname).toBe('Jugador 2');
     expect(game.answersOf('Luis')).toEqual([]);
     expect(game.answersOf('Ana')[0]?.votePredictions.map(({ playerId }) => playerId)).toEqual([
       'Marta',

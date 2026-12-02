@@ -2,7 +2,7 @@ import { type Kysely, sql } from 'kysely';
 
 // The sent game (glossary, «Partida enviada»): a game a sender sends to their group, with fixed
 // members and no room. Its id is the secret of its link. Everything hangs from it and goes with it
-// a day after it closes (RES-83): its dilemmas, its members, how each one plays each dilemma and
+// a day after it closes: its dilemmas, its members, how each one plays each dilemma and
 // their answers, each with its seal.
 export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`set local lock_timeout = '5s'`.execute(db);

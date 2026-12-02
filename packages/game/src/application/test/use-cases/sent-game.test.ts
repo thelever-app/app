@@ -89,7 +89,7 @@ function arrange() {
     share: new RecordSentGameShareUseCase(repository, usage),
     close: new CloseSentGamesUseCase(repository, clock, usage),
     search: new SearchDilemmasToSendUseCase(catalog, sealProvider),
-    preview: new GetSentGamePreviewUseCase(repository),
+    preview: new GetSentGamePreviewUseCase(repository, clock),
   };
 }
 
@@ -547,6 +547,16 @@ describe('The preview of the link to a sent game', () => {
       deadlineText: 'mañana a las 16:00',
       language: 'es',
     });
+  });
+
+  it('no longer says when it closes once closed', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    arranged.clock.advance(DAY_MS);
+
+    const preview = await arranged.preview.execute(sentGameId);
+
+    expect(preview?.deadlineText).toBeNull();
   });
 
   it('tells nothing of a link that leads to no game', async () => {

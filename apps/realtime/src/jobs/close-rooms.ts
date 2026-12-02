@@ -19,7 +19,7 @@ import { sweepRooms } from './sweep-rooms.ts';
 
 // The Cloud Run job close-rooms, which Cloud Scheduler runs every hour: no closed room lasts more
 // than an hour and a quarter. It also records the sent games whose deadline ended as closed, which
-// anyone opening them already sees, and deletes those closed a day before or more (RES-83). It ends
+// anyone opening them already sees, and deletes those closed a day before or more. It ends
 // with an error if a room or a sent game could not be handled, so the next run tries again and the
 // alert of the job fires.
 const projectId = process.env.FIREBASE_PROJECT_ID;

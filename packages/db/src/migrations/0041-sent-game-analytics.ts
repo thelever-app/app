@@ -1,6 +1,6 @@
 import { type Kysely, sql } from 'kysely';
 
-// The product analytics count the sent games too (RF-224): sent, a nickname claimed, a member who
+// The product analytics count the sent games too: sent, a nickname claimed, a member who
 // finished, its closing and a reminder or the result shared. Never a vote, a prediction nor which
 // dilemmas are played, as the other events.
 export async function up(db: Kysely<unknown>): Promise<void> {

@@ -1,3 +1,6 @@
+/** How long the hosting has to answer with the page of the app. */
+const FETCH_TIMEOUT_MS = 5000;
+
 /** The page of the web app, as the web serves it, for a route of the server to answer with. */
 export interface AppPage {
   html(): Promise<string>;
@@ -15,7 +18,8 @@ export class FetchedAppPage implements AppPage {
   }
 
   async html(): Promise<string> {
-    const response = await fetch(this.#url);
+    // A hosting that does not answer must not hold the link open for as long as the platform lets it.
+    const response = await fetch(this.#url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`The page of the app answered ${response.status}`);
     return response.text();
   }

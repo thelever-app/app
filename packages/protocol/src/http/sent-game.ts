@@ -12,6 +12,7 @@ import {
   ReportReasonDto,
   RoundCategoriesDto,
   RoundContentDto,
+  withoutHiddenCharacters,
 } from '../client-messages.ts';
 import {
   type AmbienceSettingsDto,
@@ -96,7 +97,13 @@ export const SendGameRequestDto = z.strictObject({
    * How the device of the sender says when it closes, in its language and on its clock, as its
    * message to the group says it («mañana a las 16:00»): the preview of the link says it too.
    */
-  deadlineText: z.string().trim().min(1).max(60),
+  deadlineText: z
+    .string()
+    .trim()
+    .min(1)
+    .max(60)
+    // A chat shows it under the link of the app: nothing it would show other than it reads.
+    .refine((text) => withoutHiddenCharacters(text) === text, 'invisible or control characters'),
   dilemmaLanguage: LanguageDto,
   playedDilemmaIds: PlayedDilemmaIdsDto.optional(),
   /** Another to the same group, from the end of a sent game. */

@@ -180,6 +180,16 @@ describe('GET /sent/:sentGameId', () => {
     expect(response.text).toContain('<body></body>');
   });
 
+  it("should write a nickname with `$'` as it is, never as a pattern of the replacement", async () => {
+    const server = await composedHttpServer({ appPage });
+    const { sentGameId } = (await anaSends(server, { ...SEND, nickname: "Ana$'" })).body;
+
+    const response = await request(server).get(`/sent/${sentGameId}`);
+
+    expect(response.text).toContain('content="Partida de Ana$&#39; · cierra mañana a las 16:00"');
+    expect(response.text.match(/<body>/g)).toHaveLength(1);
+  });
+
   it('should answer with the page of the app and a preview of the brand for a link to no game', async () => {
     const server = await composedHttpServer({ appPage });
 

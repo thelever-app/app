@@ -244,8 +244,11 @@ export function SentGameScreen() {
             ...(ready !== undefined && { ready }),
           });
         } catch {
-          // Shown again from what the game has: the member answers it once more.
+          // Shown again from what the game has: the member answers it once more, on the same
+          // dilemma also while changing the answers.
           setFailedAnswer((failed) => failed + 1);
+          await refresh();
+          return;
         }
         if (changing !== undefined) {
           const next = answered.find((candidate) => candidate > changing);
