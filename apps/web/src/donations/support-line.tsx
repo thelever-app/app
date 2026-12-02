@@ -13,14 +13,14 @@ interface SupportLineProps {
 
 /**
  * The line of the end of the game that invites an adult to support TheLever, in one game in three,
- * drawn once when the end shows. Nothing for under 18s.
+ * drawn once when the end shows. Nothing for under 18s, nor inside the app of Google Play.
  */
 export function SupportLine({ random }: SupportLineProps) {
   const { t } = useTranslation();
   const donationUrl = useDonationUrl();
   const underEighteen = useUnderEighteen();
   const [invited] = useState(() => invitesToDonate(random));
-  if (underEighteen || !invited) return null;
+  if (!donationUrl || underEighteen || !invited) return null;
   const line = t('donations.line');
   return (
     <a

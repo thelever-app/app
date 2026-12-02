@@ -10,11 +10,12 @@ const INVITES = () => 0;
 const DOES_NOT_INVITE = () => 0.99;
 
 /** The line on the end of the game of a player who declared that age, with that draw. */
-function renderFor(underEighteen: boolean, random: () => number) {
+function renderFor(underEighteen: boolean, random: () => number, inPlayApp = false) {
   return renderAtRoute(
     <UnderEighteenProvider underEighteen={underEighteen}>
       <SupportLine random={random} />
     </UnderEighteenProvider>,
+    { inPlayApp },
   );
 }
 
@@ -38,6 +39,14 @@ describe('SupportLine', () => {
 
     // Assert
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('should not invite inside the app of Google Play, whatever the draw', async () => {
+    // Act
+    const { t } = await renderFor(false, INVITES, true);
+
+    // Assert
+    expect(screen.queryByText(t('donations.line'))).toBeNull();
   });
 
   it('should not invite a player under 18, whatever the draw', async () => {

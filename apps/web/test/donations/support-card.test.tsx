@@ -9,11 +9,12 @@ afterEach(() => {
 });
 
 /** The card on the screen of a player who declared that age. */
-function renderFor(underEighteen: boolean) {
+function renderFor(underEighteen: boolean, inPlayApp = false) {
   return renderAtRoute(
     <UnderEighteenProvider underEighteen={underEighteen}>
       <SupportCard />
     </UnderEighteenProvider>,
+    { inPlayApp },
   );
 }
 
@@ -36,6 +37,14 @@ describe('SupportCard', () => {
   it('should not invite a player under 18', async () => {
     // Act
     const { t } = await renderFor(true);
+
+    // Assert
+    expect(screen.queryByRole('complementary', { name: t('donations.card.link') })).toBeNull();
+  });
+
+  it('should not invite to donate inside the app of Google Play', async () => {
+    // Act
+    const { t } = await renderFor(false, true);
 
     // Assert
     expect(screen.queryByRole('complementary', { name: t('donations.card.link') })).toBeNull();
