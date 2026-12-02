@@ -12,16 +12,20 @@ import {
 } from '../../domain/vos/ambience.vo.ts';
 import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
 import { InvalidRoomSettingError } from '../../domain/errors/invalid-room-setting.error.ts';
+import type { RoundChange } from '../../domain/entities/room.ts';
+import { DilemmaNotSuitableError } from '../../domain/errors/dilemma-not-suitable.error.ts';
 import {
   PlaySettingsVO,
   type DilemmaLanguage,
-  type PlaySettingsSnapshot,
+  type RoomVariant,
 } from '../../domain/vos/room-settings.vo.ts';
+import { ANY_CONTENT, type RoundSnapshot } from '../../domain/vos/round.vo.ts';
 import type { DilemmaCatalog } from '../ports/dilemma-catalog.port.ts';
 import type { SealProvider } from '../ports/seal-provider.port.ts';
 import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
 import type { Usage } from '../ports/usage.port.ts';
 import { composeDilemmas } from './compose-dilemmas.ts';
+import { findRoundDilemmas } from './find-lobby-dilemmas.ts';
 import { recordUsage } from './record-usage.ts';
 
 export interface SendGameInput {
@@ -33,8 +37,11 @@ export interface SendGameInput {
   readonly memberNicknames: readonly string[];
   /** The ambience the sender chose. */
   readonly ambience: string;
-  /** The settings of the game, if the sender changed what the ambience sets; else the ambience's. */
-  readonly settings?: PlaySettingsSnapshot;
+  /**
+   * The settings of the game, if the sender changed what the ambience sets; else the ambience's. The
+   * rounds whole, random or of a specific dilemma: a sent game has no round of the players.
+   */
+  readonly settings?: SentGameSettingsInput;
   readonly deadlineHours: number;
   /** The language of the device of the sender. */
   readonly dilemmaLanguage: string;
@@ -42,6 +49,14 @@ export interface SendGameInput {
   readonly playedDilemmaIds?: readonly string[];
   /** Whether it is another one to the same group, from the end of a sent game. */
   readonly fromAnother?: boolean;
+}
+
+export interface SentGameSettingsInput {
+  readonly variant: RoomVariant;
+  readonly adultsOnly: boolean;
+  readonly compromisingDilemmas: boolean;
+  readonly newDilemmas: boolean;
+  readonly rounds: readonly RoundChange[];
 }
 
 export interface SendGameOutput {
@@ -96,13 +111,11 @@ export class SendGameUseCase {
     if (!(AMBIENCES as readonly string[]).includes(input.ambience)) {
       throw new InvalidRoomSettingError('ambience', input.ambience);
     }
+    const dilemmaLanguage = input.dilemmaLanguage as DilemmaLanguage;
     const settings =
       input.settings === undefined
-        ? playSettingsOf(input.ambience as Ambience, {
-            dilemmaLanguage: input.dilemmaLanguage as DilemmaLanguage,
-            newDilemmas: true,
-          })
-        : new PlaySettingsVO(input.settings, ['random', 'specific']);
+        ? playSettingsOf(input.ambience as Ambience, { dilemmaLanguage, newDilemmas: true })
+        : await this.#settingsFrom(input.settings, dilemmaLanguage);
     const members = 1 + input.memberNicknames.length;
     const { underEighteen } = await this.#sealProvider.sealFor(input.identity);
     const sender = {
@@ -167,5 +180,64 @@ export class SendGameUseCase {
       fromAnother: input.fromAnother === true,
     });
     return { sentGameId: game.id, deadlineAt: game.deadlineAt };
+  }
+
+  /**
+   * The settings the sender changed, as a room takes them: what the game does not allow goes back
+   * to any in the content of each random round, and a specific round must have a dilemma that suits
+   * the game.
+   */
+  async #settingsFrom(
+    changed: SentGameSettingsInput,
+    dilemmaLanguage: DilemmaLanguage,
+  ): Promise<PlaySettingsVO> {
+    const anonymous = changed.variant === 'anonymous';
+    const compromisingDilemmas = anonymous && changed.compromisingDilemmas;
+    const { adultsOnly } = changed;
+    const specificIds = changed.rounds.flatMap((round) =>
+      round.origin === 'specific' ? [round.dilemmaId] : [],
+    );
+    const found = await findRoundDilemmas(this.#dilemmaCatalog, dilemmaLanguage, specificIds);
+    const rounds = changed.rounds.map((change, index): RoundSnapshot => {
+      const id = index + 1;
+      if (change.origin === 'random') {
+        const { age, compromising } = change.content ?? ANY_CONTENT;
+        return {
+          id,
+          origin: 'random',
+          categories: change.categories,
+          content: {
+            age: adultsOnly ? age : 'any',
+            compromising: compromisingDilemmas ? compromising : 'any',
+          },
+        };
+      }
+      if (change.origin === 'players') {
+        throw new InvalidRoomSettingError('dilemma origin', change.origin);
+      }
+      const dilemma = found.find(({ dilemmaId }) => dilemmaId === change.dilemmaId);
+      const suits =
+        dilemma !== undefined &&
+        dilemma.minimumAge <= (adultsOnly ? 18 : 16) &&
+        (!dilemma.compromising || compromisingDilemmas);
+      if (!suits) throw new DilemmaNotSuitableError(change.dilemmaId);
+      const { dilemmaId, type, scale, minimumAge, hasGap, compromising } = dilemma;
+      return {
+        id,
+        origin: 'specific',
+        dilemma: { dilemmaId, type, scale, minimumAge, hasGap, compromising },
+      };
+    });
+    return new PlaySettingsVO(
+      {
+        variant: changed.variant,
+        adultsOnly,
+        compromisingDilemmas,
+        dilemmaLanguage,
+        newDilemmas: changed.newDilemmas,
+        rounds,
+      },
+      ['random', 'specific'],
+    );
   }
 }

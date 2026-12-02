@@ -9,6 +9,7 @@ import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id
 import { SequentialLinkIdGenerator } from '../../../adapters/in-memory/sequential-link-id-generator.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { AdultsOnlySentGameError } from '../../../domain/errors/adults-only-sent-game.error.ts';
+import { InvalidRoomSettingError } from '../../../domain/errors/invalid-room-setting.error.ts';
 import { NotAMemberError } from '../../../domain/errors/not-a-member.error.ts';
 import { SentGameNotFoundError } from '../../../domain/errors/sent-game-not-found.error.ts';
 import type { Seal } from '../../../domain/vos/answer.vo.ts';
@@ -197,6 +198,61 @@ describe('Sending a game to the group', () => {
     expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)).not.toEqual(
       expect.arrayContaining(played.slice(0, 1)),
     );
+  });
+});
+
+describe('Sending a game with the settings the sender changed', () => {
+  const changed = {
+    variant: 'nominal' as const,
+    adultsOnly: false,
+    compromisingDilemmas: false,
+    newDilemmas: false,
+    rounds: [
+      { origin: 'specific' as const, dilemmaId: 'TestHonesty1' },
+      {
+        origin: 'random' as const,
+        categories: null,
+        content: { age: 'adults-only' as const, compromising: 'any' as const },
+      },
+    ],
+  };
+
+  it('plays the rounds the sender set, a specific dilemma first', async () => {
+    const arranged = arrange();
+
+    const { sentGameId } = await arranged.send.execute({
+      identity: 'TestAnaIdentity',
+      senderNickname: 'Ana',
+      senderAvatar: { face: 'face-01', color: 'teal' },
+      memberNicknames: ['Luis'],
+      ambience: 'classic',
+      settings: changed,
+      deadlineHours: 168,
+      dilemmaLanguage: 'es',
+    });
+
+    const game = await arranged.repository.findById(sentGameId);
+    expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)[0]).toBe('TestHonesty1');
+    expect(game?.dilemmas).toHaveLength(2);
+    expect(game?.settings.play.rounds[1]).toMatchObject({ content: { age: 'any' } });
+    expect(game?.settings.deadlineHours).toBe(168);
+  });
+
+  it('has no round of the players', async () => {
+    const arranged = arrange();
+
+    await expect(
+      arranged.send.execute({
+        identity: 'TestAnaIdentity',
+        senderNickname: 'Ana',
+        senderAvatar: { face: 'face-01', color: 'teal' },
+        memberNicknames: ['Luis'],
+        ambience: 'classic',
+        settings: { ...changed, rounds: [{ origin: 'players' }] },
+        deadlineHours: 24,
+        dilemmaLanguage: 'es',
+      }),
+    ).rejects.toThrow(InvalidRoomSettingError);
   });
 });
 

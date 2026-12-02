@@ -425,6 +425,7 @@ export {
   SendGameUseCase,
   type SendGameInput,
   type SendGameOutput,
+  type SentGameSettingsInput,
 } from './application/use-cases/send-game.use-case.ts';
 export {
   GetSentGameUseCase,
