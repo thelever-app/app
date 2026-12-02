@@ -7,6 +7,7 @@ import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
  */
 export interface SentGamePreview {
   readonly senderNickname: string;
+  readonly senderAvatar: { readonly face: string; readonly color: string };
   readonly ambience: AmbienceOrCustom;
   readonly dilemmaCount: number;
   readonly adultsOnly: boolean;
@@ -29,6 +30,7 @@ export class GetSentGamePreviewUseCase {
     const { ambience, play } = game.settings;
     return {
       senderNickname: sender.nickname,
+      senderAvatar: { ...sender.avatar },
       ambience,
       dilemmaCount: game.dilemmas.length,
       adultsOnly: play.adultsOnly,

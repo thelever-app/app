@@ -186,3 +186,28 @@ describe('GET /sent/:sentGameId', () => {
     expect(response.text).toContain('<meta property="og:title" content="TheLever.app">');
   });
 });
+
+describe('GET /sent-games/:sentGameId/preview', () => {
+  it('should say who sent the game to a device that has not finished the first access', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+
+    const response = await request(server)
+      .get(`/sent-games/${sentGameId}/preview`)
+      .set('Authorization', bearer('newcomer'));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ sender: { nickname: 'Ana', avatar: SEND.avatar } });
+  });
+
+  it('should say a link leads to no game', async () => {
+    const server = await composedHttpServer();
+
+    const response = await request(server)
+      .get('/sent-games/TestUnknownSentGame/preview')
+      .set('Authorization', bearer('newcomer'));
+
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe('sent-game-not-found');
+  });
+});

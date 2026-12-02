@@ -50,6 +50,7 @@ import {
   ShareSentGameEndpoint,
   SkipSentDilemmaEndpoint,
   SearchDilemmasToSendEndpoint,
+  SentGamePreviewEndpoint,
 } from '../sent-games/sent-game.endpoints.ts';
 import { errorCodeOf } from '../rooms/error-codes.ts';
 import { CreateRoomEndpoint } from '../rooms/http/create-room.endpoint.ts';
@@ -433,6 +434,8 @@ function sentGameEndpoints(
     new SkipSentDilemmaEndpoint(sentGames.skipSentDilemma, runCommand),
     new LikeSentDilemmaEndpoint(sentGames.likeSentDilemma, runCommand),
     new ShareSentGameEndpoint(sentGames.recordSentGameShare),
+    // Before the first access, which it says who invites to.
+    new SentGamePreviewEndpoint(sentGames.getSentGamePreview),
     requiringFirstAccess(new SearchDilemmasToSendEndpoint(sentGames.searchDilemmasToSend), gate),
   ];
 }

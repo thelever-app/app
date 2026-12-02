@@ -10,6 +10,7 @@ import type {
   SendGameUseCase,
   SkipSentDilemmaUseCase,
 } from '@thelever-app/game';
+import { SentGameNotFoundError } from '@thelever-app/game';
 import {
   AnswerSentDilemmaRequestDto,
   ClaimNicknameRequestDto,
@@ -19,6 +20,7 @@ import {
   SendGameResponseDto,
   SentGameDto,
   SentGameQueryDto,
+  SentGamePreviewResponseDto,
   SearchDilemmasResponseDto,
   SearchDilemmasToSendQueryDto,
   ShareSentGameRequestDto,
@@ -105,6 +107,33 @@ export class GetSentGameEndpoint implements HttpEndpoint {
         deadlineAt: view.deadlineAt.toISOString(),
         deletedAt: view.deletedAt?.toISOString() ?? null,
         serverTime: new Date().toISOString(),
+      }),
+    );
+  }
+}
+
+/**
+ * GET /sent-games/:sentGameId/preview: who sent the game, for the first access of a device that
+ * arrives from its link to say who invites it. It does not wait for the first access, which it
+ * comes before, and tells nothing of the members nor the dilemmas.
+ */
+export class SentGamePreviewEndpoint implements HttpEndpoint {
+  readonly method = 'get';
+  readonly path = '/sent-games/:sentGameId/preview';
+  readonly authenticated = true;
+  readonly #preview: GetSentGamePreviewUseCase;
+
+  constructor(preview: GetSentGamePreviewUseCase) {
+    this.#preview = preview;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const sentGameId = String(req.params.sentGameId);
+    const preview = await this.#preview.execute(sentGameId);
+    if (!preview) throw new SentGameNotFoundError(sentGameId);
+    res.status(200).json(
+      SentGamePreviewResponseDto.parse({
+        sender: { nickname: preview.senderNickname, avatar: preview.senderAvatar },
       }),
     );
   }

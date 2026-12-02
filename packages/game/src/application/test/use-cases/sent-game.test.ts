@@ -535,6 +535,7 @@ describe('The preview of the link to a sent game', () => {
 
     expect(preview).toEqual({
       senderNickname: 'Ana',
+      senderAvatar: { face: 'face-01', color: 'teal' },
       ambience: 'spicy',
       dilemmaCount: 8,
       adultsOnly: true,
