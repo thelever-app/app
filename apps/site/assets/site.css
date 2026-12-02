@@ -778,6 +778,11 @@ h2 {
   font-weight: 600;
 }
 
+/* Inside the app of Google Play no page invites to donate: the script of the head marks it. */
+.play-app [data-donation] {
+  display: none;
+}
+
 .more {
   align-self: flex-start;
   min-height: 44px;

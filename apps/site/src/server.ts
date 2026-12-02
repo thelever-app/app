@@ -5,7 +5,7 @@ import { createSiteApp } from './serve/site-app.ts';
 import { LANGUAGES } from './texts/index.ts';
 
 // The Cloud Run service site, behind Firebase Hosting, which sends it /{language}/…, /_site/…,
-// /robots.txt, /sitemap.xml and /ads.txt: it answers from the bucket the job generate-site writes,
+// /robots.txt, /sitemap.xml, /ads.txt and /.well-known/…: it answers from the bucket the job generate-site writes,
 // and only reads it.
 
 /** How long an instance keeps the manifest before reading it again. */
@@ -23,12 +23,15 @@ if (environment !== 'dev' && environment !== 'prod') {
 }
 
 const adsenseClient = process.env.ADSENSE_CLIENT?.trim();
+// Separated by spaces: the key that Google Play signs the app with and the upload key.
+const androidAppFingerprints = process.env.ANDROID_APP_FINGERPRINTS?.split(/\s+/).filter(Boolean);
 const app = createSiteApp({
   site: cachedSite(new CloudStorageSiteFiles(required('SITE_BUCKET')), MANIFEST_TTL_MS),
   environment: environment satisfies Environment,
   origin: required('SITE_ORIGIN'),
   languages: [...LANGUAGES.keys()],
   ...(adsenseClient && { adsenseClient }),
+  ...(androidAppFingerprints?.length && { androidAppFingerprints }),
 });
 const port = Number(process.env.PORT ?? 8080);
 app.listen(port, () => console.log(`site listening on ${port}`));

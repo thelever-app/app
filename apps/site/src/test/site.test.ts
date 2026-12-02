@@ -5,7 +5,7 @@ import { buildSite, fileOf } from '../build-site.ts';
 import type { Languages } from '../pages/page.ts';
 import { type Environment, respond, SECURITY_TXT_EXPIRES } from '../respond.ts';
 import { es } from '../texts/es.ts';
-import { assetPath } from '../serve/assets.ts';
+import { ASSETS, assetPath } from '../serve/assets.ts';
 import { LANGUAGES as SITE_LANGUAGES } from '../texts/index.ts';
 
 const CONFIG = {
@@ -14,6 +14,7 @@ const CONFIG = {
   owner: { name: 'TestOwner', taxId: 'TestTaxId', address: 'TestAddress' },
   donationUrl: 'https://ko-fi.test/thelever',
 };
+const SITE_CSS = String(ASSETS.get('site.css')?.content);
 const ENGLISH = {
   ...es,
   languageName: 'English',
@@ -311,10 +312,54 @@ describe('the public web', () => {
 
     // Assert
     for (const page of pages) {
-      expect(page.match(/<footer[\s\S]*<\/footer>/)?.[0]).toContain(
-        `<a class="support-link" href="https://ko-fi.test/thelever">${es.support.link}</a>`,
+      expect(page.match(/<footer[\s\S]*<\/footer>/)?.[0]).toMatch(
+        new RegExp(
+          `<a class="support-link" data-donation href="https://ko-fi.test/thelever"\\s*>${es.support.link}</a`,
+        ),
       );
     }
+  });
+
+  it('should hide every invitation to donate inside the app of Google Play, from the page it opens on to the last', async () => {
+    // Arrange
+    const catalog = { dilemmas: [trolley()], withdrawn: [] };
+    const pages = await Promise.all(
+      ['/es/', '/es/vida-y-muerte/el-tranvia-7', '/es/privacidad'].map(async (path) =>
+        String((await answer(path, catalog)).body),
+      ),
+    );
+    const script = pages[0]?.match(/<script>([^<]*android-app:[^<]*)<\/script>/)?.[1] ?? '';
+    const tab = new Map<string, string>();
+    /** Runs the script of the head on a page opened from `referrer`, in the same tab; its classes. */
+    const open = (referrer: string) => {
+      const classes = new Set<string>();
+      new Function('document', 'sessionStorage', script)(
+        { referrer, documentElement: { classList: { add: (name: string) => classes.add(name) } } },
+        {
+          getItem: (key: string) => tab.get(key) ?? null,
+          setItem: (key: string, value: string) => tab.set(key, value),
+        },
+      );
+      return classes;
+    };
+
+    // Act
+    const browser = open('https://www.google.com/');
+    const app = open('android-app://app.thelever/');
+    const next = open('https://thelever.test/es/');
+
+    // Assert
+    expect(browser.has('play-app')).toBe(false);
+    expect(app.has('play-app')).toBe(true);
+    expect(next.has('play-app')).toBe(true);
+    for (const page of pages) {
+      expect(page).toContain(script);
+      const donations = page.match(/<[^>]*data-donation[^>]*>/g) ?? [];
+      const links = page.match(/href="https:\/\/ko-fi\.test\/thelever"/g) ?? [];
+      expect(donations.length).toBeGreaterThan(0);
+      expect(donations.length).toBe(links.length);
+    }
+    expect(SITE_CSS).toMatch(/\.play-app \[data-donation\]\s*\{\s*display: none;/);
   });
 
   it('should invite to donate in a block that closes the home, saying it gives no advantage', async () => {
@@ -323,7 +368,7 @@ describe('the public web', () => {
 
     // Assert
     const block = String(body).match(
-      /<section class="support"[\s\S]*?<\/section>\s*<\/div>\s*<\/main>/,
+      /<section class="support" data-donation[\s\S]*?<\/section>\s*<\/div>\s*<\/main>/,
     )?.[0];
     expect(block).toContain(es.support.heading);
     expect(block).toContain(es.support.text);
@@ -341,7 +386,7 @@ describe('the public web', () => {
     const page = String(body);
     expect(page).toMatch(
       new RegExp(
-        `class="credit"[\\s\\S]*?<p class="support-line">\\s*${es.support.line.replace('?', '\\?')}\\s*<a href="https://ko-fi.test/thelever">${es.support.link}</a>`,
+        `class="credit"[\\s\\S]*?<p class="support-line" data-donation>\\s*${es.support.line.replace('?', '\\?')}\\s*<a href="https://ko-fi.test/thelever">${es.support.link}</a>`,
       ),
     );
     expect(es.support.line).toContain('Donar no da ninguna ventaja en el juego.');
@@ -367,7 +412,7 @@ describe('the public web', () => {
     expect(body).toContain('TestOwner');
     expect(body).toContain('TestTaxId');
     expect(body).toContain('TestAddress');
-    expect(body).not.toContain('{');
+    expect(String(body).match(/<main[\s\S]*<\/main>/)?.[0]).not.toContain('{');
   });
 
   it('should fill in who is behind TheLever in the privacy policy and the legal notice of every language', () => {
@@ -581,6 +626,40 @@ describe('the public web', () => {
 
     // Assert
     expect(declared.body).toBe('google.com, pub-1234567890, DIRECT, f08c47fec0942fa0\n');
+    expect(none.status).toBe(404);
+  });
+
+  it('should let the app of Google Play open the web without the bar of the browser once its keys are known, and answer 404 until then', async () => {
+    // Arrange
+    const site = published({ dilemmas: [], withdrawn: [] });
+    const fingerprints = ['AA:BB:CC', 'DD:EE:FF'];
+
+    // Act
+    const declared = await respond('/.well-known/assetlinks.json', site, {
+      environment: 'prod',
+      origin: CONFIG.origin,
+      languages: ['es'],
+      androidAppFingerprints: fingerprints,
+    });
+    const none = await respond('/.well-known/assetlinks.json', site, {
+      environment: 'prod',
+      origin: CONFIG.origin,
+      languages: ['es'],
+    });
+
+    // Assert
+    expect(declared.status).toBe(200);
+    expect(declared.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(declared.body ?? '')).toEqual([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: 'app.thelever',
+          sha256_cert_fingerprints: fingerprints,
+        },
+      },
+    ]);
     expect(none.status).toBe(404);
   });
 

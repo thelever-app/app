@@ -91,7 +91,7 @@ export function document(page: Page, languages: Languages, config: SiteConfig): 
         ${config.adsenseClient ? html`<meta name="google-adsense-account" content="${config.adsenseClient}" />` : ''}
         <link rel="icon" href="${assetPath('icon.svg')}" type="image/svg+xml" />
         <link rel="stylesheet" href="${assetPath('site.css')}" />
-        ${ads ? adScripts(ads.client) : ''}
+        ${PLAY_APP_SCRIPT} ${ads ? adScripts(ads.client) : ''}
       </head>
       <body>
         <header class="header${home ? ' at-home' : ''}">
@@ -121,7 +121,9 @@ export function document(page: Page, languages: Languages, config: SiteConfig): 
           <a href="${pagePath(page.language, texts.legalNotice.title)}"
             >${texts.legalNotice.title}</a
           >
-          <a class="support-link" href="${config.donationUrl}">${texts.support.link}</a>
+          <a class="support-link" data-donation href="${config.donationUrl}"
+            >${texts.support.link}</a
+          >
           ${
             ads
               ? html`<button type="button" class="link" data-consent>
@@ -134,6 +136,23 @@ export function document(page: Page, languages: Languages, config: SiteConfig): 
       </body>
     </html> `;
 }
+
+/**
+ * Inside the app of Google Play, whose rules on payments leave donations outside it in doubt, the
+ * page hides every invitation to donate, which carries data-donation. Chrome says the app opened
+ * the web only on the first page, so the tab remembers it for the rest, as the app does; not the
+ * device, which the app shares with Chrome.
+ */
+const PLAY_APP_SCRIPT = html`<script>
+  try {
+    if (document.referrer.startsWith('android-app://app.thelever')) {
+      sessionStorage.setItem('thelever.playApp', 'true');
+    }
+    if (sessionStorage.getItem('thelever.playApp') === 'true') {
+      document.documentElement.classList.add('play-app');
+    }
+  } catch {}
+</script>`;
 
 /** The menu of languages: each one takes to this same page in it, if it exists there. */
 function languageMenu(page: Page, languages: Languages): Html {
