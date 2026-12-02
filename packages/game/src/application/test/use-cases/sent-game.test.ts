@@ -20,6 +20,7 @@ import { EraseGameDataUseCase } from '../../use-cases/erase-game-data.use-case.t
 import { AnswerSentDilemmaUseCase } from '../../use-cases/answer-sent-dilemma.use-case.ts';
 import { ClaimNicknameUseCase } from '../../use-cases/claim-nickname.use-case.ts';
 import { CloseSentGamesUseCase } from '../../use-cases/close-sent-games.use-case.ts';
+import { GetSentGamePreviewUseCase } from '../../use-cases/get-sent-game-preview.use-case.ts';
 import { GetSentGameUseCase } from '../../use-cases/get-sent-game.use-case.ts';
 import { RecordSentGameShareUseCase } from '../../use-cases/record-sent-game-share.use-case.ts';
 import { ReportSentDilemmaUseCase } from '../../use-cases/report-sent-dilemma.use-case.ts';
@@ -88,6 +89,7 @@ function arrange() {
     share: new RecordSentGameShareUseCase(repository, usage),
     close: new CloseSentGamesUseCase(repository, clock, usage),
     search: new SearchDilemmasToSendUseCase(catalog, sealProvider),
+    preview: new GetSentGamePreviewUseCase(repository),
   };
 }
 
@@ -521,5 +523,28 @@ describe('Searching the dilemmas to send', () => {
       'TestHonesty1',
       'TestHonesty2',
     ]);
+  });
+});
+
+describe('The preview of the link to a sent game', () => {
+  it('tells who sent it and what it plays, in the language of the sender', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged, { ambience: 'spicy' });
+
+    const preview = await arranged.preview.execute(sentGameId);
+
+    expect(preview).toEqual({
+      senderNickname: 'Ana',
+      ambience: 'spicy',
+      dilemmaCount: 8,
+      adultsOnly: true,
+      language: 'es',
+    });
+  });
+
+  it('tells nothing of a link that leads to no game', async () => {
+    const { preview } = arrange();
+
+    expect(await preview.execute('TestUnknownSentGame')).toBeNull();
   });
 });

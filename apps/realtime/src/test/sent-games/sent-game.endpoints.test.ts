@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { bearer, composedHttpServer } from '../support/room-server.ts';
+import { bearer, composedHttpServer, WEB_ORIGIN } from '../support/room-server.ts';
 
 const SEND = {
   nickname: 'Ana',
@@ -149,5 +149,40 @@ describe('GET /dilemmas-to-send', () => {
     expect(
       response.body.dilemmas.every(({ minimumAge }: { minimumAge: number }) => minimumAge === 16),
     ).toBe(true);
+  });
+});
+
+describe('GET /sent/:sentGameId', () => {
+  const appPage = {
+    html: async () =>
+      '<!doctype html><html><head><title>TheLever</title></head><body></body></html>',
+  };
+
+  it('should answer with the page of the app and the preview of the link, without a token', async () => {
+    const server = await composedHttpServer({ appPage });
+    const { sentGameId } = (await anaSends(server, { ...SEND, nickname: 'Ana <3' })).body;
+
+    const response = await request(server).get(`/sent/${sentGameId}`);
+
+    expect(response.status).toBe(200);
+    expect(response.type).toBe('text/html');
+    expect(response.text).toContain('<meta property="og:title" content="Partida de Ana &lt;3">');
+    // The dilemmas of the catalog in memory are fewer than 8.
+    expect(response.text).toMatch(
+      /<meta property="og:description" content="Clásica · \d+ dilemas\. Cada uno vota cuando pueda\.">/,
+    );
+    expect(response.text).toContain(
+      `<meta property="og:image" content="${WEB_ORIGIN}/sent-game-preview.png">`,
+    );
+    expect(response.text).toContain('<body></body>');
+  });
+
+  it('should answer with the page of the app and a preview of the brand for a link to no game', async () => {
+    const server = await composedHttpServer({ appPage });
+
+    const response = await request(server).get('/sent/TestUnknownSentGame');
+
+    expect(response.status).toBe(200);
+    expect(response.text).toContain('<meta property="og:title" content="TheLever.app">');
   });
 });

@@ -31,6 +31,8 @@ import { KeyedLock } from '../concurrency/keyed-lock.ts';
 import { authentication } from '../http/authentication.ts';
 import { httpErrorHandler } from '../http/error-handler.ts';
 import { HealthEndpoint } from '../http/health.endpoint.ts';
+import { type AppPage, FetchedAppPage } from '../sent-games/app-page.ts';
+import { SentGamePageEndpoint } from '../sent-games/sent-game-page.endpoint.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
 import type { AccessGate } from '../identity/access-gate.ts';
 import type { AppCheckVerifier } from '../identity/app-check-verifier.ts';
@@ -121,6 +123,11 @@ export interface RealtimeConfiguration {
   readonly countryLookup: CountryLookup;
   /** The versions of the legal documents published; those of the code unless a test says otherwise. */
   readonly publishedVersions?: PublishedVersions;
+  /**
+   * The page of the web app, which the link to a sent game answers with; the one the first web
+   * origin serves unless a test says otherwise.
+   */
+  readonly appPage?: AppPage;
 }
 
 /** The HTTP server, not listening yet, and the room sockets attached to it. */
@@ -143,6 +150,8 @@ export async function composeRealtimeServer(
   const catalog = dilemmaCatalog(repositories.dilemmaRepository, repositories.dilemmaQueries);
   const clock = new SystemClock();
   const published = configuration.publishedVersions ?? PUBLISHED_VERSIONS;
+  // The first origin of the web is the one its links lead to, as the deploy lists it.
+  const webOrigin = configuration.webOrigins[0] ?? '';
 
   // 2. The queries, and with them what sends each player the state of their room. One holder per
   // room at a time in this instance: its commands never interleave, and an event of the room
@@ -228,6 +237,11 @@ export async function composeRealtimeServer(
         ),
         ...moderationEndpoints(moderation, runCommand),
         ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
+        new SentGamePageEndpoint(
+          sentGames.getSentGamePreview,
+          configuration.appPage ?? new FetchedAppPage(`${webOrigin}/app.html`),
+          webOrigin,
+        ),
       ],
       {
         authenticate: authentication(

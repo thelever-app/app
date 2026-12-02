@@ -6,6 +6,7 @@ import type {
   RecordSentGameShareUseCase,
   ReportSentDilemmaUseCase,
   SearchDilemmasToSendUseCase,
+  GetSentGamePreviewUseCase,
   SendGameUseCase,
   SkipSentDilemmaUseCase,
 } from '@thelever-app/game';
@@ -40,6 +41,7 @@ export interface SentGameUseCases {
   readonly likeSentDilemma: LikeSentDilemmaUseCase;
   readonly recordSentGameShare: RecordSentGameShareUseCase;
   readonly searchDilemmasToSend: SearchDilemmasToSendUseCase;
+  readonly getSentGamePreview: GetSentGamePreviewUseCase;
 }
 
 /** POST /sent-games: whoever calls sends a game to their group, with the members they wrote. */

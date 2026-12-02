@@ -461,6 +461,10 @@ export {
   type SearchDilemmasToSendInput,
 } from './application/use-cases/search-dilemmas-to-send.use-case.ts';
 export {
+  GetSentGamePreviewUseCase,
+  type SentGamePreview,
+} from './application/use-cases/get-sent-game-preview.use-case.ts';
+export {
   CloseSentGamesUseCase,
   type CloseSentGamesOutput,
 } from './application/use-cases/close-sent-games.use-case.ts';

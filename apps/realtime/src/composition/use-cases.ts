@@ -60,6 +60,7 @@ import {
   LikeSentDilemmaUseCase,
   RecordSentGameShareUseCase,
   SearchDilemmasToSendUseCase,
+  GetSentGamePreviewUseCase,
   type LinkIdGenerator,
   type SentGameRepository,
 } from '@thelever-app/game';
@@ -385,5 +386,6 @@ export function sentGameUseCases({
     likeSentDilemma: new LikeSentDilemmaUseCase(repository, likes, sealProvider, clock),
     recordSentGameShare: new RecordSentGameShareUseCase(repository, usage),
     searchDilemmasToSend: new SearchDilemmasToSendUseCase(catalog, sealProvider),
+    getSentGamePreview: new GetSentGamePreviewUseCase(repository),
   };
 }
