@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23 November 2026';
 const COOKIES_UPDATED = '28 November 2026';
-const PRIVACY_UPDATED = '28 November 2026';
+const PRIVACY_UPDATED = '2 December 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -106,13 +106,13 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'The essentials',
       paragraphs: [
-        'Playing requires your explicit consent, because what you vote on moral dilemmas can reveal your beliefs and, in some dilemmas, something about your private life. What you answer in a game is deleted within 24 hours of the room closing. We do not use your data for research or sell it to anyone, and ads never receive how you vote.',
+        'Playing requires your explicit consent, because what you vote on moral dilemmas can reveal your beliefs and, in some dilemmas, something about your private life. What you answer in a game is deleted within 24 hours of the room closing and, in a game sent to the group, between 24 and 25 hours after it closes. We do not use your data for research or sell it to anyone, and ads never receive how you vote.',
       ],
     },
     {
       heading: 'What data we process, why and on what basis',
       paragraphs: [
-        '- To play, with your explicit consent (art. 6.1.a and 9.2.a GDPR): your nickname and avatar; your votes, your predictions of the others’ votes or of the group’s split, your reactions and your points; whether a dilemma was about you; and the order in which you saw the options.',
+        '- To play, with your explicit consent (art. 6.1.a and 9.2.a GDPR): your nickname and avatar; your votes, your predictions of the others’ votes or of the group’s split, your reactions and your points; whether a dilemma was about you; and the order in which you saw the options. In a game sent to the group, also the nicknames of its members, written by whoever sends it, which of them you chose on your phone, its deadline and whether you finished answering it.',
         '- To vote alone on a dilemma of the website, with the same consent: your vote adds to the world result without us keeping what you voted.',
         '- Not to repeat dilemmas, with the same consent: your phone keeps the list of dilemmas you have played, without your votes, and sends it when you join a room, which only uses it to put the games together and deletes it with the room.',
         '- To rate which dilemmas people like and so that nobody counts twice in the world result, on the basis of legitimate interest (art. 6.1.f): your “Good dilemma” likes, which are kept apart from the room, and the mark that you already voted alone on a dilemma, without your vote. They do not say what you chose nor reveal your beliefs, so they do not depend on the game consent and stay if you withdraw it. You can object by writing to us with your request code, and we delete them.',
@@ -120,7 +120,7 @@ export const appPrivacy: OwnPage = {
         '- To protect the service from abuse and automated programs, on the basis of legitimate interest (art. 6.1.f): each time you come in, Firebase App Check checks with Google’s reCAPTCHA Enterprise that the request comes from the real app; to do so, Google analyses technical data of your browser and of how you use the page, and keeps a token and a cookie in it, as the cookies policy of the app explains.',
         '- To comply with the law on age (art. 6.1.c): your year of birth and, if you turn 18 this year or later, the month; and your region (European Economic Area, rest of the world or a country where TheLever is not available), which we work out from your IP address with a database on our own server, IP Geolocation by DB-IP (db-ip.com, CC BY 4.0 licence). TheLever does not keep your IP; our sign-in provider, Firebase Authentication (Google), logs it for a few weeks for security.',
         '- To be able to prove what you accepted (art. 6.1.c and 7.1): which version of the terms and of the consent you accepted and when, and when you withdrew it.',
-        '- To measure use and improve the game, on the basis of legitimate interest (art. 6.1.f): when you first opened the app and which link brought you (for example, the one on a poster); when you create a room or join someone else’s; when a game starts and ends and with how many players; and how long you and the group take to answer each dilemma, which is deleted with the game. Never your votes, your predictions or your reactions, and without cookies: our server records it. The first visit is recorded before you have been able to object. You can object in Settings → Privacy and data → Your permissions: we stop recording it and delete the events we had; the times of the games still kept are deleted with them. Also, when you open the app for the first time, we add one to the count of first entries from your country, the one we work out from your IP address for the age. That count carries neither your identifier nor your IP and we do not link it to you, so objecting or deleting your data does not change it.',
+        '- To measure use and improve the game, on the basis of legitimate interest (art. 6.1.f): when you first opened the app and which link brought you (for example, the one on a poster); when you create a room or join someone else’s; when a game starts and ends and with how many players; when you send a game to the group, choose your nickname in one, finish answering it or share its link, and when it closes and with how many members; and how long you and the group take to answer each dilemma, which is deleted with the game. Never your votes, your predictions or your reactions, and without cookies: our server records it. The first visit is recorded before you have been able to object. You can object in Settings → Privacy and data → Your permissions: we stop recording it and delete the events we had; the times of the games still kept are deleted with them. Also, when you open the app for the first time, we add one to the count of first entries from your country, the one we work out from your IP address for the age. That count carries neither your identifier nor your IP and we do not link it to you, so objecting or deleting your data does not change it.',
         '- For the ads, with your consent (art. 6.1.a GDPR and art. 22.2 LSSI): the cookies and identifiers of the ad network, according to what you choose in Google’s cookie manager. What the app keeps on your device, and how to change it, is in the cookies policy of the app (thelever.app/en/app-cookies).',
         '- To moderate (legal obligation under the Digital Services Act and legitimate interest in a safe service, art. 6.1.c and 6.1.f): the dilemma or nickname you report, the reason and your comment, without telling anyone in the group that you reported it; if your nickname is reported, the nickname and our decision; if you report illegal content from the website, what you tell us and, if you give them to us, your name and email so we can reply; and the notices of each decision.',
         '- To handle your requests (art. 6.1.c): your email, what you ask us and the request code we give you when you first open the app, which you can see in Settings → Privacy and data → Your data.',
@@ -132,6 +132,7 @@ export const appPrivacy: OwnPage = {
       heading: 'What your group sees',
       paragraphs: [
         'In a nominal room, your group sees in the reveal what you voted, how many guessed your vote and your reactions, and at the end your position and the titles of the game, which come from the votes, the predictions and the reactions. In an anonymous room, nobody sees your vote or your prediction: only how many chose each option and, if fewer than 3 people voted, not even that. When you vote alone, nobody sees your vote: only the world count, without names, from 20 answers.',
+        'A game sent to the group can only be opened with its link, which carries a long code impossible to guess, and without an account: anyone who has the link can open it, see the nicknames of its members and who has finished, and choose a nickname nobody has chosen yet, even after it closes. Once it closes, whoever has chosen a nickname sees the result: in a nominal game, what each one voted; in an anonymous one, only how many chose each option. So share it only with your group. The link preview in a chat only shows the nickname of whoever sends it, the ambience, how many dilemmas it has and whether it is only for people 18 or over.',
         'Any player can share a card with the result outside the room: the personal one does not show the nicknames of the others unless whoever shares it chooses so, and the group one only shows the split, without names.',
       ],
     },
@@ -164,6 +165,7 @@ export const appPrivacy: OwnPage = {
       heading: 'How long we keep your data',
       paragraphs: [
         '- What you answer in a game: less than 24 hours from the room closing.',
+        '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished or when its deadline ends, which is one week at most.',
         '- Your “Good dilemma” likes and the mark that you voted alone: until you ask to delete your data, object or spend 24 months without opening the app.',
         '- Your age, your region, your request code and what you accepted: while you use the app and, if you delete your data, a minimal record of what you accepted for 3 years.',
         '- Usage data with your identifier: 13 months; after that, only totals that do not identify you.',
@@ -180,7 +182,7 @@ export const appPrivacy: OwnPage = {
         'You can ask for access to your data, correct it, delete it, restrict its use, take it with you and object to its processing. In Settings → Privacy and data you can, yourself:',
         '- In “Your permissions”, withdraw the game consent whenever you want, without affecting what was already processed: you will not be able to create or join rooms until you give it again, and we delete what you answered in the games that have not been deleted yet; your “Good dilemma” likes and the marks of your solo votes stay. You can also object to analytics.',
         '- In “Delete my data”, delete it: your phone is left as new at once and we delete everything linked to your identifier within hours, and within one month at most, except the minimal record of what you accepted and the record of your deletion.',
-        'If you withdraw the consent or delete your data, your nickname becomes “Player” in the rooms that are still kept.',
+        'If you withdraw the consent or delete your data, your nickname becomes “Player” in the rooms that are still kept, and in games sent to the group we delete what you answered and your nickname becomes free.',
         'For anything else, such as asking for a copy of your data or correcting your age, write to privacidad@thelever.app with the code you see in Settings → Privacy and data → Your data: since you play without an account, it is what lets us know the request is yours, and without it we cannot handle it. If you only reported something to us from the website, write from the email you gave us. We answer within one month at most.',
         'If you think we have not handled your data properly, you can complain to the Spanish Data Protection Agency (aepd.es) or to the authority of your country.',
       ],
