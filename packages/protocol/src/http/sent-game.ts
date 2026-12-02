@@ -1,0 +1,242 @@
+import { z } from 'zod';
+import {
+  AmbienceDto,
+  AmbienceOrCustomDto,
+  AvatarDto,
+  CategoryDto,
+  DistributionPredictionDto,
+  LanguageDto,
+  MAXIMUM_ROUNDS,
+  NicknameDto,
+  PlayedDilemmaIdsDto,
+  ReportReasonDto,
+  RoundCategoriesDto,
+  RoundContentDto,
+} from '../client-messages.ts';
+import { GroupDilemmaDto, TitleDto, TitleHolderDto } from '../server-messages.ts';
+
+/** How long a sent game gives its members to answer: 24 hours, 48 hours or a week. */
+export const DeadlineHoursDto = z.union([z.literal(24), z.literal(48), z.literal(168)]);
+
+/** At most 50 members, the sender too. */
+export const MAXIMUM_MEMBERS = 50;
+
+/** A round as the sender sets it: random, or of a specific dilemma; a sent game has no lobby. */
+const SentGameRoundDto = z.discriminatedUnion('origin', [
+  z.strictObject({
+    origin: z.literal('random'),
+    categories: RoundCategoriesDto,
+    content: RoundContentDto,
+  }),
+  z.strictObject({ origin: z.literal('specific'), dilemmaId: z.string().min(1).max(200) }),
+]);
+
+/** POST /sent-games: whoever calls sends a game to their group. Who calls comes from their token. */
+export const SendGameRequestDto = z.strictObject({
+  nickname: NicknameDto,
+  avatar: AvatarDto,
+  /** The nicknames of the others, in the order the sender wrote them. */
+  members: z
+    .array(NicknameDto)
+    .min(1)
+    .max(MAXIMUM_MEMBERS - 1),
+  ambience: AmbienceDto,
+  /** The settings, only if the sender changed what the ambience sets. */
+  settings: z
+    .strictObject({
+      variant: z.enum(['nominal', 'anonymous']),
+      adultsOnly: z.boolean(),
+      compromisingDilemmas: z.boolean(),
+      newDilemmas: z.boolean(),
+      rounds: z.array(SentGameRoundDto).min(1).max(MAXIMUM_ROUNDS),
+    })
+    .optional(),
+  deadlineHours: DeadlineHoursDto,
+  dilemmaLanguage: LanguageDto,
+  playedDilemmaIds: PlayedDilemmaIdsDto.optional(),
+  /** Another to the same group, from the end of a sent game. */
+  fromAnother: z.boolean().optional(),
+});
+
+export const SendGameResponseDto = z.strictObject({
+  /** The id of its link: the only key to it. */
+  sentGameId: z.string().min(1),
+  deadlineAt: z.iso.datetime(),
+});
+
+const MemberIdDto = z.string().min(1);
+const VotePredictionsDto = z
+  .array(z.strictObject({ playerId: MemberIdDto, vote: z.string().min(1) }))
+  .max(MAXIMUM_MEMBERS - 1);
+
+/** GET /sent-games/:sentGameId?language=: the language the device reads the dilemmas in. */
+export const SentGameQueryDto = z.strictObject({ language: LanguageDto });
+
+/** GET /sent-games/:sentGameId: what the device that calls sees of it. */
+export const SentGameDto = z.strictObject({
+  sentGameId: z.string().min(1),
+  version: z.number().int().nonnegative(),
+  sender: z.strictObject({ memberId: MemberIdDto, nickname: z.string().min(1) }),
+  settings: z.strictObject({
+    ambience: AmbienceOrCustomDto,
+    variant: z.enum(['nominal', 'anonymous']),
+    adultsOnly: z.boolean(),
+    compromisingDilemmas: z.boolean(),
+    deadlineHours: DeadlineHoursDto,
+  }),
+  deadlineAt: z.iso.datetime(),
+  closed: z.boolean(),
+  /** When its result is deleted; null while open. */
+  deletedAt: z.iso.datetime().nullable(),
+  dilemmaCount: z.number().int().positive(),
+  /** The time of the server when it answered, so the screen can correct its own clock. */
+  serverTime: z.iso.datetime(),
+  members: z.array(
+    z.strictObject({
+      memberId: MemberIdDto,
+      nickname: z.string().min(1),
+      avatar: AvatarDto,
+      claimed: z.boolean(),
+      finished: z.boolean(),
+    }),
+  ),
+  /** The member the device claimed and its own part; null until it claims one. */
+  you: z
+    .strictObject({
+      memberId: MemberIdDto,
+      nextPosition: z.number().int().nonnegative().nullable(),
+      dilemmas: z.array(
+        z.strictObject({
+          dilemmaId: z.string().min(1),
+          text: z.string().min(1),
+          options: z
+            .array(z.strictObject({ optionId: z.string().min(1), text: z.string().min(1) }))
+            .min(1),
+          category: CategoryDto,
+          personInTheGap: MemberIdDto.nullable(),
+          playersToPredict: z.array(MemberIdDto),
+        }),
+      ),
+      answers: z.array(
+        z.strictObject({
+          dilemmaId: z.string().min(1),
+          vote: z.string().min(1).nullable(),
+          votePredictions: VotePredictionsDto,
+          distributionPrediction: DistributionPredictionDto.nullable(),
+          ready: z.boolean(),
+        }),
+      ),
+      reports: z.array(z.strictObject({ dilemmaId: z.string().min(1), offensive: z.boolean() })),
+    })
+    .nullable(),
+  /** Once closed, for who claimed a member: the reveal of each dilemma and the results. */
+  result: z
+    .strictObject({
+      reveals: z.array(
+        z.strictObject({
+          position: z.number().int().nonnegative(),
+          dilemmaId: z.string().min(1),
+          distribution: z
+            .array(
+              z.strictObject({
+                optionId: z.string().min(1),
+                count: z.number().int().nonnegative(),
+              }),
+            )
+            .nullable(),
+          tooFewVotes: z.boolean(),
+          voteCount: z.number().int().nonnegative(),
+          didNotVoteCount: z.number().int().nonnegative(),
+          votes: z.array(
+            z.strictObject({ playerId: MemberIdDto, vote: z.string().min(1).nullable() }),
+          ),
+          votePredictions: z.array(
+            z.strictObject({
+              playerId: MemberIdDto,
+              aboutId: MemberIdDto,
+              vote: z.string().min(1),
+              right: z.boolean(),
+            }),
+          ),
+          personInTheGap: MemberIdDto.nullable(),
+          personInTheGapHits: z
+            .strictObject({
+              right: z.number().int().nonnegative(),
+              of: z.number().int().nonnegative(),
+            })
+            .nullable(),
+          chosenBy: MemberIdDto.nullable(),
+          yourDistributionPrediction: DistributionPredictionDto.nullable(),
+          yourPoints: z.number().int().nonnegative().nullable(),
+          youLiked: z.boolean(),
+        }),
+      ),
+      ranking: z.array(
+        z.strictObject({
+          playerId: MemberIdDto,
+          points: z.number().int().nonnegative(),
+          position: z.number().int().positive(),
+          mentalist: z.boolean(),
+        }),
+      ),
+      titles: z.array(
+        z.strictObject({
+          title: TitleDto,
+          winners: z.array(TitleHolderDto).min(1),
+          runnersUp: z.array(TitleHolderDto),
+        }),
+      ),
+      knownBestBy: z
+        .strictObject({ playerIds: z.array(MemberIdDto), points: z.number().int().nonnegative() })
+        .nullable(),
+      mostDivisiveDilemma: GroupDilemmaDto.nullable(),
+      mostUnanimousDilemma: GroupDilemmaDto.nullable(),
+      didNotVote: z.array(
+        z.strictObject({
+          dilemmaId: z.string().min(1),
+          reason: z.enum(['not-answered', 'reported', 'joined-late']),
+        }),
+      ),
+    })
+    .nullable(),
+});
+
+/** POST /sent-games/:sentGameId/members/:memberId/claim: the device claims that nickname. */
+export const ClaimNicknameRequestDto = z.strictObject({});
+
+/** PUT /sent-games/:sentGameId/answers/:dilemmaId: a complete answer, or a change to one. */
+export const AnswerSentDilemmaRequestDto = z.strictObject({
+  /** Null for the person in the gap, who does not vote the dilemma about them. */
+  vote: z.string().min(1).nullable(),
+  votePredictions: VotePredictionsDto.optional(),
+  distributionPrediction: DistributionPredictionDto.optional(),
+  ready: z.boolean().optional(),
+  language: LanguageDto,
+});
+
+/** POST /sent-games/:sentGameId/reports: a member reports a dilemma, as in a room. */
+export const ReportSentDilemmaRequestDto = z.strictObject({
+  dilemmaId: z.string().min(1),
+  reason: ReportReasonDto,
+  comment: z.string().max(280).optional(),
+  language: LanguageDto,
+});
+
+/** POST /sent-games/:sentGameId/skips: a member skips a dilemma they reported as offensive. */
+export const SkipSentDilemmaRequestDto = z.strictObject({ dilemmaId: z.string().min(1) });
+
+/** PUT /sent-games/:sentGameId/likes/:position: likes the dilemma of a reveal, or takes it back. */
+export const LikeSentDilemmaRequestDto = z.strictObject({ liked: z.boolean() });
+
+/** POST /sent-games/:sentGameId/shares: a member shared a reminder, or that the result is ready. */
+export const ShareSentGameRequestDto = z.strictObject({ what: z.enum(['reminder', 'result']) });
+
+export type DeadlineHoursDto = z.infer<typeof DeadlineHoursDto>;
+export type SendGameRequestDto = z.infer<typeof SendGameRequestDto>;
+export type SendGameResponseDto = z.infer<typeof SendGameResponseDto>;
+export type SentGameDto = z.infer<typeof SentGameDto>;
+export type AnswerSentDilemmaRequestDto = z.infer<typeof AnswerSentDilemmaRequestDto>;
+export type ReportSentDilemmaRequestDto = z.infer<typeof ReportSentDilemmaRequestDto>;
+export type SkipSentDilemmaRequestDto = z.infer<typeof SkipSentDilemmaRequestDto>;
+export type LikeSentDilemmaRequestDto = z.infer<typeof LikeSentDilemmaRequestDto>;
+export type ShareSentGameRequestDto = z.infer<typeof ShareSentGameRequestDto>;

@@ -1,0 +1,139 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { bearer, composedHttpServer } from '../support/room-server.ts';
+
+const SEND = {
+  nickname: 'Ana',
+  avatar: { face: 'face-01', color: 'khaki' },
+  members: ['Luis', 'Marta'],
+  ambience: 'classic',
+  deadlineHours: 24,
+  dilemmaLanguage: 'es',
+};
+
+async function anaSends(server: Awaited<ReturnType<typeof composedHttpServer>>, body = SEND) {
+  return request(server).post('/sent-games').set('Authorization', bearer('ana')).send(body);
+}
+
+describe('The routes of the sent games', () => {
+  it('should send a game whose link has 128 random bits, closing in 24 hours', async () => {
+    const server = await composedHttpServer();
+    const before = Date.now();
+
+    const response = await anaSends(server);
+
+    expect(response.status).toBe(201);
+    expect(response.body.sentGameId).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    const deadline = new Date(response.body.deadlineAt).getTime();
+    expect(deadline - before).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
+  });
+
+  it('should show the members to who opens the link, and their part once they claim one', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+
+    const opened = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+    const luis = opened.body.members.find(
+      (member: { nickname: string }) => member.nickname === 'Luis',
+    );
+    const claim = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/claim`)
+      .set('Authorization', bearer('luis'))
+      .send({});
+    const claimed = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+
+    expect(opened.status).toBe(200);
+    expect(opened.body.you).toBeNull();
+    expect(opened.body.sender.nickname).toBe('Ana');
+    expect(claim.status).toBe(204);
+    expect(claimed.body.you.memberId).toBe(luis.memberId);
+    expect(claimed.body.you.dilemmas).toHaveLength(claimed.body.dilemmaCount);
+  });
+
+  it('should answer member-claimed to a second device that claims the same nickname', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+    const opened = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+    const luis = opened.body.members[1].memberId;
+    await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis}/claim`)
+      .set('Authorization', bearer('luis'))
+      .send({});
+
+    const response = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis}/claim`)
+      .set('Authorization', bearer('marta'))
+      .send({});
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({ code: 'member-claimed' });
+  });
+
+  it('should take a complete answer of a member and answer not-a-member to anyone else', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+    const view = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('ana'));
+    const [first] = view.body.you.dilemmas;
+    const option = first.options[0].optionId;
+    const answer = {
+      vote: first.personInTheGap === view.body.you.memberId ? null : option,
+      votePredictions: first.playersToPredict.map((playerId: string) => ({
+        playerId,
+        vote: option,
+      })),
+      language: 'es',
+    };
+
+    const answered = await request(server)
+      .put(`/sent-games/${sentGameId}/answers/${first.dilemmaId}`)
+      .set('Authorization', bearer('ana'))
+      .send(answer);
+    const notMember = await request(server)
+      .put(`/sent-games/${sentGameId}/answers/${first.dilemmaId}`)
+      .set('Authorization', bearer('marta'))
+      .send(answer);
+
+    expect(answered.status).toBe(204);
+    expect(notMember.status).toBe(403);
+    expect(notMember.body).toEqual({ code: 'not-a-member' });
+  });
+
+  it('should answer sent-game-not-found to a link that matches no sent game', async () => {
+    const response = await request(await composedHttpServer())
+      .get('/sent-games/TestMissingSentGame?language=es')
+      .set('Authorization', bearer('luis'));
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ code: 'sent-game-not-found' });
+  });
+
+  it('should answer duplicate-nickname when two members have the same nickname', async () => {
+    const response = await anaSends(await composedHttpServer(), {
+      ...SEND,
+      members: ['Luis', 'luis'],
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ code: 'duplicate-nickname' });
+  });
+
+  it('should ask for the first access before opening a sent game', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+
+    const response = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('someone-who-never-opened-the-app'));
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({ code: 'first-access-required' });
+  });
+});

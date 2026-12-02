@@ -1,0 +1,276 @@
+import type {
+  AnswerSentDilemmaUseCase,
+  ClaimNicknameUseCase,
+  GetSentGameUseCase,
+  LikeSentDilemmaUseCase,
+  RecordSentGameShareUseCase,
+  ReportSentDilemmaUseCase,
+  SendGameUseCase,
+  SkipSentDilemmaUseCase,
+} from '@thelever-app/game';
+import {
+  AnswerSentDilemmaRequestDto,
+  ClaimNicknameRequestDto,
+  LikeSentDilemmaRequestDto,
+  ReportSentDilemmaRequestDto,
+  SendGameRequestDto,
+  SendGameResponseDto,
+  SentGameDto,
+  SentGameQueryDto,
+  ShareSentGameRequestDto,
+  SkipSentDilemmaRequestDto,
+} from '@thelever-app/protocol';
+import type { Request, Response } from 'express';
+import { identityOf } from '../http/authentication.ts';
+import type { HttpEndpoint } from '../http/http-endpoint.ts';
+import { parseBody } from '../http/parse-body.ts';
+import type { RunCommand } from '../rooms/run-command.ts';
+
+/** The use cases of the sent games the routes call. */
+export interface SentGameUseCases {
+  readonly sendGame: SendGameUseCase;
+  readonly getSentGame: GetSentGameUseCase;
+  readonly claimNickname: ClaimNicknameUseCase;
+  readonly answerSentDilemma: AnswerSentDilemmaUseCase;
+  readonly reportSentDilemma: ReportSentDilemmaUseCase;
+  readonly skipSentDilemma: SkipSentDilemmaUseCase;
+  readonly likeSentDilemma: LikeSentDilemmaUseCase;
+  readonly recordSentGameShare: RecordSentGameShareUseCase;
+}
+
+/** POST /sent-games: whoever calls sends a game to their group, with the members they wrote. */
+export class SendGameEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games';
+  readonly authenticated = true;
+  /** A sender sends a game now and then; each one takes rows of the database for a week. */
+  readonly perIdentityPerMinute = 5;
+  readonly #sendGame: SendGameUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(sendGame: SendGameUseCase, runCommand: RunCommand) {
+    this.#sendGame = sendGame;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const body = parseBody(SendGameRequestDto, req.body);
+    const { sentGameId, deadlineAt } = await this.#runCommand(() =>
+      this.#sendGame.execute({
+        identity: identityOf(res),
+        senderNickname: body.nickname,
+        senderAvatar: body.avatar,
+        memberNicknames: body.members,
+        ambience: body.ambience,
+        ...(body.settings && { settings: body.settings }),
+        deadlineHours: body.deadlineHours,
+        dilemmaLanguage: body.dilemmaLanguage,
+        playedDilemmaIds: body.playedDilemmaIds ?? [],
+        fromAnother: body.fromAnother === true,
+      }),
+    );
+    res
+      .status(201)
+      .json(SendGameResponseDto.parse({ sentGameId, deadlineAt: deadlineAt.toISOString() }));
+  }
+}
+
+/** GET /sent-games/:sentGameId: what the device that calls sees of a sent game. */
+export class GetSentGameEndpoint implements HttpEndpoint {
+  readonly method = 'get';
+  readonly path = '/sent-games/:sentGameId';
+  readonly authenticated = true;
+  readonly #getSentGame: GetSentGameUseCase;
+
+  constructor(getSentGame: GetSentGameUseCase) {
+    this.#getSentGame = getSentGame;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { language } = parseBody(SentGameQueryDto, req.query);
+    const view = await this.#getSentGame.execute({
+      identity: identityOf(res),
+      sentGameId: String(req.params.sentGameId),
+      language,
+    });
+    res.status(200).json(
+      SentGameDto.parse({
+        ...view,
+        deadlineAt: view.deadlineAt.toISOString(),
+        deletedAt: view.deletedAt?.toISOString() ?? null,
+        serverTime: new Date().toISOString(),
+      }),
+    );
+  }
+}
+
+/** POST /sent-games/:sentGameId/members/:memberId/claim: the device claims that free nickname. */
+export class ClaimNicknameEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/members/:memberId/claim';
+  readonly authenticated = true;
+  readonly #claimNickname: ClaimNicknameUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(claimNickname: ClaimNicknameUseCase, runCommand: RunCommand) {
+    this.#claimNickname = claimNickname;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    parseBody(ClaimNicknameRequestDto, req.body ?? {});
+    await this.#runCommand(() =>
+      this.#claimNickname.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+        memberId: String(req.params.memberId),
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** PUT /sent-games/:sentGameId/answers/:dilemmaId: a member answers a dilemma, or changes the answer. */
+export class AnswerSentDilemmaEndpoint implements HttpEndpoint {
+  readonly method = 'put';
+  readonly path = '/sent-games/:sentGameId/answers/:dilemmaId';
+  readonly authenticated = true;
+  readonly #answerSentDilemma: AnswerSentDilemmaUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(answerSentDilemma: AnswerSentDilemmaUseCase, runCommand: RunCommand) {
+    this.#answerSentDilemma = answerSentDilemma;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { vote, votePredictions, distributionPrediction, ready, language } = parseBody(
+      AnswerSentDilemmaRequestDto,
+      req.body,
+    );
+    await this.#runCommand(() =>
+      this.#answerSentDilemma.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+        dilemmaId: String(req.params.dilemmaId),
+        answer: {
+          vote,
+          ...(votePredictions && { votePredictions }),
+          ...(distributionPrediction && { distributionPrediction }),
+          ...(ready !== undefined && { ready }),
+          language,
+        },
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/reports: a member reports a dilemma to Moderation. */
+export class ReportSentDilemmaEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/reports';
+  readonly authenticated = true;
+  readonly perIdentityPerMinute = 10;
+  readonly #reportSentDilemma: ReportSentDilemmaUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(reportSentDilemma: ReportSentDilemmaUseCase, runCommand: RunCommand) {
+    this.#reportSentDilemma = reportSentDilemma;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { dilemmaId, reason, comment, language } = parseBody(
+      ReportSentDilemmaRequestDto,
+      req.body,
+    );
+    await this.#runCommand(() =>
+      this.#reportSentDilemma.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+        dilemmaId,
+        reason,
+        comment: comment ?? null,
+        language,
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/skips: a member skips a dilemma they reported as offensive. */
+export class SkipSentDilemmaEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/skips';
+  readonly authenticated = true;
+  readonly #skipSentDilemma: SkipSentDilemmaUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(skipSentDilemma: SkipSentDilemmaUseCase, runCommand: RunCommand) {
+    this.#skipSentDilemma = skipSentDilemma;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { dilemmaId } = parseBody(SkipSentDilemmaRequestDto, req.body);
+    await this.#runCommand(() =>
+      this.#skipSentDilemma.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+        dilemmaId,
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** PUT /sent-games/:sentGameId/likes/:position: likes the dilemma of a reveal, or takes it back. */
+export class LikeSentDilemmaEndpoint implements HttpEndpoint {
+  readonly method = 'put';
+  readonly path = '/sent-games/:sentGameId/likes/:position';
+  readonly authenticated = true;
+  readonly #likeSentDilemma: LikeSentDilemmaUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(likeSentDilemma: LikeSentDilemmaUseCase, runCommand: RunCommand) {
+    this.#likeSentDilemma = likeSentDilemma;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { liked } = parseBody(LikeSentDilemmaRequestDto, req.body);
+    const position = Number(req.params.position);
+    await this.#runCommand(() =>
+      this.#likeSentDilemma.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+        position: Number.isInteger(position) && position >= 0 ? position : -1,
+        liked,
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/shares: a member shared a reminder, or that the result is ready. */
+export class ShareSentGameEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/shares';
+  readonly authenticated = true;
+  readonly #recordSentGameShare: RecordSentGameShareUseCase;
+
+  constructor(recordSentGameShare: RecordSentGameShareUseCase) {
+    this.#recordSentGameShare = recordSentGameShare;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { what } = parseBody(ShareSentGameRequestDto, req.body);
+    await this.#recordSentGameShare.execute({
+      identity: identityOf(res),
+      sentGameId: String(req.params.sentGameId),
+      what,
+    });
+    res.status(204).end();
+  }
+}

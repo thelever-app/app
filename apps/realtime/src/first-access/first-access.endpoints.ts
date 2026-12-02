@@ -156,6 +156,9 @@ export function requiringFirstAccess(endpoint: HttpEndpoint, gate: FirstAccessGa
     method: endpoint.method,
     path: endpoint.path,
     authenticated: true,
+    ...(endpoint.perIdentityPerMinute !== undefined && {
+      perIdentityPerMinute: endpoint.perIdentityPerMinute,
+    }),
     async handle(req, res) {
       await gate.ensureDone(identityOf(res));
       await endpoint.handle(req, res);

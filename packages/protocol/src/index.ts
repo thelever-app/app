@@ -85,6 +85,20 @@ export {
 export { SearchDilemmasQueryDto, SearchDilemmasResponseDto } from './http/search-dilemmas.ts';
 export { HttpErrorDto } from './http/http-error.ts';
 export {
+  DeadlineHoursDto,
+  MAXIMUM_MEMBERS,
+  SendGameRequestDto,
+  SendGameResponseDto,
+  SentGameDto,
+  SentGameQueryDto,
+  ClaimNicknameRequestDto,
+  AnswerSentDilemmaRequestDto,
+  ReportSentDilemmaRequestDto,
+  SkipSentDilemmaRequestDto,
+  LikeSentDilemmaRequestDto,
+  ShareSentGameRequestDto,
+} from './http/sent-game.ts';
+export {
   IllegalContentNoticeRequestDto,
   ModerationNoticeDto,
   ModerationNoticesResponseDto,

@@ -22,6 +22,7 @@ import {
   PostgresGameRepository,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
+  PostgresSentGameRepository,
   PostgresWorldResultRepository,
   type openListenClient,
 } from '@thelever-app/db';
@@ -40,11 +41,13 @@ import type {
   GameRepository,
   PlayerNotifier,
   RoomRepository,
+  SentGameRepository,
 } from '@thelever-app/game';
 import {
   InMemoryDilemmaLikes,
   InMemoryGameRepository,
   InMemoryRoomRepository,
+  InMemorySentGameRepository,
 } from '@thelever-app/game/in-memory';
 import type { DataDeletionRepository, FirstAccessRepository } from '@thelever-app/identity';
 import {
@@ -85,6 +88,8 @@ export interface StorageAdapters {
   readonly worldResults: WorldResultRepository;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
+  /** The sent games, which have no room. */
+  readonly sentGameRepository: SentGameRepository;
   /** The likes, which outlive the rooms. */
   readonly likes: DilemmaLikes;
   /** The first access of each identity, which outlives the rooms too. */
@@ -123,6 +128,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       ),
       roomRepository: new InMemoryRoomRepository(),
       gameRepository: new InMemoryGameRepository(),
+      sentGameRepository: new InMemorySentGameRepository(),
       likes: new InMemoryDilemmaLikes(),
       firstAccesses: new InMemoryFirstAccessRepository(),
       acceptances: new InMemoryAcceptanceRepository(),
@@ -144,6 +150,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     worldResults: new PostgresWorldResultRepository(db),
     roomRepository: new PostgresRoomRepository(db, instanceId),
     gameRepository: new PostgresGameRepository(db),
+    sentGameRepository: new PostgresSentGameRepository(db),
     likes: new PostgresDilemmaLikes(db),
     firstAccesses: new PostgresFirstAccessRepository(db),
     acceptances: new PostgresAcceptanceRepository(db),

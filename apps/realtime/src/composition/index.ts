@@ -36,6 +36,18 @@ import type { AccessGate } from '../identity/access-gate.ts';
 import type { AppCheckVerifier } from '../identity/app-check-verifier.ts';
 import type { TokenVerifier } from '../identity/token-verifier.ts';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
+import { RandomLinkIdGenerator } from '../rooms/random-link-id-generator.ts';
+import {
+  AnswerSentDilemmaEndpoint,
+  ClaimNicknameEndpoint,
+  GetSentGameEndpoint,
+  LikeSentDilemmaEndpoint,
+  ReportSentDilemmaEndpoint,
+  SendGameEndpoint,
+  type SentGameUseCases,
+  ShareSentGameEndpoint,
+  SkipSentDilemmaEndpoint,
+} from '../sent-games/sent-game.endpoints.ts';
 import { errorCodeOf } from '../rooms/error-codes.ts';
 import { CreateRoomEndpoint } from '../rooms/http/create-room.endpoint.ts';
 import { DilemmaPreviewEndpoint } from '../rooms/http/dilemma-preview.endpoint.ts';
@@ -85,6 +97,7 @@ import {
   gameCommands,
   type GameQueries,
   gameQueries,
+  sentGameUseCases,
 } from './use-cases.ts';
 
 export type { Storage } from './storage.ts';
@@ -165,6 +178,17 @@ export async function composeRealtimeServer(
     privacy.objectsToAnalytics,
   );
   const moderation = moderationUseCases({ ...repositories, notifier, idGenerator, clock, logger });
+  const sentGames = sentGameUseCases({
+    ...repositories,
+    catalog,
+    idGenerator,
+    linkIdGenerator: new RandomLinkIdGenerator(),
+    randomness,
+    clock,
+    sealProvider: firstAccess.sealProvider,
+    usage: privacy.usage,
+    moderation,
+  });
   const commands = gameCommands({
     ...repositories,
     moderation,
@@ -202,6 +226,7 @@ export async function composeRealtimeServer(
           firstAccess.gate,
         ),
         ...moderationEndpoints(moderation, runCommand),
+        ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
       ],
       {
         authenticate: authentication(
@@ -369,6 +394,30 @@ function moderationEndpoints(
     new IllegalContentNoticeEndpoint(moderation.receiveIllegalContentNotice, runCommand),
     new ModerationNoticesEndpoint(moderation.getModerationNotices),
     new SeeModerationNoticeEndpoint(moderation.seeModerationNotice, runCommand),
+  ];
+}
+
+/**
+ * The routes of the sent games. Only who finished the first access sends one, opens one or claims a
+ * nickname: the age decides whether they see a game for adults.
+ */
+function sentGameEndpoints(
+  sentGames: SentGameUseCases,
+  runCommand: RunCommand,
+  gate: FirstAccessGate,
+): HttpEndpoint[] {
+  return [
+    requiringFirstAccess(new SendGameEndpoint(sentGames.sendGame, runCommand), gate),
+    requiringFirstAccess(new GetSentGameEndpoint(sentGames.getSentGame), gate),
+    requiringFirstAccess(new ClaimNicknameEndpoint(sentGames.claimNickname, runCommand), gate),
+    requiringFirstAccess(
+      new AnswerSentDilemmaEndpoint(sentGames.answerSentDilemma, runCommand),
+      gate,
+    ),
+    new ReportSentDilemmaEndpoint(sentGames.reportSentDilemma, runCommand),
+    new SkipSentDilemmaEndpoint(sentGames.skipSentDilemma, runCommand),
+    new LikeSentDilemmaEndpoint(sentGames.likeSentDilemma, runCommand),
+    new ShareSentGameEndpoint(sentGames.recordSentGameShare),
   ];
 }
 

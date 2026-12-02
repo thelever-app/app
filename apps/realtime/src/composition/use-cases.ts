@@ -1,3 +1,4 @@
+import type { SentGameUseCases } from '../sent-games/sent-game.endpoints.ts';
 import {
   type DilemmaQueries,
   type DilemmaRepository,
@@ -50,6 +51,16 @@ import {
   type Usage,
   SearchDilemmasUseCase,
   StartGameUseCase,
+  SendGameUseCase,
+  GetSentGameUseCase,
+  ClaimNicknameUseCase,
+  AnswerSentDilemmaUseCase,
+  ReportSentDilemmaUseCase,
+  SkipSentDilemmaUseCase,
+  LikeSentDilemmaUseCase,
+  RecordSentGameShareUseCase,
+  type LinkIdGenerator,
+  type SentGameRepository,
 } from '@thelever-app/game';
 import { CachedDilemmaCatalog } from '@thelever-app/game/cache';
 import {
@@ -310,5 +321,67 @@ export function gameCommands({
       reports: new ModerationNicknameReports(moderation.receiveNicknameReport),
       clock,
     }),
+  };
+}
+
+/** What the use cases of the sent games need. */
+export interface SentGameDependencies {
+  readonly sentGameRepository: SentGameRepository;
+  readonly catalog: DilemmaCatalog;
+  readonly likes: DilemmaLikes;
+  readonly sealProvider: SealProvider;
+  readonly idGenerator: IdGenerator;
+  readonly linkIdGenerator: LinkIdGenerator;
+  readonly randomness: Randomness;
+  readonly clock: Clock;
+  readonly usage: Usage;
+  readonly moderation: { readonly receiveDilemmaReport: ReceiveDilemmaReport };
+}
+
+/** The use cases of the sent games (glossary, «Partida enviada»): no room, so nobody to notify. */
+export function sentGameUseCases({
+  sentGameRepository: repository,
+  catalog,
+  likes,
+  sealProvider,
+  idGenerator,
+  linkIdGenerator,
+  randomness,
+  clock,
+  usage,
+  moderation,
+}: SentGameDependencies): SentGameUseCases {
+  return {
+    sendGame: new SendGameUseCase(
+      {
+        repository,
+        dilemmaCatalog: catalog,
+        sealProvider,
+        idGenerator,
+        linkIdGenerator,
+        randomness,
+        clock,
+        usage,
+      },
+      EXPLORATION_SLOTS,
+      CANDIDATES_PER_ROUND,
+    ),
+    getSentGame: new GetSentGameUseCase({
+      repository,
+      dilemmaCatalog: catalog,
+      likes,
+      sealProvider,
+      clock,
+    }),
+    claimNickname: new ClaimNicknameUseCase(repository, sealProvider, usage),
+    answerSentDilemma: new AnswerSentDilemmaUseCase(repository, sealProvider, clock, usage),
+    reportSentDilemma: new ReportSentDilemmaUseCase(
+      repository,
+      new ModerationDilemmaReports(moderation.receiveDilemmaReport),
+      clock,
+    ),
+    skipSentDilemma: new SkipSentDilemmaUseCase(repository, clock, usage),
+    likeSentDilemma: new LikeSentDilemmaUseCase(repository, likes, sealProvider, clock),
+    recordSentGameShare: new RecordSentGameShareUseCase(repository, usage),
   };
 }

@@ -30,6 +30,7 @@ import {
   type GameRepository,
   type PlayerNotifier,
   type RoomRepository,
+  type SentGameRepository,
 } from '@thelever-app/game';
 import {
   CarryOutDataRequestUseCase,
@@ -79,6 +80,8 @@ export interface PrivacyDependencies {
   readonly likes: DilemmaLikes;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
+  /** The sent games, where the member a device claimed is freed when its player's data go. */
+  readonly sentGameRepository: SentGameRepository;
   readonly issues: IssueRepository;
   readonly moderationNotices: ModerationNoticeRepository;
   readonly notifier: PlayerNotifier;
@@ -118,6 +121,7 @@ export interface PersonalDataUseCases {
 function eraseGameDataOf({
   roomRepository,
   gameRepository,
+  sentGameRepository,
   notifier,
   clock,
 }: PrivacyDependencies): EraseGameDataUseCase {
@@ -127,6 +131,7 @@ function eraseGameDataOf({
     notifier,
     clock,
     new CryptoRandomness(),
+    sentGameRepository,
   );
 }
 
