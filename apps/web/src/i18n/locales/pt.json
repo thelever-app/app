@@ -372,10 +372,10 @@
     "title": "Jogamos?",
     "back": "Voltar",
     "waysToPlay": "Formas de jogar",
-    "playNow": "Jogar agora",
-    "playNowHint": "Todos ao mesmo tempo, cada um no seu telemóvel",
+    "playLive": "Jogar ao vivo",
+    "playLiveHint": "Todos ao mesmo tempo, cada um no seu telemóvel",
     "sendToGroup": "Enviar ao grupo",
-    "sendToGroupHint": "Cada um vota quando puder; o resultado, quando todos tiverem votado"
+    "sendToGroupHint": "Vota-se em separado. O resultado chega quando todos tiverem votado"
   },
   "joinCode": {
     "title": "Escreve o código da sala",

@@ -10,7 +10,7 @@ describe('HomeScreen', () => {
     const { t, location } = await renderAtRoute(<HomeScreen />);
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: t('home.playNow') }));
+    fireEvent.click(screen.getByRole('button', { name: t('home.playLive') }));
     const creating = screen.getByRole('heading', { name: t('createRoom.title') });
     fireEvent.click(screen.getByRole('button', { name: t('home.back') }));
 
@@ -23,7 +23,7 @@ describe('HomeScreen', () => {
   it('should take the player to the screen of the code from the step to create a room', async () => {
     // Arrange
     const { t, location } = await renderAtRoute(<HomeScreen />);
-    fireEvent.click(screen.getByRole('button', { name: t('home.playNow') }));
+    fireEvent.click(screen.getByRole('button', { name: t('home.playLive') }));
 
     // Act
     fireEvent.click(screen.getByRole('link', { name: /Únete con el código/ }));
@@ -95,8 +95,8 @@ describe('HomeScreen', () => {
     // Assert
     const describedBy = (button: HTMLElement) =>
       document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent;
-    expect(describedBy(screen.getByRole('button', { name: t('home.playNow') }))).toBe(
-      t('home.playNowHint'),
+    expect(describedBy(screen.getByRole('button', { name: t('home.playLive') }))).toBe(
+      t('home.playLiveHint'),
     );
     expect(describedBy(screen.getByRole('button', { name: t('home.sendToGroup') }))).toBe(
       t('home.sendToGroupHint'),

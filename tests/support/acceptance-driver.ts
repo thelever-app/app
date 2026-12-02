@@ -1845,7 +1845,7 @@ export class AcceptanceDriver implements GameDriver {
       hostAvatar: FIRST_AVATAR,
       dilemmaLanguage: DEFAULT_CHOICES.deviceLanguage,
     });
-    if (roomId) ways.push('play-now');
+    if (roomId) ways.push('play-live');
     const refusal = await this.#refusalToSend(player, {
       nickname: player,
       members: [SOMEONE_ELSE],

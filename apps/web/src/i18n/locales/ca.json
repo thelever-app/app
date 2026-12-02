@@ -372,10 +372,10 @@
     "title": "Juguem?",
     "back": "Tornar",
     "waysToPlay": "Maneres de jugar",
-    "playNow": "Jugar ara",
-    "playNowHint": "Tots alhora, cadascú amb el seu mòbil",
+    "playLive": "Jugar en directe",
+    "playLiveHint": "Tots alhora, cadascú amb el seu mòbil",
     "sendToGroup": "Enviar al grup",
-    "sendToGroupHint": "Cadascú vota quan pot; el resultat, quan hàgiu votat tots"
+    "sendToGroupHint": "Es vota per separat. El resultat arriba quan hàgiu votat tots"
   },
   "joinCode": {
     "title": "Escriu el codi de la sala",

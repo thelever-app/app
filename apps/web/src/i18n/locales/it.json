@@ -372,10 +372,10 @@
     "title": "Giochiamo?",
     "back": "Indietro",
     "waysToPlay": "Modi di giocare",
-    "playNow": "Gioca ora",
-    "playNowHint": "Tutti insieme, ognuno col suo telefono",
+    "playLive": "Gioca dal vivo",
+    "playLiveHint": "Tutti insieme, ognuno col suo telefono",
     "sendToGroup": "Invia al gruppo",
-    "sendToGroupHint": "Ognuno vota quando può; il risultato, quando avrete votato tutti"
+    "sendToGroupHint": "Si vota separatamente. Il risultato arriva quando avete votato tutti"
   },
   "joinCode": {
     "title": "Scrivi il codice della stanza",

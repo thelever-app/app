@@ -16,7 +16,7 @@ Feature: Create a room
   @ui
   Scenario: The home screen offers the two ways to play
     Given a player on the home screen
-    Then the player can play now or send to the group
+    Then the player can play live or send to the group
 
   @ui
   Scenario: A host alone in the lobby can join another room

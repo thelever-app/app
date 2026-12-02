@@ -1127,7 +1127,7 @@ export class E2eDriver implements GameDriver {
     if (player.creatingRoom) return;
     const { page } = screenOf(player);
     await page.goto(`${this.#stack.webUrl}/app`);
-    await page.getByRole('button', { name: textIn(deviceLanguage, 'home.playNow') }).click();
+    await page.getByRole('button', { name: textIn(deviceLanguage, 'home.playLive') }).click();
     await page.getByRole('heading', { name: textIn(deviceLanguage, 'createRoom.title') }).waitFor();
     await page
       .getByRole('button', { name: textIn(deviceLanguage, 'avatarPicker.change') })
@@ -2093,7 +2093,7 @@ export class E2eDriver implements GameDriver {
     const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
     if (!(await group.isVisible())) {
       await page.goto(`${this.#stack.webUrl}/app`);
-      await page.getByRole('button', { name: spanish('home.playNow') }).click();
+      await page.getByRole('button', { name: spanish('home.playLive') }).click();
       await group.waitFor();
     }
     const offered: AmbienceOption[] = [];
@@ -2285,8 +2285,8 @@ export class E2eDriver implements GameDriver {
     for (const button of await ways.getByRole('button').all()) {
       const name = (await button.textContent()) ?? '';
       // Each button says what it is, then a line on how that way plays.
-      const way = name.startsWith(spanish('home.playNow'))
-        ? 'play-now'
+      const way = name.startsWith(spanish('home.playLive'))
+        ? 'play-live'
         : name.startsWith(spanish('home.sendToGroup'))
           ? 'send-to-the-group'
           : undefined;

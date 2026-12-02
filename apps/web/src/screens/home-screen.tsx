@@ -23,7 +23,7 @@ type Step = 'start' | 'create';
 export function HomeScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const playNowHintId = useId();
+  const playLiveHintId = useId();
   const sendHintId = useId();
   const [step, setStep] = useState<Step>('start');
   const install = useInstallOffer();
@@ -78,17 +78,17 @@ export function HomeScreen() {
         <div role="group" aria-label={t('home.waysToPlay')} className={styles.ways}>
           <button
             type="button"
-            className={styles.playNow}
-            aria-describedby={playNowHintId}
+            className={styles.playLive}
+            aria-describedby={playLiveHintId}
             onClick={() => setStep('create')}
           >
             <span aria-hidden="true" className={styles.wayIcon}>
               <Icon name="playArrow" size={24} />
             </span>
             <span className={styles.buttonText}>
-              {t('home.playNow')}
-              <span id={playNowHintId} aria-hidden="true" className={styles.buttonHint}>
-                {t('home.playNowHint')}
+              {t('home.playLive')}
+              <span id={playLiveHintId} aria-hidden="true" className={styles.buttonHint}>
+                {t('home.playLiveHint')}
               </span>
             </span>
           </button>

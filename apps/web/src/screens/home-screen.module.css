@@ -61,14 +61,14 @@
   font-weight: 600;
 }
 
-/* The two ways to play, the same size: playing now stands out in the colour of the brand. */
+/* The two ways to play, the same size: playing live stands out in the colour of the brand. */
 .ways {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.playNow,
+.playLive,
 .send {
   min-height: 76px;
   display: flex;
@@ -87,7 +87,7 @@
   cursor: pointer;
 }
 
-.playNow {
+.playLive {
   background: var(--color-primary);
 }
 

@@ -350,10 +350,10 @@
     "title": "Lust auf eine Runde?",
     "back": "Zurück",
     "waysToPlay": "Spielweisen",
-    "playNow": "Jetzt spielen",
-    "playNowHint": "Alle gleichzeitig, jede Person am eigenen Handy",
+    "playLive": "Live spielen",
+    "playLiveHint": "Alle gleichzeitig, jede Person am eigenen Handy",
     "sendToGroup": "An die Gruppe senden",
-    "sendToGroupHint": "Alle stimmen ab, wann sie können; das Ergebnis kommt, sobald alle abgestimmt haben"
+    "sendToGroupHint": "Jede Person stimmt für sich ab. Das Ergebnis kommt, wenn alle abgestimmt haben"
   },
   "joinCode": {
     "title": "Gib den Raumcode ein",

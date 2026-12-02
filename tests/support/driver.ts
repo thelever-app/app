@@ -1365,7 +1365,7 @@ export interface GameDriver {
 }
 
 /** A way to play the home screen offers. */
-export type WayToPlay = 'play-now' | 'send-to-the-group';
+export type WayToPlay = 'play-live' | 'send-to-the-group';
 
 /** A game as a sender sets it up to send; the driver chooses what it does not say. */
 export interface SentGameSetup {

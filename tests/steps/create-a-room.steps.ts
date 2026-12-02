@@ -648,9 +648,9 @@ Then(
 
 // The ways to play
 
-Then('the player can play now or send to the group', async function (this: GameWorld) {
+Then('the player can play live or send to the group', async function (this: GameWorld) {
   assert.deepEqual(await this.driver.waysToPlaySeenBy(this.player), [
-    'play-now',
+    'play-live',
     'send-to-the-group',
   ]);
 });

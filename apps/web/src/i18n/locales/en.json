@@ -350,10 +350,10 @@
     "title": "Shall we play?",
     "back": "Back",
     "waysToPlay": "Ways to play",
-    "playNow": "Play now",
-    "playNowHint": "Everyone at once, each on their phone",
+    "playLive": "Play live",
+    "playLiveHint": "Everyone at once, each on their phone",
     "sendToGroup": "Send to the group",
-    "sendToGroupHint": "Everyone votes when they can; the result, once you all have"
+    "sendToGroupHint": "Everyone votes separately. The result arrives once you have all voted"
   },
   "joinCode": {
     "title": "Type the room code",
