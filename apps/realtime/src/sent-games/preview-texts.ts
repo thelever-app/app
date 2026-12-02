@@ -16,7 +16,7 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     title: (sender) => `Partida de ${sender}`,
     closes: (when) => `cierra ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
-      `${ambience} · ${dilemmas} dilemas${adultsOnly ? ' · Solo +18' : ''}. Cada uno vota cuando pueda.`,
+      `${ambience} · ${dilemmas} dilemas${adultsOnly ? ' · Solo +18' : ''}. Se vota por separado.`,
     ambiences: {
       classic: 'Clásica',
       spicy: 'Picante',
@@ -29,7 +29,7 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     title: (sender) => `Partida de ${sender}`,
     closes: (when) => `tanca ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
-      `${ambience} · ${dilemmas} dilemes${adultsOnly ? ' · Només +18' : ''}. Cadascú vota quan pugui.`,
+      `${ambience} · ${dilemmas} dilemes${adultsOnly ? ' · Només +18' : ''}. Es vota per separat.`,
     ambiences: {
       classic: 'Clàssica',
       spicy: 'Picant',
@@ -42,7 +42,7 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     title: (sender) => `${sender}'s game`,
     closes: (when) => `closes ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
-      `${ambience} · ${dilemmas} dilemmas${adultsOnly ? ' · 18+ only' : ''}. Everyone votes when they can.`,
+      `${ambience} · ${dilemmas} dilemmas${adultsOnly ? ' · 18+ only' : ''}. Everyone votes separately.`,
     ambiences: { classic: 'Classic', spicy: 'Spicy', 'no-filter': 'No filter', custom: 'Custom' },
     gone: 'Moral dilemmas to play with your group.',
   },
@@ -50,7 +50,7 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     title: (sender) => `Partie de ${sender}`,
     closes: (when) => `se termine ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
-      `${ambience} · ${dilemmas} dilemmes${adultsOnly ? ' · +18 uniquement' : ''}. Chacun vote quand il peut.`,
+      `${ambience} · ${dilemmas} dilemmes${adultsOnly ? ' · +18 uniquement' : ''}. Chacun vote de son côté.`,
     ambiences: {
       classic: 'Classique',
       spicy: 'Épicée',
@@ -63,7 +63,7 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     title: (sender) => `Spiel von ${sender}`,
     closes: (when) => `endet ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
-      `${ambience} · ${dilemmas} Dilemmata${adultsOnly ? ' · Nur ab 18' : ''}. Alle stimmen ab, wenn sie Zeit haben.`,
+      `${ambience} · ${dilemmas} Dilemmata${adultsOnly ? ' · Nur ab 18' : ''}. Jede Person stimmt für sich ab.`,
     ambiences: {
       classic: 'Klassisch',
       spicy: 'Pikant',
@@ -76,7 +76,7 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     title: (sender) => `Partita di ${sender}`,
     closes: (when) => `si chiude ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
-      `${ambience} · ${dilemmas} dilemmi${adultsOnly ? ' · Solo +18' : ''}. Ognuno vota quando può.`,
+      `${ambience} · ${dilemmas} dilemmi${adultsOnly ? ' · Solo +18' : ''}. Si vota separatamente.`,
     ambiences: {
       classic: 'Classica',
       spicy: 'Piccante',
@@ -89,7 +89,7 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     title: (sender) => `Partida de ${sender}`,
     closes: (when) => `fecha ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
-      `${ambience} · ${dilemmas} dilemas${adultsOnly ? ' · Só +18' : ''}. Cada um vota quando puder.`,
+      `${ambience} · ${dilemmas} dilemas${adultsOnly ? ' · Só +18' : ''}. Vota-se em separado.`,
     ambiences: {
       classic: 'Clássica',
       spicy: 'Picante',

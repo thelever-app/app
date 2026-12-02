@@ -172,7 +172,7 @@ describe('GET /sent/:sentGameId', () => {
     );
     // The dilemmas of the catalog in memory are fewer than 8.
     expect(response.text).toMatch(
-      /<meta property="og:description" content="Clásica · \d+ dilemas\. Cada uno vota cuando pueda\.">/,
+      /<meta property="og:description" content="Clásica · \d+ dilemas\. Se vota por separado\.">/,
     );
     expect(response.text).toContain(
       `<meta property="og:image" content="${WEB_ORIGIN}/sent-game-preview.png">`,
