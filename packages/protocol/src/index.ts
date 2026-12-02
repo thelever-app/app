@@ -82,7 +82,11 @@ export {
   WorldResultQueryDto,
   WorldResultResponseDto,
 } from './http/world-result.ts';
-export { SearchDilemmasQueryDto, SearchDilemmasResponseDto } from './http/search-dilemmas.ts';
+export {
+  SearchDilemmasQueryDto,
+  SearchDilemmasResponseDto,
+  SearchDilemmasToSendQueryDto,
+} from './http/search-dilemmas.ts';
 export { HttpErrorDto } from './http/http-error.ts';
 export {
   DeadlineHoursDto,

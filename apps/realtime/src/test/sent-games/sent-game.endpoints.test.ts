@@ -137,3 +137,17 @@ describe('The routes of the sent games', () => {
     expect(response.body).toEqual({ code: 'first-access-required' });
   });
 });
+
+describe('GET /dilemmas-to-send', () => {
+  it('should find the dilemmas of the catalog that suit the game the sender sets up', async () => {
+    const response = await request(await composedHttpServer())
+      .get('/dilemmas-to-send?language=es&adultsOnly=false&compromising=false')
+      .set('Authorization', bearer('ana'));
+
+    expect(response.status).toBe(200);
+    expect(response.body.dilemmas.length).toBeGreaterThan(0);
+    expect(
+      response.body.dilemmas.every(({ minimumAge }: { minimumAge: number }) => minimumAge === 16),
+    ).toBe(true);
+  });
+});

@@ -23,6 +23,7 @@ import { CloseSentGamesUseCase } from '../../use-cases/close-sent-games.use-case
 import { GetSentGameUseCase } from '../../use-cases/get-sent-game.use-case.ts';
 import { RecordSentGameShareUseCase } from '../../use-cases/record-sent-game-share.use-case.ts';
 import { ReportSentDilemmaUseCase } from '../../use-cases/report-sent-dilemma.use-case.ts';
+import { SearchDilemmasToSendUseCase } from '../../use-cases/search-dilemmas-to-send.use-case.ts';
 import { SendGameUseCase } from '../../use-cases/send-game.use-case.ts';
 import { SkipSentDilemmaUseCase } from '../../use-cases/skip-sent-dilemma.use-case.ts';
 import { CANDIDATES_PER_ROUND, EXPLORATION_SLOTS, lobbyCatalog } from '../support/test-catalog.ts';
@@ -86,6 +87,7 @@ function arrange() {
     skip: new SkipSentDilemmaUseCase(repository, clock, usage),
     share: new RecordSentGameShareUseCase(repository, usage),
     close: new CloseSentGamesUseCase(repository, clock, usage),
+    search: new SearchDilemmasToSendUseCase(catalog, sealProvider),
   };
 }
 
@@ -461,5 +463,63 @@ describe('Erasing the game data of an identity', () => {
     const game = await arranged.repository.findById(sentGameId);
     expect(game?.memberOf('TestLuisIdentity')).toBeNull();
     expect(game?.answersOf(luis)).toEqual([]);
+  });
+});
+
+describe('Searching the dilemmas to send', () => {
+  it('finds only dilemmas of the catalog that suit the game the sender sets up', async () => {
+    const { search } = arrange();
+
+    const { dilemmas } = await search.execute({
+      identity: 'TestAnaIdentity',
+      language: 'es',
+      adultsOnly: false,
+      compromisingDilemmas: false,
+    });
+
+    const ids = dilemmas.map(({ dilemmaId }) => dilemmaId);
+    expect(ids).not.toContain('TestNew1');
+    expect(ids).not.toContain('TestCompromising1');
+    expect(dilemmas.every(({ minimumAge }) => minimumAge === 16)).toBe(true);
+  });
+
+  it('finds those for adults in a game for adults, never for someone under 18', async () => {
+    const { search } = arrange();
+    const forAdults = {
+      language: 'es',
+      adultsOnly: true,
+      compromisingDilemmas: true,
+    };
+
+    const adult = await search.execute({ identity: 'TestAnaIdentity', ...forAdults });
+    const minor = await search.execute({ identity: 'TestMinorIdentity', ...forAdults });
+
+    expect(adult.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(
+      expect.arrayContaining(['TestCatalog1', 'TestCompromising1']),
+    );
+    expect(minor.dilemmas.every(({ minimumAge }) => minimumAge === 16)).toBe(true);
+  });
+
+  it('finds only the dilemmas with what is searched and of the category given', async () => {
+    const { search } = arrange();
+    const settings = {
+      identity: 'TestAnaIdentity',
+      language: 'es',
+      adultsOnly: true,
+      compromisingDilemmas: false,
+    };
+
+    const family = await search.execute({ ...settings, text: 'family' });
+    const honesty = await search.execute({ ...settings, category: 'honesty' });
+
+    expect(family.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual([
+      'TestCatalog3',
+      'TestCatalog4',
+      'TestCatalog5',
+    ]);
+    expect(honesty.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual([
+      'TestHonesty1',
+      'TestHonesty2',
+    ]);
   });
 });

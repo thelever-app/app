@@ -457,6 +457,10 @@ export {
   type RecordSentGameShareInput,
 } from './application/use-cases/record-sent-game-share.use-case.ts';
 export {
+  SearchDilemmasToSendUseCase,
+  type SearchDilemmasToSendInput,
+} from './application/use-cases/search-dilemmas-to-send.use-case.ts';
+export {
   CloseSentGamesUseCase,
   type CloseSentGamesOutput,
 } from './application/use-cases/close-sent-games.use-case.ts';

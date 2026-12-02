@@ -47,6 +47,7 @@ import {
   type SentGameUseCases,
   ShareSentGameEndpoint,
   SkipSentDilemmaEndpoint,
+  SearchDilemmasToSendEndpoint,
 } from '../sent-games/sent-game.endpoints.ts';
 import { errorCodeOf } from '../rooms/error-codes.ts';
 import { CreateRoomEndpoint } from '../rooms/http/create-room.endpoint.ts';
@@ -418,6 +419,7 @@ function sentGameEndpoints(
     new SkipSentDilemmaEndpoint(sentGames.skipSentDilemma, runCommand),
     new LikeSentDilemmaEndpoint(sentGames.likeSentDilemma, runCommand),
     new ShareSentGameEndpoint(sentGames.recordSentGameShare),
+    requiringFirstAccess(new SearchDilemmasToSendEndpoint(sentGames.searchDilemmasToSend), gate),
   ];
 }
 

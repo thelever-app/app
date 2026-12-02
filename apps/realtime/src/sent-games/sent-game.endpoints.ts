@@ -5,6 +5,7 @@ import type {
   LikeSentDilemmaUseCase,
   RecordSentGameShareUseCase,
   ReportSentDilemmaUseCase,
+  SearchDilemmasToSendUseCase,
   SendGameUseCase,
   SkipSentDilemmaUseCase,
 } from '@thelever-app/game';
@@ -17,6 +18,8 @@ import {
   SendGameResponseDto,
   SentGameDto,
   SentGameQueryDto,
+  SearchDilemmasResponseDto,
+  SearchDilemmasToSendQueryDto,
   ShareSentGameRequestDto,
   SkipSentDilemmaRequestDto,
 } from '@thelever-app/protocol';
@@ -36,6 +39,7 @@ export interface SentGameUseCases {
   readonly skipSentDilemma: SkipSentDilemmaUseCase;
   readonly likeSentDilemma: LikeSentDilemmaUseCase;
   readonly recordSentGameShare: RecordSentGameShareUseCase;
+  readonly searchDilemmasToSend: SearchDilemmasToSendUseCase;
 }
 
 /** POST /sent-games: whoever calls sends a game to their group, with the members they wrote. */
@@ -272,5 +276,60 @@ export class ShareSentGameEndpoint implements HttpEndpoint {
       what,
     });
     res.status(204).end();
+  }
+}
+
+/**
+ * GET /dilemmas-to-send: the dilemmas of the catalog that suit the game the sender sets up, to choose
+ * the dilemma of a specific round, twenty at a time.
+ */
+export class SearchDilemmasToSendEndpoint implements HttpEndpoint {
+  readonly method = 'get';
+  readonly path = '/dilemmas-to-send';
+  readonly authenticated = true;
+  readonly #search: SearchDilemmasToSendUseCase;
+
+  constructor(search: SearchDilemmasToSendUseCase) {
+    this.#search = search;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { language, adultsOnly, compromising, category, q, after } = parseBody(
+      SearchDilemmasToSendQueryDto,
+      req.query,
+    );
+    const page = await this.#search.execute({
+      identity: identityOf(res),
+      language,
+      adultsOnly: adultsOnly === 'true',
+      compromisingDilemmas: compromising === 'true',
+      ...(category && { category }),
+      ...(q && { text: q }),
+      ...(after && { after }),
+    });
+    res.status(200).json(
+      SearchDilemmasResponseDto.parse({
+        dilemmas: page.dilemmas.map(
+          ({
+            dilemmaId,
+            text,
+            minimumAge,
+            compromising: isCompromising,
+            category: of,
+            tags,
+            optionCount,
+          }) => ({
+            dilemmaId,
+            text,
+            minimumAge,
+            compromising: isCompromising,
+            category: of,
+            tags,
+            optionCount,
+          }),
+        ),
+        ...(page.next !== undefined && { next: page.next }),
+      }),
+    );
   }
 }
