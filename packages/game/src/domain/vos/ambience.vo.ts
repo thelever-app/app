@@ -1,8 +1,9 @@
 import {
   DEFAULT_ROUNDS,
   type DilemmaLanguage,
+  PlaySettingsVO,
+  type PlaySettingsSnapshot,
   RoomSettingsVO,
-  type RoomSettingsSnapshot,
   type RoomVariant,
   type TimePerDilemmaSeconds,
 } from './room-settings.vo.ts';
@@ -84,10 +85,25 @@ export function configurationOf(ambience: Ambience): AmbienceConfiguration {
 
 /** The configuration of the ambience, keeping the language, the time per dilemma and new dilemmas. */
 export function settingsOf(ambience: Ambience, kept: KeptSettings): RoomSettingsVO {
-  const { contents, ...preset } = PRESETS[ambience];
   return new RoomSettingsVO({
+    ...playSettingsOf(ambience, kept).toSnapshot(),
+    timePerDilemmaSeconds: kept.timePerDilemmaSeconds,
+  });
+}
+
+/**
+ * What the ambience sets up that every way to play sets up the same, keeping the language and new
+ * dilemmas: what a sent game made with it plays.
+ */
+export function playSettingsOf(
+  ambience: Ambience,
+  kept: Pick<KeptSettings, 'dilemmaLanguage' | 'newDilemmas'>,
+): PlaySettingsVO {
+  const { contents, ...preset } = PRESETS[ambience];
+  return new PlaySettingsVO({
     ...preset,
-    ...kept,
+    dilemmaLanguage: kept.dilemmaLanguage,
+    newDilemmas: kept.newDilemmas,
     rounds: contents.map((content, index) => randomRound(index + 1, content)),
   });
 }
@@ -97,12 +113,12 @@ export function settingsOf(ambience: Ambience, kept: KeptSettings): RoomSettings
  * dilemmas and its rounds, but not the language, the time or new dilemmas. Round 1 may play a
  * specific dilemma, as a room made from the public web does, and still be of the ambience.
  */
-export function ambienceOf(settings: RoomSettingsVO): AmbienceOrCustom {
+export function ambienceOf(settings: { toSnapshot(): PlaySettingsSnapshot }): AmbienceOrCustom {
   const snapshot = settings.toSnapshot();
   return AMBIENCES.find((ambience) => matches(snapshot, PRESETS[ambience])) ?? 'custom';
 }
 
-function matches(settings: RoomSettingsSnapshot, preset: AmbienceConfiguration): boolean {
+function matches(settings: PlaySettingsSnapshot, preset: AmbienceConfiguration): boolean {
   return (
     settings.variant === preset.variant &&
     settings.adultsOnly === preset.adultsOnly &&

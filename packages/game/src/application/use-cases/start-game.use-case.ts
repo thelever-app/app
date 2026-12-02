@@ -3,22 +3,13 @@ import { Game } from '../../domain/entities/game.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
-import {
-  drawKey,
-  categoriesToDraw,
-  composeGame,
-  fixedDilemmaIds,
-  type Candidates,
-  type ExplorationSlots,
-} from '../../domain/services/compose-game.ts';
+import type { ExplorationSlots } from '../../domain/services/compose-game.ts';
 import { ambienceOf } from '../../domain/vos/ambience.vo.ts';
-import type { Category } from '../../domain/vos/category.vo.ts';
-import type { CandidateDilemma } from '../../domain/vos/classification.vo.ts';
-import { ANY_CONTENT, type RoundContent } from '../../domain/vos/round.vo.ts';
 import type { DilemmaCatalog } from '../ports/dilemma-catalog.port.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
+import { composeDilemmas } from './compose-dilemmas.ts';
 import { findRoom } from './find-room.ts';
 import { notifyRoom } from './notify-room.ts';
 import { playersOf, recordUsage } from './record-usage.ts';
@@ -87,100 +78,25 @@ export class StartGameUseCase {
     room.ensureCanStartGame(playerId);
     const { settings } = room;
 
-    // Only how to space them and whether they have the gap, of a few drawn at random for each set
-    // of categories a round draws from: the game reads nothing else, and never the whole catalog.
-    const { playsTheGap } = room;
-    // Nor the dilemmas the room played in its games before, so a rematch never repeats one.
-    const excludedIds = [
-      ...fixedDilemmaIds(settings.rounds, room.chosenDilemmas, playsTheGap),
-      ...room.playedDilemmaIds,
-    ];
-    const playedBy = [...room.playedBy].map(([dilemmaId, players]) => ({ dilemmaId, players }));
-    const candidatesOf = async (
-      categories: readonly Category[] | null,
-      content: RoundContent,
-      rounds: number,
-      status: 'in-catalog' | 'in-exploration',
-    ): Promise<CandidateDilemma[]> => [
-      ...(await this.#dilemmaCatalog.findCandidates({
-        // Null plays every category: the search then looks at all of them.
-        ...(categories && { categories }),
-        maximumMinimumAge: settings.maximumMinimumAge,
-        status,
-        language: settings.dilemmaLanguage,
-        includeCompromising: settings.compromisingDilemmas,
-        count: rounds * this.#candidatesPerRound,
-        includeGap: playsTheGap,
-        excludedIds,
-        content,
-        playedBy,
-      })),
-    ];
-    const candidatesFor = async (rounds: typeof settings.rounds) =>
-      new Map<string, Candidates>(
-        await Promise.all(
-          categoriesToDraw(rounds, room.chosenDilemmas, playsTheGap).map(
-            async ({ categories, content, rounds }): Promise<[string, Candidates]> => [
-              drawKey(categories, content),
-              {
-                inCatalog: await candidatesOf(categories, content, rounds, 'in-catalog'),
-                inExploration: settings.newDilemmas
-                  ? await candidatesOf(categories, content, rounds, 'in-exploration')
-                  : [],
-              },
-            ],
-          ),
-        ),
-      );
-    // In a rematch, the random rounds beyond the dilemmas their categories have left that the room
-    // has not played play from every category, as its lobby warned the host.
-    const firstDraw = await candidatesFor(settings.rounds);
-    const left = (categories: readonly Category[]) => {
-      const drawn = firstDraw.get(drawKey(categories, ANY_CONTENT));
-      return new Set(
-        [...(drawn?.inCatalog ?? []), ...(drawn?.inExploration ?? [])].map(
-          ({ dilemmaId }) => dilemmaId,
-        ),
-      ).size;
-    };
-    const played = new Map<string, number>();
-    let fellBack = false;
-    const rounds = settings.rounds.map((round) => {
-      if (round.origin !== 'random' || round.categories === null) return round;
-      if (room.playedDilemmaIds.length === 0) return round;
-      const key = drawKey(round.categories, ANY_CONTENT);
-      const before = played.get(key) ?? 0;
-      played.set(key, before + 1);
-      if (before < left(round.categories)) return round;
-      fellBack = true;
-      return { ...round, categories: null };
-    });
-    const candidates = fellBack ? await candidatesFor(rounds) : firstDraw;
-    const composed = composeGame(
+    const dilemmas = await composeDilemmas(
       {
-        rounds,
+        settings: settings.play,
         chosenDilemmas: room.chosenDilemmas,
-        newDilemmas: settings.newDilemmas,
-        candidates,
-        explorationSlots: this.#explorationSlots,
-        playsTheGap,
+        playsTheGap: room.playsTheGap,
+        playedDilemmaIds: room.playedDilemmaIds,
         playedBy: room.playedBy,
       },
-      this.#randomness,
-    );
-
-    // The game keeps the options of each dilemma, which its rules need; the text stays in Dilemmas.
-    const structures = await this.#dilemmaCatalog.findOptionIds(
-      composed.map(({ dilemmaId }) => dilemmaId),
+      {
+        dilemmaCatalog: this.#dilemmaCatalog,
+        randomness: this.#randomness,
+        explorationSlots: this.#explorationSlots,
+        candidatesPerRound: this.#candidatesPerRound,
+      },
     );
     const game = Game.create(
       {
         roomId: room.id,
-        dilemmas: structures.map((structure, index) => ({
-          ...structure,
-          origin: composed[index]!.origin,
-          chosenBy: composed[index]!.chosenBy,
-        })),
+        dilemmas,
         settings: {
           ambience: ambienceOf(settings),
           variant: settings.variant,

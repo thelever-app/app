@@ -10,20 +10,12 @@ import { DilemmaNotReportedAsOffensiveError } from '../errors/dilemma-not-report
 import { DilemmaNotRevealedError } from '../errors/dilemma-not-revealed.error.ts';
 import { DilemmaSkippedError } from '../errors/dilemma-skipped.error.ts';
 import { GameRoundsOverError } from '../errors/game-rounds-over.error.ts';
-import { DistributionPredictionNotAllowedError } from '../errors/distribution-prediction-not-allowed.error.ts';
 import { DilemmasMissingError } from '../errors/dilemmas-missing.error.ts';
 import { DuplicateDilemmaError } from '../errors/duplicate-dilemma.error.ts';
-import { DuplicateVotePredictionError } from '../errors/duplicate-vote-prediction.error.ts';
-import { InvalidDistributionPredictionError } from '../errors/invalid-distribution-prediction.error.ts';
 import { NoVoteToReactToError } from '../errors/no-vote-to-react-to.error.ts';
-import { OptionNotInDilemmaError } from '../errors/option-not-in-dilemma.error.ts';
 import { PlayerLeftGameError } from '../errors/player-left-game.error.ts';
 import { PlayerNotInGameError } from '../errors/player-not-in-game.error.ts';
-import { PersonInTheGapVotesError } from '../errors/person-in-the-gap-votes.error.ts';
-import { PlayerNotPredictableError } from '../errors/player-not-predictable.error.ts';
 import { PlayersMissingError } from '../errors/players-missing.error.ts';
-import { PredictionsNotAllowedError } from '../errors/predictions-not-allowed.error.ts';
-import { VoteMissingError } from '../errors/vote-missing.error.ts';
 import { AnsweredCountChangedEvent } from '../events/answered-count-changed.event.ts';
 import { DilemmaRevealedEvent } from '../events/dilemma-revealed.event.ts';
 import { GameStageChangedEvent } from '../events/game-stage-changed.event.ts';
@@ -36,24 +28,27 @@ import { RoundStartedEvent } from '../events/round-started.event.ts';
 import type { IdGenerator } from '../ports/id-generator.port.ts';
 import type { Randomness } from '../ports/randomness.port.ts';
 import type { DilemmaOrigin } from '../vos/round.vo.ts';
-import { anonymousGameResults } from '../services/anonymous-game-results.ts';
-import { gameResults, type GameResults } from '../services/game-results.ts';
 import { mostDivisiveDilemma } from '../services/most-divisive-dilemma.ts';
 import { mostUnanimousDilemma } from '../services/most-unanimous-dilemma.ts';
+import {
+  checkedVote,
+  dilemmaPoints,
+  distributionPredictionFor,
+  ensurePredictionsFit,
+  isCompleteAnswer,
+  optionOrderFor,
+  resultsOf,
+  revealDilemma,
+  type DilemmaRevealed,
+} from '../services/dilemma-rules.ts';
+import type { GameResults } from '../services/game-results.ts';
 import { peopleInTheGap } from '../services/people-in-the-gap.ts';
 import type { RankedPlayer } from '../services/rank-by-points.ts';
-import { shuffle } from '../services/random-choice.ts';
-import { scoreDistributionPrediction } from '../services/score-distribution-prediction.ts';
-import { scoreVotePredictions } from '../services/score-vote-predictions.ts';
 import { AnswerVO, type AnswerProps, type Seal, type VotePrediction } from '../vos/answer.vo.ts';
 import { DilemmaVO } from '../vos/dilemma.vo.ts';
 import { EmojiVO } from '../vos/emoji.vo.ts';
-import {
-  DistributionPredictionVO,
-  type PredictedShare,
-} from '../vos/distribution-prediction.vo.ts';
+import type { PredictedShare } from '../vos/distribution-prediction.vo.ts';
 import { IdVO } from '../vos/id.vo.ts';
-import { VoteVO } from '../vos/vote.vo.ts';
 import { MINIMUM_VOTES_TO_SHOW } from '../vos/votes-to-show.ts';
 import type {
   DilemmaLanguage,
@@ -167,35 +162,11 @@ export interface GameStageState {
 }
 
 /**
- * What the reveal of a dilemma shows. In an anonymous room only the distribution and the count of
- * who did not vote; the rest is empty.
+ * What the reveal of a dilemma shows: what every way to play shows, and the reactions. In an
+ * anonymous room only the distribution, the count of who did not vote and how many reacted with
+ * each emoji to the dilemma; the rest is empty.
  */
-export interface DilemmaReveal {
-  readonly position: number;
-  readonly dilemmaId: string;
-  /** How many chose each option, in the order of the dilemma; null when too few voted to show it. */
-  readonly distribution: readonly { readonly optionId: string; readonly count: number }[] | null;
-  readonly tooFewVotes: boolean;
-  /** How many of those asked voted it, also in an anonymous room. */
-  readonly voteCount: number;
-  /** How many of those asked did not vote it; who joined once it was revealed was not asked. */
-  readonly didNotVoteCount: number;
-  /** What each player voted, null for who did not vote; never the person in the gap. */
-  readonly votes: readonly { readonly playerId: string; readonly vote: string | null }[];
-  /** Each vote prediction made, the person in the gap's too, and whether it was right. */
-  readonly votePredictions: readonly {
-    readonly playerId: string;
-    readonly aboutId: string;
-    readonly vote: string;
-    readonly right: boolean;
-  }[];
-  readonly personInTheGap: string | null;
-  /**
-   * In a nominal room, how many of the votes they predict the person in the gap got right; null
-   * without a gap and in an anonymous room, where their points are theirs alone.
-   */
-  readonly personInTheGapHits: { readonly right: number; readonly of: number } | null;
-  readonly chosenBy: string | null;
+export interface DilemmaReveal extends DilemmaRevealed {
   /**
    * Each emoji the dilemma got, the most first, and who reacted with it; in an anonymous room,
    * only how many.
@@ -465,14 +436,15 @@ export class Game {
   answer(playerId: string, dilemmaId: string, draft: AnswerDraft, seal: Seal, at: Date): void {
     const dilemma = this.#decisionDilemma(dilemmaId);
     const state = this.#activeStateOf(playerId);
-    const vote = this.#voteOf(playerId, dilemma, draft.vote);
+    const vote = checkedVote(dilemma, this.#peopleInTheGap.get(dilemmaId) === playerId, draft.vote);
     if (state.didNotVote.has(dilemmaId)) throw new DilemmaSkippedError(dilemmaId);
     const votePredictions = draft.votePredictions ?? [];
-    this.#ensurePredictionsFit(
+    ensurePredictionsFit({
+      variant: this.#settings.variant,
       dilemma,
-      this.playersToPredictBy(playerId, dilemmaId),
+      playersToPredict: this.playersToPredictBy(playerId, dilemmaId),
       votePredictions,
-    );
+    });
 
     const previous = state.answers.get(dilemmaId);
     const wasAnswered = this.#countsAsAnswered(playerId, dilemmaId);
@@ -480,12 +452,13 @@ export class Game {
     let answer = new AnswerVO({
       vote,
       votePredictions,
-      distributionPrediction: this.#distributionPredictionOf(
+      distributionPrediction: distributionPredictionFor({
+        variant: this.#settings.variant,
         dilemma,
-        playerId,
-        draft.distributionPrediction,
+        optionOrder: this.optionOrderOf(playerId, dilemmaId),
+        shares: draft.distributionPrediction,
         previous,
-      ),
+      }),
       ready: anonymous && (draft.ready === true || previous?.ready === true),
       optionOrder: this.optionOrderOf(playerId, dilemmaId),
       responseTimeMs: previous?.responseTimeMs ?? null,
@@ -623,8 +596,13 @@ export class Game {
         state.didNotVote.set(dilemmaId, 'not-answered');
       }
     }
-    if (this.#settings.variant === 'nominal') this.#score(dilemmaId);
-    else this.#scoreDistribution(this.#roundDilemma());
+    const points = dilemmaPoints({
+      variant: this.#settings.variant,
+      dilemma: this.#roundDilemma(),
+      predictorIds: this.#playerIdsPlayingFully(this.#positionOf(dilemmaId)),
+      answers: this.#answersTo(dilemmaId),
+    });
+    for (const [playerId, scored] of points) this.#stateOf(playerId).points.set(dilemmaId, scored);
     const round = this.#round as RoundState;
     round.phase = 'reveal';
     round.revealedBy = by;
@@ -1010,61 +988,27 @@ export class Game {
    */
   results(): GameResults | null {
     if (!this.#hasResults()) return null;
-    const players = this.#activePlayerIds().map((playerId) => ({
-      playerId,
-      points: this.#totalOf(playerId),
-    }));
-    if (this.#settings.variant === 'anonymous') {
-      return anonymousGameResults({
-        players,
-        dilemmas: this.#dilemmas.map(({ dilemmaId }) => {
-          const answered = [...this.#players].flatMap(([playerId, state]) => {
-            const answer = state.answers.get(dilemmaId);
-            return answer ? [{ playerId, state, answer }] : [];
-          });
-          return {
-            dilemmaId,
-            personInTheGap: this.#peopleInTheGap.get(dilemmaId) ?? null,
-            voterIds: new Set(
-              answered.flatMap(({ playerId, answer }) => (answer.vote === null ? [] : [playerId])),
-            ),
-            points: new Map(
-              answered.flatMap(({ playerId, state }) => {
-                const points = state.points.get(dilemmaId);
-                return typeof points === 'number' ? [[playerId, points] as const] : [];
-              }),
-            ),
-            responseTimesMs: new Map(
-              answered.flatMap(({ playerId, answer }) =>
-                answer.responseTimeMs === null ? [] : [[playerId, answer.responseTimeMs] as const],
-              ),
-            ),
-          };
-        }),
-      });
-    }
-    return gameResults({
-      players,
-      dilemmas: this.#dilemmas.map(({ dilemmaId }) => {
-        const answers = [...this.#players].flatMap(([playerId, state]) => {
-          const answer = state.answers.get(dilemmaId);
-          return answer ? [{ playerId, answer }] : [];
-        });
-        return {
-          personInTheGap: this.#peopleInTheGap.get(dilemmaId) ?? null,
-          votes: this.#votesOf(dilemmaId),
-          predictions: answers.flatMap(({ playerId, answer }) =>
-            answer.votePredictions.map((prediction) => ({
-              playerId,
-              aboutId: prediction.playerId,
-              vote: prediction.vote,
-            })),
+    return resultsOf({
+      variant: this.#settings.variant,
+      players: this.#activePlayerIds().map((playerId) => ({
+        playerId,
+        points: this.#totalOf(playerId),
+      })),
+      dilemmas: this.#dilemmas.map(({ dilemmaId }) => ({
+        dilemmaId,
+        personInTheGap: this.#peopleInTheGap.get(dilemmaId) ?? null,
+        answers: this.#answersTo(dilemmaId),
+        points: new Map(
+          [...this.#players].flatMap(([playerId, state]) =>
+            state.points.has(dilemmaId)
+              ? [[playerId, state.points.get(dilemmaId) ?? null] as const]
+              : [],
           ),
-          voteReactions: this.#reactions.flatMap(({ dilemmaId: reacted, playerId, aboutId }) =>
-            reacted === dilemmaId && aboutId !== null ? [{ playerId, aboutId }] : [],
-          ),
-        };
-      }),
+        ),
+        voteReactions: this.#reactions.flatMap(({ dilemmaId: reacted, playerId, aboutId }) =>
+          reacted === dilemmaId && aboutId !== null ? [{ playerId, aboutId }] : [],
+        ),
+      })),
     });
   }
 
@@ -1106,55 +1050,23 @@ export class Game {
     if (!revealed || !dilemma) throw new DilemmaNotRevealedError(position);
 
     const { dilemmaId } = dilemma;
-    const nominal = this.#settings.variant === 'nominal';
     const person = this.#peopleInTheGap.get(dilemmaId) ?? null;
-    const answerOf = (playerId: string) => this.#stateOf(playerId).answers.get(dilemmaId);
-    const voteOf = (playerId: string) => answerOf(playerId)?.vote ?? null;
-    // Who joined once it was revealed was never asked it: the reveal stays as the group saw it. The
-    // person in the gap was asked for predictions, not for a vote.
-    const asked = this.playerIds.filter(
-      (playerId) =>
-        playerId !== person && this.#stateOf(playerId).didNotVote.get(dilemmaId) !== 'joined-late',
-    );
-    const voters = asked.filter((playerId) => voteOf(playerId) !== null);
-    const tooFewVotes = !nominal && voters.length < MINIMUM_VOTES_TO_SHOW;
-    const predictors = person === null ? voters : [...voters, person];
-    const votePredictions = predictors.flatMap((playerId) =>
-      (answerOf(playerId)?.votePredictions ?? []).map(({ playerId: aboutId, vote }) => ({
-        playerId,
-        aboutId,
-        vote,
-        right: voteOf(aboutId) === vote,
-      })),
-    );
-
     return {
-      position,
-      dilemmaId,
-      distribution: tooFewVotes
-        ? null
-        : dilemma.optionIds.map((optionId) => ({
-            optionId,
-            count: voters.filter((playerId) => voteOf(playerId) === optionId).length,
-          })),
-      tooFewVotes,
-      voteCount: voters.length,
-      didNotVoteCount: asked.length - voters.length,
-      votes: nominal ? asked.map((playerId) => ({ playerId, vote: voteOf(playerId) })) : [],
-      votePredictions: nominal ? votePredictions : [],
-      personInTheGap: person,
-      // Of the votes there were, as anyone's own hits: none if they did not answer, or nobody voted.
-      personInTheGapHits:
-        nominal && person !== null && answerOf(person) !== undefined && voters.length > 0
-          ? {
-              right: votePredictions.filter(
-                ({ playerId, aboutId, right }) =>
-                  playerId === person && right && voters.includes(aboutId),
-              ).length,
-              of: voters.length,
-            }
-          : null,
-      chosenBy: nominal ? (this.#origins.get(dilemmaId)?.chosenBy ?? null) : null,
+      ...revealDilemma({
+        position,
+        dilemma,
+        variant: this.#settings.variant,
+        personInTheGap: person,
+        // Who joined once it was revealed was never asked it: the reveal stays as the group saw it.
+        // The person in the gap was asked for predictions, not for a vote.
+        askedIds: this.playerIds.filter(
+          (playerId) =>
+            playerId !== person &&
+            this.#stateOf(playerId).didNotVote.get(dilemmaId) !== 'joined-late',
+        ),
+        answers: this.#answersTo(dilemmaId),
+        chosenBy: this.#origins.get(dilemmaId)?.chosenBy ?? null,
+      }),
       ...this.#reactionsShownOf(dilemmaId),
     };
   }
@@ -1250,10 +1162,7 @@ export class Game {
   #newPlayerState(randomness: Randomness, joinedAtPosition: number | null): PlayerState {
     return {
       optionOrders: new Map(
-        this.#dilemmas.map((dilemma) => [
-          dilemma.dilemmaId,
-          dilemma.fixedOrder ? dilemma.optionIds : shuffle(dilemma.optionIds, randomness),
-        ]),
+        this.#dilemmas.map((dilemma) => [dilemma.dilemmaId, optionOrderFor(dilemma, randomness)]),
       ),
       answers: new Map(),
       didNotVote: new Map(),
@@ -1326,69 +1235,21 @@ export class Game {
 
   /** Ready in an anonymous room; every prediction in a nominal one. The vote is checked on answering. */
   #isComplete(playerId: string, dilemmaId: string, answer: AnswerVO): boolean {
-    if (this.#settings.variant === 'anonymous') return answer.ready;
-    const predicted = new Set(answer.votePredictions.map((prediction) => prediction.playerId));
-    return this.playersToPredictBy(playerId, dilemmaId).every((other) => predicted.has(other));
+    return isCompleteAnswer({
+      variant: this.#settings.variant,
+      answer,
+      playersToPredict: this.playersToPredictBy(playerId, dilemmaId),
+    });
   }
 
-  /** The vote of the answer, an option of the dilemma; none for the person in the gap, who must not vote. */
-  #voteOf(playerId: string, dilemma: DilemmaVO, vote: string | null): string | null {
-    if (this.#peopleInTheGap.get(dilemma.dilemmaId) === playerId) {
-      if (vote !== null) throw new PersonInTheGapVotesError(dilemma.dilemmaId);
-      return null;
-    }
-    if (vote === null) throw new VoteMissingError();
-    const value = new VoteVO(vote).value;
-    if (!dilemma.hasOption(value)) throw new OptionNotInDilemmaError(value, dilemma.dilemmaId);
-    return value;
-  }
-
-  /**
-   * In an anonymous room, the distribution prediction of the answer: the one the player sends,
-   * which covers the options of the dilemma; else the one they had; else the even split, in the
-   * order the player sees the options. None in a nominal room.
-   */
-  #distributionPredictionOf(
-    dilemma: DilemmaVO,
-    playerId: string,
-    shares: readonly PredictedShare[] | undefined,
-    previous: AnswerVO | undefined,
-  ): readonly PredictedShare[] | null {
-    if (this.#settings.variant !== 'anonymous') {
-      if (shares !== undefined) throw new DistributionPredictionNotAllowedError();
-      return null;
-    }
-    if (shares === undefined) {
-      return (
-        previous?.distributionPrediction ??
-        DistributionPredictionVO.even(this.optionOrderOf(playerId, dilemma.dilemmaId))
-      ).shares;
-    }
-    const prediction = new DistributionPredictionVO(shares);
-    if (!prediction.coversExactly(dilemma.optionIds)) {
-      throw new InvalidDistributionPredictionError('has a share for each option of the dilemma');
-    }
-    return prediction.shares;
-  }
-
-  #ensurePredictionsFit(
-    dilemma: DilemmaVO,
-    playersToPredict: readonly string[],
-    votePredictions: readonly VotePrediction[],
-  ): void {
-    if (this.#settings.variant === 'anonymous') {
-      if (votePredictions.length > 0) throw new PredictionsNotAllowedError();
-      return;
-    }
-    const seen = new Set<string>();
-    for (const { playerId, vote } of votePredictions) {
-      if (!playersToPredict.includes(playerId)) throw new PlayerNotPredictableError(playerId);
-      if (seen.has(playerId)) throw new DuplicateVotePredictionError(playerId);
-      seen.add(playerId);
-      if (!dilemma.hasOption(vote.trim())) {
-        throw new OptionNotInDilemmaError(vote, dilemma.dilemmaId);
-      }
-    }
+  /** The answer of each player who answered the dilemma, in the order of the players. */
+  #answersTo(dilemmaId: string): Map<string, AnswerVO> {
+    return new Map(
+      [...this.#players].flatMap(([playerId, state]) => {
+        const answer = state.answers.get(dilemmaId);
+        return answer ? [[playerId, answer] as const] : [];
+      }),
+    );
   }
 
   /** In a nominal room the others learn who answered; in an anonymous one, only how many. */
@@ -1459,57 +1320,6 @@ export class Game {
     this.#stageStep = step;
     this.#version += 1;
     this.#events.push(new GameStageChangedEvent(this.id, stage, movedOnBy, this.#version));
-  }
-
-  /**
-   * In an anonymous room, the distribution prediction of each voter, and of the person in the gap,
-   * against how many chose each option; with too few votes nobody scores, because the points would
-   * tell the distribution.
-   */
-  #scoreDistribution(dilemma: DilemmaVO): void {
-    const { dilemmaId } = dilemma;
-    const answered = [...this.#players.values()].flatMap((state) => {
-      const answer = state.answers.get(dilemmaId);
-      return answer ? [{ state, answer }] : [];
-    });
-    const voters = answered.filter(({ answer }) => answer.vote !== null);
-    if (voters.length < MINIMUM_VOTES_TO_SHOW) return;
-    const distribution = dilemma.optionIds.map((optionId) => ({
-      optionId,
-      count: voters.filter(({ answer }) => answer.vote === optionId).length,
-    }));
-    for (const { state, answer } of answered) {
-      // An answer kept from before the prediction existed counts as a vote, with nothing to score.
-      const prediction = answer.distributionPrediction;
-      if (!prediction) continue;
-      state.points.set(dilemmaId, scoreDistributionPrediction(prediction, distribution));
-    }
-  }
-
-  /**
-   * In a nominal room, the vote predictions of who started the game, the person in the gap's too:
-   * each right one scores more the fewer voters chose that option.
-   */
-  #score(dilemmaId: string): void {
-    const points = scoreVotePredictions({
-      predictorIds: this.#playerIdsPlayingFully(this.#positionOf(dilemmaId)),
-      votes: this.#votesOf(dilemmaId),
-      predictionsOf: (playerId) =>
-        this.#stateOf(playerId).answers.get(dilemmaId)?.votePredictions ?? [],
-    });
-    for (const [playerId, scored] of points) {
-      this.#stateOf(playerId).points.set(dilemmaId, scored);
-    }
-  }
-
-  /** The vote of each player who voted the dilemma. */
-  #votesOf(dilemmaId: string): Map<string, string> {
-    return new Map(
-      [...this.#players].flatMap(([playerId, state]) => {
-        const vote = state.answers.get(dilemmaId)?.vote ?? null;
-        return vote === null ? [] : [[playerId, vote] as const];
-      }),
-    );
   }
 
   /** The points of the player in every dilemma revealed, added up. */
