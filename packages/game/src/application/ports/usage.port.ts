@@ -14,6 +14,38 @@ export type UsageFact =
       readonly players: number;
       readonly roomId: string;
       readonly gameId: string;
+    }
+  /** Someone sent a game to their group; another to the same group from the end of one, or not. */
+  | {
+      readonly kind: 'sent-game-sent';
+      readonly identity: string;
+      readonly sentGameId: string;
+      /** How many members it has, the sender too. */
+      readonly members: number;
+      readonly deadlineHours: number;
+      readonly fromAnother: boolean;
+    }
+  /** Someone claimed a nickname of a sent game; someone finished its dilemmas. */
+  | {
+      readonly kind: 'sent-game-claimed' | 'sent-game-finished';
+      readonly identity: string;
+      readonly sentGameId: string;
+    }
+  /** A sent game closed: because everyone finished, or its deadline ended. */
+  | {
+      readonly kind: 'sent-game-closed';
+      readonly sentGameId: string;
+      readonly by: 'everyone' | 'deadline';
+      readonly members: number;
+      /** From when it was sent until it closed. */
+      readonly msToClose: number;
+    }
+  /** A member reminded the group who is missing, or told it the result is ready. */
+  | {
+      readonly kind: 'sent-game-shared';
+      readonly identity: string;
+      readonly sentGameId: string;
+      readonly what: 'reminder' | 'result';
     };
 
 /**

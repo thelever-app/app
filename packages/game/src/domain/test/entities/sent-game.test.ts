@@ -1,0 +1,457 @@
+import { describe, expect, it } from 'vitest';
+import type { GameDilemma } from '../../entities/game.ts';
+import { SentGame, type SentGameSettings } from '../../entities/sent-game.ts';
+import { AdultsOnlySentGameError } from '../../errors/adults-only-sent-game.error.ts';
+import { AlreadyAMemberError } from '../../errors/already-a-member.error.ts';
+import { AnswerIncompleteError } from '../../errors/answer-incomplete.error.ts';
+import { DilemmaNotReportedAsOffensiveError } from '../../errors/dilemma-not-reported-as-offensive.error.ts';
+import { DilemmaOutOfOrderError } from '../../errors/dilemma-out-of-order.error.ts';
+import { DuplicateNicknameError } from '../../errors/duplicate-nickname.error.ts';
+import { InvalidDeadlineError } from '../../errors/invalid-deadline.error.ts';
+import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error.ts';
+import { MemberClaimedError } from '../../errors/member-claimed.error.ts';
+import { NotEnoughPlayersError } from '../../errors/not-enough-players.error.ts';
+import { SentGameClosedError } from '../../errors/sent-game-closed.error.ts';
+import { SentGameNotClosedError } from '../../errors/sent-game-not-closed.error.ts';
+import { TooManyMembersError } from '../../errors/too-many-members.error.ts';
+import { playSettingsOf } from '../../vos/ambience.vo.ts';
+import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
+
+const SEAL = {
+  gameConsentVersion: 'TestGameConsentVersion',
+  researchConsentVersion: null,
+  commercialLicenceConsentVersion: null,
+  underEighteen: false,
+  objectsToAnalytics: false,
+};
+const SENT_AT = new Date('2026-12-02T15:00:00Z');
+const LATER = new Date('2026-12-02T18:00:00Z');
+const AFTER_THE_DEADLINE = new Date('2026-12-03T15:00:00Z');
+const ANA_AVATAR = new AvatarVO('face-01', 'teal');
+
+function settings(
+  ambience: 'classic' | 'spicy' | 'no-filter' = 'classic',
+  deadlineHours: SentGameSettings['deadlineHours'] = 24,
+): SentGameSettings {
+  return {
+    ambience,
+    play: playSettingsOf(ambience, { dilemmaLanguage: 'es', newDilemmas: true }).toSnapshot(),
+    deadlineHours,
+  };
+}
+
+function dilemmas(count = 2, withGap: readonly number[] = []): GameDilemma[] {
+  return Array.from({ length: count }, (_, index) => ({
+    dilemmaId: `TestDilemma${index + 1}`,
+    version: 1,
+    optionIds: ['TestPull', 'TestWait'],
+    hasGap: withGap.includes(index),
+    fixedOrder: true,
+  }));
+}
+
+/** Ana sends a game to Luis, Marta and Pablo; only Ana has claimed hers. */
+function sentGame({
+  ambience = 'classic',
+  others = ['Luis', 'Marta', 'Pablo'],
+  count = 2,
+  withGap = [],
+  underEighteen = false,
+}: {
+  readonly ambience?: 'classic' | 'spicy' | 'no-filter';
+  readonly others?: readonly string[];
+  readonly count?: number;
+  readonly withGap?: readonly number[];
+  readonly underEighteen?: boolean;
+} = {}): SentGame {
+  return SentGame.send(
+    {
+      id: 'TestSentGameId',
+      sender: {
+        nickname: 'Ana',
+        avatar: ANA_AVATAR,
+        identity: 'TestAnaIdentity',
+        underEighteen,
+      },
+      memberNicknames: others,
+      settings: settings(ambience),
+      dilemmas: dilemmas(count, withGap),
+      at: SENT_AT,
+      memberIds: ['Ana', ...others],
+    },
+    new KeepOrderRandomness(),
+  );
+}
+
+/** Every member but Ana claims their nickname. */
+function everyoneClaims(game: SentGame): void {
+  for (const { id, identity } of game.members) {
+    if (identity === null) game.claim(id, `Test${id}Identity`, false);
+  }
+}
+
+/** In a nominal game, the member votes and predicts that everyone else pulls. */
+function answerNominal(game: SentGame, memberId: string, dilemmaId: string, vote = 'TestPull') {
+  game.answer(
+    memberId,
+    dilemmaId,
+    {
+      vote: game.personInTheGap(dilemmaId) === memberId ? null : vote,
+      votePredictions: game
+        .playersToPredictBy(memberId, dilemmaId)
+        .map((playerId) => ({ playerId, vote: 'TestPull' })),
+    },
+    SEAL,
+    LATER,
+  );
+}
+
+function finishNominal(game: SentGame, memberId: string, vote = 'TestPull'): void {
+  for (const { dilemmaId } of game.dilemmas) answerNominal(game, memberId, dilemmaId, vote);
+}
+
+describe('A sent game', () => {
+  describe('when the sender sends it', () => {
+    it('has the sender and the others as members, in their order, the sender claimed', () => {
+      const game = sentGame();
+
+      expect(game.members.map(({ nickname }) => nickname)).toEqual([
+        'Ana',
+        'Luis',
+        'Marta',
+        'Pablo',
+      ]);
+      expect(game.memberOf('TestAnaIdentity')?.id).toBe('Ana');
+      expect(game.members.filter(({ identity }) => identity !== null)).toHaveLength(1);
+    });
+
+    it('keeps the avatar of the sender and gives every other member one nobody else has', () => {
+      const game = sentGame();
+      const avatars = game.members.map(({ avatar }) => `${avatar.face}/${avatar.color}`);
+
+      expect(avatars[0]).toBe('face-01/teal');
+      expect(new Set(avatars).size).toBe(4);
+    });
+
+    it('closes when its deadline ends', () => {
+      expect(sentGame().deadlineAt).toEqual(AFTER_THE_DEADLINE);
+    });
+
+    it('lasts 24 hours, 48 hours or a week only', () => {
+      expect(() =>
+        SentGame.send(
+          {
+            id: 'TestSentGameId',
+            sender: {
+              nickname: 'Ana',
+              avatar: ANA_AVATAR,
+              identity: 'TestAnaIdentity',
+              underEighteen: false,
+            },
+            memberNicknames: ['Luis'],
+            settings: { ...settings(), deadlineHours: 12 as 24 },
+            dilemmas: dilemmas(),
+            at: SENT_AT,
+            memberIds: ['Ana', 'Luis'],
+          },
+          new KeepOrderRandomness(),
+        ),
+      ).toThrow(InvalidDeadlineError);
+    });
+
+    it('needs someone else, and 3 people to be anonymous', () => {
+      expect(() => sentGame({ others: [] })).toThrow(NotEnoughPlayersError);
+      expect(() => sentGame({ ambience: 'no-filter', others: ['Luis'] })).toThrow(
+        NotEnoughPlayersError,
+      );
+      expect(sentGame({ ambience: 'no-filter', others: ['Luis', 'Marta'] }).variant).toBe(
+        'anonymous',
+      );
+    });
+
+    it('never has two members with the same nickname, without counting case or accents', () => {
+      expect(() => sentGame({ others: ['Luis', 'luís'] })).toThrow(DuplicateNicknameError);
+      expect(() => sentGame({ others: [' ana '] })).toThrow(DuplicateNicknameError);
+    });
+
+    it('has at most 50 members', () => {
+      const others = Array.from({ length: 50 }, (_, index) => `Test${index}`);
+
+      expect(() => sentGame({ others })).toThrow(TooManyMembersError);
+      expect(sentGame({ others: others.slice(0, 49) }).members).toHaveLength(50);
+    });
+
+    it('has no dilemmas for adults if the sender is under 18', () => {
+      expect(() => sentGame({ ambience: 'spicy', underEighteen: true })).toThrow(
+        AdultsOnlySentGameError,
+      );
+      expect(() => sentGame({ underEighteen: true })).not.toThrow();
+    });
+
+    it('has no round of the players, as it has no lobby', () => {
+      const { play } = settings();
+      expect(() =>
+        SentGame.send(
+          {
+            id: 'TestSentGameId',
+            sender: {
+              nickname: 'Ana',
+              avatar: ANA_AVATAR,
+              identity: 'TestAnaIdentity',
+              underEighteen: false,
+            },
+            memberNicknames: ['Luis'],
+            settings: { ...settings(), play: { ...play, rounds: [{ id: 1, origin: 'players' }] } },
+            dilemmas: dilemmas(),
+            at: SENT_AT,
+            memberIds: ['Ana', 'Luis'],
+          },
+          new KeepOrderRandomness(),
+        ),
+      ).toThrow(InvalidRoomSettingError);
+    });
+
+    it('plays the dilemmas with the gap from 3 members, or 4 if anonymous', () => {
+      expect(SentGame.playsTheGap('nominal', 2)).toBe(false);
+      expect(SentGame.playsTheGap('nominal', 3)).toBe(true);
+      expect(SentGame.playsTheGap('anonymous', 3)).toBe(false);
+      expect(SentGame.playsTheGap('anonymous', 4)).toBe(true);
+    });
+  });
+
+  describe('when someone claims a nickname', () => {
+    it('ties the member to their device', () => {
+      const game = sentGame();
+
+      game.claim('Luis', 'TestLuisIdentity', false);
+
+      expect(game.memberOf('TestLuisIdentity')?.nickname).toBe('Luis');
+    });
+
+    it('cannot claim one already claimed, nor a second one', () => {
+      const game = sentGame();
+      game.claim('Luis', 'TestLuisIdentity', false);
+
+      expect(() => game.claim('Luis', 'TestOtherIdentity', false)).toThrow(MemberClaimedError);
+      expect(() => game.claim('Marta', 'TestLuisIdentity', false)).toThrow(AlreadyAMemberError);
+    });
+
+    it('cannot claim one in a game for adults if under 18', () => {
+      const game = sentGame({ ambience: 'spicy' });
+
+      expect(() => game.claim('Luis', 'TestLuisIdentity', true)).toThrow(AdultsOnlySentGameError);
+    });
+
+    it('can still claim one once it has closed, to see its result', () => {
+      const game = sentGame();
+
+      game.claim('Pablo', 'TestPabloIdentity', false);
+
+      expect(game.isClosedAt(AFTER_THE_DEADLINE)).toBe(true);
+      expect(game.memberOf('TestPabloIdentity')?.id).toBe('Pablo');
+    });
+  });
+
+  describe('when a member answers', () => {
+    it('predicts every other member, also who has not opened the link', () => {
+      const game = sentGame();
+
+      expect(game.playersToPredictBy('Ana', 'TestDilemma1')).toEqual(['Luis', 'Marta', 'Pablo']);
+    });
+
+    it('answers the dilemmas in their order and goes on with the next one', () => {
+      const game = sentGame();
+
+      expect(() => answerNominal(game, 'Ana', 'TestDilemma2')).toThrow(DilemmaOutOfOrderError);
+      answerNominal(game, 'Ana', 'TestDilemma1');
+
+      expect(game.nextPositionOf('Ana')).toBe(1);
+    });
+
+    it('needs a complete answer, with every prediction', () => {
+      const game = sentGame();
+
+      expect(() =>
+        game.answer('Ana', 'TestDilemma1', { vote: 'TestPull', votePredictions: [] }, SEAL, LATER),
+      ).toThrow(AnswerIncompleteError);
+    });
+
+    it('keeps no time of response, as there is no start in common', () => {
+      const game = sentGame();
+
+      answerNominal(game, 'Ana', 'TestDilemma1');
+
+      expect(game.answersOf('Ana')[0]?.responseTimeMs).toBeNull();
+    });
+
+    it('may change an answer until it closes', () => {
+      const game = sentGame();
+      finishNominal(game, 'Ana');
+
+      answerNominal(game, 'Ana', 'TestDilemma1', 'TestWait');
+
+      expect(game.answersOf('Ana')[0]?.vote).toBe('TestWait');
+      expect(() =>
+        game.answer('Ana', 'TestDilemma1', { vote: 'TestPull' }, SEAL, AFTER_THE_DEADLINE),
+      ).toThrow(SentGameClosedError);
+    });
+
+    it('skips a dilemma only after reporting it as offensive, and goes on', () => {
+      const game = sentGame();
+
+      expect(() => game.skip('Ana', 'TestDilemma1', LATER)).toThrow(
+        DilemmaNotReportedAsOffensiveError,
+      );
+      game.recordReport('Ana', 'TestDilemma1', true, LATER);
+      game.skip('Ana', 'TestDilemma1', LATER);
+
+      expect(game.nextPositionOf('Ana')).toBe(1);
+    });
+
+    it('tells who is missing until everyone has finished', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      finishNominal(game, 'Ana');
+      finishNominal(game, 'Luis');
+
+      expect(game.missingMemberIds).toEqual(['Marta', 'Pablo']);
+    });
+  });
+
+  describe('when it closes', () => {
+    it('closes once every member has finished, with when and why', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      for (const memberId of ['Ana', 'Luis', 'Marta', 'Pablo']) finishNominal(game, memberId);
+
+      expect(game.closing).toEqual({ at: LATER, by: 'everyone' });
+      expect(game.isClosedAt(LATER)).toBe(true);
+    });
+
+    it('closes when its deadline ends, which is recorded once', () => {
+      const game = sentGame();
+
+      expect(game.isClosedAt(LATER)).toBe(false);
+      expect(game.closeIfDeadlineEnded(LATER)).toBe(false);
+      expect(game.closeIfDeadlineEnded(AFTER_THE_DEADLINE)).toBe(true);
+      expect(game.closeIfDeadlineEnded(AFTER_THE_DEADLINE)).toBe(false);
+      expect(game.closing).toEqual({ at: AFTER_THE_DEADLINE, by: 'deadline' });
+    });
+
+    it('records what was not answered as did not vote, but for the person in the gap', () => {
+      const game = sentGame({ withGap: [1] });
+      answerNominal(game, 'Ana', 'TestDilemma1');
+      const person = game.personInTheGap('TestDilemma2') as string;
+
+      expect(game.didNotVoteOf('Ana', AFTER_THE_DEADLINE)).toEqual(
+        person === 'Ana' ? [] : [{ dilemmaId: 'TestDilemma2', reason: 'not-answered' }],
+      );
+      expect(
+        game.didNotVoteOf('Luis', AFTER_THE_DEADLINE).map(({ dilemmaId }) => dilemmaId),
+      ).toEqual(person === 'Luis' ? ['TestDilemma1'] : ['TestDilemma1', 'TestDilemma2']);
+    });
+
+    it('shows no reveal nor results before it closes', () => {
+      const game = sentGame();
+
+      expect(() => game.revealOf(0, LATER)).toThrow(SentGameNotClosedError);
+      expect(() => game.results(LATER)).toThrow(SentGameNotClosedError);
+    });
+
+    it('reveals who voted what in a nominal game, and who did not vote', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      finishNominal(game, 'Ana');
+      finishNominal(game, 'Luis', 'TestWait');
+
+      const reveal = game.revealOf(0, AFTER_THE_DEADLINE);
+
+      expect(reveal.votes).toEqual([
+        { playerId: 'Ana', vote: 'TestPull' },
+        { playerId: 'Luis', vote: 'TestWait' },
+        { playerId: 'Marta', vote: null },
+        { playerId: 'Pablo', vote: null },
+      ]);
+      expect(reveal.didNotVoteCount).toBe(2);
+    });
+
+    it('hides the distribution of a dilemma fewer than 3 voted in an anonymous game, which scores nothing', () => {
+      const game = sentGame({ ambience: 'no-filter' });
+      game.claim('Luis', 'TestLuisIdentity', false);
+      for (const memberId of ['Ana', 'Luis']) {
+        game.answer(memberId, 'TestDilemma1', { vote: 'TestPull', ready: true }, SEAL, LATER);
+      }
+
+      expect(game.revealOf(0, AFTER_THE_DEADLINE).tooFewVotes).toBe(true);
+      expect(game.pointsOf('Ana', AFTER_THE_DEADLINE)).toEqual([]);
+    });
+
+    it('scores the predictions and ranks every member, with no Imán de reacciones', () => {
+      const game = sentGame({ count: 3 });
+      everyoneClaims(game);
+      finishNominal(game, 'Ana');
+      finishNominal(game, 'Luis');
+      finishNominal(game, 'Marta', 'TestWait');
+      finishNominal(game, 'Pablo');
+
+      const results = game.results(LATER);
+
+      expect(results.ranking.map(({ playerId }) => playerId).sort()).toEqual([
+        'Ana',
+        'Luis',
+        'Marta',
+        'Pablo',
+      ]);
+      expect(results.titles.map(({ title }) => title)).not.toContain('iman-de-reacciones');
+      expect(game.pointsOf('Marta', LATER).every(({ points }) => typeof points === 'number')).toBe(
+        true,
+      );
+    });
+
+    it('has no El Rayo in an anonymous game, as no time is kept', () => {
+      const game = sentGame({ ambience: 'no-filter', count: 3 });
+      everyoneClaims(game);
+      for (const memberId of ['Ana', 'Luis', 'Marta', 'Pablo']) {
+        for (const { dilemmaId } of game.dilemmas) {
+          game.answer(memberId, dilemmaId, { vote: 'TestPull', ready: true }, SEAL, LATER);
+        }
+      }
+
+      expect(game.results(LATER).titles.map(({ title }) => title)).not.toContain('el-rayo');
+    });
+
+    it('is due for deletion a day after it closed', () => {
+      const game = sentGame();
+      game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
+
+      expect(game.isDueForDeletionAt(new Date('2026-12-04T14:59:00Z'))).toBe(false);
+      expect(game.isDueForDeletionAt(new Date('2026-12-04T15:00:00Z'))).toBe(true);
+    });
+  });
+
+  it('forgets a member whose player deleted their data: free again, without their answers nor predictions about them', () => {
+    const game = sentGame();
+    game.claim('Luis', 'TestLuisIdentity', false);
+    answerNominal(game, 'Ana', 'TestDilemma1');
+    answerNominal(game, 'Luis', 'TestDilemma1');
+
+    game.forget('TestLuisIdentity');
+
+    expect(game.memberOf('TestLuisIdentity')).toBeNull();
+    expect(game.answersOf('Luis')).toEqual([]);
+    expect(game.answersOf('Ana')[0]?.votePredictions.map(({ playerId }) => playerId)).toEqual([
+      'Marta',
+      'Pablo',
+    ]);
+  });
+
+  it('is restored as it was saved', () => {
+    const game = sentGame({ withGap: [0] });
+    game.claim('Luis', 'TestLuisIdentity', false);
+    answerNominal(game, 'Ana', 'TestDilemma1');
+    game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
+
+    expect(SentGame.restore(game.toSnapshot()).toSnapshot()).toEqual(game.toSnapshot());
+  });
+});

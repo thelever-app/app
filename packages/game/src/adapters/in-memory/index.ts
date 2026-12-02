@@ -19,3 +19,5 @@ export { InMemoryDilemmaReports } from './in-memory-dilemma-reports.ts';
 export { InMemoryNicknameReports } from './in-memory-nickname-reports.ts';
 export { InMemoryDilemmaLikes } from './in-memory-dilemma-likes.ts';
 export { InMemoryUsage } from './in-memory-usage.ts';
+export { InMemorySentGameRepository } from './in-memory-sent-game-repository.ts';
+export { SequentialLinkIdGenerator } from './sequential-link-id-generator.ts';
