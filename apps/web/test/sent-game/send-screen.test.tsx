@@ -99,6 +99,7 @@ describe('SendScreen', () => {
         members: ['Luis'],
         ambience: 'classic',
         deadlineHours: 24,
+        deadlineText: expect.stringMatching(/^mañana a las /),
         dilemmaLanguage: 'es',
       }),
     );

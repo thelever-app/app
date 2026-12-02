@@ -4957,6 +4957,7 @@ export class AcceptanceDriver implements GameDriver {
       ambience: screen.ambience ?? DEFAULT_CHOICES.ambience,
       ...(screen.anonymous && { settings: { ...SETTINGS_TO_SEND, variant: 'anonymous' as const } }),
       deadlineHours: screen.deadlineHours,
+      deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: DEFAULT_CHOICES.deviceLanguage,
       playedDilemmaIds: played,
       fromAnother: screen.fromAnother,

@@ -102,6 +102,7 @@ async function save(db: Transaction<GameTables>, snapshot: SentGameSnapshot): Pr
     new_dilemmas: settings.play.newDilemmas,
     rounds: JSON.stringify(settings.play.rounds),
     deadline_hours: settings.deadlineHours,
+    deadline_text: settings.deadlineText,
     created_at: snapshot.createdAt,
     closed_at: snapshot.closedAt,
     closed_by: snapshot.closedBy,
@@ -249,6 +250,7 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
         newDilemmas: row.new_dilemmas,
       },
       deadlineHours: row.deadline_hours,
+      deadlineText: row.deadline_text,
     },
     dilemmas: row.dilemmas.map((dilemma) => ({
       dilemmaId: dilemma.dilemma_id,

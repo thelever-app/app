@@ -6535,6 +6535,7 @@ export class E2eDriver implements GameDriver {
       members: [...setup.members],
       ambience: setup.ambience ?? 'classic',
       deadlineHours: setup.deadlineHours ?? 24,
+      deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
       // Test data: the device of the sender played the dilemmas with the gap, so the game plays
       // none. The person in the gap does not vote theirs, and the scenarios count what each member

@@ -72,6 +72,7 @@ export class SendGameEndpoint implements HttpEndpoint {
         ambience: body.ambience,
         ...(body.settings && { settings: body.settings }),
         deadlineHours: body.deadlineHours,
+        deadlineText: body.deadlineText,
         dilemmaLanguage: body.dilemmaLanguage,
         playedDilemmaIds: body.playedDilemmaIds ?? [],
         fromAnother: body.fromAnother === true,

@@ -69,6 +69,11 @@ export interface SentGameSettings {
   readonly ambience: AmbienceOrCustom;
   readonly play: PlaySettingsSnapshot;
   readonly deadlineHours: DeadlineHours;
+  /**
+   * How the device of the sender says when it closes, in its language and on its clock, as its
+   * message to the group says it: the preview of the link, which the server makes, says it too.
+   */
+  readonly deadlineText: string;
 }
 
 /**
@@ -158,6 +163,7 @@ export class SentGame {
       ambience: settings.ambience,
       play: new PlaySettingsVO(settings.play, SENT_GAME_ORIGINS).toSnapshot(),
       deadlineHours: settings.deadlineHours,
+      deadlineText: settings.deadlineText,
     };
     this.#dilemmas = dilemmas.map(
       ({ dilemmaId, version, optionIds, hasGap, fixedOrder }) =>

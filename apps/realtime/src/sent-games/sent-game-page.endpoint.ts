@@ -34,7 +34,9 @@ export class SentGamePageEndpoint implements HttpEndpoint {
       this.#appPage.html(),
     ]);
     const texts = previewTextsIn(preview?.language ?? 'es');
-    const title = preview ? texts.title(preview.senderNickname) : 'TheLever.app';
+    const title = preview
+      ? `${texts.title(preview.senderNickname)} · ${texts.closes(preview.deadlineText)}`
+      : 'TheLever.app';
     const description = preview
       ? texts.description(
           texts.ambiences[preview.ambience],

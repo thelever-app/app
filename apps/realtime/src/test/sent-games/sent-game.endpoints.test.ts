@@ -8,6 +8,7 @@ const SEND = {
   members: ['Luis', 'Marta'],
   ambience: 'classic',
   deadlineHours: 24,
+  deadlineText: 'mañana a las 16:00',
   dilemmaLanguage: 'es',
 };
 
@@ -166,7 +167,9 @@ describe('GET /sent/:sentGameId', () => {
 
     expect(response.status).toBe(200);
     expect(response.type).toBe('text/html');
-    expect(response.text).toContain('<meta property="og:title" content="Partida de Ana &lt;3">');
+    expect(response.text).toContain(
+      '<meta property="og:title" content="Partida de Ana &lt;3 · cierra mañana a las 16:00">',
+    );
     // The dilemmas of the catalog in memory are fewer than 8.
     expect(response.text).toMatch(
       /<meta property="og:description" content="Clásica · \d+ dilemas\. Cada uno vota cuando pueda\.">/,

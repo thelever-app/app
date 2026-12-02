@@ -92,6 +92,11 @@ export const SendGameRequestDto = z.strictObject({
     })
     .optional(),
   deadlineHours: DeadlineHoursDto,
+  /**
+   * How the device of the sender says when it closes, in its language and on its clock, as its
+   * message to the group says it («mañana a las 16:00»): the preview of the link says it too.
+   */
+  deadlineText: z.string().trim().min(1).max(60),
   dilemmaLanguage: LanguageDto,
   playedDilemmaIds: PlayedDilemmaIdsDto.optional(),
   /** Another to the same group, from the end of a sent game. */

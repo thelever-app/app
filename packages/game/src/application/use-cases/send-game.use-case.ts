@@ -43,6 +43,8 @@ export interface SendGameInput {
    */
   readonly settings?: SentGameSettingsInput;
   readonly deadlineHours: number;
+  /** How the device of the sender says when it closes, as its message to the group says it. */
+  readonly deadlineText: string;
   /** The language of the device of the sender. */
   readonly dilemmaLanguage: string;
   /** The dilemmas the device of the sender says they played, which the game leaves out. */
@@ -128,6 +130,7 @@ export class SendGameUseCase {
       ambience: ambienceOf(settings),
       play: settings.toSnapshot(),
       deadlineHours: input.deadlineHours as DeadlineHours,
+      deadlineText: input.deadlineText,
     };
     // What cannot be sent is not put together: the members, the deadline and the age come first.
     SentGame.ensureCanBeSent({

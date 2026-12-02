@@ -106,6 +106,7 @@ async function anaSends(
     memberNicknames: others,
     ambience,
     deadlineHours,
+    deadlineText: 'mañana a las 16:00',
     dilemmaLanguage: 'es',
   });
 }
@@ -178,6 +179,7 @@ describe('Sending a game to the group', () => {
         memberNicknames: ['Luis'],
         ambience: 'spicy',
         deadlineHours: 24,
+        deadlineText: 'mañana a las 16:00',
         dilemmaLanguage: 'es',
       }),
     ).rejects.toThrow(AdultsOnlySentGameError);
@@ -194,6 +196,7 @@ describe('Sending a game to the group', () => {
       memberNicknames: ['Luis'],
       ambience: 'classic',
       deadlineHours: 48,
+      deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
       playedDilemmaIds: played,
     });
@@ -232,6 +235,7 @@ describe('Sending a game with the settings the sender changed', () => {
       ambience: 'classic',
       settings: changed,
       deadlineHours: 168,
+      deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
     });
 
@@ -254,6 +258,7 @@ describe('Sending a game with the settings the sender changed', () => {
         ambience: 'classic',
         settings: { ...changed, rounds: [{ origin: 'players' }] },
         deadlineHours: 24,
+        deadlineText: 'mañana a las 16:00',
         dilemmaLanguage: 'es',
       }),
     ).rejects.toThrow(InvalidRoomSettingError);
@@ -539,6 +544,7 @@ describe('The preview of the link to a sent game', () => {
       ambience: 'spicy',
       dilemmaCount: 8,
       adultsOnly: true,
+      deadlineText: 'mañana a las 16:00',
       language: 'es',
     });
   });

@@ -38,6 +38,7 @@ function settings(
     ambience,
     play: playSettingsOf(ambience, { dilemmaLanguage: 'es', newDilemmas: true }).toSnapshot(),
     deadlineHours,
+    deadlineText: 'mañana a las 16:00',
   };
 }
 

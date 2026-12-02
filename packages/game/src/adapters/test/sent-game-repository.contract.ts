@@ -46,6 +46,7 @@ function sentGame(id = 'TestSentGameId'): SentGame {
           newDilemmas: false,
         }).toSnapshot(),
         deadlineHours: 48,
+        deadlineText: 'mañana a las 16:00',
       },
       dilemmas: ['TestDilemma1', 'TestDilemma2', 'TestDilemma3'].map((dilemmaId, index) => ({
         dilemmaId,

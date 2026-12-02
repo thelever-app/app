@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import {
   AMBIENCE_SETTINGS,
   type AmbienceDto,
@@ -67,6 +68,15 @@ type SentRound = NonNullable<SendGameRequestDto['settings']>['rounds'][number];
 
 const DEADLINES: readonly DeadlineHoursDto[] = [24, 48, 168];
 const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * When a game sent now closes, as the message to the group says it, on the clock of this device:
+ * the server, which makes the preview of the link, has no clock of the sender to say it with.
+ */
+function deadlineTextOf(deadlineHours: number, t: TFunction, language: string): string {
+  const now = new Date();
+  return whenOf(new Date(now.getTime() + deadlineHours * HOUR_MS), now, t, language);
+}
 const STEPS = ['who', 'ambience', 'settings'] as const;
 
 /** Whether the location state brings the group of another sent game. */
@@ -415,6 +425,7 @@ function SettingsStep({
       members: [...wizard.members],
       ambience,
       deadlineHours,
+      deadlineText: deadlineTextOf(deadlineHours, t, i18n.language),
       dilemmaLanguage: language,
       playedDilemmaIds: playedDilemmas(),
       ...(wizard.fromAnother && { fromAnother: true }),

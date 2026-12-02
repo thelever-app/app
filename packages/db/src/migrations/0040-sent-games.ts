@@ -19,6 +19,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       new_dilemmas boolean not null,
       rounds jsonb not null,
       deadline_hours integer not null check (deadline_hours in (24, 48, 168)),
+      deadline_text text not null,
       created_at timestamptz not null,
       closed_at timestamptz,
       closed_by text check (closed_by in ('everyone', 'deadline')),

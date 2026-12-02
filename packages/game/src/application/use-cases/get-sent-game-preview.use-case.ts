@@ -11,6 +11,8 @@ export interface SentGamePreview {
   readonly ambience: AmbienceOrCustom;
   readonly dilemmaCount: number;
   readonly adultsOnly: boolean;
+  /** When it closes, as the device of the sender said it in its message: «mañana a las 16:00». */
+  readonly deadlineText: string;
   /** The language of the device of the sender, which the game takes: the one the preview speaks. */
   readonly language: string;
 }
@@ -34,6 +36,7 @@ export class GetSentGamePreviewUseCase {
       ambience,
       dilemmaCount: game.dilemmas.length,
       adultsOnly: play.adultsOnly,
+      deadlineText: game.settings.deadlineText,
       language: play.dilemmaLanguage,
     };
   }

@@ -333,6 +333,7 @@ export interface Database {
     /** The rounds it was put together from, as the settings had them; written as JSON text. */
     rounds: ColumnType<RoundSnapshot[], string, string>;
     deadline_hours: DeadlineHours;
+    deadline_text: string;
     created_at: Date;
     closed_at: Date | null;
     closed_by: ClosedBy | null;
