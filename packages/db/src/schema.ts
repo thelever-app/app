@@ -26,6 +26,9 @@ import type {
   AmbienceOrCustom,
   ContentAge,
   ContentCompromising,
+  ClosedBy,
+  DeadlineHours,
+  RoundSnapshot,
 } from '@thelever-app/game';
 import type {
   DilemmaReportReason,
@@ -313,6 +316,74 @@ export interface Database {
     under_eighteen: boolean;
     objects_to_analytics: boolean;
   };
+  /**
+   * A sent game (glossary, «Partida enviada»): its id is the secret of its link. Everything else hangs
+   * from it and is deleted with it a day after it closes.
+   */
+  sent_games: {
+    id: string;
+    sender_member_id: string;
+    version: number;
+    ambience: AmbienceOrCustom;
+    variant: RoomVariant;
+    adults_only: boolean;
+    compromising_dilemmas: boolean;
+    dilemma_language: DilemmaLanguage;
+    new_dilemmas: boolean;
+    /** The rounds it was put together from, as the settings had them; written as JSON text. */
+    rounds: ColumnType<RoundSnapshot[], string, string>;
+    deadline_hours: DeadlineHours;
+    created_at: Date;
+    closed_at: Date | null;
+    closed_by: ClosedBy | null;
+  };
+  /** The dilemmas of a sent game in their order, with their options and who takes the gap. */
+  sent_game_dilemmas: {
+    sent_game_id: string;
+    position: number;
+    dilemma_id: string;
+    dilemma_version: number;
+    option_ids: string[];
+    has_gap: boolean;
+    fixed_order: boolean;
+    person_in_the_gap: string | null;
+  };
+  /** The members of a sent game, the sender first; who claimed each one, once someone has. */
+  sent_game_members: {
+    sent_game_id: string;
+    id: string;
+    position: number;
+    nickname: string;
+    avatar_face: string;
+    avatar_color: string;
+    identity: string | null;
+  };
+  /** Each dilemma as each member plays it: the order of its options, and whether they reported or skipped it. */
+  sent_game_member_dilemmas: {
+    sent_game_id: string;
+    member_id: string;
+    dilemma_id: string;
+    option_order: string[];
+    reported: 'offensive' | 'other' | null;
+    skipped: Generated<boolean>;
+  };
+  /** The answer of each member to each dilemma of a sent game, with its seal; no time is kept. */
+  sent_game_answers: {
+    sent_game_id: string;
+    member_id: string;
+    dilemma_id: string;
+    vote: string | null;
+    game_consent_version: string;
+    research_consent_version: string | null;
+    commercial_licence_consent_version: string | null;
+    under_eighteen: boolean;
+    objects_to_analytics: boolean;
+    vote_predictions: ColumnType<VotePrediction[], string, string>;
+    distribution_prediction: ColumnType<PredictedShare[] | null, string | null, string | null>;
+    ready: boolean;
+    option_order: string[];
+    language: string | null;
+  };
   /** One like per identity and dilemma in all, apart from the rooms, which are deleted. */
   dilemma_likes: {
     identity: string;
@@ -511,6 +582,11 @@ export type GameTables = Pick<
   | 'answers'
   | 'reactions'
   | 'dilemma_likes'
+  | 'sent_games'
+  | 'sent_game_dilemmas'
+  | 'sent_game_members'
+  | 'sent_game_member_dilemmas'
+  | 'sent_game_answers'
 >;
 
 /** The database as the adapters and the room server get it. */
