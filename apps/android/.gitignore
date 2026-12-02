@@ -1,0 +1,11 @@
+# The upload key stays on the machine of whoever builds the app, with its backup: never in git.
+*.keystore
+*.jks
+# What a build leaves behind.
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
