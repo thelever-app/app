@@ -44,13 +44,13 @@ describe('the manifest of the app', () => {
     });
   });
 
-  it('should take the colours of the brand', () => {
+  it('should paint the system bars and the splash with the background of the screens', () => {
     // Act
     const { theme_color, background_color } = manifest();
 
     // Assert
     expect({ theme_color, background_color }).toEqual({
-      theme_color: '#ffd23f',
+      theme_color: '#fbf6ec',
       background_color: '#fbf6ec',
     });
   });
@@ -85,6 +85,14 @@ describe('the page of the app', () => {
 
     // Assert
     expect(link?.getAttribute('href')).toBe('/manifest.webmanifest');
+  });
+
+  it('should paint the bars of the browser as the installed app does', () => {
+    // Act
+    const color = page().querySelector('meta[name="theme-color"]')?.getAttribute('content');
+
+    // Assert
+    expect(color).toBe(manifest().theme_color);
   });
 
   it('should give iOS the icon for the home screen', () => {
