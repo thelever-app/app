@@ -311,7 +311,6 @@ export class GameWorld extends World {
   /** The line to support TheLever the player saw at the end of the game; none if they saw none. */
   supportLine: SupportLineView | undefined;
 
-
   /** The seconds a step recorded the group spent on a dilemma, which nobody must see. */
   timeSpentSeconds: number | undefined;
 
