@@ -126,6 +126,10 @@
     "showQr": "Mostrar el QR",
     "report": "Denunciar aquest dilema",
     "reportSubtitle": "Ningú del grup no ho sabrà",
+    "letGo": "No soc {{nickname}}",
+    "letGoSubtitle": "Deixa lliure el sobrenom per a qui ho sigui",
+    "sitOut": "No jugaré",
+    "sitOutSubtitle": "El grup deixarà d’esperar-te",
     "reported": "Ja has denunciat aquest dilema",
     "leave": "Sortir de la partida"
   },
@@ -375,7 +379,20 @@
     "playLive": "Jugar en directe",
     "playLiveHint": "Tots alhora, cadascú amb el seu mòbil",
     "sendToGroup": "Enviar al grup",
-    "sendToGroupHint": "Es vota per separat. El resultat arriba quan hàgiu votat tots"
+    "sendToGroupHint": "Es vota per separat. El resultat arriba quan hàgiu votat tots",
+    "yourGames": {
+      "title": "Les teves partides",
+      "gameOf": "Partida de {{sender}}",
+      "badges": {
+        "your-turn": "Et toca votar",
+        "result": "Ja hi ha el resultat"
+      },
+      "left_one": "Et falta {{count}} de {{total}} dilemes · tanca {{when}}",
+      "left_other": "Et falten {{count}} de {{total}} dilemes · tanca {{when}}",
+      "left_many": "Et falten {{count}} de {{total}} dilemes · tanca {{when}}",
+      "finished": "Heu votat {{finished}} de {{total}}",
+      "waiting": "Esperant {{names}} · tanca {{when}}"
+    }
   },
   "joinCode": {
     "title": "Escriu el codi de la sala",
@@ -1295,6 +1312,23 @@
       "title": "Has acabat",
       "remind": "Recordar-ho al grup",
       "change": "Canviar les meves respostes"
+    },
+    "letGo": {
+      "title": "No ets {{nickname}}?",
+      "text": "{{nickname}} torna a quedar lliure per a qui ho sigui, i tu tries el teu sobrenom un altre cop.",
+      "confirm": "Triar un altre sobrenom",
+      "cancel": "Cancel·lar"
+    },
+    "sitOut": {
+      "title": "No jugaràs?",
+      "text": "El grup deixarà d’esperar-te i els dilemes que et falten comptaran com a «no va votar». Veuràs el resultat quan acabin els altres.",
+      "confirm": "No jugaré",
+      "cancel": "Continuar jugant"
+    },
+    "sittingOut": {
+      "title": "No jugues aquesta partida",
+      "text": "El resultat surt quan acabin els altres o {{when}}, al mateix enllaç.",
+      "playAgain": "Tornar a jugar"
     },
     "last": {
       "title": "Ja tenim el resultat",

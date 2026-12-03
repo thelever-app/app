@@ -7,6 +7,9 @@ import { DilemmaNotReportedAsOffensiveError } from '../errors/dilemma-not-report
 import { DilemmaNotRevealedError } from '../errors/dilemma-not-revealed.error.ts';
 import { DilemmaOutOfOrderError } from '../errors/dilemma-out-of-order.error.ts';
 import { DilemmaSkippedError } from '../errors/dilemma-skipped.error.ts';
+import { NicknameInPlayError } from '../errors/nickname-in-play.error.ts';
+import { NothingLeftToPlayError } from '../errors/nothing-left-to-play.error.ts';
+import { SittingOutError } from '../errors/sitting-out.error.ts';
 import { DilemmasMissingError } from '../errors/dilemmas-missing.error.ts';
 import { DuplicateDilemmaError } from '../errors/duplicate-dilemma.error.ts';
 import { DuplicateNicknameError } from '../errors/duplicate-nickname.error.ts';
@@ -108,18 +111,26 @@ export interface SentGameSnapshot {
     readonly reports: readonly { readonly dilemmaId: string; readonly offensive: boolean }[];
     /** The dilemmas the member skipped after reporting them as offensive. */
     readonly skipped: readonly string[];
+    /** Whether the member sits out: the group no longer waits for them. */
+    readonly sittingOut: boolean;
+    /** The avatar the device chose on claiming the nickname, over the one it was sent with. */
+    readonly chosenAvatar: { readonly face: string; readonly color: string } | null;
   })[];
 }
 
 interface MemberState {
   readonly id: string;
   nickname: NicknameVO;
-  avatar: AvatarVO;
+  /** The avatar the member was sent with. */
+  readonly avatar: AvatarVO;
+  /** The one the device chose on claiming the nickname, which it shows instead; none until then. */
+  chosenAvatar: AvatarVO | null;
   identity: IdVO | null;
   readonly optionOrders: Map<string, readonly string[]>;
   readonly answers: Map<string, AnswerVO>;
   readonly reports: Map<string, boolean>;
   readonly skipped: Set<string>;
+  sittingOut: boolean;
 }
 
 /**
@@ -224,6 +235,7 @@ export class SentGame {
         id: new IdVO(memberId).value,
         nickname,
         avatar,
+        chosenAvatar: null,
         identity: index === 0 ? new IdVO(sender.identity) : null,
         optionOrders: new Map(
           game.#dilemmas.map((dilemma) => [dilemma.dilemmaId, optionOrderFor(dilemma, randomness)]),
@@ -231,6 +243,7 @@ export class SentGame {
         answers: new Map(),
         reports: new Map(),
         skipped: new Set(),
+        sittingOut: false,
       });
     });
     game.#peopleInTheGap = peopleInTheGap(
@@ -373,7 +386,7 @@ export class SentGame {
     const member = this.#stateOf(memberId);
     if (member.identity !== null) throw new MemberClaimedError(memberId);
     member.identity = new IdVO(identity);
-    if (avatar) member.avatar = avatar;
+    if (avatar) member.chosenAvatar = avatar;
     this.#version += 1;
   }
 
@@ -382,9 +395,71 @@ export class SentGame {
     return [...this.#members.keys()].filter((memberId) => !this.hasFinished(memberId));
   }
 
-  /** Whether the member has answered or skipped every dilemma. */
+  /** Whether the member has answered or skipped every dilemma, or sits out. */
   hasFinished(memberId: string): boolean {
-    return this.nextPositionOf(memberId) === null;
+    return this.#stateOf(memberId).sittingOut || this.nextPositionOf(memberId) === null;
+  }
+
+  /** Whether the member sits out (glossary, «No jugar»). */
+  isSittingOut(memberId: string): boolean {
+    return this.#stateOf(memberId).sittingOut;
+  }
+
+  /**
+   * Whether the device may let go of the nickname of the member (glossary, «Soltar el apodo»): not
+   * the sender's, chosen on sending, nor one played with, answering or skipping a dilemma.
+   */
+  canLetGoOfNickname(memberId: string): boolean {
+    const member = this.#stateOf(memberId);
+    return (
+      memberId !== this.#senderId &&
+      member.identity !== null &&
+      member.answers.size === 0 &&
+      member.skipped.size === 0
+    );
+  }
+
+  /**
+   * The device lets go of a nickname that was not theirs, while it is open: it is free again, with the
+   * avatar it was sent with, without the reports made with it, which Moderation already heard of.
+   */
+  letGoOfNickname(memberId: string, at: Date): void {
+    this.#ensureOpen(at);
+    if (!this.canLetGoOfNickname(memberId)) throw new NicknameInPlayError(memberId);
+    const member = this.#stateOf(memberId);
+    member.identity = null;
+    member.chosenAvatar = null;
+    member.reports.clear();
+    member.sittingOut = false;
+    this.#version += 1;
+  }
+
+  /**
+   * The member will not play, while it is open and they have dilemmas left (glossary, «No jugar»):
+   * the group no longer waits for them, and what they did not answer counts as did not vote once it
+   * closes. If nobody else was missing, it closes.
+   */
+  sitOut(memberId: string, at: Date): void {
+    this.#ensureOpen(at);
+    if (this.dilemmasLeftOf(memberId) === 0) throw new NothingLeftToPlayError(memberId);
+    this.#stateOf(memberId).sittingOut = true;
+    this.#version += 1;
+    this.#closeIfEveryoneFinished(at);
+  }
+
+  /** The member who sat out plays again where they left it, while it is open. */
+  playAgain(memberId: string, at: Date): void {
+    this.#ensureOpen(at);
+    this.#stateOf(memberId).sittingOut = false;
+    this.#version += 1;
+  }
+
+  /** How many dilemmas the member has neither answered nor skipped. */
+  dilemmasLeftOf(memberId: string): number {
+    const member = this.#stateOf(memberId);
+    return this.#dilemmas.filter(
+      ({ dilemmaId }) => !member.answers.has(dilemmaId) && !member.skipped.has(dilemmaId),
+    ).length;
   }
 
   /** The position of the first dilemma the member has neither answered nor skipped; null once finished. */
@@ -409,6 +484,7 @@ export class SentGame {
     const dilemma = this.#dilemmaOf(dilemmaId);
     const member = this.#stateOf(memberId);
     if (member.skipped.has(dilemmaId)) throw new DilemmaSkippedError(dilemmaId);
+    if (member.sittingOut) throw new SittingOutError(memberId);
     const next = this.nextPositionOf(memberId);
     if (next !== null && this.#positionOf(dilemmaId) > next) {
       throw new DilemmaOutOfOrderError(dilemmaId);
@@ -465,6 +541,7 @@ export class SentGame {
     this.#dilemmaOf(dilemmaId);
     const member = this.#stateOf(memberId);
     if (member.skipped.has(dilemmaId)) return;
+    if (member.sittingOut) throw new SittingOutError(memberId);
     if (member.reports.get(dilemmaId) !== true) {
       throw new DilemmaNotReportedAsOffensiveError(dilemmaId);
     }
@@ -629,6 +706,8 @@ export class SentGame {
     member.answers.clear();
     member.reports.clear();
     member.skipped.clear();
+    member.sittingOut = false;
+    member.chosenAvatar = null;
     for (const other of this.#members.values()) {
       for (const [dilemmaId, answer] of other.answers) {
         other.answers.set(dilemmaId, answer.withoutPredictionsAbout(member.id));
@@ -662,6 +741,12 @@ export class SentGame {
         skipped: this.#dilemmas
           .map(({ dilemmaId }) => dilemmaId)
           .filter((dilemmaId) => member.skipped.has(dilemmaId)),
+        avatar: { face: member.avatar.face, color: member.avatar.color },
+        sittingOut: member.sittingOut,
+        chosenAvatar: member.chosenAvatar && {
+          face: member.chosenAvatar.face,
+          color: member.chosenAvatar.color,
+        },
       })),
     };
   }
@@ -685,6 +770,8 @@ export class SentGame {
         id: member.id,
         nickname: new NicknameVO(member.nickname),
         avatar: new AvatarVO(member.avatar.face, member.avatar.color),
+        chosenAvatar:
+          member.chosenAvatar && new AvatarVO(member.chosenAvatar.face, member.chosenAvatar.color),
         identity: member.identity === null ? null : new IdVO(member.identity),
         optionOrders: new Map(
           member.optionOrders.map(({ dilemmaId, optionOrder }) => [dilemmaId, [...optionOrder]]),
@@ -694,6 +781,7 @@ export class SentGame {
         ),
         reports: new Map(member.reports.map(({ dilemmaId, offensive }) => [dilemmaId, offensive])),
         skipped: new Set(member.skipped),
+        sittingOut: member.sittingOut,
       });
     }
     return game;
@@ -703,7 +791,7 @@ export class SentGame {
     return {
       id: member.id,
       nickname: member.nickname.value,
-      avatar: { face: member.avatar.face, color: member.avatar.color },
+      avatar: shownAvatar(member),
       identity: member.identity?.value ?? null,
     };
   }
@@ -777,4 +865,10 @@ export class SentGame {
       return { dilemmaId, distribution };
     });
   }
+}
+
+/** The avatar the others see of the member: the one their device chose, or the one sent. */
+function shownAvatar(member: MemberState): { readonly face: string; readonly color: string } {
+  const { face, color } = member.chosenAvatar ?? member.avatar;
+  return { face, color };
 }

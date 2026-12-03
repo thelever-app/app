@@ -15,6 +15,14 @@ export interface Instruments {
    * `unknown`) and `region`: a count, never tied to the identity.
    */
   readonly firstAccesses: Counter;
+  /**
+   * The facts of the sent games, by `fact` (sent, claimed, finished, closed, shared, let-go, sat-out
+   * or played-again), with the `deadline.hours` of one sent, how one closed (`closed.by`) and `what`
+   * was shared.
+   */
+  readonly sentGames: Counter;
+  /** The sent games the home lists, each time it asks for them, by their `state`. */
+  readonly sentGamesListed: Counter;
 }
 
 /** Up to 2.5 s, finer below half a second. */
@@ -46,6 +54,12 @@ export function instruments(): Instruments {
     errors: meter.createCounter('thelever.errors', { description: 'Errors logged' }),
     firstAccesses: meter.createCounter('thelever.first_accesses', {
       description: 'Identities that open the app for the first time',
+    }),
+    sentGames: meter.createCounter('thelever.sent_games', {
+      description: 'Facts of the sent games: sent, a nickname claimed, finished, closed, shared',
+    }),
+    sentGamesListed: meter.createCounter('thelever.sent_games.listed', {
+      description: 'Sent games the home lists, by where the member stands',
     }),
   };
   return created;

@@ -14,6 +14,7 @@ import { privacyUseCases } from '../composition/privacy.ts';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import { SILENT_AFTER_MS } from '../rooms/silent-instances.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
+import { startTelemetry } from '../telemetry/telemetry.ts';
 import { privacyDependenciesIn } from './privacy-dependencies.ts';
 import { sweepRooms } from './sweep-rooms.ts';
 
@@ -25,6 +26,11 @@ import { sweepRooms } from './sweep-rooms.ts';
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error('FIREBASE_PROJECT_ID is not set');
 const logger = new CloudLoggingLogger({ projectId });
+// The sent games closed by their deadline count in the metric of the sent games, which the job
+// sends before it ends. Only in Cloud Run, which sets CLOUD_RUN_JOB; it keeps no traces.
+const telemetry = process.env.CLOUD_RUN_JOB
+  ? startTelemetry({ projectId, sampleRatio: 0, logger })
+  : undefined;
 
 // DATABASE_URL locally; CLOUD_SQL_INSTANCE and DB_USER in Cloud Run, as for the room server.
 // One connection is enough: it does one thing after the other, and inside a command the notifier
@@ -76,4 +82,5 @@ try {
   process.exitCode = 1;
 } finally {
   await database.close();
+  await telemetry?.shutdown();
 }

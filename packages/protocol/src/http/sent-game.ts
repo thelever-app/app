@@ -157,6 +157,10 @@ export const SentGameDto = z.strictObject({
     .strictObject({
       memberId: MemberIdDto,
       nextPosition: z.number().int().nonnegative().nullable(),
+      /** Whether they sit out: the group no longer waits for them. */
+      sittingOut: z.boolean(),
+      /** Whether the device may still let go of the nickname, not having played with it. */
+      canLetGoOfNickname: z.boolean(),
       dilemmas: z.array(
         z.strictObject({
           dilemmaId: z.string().min(1),
@@ -261,6 +265,29 @@ export const SentGamePreviewResponseDto = z.strictObject({
   sender: z.strictObject({ nickname: z.string().min(1), avatar: AvatarDto }),
 });
 
+/**
+ * GET /sent-games: the sent games where the device claimed a member, the sender's too, while they
+ * are kept (glossary, «Tus partidas»): first those where it is its turn, then those whose result is
+ * out, then those that wait for the others. With the time of the server, to say when each closes.
+ */
+export const YourSentGamesResponseDto = z.strictObject({
+  sentGames: z.array(
+    z.strictObject({
+      sentGameId: z.string().min(1),
+      sender: z.strictObject({ nickname: z.string().min(1), avatar: AvatarDto }),
+      state: z.enum(['your-turn', 'result', 'waiting']),
+      dilemmaCount: z.number().int().positive(),
+      dilemmasLeft: z.number().int().nonnegative(),
+      /** The nicknames of the other members still to finish, in their order. */
+      waitingFor: z.array(z.string().min(1)),
+      finishedCount: z.number().int().nonnegative(),
+      memberCount: z.number().int().positive(),
+      deadlineAt: z.iso.datetime(),
+    }),
+  ),
+  serverTime: z.iso.datetime(),
+});
+
 /** POST /sent-games/:sentGameId/members/:memberId/claim: the device claims that nickname. */
 export const ClaimNicknameRequestDto = z.strictObject({
   /** The avatar the device chose for the member; without it, the member keeps theirs. */
@@ -299,6 +326,7 @@ export type SendGameRequestDto = z.infer<typeof SendGameRequestDto>;
 export type SendGameResponseDto = z.infer<typeof SendGameResponseDto>;
 export type SentGameDto = z.infer<typeof SentGameDto>;
 export type SentGamePreviewResponseDto = z.infer<typeof SentGamePreviewResponseDto>;
+export type YourSentGamesResponseDto = z.infer<typeof YourSentGamesResponseDto>;
 export type AnswerSentDilemmaRequestDto = z.infer<typeof AnswerSentDilemmaRequestDto>;
 export type ReportSentDilemmaRequestDto = z.infer<typeof ReportSentDilemmaRequestDto>;
 export type SkipSentDilemmaRequestDto = z.infer<typeof SkipSentDilemmaRequestDto>;

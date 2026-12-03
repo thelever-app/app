@@ -1308,6 +1308,20 @@ export interface GameDriver {
    * avatar chosen, as `PlayerView` writes it.
    */
   claimNicknameWithAnotherAvatar(user: string, nickname: string): Promise<string>;
+  /** `user` lets go of the nickname they claimed, from the menu of the sent game, once confirmed. */
+  letGoOfTheNickname(user: string): Promise<void>;
+  /** Whether `user` may still let go of the nickname they claimed. */
+  canLetGoOfTheNickname(user: string): Promise<boolean>;
+  /** `user` will not play the sent game, from its menu, once confirmed. */
+  sitOut(user: string): Promise<void>;
+  /** `user`, who sat out, plays the sent game again. */
+  playAgain(user: string): Promise<void>;
+  /** `user` goes to the home of the app. */
+  goToTheHome(user: string): Promise<void>;
+  /** The sent games the home of `user` lists, in their order (glossary, «Tus partidas»). */
+  sentGamesOnTheHome(user: string): Promise<readonly SentGameOnTheHome[]>;
+  /** `user` opens the result of the sent game and goes through it to its end. */
+  seeTheSentResultToItsEnd(user: string): Promise<void>;
   /** Each of those devices, without a screen, claims the nickname at the same moment. */
   claimAtOnce(devices: readonly string[], nickname: string): Promise<void>;
   /** The nickname the device of `user` has claimed, as kept; none if it claimed none. */
@@ -1428,6 +1442,16 @@ export interface SentMemberView {
   /** Face and colour, as one text, as `PlayerView` writes them. */
   readonly avatar: string;
   readonly claimable: boolean;
+}
+
+/** A sent game as the home lists it: who sent it and where the member stands. */
+export interface SentGameOnTheHome {
+  readonly sender: string;
+  readonly state: 'your-turn' | 'result' | 'waiting';
+  readonly dilemmasLeft: number;
+  readonly dilemmaCount: number;
+  /** The nicknames of the other members still to finish, in their order. */
+  readonly waitingFor: readonly string[];
 }
 
 /** Why the link of a sent game does not let a device in. */

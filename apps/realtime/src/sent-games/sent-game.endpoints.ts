@@ -1,4 +1,8 @@
 import type {
+  LetGoOfNicknameUseCase,
+  ListYourSentGamesUseCase,
+  PlayAgainUseCase,
+  SitOutUseCase,
   AnswerSentDilemmaUseCase,
   ClaimNicknameUseCase,
   GetSentGameUseCase,
@@ -25,12 +29,14 @@ import {
   SearchDilemmasToSendQueryDto,
   ShareSentGameRequestDto,
   SkipSentDilemmaRequestDto,
+  YourSentGamesResponseDto,
 } from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
 import { identityOf } from '../http/authentication.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
 import { parseBody } from '../http/parse-body.ts';
 import type { RunCommand } from '../rooms/run-command.ts';
+import { instruments } from '../telemetry/instruments.ts';
 
 /** The use cases of the sent games the routes call. */
 export interface SentGameUseCases {
@@ -44,6 +50,10 @@ export interface SentGameUseCases {
   readonly recordSentGameShare: RecordSentGameShareUseCase;
   readonly searchDilemmasToSend: SearchDilemmasToSendUseCase;
   readonly getSentGamePreview: GetSentGamePreviewUseCase;
+  readonly listYourSentGames: ListYourSentGamesUseCase;
+  readonly letGoOfNickname: LetGoOfNicknameUseCase;
+  readonly sitOut: SitOutUseCase;
+  readonly playAgain: PlayAgainUseCase;
 }
 
 /** POST /sent-games: whoever calls sends a game to their group, with the members they wrote. */
@@ -107,6 +117,29 @@ export class GetSentGameEndpoint implements HttpEndpoint {
         ...view,
         deadlineAt: view.deadlineAt.toISOString(),
         deletedAt: view.deletedAt?.toISOString() ?? null,
+        serverTime: new Date().toISOString(),
+      }),
+    );
+  }
+}
+
+/** GET /sent-games: the sent games of whoever calls, as the home lists them. */
+export class ListYourSentGamesEndpoint implements HttpEndpoint {
+  readonly method = 'get';
+  readonly path = '/sent-games';
+  readonly authenticated = true;
+  readonly #listYourSentGames: ListYourSentGamesUseCase;
+
+  constructor(listYourSentGames: ListYourSentGamesUseCase) {
+    this.#listYourSentGames = listYourSentGames;
+  }
+
+  async handle(_req: Request, res: Response): Promise<void> {
+    const games = await this.#listYourSentGames.execute({ identity: identityOf(res) });
+    for (const { state } of games) instruments().sentGamesListed.add(1, { state });
+    res.status(200).json(
+      YourSentGamesResponseDto.parse({
+        sentGames: games.map((game) => ({ ...game, deadlineAt: game.deadlineAt.toISOString() })),
         serverTime: new Date().toISOString(),
       }),
     );
@@ -258,6 +291,81 @@ export class SkipSentDilemmaEndpoint implements HttpEndpoint {
         dilemmaId,
       }),
     );
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/let-go: the device lets go of a nickname it has not played with. */
+export class LetGoOfNicknameEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/let-go';
+  readonly authenticated = true;
+  readonly #letGoOfNickname: LetGoOfNicknameUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(letGoOfNickname: LetGoOfNicknameUseCase, runCommand: RunCommand) {
+    this.#letGoOfNickname = letGoOfNickname;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#letGoOfNickname.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+      }),
+    );
+    instruments().sentGames.add(1, { fact: 'let-go' });
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/sit-out: the member will not play; the group stops waiting for them. */
+export class SitOutEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/sit-out';
+  readonly authenticated = true;
+  readonly #sitOut: SitOutUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(sitOut: SitOutUseCase, runCommand: RunCommand) {
+    this.#sitOut = sitOut;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#sitOut.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+      }),
+    );
+    instruments().sentGames.add(1, { fact: 'sat-out' });
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/play-again: the member who sat out plays again. */
+export class PlayAgainEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/play-again';
+  readonly authenticated = true;
+  readonly #playAgain: PlayAgainUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(playAgain: PlayAgainUseCase, runCommand: RunCommand) {
+    this.#playAgain = playAgain;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#playAgain.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+      }),
+    );
+    instruments().sentGames.add(1, { fact: 'played-again' });
     res.status(204).end();
   }
 }

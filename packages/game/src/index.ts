@@ -415,6 +415,9 @@ export { InvalidDeadlineError } from './domain/errors/invalid-deadline.error.ts'
 export { DuplicateNicknameError } from './domain/errors/duplicate-nickname.error.ts';
 export { TooManyMembersError } from './domain/errors/too-many-members.error.ts';
 export { MemberClaimedError } from './domain/errors/member-claimed.error.ts';
+export { NicknameInPlayError } from './domain/errors/nickname-in-play.error.ts';
+export { NothingLeftToPlayError } from './domain/errors/nothing-left-to-play.error.ts';
+export { SittingOutError } from './domain/errors/sitting-out.error.ts';
 export { AlreadyAMemberError } from './domain/errors/already-a-member.error.ts';
 export { MemberNotFoundError } from './domain/errors/member-not-found.error.ts';
 export { NotAMemberError } from './domain/errors/not-a-member.error.ts';
@@ -432,6 +435,21 @@ export {
   type GetSentGameInput,
   type GetSentGameOutput,
 } from './application/use-cases/get-sent-game.use-case.ts';
+export {
+  LetGoOfNicknameUseCase,
+  type LetGoOfNicknameInput,
+} from './application/use-cases/let-go-of-nickname.use-case.ts';
+export { SitOutUseCase, type SitOutInput } from './application/use-cases/sit-out.use-case.ts';
+export {
+  PlayAgainUseCase,
+  type PlayAgainInput,
+} from './application/use-cases/play-again.use-case.ts';
+export {
+  ListYourSentGamesUseCase,
+  type ListYourSentGamesInput,
+  type YourSentGame,
+  type YourSentGameState,
+} from './application/use-cases/list-your-sent-games.use-case.ts';
 export {
   ClaimNicknameUseCase,
   type ClaimNicknameInput,

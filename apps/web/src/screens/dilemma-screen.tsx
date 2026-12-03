@@ -41,6 +41,11 @@ interface DilemmaScreenProps {
   readonly onShareLink?: (() => Promise<Shared>) | undefined;
   /** What the way on of the predictions says; «Listo» in a room. */
   readonly nextLabel?: string | undefined;
+  /** In a sent game, before playing with the nickname: the device lets go of it. */
+  readonly letGoOfNickname?:
+    { readonly nickname: string; readonly onSelect: () => void } | undefined;
+  /** In a sent game: the member will not play. */
+  readonly onSitOut?: (() => void) | undefined;
 }
 
 const NO_PREDICTIONS: Predictions = { votePredictions: [] };
@@ -75,6 +80,8 @@ export function DilemmaScreen({
   onShowQr,
   onShareLink,
   nextLabel,
+  letGoOfNickname,
+  onSitOut,
 }: DilemmaScreenProps) {
   const { t } = useTranslation();
   const { position } = game.round;
@@ -126,6 +133,8 @@ export function DilemmaScreen({
       onShowGroup={room && (() => setIsGroupOpen(true))}
       onReport={() => setIsReportOpen(true)}
       onLeave={onLeave}
+      letGoOfNickname={letGoOfNickname}
+      onSitOut={onSitOut}
     />
   );
 

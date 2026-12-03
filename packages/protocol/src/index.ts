@@ -96,6 +96,7 @@ export {
   SendGameResponseDto,
   SentGameDto,
   SentGamePreviewResponseDto,
+  YourSentGamesResponseDto,
   SentGameQueryDto,
   ClaimNicknameRequestDto,
   AnswerSentDilemmaRequestDto,

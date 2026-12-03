@@ -4,6 +4,8 @@
 -- Of the sent games closed in the last 28 days: how many members they had, how many claimed a
 -- nickname and how many finished; how many closed because everyone finished and how many by their
 -- deadline; the median time to close and the deadline the senders chose. Run it in DBeaver, read only.
+-- A device that let go of a nickname that was not theirs still counts as one that claimed one:
+-- claimed may be a little above the members who did, and never_claimed a little below.
 with sent as (
   select
     fact->>'sentGameId' as sent_game_id,
@@ -46,9 +48,9 @@ select
     (percentile_cont(0.5) within group (order by closed.ms_to_close) / 3600000)::numeric,
     1
   ) as median_hours_to_close,
-  count(*) filter (where sent.deadline_hours = 24) as deadline_24_hours,
-  count(*) filter (where sent.deadline_hours = 48) as deadline_48_hours,
-  count(*) filter (where sent.deadline_hours = 168) as deadline_1_week
+  count(*) filter (where sent.deadline_hours = 2) as deadline_2_hours,
+  count(*) filter (where sent.deadline_hours = 8) as deadline_8_hours,
+  count(*) filter (where sent.deadline_hours = 24) as deadline_24_hours
 from closed
 join sent using (sent_game_id)
 left join claimed using (sent_game_id)

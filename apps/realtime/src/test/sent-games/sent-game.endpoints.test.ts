@@ -1,6 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { recordMetrics } from '../support/recorded-metrics.ts';
 import { bearer, composedHttpServer, WEB_ORIGIN } from '../support/room-server.ts';
+
+const recorded = recordMetrics();
 
 const SEND = {
   nickname: 'Ana',
@@ -57,6 +60,68 @@ describe('The routes of the sent games', () => {
       claimed.body.members.find((member: { nickname: string }) => member.nickname === 'Luis')
         .avatar,
     ).toEqual({ face: 'face-07', color: 'rust' });
+  });
+
+  it("should list the sent games of the device, the sender's too, with where it stands", async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+
+    const ana = await request(server).get('/sent-games').set('Authorization', bearer('ana'));
+    const luis = await request(server).get('/sent-games').set('Authorization', bearer('luis'));
+
+    expect(ana.status).toBe(200);
+    expect(ana.body.sentGames).toEqual([
+      expect.objectContaining({
+        sentGameId,
+        sender: { nickname: 'Ana', avatar: { face: 'face-01', color: 'khaki' } },
+        state: 'your-turn',
+        waitingFor: ['Luis', 'Marta'],
+      }),
+    ]);
+    expect(Date.parse(ana.body.serverTime)).not.toBeNaN();
+    expect(luis.body.sentGames).toEqual([]);
+    const listed = await recorded.pointsOf('thelever.sent_games.listed');
+    expect(listed.map(({ attributes, value }) => ({ attributes, value }))).toEqual([
+      { attributes: { state: 'your-turn' }, value: 1 },
+    ]);
+  });
+
+  it('should let a device let go of its nickname, and a member sit out and play again', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+    const opened = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+    const luis = opened.body.members.find(
+      (member: { nickname: string }) => member.nickname === 'Luis',
+    );
+    await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/claim`)
+      .set('Authorization', bearer('luis'))
+      .send({});
+
+    const letGo = await request(server)
+      .post(`/sent-games/${sentGameId}/let-go`)
+      .set('Authorization', bearer('luis'));
+    const anaLetsGo = await request(server)
+      .post(`/sent-games/${sentGameId}/let-go`)
+      .set('Authorization', bearer('ana'));
+    const sitOut = await request(server)
+      .post(`/sent-games/${sentGameId}/sit-out`)
+      .set('Authorization', bearer('ana'));
+    const sittingOut = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('ana'));
+    const playAgain = await request(server)
+      .post(`/sent-games/${sentGameId}/play-again`)
+      .set('Authorization', bearer('ana'));
+
+    expect(letGo.status).toBe(204);
+    expect(anaLetsGo.status).toBe(409);
+    expect(anaLetsGo.body).toEqual({ code: 'nickname-in-play' });
+    expect(sitOut.status).toBe(204);
+    expect(sittingOut.body.you).toMatchObject({ sittingOut: true, canLetGoOfNickname: false });
+    expect(playAgain.status).toBe(204);
   });
 
   it('should answer member-claimed to a second device that claims the same nickname', async () => {

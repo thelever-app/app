@@ -17,6 +17,7 @@ import {
   LastScreen,
   SentGameRefusal,
   SentPlayScreen,
+  SittingOutScreen,
   WhoAreYouScreen,
 } from './sent-game-play.tsx';
 import { SEND_PATH, sentGameLink } from './sent-game-paths.ts';
@@ -221,7 +222,23 @@ export function SentGameScreen() {
       game.you.answers.some((answer) => answer.dilemmaId === dilemmaId) ? [position] : [],
     );
     const position = changing ?? game.you.nextPosition;
-    if (position === null || position === undefined) {
+    if (game.you.sittingOut) {
+      content = (
+        <SittingOutScreen
+          game={game}
+          text={t('sentGame.sittingOut.text', { when: when(game.deadlineAt) })}
+          summary={summary}
+          onRemind={invite}
+          onPlayAgain={() =>
+            void api
+              .playAgain(sentGameId)
+              .catch(() => undefined)
+              .then(refresh)
+          }
+          onHome={home}
+        />
+      );
+    } else if (position === null || position === undefined) {
       content = (
         <FinishedScreen
           game={game}
@@ -271,6 +288,24 @@ export function SentGameScreen() {
               .then(refresh)
           }
           onShareLink={shareLink}
+          onLetGoOfNickname={() =>
+            void api
+              .letGoOfNickname(sentGameId)
+              .catch(() => undefined)
+              .then(refresh)
+          }
+          onSitOut={
+            changing === undefined
+              ? () =>
+                  void api
+                    .sitOut(sentGameId)
+                    .catch(() => undefined)
+                    .then(refresh)
+                    .then((after) => {
+                      if (after?.closed) setClosedIt(true);
+                    })
+              : undefined
+          }
         />
       );
     }

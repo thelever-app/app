@@ -71,11 +71,11 @@ export function describeSentGameRepositoryContract(
   create: () => Promise<SentGameRepository>,
 ): void {
   describe(`${name} (SentGameRepository contract)`, () => {
-    it('gives back a sent game as it was saved, with its members, answers, reports and closing', async () => {
+    it('gives back a sent game as it was saved, with its members, answers, reports, who sits out and closing', async () => {
       const repository = await create();
       const game = sentGame();
       const [ana, luis] = game.members.map(({ id }) => id) as [string, string];
-      game.claim(luis, 'TestLuisIdentity', false);
+      game.claim(luis, 'TestLuisIdentity', false, new AvatarVO('face-07', 'rust'));
       game.answer(
         ana,
         'TestDilemma1',
@@ -101,6 +101,7 @@ export function describeSentGameRepositoryContract(
       game.recordReport(luis, 'TestDilemma2', true);
       game.skip(luis, 'TestDilemma2', LATER);
       game.recordReport(ana, 'TestDilemma3', false);
+      game.sitOut(ana, LATER);
       game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 2 * HOUR));
 
       await repository.save(game);

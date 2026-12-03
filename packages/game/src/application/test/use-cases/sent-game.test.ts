@@ -22,6 +22,10 @@ import { ClaimNicknameUseCase } from '../../use-cases/claim-nickname.use-case.ts
 import { CloseSentGamesUseCase } from '../../use-cases/close-sent-games.use-case.ts';
 import { GetSentGamePreviewUseCase } from '../../use-cases/get-sent-game-preview.use-case.ts';
 import { GetSentGameUseCase } from '../../use-cases/get-sent-game.use-case.ts';
+import { LetGoOfNicknameUseCase } from '../../use-cases/let-go-of-nickname.use-case.ts';
+import { ListYourSentGamesUseCase } from '../../use-cases/list-your-sent-games.use-case.ts';
+import { PlayAgainUseCase } from '../../use-cases/play-again.use-case.ts';
+import { SitOutUseCase } from '../../use-cases/sit-out.use-case.ts';
 import { RecordSentGameShareUseCase } from '../../use-cases/record-sent-game-share.use-case.ts';
 import { ReportSentDilemmaUseCase } from '../../use-cases/report-sent-dilemma.use-case.ts';
 import { SearchDilemmasToSendUseCase } from '../../use-cases/search-dilemmas-to-send.use-case.ts';
@@ -90,6 +94,10 @@ function arrange() {
     close: new CloseSentGamesUseCase(repository, clock, usage),
     search: new SearchDilemmasToSendUseCase(catalog, sealProvider),
     preview: new GetSentGamePreviewUseCase(repository, clock),
+    yours: new ListYourSentGamesUseCase(repository, clock),
+    letGo: new LetGoOfNicknameUseCase(repository, clock),
+    sitOut: new SitOutUseCase(repository, clock, usage),
+    playAgain: new PlayAgainUseCase(repository, clock),
   };
 }
 
@@ -586,5 +594,125 @@ describe('The preview of the link to a sent game', () => {
     const { preview } = arrange();
 
     expect(await preview.execute('TestUnknownSentGame')).toBeNull();
+  });
+});
+
+describe('The sent games of a device', () => {
+  it('lists the games where it claimed a member, with where the member stands', async () => {
+    const arranged = arrange();
+    const { sentGameId, deadlineAt } = await anaSends(arranged);
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+
+    const luisGames = await arranged.yours.execute({ identity: 'TestLuisIdentity' });
+    const martaGames = await arranged.yours.execute({ identity: 'TestMartaIdentity' });
+
+    expect(luisGames).toEqual([
+      {
+        sentGameId,
+        sender: { nickname: 'Ana', avatar: { face: 'face-01', color: 'teal' } },
+        state: 'your-turn',
+        dilemmaCount: 8,
+        dilemmasLeft: 8,
+        waitingFor: ['Ana', 'Marta', 'Pablo'],
+        finishedCount: 0,
+        memberCount: 4,
+        deadlineAt: new Date(deadlineAt),
+      },
+    ]);
+    expect(martaGames).toEqual([]);
+  });
+
+  it('puts first the games where it is their turn, then those with the result, then those that wait', async () => {
+    const arranged = arrange();
+    const waiting = await anaSends(arranged, { deadlineHours: 2 });
+    const result = await anaSends(arranged, { deadlineHours: 2 });
+    const yourTurn = await anaSends(arranged, { deadlineHours: 24 });
+    await finishes(arranged, waiting.sentGameId, 'TestAnaIdentity');
+    await finishes(arranged, result.sentGameId, 'TestAnaIdentity');
+    for (const nickname of ['Luis', 'Marta', 'Pablo']) {
+      const memberId = await memberIdOf(arranged, result.sentGameId, nickname);
+      const identity = `Test${nickname}Identity`;
+      await arranged.claim.execute({ identity, sentGameId: result.sentGameId, memberId });
+      await finishes(arranged, result.sentGameId, identity);
+    }
+
+    const games = await arranged.yours.execute({ identity: 'TestAnaIdentity' });
+
+    expect(games.map(({ sentGameId, state }) => [sentGameId, state])).toEqual([
+      [yourTurn.sentGameId, 'your-turn'],
+      [result.sentGameId, 'result'],
+      [waiting.sentGameId, 'waiting'],
+    ]);
+    expect(games[1]).toMatchObject({ finishedCount: 4, memberCount: 4, waitingFor: [] });
+  });
+});
+
+describe('Leaving a sent game', () => {
+  it('lets the device let go of a nickname it has not played with, and choose again', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+    const claimed = await arranged.get.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      language: 'es',
+    });
+
+    await arranged.letGo.execute({ identity: 'TestLuisIdentity', sentGameId });
+
+    const view = await arranged.get.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(claimed.you?.canLetGoOfNickname).toBe(true);
+    expect(view.you).toBeNull();
+    expect(view.members.find(({ memberId }) => memberId === luis)?.claimed).toBe(false);
+  });
+
+  it('stops waiting for a member who sits out, until they play again', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+
+    await arranged.sitOut.execute({ identity: 'TestAnaIdentity', sentGameId });
+    const sittingOut = await arranged.get.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    const [listed] = await arranged.yours.execute({ identity: 'TestAnaIdentity' });
+    await arranged.playAgain.execute({ identity: 'TestAnaIdentity', sentGameId });
+    const playing = await arranged.get.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId,
+      language: 'es',
+    });
+
+    expect(sittingOut.you).toMatchObject({ sittingOut: true, canLetGoOfNickname: false });
+    expect(sittingOut.members.find(({ nickname }) => nickname === 'Ana')?.finished).toBe(true);
+    expect(listed).toMatchObject({ state: 'waiting', finishedCount: 0 });
+    expect(playing.you).toMatchObject({ sittingOut: false, nextPosition: 0 });
+  });
+
+  it('closes the game, and records it, when the member who sits out was the last one missing', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged, { others: ['Luis'] });
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+    await finishes(arranged, sentGameId, 'TestAnaIdentity');
+
+    await arranged.sitOut.execute({ identity: 'TestLuisIdentity', sentGameId });
+
+    const view = await arranged.get.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(view.closed).toBe(true);
+    expect(arranged.usage.facts).toContainEqual(
+      expect.objectContaining({ kind: 'sent-game-closed', by: 'everyone' }),
+    );
   });
 });

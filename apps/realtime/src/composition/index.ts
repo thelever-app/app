@@ -42,6 +42,7 @@ import { RandomLinkIdGenerator } from '../rooms/random-link-id-generator.ts';
 import {
   AnswerSentDilemmaEndpoint,
   ClaimNicknameEndpoint,
+  ListYourSentGamesEndpoint,
   GetSentGameEndpoint,
   LikeSentDilemmaEndpoint,
   ReportSentDilemmaEndpoint,
@@ -49,6 +50,9 @@ import {
   type SentGameUseCases,
   ShareSentGameEndpoint,
   SkipSentDilemmaEndpoint,
+  LetGoOfNicknameEndpoint,
+  SitOutEndpoint,
+  PlayAgainEndpoint,
   SearchDilemmasToSendEndpoint,
   SentGamePreviewEndpoint,
 } from '../sent-games/sent-game.endpoints.ts';
@@ -425,6 +429,7 @@ function sentGameEndpoints(
   return [
     requiringFirstAccess(new SendGameEndpoint(sentGames.sendGame, runCommand), gate),
     requiringFirstAccess(new GetSentGameEndpoint(sentGames.getSentGame), gate),
+    requiringFirstAccess(new ListYourSentGamesEndpoint(sentGames.listYourSentGames), gate),
     requiringFirstAccess(new ClaimNicknameEndpoint(sentGames.claimNickname, runCommand), gate),
     requiringFirstAccess(
       new AnswerSentDilemmaEndpoint(sentGames.answerSentDilemma, runCommand),
@@ -432,6 +437,9 @@ function sentGameEndpoints(
     ),
     new ReportSentDilemmaEndpoint(sentGames.reportSentDilemma, runCommand),
     new SkipSentDilemmaEndpoint(sentGames.skipSentDilemma, runCommand),
+    new LetGoOfNicknameEndpoint(sentGames.letGoOfNickname, runCommand),
+    new SitOutEndpoint(sentGames.sitOut, runCommand),
+    new PlayAgainEndpoint(sentGames.playAgain, runCommand),
     new LikeSentDilemmaEndpoint(sentGames.likeSentDilemma, runCommand),
     new ShareSentGameEndpoint(sentGames.recordSentGameShare),
     // Before the first access, which it says who invites to.

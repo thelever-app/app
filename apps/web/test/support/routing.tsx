@@ -49,7 +49,12 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     sendGame: unexpected('sendGame'),
     previewSentGame: unexpected('previewSentGame'),
     sentGame: unexpected('sentGame'),
+    // No sent games on the home, unless the test says otherwise.
+    yourSentGames: vi.fn(async () => ({ sentGames: [], serverTime: new Date().toISOString() })),
     claimNickname: unexpected('claimNickname'),
+    letGoOfNickname: unexpected('letGoOfNickname'),
+    sitOut: unexpected('sitOut'),
+    playAgain: unexpected('playAgain'),
     answerSentDilemma: unexpected('answerSentDilemma'),
     reportSentDilemma: unexpected('reportSentDilemma'),
     skipSentDilemma: unexpected('skipSentDilemma'),

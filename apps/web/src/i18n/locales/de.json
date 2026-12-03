@@ -116,6 +116,10 @@
     "showQr": "QR-Code zeigen",
     "report": "Dilemma melden",
     "reportSubtitle": "Niemand aus der Gruppe erfährt es",
+    "letGo": "Ich bin nicht {{nickname}}",
+    "letGoSubtitle": "Gib den Spitznamen für die richtige Person frei",
+    "sitOut": "Ich spiele nicht mit",
+    "sitOutSubtitle": "Die Gruppe wartet nicht mehr auf dich",
     "reported": "Du hast dieses Dilemma schon gemeldet",
     "leave": "Spiel verlassen"
   },
@@ -353,7 +357,19 @@
     "playLive": "Live spielen",
     "playLiveHint": "Alle gleichzeitig, jede Person am eigenen Handy",
     "sendToGroup": "An die Gruppe senden",
-    "sendToGroupHint": "Jede Person stimmt für sich ab. Das Ergebnis kommt, wenn alle abgestimmt haben"
+    "sendToGroupHint": "Jede Person stimmt für sich ab. Das Ergebnis kommt, wenn alle abgestimmt haben",
+    "yourGames": {
+      "title": "Deine Spiele",
+      "gameOf": "Spiel von {{sender}}",
+      "badges": {
+        "your-turn": "Du bist dran",
+        "result": "Das Ergebnis ist da"
+      },
+      "left_one": "Noch {{count}} von {{total}} Dilemmas · schließt {{when}}",
+      "left_other": "Noch {{count}} von {{total}} Dilemmas · schließt {{when}}",
+      "finished": "{{finished}} von {{total}} haben abgestimmt",
+      "waiting": "Warten auf {{names}} · schließt {{when}}"
+    }
   },
   "joinCode": {
     "title": "Gib den Raumcode ein",
@@ -1256,6 +1272,23 @@
       "title": "Du bist fertig",
       "remind": "Die Gruppe erinnern",
       "change": "Meine Antworten ändern"
+    },
+    "letGo": {
+      "title": "Du bist nicht {{nickname}}?",
+      "text": "{{nickname}} ist wieder frei für die richtige Person, und du wählst deinen Spitznamen neu.",
+      "confirm": "Anderen Spitznamen wählen",
+      "cancel": "Abbrechen"
+    },
+    "sitOut": {
+      "title": "Spielst du nicht mit?",
+      "text": "Die Gruppe wartet nicht mehr auf dich, und deine offenen Dilemmas zählen als „nicht abgestimmt“. Du siehst das Ergebnis, wenn die anderen fertig sind.",
+      "confirm": "Ich spiele nicht mit",
+      "cancel": "Weiterspielen"
+    },
+    "sittingOut": {
+      "title": "Du spielst dieses Spiel nicht",
+      "text": "Das Ergebnis kommt, wenn die anderen fertig sind oder {{when}}, unter demselben Link.",
+      "playAgain": "Wieder mitspielen"
     },
     "last": {
       "title": "Das Ergebnis ist da",

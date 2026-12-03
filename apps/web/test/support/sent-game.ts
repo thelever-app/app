@@ -49,6 +49,8 @@ export function asLuis(game: SentGameDto = aSentGame()): SentGameDto {
     you: {
       memberId: 'test-luis',
       nextPosition: 0,
+      sittingOut: false,
+      canLetGoOfNickname: true,
       dilemmas: [1, 2].map((n) => ({
         dilemmaId: `test-dilemma-${n}`,
         text: `Texto del dilema ${n}`,

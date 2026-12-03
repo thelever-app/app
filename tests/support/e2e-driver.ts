@@ -139,6 +139,7 @@ import type {
   SendScreenView,
   SentDilemmaView,
   SentGameInvitationView,
+  SentGameOnTheHome,
   SentGameRefusal,
   SentGameReminderView,
   SentGameSetup,
@@ -6450,15 +6451,23 @@ export class E2eDriver implements GameDriver {
     const members = await this.#withDatabase((db) =>
       db
         .selectFrom('sent_game_members')
-        .select(['nickname', 'avatar_face', 'avatar_color', 'identity'])
+        .select([
+          'nickname',
+          'avatar_face',
+          'avatar_color',
+          'chosen_avatar_face',
+          'chosen_avatar_color',
+          'identity',
+        ])
         .where('sent_game_id', '=', sentGameId)
         .orderBy('position')
         .execute(),
     );
-    return members.map(({ nickname, avatar_face, avatar_color, identity }) => ({
-      nickname,
-      avatar: `${avatar_face}/${avatar_color}`,
-      claimed: identity !== null,
+    // The avatar the others see: the one the device chose, or the one sent.
+    return members.map((member) => ({
+      nickname: member.nickname,
+      avatar: `${member.chosen_avatar_face ?? member.avatar_face}/${member.chosen_avatar_color ?? member.avatar_color}`,
+      claimed: member.identity !== null,
     }));
   }
 
@@ -6627,6 +6636,116 @@ export class E2eDriver implements GameDriver {
     await question.waitFor({ state: 'hidden' });
     await this.#sentGameOn(player, (game) => game.you !== null);
     return avatar;
+  }
+
+  async letGoOfTheNickname(user: string): Promise<void> {
+    const page = await this.#onTheSentGame(user);
+    const nickname = await this.nicknameClaimedBy(user);
+    await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
+    await page
+      .getByRole('button', { name: spanish('gameMenu.letGo', { nickname: nickname ?? '' }) })
+      .click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: spanish('sentGame.letGo.confirm') })
+      .click();
+    await page.getByRole('radiogroup', { name: SENT_SCREEN.question }).waitFor();
+  }
+
+  async canLetGoOfTheNickname(user: string): Promise<boolean> {
+    const page = await this.#onTheSentGame(user);
+    await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
+    await page.getByRole('button', { name: spanish('gameMenu.sitOut') }).waitFor();
+    const can =
+      (await page.getByRole('button', { name: spanishPattern('gameMenu.letGo') }).count()) > 0;
+    await page.keyboard.press('Escape');
+    return can;
+  }
+
+  async sitOut(user: string): Promise<void> {
+    const page = await this.#onTheSentGame(user);
+    await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
+    await page.getByRole('button', { name: spanish('gameMenu.sitOut') }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: spanish('sentGame.sitOut.confirm') })
+      .click();
+    await page
+      .getByRole('heading', { name: spanish('sentGame.sittingOut.title') })
+      .or(page.getByRole('heading', { name: spanish('sentGame.last.title') }))
+      .first()
+      .waitFor();
+  }
+
+  async playAgain(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: spanish('sentGame.sittingOut.playAgain') }).click();
+    await page.getByText(SCREEN.position).first().waitFor();
+  }
+
+  /** The page of `user` on the sent game of the scenario, opening its link if it is not there. */
+  async #onTheSentGame(user: string): Promise<Page> {
+    const player = await this.#withScreen(user);
+    const { page } = screenOf(player);
+    if (!page.url().includes('/sent/')) await this.openTheSentGameLink(user);
+    return page;
+  }
+
+  async goToTheHome(user: string): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(user));
+    // The home lists the sent games once the room server answers for them.
+    const listed = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' && new URL(response.url()).pathname === '/sent-games',
+    );
+    await page.goto(`${this.#stack.webUrl}/app`);
+    await page.getByRole('heading', { name: spanish('home.title') }).waitFor();
+    await listed;
+  }
+
+  async sentGamesOnTheHome(user: string): Promise<readonly SentGameOnTheHome[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const section = page.getByRole('region', { name: spanish('home.yourGames.title') });
+    if (!(await steady(() => section.isVisible()))) return [];
+    const games: SentGameOnTheHome[] = [];
+    for (const link of await section.getByRole('link').all()) {
+      const text = (await link.textContent()) ?? '';
+      const sender = templateOf('home.yourGames.gameOf').exec(
+        (await link.getByText(templateOf('home.yourGames.gameOf')).textContent()) ?? '',
+      )?.groups?.sender;
+      if (!sender) throw new Error(`A game on the home says no sender: ${text}`);
+      const state = text.includes(spanish('home.yourGames.badges.your-turn'))
+        ? 'your-turn'
+        : text.includes(spanish('home.yourGames.badges.result'))
+          ? 'result'
+          : 'waiting';
+      const line =
+        (await link
+          .getByText(spanishPattern('home.yourGames.left_other'))
+          .or(link.getByText(spanishPattern('home.yourGames.left_one')))
+          .or(link.getByText(spanishPattern('home.yourGames.waiting')))
+          .or(link.getByText(spanishPattern('home.yourGames.finished')))
+          .first()
+          .textContent()) ?? '';
+      const left =
+        templateOf('home.yourGames.left_other').exec(line)?.groups ??
+        templateOf('home.yourGames.left_one').exec(line)?.groups;
+      const names = templateOf('home.yourGames.waiting').exec(line)?.groups?.names;
+      const total = Number(left?.total ?? (await this.#sentGameKnownTo(user))?.dilemmaCount ?? 0);
+      games.push({
+        sender,
+        state,
+        dilemmasLeft: left ? Number(left.count) : 0,
+        dilemmaCount: total,
+        waitingFor: names ? names.split(/, | y /) : [],
+      });
+    }
+    return games;
+  }
+
+  async seeTheSentResultToItsEnd(user: string): Promise<void> {
+    await this.openTheSentGameLink(user);
+    await this.sentResultSeenBy(user);
   }
 
   /** Two devices without a screen ask the room server for the nickname at the same moment. */
