@@ -341,7 +341,9 @@ export type ResultsScreenView =
   | { readonly kind: 'known-best'; readonly by: readonly string[] }
   /** In an anonymous room, the dilemma that divided the group the most, or united it, with its distribution. */
   | { readonly kind: 'group'; readonly which: 'divided' | 'united'; readonly dilemma: number }
-  | { readonly kind: 'ranking' };
+  | { readonly kind: 'ranking' }
+  /** The ranking, before everyone has reached it: who is still missing, by the names the scenario gives them. */
+  | { readonly kind: 'ranking-wait'; readonly missing: readonly string[] };
 
 /** A title of the game and who won it, by the names the scenario gives them. */
 export interface TitleView {
@@ -969,12 +971,18 @@ export interface GameDriver {
   knownBestSeenBy(viewer: string): Promise<boolean>;
   /** The screen of the results the player is on; undefined out of the results. */
   resultsScreenSeenBy(viewer: string): Promise<ResultsScreenView | undefined>;
-  /** The screen of the results the device of `viewer` shows, from 0: behind the group's if they look back (@screen). */
+  /** The screen of the results the device of `viewer` shows, from 0, as its label counts it (@screen). */
   resultsScreenShownTo(viewer: string): Promise<number>;
-  /** `player` looks back, on their device alone, at the screen of the results before (@screen). */
-  goBackInTheResults(player: string): Promise<void>;
-  /** Looking back at the results, `player` comes one screen forward again, on their own. Only on screen. */
+  /** `player` goes on to the next screen of the results, on their device alone (@screen). */
   goForwardInTheResults(player: string): Promise<void>;
+  /** From the strip, `player` goes straight to the ranking: before it opens, ready for it. */
+  goToTheRanking(player: string): Promise<void>;
+  /** From the strip, `user` goes straight to the first title of the game, on their device alone (@screen). */
+  goToTheFirstTitle(user: string): Promise<void>;
+  /** Whether the device of `user` shows the ranking of the results (@screen). */
+  rankingShownTo(user: string): Promise<boolean>;
+  /** From the end of a game or of a sent game, `user` goes back to its titles and ranking (@screen). */
+  reviewTheResults(user: string): Promise<void>;
   /** Every title of the game with a winner, in the order they are shown. */
   titlesOfTheGame(): Promise<TitleView[]>;
   endOfTheGameSeenBy(viewer: string): Promise<EndOfTheGameView | undefined>;

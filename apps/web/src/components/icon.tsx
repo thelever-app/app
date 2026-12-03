@@ -8,6 +8,8 @@ import expandLess from '@material-symbols/svg-500/rounded/keyboard_arrow_up-fill
 import refresh from '@material-symbols/svg-500/rounded/refresh-fill.svg?url';
 import timer from '@material-symbols/svg-500/rounded/timer-fill.svg?url';
 import hourglass from '@material-symbols/svg-500/rounded/hourglass_top-fill.svg?url';
+import leaderboard from '@material-symbols/svg-500/rounded/leaderboard-fill.svg?url';
+import personSearch from '@material-symbols/svg-500/rounded/person_search-fill.svg?url';
 import openInNew from '@material-symbols/svg-500/rounded/open_in_new-fill.svg?url';
 import block from '@material-symbols/svg-500/rounded/block.svg?url';
 import lock from '@material-symbols/svg-500/rounded/lock-fill.svg?url';
@@ -183,12 +185,14 @@ const ICONS = {
   hourglass,
   howToVote,
   iosShare,
+  leaderboard,
   localFireDepartment,
   lock,
   logout,
   moreVert,
   openInNew,
   personPin,
+  personSearch,
   pin,
   psychology,
   pushPin,

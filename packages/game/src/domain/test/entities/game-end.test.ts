@@ -126,24 +126,21 @@ describe('Game, at the end', () => {
   });
 
   describe('moveOn to the results, in a nominal room', () => {
-    it('should go from the last reveal through each title, who knows each one best and the ranking, to the end', () => {
+    it('should go from the last reveal to the screens each one goes through alone, then to the ranking all together, and to the end', () => {
       // Arrange
       const game = gameOf(['Ana', 'Luis', 'Marta']);
       playAll(game);
 
       // Act
       const firstMove = game.moveOn('Luis', 2, after(SECOND));
-      const screens = game.results()!.titles.length + 2;
       const steps = [game.stage.step];
-      for (let step = 0; step < screens - 1; step += 1) {
-        game.moveOn('Marta', 3 + step, AT);
-        steps.push(game.stage.step);
-      }
-      const lastMove = game.moveOn('Ana', 3 + screens - 1, AT);
+      game.moveOn('Marta', 3, AT);
+      steps.push(game.stage.step);
+      const lastMove = game.moveOn('Ana', 4, AT);
 
       // Assert
       expect(firstMove).toBe(true);
-      expect(steps).toEqual(Array.from({ length: screens }, (_, step) => step));
+      expect(steps).toEqual([0, 1]);
       expect(lastMove).toBe(true);
       expect(game.stage).toEqual({ kind: 'ended', movedOnBy: 'Ana', step: null });
     });

@@ -44,14 +44,39 @@ export function groupScreens(game: Pick<GameStateDto, 'results'>): GroupScreen[]
   ];
 }
 
+/** A screen of the results, in the order they come: the ranking is always the last. */
+export type ResultsScreen =
+  | { readonly kind: 'title'; readonly title: GameTitle; readonly position: number }
+  | { readonly kind: 'group'; readonly screen: GroupScreen; readonly position: number }
+  | { readonly kind: 'knows' }
+  | { readonly kind: 'ranking' };
+
+/**
+ * The screens of the results, in their order: in a nominal room, each title won, who knows you
+ * best and the ranking; in an anonymous one, each title with a screen, the screens of the group and
+ * the ranking.
+ */
+export function resultsScreensOf(
+  game: Pick<GameStateDto, 'results'>,
+  anonymous: boolean,
+): ResultsScreen[] {
+  const titles = shownTitles(game, anonymous).map((title, position): ResultsScreen => ({
+    kind: 'title',
+    title,
+    position,
+  }));
+  const beforeTheRanking: ResultsScreen[] = anonymous
+    ? groupScreens(game).map((screen, position) => ({ kind: 'group', screen, position }))
+    : [{ kind: 'knows' }];
+  return [...titles, ...beforeTheRanking, { kind: 'ranking' }];
+}
+
 /**
  * How many screens the results have: in a nominal room, each title won, who knows you best and the
  * ranking; in an anonymous one, each title with a screen, the screens of the group and the ranking.
  */
 export function resultsScreens(game: Pick<GameStateDto, 'results'>, anonymous: boolean): number {
-  return anonymous
-    ? shownTitles(game, true).length + groupScreens(game).length + 1
-    : (game.results?.titles.length ?? 0) + 2;
+  return resultsScreensOf(game, anonymous).length;
 }
 
 /** The titles each player won, in the order they are shown. */

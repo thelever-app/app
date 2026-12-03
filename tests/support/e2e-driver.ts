@@ -409,6 +409,11 @@ const SCREEN = {
   rankingNext: spanish('ranking.next'),
   resultsNext: spanish('results.next'),
   resultsBack: spanish('results.back'),
+  resultsStrip: spanish('results.strip.label'),
+  stripRanking: spanish('results.strip.ranking'),
+  rankingWait: spanish('results.wait.title'),
+  rankingMissing: spanish('results.wait.missing'),
+  review: spanish('end.review'),
   endTitles: spanish('end.titles'),
   resultsLabel: spanishPattern('results.label'),
   knownBest: spanish('results.knowsTitle'),
@@ -669,8 +674,6 @@ export class E2eDriver implements GameDriver {
   readonly #anonymousNotices = new Map<string, readonly string[]>();
   /** The users whose browser offers to install the app, which is not installed on their device. */
   readonly #installable = new Set<string>();
-  /** How many screens of the results each player looks behind the group, on their own device. */
-  readonly #lookingBack = new Map<string, number>();
   /** The public web: the curated catalog of the scenario, its numbers by name and what was generated. */
   readonly #curatedCatalog = new InMemoryCuratedCatalog();
   readonly #publicNumbers = new Map<string, number>();
@@ -2806,7 +2809,8 @@ export class E2eDriver implements GameDriver {
 
   /**
    * The screen of the results `viewer` is on, as it shows it: the title, with each winner by the
-   * nicknames on it, their avatars and the fact; who knows them best; or the ranking.
+   * nicknames on it, their avatars and the fact; who knows them best; the ranking; or, before it
+   * opens, who it still waits for.
    */
   async resultsScreenSeenBy(viewer: string): Promise<ResultsScreenView | undefined> {
     const watcher = this.#playerCalled(viewer);
@@ -2818,7 +2822,18 @@ export class E2eDriver implements GameDriver {
     const titles = (game.results?.titles ?? []).filter(
       ({ title }) => !anonymous || title !== 'el-mentalista',
     );
-    const step = game.stage.step ?? 0;
+    const last = resultsScreensOf(game, anonymous) - 1;
+    const step = await this.resultsScreenShownTo(viewer);
+    if (step === last && !rankingOpenIn(game)) {
+      const missing = page.getByRole('list', { name: SCREEN.rankingMissing });
+      await page.getByRole('heading', { name: SCREEN.rankingWait }).waitFor();
+      const names =
+        (await missing.count()) > 0 ? await missing.getByRole('listitem').allTextContents() : [];
+      return {
+        kind: 'ranking-wait',
+        missing: names.flatMap((nickname) => this.#namesIn(nickname)),
+      };
+    }
     const title = titles[step];
     const positionOf = (dilemmaId: string | undefined) =>
       dilemmaId === undefined
@@ -2895,19 +2910,88 @@ export class E2eDriver implements GameDriver {
   /** The screen of the results the device of `viewer` shows, from 0, as its label counts it. */
   async resultsScreenShownTo(viewer: string): Promise<number> {
     const { page } = screenOf(this.#playerCalled(viewer));
-    const label = await page.getByText(SCREEN.resultsLabel).textContent();
-    const [shown] = /\d+/.exec(label ?? '') ?? [];
-    if (shown === undefined) throw new Error(`${viewer} sees no screen of the results`);
-    return Number(shown) - 1;
+    await page.getByText(SCREEN.resultsLabel).waitFor();
+    // Steady: a move of the group may still be on its way to the device.
+    return steady(async () => {
+      const label = await page.getByText(SCREEN.resultsLabel).textContent();
+      const [shown] = /\d+/.exec(label ?? '') ?? [];
+      if (shown === undefined) throw new Error(`${viewer} sees no screen of the results`);
+      return Number(shown) - 1;
+    });
   }
 
-  /** «Anterior»: the device of `player`, and only it, shows the screen of the results before. */
-  async goBackInTheResults(player: string): Promise<void> {
-    const { page } = screenOf(this.#playerCalled(player));
+  /** From the strip, straight to the ranking: before it opens, the player is ready for it. */
+  async goToTheRanking(player: string): Promise<void> {
+    const mover = this.#playerCalled(player);
+    const game = this.#gameOf(player);
+    const { page } = screenOf(mover);
+    await page
+      .getByRole('navigation', { name: SCREEN.resultsStrip })
+      .getByRole('button', { name: SCREEN.stripRanking })
+      .click();
+    if (rankingOpenIn(game) || !game.inGame) return;
+    await this.#untilReadyOrMovedOn(player, game);
+  }
+
+  /** From the strip, straight to the first title of the game, on the device alone. */
+  async goToTheFirstTitle(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page
+      .getByRole('navigation', { name: SCREEN.resultsStrip })
+      .getByRole('button')
+      .first()
+      .click();
+    await waitUntilAsync(async () => (await this.resultsScreenShownTo(user)) === 0);
+  }
+
+  async rankingShownTo(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const ranking = page
+      .getByRole('list', { name: SCREEN.rankingTitle })
+      .or(page.getByRole('list', { name: SCREEN.nominalRankingTitle }));
+    return steady(async () => (await ranking.count()) > 0);
+  }
+
+  /** «Ver títulos y clasificación», from the end: the device goes back to the ranking. */
+  async reviewTheResults(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: SCREEN.review }).click();
+    await page.getByRole('navigation', { name: SCREEN.resultsStrip }).waitFor();
+  }
+
+  /** Until the group moved on from where `from` saw it, or `player` is ready to move on from there. */
+  async #untilReadyOrMovedOn(player: string, from: GameStateDto): Promise<void> {
+    const mover = this.#playerCalled(player);
+    const moved = await waitUntil(() => {
+      const game = lastGameOf(mover);
+      if (!game) return undefined;
+      if (movedOnFrom(from, game)) return 'moved';
+      return game.readyToMoveOn.includes(game.playerId) ? 'ready' : undefined;
+    }, `${player} is ready to move on`);
+    if (moved === 'moved') await this.#untilEveryoneMovesOnFrom(from);
+  }
+
+  /**
+   * Before the ranking opens, the device of the player goes on to the next screen of the results
+   * on its own and, reaching the ranking, is ready for it; waiting there, it does nothing more.
+   * Whether that was all.
+   */
+  async #goesOnAlone(player: string): Promise<boolean> {
+    const mover = this.#playerCalled(player);
+    const game = lastGameOf(mover);
+    if (game?.stage.kind !== 'results' || rankingOpenIn(game)) return false;
+    const last = resultsScreensOf(game, isAnonymous(mover)) - 1;
     const shown = await this.resultsScreenShownTo(player);
-    await page.locator('footer').getByRole('button', { name: SCREEN.resultsBack }).click();
-    await waitUntilAsync(async () => (await this.resultsScreenShownTo(player)) === shown - 1);
-    this.#lookingBack.set(player, (this.#lookingBack.get(player) ?? 0) + 1);
+    if (shown >= last) return true;
+    const { page } = screenOf(mover);
+    const name = isAnonymous(mover) && shown === last - 1 ? SCREEN.toRanking : SCREEN.resultsNext;
+    await page.locator('footer').getByRole('button', { name }).click();
+    if (shown + 1 === last && game.inGame) {
+      await this.#untilReadyOrMovedOn(player, game);
+      return true;
+    }
+    await waitUntilAsync(async () => (await this.resultsScreenShownTo(player)) === shown + 1);
+    return true;
   }
 
   /** As the room server sent them to the host, in the order the screens of the results show them. */
@@ -4515,25 +4599,16 @@ export class E2eDriver implements GameDriver {
   }
 
   /**
-   * The way on, as `player` sees it: «Siguiente dilema» on the reveal, «Ver resultados» on the last
-   * one, «Siguiente» on each screen of the results and «Continuar» on the ranking.
+   * The way on with the group, as `player` sees it: «Siguiente dilema» on the reveal, «Ver
+   * resultados» on the last one and «Continuar» on the ranking.
    */
   #wayOnOf(player: string): Locator {
     const mover = this.#playerCalled(player);
     const { page } = screenOf(mover);
     const game = this.#gameOf(player);
     if (game.stage.kind === 'results') {
-      // By the state, not by the screen, which may still be drawing the step before: the ranking is
-      // the last screen; in an anonymous room, the screen before it says it leads there.
-      const step = game.stage.step ?? 0;
-      const screens = resultsScreensOf(game, isAnonymous(mover));
-      const name =
-        step >= screens - 1
-          ? SCREEN.rankingNext
-          : isAnonymous(mover) && step === screens - 2
-            ? SCREEN.toRanking
-            : SCREEN.resultsNext;
-      return page.locator('footer').getByRole('button', { name });
+      // Each device goes alone through the screens before the ranking: with the group, only on it.
+      return page.locator('footer').getByRole('button', { name: SCREEN.rankingNext });
     }
     const last = game.round.position === game.dilemmas.length - 1;
     return page.getByRole('button', { name: last ? SCREEN.toResults : SCREEN.next });
@@ -4569,6 +4644,7 @@ export class E2eDriver implements GameDriver {
     const mover = this.#playerCalled(player);
     // Brought in without a browser, the player never connects: the group does not wait for them.
     if (!mover.screen) return;
+    if (await this.#goesOnAlone(player)) return;
     const from = await this.#whereTheGroupMovesOnFrom(player);
     await this.#wayOnOf(player).click();
     const moved = await waitUntil(() => {
@@ -4582,6 +4658,10 @@ export class E2eDriver implements GameDriver {
 
   /** All tap the way on at once. */
   async getReadyToMoveOnTogether(players: readonly string[]): Promise<void> {
+    if (lastGameOf(this.#playerCalled(players[0]!))?.stage.kind === 'results') {
+      for (const player of players) await this.getReadyToMoveOn(player);
+      return;
+    }
     const from = await this.#whereTheGroupMovesOnFrom(players[0]!);
     await Promise.all(players.map((player) => this.#wayOnOf(player).click()));
     await waitUntil(
@@ -4597,6 +4677,12 @@ export class E2eDriver implements GameDriver {
 
   /** Ready first, if not yet, then «Pasar a todos»: everyone moves on. */
   async moveEveryoneOn(host: string): Promise<void> {
+    const before = await this.#whereTheGroupMovesOnFrom(host);
+    // In the results, the host takes everyone from the ranking, ready for it.
+    if (before.stage.kind === 'results' && !rankingOpenIn(before)) {
+      await this.goToTheRanking(host);
+      if (movedOnFrom(before, this.#gameOf(host))) return;
+    }
     const from = await this.#whereTheGroupMovesOnFrom(host);
     if (!from.readyToMoveOn.includes(from.playerId)) await this.getReadyToMoveOn(host);
     if (movedOnFrom(from, this.#gameOf(host))) return;
@@ -4636,7 +4722,6 @@ export class E2eDriver implements GameDriver {
     const shown = await this.resultsScreenShownTo(player);
     await page.locator('footer').getByRole('button', { name: SCREEN.resultsNext }).click();
     await waitUntilAsync(async () => (await this.resultsScreenShownTo(player)) === shown + 1);
-    this.#lookingBack.set(player, (this.#lookingBack.get(player) ?? 1) - 1);
   }
 
   /** Until no screen is on that step of the results any more. */
@@ -7875,6 +7960,14 @@ function factValuesOf(
  * who knows the player best and the ranking; in an anonymous one, each title won but El
  * Mentalista, the screens of the group with a dilemma and the ranking.
  */
+/** Whether the ranking is open for everyone: at the last step of the results, or with nothing before it. */
+function rankingOpenIn(game: GameStateDto): boolean {
+  if (game.stage.kind !== 'results') return game.stage.kind === 'ended';
+  const anonymous = game.players.some(({ answered }) => answered === null);
+  const last = resultsScreensOf(game, anonymous) - 1;
+  return (game.stage.step ?? 0) >= Math.min(1, last);
+}
+
 function resultsScreensOf(game: GameStateDto, anonymous: boolean): number {
   const titles = game.results?.titles ?? [];
   if (!anonymous) return titles.length + 2;

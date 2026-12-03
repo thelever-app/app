@@ -26,15 +26,24 @@ interface EndScreenProps {
   readonly onSendAnother?: (() => void) | undefined;
   /** In a sent game: when its result is deleted, instead of when the room closes. */
   readonly deletion?: string | undefined;
+  /** Back to the titles and the ranking, on the player's own device. */
+  readonly onReview?: (() => void) | undefined;
 }
 
 /**
  * The end of the game: the place of the player, who is still in the room and who has left, the
- * card to share, the rematch for the host and the way out; in a sent game, another one to the same
- * group and when the result is deleted. Nothing is played any more, and the device keeps the
+ * card to share, the rematch for the host, the way back to the titles and the ranking and the way
+ * out; in a sent game, another one to the same group and when the result is deleted. Nothing is played any more, and the device keeps the
  * dilemmas the player played, so the next games put first what nobody played.
  */
-export function EndScreen({ game, onLeave, onRematch, onSendAnother, deletion }: EndScreenProps) {
+export function EndScreen({
+  game,
+  onLeave,
+  onRematch,
+  onSendAnother,
+  deletion,
+  onReview,
+}: EndScreenProps) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
   const titleId = useId();
@@ -142,6 +151,12 @@ export function EndScreen({ game, onLeave, onRematch, onSendAnother, deletion }:
             <button type="button" className={styles.shareCard} onClick={() => setSharing(true)}>
               <Icon name="iosShare" size={20} />
               {anonymous ? t('end.shareGroupCard') : t('end.shareCard')}
+            </button>
+          )}
+          {onReview && (
+            <button type="button" className={styles.shareCard} onClick={onReview}>
+              <Icon name="leaderboard" size={20} />
+              {t('end.review')}
             </button>
           )}
           {!isHost && host && (

@@ -438,6 +438,24 @@ describe('SentGameScreen', () => {
     expect(locationState()).toMatchObject({ nickname: 'Luis', members: ['Ana', 'Marta'] });
   });
 
+  it('should take the member back from the end of a result already seen to its ranking and any title', async () => {
+    // Arrange
+    localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');
+    const { rendered } = openLink([closedAsLuis()]);
+    await rendered;
+    await screen.findByRole('heading', { name: 'Fin de trayecto' });
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Ver títulos y clasificación' }));
+    const ranking = screen.queryByRole('heading', { name: 'Clasificación' });
+    const strip = within(screen.getByRole('navigation', { name: 'Pantallas de los resultados' }));
+    fireEvent.click(strip.getAllByRole('button')[0]!);
+
+    // Assert
+    expect(ranking).not.toBeNull();
+    expect(screen.getByText('Resultados · 1 de', { exact: false })).toBeDefined();
+  });
+
   it('should show the reveals of the result one after another, after one passage', async () => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });

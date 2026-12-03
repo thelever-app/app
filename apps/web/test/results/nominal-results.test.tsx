@@ -6,6 +6,7 @@ import { ResultsPhase } from '../../src/phases/results-phase.tsx';
 import { describeCard, groupCardOf, personalCardOf } from '../../src/results/card-content.ts';
 import { RESULTS_INTRO_MS } from '../../src/results/results-intro.tsx';
 import { fakeConnection } from '../support/fake-connection.ts';
+import { goInTheStrip } from '../support/results-strip.ts';
 import { aGame } from '../support/game.ts';
 import { providersFor, renderWithProviders } from '../support/render.tsx';
 
@@ -85,6 +86,13 @@ async function renderFromTheStart(game: GameStateDto) {
   return { ...fake, t };
 }
 
+/** Renders the phase on its first step, once the passage to the results is over. */
+async function renderPastTheIntro(game: GameStateDto) {
+  const rendered = await renderFromTheStart(game);
+  act(() => vi.advanceTimersByTime(RESULTS_INTRO_MS));
+  return rendered;
+}
+
 describe('ResultsPhase, in a nominal room', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -121,55 +129,83 @@ describe('ResultsPhase, in a nominal room', () => {
     expect(screen.queryByRole('heading', { name: t('results.introTitle') })).toBeNull();
   });
 
-  it('should let the player look back at the screens before on their own, without moving anyone', async () => {
+  it('should let the player go through the screens before the ranking on their own, without moving anyone', async () => {
     // Arrange
-    const { connection, t } = await renderPhase(atStep(2));
+    const { connection, t } = await renderPastTheIntro(atStep(0));
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: t('results.back') }));
+    fireEvent.click(screen.getByRole('button', { name: t('results.next') }));
+    fireEvent.click(screen.getByRole('button', { name: t('results.next') }));
+    const third = screen.queryByRole('heading', { name: t('results.titles.el-mentalista') });
     fireEvent.click(screen.getByRole('button', { name: t('results.back') }));
 
     // Assert
-    expect(screen.getByRole('heading', { name: t('results.titles.almas-gemelas') })).toBeDefined();
-    expect(screen.getByText(t('results.label', { step: 1, total: 5 }))).toBeDefined();
-    expect(screen.queryByRole('button', { name: t('results.back') })).toBeNull();
+    expect(third).not.toBeNull();
+    expect(screen.getByRole('heading', { name: t('results.titles.verso-suelto') })).toBeDefined();
+    expect(screen.getByText(t('results.label', { step: 2, total: 5 }))).toBeDefined();
     expect(connection.send).not.toHaveBeenCalled();
   });
 
-  it('should take the player back to the screen of the group, and only from it be ready to move on', async () => {
+  it('should be ready for the ranking on reaching it, and wait there for who is missing', async () => {
     // Arrange
-    const { connection, t } = await renderPhase(atStep(2));
-    fireEvent.click(screen.getByRole('button', { name: t('results.back') }));
+    const { connection, deliver, t } = await renderPastTheIntro(atStep(0));
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: t('results.next') }));
-    const backOnTheGroup = screen.queryByRole('heading', {
-      name: t('results.titles.el-mentalista'),
-    });
-    const sentOnReturning = connection.send.mock.calls.length;
-    fireEvent.click(screen.getByRole('button', { name: t('results.next') }));
+    goInTheStrip(t, t('results.strip.rankingWaits'));
+    act(() => deliver(atStep(0, { readyToMoveOn: ['test-ana-id'] })));
 
     // Assert
-    expect(backOnTheGroup).not.toBeNull();
-    expect(sentOnReturning).toBe(0);
-    expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 5 });
+    expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 3 });
+    expect(screen.getByRole('heading', { name: t('results.wait.title') })).toBeDefined();
+    const missing = screen.getByRole('list', { name: t('results.wait.missing') });
+    expect(
+      within(missing)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Luis', 'Marta']);
   });
 
-  it('should follow the group when it moves on while the player looks back', async () => {
+  it('should let the player go back to any title while the ranking waits', async () => {
     // Arrange
-    const { deliver, t } = await renderPhase(atStep(2));
-    fireEvent.click(screen.getByRole('button', { name: t('results.back') }));
+    const { t } = await renderPastTheIntro(atStep(0));
+    goInTheStrip(t, t('results.strip.rankingWaits'));
 
     // Act
-    act(() => deliver(atStep(3)));
+    goInTheStrip(t, t('results.titles.verso-suelto'));
 
     // Assert
-    expect(screen.getByRole('heading', { name: t('results.knowsTitle') })).toBeDefined();
+    expect(screen.getByRole('heading', { name: t('results.titles.verso-suelto') })).toBeDefined();
+  });
+
+  it('should show everyone the ranking once it opens, wherever each one is', async () => {
+    // Arrange
+    const { deliver, t } = await renderPastTheIntro(atStep(0));
+
+    // Act
+    act(() => deliver(atStep(1)));
+
+    // Assert
+    expect(screen.getByRole('heading', { name: t('ranking.nominalTitle') })).toBeDefined();
+  });
+
+  it('should go straight from the ranking to any title and back, without telling anyone', async () => {
+    // Arrange
+    const { connection, t } = await renderPhase(atStep(1));
+
+    // Act
+    goInTheStrip(t, t('results.titles.verso-suelto'));
+    const title = screen.queryByRole('heading', { name: t('results.titles.verso-suelto') });
+    goInTheStrip(t, t('results.strip.ranking'));
+
+    // Assert
+    expect(title).not.toBeNull();
+    expect(screen.getByRole('heading', { name: t('ranking.nominalTitle') })).toBeDefined();
+    expect(connection.send).not.toHaveBeenCalled();
   });
 
   it('should let the player look back from the ranking', async () => {
     // Arrange
-    const { t } = await renderPhase(atStep(4));
+    const { t } = await renderPhase(atStep(1));
 
     // Act
     fireEvent.click(screen.getByRole('button', { name: t('results.back') }));
@@ -179,8 +215,11 @@ describe('ResultsPhase, in a nominal room', () => {
   });
 
   it('should show each title on a screen of its own, with its winners, their fact and the runner-up', async () => {
+    // Arrange
+    const { t } = await renderPastTheIntro(atStep(0));
+
     // Act
-    const { t } = await renderPhase(atStep(1));
+    fireEvent.click(screen.getByRole('button', { name: t('results.next') }));
 
     // Assert
     expect(screen.getByRole('heading', { name: t('results.titles.verso-suelto') })).toBeDefined();
@@ -194,8 +233,11 @@ describe('ResultsPhase, in a nominal room', () => {
   });
 
   it('should share a title among every winner on a tie, and show both members of a pair', async () => {
+    // Arrange
+    const { t } = await renderPastTheIntro(atStep(0));
+
     // Act
-    await renderPhase(atStep(2));
+    goInTheStrip(t, t('results.titles.el-mentalista'));
 
     // Assert
     expect(screen.getAllByTestId('title-winner').map(({ textContent }) => textContent)).toEqual([
@@ -204,30 +246,26 @@ describe('ResultsPhase, in a nominal room', () => {
     ]);
   });
 
-  it('should say the player is ready to move on from a screen of the results', async () => {
+  it('should let who only watches the results, out of the game, go through them without moving anyone on', async () => {
     // Arrange
-    const { connection, t } = await renderPhase(atStep(1));
+    const { connection, t } = await renderPastTheIntro(atStep(0, { inGame: false }));
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: t('results.next') }));
+    goInTheStrip(t, t('results.strip.rankingWaits'));
 
     // Assert
-    expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 4 });
-  });
-
-  it('should let who only watches the results, out of the game, see them without moving anyone on', async () => {
-    // Act
-    const { t } = await renderPhase(atStep(1, { inGame: false }));
-    const onRanking = await renderPhase(atStep(4, { inGame: false }));
-
-    // Assert
-    expect(screen.queryByRole('button', { name: t('results.next') })).toBeNull();
-    expect(screen.queryByRole('button', { name: onRanking.t('ranking.next') })).toBeNull();
+    expect(connection.send).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: t('results.wait.title') })).toBeDefined();
+    expect(screen.queryByRole('button', { name: t('ranking.next') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('moveOn.waiting') })).toBeNull();
   });
 
   it('should tell the player alone who knows them best, after the titles', async () => {
+    // Arrange
+    const { t } = await renderPastTheIntro(atStep(0));
+
     // Act
-    const { t } = await renderPhase(atStep(3));
+    goInTheStrip(t, t('results.strip.knows'));
 
     // Assert
     expect(screen.getByRole('heading', { name: t('results.knowsTitle') })).toBeDefined();
@@ -237,7 +275,7 @@ describe('ResultsPhase, in a nominal room', () => {
 
   it('should end with the ranking, with the badges of the titles each one won', async () => {
     // Act
-    const { t } = await renderPhase(atStep(4));
+    const { t } = await renderPhase(atStep(1));
 
     // Assert
     const rows = within(screen.getByRole('list', { name: t('ranking.nominalTitle') })).getAllByRole(
@@ -253,6 +291,25 @@ describe('ResultsPhase, in a nominal room', () => {
 });
 
 describe('EndScreen', () => {
+  it('should take the player back from the end to the ranking and any title, and back to the end', async () => {
+    // Arrange
+    const { connection, t } = await renderPhase(atStep(null));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('end.review') }));
+    const ranking = screen.queryByRole('heading', { name: t('ranking.nominalTitle') });
+    goInTheStrip(t, t('results.titles.verso-suelto'));
+    const title = screen.queryByRole('heading', { name: t('results.titles.verso-suelto') });
+    goInTheStrip(t, t('results.strip.ranking'));
+    fireEvent.click(screen.getByRole('button', { name: t('results.toTheEnd') }));
+
+    // Assert
+    expect(ranking).not.toBeNull();
+    expect(title).not.toBeNull();
+    expect(screen.getByRole('heading', { name: t('end.title') })).toBeDefined();
+    expect(connection.send).not.toHaveBeenCalled();
+  });
+
   it('should let the host start the rematch, and tell the others who can', async () => {
     // Arrange
     const { connection, t } = await renderPhase(atStep(null));

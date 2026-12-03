@@ -295,7 +295,8 @@
     "rematchGuest": "{{host}} pot llançar la revenja.",
     "shareCard": "Compartir la meva targeta",
     "shareGroupCard": "Compartir la targeta del grup",
-    "titles": "Títols de la partida"
+    "titles": "Títols de la partida",
+    "review": "Veure títols i classificació"
   },
   "notices": {
     "reconnecting": "Tornant a connectar… les teves respostes estan desades",
@@ -826,7 +827,21 @@
       "dividedNote": "El repartiment més igualat de la partida.",
       "unitedNote": "La major part del grup en una sola opció."
     },
-    "toRanking": "Veure qui llegeix millor el grup"
+    "toRanking": "Veure qui llegeix millor el grup",
+    "toTheEnd": "Tornar al final",
+    "strip": {
+      "label": "Pantalles dels resultats",
+      "knows": "Qui et coneix",
+      "ranking": "Classificació",
+      "rankingWaits": "Classificació, espera que hi arribeu tots",
+      "divided": "Més dividit",
+      "united": "Més d’acord"
+    },
+    "wait": {
+      "title": "La classificació surt quan hi arribeu tots",
+      "text": "Mentrestant, pots tornar a qualsevol títol.",
+      "missing": "Falta per arribar"
+    }
   },
   "card": {
     "personalTitle": "La teva targeta",

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResultsPhase } from '../../src/phases/results-phase.tsx';
 import { RESULTS_INTRO_MS } from '../../src/results/results-intro.tsx';
 import { fakeConnection } from '../support/fake-connection.ts';
+import { goInTheStrip } from '../support/results-strip.ts';
 import { aGame } from '../support/game.ts';
 import { providersFor } from '../support/render.tsx';
 
@@ -217,10 +218,13 @@ describe('ResultsPhase', () => {
     });
 
     it('should show El Rayo with the seconds on average', async () => {
-      // Act
+      // Arrange
       const { t } = await renderPhase(
-        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 1 }),
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP }),
       );
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('results.next') }));
 
       // Assert
       expect(screen.getByRole('heading', { name: 'El Rayo' })).toBeDefined();
@@ -231,10 +235,13 @@ describe('ResultsPhase', () => {
     });
 
     it('should show the dilemma that divided the group the most, with its split and nobody named', async () => {
-      // Act
+      // Arrange
       const { t } = await renderPhase(
-        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 2 }),
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP }),
       );
+
+      // Act
+      goInTheStrip(t, t('results.strip.divided'));
 
       // Assert
       expect(screen.getByText(t('results.group.count', { position: 1, total: 2 }))).toBeDefined();
@@ -245,31 +252,35 @@ describe('ResultsPhase', () => {
       expect(screen.queryByTestId('title-winner')).toBeNull();
     });
 
-    it('should take the group from the dilemma that united it the most to the ranking', async () => {
+    it('should take the player from the dilemma that united the group the most to wait for the ranking', async () => {
       // Arrange
       const { connection, t } = await renderPhase(
-        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 3 }),
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP }),
       );
+      goInTheStrip(t, t('results.strip.united'));
       expect(screen.getByRole('heading', { name: t('results.group.united') })).toBeDefined();
 
       // Act
       fireEvent.click(screen.getByRole('button', { name: t('results.toRanking') }));
 
       // Assert
-      expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 6 });
+      expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 3 });
+      expect(screen.getByRole('heading', { name: t('results.wait.title') })).toBeDefined();
     });
 
     it('should let the player look back at the screen before, on their own', async () => {
       // Arrange
-      const { t } = await renderPhase(
-        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP, step: 2 }),
+      const { connection, t } = await renderPhase(
+        atStage('results', RANKING, { titles: ANONYMOUS_TITLES, group: GROUP }),
       );
+      goInTheStrip(t, t('results.strip.divided'));
 
       // Act
       fireEvent.click(screen.getByRole('button', { name: t('results.back') }));
 
       // Assert
       expect(screen.getByRole('heading', { name: 'El Rayo' })).toBeDefined();
+      expect(connection.send).not.toHaveBeenCalled();
     });
 
     it('should skip the screen of the group that has no dilemma', async () => {
@@ -278,12 +289,17 @@ describe('ResultsPhase', () => {
         atStage('results', RANKING, {
           titles: ANONYMOUS_TITLES,
           group: { mostDivisiveDilemma: GROUP.mostDivisiveDilemma },
-          step: 3,
         }),
       );
 
       // Assert
-      expect(screen.getByRole('heading', { name: t('ranking.title') })).toBeDefined();
+      const strip = within(screen.getByRole('navigation', { name: t('results.strip.label') }));
+      expect(strip.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([
+        'Ojo de halcón',
+        'El Rayo',
+        t('results.strip.divided'),
+        t('results.strip.ranking'),
+      ]);
     });
   });
 
