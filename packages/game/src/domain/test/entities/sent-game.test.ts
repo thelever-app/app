@@ -10,6 +10,9 @@ import { DuplicateNicknameError } from '../../errors/duplicate-nickname.error.ts
 import { InvalidDeadlineError } from '../../errors/invalid-deadline.error.ts';
 import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error.ts';
 import { MemberClaimedError } from '../../errors/member-claimed.error.ts';
+import { NicknameInPlayError } from '../../errors/nickname-in-play.error.ts';
+import { NothingLeftToPlayError } from '../../errors/nothing-left-to-play.error.ts';
+import { SittingOutError } from '../../errors/sitting-out.error.ts';
 import { NotEnoughPlayersError } from '../../errors/not-enough-players.error.ts';
 import { SentGameClosedError } from '../../errors/sent-game-closed.error.ts';
 import { SentGameNotClosedError } from '../../errors/sent-game-not-closed.error.ts';
@@ -324,6 +327,18 @@ describe('A sent game', () => {
       expect(game.nextPositionOf('Ana')).toBe(1);
     });
 
+    it('counts the dilemmas the member has neither answered nor skipped', () => {
+      const game = sentGame();
+      const count = game.dilemmas.length;
+
+      answerNominal(game, 'Ana', 'TestDilemma1');
+      game.recordReport('Ana', 'TestDilemma2', true);
+      game.skip('Ana', 'TestDilemma2', LATER);
+
+      expect(game.dilemmasLeftOf('Ana')).toBe(count - 2);
+      expect(game.dilemmasLeftOf('Luis')).toBe(count);
+    });
+
     it('tells who is missing until everyone has finished', () => {
       const game = sentGame();
       everyoneClaims(game);
@@ -343,6 +358,72 @@ describe('A sent game', () => {
       expect(() => game.skip('Ana', 'TestDilemma1', AFTER_THE_DEADLINE)).toThrow(
         SentGameClosedError,
       );
+    });
+  });
+
+  describe('when a member leaves', () => {
+    it('lets go of a nickname nobody played with, which is free again', () => {
+      const game = sentGame();
+      game.claim('Luis', 'TestLuisIdentity', false);
+      game.recordReport('Luis', 'TestDilemma1', false);
+
+      game.letGoOfNickname('Luis', LATER);
+
+      expect(game.memberOf('TestLuisIdentity')).toBeNull();
+      expect(game.members.find(({ id }) => id === 'Luis')?.identity).toBeNull();
+      expect(game.reportsOf('Luis')).toEqual([]);
+      game.claim('Luis', 'TestOtherIdentity', false);
+    });
+
+    it('keeps the nickname of the sender, and of whoever answered or skipped a dilemma', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      answerNominal(game, 'Luis', 'TestDilemma1');
+      game.recordReport('Marta', 'TestDilemma1', true);
+      game.skip('Marta', 'TestDilemma1', LATER);
+
+      expect(() => game.letGoOfNickname('Ana', LATER)).toThrow(NicknameInPlayError);
+      expect(() => game.letGoOfNickname('Luis', LATER)).toThrow(NicknameInPlayError);
+      expect(() => game.letGoOfNickname('Marta', LATER)).toThrow(NicknameInPlayError);
+      expect(() => game.letGoOfNickname('Pablo', AFTER_THE_DEADLINE)).toThrow(SentGameClosedError);
+    });
+
+    it('stops waiting for a member who sits out, whose dilemmas left count as did not vote', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      for (const memberId of ['Ana', 'Marta', 'Pablo']) finishNominal(game, memberId);
+      answerNominal(game, 'Luis', 'TestDilemma1');
+
+      game.sitOut('Luis', LATER);
+
+      expect(game.missingMemberIds).toEqual([]);
+      expect(game.closing).toEqual({ at: LATER, by: 'everyone' });
+      expect(game.didNotVoteOf('Luis', LATER).map(({ dilemmaId }) => dilemmaId)).toEqual(
+        game.dilemmas.slice(1).map(({ dilemmaId }) => dilemmaId),
+      );
+    });
+
+    it('lets who sits out play again where they left it, while it is open', () => {
+      const game = sentGame();
+      answerNominal(game, 'Ana', 'TestDilemma1');
+      game.sitOut('Ana', LATER);
+
+      expect(game.isSittingOut('Ana')).toBe(true);
+      expect(() => answerNominal(game, 'Ana', 'TestDilemma2')).toThrow(SittingOutError);
+      game.playAgain('Ana', LATER);
+
+      expect(game.isSittingOut('Ana')).toBe(false);
+      expect(game.missingMemberIds).toContain('Ana');
+      expect(game.nextPositionOf('Ana')).toBe(1);
+      game.sitOut('Ana', LATER);
+      expect(() => game.playAgain('Ana', AFTER_THE_DEADLINE)).toThrow(SentGameClosedError);
+    });
+
+    it('has nothing to sit out once the member finished', () => {
+      const game = sentGame();
+      finishNominal(game, 'Ana');
+
+      expect(() => game.sitOut('Ana', LATER)).toThrow(NothingLeftToPlayError);
     });
   });
 
@@ -478,8 +559,10 @@ describe('A sent game', () => {
     const game = sentGame({ withGap: [0] });
     game.claim('Luis', 'TestLuisIdentity', false);
     answerNominal(game, 'Ana', 'TestDilemma1');
+    game.sitOut('Ana', LATER);
     game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
 
+    expect(game.toSnapshot().members[0]?.sittingOut).toBe(true);
     expect(SentGame.restore(game.toSnapshot()).toSnapshot()).toEqual(game.toSnapshot());
   });
 });

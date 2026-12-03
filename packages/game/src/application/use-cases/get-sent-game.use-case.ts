@@ -60,6 +60,10 @@ export interface GetSentGameOutput {
     readonly memberId: string;
     /** The first dilemma not answered yet, from 0; null once they finished. */
     readonly nextPosition: number | null;
+    /** Whether they sit out: the group no longer waits for them (glossary, «No jugar»). */
+    readonly sittingOut: boolean;
+    /** Whether the device may still let go of the nickname (glossary, «Soltar el apodo»). */
+    readonly canLetGoOfNickname: boolean;
     /**
      * Their content, in the order of the game, with the options in the order of this member, who
      * takes the gap and whom they predict.
@@ -176,6 +180,8 @@ export class GetSentGameUseCase {
     return {
       memberId,
       nextPosition: game.nextPositionOf(memberId),
+      sittingOut: game.isSittingOut(memberId),
+      canLetGoOfNickname: game.canLetGoOfNickname(memberId),
       dilemmas: contents.map((content) => ({
         dilemmaId: content.dilemmaId,
         text: content.text,
