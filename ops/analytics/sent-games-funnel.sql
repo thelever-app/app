@@ -1,5 +1,5 @@
 -- The funnel of the sent games, and the threshold of 4 weeks after opening them: at least 60 % of
--- the members answer the 8 dilemmas before the closing.
+-- the members answer every dilemma before the closing.
 --
 -- Of the sent games closed in the last 28 days: how many members they had, how many claimed a
 -- nickname and how many finished; how many closed because everyone finished and how many by their

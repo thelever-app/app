@@ -279,7 +279,7 @@
           "title": "Sent games",
           "text": {
             "format": "MARKDOWN",
-            "content": "From the metric `thelever.sent_games`, the facts of the games sent to a group, never with an id nor an identity: *sent*, with the deadline chosen; *claimed*, a member who chose their nickname on a device (the sender's is not counted: it is chosen on sending; one let go of counts too); *finished*, a member who answered every dilemma; *closed*, because everyone finished or the deadline ended; *shared*, a reminder to the group or that the result is out; and who *let go* of a nickname that was not theirs, *sat out* or *played again* after sitting out. *On the home* counts, from `thelever.sent_games.listed`, each sent game the home lists each time it asks for them, by where the member stands: the same game counts again on each visit to the home. The funnel per game, with its threshold, is in `ops/analytics/sent-games-funnel.sql`."
+            "content": "From the metric `thelever.sent_games`, the facts of the games sent to a group, never with an id nor an identity: *sent*, with the deadline chosen; *claimed*, a member who chose their nickname on a device (the sender's is not counted: it is chosen on sending; one let go of counts too); *finished*, a member who answered every dilemma; *closed*, because everyone finished, the deadline ended or the sender closed it; *shared*, a reminder to the group or that the result is out; and who *let go* of a nickname that was not theirs, *sat out*, *played again* after sitting out, or was *taken out* by the sender. *On the home* counts, from `thelever.sent_games.listed`, each sent game the home lists each time it asks for them, by where the member stands: the same game counts again on each visit to the home. The funnel per game, with its threshold, is in `ops/analytics/sent-games-funnel.sql`."
           }
         }
       },
@@ -445,14 +445,14 @@
         "width": 24,
         "height": 16,
         "widget": {
-          "title": "Members who let go of a nickname, sit out or play again",
+          "title": "Members who let go of a nickname, sit out, play again or are taken out",
           "xyChart": {
             "dataSets": [
               {
                 "plotType": "STACKED_BAR",
                 "minAlignmentPeriod": "3600s",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "sum by (fact) (increase({\"thelever.sent_games\", fact=~\"let-go|sat-out|played-again\"}[${__interval}]))"
+                  "prometheusQuery": "sum by (fact) (increase({\"thelever.sent_games\", fact=~\"let-go|sat-out|played-again|taken-out\"}[${__interval}]))"
                 }
               }
             ]
