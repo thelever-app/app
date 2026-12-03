@@ -46,9 +46,9 @@ select
     (percentile_cont(0.5) within group (order by closed.ms_to_close) / 3600000)::numeric,
     1
   ) as median_hours_to_close,
-  count(*) filter (where sent.deadline_hours = 24) as deadline_24_hours,
-  count(*) filter (where sent.deadline_hours = 48) as deadline_48_hours,
-  count(*) filter (where sent.deadline_hours = 168) as deadline_1_week
+  count(*) filter (where sent.deadline_hours = 2) as deadline_2_hours,
+  count(*) filter (where sent.deadline_hours = 8) as deadline_8_hours,
+  count(*) filter (where sent.deadline_hours = 24) as deadline_24_hours
 from closed
 join sent using (sent_game_id)
 left join claimed using (sent_game_id)

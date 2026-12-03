@@ -269,6 +269,195 @@
             "metricVisualization": "BAR"
           }
         }
+      },
+      {
+        "xPos": 0,
+        "yPos": 98,
+        "width": 48,
+        "height": 8,
+        "widget": {
+          "title": "Sent games",
+          "text": {
+            "format": "MARKDOWN",
+            "content": "From the metric `thelever.sent_games`, the facts of the games sent to a group, never with an id nor an identity: *sent*, with the deadline chosen; *claimed*, a member who chose their nickname on a device (the sender's is not counted: it is chosen on sending); *finished*, a member who answered every dilemma; *closed*, because everyone finished or the deadline ended; *shared*, a reminder to the group or that the result is out; and who *let go* of a nickname that was not theirs, *sat out* or *played again* after sitting out. *On the home* counts, from `thelever.sent_games.listed`, each sent game the home lists each time it asks for them, by where the member stands: the same game counts again on each visit to the home. The funnel per game, with its threshold, is in `ops/analytics/sent-games-funnel.sql`."
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 106,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Sent games, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.sent_games\", fact=\"sent\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 12,
+        "yPos": 106,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Nicknames claimed, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.sent_games\", fact=\"claimed\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 106,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Members who finished, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.sent_games\", fact=\"finished\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 36,
+        "yPos": 106,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Sent games closed, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.sent_games\", fact=\"closed\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 114,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sent games: sent, claimed, finished and closed",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (fact) (increase({\"thelever.sent_games\", fact=~\"sent|claimed|finished|closed\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 114,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sent games closed, by why",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (\"closed.by\") (increase({\"thelever.sent_games\", fact=\"closed\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 130,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sent games, by the deadline chosen (hours)",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (\"deadline.hours\") (increase({\"thelever.sent_games\", fact=\"sent\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 130,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Shared from a sent game: reminders and results",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (what) (increase({\"thelever.sent_games\", fact=\"shared\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 146,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sent games on the home, by where the member stands",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (state) (increase({\"thelever.sent_games.listed\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 146,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Members who let go of a nickname, sit out or play again",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (fact) (increase({\"thelever.sent_games\", fact=~\"let-go|sat-out|played-again\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
       }
     ]
   }
