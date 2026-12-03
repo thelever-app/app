@@ -61,6 +61,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { currentVersionOf, PUBLISHED_VERSIONS } from '@thelever-app/consent';
 import {
   AvatarVO,
+  DEFAULT_DEADLINE_HOURS,
   DistributionPredictionVO,
   GAME_LIKE_WEIGHT,
   type PredictedShare,
@@ -6534,7 +6535,7 @@ export class E2eDriver implements GameDriver {
       avatar: { face: avatar!.face, color: avatar!.color } as SendGameRequestDto['avatar'],
       members: [...setup.members],
       ambience: setup.ambience ?? 'classic',
-      deadlineHours: setup.deadlineHours ?? 24,
+      deadlineHours: setup.deadlineHours ?? DEFAULT_DEADLINE_HOURS,
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
       // Test data: the device of the sender played the dilemmas with the gap, so the game plays

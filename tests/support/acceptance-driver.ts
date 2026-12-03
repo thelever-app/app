@@ -4408,9 +4408,8 @@ export class AcceptanceDriver implements GameDriver {
 
   /** The clock of the application gets to that time today, or tomorrow if it is past it. */
   async deadlineEndsTomorrowAt(sender: string, time: string): Promise<void> {
-    const screen = this.#sendScreenOf(sender);
-    // Tomorrow, from today at that time: the deadline of 24 hours.
-    screen.deadlineHours = 24;
+    // The screen to send is open; the step sends with the deadline of 24 hours.
+    this.#sendScreenOf(sender);
     const [hours, minutes] = time.split(':').map(Number);
     const now = this.#clock.now();
     const at = new Date(now);

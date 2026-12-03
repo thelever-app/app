@@ -184,7 +184,13 @@ Then('no round can have the players origin', async function (this: GameWorld) {
 Given(
   /^a (Classic|Spicy|No filter) game of "([^"]*)" with a deadline that ends tomorrow at (\d{2}:\d{2})$/,
   async function (this: GameWorld, ambience: string, sender: string, time: string) {
-    this.sendSetup = { sender, members: SOME_GROUP, ambience: ambienceNamed(ambience) };
+    // Tomorrow, from today at that time: the deadline of 24 hours.
+    this.sendSetup = {
+      sender,
+      members: SOME_GROUP,
+      ambience: ambienceNamed(ambience),
+      deadlineHours: 24,
+    };
     this.memberDevices.set(sender, this.player);
     await this.driver.openTheScreenToSend(this.player);
     await this.driver.deadlineEndsTomorrowAt(this.player, time);

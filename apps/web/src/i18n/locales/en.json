@@ -1213,7 +1213,7 @@
       }
     },
     "share": {
-      "invite_today": "{{sender}} sent you a TheLever game. Vote before today at {{time}}",
+      "invite_today": "{{sender}} sent you a TheLever game. Vote by {{time}} today",
       "invite_tomorrow": "{{sender}} sent you a TheLever game. Vote before tomorrow at {{time}}",
       "invite_weekday": "{{sender}} sent you a TheLever game. Vote before {{weekday}} at {{time}}",
       "invite_date": "{{sender}} sent you a TheLever game. Vote before {{weekday}} {{day}} at {{time}}",

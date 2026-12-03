@@ -174,7 +174,8 @@ export class SentGame {
 
   /**
    * The sender sends the game to the members they wrote, the sender first and claimed by their own
-   * device. Each other member gets an avatar at random that no member has; each member gets the
+   * device. Each other member gets an avatar at random that no member has, which they may change on
+   * claiming their nickname; each member gets the
    * options of each dilemma in an order of their own, and each dilemma with the gap its person.
    */
   static send(

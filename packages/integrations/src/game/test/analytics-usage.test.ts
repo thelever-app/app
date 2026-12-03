@@ -57,7 +57,7 @@ describe('AnalyticsUsage with the sent games', () => {
       identity: 'ana',
       sentGameId: 'sent-1',
       members: 3,
-      deadlineHours: 48,
+      deadlineHours: 24,
       fromAnother: true,
     });
     await usage.record({ kind: 'sent-game-claimed', identity: 'luis', sentGameId: 'sent-1' });

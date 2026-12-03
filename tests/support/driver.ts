@@ -1380,7 +1380,7 @@ export interface SentGameSetup {
   readonly members: readonly string[];
   /** Classic unless it says. */
   readonly ambience?: Ambience;
-  /** 24 unless it says. */
+  /** The deadline the application sends with unless it says. */
   readonly deadlineHours?: 2 | 8 | 24;
   /** Whether the sender makes it anonymous in the settings. */
   readonly anonymous?: boolean;

@@ -1250,7 +1250,7 @@
       }
     },
     "share": {
-      "invite_today": "{{sender}} us ha enviat una partida de TheLever. Voteu abans d’avui a les {{time}}",
+      "invite_today": "{{sender}} us ha enviat una partida de TheLever. Voteu avui abans de les {{time}}",
       "invite_tomorrow": "{{sender}} us ha enviat una partida de TheLever. Voteu abans de demà a les {{time}}",
       "invite_weekday": "{{sender}} us ha enviat una partida de TheLever. Voteu abans del {{weekday}} a les {{time}}",
       "invite_date": "{{sender}} us ha enviat una partida de TheLever. Voteu abans del {{weekday}} {{day}} a les {{time}}",
