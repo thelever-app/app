@@ -30,13 +30,13 @@ describe('cors', () => {
     const response = await request(app())
       .options('/rooms')
       .set('Origin', WEB)
-      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Method', 'PUT')
       .set('Access-Control-Request-Headers', 'authorization,content-type,x-firebase-appcheck');
 
     // Assert
     expect(response.status).toBe(204);
     expect(response.headers['access-control-allow-origin']).toBe(WEB);
-    expect(response.headers['access-control-allow-methods']).toBe('GET, POST');
+    expect(response.headers['access-control-allow-methods']).toBe('GET, POST, PUT, DELETE');
     expect(response.headers['access-control-allow-headers']).toBe(
       'Authorization, Content-Type, X-Firebase-AppCheck, X-Access-Code, traceparent',
     );

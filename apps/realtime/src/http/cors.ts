@@ -7,6 +7,9 @@ import type { RequestHandler } from 'express';
 const ALLOWED_HEADERS =
   'Authorization, Content-Type, X-Firebase-AppCheck, X-Access-Code, traceparent';
 
+/** The methods of the routes the web calls: the browser asks before any but GET and POST. */
+const ALLOWED_METHODS = 'GET, POST, PUT, DELETE';
+
 /**
  * Lets the web, served from another origin than the room server, call its HTTP routes: the browser
  * only reads an answer that names its origin. A request from any other origin gets no such header,
@@ -27,7 +30,7 @@ export function cors(allowedOrigins: readonly string[]): RequestHandler {
       next();
       return;
     }
-    res.set('Access-Control-Allow-Methods', 'GET, POST');
+    res.set('Access-Control-Allow-Methods', ALLOWED_METHODS);
     res.set('Access-Control-Allow-Headers', ALLOWED_HEADERS);
     // The browser asks again at most once a day.
     res.set('Access-Control-Max-Age', '86400');
