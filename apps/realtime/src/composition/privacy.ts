@@ -32,6 +32,7 @@ import {
   type PlayerNotifier,
   type RoomRepository,
   type SentGameRepository,
+  type Usage,
 } from '@thelever-app/game';
 import {
   CarryOutDataRequestUseCase,
@@ -69,6 +70,7 @@ import {
   type ModerationNoticeRepository,
   SendersWithEmailUseCase,
 } from '@thelever-app/moderation';
+import { MeteredUsage } from '../telemetry/metered-usage.ts';
 
 /** Every store of personal data, wherever the server and the jobs keep them. */
 export interface PrivacyDependencies {
@@ -104,8 +106,8 @@ export interface PrivacyUseCases {
   readonly liftAnalyticsObjection: LiftAnalyticsObjectionUseCase;
   readonly objectsToAnalytics: ObjectsToAnalyticsUseCase;
   readonly recordAnalyticsEvent: RecordAnalyticsEventUseCase;
-  /** What Game records of its use, as analytics events. */
-  readonly usage: AnalyticsUsage;
+  /** What Game records of its use, as analytics events, those of the sent games also counted. */
+  readonly usage: Usage;
   readonly requestDataDeletion: RequestDataDeletionUseCase;
 }
 
@@ -167,7 +169,7 @@ export function privacyUseCases(dependencies: PrivacyDependencies): PrivacyUseCa
     liftAnalyticsObjection: new LiftAnalyticsObjectionUseCase(analyticsObjections),
     objectsToAnalytics,
     recordAnalyticsEvent,
-    usage: new AnalyticsUsage(recordAnalyticsEvent, digestOfLink),
+    usage: new MeteredUsage(new AnalyticsUsage(recordAnalyticsEvent, digestOfLink)),
     requestDataDeletion: new RequestDataDeletionUseCase(dataDeletions, idGenerator, clock),
   };
 }

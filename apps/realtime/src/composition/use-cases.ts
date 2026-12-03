@@ -61,6 +61,10 @@ import {
   RecordSentGameShareUseCase,
   SearchDilemmasToSendUseCase,
   GetSentGamePreviewUseCase,
+  ListYourSentGamesUseCase,
+  LetGoOfNicknameUseCase,
+  SitOutUseCase,
+  PlayAgainUseCase,
   type LinkIdGenerator,
   type SentGameRepository,
 } from '@thelever-app/game';
@@ -387,5 +391,9 @@ export function sentGameUseCases({
     recordSentGameShare: new RecordSentGameShareUseCase(repository, usage),
     searchDilemmasToSend: new SearchDilemmasToSendUseCase(catalog, sealProvider),
     getSentGamePreview: new GetSentGamePreviewUseCase(repository, clock),
+    listYourSentGames: new ListYourSentGamesUseCase(repository, clock),
+    letGoOfNickname: new LetGoOfNicknameUseCase(repository, clock),
+    sitOut: new SitOutUseCase(repository, clock, usage),
+    playAgain: new PlayAgainUseCase(repository, clock),
   };
 }
