@@ -6301,7 +6301,7 @@ export class E2eDriver implements GameDriver {
     let chosen = 0;
     for (const radio of await deadlines.getByRole('radio').all()) {
       const name = (await radio.locator('xpath=..').textContent()) ?? '';
-      const hours = [24, 48, 168].find(
+      const hours = [2, 8, 24].find(
         (candidate) => name.trim() === spanish(`sentGame.send.settings.deadlines.${candidate}`),
       );
       if (hours === undefined) throw new Error(`The screen offers a deadline of "${name}"`);
@@ -6603,6 +6603,29 @@ export class E2eDriver implements GameDriver {
         page.getByRole('alert').filter({ hasText: SENT_SCREEN.claimedMeanwhile }).waitFor(),
       );
     await this.#sentGameOn(player, (game) => game.you !== null);
+  }
+
+  async claimNicknameWithAnotherAvatar(user: string, nickname: string): Promise<string> {
+    const player = await this.#withScreen(user);
+    const { page } = screenOf(player);
+    const question = page.getByRole('radiogroup', { name: SENT_SCREEN.question });
+    if (!(await question.isVisible())) await this.openTheSentGameLink(user);
+    await question.getByRole('radio', { name: nickname, exact: true }).click();
+    const button = page.getByRole('button', { name: templateOf('avatarPicker.changeCurrent') });
+    const had = await button.getAttribute('data-face');
+    await button.click();
+    const picker = page.getByRole('dialog');
+    const face = had === 'face-01' ? 2 : 1;
+    await picker
+      .getByRole('button', { name: spanish('avatarPicker.face', { number: face }), exact: true })
+      .click();
+    await picker.getByRole('button', { name: spanish('avatarPicker.use') }).click();
+    await picker.waitFor({ state: 'hidden' });
+    const avatar = `${await button.getAttribute('data-face')}/${await button.getAttribute('data-color')}`;
+    await page.getByRole('button', { name: spanish('sentGame.who.start') }).click();
+    await question.waitFor({ state: 'hidden' });
+    await this.#sentGameOn(player, (game) => game.you !== null);
+    return avatar;
   }
 
   /** Two devices without a screen ask the room server for the nickname at the same moment. */

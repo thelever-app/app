@@ -10,9 +10,6 @@ const SOME_GROUP = ['Luis', 'Marta'] as const;
 /** Test data: the nickname the sender plays with when a step does not name it. */
 const SOME_SENDER = 'Ana';
 
-/** The hours of a week, as the deadline of a sent game counts it. */
-const HOURS_PER_WEEK = 168;
-
 /** The sender has the steps to send open and has written someone, as the first step needs. */
 async function withSomeoneWritten(world: GameWorld): Promise<void> {
   if ((await world.driver.membersWrittenBy(world.player)).length > 0) return;
@@ -163,11 +160,11 @@ When('the sender reaches the settings of the game', async function (this: GameWo
 });
 
 Then(
-  'the deadline is {int} hours, with {int} hours and {int} week as the other options',
-  async function (this: GameWorld, chosen: number, other: number, weeks: number) {
+  'the deadline is {int} hours, with {int} hours and {int} hours as the other options',
+  async function (this: GameWorld, chosen: number, shorter: number, longer: number) {
     assert.deepEqual(await this.driver.deadlinesToSendWith(this.player), {
       chosen,
-      offered: [chosen, other, weeks * HOURS_PER_WEEK],
+      offered: [shorter, chosen, longer],
     });
   },
 );

@@ -175,6 +175,9 @@ export class GameWorld extends World {
   /** The game a step set up to send, for a later step to send it. */
   sendSetup: SentGameSetup | undefined;
 
+  /** The avatar a member chose on claiming their nickname, as `PlayerView` writes it. */
+  chosenAvatar: string | undefined;
+
   /** The nicknames a step wrote before trying to add another one, to compare with what is added. */
   written: readonly string[] = [];
 
