@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23 de novembre de 2026';
 const COOKIES_UPDATED = '28 de novembre de 2026';
-const PRIVACY_UPDATED = '2 de desembre de 2026';
+const PRIVACY_UPDATED = '3 de desembre de 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -166,7 +166,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Quant de temps guardem les teves dades',
       paragraphs: [
         '- El que respons en una partida: menys de 24 hores des que es tanca la sala.',
-        '- Una partida enviada al grup, amb els sobrenoms dels seus membres i el que responeu: entre 24 i 25 hores després que es tanqui, quan acaben tots o quan s’acaba el seu termini, que és com a màxim d’una setmana.',
+        '- Una partida enviada al grup, amb els sobrenoms dels seus membres i el que responeu: entre 24 i 25 hores després que es tanqui, quan acaben tots o quan s’acaba el seu termini, que és com a màxim de 24 hores.',
         '- Els teus «Bon dilema» i la marca que has votat sol: fins que demanis esborrar les teves dades, t’hi oposis o passis 24 mesos sense obrir l’app.',
         '- La teva edat, la teva regió, el teu codi per a peticions i el que has acceptat: mentre facis servir l’app i, si esborres les teves dades, un registre mínim del que vas acceptar durant 3 anys.',
         '- Les dades d’ús amb el teu identificador: 13 mesos; després, només totals que no t’identifiquen.',
