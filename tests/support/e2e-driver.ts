@@ -4599,25 +4599,16 @@ export class E2eDriver implements GameDriver {
   }
 
   /**
-   * The way on, as `player` sees it: «Siguiente dilema» on the reveal, «Ver resultados» on the last
-   * one, «Siguiente» on each screen of the results and «Continuar» on the ranking.
+   * The way on with the group, as `player` sees it: «Siguiente dilema» on the reveal, «Ver
+   * resultados» on the last one and «Continuar» on the ranking.
    */
   #wayOnOf(player: string): Locator {
     const mover = this.#playerCalled(player);
     const { page } = screenOf(mover);
     const game = this.#gameOf(player);
     if (game.stage.kind === 'results') {
-      // By the state, not by the screen, which may still be drawing the step before: the ranking is
-      // the last screen; in an anonymous room, the screen before it says it leads there.
-      const step = game.stage.step ?? 0;
-      const screens = resultsScreensOf(game, isAnonymous(mover));
-      const name =
-        step >= screens - 1
-          ? SCREEN.rankingNext
-          : isAnonymous(mover) && step === screens - 2
-            ? SCREEN.toRanking
-            : SCREEN.resultsNext;
-      return page.locator('footer').getByRole('button', { name });
+      // Each device goes alone through the screens before the ranking: with the group, only on it.
+      return page.locator('footer').getByRole('button', { name: SCREEN.rankingNext });
     }
     const last = game.round.position === game.dilemmas.length - 1;
     return page.getByRole('button', { name: last ? SCREEN.toResults : SCREEN.next });
