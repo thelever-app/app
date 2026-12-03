@@ -148,6 +148,7 @@ async function save(db: Transaction<GameTables>, snapshot: SentGameSnapshot): Pr
         avatar_face: member.avatar.face,
         avatar_color: member.avatar.color,
         identity: member.identity,
+        sitting_out: member.sittingOut,
       })),
     )
     .execute();
@@ -281,6 +282,7 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
           reported === null ? [] : [{ dilemmaId: dilemma_id, offensive: reported === 'offensive' }],
         ),
         skipped: own.filter(({ skipped }) => skipped).map(({ dilemma_id }) => dilemma_id),
+        sittingOut: member.sitting_out,
         answers: inOrder(row.answers.filter(({ member_id }) => member_id === member.id)).map(
           (answer) => ({
             dilemmaId: answer.dilemma_id,

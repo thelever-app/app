@@ -358,6 +358,8 @@ export interface Database {
     avatar_face: string;
     avatar_color: string;
     identity: string | null;
+    /** Whether the member sits out: the group no longer waits for them. */
+    sitting_out: boolean;
   };
   /** Each dilemma as each member plays it: the order of its options, and whether they reported or skipped it. */
   sent_game_member_dilemmas: {
