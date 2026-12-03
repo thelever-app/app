@@ -361,7 +361,7 @@ describe('The end of the game', () => {
       let from = dilemmaIds.length - 1;
 
       // Act
-      // Each screen of the results waits only for Luis, and is left when he loses his connection.
+      // Each step of the results waits only for Luis, and is left when he loses his connection.
       for (let screen = 0; state.stage.kind !== 'ended' && screen < 10; screen += 1) {
         for (const playerId of [anaId, martaId]) {
           await getReadyToMoveOn.execute({ roomId, playerId, fromPosition: from });

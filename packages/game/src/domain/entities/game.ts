@@ -157,7 +157,10 @@ export interface GameStageState {
   readonly kind: GameStage;
   /** Who moved everyone there; null for the rounds. */
   readonly movedOnBy: string | null;
-  /** In the results, the screen everyone is on, from 0; null otherwise. */
+  /**
+   * In the results, the step everyone is on: 0 for the screens before the ranking, which each one
+   * goes through alone, and the last for the ranking; null otherwise.
+   */
   readonly step: number | null;
 }
 
@@ -269,7 +272,7 @@ export class Game {
   #stageMovedOnBy: string | null = null;
   /** Who is ready to move on from the reveal or the screen of the results everyone is on. */
   #readyToMoveOn = new Set<string>();
-  /** The screen of the results everyone is on. */
+  /** The step of the results everyone is on: the screens before the ranking, or the ranking. */
   #stageStep = 0;
   /** In the order they were made, a new one taking the place of the one it replaces. */
   #reactions: Reaction[] = [];
@@ -613,9 +616,9 @@ export class Game {
 
   /**
    * The host takes everyone on without waiting for them to be ready: from the reveal of the round at
-   * that position to the next round; from the last one, to the first screen of the game results;
-   * from each screen of the results, at the positions after the last round, to the next one; and
-   * from the last, to the end of the game. Asked from where the game no longer is, it does nothing,
+   * that position to the next round; from the last one, to the game results; from the screens
+   * before the ranking, at the position after the last round, to the ranking; and from the
+   * ranking, to the end of the game. Asked from where the game no longer is, it does nothing,
    * so two who move on at once move one step. Whether it moved on.
    */
   moveOn(playerId: string, fromPosition: number, at: Date): boolean {
@@ -666,8 +669,8 @@ export class Game {
   }
 
   /**
-   * From the reveal of the round at that position, or from the screen of the results at that
-   * position, the player is ready to move on. Once every player who is connected and has not left
+   * From the reveal of the round at that position, or from the step of the results at that
+   * position, the player is ready to move on: in the results, reaching the ranking. Once every player who is connected and has not left
    * is, everyone moves on, as the host would take them, without anyone who took them. Asked from
    * where the game no longer is, it does nothing. Whether everyone moved on.
    */
@@ -704,7 +707,7 @@ export class Game {
 
   /**
    * Where the group may move on from: the position of the round in its reveal or, in the results,
-   * the number of rounds plus the screen everyone is on. Null anywhere else.
+   * the number of rounds plus the step everyone is on. Null anywhere else.
    */
   #movingOnFrom(): number | null {
     const round = this.#round;
@@ -721,7 +724,7 @@ export class Game {
     const round = this.#round as RoundState;
     this.#readyToMoveOn.clear();
     if (this.#stage === 'results') {
-      if (this.#stageStep < this.#resultsScreens() - 1) {
+      if (this.#stageStep < this.#resultsSteps() - 1) {
         this.#moveOnTo('results', movedOnBy, this.#stageStep + 1);
       } else {
         this.#moveOnTo('ended', movedOnBy);
@@ -1331,18 +1334,20 @@ export class Game {
   }
 
   /**
-   * How many screens the results have. In a nominal room, each title won, who knows each one best
-   * and the ranking; in an anonymous one, each title won but El Mentalista, whom the ranking marks,
-   * the screens of the group that have a dilemma and the ranking.
+   * How many steps the group takes through the results: the screens before the ranking, which each
+   * player goes through at their own pace, and the ranking, which waits for everyone. Before the
+   * ranking, in a nominal room, each title won and who knows each one best; in an anonymous one,
+   * each title won but El Mentalista, whom the ranking marks, and the screens of the group that
+   * have a dilemma. With none of those, only the ranking.
    */
-  #resultsScreens(): number {
+  #resultsSteps(): number {
+    if (this.#settings.variant === 'nominal') return 2;
     const titles = this.results()?.titles ?? [];
-    if (this.#settings.variant === 'nominal') return titles.length + 2;
     const shown = titles.filter(({ title }) => title !== 'el-mentalista').length;
     const group = [this.mostDivisiveDilemma(), this.mostUnanimousDilemma()].filter(
       (dilemmaId) => dilemmaId !== null,
     ).length;
-    return shown + group + 1;
+    return shown + group > 0 ? 2 : 1;
   }
 
   /** The reactions of the dilemma as its reveal shows them: in an anonymous room, nobody's name. */

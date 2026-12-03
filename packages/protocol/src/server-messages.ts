@@ -105,7 +105,10 @@ export const GameStateDto = z.strictObject({
   stage: z.strictObject({
     kind: z.enum(['rounds', 'results', 'ended']),
     movedOnBy: z.string().min(1).nullable(),
-    /** In the results, the screen everyone is on, from 0; null otherwise. */
+    /**
+     * In the results, the step everyone is on: 0 for the screens before the ranking, which each
+     * player goes through on their own, and the last for the ranking; null otherwise.
+     */
     step: z.number().int().nonnegative().nullable(),
   }),
   /** Who is ready to move on from the reveal or the screen of the results everyone is on. */

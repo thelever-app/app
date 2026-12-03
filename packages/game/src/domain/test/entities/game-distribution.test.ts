@@ -451,7 +451,7 @@ describe('Game, in an anonymous room', () => {
       expect(titles?.[1]?.winners).toEqual([{ playerIds: ['Luis'], count: 2333, of: null }]);
     });
 
-    it('should go through each title won but El Mentalista, both screens of the group and the ranking, to the end', () => {
+    it('should go from the titles and the screens of the group, which each one goes through alone, to the ranking and the end', () => {
       // Arrange: the first dilemma voted 2 to 2, the second 4 to 0.
       const game = gameOfFour();
       const wait = { vote: 'TestWait', prediction: predicted(50, 50) };
@@ -465,13 +465,11 @@ describe('Game, in an anonymous room', () => {
       game.moveOn('Ana', DILEMMAS.length, AT);
       steps.push(game.stage.step);
       game.moveOn('Ana', DILEMMAS.length + 1, AT);
-      steps.push(game.stage.step);
-      game.moveOn('Ana', DILEMMAS.length + 2, AT);
 
       // Assert
       expect(game.mostDivisiveDilemma()).toBe('TestDilemma1');
       expect(game.mostUnanimousDilemma()).toBe('TestDilemma2');
-      expect(steps).toEqual([0, 1, 2]);
+      expect(steps).toEqual([0, 1]);
       expect(game.stage.kind).toBe('ended');
     });
 
