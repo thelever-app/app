@@ -46,6 +46,8 @@ export type SendAction =
   | { readonly type: 'ambience'; readonly ambience: AmbienceDto }
   | { readonly type: 'next' }
   | { readonly type: 'back' }
+  /** Straight to a step, as the history of the browser takes it there: forward only as far as the steps let it. */
+  | { readonly type: 'to'; readonly step: Exclude<SendStep, 'sent'> }
   | ({ readonly type: 'sent' } & Sent);
 
 /** Nicknames are told apart without their spaces at the ends and their case. */
@@ -140,6 +142,18 @@ export function sendWizard(state: SendWizard, action: SendAction): SendWizard {
         : state.step === 'ambience'
           ? { ...state, step: 'who' }
           : state;
+    case 'to': {
+      const order: readonly SendStep[] = ['who', 'ambience', 'settings'];
+      const target = order.indexOf(action.step);
+      let reached = state;
+      while (order.indexOf(reached.step) > target) reached = sendWizard(reached, { type: 'back' });
+      while (order.indexOf(reached.step) < target) {
+        const next = sendWizard(reached, { type: 'next' });
+        if (next.step === reached.step) break;
+        reached = next;
+      }
+      return reached;
+    }
     case 'sent':
       return {
         ...state,

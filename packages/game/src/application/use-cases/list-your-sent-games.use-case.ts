@@ -71,8 +71,9 @@ function yoursIn(game: SentGame, identity: string, at: Date): YourSentGame[] {
   const you = game.memberOf(identity);
   if (!you) return [];
   const closed = game.isClosedAt(at);
-  // Who sits out, or was taken out, has nothing to do in it until its result is out.
-  if (!closed && game.isSittingOut(you.id)) return [];
+  // Who sits out, or was taken out, has nothing to do in it until its result is out; the sender
+  // still manages it.
+  if (!closed && game.isSittingOut(you.id) && you.id !== game.senderId) return [];
   const sender = game.members.find(({ id }) => id === game.senderId);
   if (!sender) return [];
   const missing = new Set(game.missingMemberIds);

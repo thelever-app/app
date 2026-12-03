@@ -721,7 +721,7 @@ describe('Leaving a sent game', () => {
     expect(view.members.find(({ memberId }) => memberId === luis)?.claimed).toBe(false);
   });
 
-  it('stops waiting for a member who sits out, who no longer sees it on the home, until they play again', async () => {
+  it('stops waiting for the sender who sits out, who still sees it on the home to manage it, until they play again', async () => {
     const arranged = arrange();
     const { sentGameId } = await anaSends(arranged);
 
@@ -741,7 +741,7 @@ describe('Leaving a sent game', () => {
 
     expect(sittingOut.you).toMatchObject({ sittingOut: true, canLetGoOfNickname: false });
     expect(sittingOut.members.find(({ nickname }) => nickname === 'Ana')?.finished).toBe(true);
-    expect(listed).toBeUndefined();
+    expect(listed?.sentGameId).toBe(sentGameId);
     expect(playing.you).toMatchObject({ sittingOut: false, nextPosition: 0 });
   });
 

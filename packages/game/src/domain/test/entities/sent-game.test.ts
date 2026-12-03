@@ -631,6 +631,18 @@ describe('A sent game', () => {
     ]);
   });
 
+  it('keeps out a member who was taken out when their player deletes their data', () => {
+    const game = sentGame();
+    game.claim('Luis', 'TestLuisIdentity', false);
+    game.takeOut('Ana', 'Luis', LATER);
+
+    game.forget('TestLuisIdentity');
+
+    expect(game.isTakenOut('Luis')).toBe(true);
+    expect(game.isSittingOut('Luis')).toBe(true);
+    expect(game.missingMemberIds).not.toContain('Luis');
+  });
+
   it('is restored as it was saved', () => {
     const game = sentGame({ withGap: [0] });
     game.claim('Luis', 'TestLuisIdentity', false);

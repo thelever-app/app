@@ -69,6 +69,35 @@ describe('sendWizard', () => {
     expect(refused.ambience).toBeUndefined();
   });
 
+  it('should go straight to a step the history jumps to, back with what was written', () => {
+    // Act
+    const back = after([
+      { type: 'draft', draft: 'Luis' },
+      { type: 'add' },
+      { type: 'next' },
+      { type: 'ambience', ambience: 'classic' },
+      { type: 'next' },
+      { type: 'to', step: 'who' },
+    ]);
+
+    // Assert
+    expect(back.step).toBe('who');
+    expect(back.members).toEqual(['Luis']);
+    expect(back.ambience).toBe('classic');
+  });
+
+  it('should go forward to a step the history jumps to only as far as the steps let it', () => {
+    // Act
+    const forward = after([
+      { type: 'draft', draft: 'Luis' },
+      { type: 'add' },
+      { type: 'to', step: 'settings' },
+    ]);
+
+    // Assert
+    expect(forward.step).toBe('ambience');
+  });
+
   it('should go through the three steps and change nothing once sent', () => {
     // Act
     const sent = after([

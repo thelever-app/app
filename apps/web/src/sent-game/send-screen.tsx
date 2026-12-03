@@ -188,10 +188,11 @@ function useStepsInHistory(wizard: SendWizard, dispatch: (action: SendAction) =>
     const wentOn = shown.current !== wizard.step;
     shown.current = wizard.step;
     if (wizardAt === addressAt) return;
-    if (wentOn && wizardAt > addressAt) {
+    if (!wentOn) {
+      // The history moved, one step or several: the wizard goes there, as far as its steps let it.
+      dispatch({ type: 'to', step: onAddress });
+    } else if (wizardAt > addressAt) {
       setSearch({ step: wizard.step });
-    } else if (addressAt < wizardAt) {
-      dispatch({ type: 'back' });
     } else {
       setSearch(wizardAt === 0 ? {} : { step: wizard.step }, { replace: true });
     }

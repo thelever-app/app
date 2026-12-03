@@ -93,6 +93,7 @@ import {
   TakeOutUseCase,
   CloseNowUseCase,
   TakenOutError,
+  NotTheSenderError,
   CloseSentGamesUseCase,
   DEADLINES_IN_HOURS,
   DEFAULT_DEADLINE_HOURS,
@@ -4689,10 +4690,41 @@ export class AcceptanceDriver implements GameDriver {
     );
   }
 
-  /** Only the sender manages it: the application asks who the member of the device is. */
+  /**
+   * Only the sender manages it: on a copy of the game, which nothing else reads, the application
+   * lets the device take out another member or close it now, or refuses both to whoever is not the
+   * sender. Refused for any other reason, the device could manage it.
+   */
   async canManage(user: string): Promise<boolean> {
-    const view = await this.#sentGameViewOf(user);
-    return view.you !== null && view.you.memberId === view.sender.memberId;
+    const { sentGameId } = this.#sentGameScreenOf(user);
+    const { identity } = this.#playerCalled(user);
+    const game = await this.#sentGameKept(sentGameId);
+    const own = game.memberOf(identity)?.id;
+    const other = game.members.find(({ id }) => id !== own && id !== game.senderId);
+    const attempts = [
+      (copy: InMemorySentGameRepository) =>
+        new TakeOutUseCase(copy, this.#clock, new InMemoryUsage()).execute({
+          identity,
+          sentGameId,
+          memberId: other?.id ?? '',
+        }),
+      (copy: InMemorySentGameRepository) =>
+        new CloseNowUseCase(copy, this.#clock, new InMemoryUsage()).execute({
+          identity,
+          sentGameId,
+        }),
+    ];
+    for (const attempt of attempts) {
+      const copy = new InMemorySentGameRepository();
+      await copy.save(game);
+      try {
+        await attempt(copy);
+        return true;
+      } catch (error) {
+        if (!(error instanceof NotTheSenderError)) return true;
+      }
+    }
+    return false;
   }
 
   async takenOutBy(user: string): Promise<string | undefined> {

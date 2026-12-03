@@ -771,8 +771,8 @@ export class SentGame {
     member.answers.clear();
     member.reports.clear();
     member.skipped.clear();
-    member.sittingOut = false;
-    member.takenOut = false;
+    // Who was taken out stays out: forgetting them does not make the group wait for them again.
+    member.sittingOut = member.takenOut;
     member.chosenAvatar = null;
     for (const other of this.#members.values()) {
       for (const [dilemmaId, answer] of other.answers) {

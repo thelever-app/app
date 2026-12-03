@@ -2,8 +2,8 @@
 -- the members answer every dilemma before the closing.
 --
 -- Of the sent games closed in the last 28 days: how many members they had, how many claimed a
--- nickname and how many finished; how many closed because everyone finished and how many by their
--- deadline; the median time to close and the deadline the senders chose. Run it in DBeaver, read only.
+-- nickname and how many finished; how many closed because everyone finished, by their deadline and
+-- by their sender; the median time to close and the deadline the senders chose. Run it in DBeaver, read only.
 -- A device that let go of a nickname that was not theirs still counts as one that claimed one:
 -- claimed may be a little above the members who did, and never_claimed a little below.
 with sent as (
@@ -44,6 +44,7 @@ select
     as percent_who_finished,
   count(*) filter (where closed.closed_by = 'everyone') as closed_by_everyone,
   count(*) filter (where closed.closed_by = 'deadline') as closed_by_deadline,
+  count(*) filter (where closed.closed_by = 'sender') as closed_by_sender,
   round(
     (percentile_cont(0.5) within group (order by closed.ms_to_close) / 3600000)::numeric,
     1

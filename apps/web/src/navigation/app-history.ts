@@ -50,11 +50,12 @@ export function homeUnderTheLink(
 
 /** Keeps the address of each entry of the history, for going back to the home. Inside the router. */
 export function useRememberedHistory(): void {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  // On every entry, also one that only changes its search: its place may hold an older path.
   useEffect(() => {
     const place = placeOf(window.history.state);
     if (place !== undefined) rememberPath(window.sessionStorage, place, pathname);
-  }, [pathname]);
+  }, [pathname, key]);
 }
 
 /**
