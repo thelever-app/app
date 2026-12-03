@@ -692,7 +692,7 @@ describe('Leaving a sent game', () => {
 
     expect(sittingOut.you).toMatchObject({ sittingOut: true, canLetGoOfNickname: false });
     expect(sittingOut.members.find(({ nickname }) => nickname === 'Ana')?.finished).toBe(true);
-    expect(listed?.state).toBe('waiting');
+    expect(listed).toMatchObject({ state: 'waiting', finishedCount: 0 });
     expect(playing.you).toMatchObject({ sittingOut: false, nextPosition: 0 });
   });
 

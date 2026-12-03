@@ -75,7 +75,7 @@ export function describeSentGameRepositoryContract(
       const repository = await create();
       const game = sentGame();
       const [ana, luis] = game.members.map(({ id }) => id) as [string, string];
-      game.claim(luis, 'TestLuisIdentity', false);
+      game.claim(luis, 'TestLuisIdentity', false, new AvatarVO('face-07', 'rust'));
       game.answer(
         ana,
         'TestDilemma1',

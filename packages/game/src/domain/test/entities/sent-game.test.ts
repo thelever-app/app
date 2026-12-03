@@ -362,9 +362,10 @@ describe('A sent game', () => {
   });
 
   describe('when a member leaves', () => {
-    it('lets go of a nickname nobody played with, which is free again', () => {
+    it('lets go of a nickname nobody played with, which is free again with the avatar it was sent with', () => {
       const game = sentGame();
-      game.claim('Luis', 'TestLuisIdentity', false);
+      const sent = game.members.find(({ id }) => id === 'Luis')!.avatar;
+      game.claim('Luis', 'TestLuisIdentity', false, new AvatarVO('face-07', 'rust'));
       game.recordReport('Luis', 'TestDilemma1', false);
 
       game.letGoOfNickname('Luis', LATER);
@@ -372,6 +373,7 @@ describe('A sent game', () => {
       expect(game.memberOf('TestLuisIdentity')).toBeNull();
       expect(game.members.find(({ id }) => id === 'Luis')?.identity).toBeNull();
       expect(game.reportsOf('Luis')).toEqual([]);
+      expect(game.members.find(({ id }) => id === 'Luis')?.avatar).toEqual(sent);
       game.claim('Luis', 'TestOtherIdentity', false);
     });
 
@@ -410,6 +412,8 @@ describe('A sent game', () => {
 
       expect(game.isSittingOut('Ana')).toBe(true);
       expect(() => answerNominal(game, 'Ana', 'TestDilemma2')).toThrow(SittingOutError);
+      game.recordReport('Ana', 'TestDilemma2', true);
+      expect(() => game.skip('Ana', 'TestDilemma2', LATER)).toThrow(SittingOutError);
       game.playAgain('Ana', LATER);
 
       expect(game.isSittingOut('Ana')).toBe(false);
@@ -560,6 +564,7 @@ describe('A sent game', () => {
     game.claim('Luis', 'TestLuisIdentity', false);
     answerNominal(game, 'Ana', 'TestDilemma1');
     game.sitOut('Ana', LATER);
+    game.claim('Marta', 'TestMartaIdentity', false, new AvatarVO('face-07', 'rust'));
     game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
 
     expect(game.toSnapshot().members[0]?.sittingOut).toBe(true);

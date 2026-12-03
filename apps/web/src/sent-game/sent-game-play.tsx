@@ -176,7 +176,8 @@ export function SentPlayScreen({
   readonly onSkip: (dilemmaId: string) => void;
   readonly onShareLink: () => Promise<Shared>;
   readonly onLetGoOfNickname: () => void;
-  readonly onSitOut: () => void;
+  /** None while the member changes the answers: they have nothing left to sit out of. */
+  readonly onSitOut: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   // What the screen holds of the answer until the member confirms it; only then does it go.
@@ -189,7 +190,9 @@ export function SentPlayScreen({
       {leaving && (
         <LeaveSheet
           leaving={leaving}
-          onConfirm={leaving.kind === 'let-go' ? onLetGoOfNickname : onSitOut}
+          onConfirm={
+            leaving.kind === 'let-go' ? onLetGoOfNickname : (onSitOut ?? (() => undefined))
+          }
           onClose={() => setLeaving(undefined)}
         />
       )}
@@ -211,7 +214,7 @@ export function SentPlayScreen({
             ? { nickname, onSelect: () => setLeaving({ kind: 'let-go', nickname }) }
             : undefined
         }
-        onSitOut={() => setLeaving({ kind: 'sit-out' })}
+        onSitOut={onSitOut && (() => setLeaving({ kind: 'sit-out' }))}
       />
     </>
   );

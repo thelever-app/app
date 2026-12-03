@@ -6451,15 +6451,23 @@ export class E2eDriver implements GameDriver {
     const members = await this.#withDatabase((db) =>
       db
         .selectFrom('sent_game_members')
-        .select(['nickname', 'avatar_face', 'avatar_color', 'identity'])
+        .select([
+          'nickname',
+          'avatar_face',
+          'avatar_color',
+          'chosen_avatar_face',
+          'chosen_avatar_color',
+          'identity',
+        ])
         .where('sent_game_id', '=', sentGameId)
         .orderBy('position')
         .execute(),
     );
-    return members.map(({ nickname, avatar_face, avatar_color, identity }) => ({
-      nickname,
-      avatar: `${avatar_face}/${avatar_color}`,
-      claimed: identity !== null,
+    // The avatar the others see: the one the device chose, or the one sent.
+    return members.map((member) => ({
+      nickname: member.nickname,
+      avatar: `${member.chosen_avatar_face ?? member.avatar_face}/${member.chosen_avatar_color ?? member.avatar_color}`,
+      claimed: member.identity !== null,
     }));
   }
 

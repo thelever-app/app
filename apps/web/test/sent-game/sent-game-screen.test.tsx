@@ -264,6 +264,34 @@ describe('SentGameScreen', () => {
     expect(playAgain).toHaveBeenCalledWith('test-sent-game-id');
   });
 
+  it('should offer no sitting out while the member changes the answers', async () => {
+    // Arrange
+    const luis = asLuis();
+    const answers = luis.you!.dilemmas.map(({ dilemmaId, options }) => ({
+      dilemmaId,
+      vote: options[0]!.optionId,
+      votePredictions: [
+        { playerId: 'test-ana', vote: options[0]!.optionId },
+        { playerId: 'test-marta', vote: options[0]!.optionId },
+      ],
+      distributionPrediction: null,
+      ready: false,
+    }));
+    const { rendered } = openLink([
+      { ...luis, you: { ...luis.you!, nextPosition: null, canLetGoOfNickname: false, answers } },
+    ]);
+    await rendered;
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar mis respuestas' }));
+    await screen.findByText('Dilema 1 de 2');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Compartir enlace' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'No voy a jugar' })).toBeNull();
+  });
+
   it('should say who is missing once finished, and remind them with the link', async () => {
     // Arrange
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});

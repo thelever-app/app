@@ -294,14 +294,17 @@ export function SentGameScreen() {
               .catch(() => undefined)
               .then(refresh)
           }
-          onSitOut={() =>
-            void api
-              .sitOut(sentGameId)
-              .catch(() => undefined)
-              .then(refresh)
-              .then((after) => {
-                if (after?.closed) setClosedIt(true);
-              })
+          onSitOut={
+            changing === undefined
+              ? () =>
+                  void api
+                    .sitOut(sentGameId)
+                    .catch(() => undefined)
+                    .then(refresh)
+                    .then((after) => {
+                      if (after?.closed) setClosedIt(true);
+                    })
+              : undefined
           }
         />
       );

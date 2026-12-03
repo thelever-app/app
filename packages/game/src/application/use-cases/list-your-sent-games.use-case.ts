@@ -25,7 +25,7 @@ export interface YourSentGame {
   readonly dilemmasLeft: number;
   /** The nicknames of the other members still to finish, in their order. */
   readonly waitingFor: readonly string[];
-  /** How many members finished, of `memberCount`. */
+  /** How many members answered or skipped every dilemma, of `memberCount`: not who sits out. */
   readonly finishedCount: number;
   readonly memberCount: number;
   readonly deadlineAt: Date;
@@ -86,7 +86,8 @@ function yoursIn(game: SentGame, identity: string, at: Date): YourSentGame[] {
       waitingFor: game.members
         .filter(({ id }) => id !== you.id && missing.has(id))
         .map(({ nickname }) => nickname),
-      finishedCount: game.members.filter(({ id }) => !missing.has(id)).length,
+      // Who answered or skipped every dilemma: not who sits out, whom the group no longer waits for.
+      finishedCount: game.members.filter(({ id }) => game.dilemmasLeftOf(id) === 0).length,
       memberCount: game.members.length,
       deadlineAt: game.deadlineAt,
     },

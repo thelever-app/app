@@ -4,6 +4,8 @@
 -- Of the sent games closed in the last 28 days: how many members they had, how many claimed a
 -- nickname and how many finished; how many closed because everyone finished and how many by their
 -- deadline; the median time to close and the deadline the senders chose. Run it in DBeaver, read only.
+-- A device that let go of a nickname that was not theirs still counts as one that claimed one:
+-- claimed may be a little above the members who did, and never_claimed a little below.
 with sent as (
   select
     fact->>'sentGameId' as sent_game_id,

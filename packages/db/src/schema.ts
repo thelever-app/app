@@ -360,6 +360,9 @@ export interface Database {
     identity: string | null;
     /** Whether the member sits out: the group no longer waits for them. */
     sitting_out: boolean;
+    /** The avatar the device chose on claiming the nickname, over the one sent; both or neither. */
+    chosen_avatar_face: string | null;
+    chosen_avatar_color: string | null;
   };
   /** Each dilemma as each member plays it: the order of its options, and whether they reported or skipped it. */
   sent_game_member_dilemmas: {
