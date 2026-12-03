@@ -4872,6 +4872,10 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device knows it went through a result: the scenario must be @screen');
   }
 
+  invitedToPlayLiveBy(): Promise<boolean> {
+    throw new Error('Only the device invites to play live: the scenario must be @screen');
+  }
+
   /** As the room server, which runs each claim in a command of its own, one after the other. */
   async claimAtOnce(devices: readonly string[], nickname: string): Promise<void> {
     for (const device of devices) await this.openTheSentGameLink(device);

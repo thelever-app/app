@@ -1195,7 +1195,11 @@
     "home": "Zurück zum Start",
     "end": {
       "sendAnother": "Noch eins an die Gruppe senden",
-      "deletion": "Das Ergebnis wird {{when}} gelöscht."
+      "deletion": "Das Ergebnis wird {{when}} gelöscht.",
+      "live": {
+        "title": "Wenn ihr zusammen seid, spielt live",
+        "text": "Alle gleichzeitig, jede Person am eigenen Handy. Jedes Dilemma wird für alle gleichzeitig aufgedeckt und direkt besprochen. Ihr findet es auf der Startseite."
+      }
     },
     "loading": "Das Spiel wird geöffnet …",
     "when": {

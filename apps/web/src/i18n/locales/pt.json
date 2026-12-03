@@ -1233,7 +1233,11 @@
     "home": "Voltar ao início",
     "end": {
       "sendAnother": "Enviar outro ao grupo",
-      "deletion": "O resultado é apagado {{when}}."
+      "deletion": "O resultado é apagado {{when}}.",
+      "live": {
+        "title": "Quando estiverem juntos, joguem ao vivo",
+        "text": "Todos ao mesmo tempo, cada um no seu telemóvel. Cada dilema revela-se a todos ao mesmo tempo e discute-se no momento. Está no início."
+      }
     },
     "loading": "A abrir o jogo…",
     "when": {

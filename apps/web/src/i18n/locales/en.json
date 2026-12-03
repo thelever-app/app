@@ -1195,7 +1195,11 @@
     "home": "Back to the start",
     "end": {
       "sendAnother": "Send another to the group",
-      "deletion": "The result is deleted {{when}}."
+      "deletion": "The result is deleted {{when}}.",
+      "live": {
+        "title": "When you’re together, play live",
+        "text": "Everyone at once, each on their phone. Each dilemma is revealed to everyone at once and talked over on the spot. You’ll find it at the start."
+      }
     },
     "loading": "Opening the game…",
     "when": {

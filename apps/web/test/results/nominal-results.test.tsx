@@ -310,6 +310,17 @@ describe('EndScreen', () => {
     expect(connection.send).not.toHaveBeenCalled();
   });
 
+  it('should not invite to play live at the end of a room, which is played live', async () => {
+    // Arrange
+    const { t } = await renderPhase(atStep(null));
+
+    // Act
+    const notice = screen.queryByRole('heading', { name: t('sentGame.end.live.title') });
+
+    // Assert
+    expect(notice).toBeNull();
+  });
+
   it('should let the host start the rematch, and tell the others who can', async () => {
     // Arrange
     const { connection, t } = await renderPhase(atStep(null));

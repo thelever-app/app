@@ -1233,7 +1233,11 @@
     "home": "Tornar a l’inici",
     "end": {
       "sendAnother": "Enviar-ne una altra al grup",
-      "deletion": "El resultat s’esborra {{when}}."
+      "deletion": "El resultat s’esborra {{when}}.",
+      "live": {
+        "title": "Quan estigueu junts, jugueu en directe",
+        "text": "Tots alhora, cadascú amb el seu mòbil. Cada dilema es descobreix alhora i se’n parla en el moment. El teniu a l’inici."
+      }
     },
     "loading": "Obrint la partida…",
     "when": {

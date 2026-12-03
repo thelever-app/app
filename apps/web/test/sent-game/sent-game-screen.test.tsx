@@ -438,6 +438,23 @@ describe('SentGameScreen', () => {
     expect(locationState()).toMatchObject({ nickname: 'Luis', members: ['Ana', 'Marta'] });
   });
 
+  it('should invite the group at the end of the result to play live when they are together', async () => {
+    // Arrange
+    localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');
+    const { rendered } = openLink([closedAsLuis()]);
+    await rendered;
+
+    // Act
+    const notice = await screen.findByRole('heading', {
+      name: 'Cuando estéis juntos, jugad en vivo',
+    });
+
+    // Assert
+    expect(notice).toBeDefined();
+    expect(screen.getByText('Lo tenéis en el inicio.', { exact: false })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Jugar en vivo' })).toBeNull();
+  });
+
   it('should take the member back from the end of a result already seen to its ranking and any title', async () => {
     // Arrange
     localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');

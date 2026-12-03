@@ -1233,7 +1233,11 @@
     "home": "Volver al inicio",
     "end": {
       "sendAnother": "Enviar otra al grupo",
-      "deletion": "El resultado se borra {{when}}."
+      "deletion": "El resultado se borra {{when}}.",
+      "live": {
+        "title": "Cuando estéis juntos, jugad en vivo",
+        "text": "Todos a la vez, cada uno con su móvil. Cada dilema se descubre a la vez y se discute en el momento. Lo tenéis en el inicio."
+      }
     },
     "loading": "Abriendo la partida…",
     "when": {
