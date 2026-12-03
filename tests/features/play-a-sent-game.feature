@@ -112,6 +112,16 @@ Feature: Play a sent game
       And then the game results without "Imán de reacciones"
       And then the end of the game with when the result is deleted
 
+    @ui @screen
+    Scenario: A member goes back from the end of the result to the titles and the ranking
+      Given the player claimed "Luis"
+      And the sent game has closed
+      And the player saw the result of the sent game to its end
+      When the player chooses to see the titles and the ranking
+      Then the player sees the ranking
+      When the player goes to the first title of the game
+      Then the player sees the first title of the game
+
     @ui
     Scenario: A member who never answered can still see the result
       Given the sent game has closed

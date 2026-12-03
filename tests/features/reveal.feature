@@ -316,29 +316,37 @@ Feature: Reveal
       When the titles of the game are shown
       Then the title "Imán de reacciones" is skipped
 
-    @ui
-    Scenario: The titles wait for every player too
+    @ui @screen
+    Scenario: Each player goes through the titles at their own pace
       Given the titles of the game are shown
-      When "Ana" and "Luis" are ready to move on
-      Then all players still see the first title of the game
-      When "Marta" is ready to move on
-      Then all players see the second title of the game
+      When "Ana" moves forward in the game results
+      Then "Ana" sees the second title of the game
+      And "Luis" and "Marta" still see the first title of the game
 
     @ui
-    Scenario: Players see that the host moved everyone on in the game results
-      Given all players see who is El Mentalista of the game
+    Scenario: The ranking waits for every player
+      Given the titles of the game are shown
+      When "Ana" and "Luis" go to the ranking
+      Then "Ana" and "Luis" see that the ranking waits for "Marta"
+      When "Marta" goes to the ranking
+      Then all players see the ranking
+
+    @ui
+    Scenario: The host takes everyone to the ranking
+      Given the titles of the game are shown
+      And "Ana" went to the ranking
       When "Ana" moves everyone on as the host
-      Then "Luis" and "Marta" see in the player strip that "Ana" moved on
+      Then all players see the ranking
+      And "Luis" and "Marta" see in the player strip that "Ana" moved on
 
     @ui @screen
-    Scenario: A player looks back at the game results without moving the others
-      Given all players see who is El Mentalista of the game
-      When "Ana" goes back to the previous screen of the game results
-      Then "Ana" sees the previous screen of the game results
-      And "Luis" and "Marta" still see who is El Mentalista of the game
-      When "Ana" moves forward in the game results
-      Then "Ana" sees who is El Mentalista of the game again
-      And "Luis" and "Marta" still see who is El Mentalista of the game
+    Scenario: A player goes from the ranking to any title and back
+      Given the ranking is shown
+      When "Ana" goes to the first title of the game
+      Then "Ana" sees the first title of the game
+      And "Luis" and "Marta" still see the ranking
+      When "Ana" goes to the ranking
+      Then "Ana" sees the ranking
 
     @ui
     Scenario: El Mentalista is shared in case of a tie

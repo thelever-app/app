@@ -112,6 +112,14 @@ Feature: After the game
       And "Ana" is the host
       And the game has ended
 
+    @ui @screen
+    Scenario: A player goes back from the end of the game to the titles and the ranking
+      Given the game has ended
+      When "Luis" chooses to see the titles and the ranking
+      Then "Luis" sees the ranking
+      When "Luis" goes to the first title of the game
+      Then "Luis" sees the first title of the game
+
     @ui
     Scenario: The host starts a rematch with the same group
       When "Ana" starts a rematch

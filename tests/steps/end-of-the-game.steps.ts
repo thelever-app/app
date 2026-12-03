@@ -421,14 +421,6 @@ Then('all players see the first title of the game', async function (this: GameWo
   await everyoneSeesTitle(this, 0);
 });
 
-Then('all players still see the first title of the game', async function (this: GameWorld) {
-  await everyoneSeesTitle(this, 0);
-});
-
-Then('all players see the second title of the game', async function (this: GameWorld) {
-  await everyoneSeesTitle(this, 1);
-});
-
 // Every player gets ready on each screen of the results: more than a step usually takes.
 When('the players have moved through every title', async function (this: GameWorld) {
   const titles = await this.driver.titlesOfTheGame();
@@ -707,11 +699,7 @@ Then(
   },
 );
 
-// Every player gets ready on each screen of the results: more than a step usually takes.
-Given('all players see who is El Mentalista of the game', async function (this: GameWorld) {
-  everyTitle(this, [...this.inRoom][0]!);
-  await toTheScreen(this, (screen) => screen.kind === 'title' && screen.title === 'El Mentalista');
-});
+// Each one on their own device: the titles at their own pace, the ranking for everyone at once.
 
 When(
   '{string} moves forward in the game results',
@@ -720,38 +708,77 @@ When(
   },
 );
 
-When(
-  '{string} goes back to the previous screen of the game results',
+Then(
+  '{string} sees the second title of the game',
   async function (this: GameWorld, player: string) {
-    this.resultsScreenBefore = await this.driver.resultsScreenShownTo(player);
-    await this.driver.goBackInTheResults(player);
+    assert.equal(await this.driver.resultsScreenShownTo(player), 1);
   },
 );
 
 Then(
-  '{string} sees the previous screen of the game results',
-  async function (this: GameWorld, player: string) {
-    assert.ok(this.resultsScreenBefore !== undefined, 'no step looked back');
-    assert.equal(await this.driver.resultsScreenShownTo(player), this.resultsScreenBefore - 1);
-  },
-);
-
-Then(
-  '{string} and {string} still see who is El Mentalista of the game',
+  '{string} and {string} still see the first title of the game',
   async function (this: GameWorld, first: string, second: string) {
     for (const player of [first, second]) {
-      const seen = await this.driver.resultsScreenSeenBy(player);
-      assert.ok(seen?.kind === 'title' && seen.title === 'El Mentalista', `${player} moved`);
+      assert.equal(await this.driver.resultsScreenShownTo(player), 0, `${player} moved`);
     }
   },
 );
 
+When('{string} goes to the ranking', async function (this: GameWorld, player: string) {
+  await this.driver.goToTheRanking(player);
+});
+
+Given('{string} went to the ranking', async function (this: GameWorld, player: string) {
+  await this.driver.goToTheRanking(player);
+});
+
+When(
+  '{string} and {string} go to the ranking',
+  async function (this: GameWorld, first: string, second: string) {
+    for (const player of [first, second]) await this.driver.goToTheRanking(player);
+  },
+);
+
 Then(
-  '{string} sees who is El Mentalista of the game again',
-  async function (this: GameWorld, player: string) {
-    assert.equal(await this.driver.resultsScreenShownTo(player), this.resultsScreenBefore);
-    const seen = await this.driver.resultsScreenSeenBy(player);
-    assert.ok(seen?.kind === 'title' && seen.title === 'El Mentalista');
+  '{string} and {string} see that the ranking waits for {string}',
+  async function (this: GameWorld, first: string, second: string, missing: string) {
+    for (const player of [first, second]) {
+      assert.deepEqual(await this.driver.resultsScreenSeenBy(player), {
+        kind: 'ranking-wait',
+        missing: [missing],
+      });
+    }
+  },
+);
+
+When(
+  '{string} goes to the first title of the game',
+  async function (this: GameWorld, user: string) {
+    await this.driver.goToTheFirstTitle(user);
+  },
+);
+
+Then('{string} sees the first title of the game', async function (this: GameWorld, user: string) {
+  assert.equal(await this.driver.resultsScreenShownTo(user), 0);
+});
+
+Then('{string} sees the ranking', async function (this: GameWorld, user: string) {
+  assert.ok(await this.driver.rankingShownTo(user), `${user} sees no ranking`);
+});
+
+Then(
+  '{string} and {string} still see the ranking',
+  async function (this: GameWorld, first: string, second: string) {
+    for (const player of [first, second]) {
+      assert.ok(await this.driver.rankingShownTo(player), `${player} left the ranking`);
+    }
+  },
+);
+
+When(
+  '{string} chooses to see the titles and the ranking',
+  async function (this: GameWorld, user: string) {
+    await this.driver.reviewTheResults(user);
   },
 );
 

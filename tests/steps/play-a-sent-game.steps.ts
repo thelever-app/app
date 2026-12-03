@@ -588,6 +588,22 @@ Given('the player saw the result of the sent game to its end', async function (t
   await this.driver.seeTheSentResultToItsEnd(this.player);
 });
 
+When('the player chooses to see the titles and the ranking', async function (this: GameWorld) {
+  await this.driver.reviewTheResults(this.player);
+});
+
+Then('the player sees the ranking', async function (this: GameWorld) {
+  assert.ok(await this.driver.rankingShownTo(this.player), 'the player sees no ranking');
+});
+
+When('the player goes to the first title of the game', async function (this: GameWorld) {
+  await this.driver.goToTheFirstTitle(this.player);
+});
+
+Then('the player sees the first title of the game', async function (this: GameWorld) {
+  assert.equal(await this.driver.resultsScreenShownTo(this.player), 0);
+});
+
 Then('the home shows no sent game', async function (this: GameWorld) {
   assert.deepEqual(await this.driver.sentGamesOnTheHome(this.player), []);
 });

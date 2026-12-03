@@ -742,6 +742,8 @@ export class AcceptanceDriver implements GameDriver {
   );
   /** The language of the device of each player who does not use the app in Spanish. */
   readonly #languages = new Map<string, string>();
+  /** Where the device of each player is in the results of each game, as the web keeps it. */
+  readonly #resultsShown = new Map<string, { readonly index: number; readonly open: boolean }>();
   /** The public web: the number of the catalog of each dilemma by its name, and what was generated. */
   readonly #publicNumbers = new Map<string, number>();
   readonly #siteFiles = new InMemorySiteFiles();
@@ -2273,13 +2275,20 @@ export class AcceptanceDriver implements GameDriver {
    * whom the ranking marks, the screens of the group with a dilemma and the ranking.
    */
   async resultsScreenSeenBy(viewer: string): Promise<ResultsScreenView | undefined> {
-    const { stage, results, dilemmas } = await this.#gameStateOf(viewer);
+    const { state, titles, last, open, anonymous } = await this.#resultsOf(viewer);
+    const { stage, results, dilemmas } = state;
     if (stage.kind !== 'results') return undefined;
-    const anonymous = (await this.#currentGame()).settings.variant === 'anonymous';
-    const titles = (results?.titles ?? []).filter(
-      ({ title }) => !anonymous || title !== 'el-mentalista',
-    );
-    const step = stage.step ?? 0;
+    const step = this.#shownIn(viewer, last, open);
+    const ranking = (): ResultsScreenView =>
+      open
+        ? { kind: 'ranking' }
+        : {
+            kind: 'ranking-wait',
+            missing: state.players
+              .filter(({ connected, left }) => connected && !left)
+              .filter(({ playerId }) => !state.readyToMoveOn.includes(playerId))
+              .map(({ playerId }) => this.#nameOf(playerId)),
+          };
     const title = titles[step];
     const positionOf = (dilemmaId: string | undefined) =>
       dilemmaId === undefined
@@ -2307,7 +2316,7 @@ export class AcceptanceDriver implements GameDriver {
           ? [{ kind: 'group' as const, which, dilemma: positionOf(dilemma.dilemmaId) ?? 0 }]
           : [],
       );
-      return group[step - titles.length] ?? { kind: 'ranking' };
+      return step < last ? (group[step - titles.length] ?? ranking()) : ranking();
     }
     if (step === titles.length) {
       return {
@@ -2315,7 +2324,64 @@ export class AcceptanceDriver implements GameDriver {
         by: (results?.knownBestBy?.playerIds ?? []).map((id) => this.#nameOf(id)),
       };
     }
-    return { kind: 'ranking' };
+    return ranking();
+  }
+
+  /**
+   * The results as the web lists their screens: each title with a screen, and in an anonymous room
+   * the screens of the group with a dilemma, or in a nominal one who knows you best, then the
+   * ranking, which opens at the last step of the group.
+   */
+  async #resultsOf(viewer: string) {
+    const state = await this.#gameStateOf(viewer);
+    const anonymous = (await this.#currentGame()).settings.variant === 'anonymous';
+    const titles = (state.results?.titles ?? []).filter(
+      ({ title }) => !anonymous || title !== 'el-mentalista',
+    );
+    const group = [state.results?.mostDivisiveDilemma, state.results?.mostUnanimousDilemma].filter(
+      Boolean,
+    ).length;
+    const last = titles.length + (anonymous ? group : 1);
+    const open = state.stage.kind === 'results' && (state.stage.step ?? 0) >= Math.min(1, last);
+    return { state, titles, last, open, anonymous };
+  }
+
+  /**
+   * The screen of the results the device of the player shows, as the web keeps it: the first at
+   * the start, and the ranking once it opens for everyone.
+   */
+  #shownIn(player: string, last: number, open: boolean): number {
+    const key = `${this.#currentGameId()}|${player}`;
+    const seen = this.#resultsShown.get(key);
+    if (seen && (seen.open || !open)) return seen.index;
+    const index = open ? last : 0;
+    this.#resultsShown.set(key, { index, open });
+    return index;
+  }
+
+  #show(player: string, index: number, open: boolean): void {
+    this.#resultsShown.set(`${this.#currentGameId()}|${player}`, { index, open });
+  }
+
+  /**
+   * Before the ranking opens, the device goes on to the next screen on its own and, reaching the
+   * ranking, is ready for it; waiting there, it does nothing more. Whether that was all.
+   */
+  async #goesOnAlone(player: string): Promise<boolean> {
+    const { state, last, open } = await this.#resultsOf(player);
+    if (state.stage.kind !== 'results' || open) return false;
+    const index = this.#shownIn(player, last, open);
+    if (index >= last) return true;
+    this.#show(player, index + 1, open);
+    if (index + 1 === last) await this.#getReadyToMoveOn.execute(await this.#moveOnBy(player));
+    return true;
+  }
+
+  async goToTheRanking(player: string): Promise<void> {
+    const { last, open } = await this.#resultsOf(player);
+    const index = this.#shownIn(player, last, open);
+    this.#show(player, last, open);
+    if (!open && index < last) await this.#getReadyToMoveOn.execute(await this.#moveOnBy(player));
   }
 
   async titlesOfTheGame(): Promise<TitleView[]> {
@@ -3463,6 +3529,7 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async getReadyToMoveOn(player: string): Promise<void> {
+    if (await this.#goesOnAlone(player)) return;
     await this.#getReadyToMoveOn.execute(await this.#moveOnBy(player));
   }
 
@@ -3471,11 +3538,21 @@ export class AcceptanceDriver implements GameDriver {
    * a room one after another, so they arrive in some order.
    */
   async getReadyToMoveOnTogether(players: readonly string[]): Promise<void> {
+    if ((await this.#gameStateOf(players[0]!)).stage.kind === 'results') {
+      for (const player of players) await this.getReadyToMoveOn(player);
+      return;
+    }
     const moves = await Promise.all(players.map((player) => this.#moveOnBy(player)));
     for (const move of moves) await this.#getReadyToMoveOn.execute(move);
   }
 
+  /** In the results, from the ranking, where the host is ready for it before taking everyone there. */
   async moveEveryoneOn(host: string): Promise<void> {
+    const { state, open } = await this.#resultsOf(host);
+    if (state.stage.kind === 'results' && !open) {
+      await this.goToTheRanking(host);
+      if ((await this.#resultsOf(host)).open) return;
+    }
     await this.#moveOn.execute(await this.#moveOnBy(host));
   }
 
@@ -4063,15 +4140,33 @@ export class AcceptanceDriver implements GameDriver {
   // Sound and motion happen only on the device: their scenarios are @screen.
 
   async resultsScreenShownTo(): Promise<number> {
-    throw new Error('Only the device looks back at the results: the scenario must be @screen');
-  }
-
-  async goBackInTheResults(): Promise<void> {
-    throw new Error('Only the device looks back at the results: the scenario must be @screen');
+    throw new Error(
+      'Only the device knows its screen of the results: the scenario must be @screen',
+    );
   }
 
   async goForwardInTheResults(): Promise<void> {
-    throw new Error('Only the device looks back at the results: the scenario must be @screen');
+    throw new Error(
+      'Only the device knows its screen of the results: the scenario must be @screen',
+    );
+  }
+
+  async goToTheFirstTitle(): Promise<void> {
+    throw new Error(
+      'Only the device knows its screen of the results: the scenario must be @screen',
+    );
+  }
+
+  async rankingShownTo(): Promise<boolean> {
+    throw new Error(
+      'Only the device knows its screen of the results: the scenario must be @screen',
+    );
+  }
+
+  async reviewTheResults(): Promise<void> {
+    throw new Error(
+      'Only the device knows its screen of the results: the scenario must be @screen',
+    );
   }
 
   async openGoneGame(): Promise<void> {
