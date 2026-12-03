@@ -53,6 +53,8 @@ import {
   LetGoOfNicknameEndpoint,
   SitOutEndpoint,
   PlayAgainEndpoint,
+  TakeOutEndpoint,
+  CloseNowEndpoint,
   SearchDilemmasToSendEndpoint,
   SentGamePreviewEndpoint,
 } from '../sent-games/sent-game.endpoints.ts';
@@ -440,6 +442,8 @@ function sentGameEndpoints(
     new LetGoOfNicknameEndpoint(sentGames.letGoOfNickname, runCommand),
     new SitOutEndpoint(sentGames.sitOut, runCommand),
     new PlayAgainEndpoint(sentGames.playAgain, runCommand),
+    new TakeOutEndpoint(sentGames.takeOut, runCommand),
+    new CloseNowEndpoint(sentGames.closeNow, runCommand),
     new LikeSentDilemmaEndpoint(sentGames.likeSentDilemma, runCommand),
     new ShareSentGameEndpoint(sentGames.recordSentGameShare),
     // Before the first access, which it says who invites to.

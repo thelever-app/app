@@ -15,7 +15,10 @@ const SEND = {
   dilemmaLanguage: 'es',
 };
 
-async function anaSends(server: Awaited<ReturnType<typeof composedHttpServer>>, body = SEND) {
+async function anaSends(
+  server: Awaited<ReturnType<typeof composedHttpServer>>,
+  body: object = SEND,
+) {
   return request(server).post('/sent-games').set('Authorization', bearer('ana')).send(body);
 }
 
@@ -247,6 +250,58 @@ describe('GET /sent/:sentGameId', () => {
       `<meta property="og:image" content="${WEB_ORIGIN}/sent-game-preview.png">`,
     );
     expect(response.text).toContain('<body></body>');
+  });
+
+  it('should title the preview of the link with the name of the game, and say who sent it', async () => {
+    const server = await composedHttpServer({ appPage });
+    const { sentGameId } = (await anaSends(server, { ...SEND, name: 'Cena del viernes' })).body;
+
+    const response = await request(server).get(`/sent/${sentGameId}`);
+
+    expect(response.text).toContain(
+      '<meta property="og:title" content="Cena del viernes · cierra mañana a las 16:00">',
+    );
+    expect(response.text).toMatch(
+      /<meta property="og:description" content="Partida de Ana · Clásica · \d+ dilemas\. Se vota por separado\.">/,
+    );
+  });
+
+  it('should let the sender take out a member and close the game, and nobody else', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+    const opened = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+    const luis = opened.body.members.find(
+      (member: { nickname: string }) => member.nickname === 'Luis',
+    );
+    await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/claim`)
+      .set('Authorization', bearer('luis'))
+      .send({});
+
+    const luisCloses = await request(server)
+      .post(`/sent-games/${sentGameId}/close`)
+      .set('Authorization', bearer('luis'));
+    const takeOut = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/take-out`)
+      .set('Authorization', bearer('ana'));
+    const taken = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+    const close = await request(server)
+      .post(`/sent-games/${sentGameId}/close`)
+      .set('Authorization', bearer('ana'));
+    const closed = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('ana'));
+
+    expect(luisCloses.status).toBe(409);
+    expect(luisCloses.body).toEqual({ code: 'not-the-sender' });
+    expect(takeOut.status).toBe(204);
+    expect(taken.body.you).toMatchObject({ takenOut: true });
+    expect(close.status).toBe(204);
+    expect(closed.body.closed).toBe(true);
   });
 
   it("should write a nickname with `$'` as it is, never as a pattern of the replacement", async () => {

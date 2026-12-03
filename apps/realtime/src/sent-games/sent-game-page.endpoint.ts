@@ -35,17 +35,20 @@ export class SentGamePageEndpoint implements HttpEndpoint {
       this.#appPage.html(),
     ]);
     const texts = previewTextsIn(preview?.language ?? 'es');
+    // A game with a name goes by it, and says who sent it in its description.
+    const gameOf = preview && texts.title(preview.senderNickname);
+    const named = preview?.name ?? gameOf;
     const title = !preview
       ? 'TheLever.app'
       : preview.deadlineText === null
-        ? texts.title(preview.senderNickname)
-        : `${texts.title(preview.senderNickname)} · ${texts.closes(preview.deadlineText)}`;
+        ? named
+        : `${named} · ${texts.closes(preview.deadlineText)}`;
     const description = preview
-      ? texts.description(
+      ? `${preview.name ? `${gameOf} · ` : ''}${texts.description(
           texts.ambiences[preview.ambience],
           preview.dilemmaCount,
           preview.adultsOnly,
-        )
+        )}`
       : texts.gone;
     const tags = [
       ['og:type', 'website'],
