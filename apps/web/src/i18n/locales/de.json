@@ -121,7 +121,10 @@
     "sitOut": "Ich spiele nicht mit",
     "sitOutSubtitle": "Die Gruppe wartet nicht mehr auf dich",
     "reported": "Du hast dieses Dilemma schon gemeldet",
-    "leave": "Spiel verlassen"
+    "leave": "Spiel verlassen",
+    "manage": "Spiel verwalten",
+    "manageSubtitle": "Nur wer es geschickt hat",
+    "home": "Zur Startseite"
   },
   "restartGame": {
     "title": "Spiel neu starten?",
@@ -361,6 +364,7 @@
     "yourGames": {
       "title": "Deine Spiele",
       "gameOf": "Spiel von {{sender}}",
+      "from": "Von {{sender}}",
       "badges": {
         "your-turn": "Du bist dran",
         "result": "Das Ergebnis ist da"
@@ -1194,6 +1198,8 @@
       "next": "Weiter",
       "who": {
         "title": "Wer spielt mit?",
+        "name": "Name des Spiels (optional)",
+        "namePlaceholder": "Abendessen am Freitag",
         "lead": "Schreib die Spitznamen der Gruppe. Beim Öffnen des Links wählt jede Person ihren.",
         "others": "Die anderen",
         "other": "Spitzname einer anderen Person",
@@ -1205,7 +1211,7 @@
       },
       "ambience": {
         "title": "Welche Stimmung wollt ihr?",
-        "lead": "Es bringt 8 Dilemmata mit. Im letzten Schritt kannst du sie ändern.",
+        "lead": "Es bringt {{count, number}} Dilemmata mit. Im letzten Schritt kannst du sie ändern.",
         "needs": "Braucht {{count, number}} Personen",
         "anonymous": "Niemand sieht, wer was wählt, nur wer noch fehlt. Haben beim Schließen weniger als 3 abgestimmt, zeigt dieses Dilemma keine Verteilung.",
         "missing": "Wähl eine Stimmung"
@@ -1216,6 +1222,7 @@
         "ambienceHint": "Setzt auf 8 zufällige Runden zurück; die Frist und neue Dilemmata bleiben.",
         "roundsHint": "Jede Runde spielt ein zufälliges Dilemma oder eines, das du wählst.",
         "compromisingHint": "Sie können dich vor jemandem aus der Gruppe bloßstellen.",
+        "compromisingOnlyAnonymous": "Nur in einem anonymen Spiel",
         "pickHint": "Es erscheinen nur Dilemmata, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
         "deadline": "Frist",
         "deadlines": {
@@ -1236,7 +1243,11 @@
       "adultsOnly": "Nur ab 18",
       "reminder_one": "{{names}} muss im Spiel von {{sender}} noch abstimmen. Es schließt {{when}}",
       "reminder_other": "{{names}} müssen im Spiel von {{sender}} noch abstimmen. Es schließt {{when}}",
-      "result": "Das Ergebnis vom Spiel von {{sender}} ist da"
+      "result": "Das Ergebnis vom Spiel von {{sender}} ist da",
+      "inviteNamed_today": "{{sender}} hat euch „{{name}}“ geschickt, ein TheLever-Spiel. Stimmt bis heute um {{time}} ab",
+      "inviteNamed_tomorrow": "{{sender}} hat euch „{{name}}“ geschickt, ein TheLever-Spiel. Stimmt bis morgen um {{time}} ab",
+      "inviteNamed_weekday": "{{sender}} hat euch „{{name}}“ geschickt, ein TheLever-Spiel. Stimmt bis {{weekday}} um {{time}} ab",
+      "inviteNamed_date": "{{sender}} hat euch „{{name}}“ geschickt, ein TheLever-Spiel. Stimmt bis {{weekday}}, den {{day}}., um {{time}} ab"
     },
     "sent": {
       "title": "Jetzt stimmst du ab",
@@ -1314,6 +1325,32 @@
       },
       "failed": "Das Spiel konnte nicht geöffnet werden.",
       "retry": "Erneut versuchen"
+    },
+    "manage": {
+      "open": "Verwalten",
+      "title": "Spiel verwalten",
+      "progress": "{{done}} von {{total}}",
+      "notOpened": "Hat den Link nicht geöffnet",
+      "takeOut": "Entfernen",
+      "takeOutLabel": "{{nickname}} entfernen",
+      "closeNow": "Jetzt schließen und Ergebnis sehen",
+      "closeNowNote": "Was fehlt, zählt als „nicht abgestimmt“."
+    },
+    "takeOut": {
+      "title": "{{nickname}} aus dem Spiel entfernen?",
+      "text": "Die Gruppe wartet nicht mehr auf diese Person, und was sie nicht beantwortet hat, zählt als „nicht abgestimmt“. Sie kann dieses Spiel nicht mehr spielen.",
+      "confirm": "{{nickname}} entfernen",
+      "cancel": "Abbrechen"
+    },
+    "closeNow": {
+      "title": "Spiel jetzt schließen?",
+      "text": "Niemand kann mehr abstimmen, und was fehlt, zählt als „nicht abgestimmt“. Alle sehen das Ergebnis.",
+      "confirm": "Schließen und Ergebnis sehen",
+      "cancel": "Weiter warten"
+    },
+    "takenOut": {
+      "title": "{{sender}} hat dich aus dem Spiel entfernt",
+      "text": "Du siehst das Ergebnis, wenn die anderen fertig sind oder {{when}}, unter demselben Link."
     }
   }
 }

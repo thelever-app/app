@@ -12,6 +12,8 @@ export type SendStep = 'who' | 'ambience' | 'settings' | 'sent';
 
 export interface SendWizard {
   readonly step: SendStep;
+  /** The name the sender gives the game, if any: blank, it is «Partida de Ana». */
+  readonly name: string;
   readonly nickname: string;
   readonly avatar: AvatarDto;
   /** The nicknames of the others, in the order the sender wrote them. */
@@ -35,6 +37,7 @@ export interface Sent {
 }
 
 export type SendAction =
+  | { readonly type: 'name'; readonly name: string }
   | { readonly type: 'nickname'; readonly nickname: string }
   | { readonly type: 'avatar'; readonly avatar: AvatarDto }
   | { readonly type: 'draft'; readonly draft: string }
@@ -86,6 +89,7 @@ export function startWizard(start: {
 }): SendWizard {
   return {
     step: 'who',
+    name: '',
     nickname: start.nickname,
     avatar: start.avatar,
     members: start.members ?? [],
@@ -103,6 +107,8 @@ export function startWizard(start: {
 export function sendWizard(state: SendWizard, action: SendAction): SendWizard {
   if (state.step === 'sent') return state;
   switch (action.type) {
+    case 'name':
+      return { ...state, name: action.name };
     case 'nickname':
       return { ...state, nickname: action.nickname };
     case 'avatar':

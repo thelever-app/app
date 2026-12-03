@@ -93,6 +93,7 @@ export function SentGameResult({
           )
         }
         onMoveEveryoneOn={undefined}
+        onHome={onHome}
         onShareLink={onShareLink}
         onLike={() => onLike(position, true)}
         onUnlike={() => onLike(position, false)}

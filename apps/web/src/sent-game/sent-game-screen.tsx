@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { SelfPlayerIdProvider } from '../components/self-player.tsx';
-import { HOME_PATH } from '../home-path.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import type { AnswerDraft } from '../room/room-provider.tsx';
 import { RoomApiError } from '../room/room-api.ts';
@@ -22,10 +21,13 @@ import {
 } from './sent-game-play.tsx';
 import { SEND_PATH, sentGameLink } from './sent-game-paths.ts';
 import { SentGameResult } from './sent-game-result.tsx';
+import { type Leaving, LeaveSheet } from './leave-sheet.tsx';
+import { ManageSheet } from './manage-sheet.tsx';
 import { type ClaimedSentGame, isClaimed } from './sent-game-view.ts';
 import { shareWithLink } from './share-sent-game.ts';
 import { serverClock, whenOf } from './when.ts';
 import styles from './sent-game-screens.module.css';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /** How often the screen asks again while it waits for the others. */
 const REFRESH_MS = 30_000;
@@ -44,6 +46,7 @@ export function SentGameScreen() {
   const { sentGameId = '' } = useParams();
   const api = useRoomApi();
   const navigate = useNavigate();
+  const goHome = useGoHome();
   const { t, i18n } = useTranslation();
   const language = deviceLanguage(i18n);
   const { withAccess, accessCodeScreen } = useAccessGate();
@@ -54,6 +57,9 @@ export function SentGameScreen() {
   // The member's own answer closed the game: they tell the group before seeing it.
   const [closedIt, setClosedIt] = useState(false);
   const [failedAnswer, setFailedAnswer] = useState(0);
+  // The sender manages the game: the sheet, and then what they confirm on it.
+  const [managing, setManaging] = useState(false);
+  const [confirming, setConfirming] = useState<Leaving>();
 
   // What the server says of the game now, as the screen shows it; nothing while it asks the access code.
   const fetchLoad = useCallback(
@@ -94,7 +100,7 @@ export function SentGameScreen() {
     };
   }, [fetchLoad]);
 
-  const home = () => void navigate(HOME_PATH);
+  const home = () => goHome();
   const link = sentGameLink(sentGameId);
 
   if (accessCodeScreen) return accessCodeScreen;
@@ -185,10 +191,34 @@ export function SentGameScreen() {
         ...(comment.trim() && { comment: comment.trim() }),
       })
       .catch(() => undefined);
-  const summary = t('sentGame.sent.summary', {
+  const plays = t('sentGame.sent.summary', {
     ambience: t(`ambience.${game.settings.ambience}.name`),
     count: game.dilemmaCount,
   });
+  // A game with a name says it before what it plays.
+  const summary = game.name === null ? plays : `${game.name} · ${plays}`;
+  const isSender = game.you.memberId === game.sender.memberId;
+  const manage = isSender && !game.closed ? () => setManaging(true) : undefined;
+  const afterClosing = (after: SentGameDto | undefined) => {
+    if (after?.closed) setClosedIt(true);
+  };
+  const confirm = (confirmed: Leaving) => {
+    if (confirmed.kind === 'take-out') {
+      const member = game.members.find(({ nickname }) => nickname === confirmed.nickname);
+      if (!member) return;
+      void api
+        .takeOut(sentGameId, member.memberId)
+        .catch(() => undefined)
+        .then(refresh)
+        .then(afterClosing);
+    } else if (confirmed.kind === 'close-now') {
+      void api
+        .closeNow(sentGameId)
+        .catch(() => undefined)
+        .then(refresh)
+        .then(afterClosing);
+    }
+  };
 
   let content;
   if (game.closed && closedIt) {
@@ -226,8 +256,12 @@ export function SentGameScreen() {
       content = (
         <SittingOutScreen
           game={game}
-          text={t('sentGame.sittingOut.text', { when: when(game.deadlineAt) })}
+          text={t(game.you.takenOut ? 'sentGame.takenOut.text' : 'sentGame.sittingOut.text', {
+            when: when(game.deadlineAt),
+          })}
           summary={summary}
+          takenOut={game.you.takenOut}
+          onManage={manage}
           onRemind={invite}
           onPlayAgain={() =>
             void api
@@ -247,6 +281,7 @@ export function SentGameScreen() {
           onRemind={invite}
           onChange={answered.length > 0 ? () => setChanging(answered[0]) : undefined}
           onHome={home}
+          onManage={manage}
         />
       );
     } else {
@@ -301,16 +336,41 @@ export function SentGameScreen() {
                     .sitOut(sentGameId)
                     .catch(() => undefined)
                     .then(refresh)
-                    .then((after) => {
-                      if (after?.closed) setClosedIt(true);
-                    })
+                    .then(afterClosing)
               : undefined
           }
+          onManage={manage}
+          onHome={home}
         />
       );
     }
   }
-  return <SelfPlayerIdProvider playerId={game.you.memberId}>{content}</SelfPlayerIdProvider>;
+  return (
+    <SelfPlayerIdProvider playerId={game.you.memberId}>
+      {content}
+      {managing && (
+        <ManageSheet
+          game={game}
+          onTakeOut={({ nickname }) => {
+            setManaging(false);
+            setConfirming({ kind: 'take-out', nickname });
+          }}
+          onCloseNow={() => {
+            setManaging(false);
+            setConfirming({ kind: 'close-now' });
+          }}
+          onClose={() => setManaging(false)}
+        />
+      )}
+      {confirming && (
+        <LeaveSheet
+          leaving={confirming}
+          onConfirm={() => confirm(confirming)}
+          onClose={() => setConfirming(undefined)}
+        />
+      )}
+    </SelfPlayerIdProvider>
+  );
 }
 
 /** «Enviar otra al grupo»: the same group, whoever presses it as the sender of the next one. */

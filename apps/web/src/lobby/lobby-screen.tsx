@@ -1,7 +1,6 @@
 import type { RoomSettingsDto } from '@thelever-app/protocol';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import mascotWaiting from '../assets/brand/mascot-waiting.svg';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Icon } from '../components/icon.tsx';
@@ -25,7 +24,7 @@ import { CompromisingNotice } from './compromising-notice.tsx';
 import { RoomSettingsSheet } from './room-settings-sheet.tsx';
 import { dilemmaOf, type RoundRow, roundNumbersByDilemma, roundRows } from './rounds.ts';
 import styles from './lobby-screen.module.css';
-import { HOME_PATH } from '../home-path.ts';
+import { useGoHome } from '../navigation/app-history.ts';
 
 type Open =
   | { readonly sheet: 'none' | 'settings' | 'profile' | 'qr' }
@@ -42,7 +41,7 @@ const EXPLAINED = ['start-game', 'change-profile', 'choose-round-dilemma', 'clea
 export function LobbyScreen() {
   const { t } = useTranslation();
   const say = t as unknown as Translate;
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { lobby, send, rejection } = useLobby();
   const [open, setOpen] = useState<Open>({ sheet: 'none' });
   const [copied, setCopied] = useState(false);
@@ -83,7 +82,7 @@ export function LobbyScreen() {
   const leave = () => {
     // Out of the room: the others see them go, and they may join again.
     send({ type: 'leave-room' });
-    void navigate(HOME_PATH);
+    goHome();
   };
 
   const share = async () => {

@@ -66,12 +66,21 @@ export function WhoAreYouScreen({
           <Icon name="arrowBack" />
         </button>
         <div className={styles.game}>
-          <h1 className={styles.gameOf}>
-            {t('sentGame.who.gameOf', { sender: game.sender.nickname })}
-          </h1>
+          {game.name === null ? (
+            <h1 className={styles.eyebrow}>
+              {t('sentGame.who.gameOf', { sender: game.sender.nickname })}
+            </h1>
+          ) : (
+            <>
+              <span className={styles.eyebrow}>
+                {t('sentGame.who.gameOf', { sender: game.sender.nickname })}
+              </span>
+              <h1 className={styles.gameName}>{game.name}</h1>
+            </>
+          )}
           <p className={styles.ambience}>
             <Icon name={AMBIENCE_ICONS[settings.ambience]} size={22} />
-            {t(`ambience.${settings.ambience}.name`)}
+            <span className={styles.ambienceName}>{t(`ambience.${settings.ambience}.name`)}</span>
             <VariantBadges variant={settings.variant} withAnonymous />
             <span className={styles.ambienceLabel}>{t('sentGame.who.ambience')}</span>
           </p>
@@ -168,6 +177,8 @@ export function SentPlayScreen({
   onShareLink,
   onLetGoOfNickname,
   onSitOut,
+  onManage,
+  onHome,
 }: {
   readonly game: ClaimedSentGame;
   readonly position: number;
@@ -178,6 +189,9 @@ export function SentPlayScreen({
   readonly onLetGoOfNickname: () => void;
   /** None while the member changes the answers: they have nothing left to sit out of. */
   readonly onSitOut: (() => void) | undefined;
+  /** Only for the sender. */
+  readonly onManage: (() => void) | undefined;
+  readonly onHome: () => void;
 }) {
   const { t } = useTranslation();
   // What the screen holds of the answer until the member confirms it; only then does it go.
@@ -215,13 +229,22 @@ export function SentPlayScreen({
             : undefined
         }
         onSitOut={onSitOut && (() => setLeaving({ kind: 'sit-out' }))}
+        onManage={onManage}
+        onHome={onHome}
       />
     </>
   );
 }
 
 /** The bar at the top of a screen out of the dilemmas: back to the start of the app. */
-function CloseHeader({ onHome }: { readonly onHome: () => void }) {
+function CloseHeader({
+  onHome,
+  onManage,
+}: {
+  readonly onHome: () => void;
+  /** Only for the sender of a game still open: who is missing, taking out, closing it now. */
+  readonly onManage?: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
   return (
     <header className={sendStyles.header}>
@@ -234,6 +257,12 @@ function CloseHeader({ onHome }: { readonly onHome: () => void }) {
         >
           <Icon name="close" />
         </button>
+        {onManage && (
+          <button type="button" className={styles.manage} onClick={onManage}>
+            <Icon name="tune" size={22} />
+            {t('sentGame.manage.open')}
+          </button>
+        )}
       </div>
     </header>
   );
@@ -247,20 +276,22 @@ export function FinishedScreen({
   onRemind,
   onChange,
   onHome,
+  onManage,
 }: {
   readonly game: SentGameDto;
   /** When the result comes out. */
   readonly text: string;
-  /** What it plays: «Clásica · 8 dilemas». */
+  /** What it plays: «Clásica · 5 dilemas». */
   readonly summary: string;
   readonly onRemind: () => void;
   readonly onChange: (() => void) | undefined;
   readonly onHome: () => void;
+  readonly onManage?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   return (
     <div className={`${screen.screen} ${screen.fixed}`}>
-      <CloseHeader onHome={onHome} />
+      <CloseHeader onHome={onHome} onManage={onManage} />
       <main className={sendStyles.main} tabIndex={0}>
         <SentSummary
           icon="check"
@@ -268,6 +299,7 @@ export function FinishedScreen({
           text={text}
           missing={game.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname)}
           summary={summary}
+          you={game.members.find(({ memberId }) => memberId === game.you?.memberId)?.nickname}
         />
       </main>
       <footer className={sendStyles.footer}>
@@ -285,46 +317,61 @@ export function FinishedScreen({
   );
 }
 
-/** «No juegas esta partida»: who is still missing, a reminder to the group, and playing again. */
+/**
+ * «No juegas esta partida»: who is still missing, a reminder to the group, and playing again; or,
+ * for whoever the sender took out, «Ana te ha sacado de la partida», who cannot play again.
+ */
 export function SittingOutScreen({
   game,
   text,
   summary,
+  takenOut,
   onRemind,
   onPlayAgain,
   onHome,
+  onManage,
 }: {
   readonly game: SentGameDto;
   /** When the result comes out. */
   readonly text: string;
-  /** What it plays: «Clásica · 8 dilemas». */
+  /** What it plays: «Clásica · 5 dilemas». */
   readonly summary: string;
+  /** Whether the sender took them out. */
+  readonly takenOut: boolean;
   readonly onRemind: () => void;
   readonly onPlayAgain: () => void;
   readonly onHome: () => void;
+  readonly onManage?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   return (
     <div className={`${screen.screen} ${screen.fixed}`}>
-      <CloseHeader onHome={onHome} />
+      <CloseHeader onHome={onHome} onManage={onManage} />
       <main className={sendStyles.main} tabIndex={0}>
         <SentSummary
           icon="doNotDisturbOn"
-          title={t('sentGame.sittingOut.title')}
+          title={
+            takenOut
+              ? t('sentGame.takenOut.title', { sender: game.sender.nickname })
+              : t('sentGame.sittingOut.title')
+          }
           text={text}
           missing={game.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname)}
           summary={summary}
+          you={game.members.find(({ memberId }) => memberId === game.you?.memberId)?.nickname}
         />
       </main>
-      <footer className={sendStyles.footer}>
-        <button type="button" className={sendStyles.primary} onClick={onRemind}>
-          <Icon name="iosShare" size={20} />
-          {t('sentGame.finished.remind')}
-        </button>
-        <button type="button" className={sendStyles.secondary} onClick={onPlayAgain}>
-          {t('sentGame.sittingOut.playAgain')}
-        </button>
-      </footer>
+      {!takenOut && (
+        <footer className={sendStyles.footer}>
+          <button type="button" className={sendStyles.primary} onClick={onRemind}>
+            <Icon name="iosShare" size={20} />
+            {t('sentGame.finished.remind')}
+          </button>
+          <button type="button" className={sendStyles.secondary} onClick={onPlayAgain}>
+            {t('sentGame.sittingOut.playAgain')}
+          </button>
+        </footer>
+      )}
     </div>
   );
 }
@@ -347,7 +394,7 @@ export function LastScreen({
         <span aria-hidden="true" className={sendStyles.badge}>
           <Icon name="check" size={28} />
         </span>
-        <h1 className={sendStyles.title}>{t('sentGame.last.title')}</h1>
+        <h1 className={sendStyles.statusTitle}>{t('sentGame.last.title')}</h1>
       </main>
       <footer className={sendStyles.footer}>
         <button type="button" className={sendStyles.primary} onClick={onNotify}>

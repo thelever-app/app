@@ -131,7 +131,10 @@
     "sitOut": "No jugaré",
     "sitOutSubtitle": "El grup deixarà d’esperar-te",
     "reported": "Ja has denunciat aquest dilema",
-    "leave": "Sortir de la partida"
+    "leave": "Sortir de la partida",
+    "manage": "Gestionar la partida",
+    "manageSubtitle": "Només qui la va enviar",
+    "home": "Tornar a l’inici"
   },
   "restartGame": {
     "title": "Vols reiniciar la partida?",
@@ -383,6 +386,7 @@
     "yourGames": {
       "title": "Les teves partides",
       "gameOf": "Partida de {{sender}}",
+      "from": "De {{sender}}",
       "badges": {
         "your-turn": "Et toca votar",
         "result": "Ja hi ha el resultat"
@@ -1232,6 +1236,8 @@
       "next": "Següent",
       "who": {
         "title": "Qui hi juga?",
+        "name": "Nom de la partida (opcional)",
+        "namePlaceholder": "Sopar de divendres",
         "lead": "Escriu els sobrenoms del grup. En obrir l’enllaç, cadascú triarà el seu.",
         "others": "Els altres",
         "other": "Sobrenom d’una altra persona",
@@ -1243,7 +1249,7 @@
       },
       "ambience": {
         "title": "Quin ambient voleu?",
-        "lead": "Porta 8 dilemes. Els podràs canviar a l’últim pas.",
+        "lead": "Porta {{count, number}} dilemes. Els podràs canviar a l’últim pas.",
         "needs": "Necessita {{count, number}} persones",
         "anonymous": "Ningú no veurà què vota cadascú, només qui falta per votar. Si en tancar han votat menys de 3, aquell dilema no mostra el repartiment.",
         "missing": "Tria un ambient"
@@ -1254,6 +1260,7 @@
         "ambienceHint": "Torna a 8 rondes aleatòries; el termini i els dilemes nous es mantenen.",
         "roundsHint": "Cada ronda juga un dilema aleatori o un que tries tu.",
         "compromisingHint": "Et poden deixar en evidència davant d’algú del grup.",
+        "compromisingOnlyAnonymous": "Només en partida anònima",
         "pickHint": "Només hi surten dilemes aptes per a aquesta partida. Un dilema que ja és en una altra ronda no es pot repetir.",
         "deadline": "Termini",
         "deadlines": {
@@ -1275,7 +1282,11 @@
       "reminder_one": "Falta {{names}} per votar la partida de {{sender}}. Tanca {{when}}",
       "reminder_other": "Falten {{names}} per votar la partida de {{sender}}. Tanca {{when}}",
       "result": "Ja tenim el resultat de la partida de {{sender}}",
-      "reminder_many": "Falten {{names}} per votar la partida de {{sender}}. Tanca {{when}}"
+      "reminder_many": "Falten {{names}} per votar la partida de {{sender}}. Tanca {{when}}",
+      "inviteNamed_today": "{{sender}} us ha enviat «{{name}}», una partida de TheLever. Voteu avui abans de les {{time}}",
+      "inviteNamed_tomorrow": "{{sender}} us ha enviat «{{name}}», una partida de TheLever. Voteu abans de demà a les {{time}}",
+      "inviteNamed_weekday": "{{sender}} us ha enviat «{{name}}», una partida de TheLever. Voteu abans del {{weekday}} a les {{time}}",
+      "inviteNamed_date": "{{sender}} us ha enviat «{{name}}», una partida de TheLever. Voteu abans del {{weekday}} {{day}} a les {{time}}"
     },
     "sent": {
       "title": "Ara vota tu",
@@ -1355,6 +1366,32 @@
       },
       "failed": "No s’ha pogut obrir la partida.",
       "retry": "Tornar-ho a provar"
+    },
+    "manage": {
+      "open": "Gestionar",
+      "title": "Gestionar la partida",
+      "progress": "Porta {{done}} de {{total}}",
+      "notOpened": "No ha obert l’enllaç",
+      "takeOut": "Treure",
+      "takeOutLabel": "Treure {{nickname}}",
+      "closeNow": "Tancar ja i veure el resultat",
+      "closeNowNote": "El que falti comptarà com a «no va votar»."
+    },
+    "takeOut": {
+      "title": "Vols treure {{nickname}} de la partida?",
+      "text": "El grup deixarà d’esperar-lo i el que no va respondre comptarà com a «no va votar». No podrà tornar a jugar aquesta partida.",
+      "confirm": "Treure {{nickname}}",
+      "cancel": "Cancel·lar"
+    },
+    "closeNow": {
+      "title": "Vols tancar la partida ja?",
+      "text": "Ningú més podrà votar i el que falti comptarà com a «no va votar». Tots veureu el resultat.",
+      "confirm": "Tancar i veure el resultat",
+      "cancel": "Continuar esperant"
+    },
+    "takenOut": {
+      "title": "{{sender}} t’ha tret de la partida",
+      "text": "Veuràs el resultat quan acabin els altres o {{when}}, al mateix enllaç."
     }
   }
 }

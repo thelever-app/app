@@ -29,6 +29,7 @@ import {
   SETTINGS_PATH,
   YOUR_DATA_PATH,
 } from './settings/settings-paths.ts';
+import { useRememberedHistory } from './navigation/app-history.ts';
 
 /**
  * The addresses of the web. The room, not its game, has the address: it outlives the rematch,
@@ -40,6 +41,7 @@ import {
  * the app.
  */
 export function App({ adsenseClient }: { readonly adsenseClient?: string | undefined }) {
+  useRememberedHistory();
   return (
     <Routes>
       <Route path={ILLEGAL_CONTENT_PATH} element={<IllegalContentScreen />} />

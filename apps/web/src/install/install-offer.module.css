@@ -13,23 +13,30 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--color-ink-muted);
 }
 
 .text strong {
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
   color: var(--color-ink);
 }
 
+/* The way out of a notice of the home: outlined, as every one of them. */
 .install {
   align-self: flex-start;
   min-height: 40px;
   padding: 0 14px;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--color-ink);
-  color: var(--color-primary);
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  color: var(--color-ink);
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }

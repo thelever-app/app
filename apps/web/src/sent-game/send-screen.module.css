@@ -77,7 +77,24 @@
   margin: 0;
   font-size: 14px;
   line-height: 20px;
-  color: var(--color-ink-muted);
+  color: var(--color-ink-soft);
+}
+
+/* The title of a screen once sent, finished or out of the game: bigger than that of a step. */
+.statusTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 600;
+}
+
+/* What the screen once sent or finished says under its title. */
+.statusLead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-ink-soft);
 }
 
 .others {
@@ -162,7 +179,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 18px;
-  color: var(--color-ink-muted);
+  color: var(--color-ink-soft);
 }
 
 .footer {
@@ -192,7 +209,7 @@
 }
 
 .secondary {
-  min-height: 52px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -200,9 +217,27 @@
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
   color: var(--color-ink);
   font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* «Compartir enlace» once sent: smaller, in the ink of the brand. */
+.share {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -228,9 +263,8 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  box-shadow: inset 0 0 0 2px var(--color-on-primary);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .missing {
@@ -262,12 +296,24 @@
 }
 
 .names > li {
-  min-height: 32px;
+  min-height: 36px;
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: var(--radius-full);
   background: var(--color-surface);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 600;
+}
+
+/* Who looks at the screen, among those missing. */
+.names > li[data-you] {
+  background: var(--color-primary);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+
+/* The three deadlines fill the width. */
+.threeOptions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

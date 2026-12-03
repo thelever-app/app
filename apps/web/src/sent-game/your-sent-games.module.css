@@ -1,4 +1,6 @@
+/* Apart from the ways to play above it: 16 px more than the gap between the blocks of the home. */
 .section {
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

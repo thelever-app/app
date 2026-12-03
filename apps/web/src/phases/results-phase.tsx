@@ -1,10 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { MoveOnButton } from '../components/move-on-button.tsx';
 import { isAnonymous } from '../components/players.ts';
-import { HOME_PATH } from '../home-path.ts';
 import { EndScreen } from '../results/end-screen.tsx';
 import { KnowsScreen } from '../results/knows-screen.tsx';
 import { RankingScreen } from '../results/ranking-screen.tsx';
@@ -15,6 +13,7 @@ import { TitleScreen } from '../results/title-screen.tsx';
 import { groupScreens, resultsScreens, shownTitles } from '../results/titles.ts';
 import styles from '../results/results.module.css';
 import { useGame } from '../room/room-provider.tsx';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * After the last round, a brief passage and the game results screen by screen, and then the end of
@@ -26,7 +25,7 @@ import { useGame } from '../room/room-provider.tsx';
  */
 export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { game, send } = useGame();
   const [isGroupOpen, setIsGroupOpen] = useState(false);
   const step = game.stage.step ?? 0;
@@ -49,7 +48,7 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
 
   const leave = () => {
     send({ type: 'leave-room' });
-    void navigate(HOME_PATH);
+    goHome();
   };
   if (game.stage.kind === 'ended') {
     return (

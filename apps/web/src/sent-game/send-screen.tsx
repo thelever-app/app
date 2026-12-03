@@ -1,6 +1,8 @@
 import type { TFunction } from 'i18next';
 import {
   AMBIENCE_SETTINGS,
+  MAXIMUM_SENT_GAME_DILEMMAS,
+  SENT_GAME_DILEMMAS,
   type AmbienceDto,
   type AvatarDto,
   type DeadlineHoursDto,
@@ -8,16 +10,15 @@ import {
   type SendGameRequestDto,
   withoutHiddenCharacters,
 } from '@thelever-app/protocol';
-import { type ReactNode, useCallback, useReducer, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { randomAvatar } from '../avatar/random-avatar.ts';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
 import { playedDilemmas } from '../game/played-dilemmas.ts';
-import { HOME_PATH } from '../home-path.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { lastNickname, rememberNickname } from '../identity/last-nickname.ts';
 import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from '../lobby/ambiences.ts';
@@ -51,8 +52,9 @@ import {
 } from './send-wizard.ts';
 import { sentGameLink, sentGamePath } from './sent-game-paths.ts';
 import { shareWithLink } from './share-sent-game.ts';
-import { whenOf, whenPartsOf } from './when.ts';
+import { type WhenParts, whenOf, whenPartsOf } from './when.ts';
 import styles from './send-screen.module.css';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /** What «Enviar otra al grupo» opens the steps with: the same group, the new sender first. */
 export interface SendAnother {
@@ -79,6 +81,9 @@ function deadlineTextOf(deadlineHours: number, t: TFunction, language: string): 
 }
 const STEPS = ['who', 'ambience', 'settings'] as const;
 
+/** The longest name of a sent game, as the room server takes it. */
+const GAME_NAME_MAX_LENGTH = 40;
+
 /** Whether the location state brings the group of another sent game. */
 function isSendAnother(state: unknown): state is SendAnother {
   return (
@@ -97,13 +102,15 @@ function isSendAnother(state: unknown): state is SendAnother {
 export function SendScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goHome = useGoHome();
   const { state: another } = useLocation();
   const [wizard, dispatch] = useReducer(sendWizard, another, (from: unknown) =>
     isSendAnother(from)
       ? startWizard({ ...from, fromAnother: true })
       : startWizard({ nickname: lastNickname(), avatar: randomAvatar() }),
   );
-  const home = () => void navigate(HOME_PATH);
+  const home = () => goHome();
+  useStepsInHistory(wizard, dispatch);
 
   if (wizard.sent) {
     return <SentScreen wizard={wizard} sent={wizard.sent} onHome={home} />;
@@ -127,7 +134,7 @@ export function SendScreen() {
               type="button"
               className={styles.iconButton}
               aria-label={t('sentGame.send.back')}
-              onClick={() => dispatch({ type: 'back' })}
+              onClick={() => void navigate(-1)}
             >
               <Icon name="arrowBack" />
             </button>
@@ -159,6 +166,38 @@ export function SendScreen() {
   );
 }
 
+/** Whether the address names a step to send: the first one has none. */
+function stepOf(search: URLSearchParams): (typeof STEPS)[number] {
+  const named = search.get('step');
+  return STEPS.find((step) => step === named) ?? 'who';
+}
+
+/**
+ * Each step to send is an entry of the history, «?step=ambience»: going on adds one, and going back,
+ * with the button or the gesture of the phone, goes back a step with what was written. Reloaded on
+ * a later step, the steps start again from the first.
+ */
+function useStepsInHistory(wizard: SendWizard, dispatch: (action: SendAction) => void): void {
+  const [search, setSearch] = useSearchParams();
+  const onAddress = stepOf(search);
+  const shown = useRef(wizard.step);
+  useEffect(() => {
+    if (wizard.step === 'sent') return;
+    const wizardAt = STEPS.indexOf(wizard.step);
+    const addressAt = STEPS.indexOf(onAddress);
+    const wentOn = shown.current !== wizard.step;
+    shown.current = wizard.step;
+    if (wizardAt === addressAt) return;
+    if (wentOn && wizardAt > addressAt) {
+      setSearch({ step: wizard.step });
+    } else if (addressAt < wizardAt) {
+      dispatch({ type: 'back' });
+    } else {
+      setSearch(wizardAt === 0 ? {} : { step: wizard.step }, { replace: true });
+    }
+  }, [wizard.step, onAddress, setSearch, dispatch]);
+}
+
 interface StepProps {
   readonly wizard: SendWizard;
   readonly dispatch: (action: SendAction) => void;
@@ -187,6 +226,20 @@ function WhoStep({ wizard, dispatch }: StepProps) {
     <>
       <main className={styles.main} tabIndex={0}>
         <Intro title={t('sentGame.send.who.title')} lead={t('sentGame.send.who.lead')} />
+        <label className={form.field}>
+          {t('sentGame.send.who.name')}
+          <input
+            className={form.input}
+            name="game-name"
+            maxLength={GAME_NAME_MAX_LENGTH}
+            autoComplete="off"
+            placeholder={t('sentGame.send.who.namePlaceholder')}
+            value={wizard.name}
+            onChange={(event) =>
+              dispatch({ type: 'name', name: withoutHiddenCharacters(event.target.value) })
+            }
+          />
+        </label>
         <div className={form.identity}>
           <AvatarButton avatar={wizard.avatar} onClick={() => setPickingAvatar(true)} />
           <label className={form.field}>
@@ -286,7 +339,10 @@ function AmbienceStep({ wizard, dispatch }: StepProps) {
   return (
     <>
       <main className={styles.main} tabIndex={0}>
-        <Intro title={t('sentGame.send.ambience.title')} lead={t('sentGame.send.ambience.lead')} />
+        <Intro
+          title={t('sentGame.send.ambience.title')}
+          lead={t('sentGame.send.ambience.lead', { count: SENT_GAME_DILEMMAS })}
+        />
         <fieldset className={form.choice}>
           <legend className={settingsStyles.hidden}>{t('createRoom.ambience')}</legend>
           <div className={form.ambiences}>
@@ -423,6 +479,7 @@ function SettingsStep({
       nickname: wizard.nickname.trim(),
       avatar: wizard.avatar,
       members: [...wizard.members],
+      ...(wizard.name.trim() && { name: wizard.name.trim() }),
       ambience,
       deadlineHours,
       deadlineText: deadlineTextOf(deadlineHours, t, i18n.language),
@@ -444,10 +501,7 @@ function SettingsStep({
         dilemmaCount: sentRoundsOf(rounds).length,
       });
       const parts = whenPartsOf(new Date(sent.deadlineAt), new Date(), i18n.language);
-      const invite = t(`sentGame.share.invite_${parts.kind}`, {
-        sender: request.nickname,
-        ...parts,
-      });
+      const invite = inviteOf(t, request.nickname, request.name, parts);
       await shareWithLink(
         play.adultsOnly ? `${invite} · ${t('sentGame.share.adultsOnly')}` : invite,
         sentGameLink(sent.sentGameId),
@@ -467,6 +521,7 @@ function SettingsStep({
         rounds={initial.rounds}
         ambiences={AMBIENCE_SETTINGS}
         origins={SENT_GAME_ORIGINS}
+        maximumRounds={MAXIMUM_SENT_GAME_DILEMMAS}
         adultsLocked={underEighteen ? t('ambience.onlyAdults') : undefined}
         anonymousLocked={people < 3 ? t('sentGame.send.settings.fewPeople', { people }) : undefined}
         sourceFor={sourceFor}
@@ -474,6 +529,7 @@ function SettingsStep({
           ambienceHint: t('sentGame.send.settings.ambienceHint'),
           roundsHint: t('sentGame.send.settings.roundsHint'),
           compromisingHint: t('sentGame.send.settings.compromisingHint'),
+          compromisingOnlyAnonymous: t('sentGame.send.settings.compromisingOnlyAnonymous'),
           pickHint: t('sentGame.send.settings.pickHint'),
         }}
         contentClassName={`${styles.main} ${settingsStyles.content}`}
@@ -483,7 +539,7 @@ function SettingsStep({
             <legend className={settingsStyles.legend}>
               {t('sentGame.send.settings.deadline')}
             </legend>
-            <div className={settingsStyles.options}>
+            <div className={`${settingsStyles.options} ${styles.threeOptions}`}>
               {DEADLINES.map((deadlineHours) => (
                 <label key={deadlineHours} className={settingsStyles.option}>
                   <input
@@ -550,7 +606,7 @@ function SentScreen({
   const link = sentGameLink(sentGameId);
   const deadline = new Date(deadlineAt);
   const parts = whenPartsOf(deadline, now, i18n.language);
-  const invite = t(`sentGame.share.invite_${parts.kind}`, { sender: wizard.nickname, ...parts });
+  const invite = inviteOf(t, wizard.nickname, wizard.name.trim() || undefined, parts);
   return (
     <div className={`${screen.screen} ${screen.fixed}`}>
       <header className={styles.header}>
@@ -570,10 +626,14 @@ function SentScreen({
           title={t('sentGame.sent.title')}
           text={t('sentGame.sent.text', { when: whenOf(deadline, now, t, i18n.language) })}
           missing={[t('playerList.you', { name: wizard.nickname }), ...wizard.members]}
-          summary={t('sentGame.sent.summary', {
-            ambience: t(`ambience.${sent.ambience}.name`),
-            count: sent.dilemmaCount,
-          })}
+          you={t('playerList.you', { name: wizard.nickname })}
+          summary={[
+            ...(wizard.name.trim() ? [wizard.name.trim()] : []),
+            t('sentGame.sent.summary', {
+              ambience: t(`ambience.${sent.ambience}.name`),
+              count: sent.dilemmaCount,
+            }),
+          ].join(' · ')}
         />
       </main>
       <Footer>
@@ -586,7 +646,7 @@ function SentScreen({
         </button>
         <button
           type="button"
-          className={styles.secondary}
+          className={styles.share}
           data-link={link}
           onClick={() => void shareWithLink(invite, link)}
         >
@@ -605,12 +665,15 @@ export function SentSummary({
   missing,
   summary,
   icon = 'send',
+  you,
 }: {
   readonly title: string;
   readonly text: string;
   readonly missing: readonly string[];
   readonly summary: string;
   readonly icon?: 'send' | 'check' | 'doNotDisturbOn';
+  /** Who looks at it, if missing, written as the list writes them: «Ana (tú)». */
+  readonly you?: string | undefined;
 }) {
   const { t } = useTranslation();
   return (
@@ -619,18 +682,32 @@ export function SentSummary({
         <Icon name={icon} size={28} />
       </span>
       <div className={styles.intro}>
-        <h1 className={styles.title}>{title}</h1>
-        <p className={styles.lead}>{text}</p>
+        <h1 className={styles.statusTitle}>{title}</h1>
+        <p className={styles.statusLead}>{text}</p>
       </div>
       <section className={styles.missing} aria-label={t('sentGame.sent.missing')}>
         <span className={styles.missingLabel}>{t('sentGame.sent.missing')}</span>
         <ul className={styles.names}>
           {missing.map((name) => (
-            <li key={name}>{name}</li>
+            <li key={name} data-you={name === you || undefined}>
+              {name}
+            </li>
           ))}
         </ul>
         <span className={styles.note}>{summary}</span>
       </section>
     </>
   );
+}
+
+/** The message to the group: who sends it, its name if it has one, and when it closes. */
+function inviteOf(
+  t: TFunction,
+  sender: string,
+  name: string | undefined,
+  parts: WhenParts,
+): string {
+  return name
+    ? t(`sentGame.share.inviteNamed_${parts.kind}`, { sender, name, ...parts })
+    : t(`sentGame.share.invite_${parts.kind}`, { sender, ...parts });
 }

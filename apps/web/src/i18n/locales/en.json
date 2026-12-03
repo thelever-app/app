@@ -121,7 +121,10 @@
     "sitOut": "I won't play",
     "sitOutSubtitle": "The group will stop waiting for you",
     "reported": "You already reported this dilemma",
-    "leave": "Leave the game"
+    "leave": "Leave the game",
+    "manage": "Manage the game",
+    "manageSubtitle": "Only whoever sent it",
+    "home": "Back to the home"
   },
   "restartGame": {
     "title": "Restart the game?",
@@ -361,6 +364,7 @@
     "yourGames": {
       "title": "Your games",
       "gameOf": "{{sender}}'s game",
+      "from": "From {{sender}}",
       "badges": {
         "your-turn": "Your turn to vote",
         "result": "The result is out"
@@ -1194,6 +1198,8 @@
       "next": "Next",
       "who": {
         "title": "Who’s playing?",
+        "name": "Game name (optional)",
+        "namePlaceholder": "Friday dinner",
         "lead": "Write the nicknames of the group. When they open the link, each one will choose theirs.",
         "others": "The others",
         "other": "Someone else’s nickname",
@@ -1205,7 +1211,7 @@
       },
       "ambience": {
         "title": "What vibe do you want?",
-        "lead": "It brings 8 dilemmas. You can change them in the last step.",
+        "lead": "It brings {{count, number}} dilemmas. You can change them in the last step.",
         "needs": "Needs {{count, number}} people",
         "anonymous": "Nobody will see what each one votes, only who has yet to vote. If fewer than 3 have voted when it closes, that dilemma won’t show the split.",
         "missing": "Choose a vibe"
@@ -1216,6 +1222,7 @@
         "ambienceHint": "Goes back to 8 random rounds; the deadline and new dilemmas stay.",
         "roundsHint": "Each round plays a random dilemma or one you choose.",
         "compromisingHint": "They can put you on the spot in front of someone in the group.",
+        "compromisingOnlyAnonymous": "Only in an anonymous game",
         "pickHint": "Only dilemmas suitable for this game appear. A dilemma already in another round can’t be repeated.",
         "deadline": "Deadline",
         "deadlines": {
@@ -1236,7 +1243,11 @@
       "adultsOnly": "18+ only",
       "reminder_one": "{{names}} has yet to vote in {{sender}}’s game. It closes {{when}}",
       "reminder_other": "{{names}} have yet to vote in {{sender}}’s game. It closes {{when}}",
-      "result": "The result of {{sender}}’s game is ready"
+      "result": "The result of {{sender}}’s game is ready",
+      "inviteNamed_today": "{{sender}} sent you “{{name}}”, a TheLever game. Vote by {{time}} today",
+      "inviteNamed_tomorrow": "{{sender}} sent you “{{name}}”, a TheLever game. Vote before tomorrow at {{time}}",
+      "inviteNamed_weekday": "{{sender}} sent you “{{name}}”, a TheLever game. Vote before {{weekday}} at {{time}}",
+      "inviteNamed_date": "{{sender}} sent you “{{name}}”, a TheLever game. Vote before {{weekday}} {{day}} at {{time}}"
     },
     "sent": {
       "title": "Now it’s your turn to vote",
@@ -1314,6 +1325,32 @@
       },
       "failed": "The game couldn’t be opened.",
       "retry": "Try again"
+    },
+    "manage": {
+      "open": "Manage",
+      "title": "Manage the game",
+      "progress": "{{done}} of {{total}} done",
+      "notOpened": "Hasn’t opened the link",
+      "takeOut": "Take out",
+      "takeOutLabel": "Take out {{nickname}}",
+      "closeNow": "Close now and see the result",
+      "closeNowNote": "What is missing will count as «didn’t vote»."
+    },
+    "takeOut": {
+      "title": "Take {{nickname}} out of the game?",
+      "text": "The group will stop waiting for them and what they didn’t answer will count as «didn’t vote». They won’t be able to play this game again.",
+      "confirm": "Take out {{nickname}}",
+      "cancel": "Cancel"
+    },
+    "closeNow": {
+      "title": "Close the game now?",
+      "text": "Nobody else will be able to vote and what is missing will count as «didn’t vote». Everyone will see the result.",
+      "confirm": "Close and see the result",
+      "cancel": "Keep waiting"
+    },
+    "takenOut": {
+      "title": "{{sender}} took you out of the game",
+      "text": "You’ll see the result when the others finish or {{when}}, at the same link."
     }
   }
 }

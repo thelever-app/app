@@ -8,6 +8,7 @@ const member = (memberId: string, nickname: string, claimed = false): Member => 
   avatar: { face: 'face-01', color: 'teal' },
   claimed,
   finished: false,
+  dilemmasLeft: 2,
 });
 
 /** Ana sent a classic game of two dilemmas to Luis and Marta, open until tomorrow; nobody chose yet but her. */
@@ -16,6 +17,7 @@ export function aSentGame(overrides: Partial<SentGameDto> = {}): SentGameDto {
     sentGameId: 'test-sent-game-id',
     version: 1,
     sender: { memberId: 'test-ana', nickname: 'Ana' },
+    name: null,
     settings: {
       ambience: 'classic',
       variant: 'nominal',
@@ -51,6 +53,7 @@ export function asLuis(game: SentGameDto = aSentGame()): SentGameDto {
       nextPosition: 0,
       sittingOut: false,
       canLetGoOfNickname: true,
+      takenOut: false,
       dilemmas: [1, 2].map((n) => ({
         dilemmaId: `test-dilemma-${n}`,
         text: `Texto del dilema ${n}`,

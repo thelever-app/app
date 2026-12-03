@@ -131,7 +131,10 @@
     "sitOut": "Não vou jogar",
     "sitOutSubtitle": "O grupo deixa de esperar por ti",
     "reported": "Já reportaste este dilema",
-    "leave": "Sair da partida"
+    "leave": "Sair da partida",
+    "manage": "Gerir o jogo",
+    "manageSubtitle": "Só quem o enviou",
+    "home": "Voltar ao início"
   },
   "restartGame": {
     "title": "Recomeçar a partida?",
@@ -383,6 +386,7 @@
     "yourGames": {
       "title": "Os teus jogos",
       "gameOf": "Jogo de {{sender}}",
+      "from": "De {{sender}}",
       "badges": {
         "your-turn": "É a tua vez de votar",
         "result": "O resultado já saiu"
@@ -1232,6 +1236,8 @@
       "next": "Seguinte",
       "who": {
         "title": "Quem joga?",
+        "name": "Nome do jogo (opcional)",
+        "namePlaceholder": "Jantar de sexta",
         "lead": "Escreve as alcunhas do grupo. Ao abrir o link, cada um escolherá a sua.",
         "others": "Os outros",
         "other": "Alcunha de outra pessoa",
@@ -1243,7 +1249,7 @@
       },
       "ambience": {
         "title": "Que ambiente querem?",
-        "lead": "Traz 8 dilemas. Podes mudá-los no último passo.",
+        "lead": "Traz {{count, number}} dilemas. Podes mudá-los no último passo.",
         "needs": "Precisa de {{count, number}} pessoas",
         "anonymous": "Ninguém verá o que cada um vota, só quem falta votar. Se ao fechar votarem menos de 3, esse dilema não mostra a distribuição.",
         "missing": "Escolhe um ambiente"
@@ -1254,6 +1260,7 @@
         "ambienceHint": "Volta a 8 rondas aleatórias; o prazo e os dilemas novos mantêm-se.",
         "roundsHint": "Cada ronda joga um dilema aleatório ou um que escolhes tu.",
         "compromisingHint": "Podem deixar-te em evidência perante alguém do grupo.",
+        "compromisingOnlyAnonymous": "Só em jogo anónimo",
         "pickHint": "Só aparecem dilemas adequados a este jogo. Um dilema que já está noutra ronda não se pode repetir.",
         "deadline": "Prazo",
         "deadlines": {
@@ -1275,7 +1282,11 @@
       "reminder_one": "Falta {{names}} votar no jogo de {{sender}}. Fecha {{when}}",
       "reminder_other": "Faltam {{names}} votar no jogo de {{sender}}. Fecha {{when}}",
       "result": "Já está o resultado do jogo de {{sender}}",
-      "reminder_many": "Faltam {{names}} votar no jogo de {{sender}}. Fecha {{when}}"
+      "reminder_many": "Faltam {{names}} votar no jogo de {{sender}}. Fecha {{when}}",
+      "inviteNamed_today": "{{sender}} enviou-vos «{{name}}», um jogo do TheLever. Votem hoje antes das {{time}}",
+      "inviteNamed_tomorrow": "{{sender}} enviou-vos «{{name}}», um jogo do TheLever. Votem antes de amanhã às {{time}}",
+      "inviteNamed_weekday": "{{sender}} enviou-vos «{{name}}», um jogo do TheLever. Votem antes de {{weekday}} às {{time}}",
+      "inviteNamed_date": "{{sender}} enviou-vos «{{name}}», um jogo do TheLever. Votem antes de {{weekday}}, dia {{day}}, às {{time}}"
     },
     "sent": {
       "title": "Agora vota tu",
@@ -1355,6 +1366,32 @@
       },
       "failed": "Não foi possível abrir o jogo.",
       "retry": "Tentar de novo"
+    },
+    "manage": {
+      "open": "Gerir",
+      "title": "Gerir o jogo",
+      "progress": "Vai em {{done}} de {{total}}",
+      "notOpened": "Não abriu o link",
+      "takeOut": "Tirar",
+      "takeOutLabel": "Tirar {{nickname}}",
+      "closeNow": "Fechar já e ver o resultado",
+      "closeNowNote": "O que faltar conta como «não votou»."
+    },
+    "takeOut": {
+      "title": "Tirar {{nickname}} do jogo?",
+      "text": "O grupo deixa de esperar por essa pessoa e o que não respondeu conta como «não votou». Não poderá voltar a jogar este jogo.",
+      "confirm": "Tirar {{nickname}}",
+      "cancel": "Cancelar"
+    },
+    "closeNow": {
+      "title": "Fechar o jogo já?",
+      "text": "Mais ninguém poderá votar e o que faltar conta como «não votou». Todos verão o resultado.",
+      "confirm": "Fechar e ver o resultado",
+      "cancel": "Continuar à espera"
+    },
+    "takenOut": {
+      "title": "{{sender}} tirou-te do jogo",
+      "text": "Vês o resultado quando os outros terminarem ou {{when}}, no mesmo link."
     }
   }
 }

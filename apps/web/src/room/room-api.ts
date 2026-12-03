@@ -115,6 +115,10 @@ export interface RoomApi {
   sitOut(sentGameId: string): Promise<void>;
   /** The member who sat out plays again. */
   playAgain(sentGameId: string): Promise<void>;
+  /** The sender takes out a member still missing. */
+  takeOut(sentGameId: string, memberId: string): Promise<void>;
+  /** The sender closes the game now, for everyone. */
+  closeNow(sentGameId: string): Promise<void>;
   /** The device claims the nickname of a member, for good. */
   claimNickname(sentGameId: string, memberId: string, avatar: AvatarDto): Promise<void>;
   /** A complete answer to a dilemma of the sent game, or a change to one. */
@@ -320,6 +324,15 @@ export function httpRoomApi({
       call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/sit-out`, NO_CONTENT, {}),
     playAgain: (sentGameId) =>
       call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/play-again`, NO_CONTENT, {}),
+    takeOut: (sentGameId, memberId) =>
+      call(
+        'POST',
+        `/sent-games/${encodeURIComponent(sentGameId)}/members/${encodeURIComponent(memberId)}/take-out`,
+        NO_CONTENT,
+        {},
+      ),
+    closeNow: (sentGameId) =>
+      call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/close`, NO_CONTENT, {}),
     claimNickname: (sentGameId, memberId, avatar) =>
       call(
         'POST',

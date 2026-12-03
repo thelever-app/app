@@ -131,7 +131,10 @@
     "sitOut": "Je ne joue pas",
     "sitOutSubtitle": "Le groupe ne t’attendra plus",
     "reported": "Tu as déjà signalé ce dilemme",
-    "leave": "Quitter la partie"
+    "leave": "Quitter la partie",
+    "manage": "Gérer la partie",
+    "manageSubtitle": "Seulement qui l’a envoyée",
+    "home": "Retour à l’accueil"
   },
   "restartGame": {
     "title": "Recommencer la partie ?",
@@ -383,6 +386,7 @@
     "yourGames": {
       "title": "Tes parties",
       "gameOf": "Partie de {{sender}}",
+      "from": "De {{sender}}",
       "badges": {
         "your-turn": "À toi de voter",
         "result": "Le résultat est là"
@@ -1232,6 +1236,8 @@
       "next": "Suivant",
       "who": {
         "title": "Qui joue ?",
+        "name": "Nom de la partie (facultatif)",
+        "namePlaceholder": "Dîner du vendredi",
         "lead": "Écris les pseudos du groupe. En ouvrant le lien, chacun choisira le sien.",
         "others": "Les autres",
         "other": "Pseudo d’une autre personne",
@@ -1243,7 +1249,7 @@
       },
       "ambience": {
         "title": "Quelle ambiance voulez-vous ?",
-        "lead": "Elle apporte 8 dilemmes. Tu pourras les changer à la dernière étape.",
+        "lead": "Elle apporte {{count, number}} dilemmes. Tu pourras les changer à la dernière étape.",
         "needs": "Il faut {{count, number}} personnes",
         "anonymous": "Personne ne verra ce que vote chacun, seulement qui doit encore voter. Si moins de 3 ont voté à la fermeture, ce dilemme ne montre pas la répartition.",
         "missing": "Choisis une ambiance"
@@ -1254,6 +1260,7 @@
         "ambienceHint": "Revient à 8 manches aléatoires ; le délai et les nouveaux dilemmes restent.",
         "roundsHint": "Chaque manche joue un dilemme aléatoire ou un que tu choisis.",
         "compromisingHint": "Ils peuvent te mettre dans l’embarras devant quelqu’un du groupe.",
+        "compromisingOnlyAnonymous": "Seulement dans une partie anonyme",
         "pickHint": "Seuls les dilemmes adaptés à cette partie apparaissent. Un dilemme déjà dans une autre manche ne peut pas être répété.",
         "deadline": "Délai",
         "deadlines": {
@@ -1275,7 +1282,11 @@
       "reminder_one": "{{names}} doit encore voter dans la partie de {{sender}}. Elle se ferme {{when}}",
       "reminder_other": "{{names}} doivent encore voter dans la partie de {{sender}}. Elle se ferme {{when}}",
       "result": "Le résultat de la partie de {{sender}} est prêt",
-      "reminder_many": "{{names}} doivent encore voter dans la partie de {{sender}}. Elle se ferme {{when}}"
+      "reminder_many": "{{names}} doivent encore voter dans la partie de {{sender}}. Elle se ferme {{when}}",
+      "inviteNamed_today": "{{sender}} vous a envoyé « {{name}} », une partie de TheLever. Votez aujourd’hui avant {{time}}",
+      "inviteNamed_tomorrow": "{{sender}} vous a envoyé « {{name}} », une partie de TheLever. Votez avant demain {{time}}",
+      "inviteNamed_weekday": "{{sender}} vous a envoyé « {{name}} », une partie de TheLever. Votez avant {{weekday}} {{time}}",
+      "inviteNamed_date": "{{sender}} vous a envoyé « {{name}} », une partie de TheLever. Votez avant le {{weekday}} {{day}} {{time}}"
     },
     "sent": {
       "title": "À toi de voter",
@@ -1355,6 +1366,32 @@
       },
       "failed": "La partie n’a pas pu s’ouvrir.",
       "retry": "Réessayer"
+    },
+    "manage": {
+      "open": "Gérer",
+      "title": "Gérer la partie",
+      "progress": "{{done}} sur {{total}}",
+      "notOpened": "N’a pas ouvert le lien",
+      "takeOut": "Retirer",
+      "takeOutLabel": "Retirer {{nickname}}",
+      "closeNow": "Fermer maintenant et voir le résultat",
+      "closeNowNote": "Ce qui manque comptera comme « n’a pas voté »."
+    },
+    "takeOut": {
+      "title": "Retirer {{nickname}} de la partie ?",
+      "text": "Le groupe ne l’attendra plus et ce qu’il n’a pas répondu comptera comme « n’a pas voté ». Il ne pourra plus jouer cette partie.",
+      "confirm": "Retirer {{nickname}}",
+      "cancel": "Annuler"
+    },
+    "closeNow": {
+      "title": "Fermer la partie maintenant ?",
+      "text": "Personne d’autre ne pourra voter et ce qui manque comptera comme « n’a pas voté ». Tout le monde verra le résultat.",
+      "confirm": "Fermer et voir le résultat",
+      "cancel": "Continuer d’attendre"
+    },
+    "takenOut": {
+      "title": "{{sender}} t’a retiré de la partie",
+      "text": "Tu verras le résultat quand les autres auront fini ou {{when}}, sur le même lien."
     }
   }
 }

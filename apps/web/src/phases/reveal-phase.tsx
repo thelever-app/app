@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { hasReaction } from '../reveal/optimistic.ts';
 import { useGame } from '../room/room-provider.tsx';
 import { REVEAL_INTRO_MS, RevealIntro } from '../reveal/reveal-intro.tsx';
 import { RevealScreen } from '../reveal/reveal-screen.tsx';
-import { HOME_PATH } from '../home-path.ts';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * The reveal of a round, after a brief passage from its decision: once every player is ready, or
@@ -14,7 +13,7 @@ import { HOME_PATH } from '../home-path.ts';
  * game results.
  */
 export function RevealPhase({ onShowQr }: { readonly onShowQr: () => void }) {
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { i18n } = useTranslation();
   const { game, send, request } = useGame();
   const { reveal } = game;
@@ -52,7 +51,7 @@ export function RevealPhase({ onShowQr }: { readonly onShowQr: () => void }) {
       isLast={isLast}
       onLeave={() => {
         send({ type: 'leave-room' });
-        void navigate(HOME_PATH);
+        goHome();
       }}
       // Each one waits for the state with the like or the reaction of the player, or another round.
       onLike={() =>

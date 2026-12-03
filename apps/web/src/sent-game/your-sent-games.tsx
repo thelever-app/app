@@ -90,7 +90,7 @@ export function YourSentGames() {
               <span className={styles.text}>
                 <span className={styles.top}>
                   <span className={styles.title}>
-                    {t('home.yourGames.gameOf', { sender: game.sender.nickname })}
+                    {game.name ?? t('home.yourGames.gameOf', { sender: game.sender.nickname })}
                   </span>
                   {game.state !== 'waiting' && (
                     <span className={styles.badge} data-state={game.state}>
@@ -98,7 +98,11 @@ export function YourSentGames() {
                     </span>
                   )}
                 </span>
-                <span className={styles.line}>{lineOf(game)}</span>
+                <span className={styles.line}>
+                  {game.name === null
+                    ? lineOf(game)
+                    : `${t('home.yourGames.from', { sender: game.sender.nickname })} · ${lineOf(game)}`}
+                </span>
               </span>
               <Icon name="chevronRight" size={22} />
             </Link>

@@ -29,12 +29,15 @@ import playerJoined from './assets/sounds/player-joined.m4a';
 import { SoundProvider } from './sound/sound-context.tsx';
 import { soundPreference } from './sound/sound-preference.ts';
 import { browserAudio, webSoundEffects } from './sound/web-sound-effects.ts';
+import { homeUnderTheLink } from './navigation/app-history.ts';
 
 // The browser offers to install the app once, early: it is kept from the start.
 keepInstallPrompt();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element in index.html');
+// Before the router reads the history: a link that opens the app leaves its home under it.
+homeUnderTheLink();
 const root = createRoot(container);
 
 /**

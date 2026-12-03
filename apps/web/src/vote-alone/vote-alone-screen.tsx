@@ -6,16 +6,16 @@ import {
 } from '@thelever-app/protocol';
 import { useActionState, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Icon } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
-import { HOME_PATH } from '../home-path.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
 import { type WorldVote, type WorldVotes, worldVotes } from './world-votes.ts';
 import styles from './vote-alone-screen.module.css';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /** The votes alone of this device, kept in its storage. */
 const DEVICE_VOTES = worldVotes();
@@ -53,7 +53,7 @@ interface VoteAloneScreenProps {
  */
 export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { publicId = '' } = useParams();
   const [search] = useSearchParams();
   const back = webPathOf(search.get('back'));
@@ -62,7 +62,7 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
   // The answer keeps the public id it answers: while it answers another one, the screen is loading.
   const [answer, setAnswer] = useState<{ readonly publicId: string; readonly preview: Preview }>();
   // Back to the page of the web it came from, outside the app, or to the start of the app.
-  const leave = () => (back ? window.location.assign(back) : void navigate(HOME_PATH));
+  const leave = () => (back ? window.location.assign(back) : goHome());
   // Whoever came by a link without the access code writes it before seeing the dilemma.
   const { withAccess, accessCodeScreen } = useAccessGate(leave);
 

@@ -76,7 +76,7 @@ import warning from '@material-symbols/svg-500/rounded/warning-fill.svg?url';
 import ad from '@material-symbols/svg-500/rounded/ad-fill.svg?url';
 import autoDelete from '@material-symbols/svg-500/rounded/auto_delete-fill.svg?url';
 import cookie from '@material-symbols/svg-500/rounded/cookie-fill.svg?url';
-import mobileArrowDown from '@material-symbols/svg-500/rounded/mobile_arrow_down-fill.svg?url';
+import mobileArrowDown from '@material-symbols/svg-500/rounded/mobile_arrow_down.svg?url';
 import publicOff from '@material-symbols/svg-500/rounded/public_off-fill.svg?url';
 import science from '@material-symbols/svg-500/rounded/science-fill.svg?url';
 import sportsEsports from '@material-symbols/svg-500/rounded/sports_esports-fill.svg?url';
@@ -98,7 +98,8 @@ import publicIcon from '@material-symbols/svg-500/rounded/public.svg?url';
 import history from '@material-symbols/svg-500/rounded/history.svg?url';
 import send from '@material-symbols/svg-500/rounded/send-fill.svg?url';
 import personOff from '@material-symbols/svg-500/rounded/person_off.svg?url';
-import doNotDisturbOn from '@material-symbols/svg-500/rounded/do_not_disturb_on.svg?url';
+import homeIcon from '@material-symbols/svg-500/rounded/home.svg?url';
+import doNotDisturbOn from '@material-symbols/svg-500/rounded/do_not_disturb_on-fill.svg?url';
 import playArrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?url';
 import styles from './icon.module.css';
 
@@ -114,6 +115,7 @@ const ICONS = {
   send,
   personOff,
   doNotDisturbOn,
+  home: homeIcon,
   playArrow,
   ad,
   autoDelete,

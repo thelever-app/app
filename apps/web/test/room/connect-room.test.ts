@@ -33,6 +33,8 @@ function unusedApi(): RoomApi {
     letGoOfNickname: vi.fn(),
     sitOut: vi.fn(),
     playAgain: vi.fn(),
+    takeOut: vi.fn(),
+    closeNow: vi.fn(),
     answerSentDilemma: vi.fn(),
     reportSentDilemma: vi.fn(),
     skipSentDilemma: vi.fn(),
