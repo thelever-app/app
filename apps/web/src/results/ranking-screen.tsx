@@ -23,6 +23,8 @@ interface RankingScreenProps {
   readonly label?: string;
   /** The player looks back, on their own, at the screen before. */
   readonly onBack?: (() => void) | undefined;
+  /** Every screen of the results, to go straight to any of them. */
+  readonly strip?: ReactNode;
 }
 
 /**
@@ -38,6 +40,7 @@ export function RankingScreen({
   onShareLink,
   label,
   onBack,
+  strip,
 }: RankingScreenProps) {
   const { t } = useTranslation();
   const [isGroupOpen, setIsGroupOpen] = useState(false);
@@ -61,6 +64,7 @@ export function RankingScreen({
         {room && <Players players={room.players} selfId={room.playerId} />}
       </header>
       <main className={styles.main} tabIndex={0} aria-labelledby={titleId}>
+        {strip}
         <div className={styles.intro}>
           {!nominal && (
             <span className={styles.badge}>

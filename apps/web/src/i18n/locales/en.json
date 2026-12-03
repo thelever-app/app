@@ -274,7 +274,8 @@
     "rematchGuest": "{{host}} can start the rematch.",
     "shareCard": "Share my card",
     "shareGroupCard": "Share the group card",
-    "titles": "Game titles"
+    "titles": "Game titles",
+    "review": "See titles and ranking"
   },
   "notices": {
     "reconnecting": "Reconnecting… your answers are saved",
@@ -790,7 +791,20 @@
       "dividedNote": "The most even split of the game.",
       "unitedNote": "Most of the group on a single option."
     },
-    "toRanking": "See who reads the group best"
+    "toRanking": "See who reads the group best",
+    "toTheEnd": "Back to the end",
+    "strip": {
+      "label": "Results screens",
+      "knows": "Who knows you",
+      "ranking": "Ranking",
+      "divided": "Most divided",
+      "united": "Most agreed"
+    },
+    "wait": {
+      "title": "The ranking shows once you all get here",
+      "text": "Meanwhile, you can go back to any title.",
+      "missing": "Still to arrive"
+    }
   },
   "card": {
     "personalTitle": "Your card",

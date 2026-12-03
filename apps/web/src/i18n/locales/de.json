@@ -274,7 +274,8 @@
     "rematchGuest": "{{host}} kann die Revanche starten.",
     "shareCard": "Meine Karte teilen",
     "shareGroupCard": "Gruppenkarte teilen",
-    "titles": "Titel der Partie"
+    "titles": "Titel der Partie",
+    "review": "Titel und Rangliste ansehen"
   },
   "notices": {
     "reconnecting": "Verbinde neu… deine Antworten sind gespeichert",
@@ -790,7 +791,20 @@
       "dividedNote": "Die ausgeglichenste Verteilung des Spiels.",
       "unitedNote": "Der Großteil der Gruppe bei einer einzigen Option."
     },
-    "toRanking": "Sehen, wer die Gruppe am besten liest"
+    "toRanking": "Sehen, wer die Gruppe am besten liest",
+    "toTheEnd": "Zurück zum Ende",
+    "strip": {
+      "label": "Ergebnisseiten",
+      "knows": "Wer dich kennt",
+      "ranking": "Rangliste",
+      "divided": "Am uneinigsten",
+      "united": "Am einigsten"
+    },
+    "wait": {
+      "title": "Die Rangliste erscheint, wenn alle da sind",
+      "text": "Bis dahin kannst du zu jedem Titel zurück.",
+      "missing": "Noch nicht da"
+    }
   },
   "card": {
     "personalTitle": "Deine Karte",

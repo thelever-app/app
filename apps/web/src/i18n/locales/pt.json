@@ -295,7 +295,8 @@
     "rematchGuest": "{{host}} pode lançar a desforra.",
     "shareCard": "Partilhar o meu cartão",
     "shareGroupCard": "Partilhar o cartão do grupo",
-    "titles": "Títulos da partida"
+    "titles": "Títulos da partida",
+    "review": "Ver títulos e classificação"
   },
   "notices": {
     "reconnecting": "A restabelecer a ligação… as tuas respostas estão guardadas",
@@ -826,7 +827,20 @@
       "dividedNote": "A divisão mais equilibrada do jogo.",
       "unitedNote": "A maior parte do grupo numa só opção."
     },
-    "toRanking": "Ver quem lê melhor o grupo"
+    "toRanking": "Ver quem lê melhor o grupo",
+    "toTheEnd": "Voltar ao fim",
+    "strip": {
+      "label": "Ecrãs dos resultados",
+      "knows": "Quem te conhece",
+      "ranking": "Classificação",
+      "divided": "Mais divididos",
+      "united": "Mais de acordo"
+    },
+    "wait": {
+      "title": "A classificação aparece quando chegarem todos",
+      "text": "Entretanto, podes voltar a qualquer título.",
+      "missing": "Ainda por chegar"
+    }
   },
   "card": {
     "personalTitle": "O teu cartão",

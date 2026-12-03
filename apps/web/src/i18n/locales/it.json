@@ -295,7 +295,8 @@
     "rematchGuest": "{{host}} può lanciare la rivincita.",
     "shareCard": "Condividi la mia card",
     "shareGroupCard": "Condividi la card del gruppo",
-    "titles": "Titoli della partita"
+    "titles": "Titoli della partita",
+    "review": "Vedi titoli e classifica"
   },
   "notices": {
     "reconnecting": "Riconnessione… le tue risposte sono salvate",
@@ -826,7 +827,20 @@
       "dividedNote": "La ripartizione più equilibrata della partita.",
       "unitedNote": "La maggior parte del gruppo su una sola opzione."
     },
-    "toRanking": "Vedi chi legge meglio il gruppo"
+    "toRanking": "Vedi chi legge meglio il gruppo",
+    "toTheEnd": "Torna alla fine",
+    "strip": {
+      "label": "Schermate dei risultati",
+      "knows": "Chi ti conosce",
+      "ranking": "Classifica",
+      "divided": "Più divisi",
+      "united": "Più d’accordo"
+    },
+    "wait": {
+      "title": "La classifica esce quando ci sarete tutti",
+      "text": "Intanto puoi tornare a qualsiasi titolo.",
+      "missing": "Non ancora arrivati"
+    }
   },
   "card": {
     "personalTitle": "La tua card",

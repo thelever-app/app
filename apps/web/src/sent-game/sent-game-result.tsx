@@ -3,14 +3,12 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isAnonymous } from '../components/players.ts';
 import type { Shared } from '../game/game-menu.tsx';
-import { ResultsStep } from '../phases/results-phase.tsx';
+import { ResultsScreenShown, ResultsStep } from '../phases/results-phase.tsx';
 import { EndScreen } from '../results/end-screen.tsx';
-import { GroupScreen } from '../results/group-screen.tsx';
-import { KnowsScreen } from '../results/knows-screen.tsx';
 import { RankingScreen } from '../results/ranking-screen.tsx';
 import { ResultsHeader } from '../results/results-header.tsx';
-import { TitleScreen } from '../results/title-screen.tsx';
-import { groupScreens, resultsScreens, shownTitles } from '../results/titles.ts';
+import { ResultsStrip } from '../results/results-strip.tsx';
+import { resultsScreensOf } from '../results/titles.ts';
 import styles from '../results/results.module.css';
 import { REVEAL_INTRO_MS, RevealIntro } from '../reveal/reveal-intro.tsx';
 import { RevealScreen } from '../reveal/reveal-screen.tsx';
@@ -37,8 +35,9 @@ interface SentGameResultProps {
 
 /**
  * The result of a sent game, as the end of a game in a room, each member on their own: one passage
- * to every reveal, each reveal without reactions, the screens of the results and the end. Who went
- * through it all once finds the end when they open the link again.
+ * to every reveal, each reveal without reactions, the screens of the results, straight to any of
+ * them from the strip, and the end, which goes back to them. Who went through it all once finds the
+ * end when they open the link again.
  */
 export function SentGameResult({
   game,
@@ -103,28 +102,31 @@ export function SentGameResult({
   }
 
   const play = sentPlayOf(game, count - 1);
+  const screens = resultsScreensOf(play, isAnonymous(play));
+  const ranking = screens.length - 1;
   if (stage.kind === 'end') {
     return (
-      <EndScreen game={play} onLeave={onHome} onSendAnother={onSendAnother} deletion={deletion} />
+      <EndScreen
+        game={play}
+        onLeave={onHome}
+        onSendAnother={onSendAnother}
+        deletion={deletion}
+        onReview={() => setStage({ kind: 'results', step: ranking })}
+      />
     );
   }
 
-  const anonymous = isAnonymous(play);
-  const titles = shownTitles(play, anonymous);
-  const group = anonymous ? groupScreens(play) : [];
-  const total = resultsScreens(play, anonymous);
   const { step } = stage;
-  const label = t('results.label', { step: step + 1, total });
-  const back = () =>
-    setStage(
-      step > 0 ? { kind: 'results', step: step - 1 } : { kind: 'reveal', position: count - 1 },
-    );
+  const label = t('results.label', { step: step + 1, total: screens.length });
+  const go = (index: number) => setStage({ kind: 'results', step: index });
+  const back = () => (step > 0 ? go(step - 1) : setStage({ kind: 'reveal', position: count - 1 }));
+  const strip = <ResultsStrip screens={screens} current={step} onGo={go} />;
   const nextButton = (text: string, to: Stage) => (
     <button type="button" className={styles.next} onClick={() => setStage(to)}>
       {text}
     </button>
   );
-  if (step >= total - 1) {
+  if (step >= ranking) {
     return (
       <RankingScreen
         game={play}
@@ -132,31 +134,20 @@ export function SentGameResult({
         next={nextButton(t('ranking.next'), { kind: 'end' })}
         onBack={back}
         onShareLink={onShareLink}
+        strip={strip}
       />
     );
   }
-  const title = titles[step];
-  const groupScreen = group[step - titles.length];
-  const nextLabel = anonymous && step === total - 2 ? t('results.toRanking') : t('results.next');
+  const nextLabel =
+    isAnonymous(play) && step === ranking - 1 ? t('results.toRanking') : t('results.next');
   return (
     <ResultsStep
       header={<ResultsHeader game={play} label={label} onShareLink={onShareLink} />}
+      strip={strip}
       next={nextButton(nextLabel, { kind: 'results', step: step + 1 })}
       onBack={back}
     >
-      {title ? (
-        <TitleScreen key={step} game={play} title={title} position={step} total={titles.length} />
-      ) : groupScreen ? (
-        <GroupScreen
-          key={step}
-          game={play}
-          screen={groupScreen}
-          position={step - titles.length}
-          total={group.length}
-        />
-      ) : (
-        <KnowsScreen game={play} />
-      )}
+      <ResultsScreenShown game={play} screen={screens[step]!} />
     </ResultsStep>
   );
 }
