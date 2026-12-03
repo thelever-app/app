@@ -84,6 +84,10 @@ import {
   AdultsOnlySentGameError,
   AnswerSentDilemmaUseCase,
   ClaimNicknameUseCase,
+  ListYourSentGamesUseCase,
+  LetGoOfNicknameUseCase,
+  SitOutUseCase,
+  PlayAgainUseCase,
   CloseSentGamesUseCase,
   DEADLINES_IN_HOURS,
   DEFAULT_DEADLINE_HOURS,
@@ -289,6 +293,7 @@ import type {
   SendScreenView,
   SentDilemmaView,
   SentGameInvitationView,
+  SentGameOnTheHome,
   SentGameRefusal,
   SentGameReminderView,
   SentGameSetup,
@@ -777,6 +782,10 @@ export class AcceptanceDriver implements GameDriver {
     clock: this.#clock,
   });
   readonly #getSentGamePreview = new GetSentGamePreviewUseCase(this.#sentGames, this.#clock);
+  readonly #listYourSentGames = new ListYourSentGamesUseCase(this.#sentGames, this.#clock);
+  readonly #letGoOfNickname = new LetGoOfNicknameUseCase(this.#sentGames, this.#clock);
+  readonly #sitOut = new SitOutUseCase(this.#sentGames, this.#clock, this.#usage);
+  readonly #playAgain = new PlayAgainUseCase(this.#sentGames, this.#clock);
   readonly #claimNickname = new ClaimNicknameUseCase(
     this.#sentGames,
     this.#sealProvider,
@@ -4595,6 +4604,59 @@ export class AcceptanceDriver implements GameDriver {
     )!;
     await this.#claim(user, nickname, other);
     return avatarText(other);
+  }
+
+  async letGoOfTheNickname(user: string): Promise<void> {
+    await this.#sentGameCommand(() =>
+      this.#letGoOfNickname.execute({
+        identity: this.#playerCalled(user).identity,
+        sentGameId: this.#sentGameScreenOf(user).sentGameId,
+      }),
+    );
+  }
+
+  async canLetGoOfTheNickname(user: string): Promise<boolean> {
+    return (await this.#sentGameViewOf(user)).you?.canLetGoOfNickname ?? false;
+  }
+
+  async sitOut(user: string): Promise<void> {
+    await this.#sentGameCommand(() =>
+      this.#sitOut.execute({
+        identity: this.#playerCalled(user).identity,
+        sentGameId: this.#sentGameScreenOf(user).sentGameId,
+      }),
+    );
+  }
+
+  async playAgain(user: string): Promise<void> {
+    await this.#sentGameCommand(() =>
+      this.#playAgain.execute({
+        identity: this.#playerCalled(user).identity,
+        sentGameId: this.#sentGameScreenOf(user).sentGameId,
+      }),
+    );
+  }
+
+  /** The home asks the application for the sent games each time it shows. */
+  async goToTheHome(user: string): Promise<void> {
+    this.#playerCalled(user);
+  }
+
+  async sentGamesOnTheHome(user: string): Promise<readonly SentGameOnTheHome[]> {
+    const games = await this.#listYourSentGames.execute({
+      identity: this.#playerCalled(user).identity,
+    });
+    return games.map(({ sender, state, dilemmasLeft, dilemmaCount, waitingFor }) => ({
+      sender: sender.nickname,
+      state,
+      dilemmasLeft,
+      dilemmaCount,
+      waitingFor,
+    }));
+  }
+
+  seeTheSentResultToItsEnd(): Promise<void> {
+    throw new Error('Only the device knows it went through a result: the scenario must be @screen');
   }
 
   /** As the room server, which runs each claim in a command of its own, one after the other. */

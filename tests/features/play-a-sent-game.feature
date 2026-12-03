@@ -124,3 +124,60 @@ Feature: Play a sent game
       Given the sent game closed 24 hours ago
       Then nothing of the sent game is kept but what is kept when a room closes
       And its link says that the game is no longer there
+
+  Rule: Leaving a sent game
+
+    @ui
+    Scenario: The player lets go of a nickname that is not theirs
+      Given the player claimed "Luis"
+      When the player says they are not "Luis"
+      Then the player is asked who they are
+      And "Luis" can be claimed again
+
+    @ui
+    Scenario: A member who has answered keeps their nickname
+      Given "Luis" has answered 3 of the 8 dilemmas
+      Then "Luis" can no longer say they are not "Luis"
+
+    Scenario: The group stops waiting for a member who will not play
+      Given "Ana", "Marta" and "Pablo" have answered the 8 dilemmas
+      And "Luis" has answered 3 of the 8 dilemmas
+      When "Luis" says they will not play
+      Then the sent game closes
+      And the last 5 dilemmas count as did not vote for "Luis"
+
+    @ui
+    Scenario: A member who will not play plays again while it is open
+      Given "Luis" has answered 3 of the 8 dilemmas
+      And "Luis" said they will not play
+      When "Luis" plays again
+      Then "Luis" goes on with the fourth dilemma
+
+  Rule: The sent games on the home
+
+    @ui
+    Scenario: The home shows the sent games where it is the player's turn to vote
+      Given the player claimed "Luis"
+      When the player goes to the home
+      Then the home shows the game of "Ana" with 8 of the 8 dilemmas left to answer
+
+    @ui
+    Scenario: The home says who the player is waiting for
+      Given "Luis" has answered the 8 dilemmas
+      When the player goes to the home
+      Then the home shows the game of "Ana" waiting for "Ana", "Marta" and "Pablo"
+
+    @ui
+    Scenario: The home says when the result is ready
+      Given the player claimed "Luis"
+      And the sent game has closed
+      When the player goes to the home
+      Then the home shows that the result of the game of "Ana" is ready
+
+    @ui @screen
+    Scenario: A result already seen leaves the home
+      Given the player claimed "Luis"
+      And the sent game has closed
+      And the player saw the result of the sent game to its end
+      When the player goes to the home
+      Then the home shows no sent game
