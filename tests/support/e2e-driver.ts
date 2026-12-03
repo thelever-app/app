@@ -6958,6 +6958,12 @@ export class E2eDriver implements GameDriver {
     await this.sentResultSeenBy(user);
   }
 
+  async invitedToPlayLiveBy(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const notice = page.getByRole('heading', { name: spanish('sentGame.end.live.title') });
+    return steady(() => notice.isVisible());
+  }
+
   /** Two devices without a screen ask the room server for the nickname at the same moment. */
   async claimAtOnce(devices: readonly string[], nickname: string): Promise<void> {
     const signedIn = await Promise.all(

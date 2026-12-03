@@ -1350,6 +1350,8 @@ export interface GameDriver {
   sentGamesOnTheHome(user: string): Promise<readonly SentGameOnTheHome[]>;
   /** `user` opens the result of the sent game and goes through it to its end. */
   seeTheSentResultToItsEnd(user: string): Promise<void>;
+  /** Whether the end of the sent result invites `user` to play live when the group is together. */
+  invitedToPlayLiveBy(user: string): Promise<boolean>;
   /** Each of those devices, without a screen, claims the nickname at the same moment. */
   claimAtOnce(devices: readonly string[], nickname: string): Promise<void>;
   /** The nickname the device of `user` has claimed, as kept; none if it claimed none. */

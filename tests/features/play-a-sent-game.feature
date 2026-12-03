@@ -122,6 +122,13 @@ Feature: Play a sent game
       When the player goes to the first title of the game
       Then the player sees the first title of the game
 
+    @ui @screen
+    Scenario: The end of the result invites the group to play live when they are together
+      Given the player claimed "Luis"
+      And the sent game has closed
+      And the player saw the result of the sent game to its end
+      Then the player is invited to play live when the group is together
+
     @ui
     Scenario: A member who never answered can still see the result
       Given the sent game has closed

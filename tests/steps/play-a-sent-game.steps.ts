@@ -588,6 +588,16 @@ Given('the player saw the result of the sent game to its end', async function (t
   await this.driver.seeTheSentResultToItsEnd(this.player);
 });
 
+Then(
+  'the player is invited to play live when the group is together',
+  async function (this: GameWorld) {
+    assert.ok(
+      await this.driver.invitedToPlayLiveBy(this.player),
+      'the end of the result does not invite the player to play live',
+    );
+  },
+);
+
 When('the player chooses to see the titles and the ranking', async function (this: GameWorld) {
   await this.driver.reviewTheResults(this.player);
 });
