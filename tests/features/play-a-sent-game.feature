@@ -64,13 +64,13 @@ Feature: Play a sent game
 
     @ui
     Scenario: The member goes on where they left off
-      Given "Luis" has answered 3 of the 8 dilemmas
+      Given "Luis" has answered 3 of the 5 dilemmas
       When "Luis" opens the link of the sent game again
       Then "Luis" goes on with the fourth dilemma
 
     @ui
     Scenario: The member changes the answers before the game closes
-      Given "Luis" has answered the 8 dilemmas
+      Given "Luis" has answered the 5 dilemmas
       When "Luis" chooses to change the answers
       Then "Luis" sees the first dilemma with the answer already given
       And can change it
@@ -78,7 +78,7 @@ Feature: Play a sent game
     @ui
     Scenario: The members see who is missing but not what anyone answered
       Given the sent game is anonymous
-      And "Ana" and "Luis" have answered the 8 dilemmas
+      And "Ana" and "Luis" have answered the 5 dilemmas
       When "Luis" finishes
       Then "Luis" sees that "Marta" and "Pablo" are missing
       And sees no answer of anyone
@@ -92,16 +92,16 @@ Feature: Play a sent game
   Rule: The sent game closes
 
     Scenario: The sent game closes when every member has finished
-      Given "Ana", "Luis" and "Marta" have answered the 8 dilemmas
-      When "Pablo" answers the 8 dilemmas
+      Given "Ana", "Luis" and "Marta" have answered the 5 dilemmas
+      When "Pablo" answers the 5 dilemmas
       Then the sent game closes
       And "Pablo" is told that the result is ready and can tell the group
 
     Scenario: The sent game closes when the deadline ends
-      Given "Pablo" has answered 5 of the 8 dilemmas
+      Given "Pablo" has answered 3 of the 5 dilemmas
       When the deadline ends
       Then the sent game closes
-      And the last 3 dilemmas count as did not vote for "Pablo"
+      And the last 2 dilemmas count as did not vote for "Pablo"
       And no member can answer or change anything
 
     @ui
@@ -136,22 +136,55 @@ Feature: Play a sent game
 
     @ui
     Scenario: A member who has answered keeps their nickname
-      Given "Luis" has answered 3 of the 8 dilemmas
+      Given "Luis" has answered 3 of the 5 dilemmas
       Then "Luis" can no longer say they are not "Luis"
 
     Scenario: The group stops waiting for a member who will not play
-      Given "Ana", "Marta" and "Pablo" have answered the 8 dilemmas
-      And "Luis" has answered 3 of the 8 dilemmas
+      Given "Ana", "Marta" and "Pablo" have answered the 5 dilemmas
+      And "Luis" has answered 3 of the 5 dilemmas
       When "Luis" says they will not play
       Then the sent game closes
-      And the last 5 dilemmas count as did not vote for "Luis"
+      And the last 2 dilemmas count as did not vote for "Luis"
 
     @ui
     Scenario: A member who will not play plays again while it is open
-      Given "Luis" has answered 3 of the 8 dilemmas
+      Given "Luis" has answered 3 of the 5 dilemmas
       And "Luis" said they will not play
       When "Luis" plays again
       Then "Luis" goes on with the fourth dilemma
+
+  Rule: The sender manages the game
+
+    @ui
+    Scenario: The sender takes out a member who does not answer
+      Given "Luis" has answered 3 of the 5 dilemmas
+      When "Ana" takes "Luis" out of the game
+      Then "Luis" is told that "Ana" took them out
+      And "Luis" cannot play again
+
+    Scenario: The sender closes the game before the deadline
+      Given "Luis" has answered 3 of the 5 dilemmas
+      When "Ana" closes the game now
+      Then the sent game closes
+      And the last 2 dilemmas count as did not vote for "Luis"
+
+    Scenario: Only the sender manages the game
+      Given the player claimed "Luis"
+      Then "Luis" can neither take anyone out nor close the game
+
+  Rule: Going back to the home
+
+    @ui
+    Scenario: The member goes back to the home and finds the game there
+      Given the player claimed "Luis"
+      When the player goes back to the home from the sent game
+      Then the home shows the game of "Ana" with 5 of the 5 dilemmas left to answer
+
+    @ui @screen
+    Scenario: Going back from a link opened from a chat leads to the home
+      When the player opens the link of the sent game
+      And the player goes back
+      Then the player sees the home
 
   Rule: The sent games on the home
 
@@ -159,11 +192,11 @@ Feature: Play a sent game
     Scenario: The home shows the sent games where it is the player's turn to vote
       Given the player claimed "Luis"
       When the player goes to the home
-      Then the home shows the game of "Ana" with 8 of the 8 dilemmas left to answer
+      Then the home shows the game of "Ana" with 5 of the 5 dilemmas left to answer
 
     @ui
     Scenario: The home says who the player is waiting for
-      Given "Luis" has answered the 8 dilemmas
+      Given "Luis" has answered the 5 dilemmas
       When the player goes to the home
       Then the home shows the game of "Ana" waiting for "Ana", "Marta" and "Pablo"
 
@@ -173,6 +206,13 @@ Feature: Play a sent game
       And the sent game has closed
       When the player goes to the home
       Then the home shows that the result of the game of "Ana" is ready
+
+    @ui
+    Scenario: A game the player will not play leaves the home until its result is out
+      Given the player claimed "Luis"
+      And "Luis" said they will not play
+      When the player goes to the home
+      Then the home shows no sent game
 
     @ui @screen
     Scenario: A result already seen leaves the home

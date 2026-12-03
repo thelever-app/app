@@ -20,7 +20,9 @@ import {
   ConnectPlayerUseCase,
   AMBIENCES,
   configurationOf,
+  MAXIMUM_ROUNDS,
   MINIMUM_PLAYERS,
+  SENT_GAME_DILEMMAS,
   Room,
   type RoomSettingsChanges,
   CreateRoomUseCase,
@@ -88,6 +90,9 @@ import {
   LetGoOfNicknameUseCase,
   SitOutUseCase,
   PlayAgainUseCase,
+  TakeOutUseCase,
+  CloseNowUseCase,
+  TakenOutError,
   CloseSentGamesUseCase,
   DEADLINES_IN_HOURS,
   DEFAULT_DEADLINE_HOURS,
@@ -480,6 +485,8 @@ interface SendScreen {
   deadlineHours: DeadlineHours;
   /** Whether the sender made it anonymous in the settings. */
   anonymous: boolean;
+  /** The name the sender gave it, if any. */
+  name: string | undefined;
   /** Whether it is another one to the same group, from the end of a sent game. */
   fromAnother: boolean;
   /** Whether the sender closes the share sheet on sending, which only the device knows. */
@@ -530,7 +537,10 @@ const SETTINGS_TO_SEND: SentGameSettingsInput = {
   adultsOnly: false,
   compromisingDilemmas: false,
   newDilemmas: true,
-  rounds: Array.from({ length: 8 }, () => ({ origin: 'random' as const, categories: null })),
+  rounds: Array.from({ length: SENT_GAME_DILEMMAS }, () => ({
+    origin: 'random' as const,
+    categories: null,
+  })),
 };
 
 /** The steps to send a game as they open, with the nickname given. */
@@ -543,6 +553,7 @@ function newSendScreen(nickname: string): SendScreen {
     ambience: undefined,
     deadlineHours: DEFAULT_DEADLINE_HOURS,
     anonymous: false,
+    name: undefined,
     fromAnother: false,
     closesTheShareSheet: false,
     sent: undefined,
@@ -786,6 +797,8 @@ export class AcceptanceDriver implements GameDriver {
   readonly #letGoOfNickname = new LetGoOfNicknameUseCase(this.#sentGames, this.#clock);
   readonly #sitOut = new SitOutUseCase(this.#sentGames, this.#clock, this.#usage);
   readonly #playAgain = new PlayAgainUseCase(this.#sentGames, this.#clock);
+  readonly #takeOut = new TakeOutUseCase(this.#sentGames, this.#clock, this.#usage);
+  readonly #closeNow = new CloseNowUseCase(this.#sentGames, this.#clock, this.#usage);
   readonly #claimNickname = new ClaimNicknameUseCase(
     this.#sentGames,
     this.#sealProvider,
@@ -4390,6 +4403,20 @@ export class AcceptanceDriver implements GameDriver {
     return 'timePerDilemmaSeconds' in game.settings.play;
   }
 
+  /** The dilemmas the application sends unless told, and the most it takes. */
+  async dilemmasToSendWith(
+    sender: string,
+  ): Promise<{ readonly chosen: number; readonly maximum: number }> {
+    const game = await this.#tryToSend(sender, {});
+    let maximum = 0;
+    for (let count = 1; count <= MAXIMUM_ROUNDS; count++) {
+      const rounds = Array.from({ length: count }, () => SETTINGS_TO_SEND.rounds[0]!);
+      if (await this.#refusalToSend(sender, { settings: { ...SETTINGS_TO_SEND, rounds } })) break;
+      maximum = count;
+    }
+    return { chosen: game.settings.play.rounds.length, maximum };
+  }
+
   /** The origins of a round the application takes in a game to send. */
   async roundOriginsToSendWith(sender: string): Promise<readonly DilemmaOrigin[]> {
     const origins: DilemmaOrigin[] = [];
@@ -4445,6 +4472,7 @@ export class AcceptanceDriver implements GameDriver {
     screen.ambience = setup.ambience ?? screen.ambience ?? DEFAULT_CHOICES.ambience;
     screen.deadlineHours = setup.deadlineHours ?? screen.deadlineHours;
     screen.anonymous = setup.anonymous ?? screen.anonymous;
+    screen.name = setup.name ?? screen.name;
     const { identity, played } = this.#playerCalled(sender);
     const { sentGameId, deadlineAt } = await this.#sentGameCommand(() =>
       this.#sendGame.execute(this.#sendInput(identity, screen, played)),
@@ -4462,6 +4490,7 @@ export class AcceptanceDriver implements GameDriver {
     if (!preview) return undefined;
     return {
       sender: preview.senderNickname,
+      name: preview.name,
       closes: whenAsSaid(sent.deadlineAt, this.#clock.now()),
       adultsOnly: preview.adultsOnly,
       leadsToTheSentGame: true,
@@ -4529,6 +4558,7 @@ export class AcceptanceDriver implements GameDriver {
       ambience: undefined,
       deadlineHours: DEFAULT_DEADLINE_HOURS,
       anonymous: false,
+      name: undefined,
       fromAnother: true,
       closesTheShareSheet: false,
       sent: undefined,
@@ -4635,6 +4665,62 @@ export class AcceptanceDriver implements GameDriver {
         sentGameId: this.#sentGameScreenOf(user).sentGameId,
       }),
     );
+  }
+
+  async takeOut(sender: string, member: string): Promise<void> {
+    const game = await this.#sentGameKept(this.#sentGameScreenOf(sender).sentGameId);
+    const taken = game.members.find(({ nickname }) => nickname === member);
+    if (!taken) throw new Error(`The sent game has no member called ${member}`);
+    await this.#sentGameCommand(() =>
+      this.#takeOut.execute({
+        identity: this.#playerCalled(sender).identity,
+        sentGameId: this.#sentGameScreenOf(sender).sentGameId,
+        memberId: taken.id,
+      }),
+    );
+  }
+
+  async closeNow(sender: string): Promise<void> {
+    await this.#sentGameCommand(() =>
+      this.#closeNow.execute({
+        identity: this.#playerCalled(sender).identity,
+        sentGameId: this.#sentGameScreenOf(sender).sentGameId,
+      }),
+    );
+  }
+
+  /** Only the sender manages it: the application asks who the member of the device is. */
+  async canManage(user: string): Promise<boolean> {
+    const view = await this.#sentGameViewOf(user);
+    return view.you !== null && view.you.memberId === view.sender.memberId;
+  }
+
+  async takenOutBy(user: string): Promise<string | undefined> {
+    const view = await this.#sentGameViewOf(user);
+    return view.you?.takenOut ? view.sender.nickname : undefined;
+  }
+
+  async canPlayAgain(user: string): Promise<boolean> {
+    try {
+      await this.playAgain(user);
+      return true;
+    } catch (error) {
+      if (error instanceof TakenOutError) return false;
+      throw error;
+    }
+  }
+
+  /** Going back to the home is the device's: the application keeps the game as it was. */
+  async goBackToTheHomeFromTheSentGame(user: string): Promise<void> {
+    this.#playerCalled(user);
+  }
+
+  goBack(): Promise<void> {
+    throw new Error('Only the device goes back in its history: the scenario must be @screen');
+  }
+
+  homeSeenBy(): Promise<boolean> {
+    throw new Error('Only the device shows its home: the scenario must be @screen');
   }
 
   /** The home asks the application for the sent games each time it shows. */
@@ -4784,8 +4870,13 @@ export class AcceptanceDriver implements GameDriver {
       .flatMap(({ votes }) => votes)
       .filter(({ playerId, vote }) => playerId !== own && vote !== null).length;
     const whoTheyAre = new Set(['memberId', 'nickname', 'avatar', 'claimed', 'finished']);
+    // How far each one got goes only to the sender, who manages the game.
+    const isSender = own !== undefined && own === view.sender.memberId;
     const moreOfTheMembers = view.members.flatMap((member) =>
-      Object.keys(member).filter((key) => !whoTheyAre.has(key)),
+      Object.entries(member).filter(
+        ([key, value]) =>
+          !whoTheyAre.has(key) && !(key === 'dilemmasLeft' && (value === null || isSender)),
+      ),
     ).length;
     const answeredByThem = view.you ? (view.you.nextPosition ?? view.dilemmaCount) : 0;
     const moreAnswers = Math.max(0, (view.you?.answers.length ?? 0) - answeredByThem);
@@ -5049,6 +5140,7 @@ export class AcceptanceDriver implements GameDriver {
       dilemmaLanguage: DEFAULT_CHOICES.deviceLanguage,
       playedDilemmaIds: played,
       fromAnother: screen.fromAnother,
+      ...(screen.name !== undefined && { name: screen.name }),
     };
   }
 

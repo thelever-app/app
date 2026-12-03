@@ -173,6 +173,13 @@ Then('there is no time per dilemma', async function (this: GameWorld) {
   assert.equal(await this.driver.timePerDilemmaToSendWith(this.player), false);
 });
 
+Then(
+  'the game plays {int} dilemmas, and the sender can set up to {int}',
+  async function (this: GameWorld, chosen: number, maximum: number) {
+    assert.deepEqual(await this.driver.dilemmasToSendWith(this.player), { chosen, maximum });
+  },
+);
+
 Then('no round can have the players origin', async function (this: GameWorld) {
   const origins = await this.driver.roundOriginsToSendWith(this.player);
   assert.ok(origins.length > 0, 'no round offers where its dilemma comes from');
@@ -194,6 +201,21 @@ Given(
     this.memberDevices.set(sender, this.player);
     await this.driver.openTheScreenToSend(this.player);
     await this.driver.deadlineEndsTomorrowAt(this.player, time);
+  },
+);
+
+Given('a sender who calls the game {string}', async function (this: GameWorld, name: string) {
+  this.sendSetup = { sender: SOME_SENDER, members: SOME_GROUP, name };
+  this.memberDevices.set(SOME_SENDER, this.player);
+  await this.driver.openTheScreenToSend(this.player);
+});
+
+Then(
+  'the message says that {string} sent {string}',
+  async function (this: GameWorld, sender: string, name: string) {
+    const shared = await this.driver.invitationSharedBy(this.deviceOf(sender));
+    assert.ok(shared, 'no share sheet opened on sending');
+    assert.deepEqual({ sender: shared.sender, name: shared.name }, { sender, name });
   },
 );
 

@@ -51,11 +51,22 @@ Feature: Send a game to the group
     And no round can have the players origin
 
   @ui
+  Scenario: A sent game plays 5 dilemmas unless the sender sets others, and 8 at most
+    When the sender reaches the settings of the game
+    Then the game plays 5 dilemmas, and the sender can set up to 8
+
+  @ui
   Scenario: The message says who sends it, when it closes and that it is for adults
     Given a Spicy game of "Ana" with a deadline that ends tomorrow at 16:00
     When "Ana" sends it
     Then the message says that "Ana" sent it and that it closes tomorrow at 16:00
     And says that it is only for over 18
+
+  @ui
+  Scenario: The sender gives the game a name
+    Given a sender who calls the game "Cena del viernes"
+    When "Ana" sends it
+    Then the message says that "Ana" sent "Cena del viernes"
 
   @ui
   Scenario: The sender sees the sent game even without sharing it

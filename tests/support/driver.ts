@@ -1264,6 +1264,10 @@ export interface GameDriver {
   timePerDilemmaToSendWith(sender: string): Promise<boolean>;
   /** Where the dilemma of a round can come from, in the settings of `sender`. */
   roundOriginsToSendWith(sender: string): Promise<readonly DilemmaOrigin[]>;
+  /** How many dilemmas the settings of `sender` come with, and how many they take at most. */
+  dilemmasToSendWith(
+    sender: string,
+  ): Promise<{ readonly chosen: number; readonly maximum: number }>;
   /** Whether the settings of `sender` let the game be anonymous. */
   anonymousToSendWith(sender: string): Promise<boolean>;
   /** Whatever `sender` sends, its deadline ends tomorrow at that time («16:00»), on their clock. */
@@ -1316,6 +1320,22 @@ export interface GameDriver {
   sitOut(user: string): Promise<void>;
   /** `user`, who sat out, plays the sent game again. */
   playAgain(user: string): Promise<void>;
+  /** `sender` takes `member` out of their sent game, from managing it, once confirmed. */
+  takeOut(sender: string, member: string): Promise<void>;
+  /** `sender` closes their sent game now, from managing it, once confirmed. */
+  closeNow(sender: string): Promise<void>;
+  /** Whether `user` may manage the sent game: take someone out or close it. */
+  canManage(user: string): Promise<boolean>;
+  /** Who took `user` out of the sent game, as they are told; none if nobody did. */
+  takenOutBy(user: string): Promise<string | undefined>;
+  /** Whether `user`, who sits out, may play the sent game again. */
+  canPlayAgain(user: string): Promise<boolean>;
+  /** `user` goes back to the home from the menu of the sent game. */
+  goBackToTheHomeFromTheSentGame(user: string): Promise<void>;
+  /** `user` goes back, as the gesture of the phone or the button of the browser does. */
+  goBack(user: string): Promise<void>;
+  /** Whether `user` sees the home of the app. */
+  homeSeenBy(user: string): Promise<boolean>;
   /** `user` goes to the home of the app. */
   goToTheHome(user: string): Promise<void>;
   /** The sent games the home of `user` lists, in their order (glossary, «Tus partidas»). */
@@ -1398,6 +1418,8 @@ export interface SentGameSetup {
   readonly deadlineHours?: 2 | 8 | 24;
   /** Whether the sender makes it anonymous in the settings. */
   readonly anonymous?: boolean;
+  /** The name the sender gives it; none unless it says. */
+  readonly name?: string;
 }
 
 /** An ambience as the steps to send a game offer it, and why it is locked if it is. */
@@ -1415,6 +1437,8 @@ export interface WhenView {
 /** What the message of a game sent to the group says, and whether its link opens it. */
 export interface SentGameInvitationView {
   readonly sender: string;
+  /** The name of the game, if it has one. */
+  readonly name: string | null;
   readonly closes: WhenView;
   readonly adultsOnly: boolean;
   readonly leadsToTheSentGame: boolean;
