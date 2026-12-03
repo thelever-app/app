@@ -29,7 +29,7 @@ describe('The routes of the sent games', () => {
     expect(deadline - before).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
   });
 
-  it('should show the members to who opens the link, and their part once they claim one', async () => {
+  it('should show the members to who opens the link, and their part once they claim one with their avatar', async () => {
     const server = await composedHttpServer();
     const { sentGameId } = (await anaSends(server)).body;
 
@@ -42,7 +42,7 @@ describe('The routes of the sent games', () => {
     const claim = await request(server)
       .post(`/sent-games/${sentGameId}/members/${luis.memberId}/claim`)
       .set('Authorization', bearer('luis'))
-      .send({});
+      .send({ avatar: { face: 'face-07', color: 'rust' } });
     const claimed = await request(server)
       .get(`/sent-games/${sentGameId}?language=es`)
       .set('Authorization', bearer('luis'));
@@ -53,6 +53,10 @@ describe('The routes of the sent games', () => {
     expect(claim.status).toBe(204);
     expect(claimed.body.you.memberId).toBe(luis.memberId);
     expect(claimed.body.you.dilemmas).toHaveLength(claimed.body.dilemmaCount);
+    expect(
+      claimed.body.members.find((member: { nickname: string }) => member.nickname === 'Luis')
+        .avatar,
+    ).toEqual({ face: 'face-07', color: 'rust' });
   });
 
   it('should answer member-claimed to a second device that claims the same nickname', async () => {

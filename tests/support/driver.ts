@@ -1303,6 +1303,11 @@ export interface GameDriver {
   membersSeenBy(user: string): Promise<readonly SentMemberView[]>;
   /** `user` claims the nickname on the screen of the link, which they open if they have not. */
   claimNickname(user: string, nickname: string): Promise<void>;
+  /**
+   * `user` claims the nickname as `claimNickname` does, changing first the avatar it came with; the
+   * avatar chosen, as `PlayerView` writes it.
+   */
+  claimNicknameWithAnotherAvatar(user: string, nickname: string): Promise<string>;
   /** Each of those devices, without a screen, claims the nickname at the same moment. */
   claimAtOnce(devices: readonly string[], nickname: string): Promise<void>;
   /** The nickname the device of `user` has claimed, as kept; none if it claimed none. */
@@ -1375,8 +1380,8 @@ export interface SentGameSetup {
   readonly members: readonly string[];
   /** Classic unless it says. */
   readonly ambience?: Ambience;
-  /** 24 unless it says. */
-  readonly deadlineHours?: 24 | 48 | 168;
+  /** The deadline the application sends with unless it says. */
+  readonly deadlineHours?: 2 | 8 | 24;
   /** Whether the sender makes it anonymous in the settings. */
   readonly anonymous?: boolean;
 }

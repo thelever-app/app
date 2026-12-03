@@ -52,7 +52,7 @@ Given(
     third: string,
     hours: number,
   ) {
-    assert.ok(hours === 24 || hours === 48 || hours === 168, `${hours} hours is not a deadline`);
+    assert.ok(hours === 2 || hours === 8 || hours === 24, `${hours} hours is not a deadline`);
     this.setUpSentGame({ sender, members: [first, second, third], deadlineHours: hours });
   },
 );
@@ -96,6 +96,20 @@ When('the player claims {string}', async function (this: GameWorld, member: stri
   await this.sentGame();
   this.memberDevices.set(member, this.player);
   await this.driver.claimNickname(this.player, member);
+});
+
+When(
+  'the player claims {string} with another avatar',
+  async function (this: GameWorld, member: string) {
+    await this.sentGame();
+    this.memberDevices.set(member, this.player);
+    this.chosenAvatar = await this.driver.claimNicknameWithAnotherAvatar(this.player, member);
+  },
+);
+
+Then('{string} has that avatar in the sent game', async function (this: GameWorld, member: string) {
+  const kept = await this.driver.membersOfTheSentGame();
+  assert.equal(kept.find(({ nickname }) => nickname === member)?.avatar, this.chosenAvatar);
 });
 
 Then(

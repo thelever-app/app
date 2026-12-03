@@ -10,9 +10,6 @@ const SOME_GROUP = ['Luis', 'Marta'] as const;
 /** Test data: the nickname the sender plays with when a step does not name it. */
 const SOME_SENDER = 'Ana';
 
-/** The hours of a week, as the deadline of a sent game counts it. */
-const HOURS_PER_WEEK = 168;
-
 /** The sender has the steps to send open and has written someone, as the first step needs. */
 async function withSomeoneWritten(world: GameWorld): Promise<void> {
   if ((await world.driver.membersWrittenBy(world.player)).length > 0) return;
@@ -163,11 +160,11 @@ When('the sender reaches the settings of the game', async function (this: GameWo
 });
 
 Then(
-  'the deadline is {int} hours, with {int} hours and {int} week as the other options',
-  async function (this: GameWorld, chosen: number, other: number, weeks: number) {
+  'the deadline is {int} hours, with {int} hours and {int} hours as the other options',
+  async function (this: GameWorld, chosen: number, shorter: number, longer: number) {
     assert.deepEqual(await this.driver.deadlinesToSendWith(this.player), {
       chosen,
-      offered: [chosen, other, weeks * HOURS_PER_WEEK],
+      offered: [shorter, chosen, longer],
     });
   },
 );
@@ -187,7 +184,13 @@ Then('no round can have the players origin', async function (this: GameWorld) {
 Given(
   /^a (Classic|Spicy|No filter) game of "([^"]*)" with a deadline that ends tomorrow at (\d{2}:\d{2})$/,
   async function (this: GameWorld, ambience: string, sender: string, time: string) {
-    this.sendSetup = { sender, members: SOME_GROUP, ambience: ambienceNamed(ambience) };
+    // Tomorrow, from today at that time: the deadline of 24 hours.
+    this.sendSetup = {
+      sender,
+      members: SOME_GROUP,
+      ambience: ambienceNamed(ambience),
+      deadlineHours: 24,
+    };
     this.memberDevices.set(sender, this.player);
     await this.driver.openTheScreenToSend(this.player);
     await this.driver.deadlineEndsTomorrowAt(this.player, time);

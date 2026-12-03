@@ -19,6 +19,11 @@ Feature: Play a sent game
       Then the player answers the first dilemma as "Luis"
 
     @ui
+    Scenario: The player changes the avatar when claiming a nickname
+      When the player claims "Luis" with another avatar
+      Then "Luis" has that avatar in the sent game
+
+    @ui
     Scenario: A device that already claimed a nickname goes straight in
       Given the player claimed "Luis" on this device
       When the player opens the link of the sent game again

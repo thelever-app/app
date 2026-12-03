@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23 novembre 2026';
 const COOKIES_UPDATED = '28 novembre 2026';
-const PRIVACY_UPDATED = '2 décembre 2026';
+const PRIVACY_UPDATED = '3 décembre 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -166,7 +166,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Combien de temps nous gardons tes données',
       paragraphs: [
         '- Ce que tu réponds dans une partie : moins de 24 heures après la fermeture de la salle.',
-        '- Une partie envoyée au groupe, avec les pseudos de ses membres et ce que vous répondez : entre 24 et 25 heures après sa fermeture, quand tout le monde a terminé ou quand sa date limite arrive, qui est d’une semaine au maximum.',
+        '- Une partie envoyée au groupe, avec les pseudos de ses membres et ce que vous répondez : entre 24 et 25 heures après sa fermeture, quand tout le monde a terminé ou quand sa date limite arrive, qui est de 24 heures au maximum.',
         '- Tes « Bon dilemme » et la marque indiquant que tu as voté seul·e : jusqu’à ce que tu demandes la suppression de tes données, t’y opposes ou passes 24 mois sans ouvrir l’app.',
         '- Ton âge, ta région, ton code pour les demandes et ce que tu as accepté : tant que tu utilises l’app et, si tu supprimes tes données, une trace minimale de ce que tu as accepté pendant 3 ans.',
         '- Les données d’usage avec ton identifiant : 13 mois ; ensuite, seulement des totaux qui ne t’identifient pas.',

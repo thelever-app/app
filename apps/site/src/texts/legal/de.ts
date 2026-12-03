@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23. November 2026';
 const COOKIES_UPDATED = '28. November 2026';
-const PRIVACY_UPDATED = '2. Dezember 2026';
+const PRIVACY_UPDATED = '3. Dezember 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -166,7 +166,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Wie lange wir deine Daten speichern',
       paragraphs: [
         '- Was du in einem Spiel antwortest: weniger als 24 Stunden nach dem Schließen des Raums.',
-        '- Ein an die Gruppe gesendetes Spiel, mit den Spitznamen seiner Mitglieder und dem, was ihr antwortet: zwischen 24 und 25 Stunden, nachdem es geschlossen wird, wenn alle fertig sind oder wenn seine Frist abläuft, die höchstens eine Woche beträgt.',
+        '- Ein an die Gruppe gesendetes Spiel, mit den Spitznamen seiner Mitglieder und dem, was ihr antwortet: zwischen 24 und 25 Stunden, nachdem es geschlossen wird, wenn alle fertig sind oder wenn seine Frist abläuft, die höchstens 24 Stunden beträgt.',
         '- Deine „Gutes Dilemma“ und der Vermerk, dass du allein abgestimmt hast: bis du die Löschung deiner Daten verlangst, widersprichst oder 24 Monate die App nicht öffnest.',
         '- Dein Alter, deine Region, dein Code für Anfragen und was du akzeptiert hast: solange du die App nutzt, und wenn du deine Daten löschst, ein minimaler Nachweis dessen, was du akzeptiert hast, für 3 Jahre.',
         '- Nutzungsdaten mit deiner Kennung: 13 Monate; danach nur Summen, die dich nicht identifizieren.',

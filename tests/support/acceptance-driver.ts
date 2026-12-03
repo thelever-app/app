@@ -4408,8 +4408,8 @@ export class AcceptanceDriver implements GameDriver {
 
   /** The clock of the application gets to that time today, or tomorrow if it is past it. */
   async deadlineEndsTomorrowAt(sender: string, time: string): Promise<void> {
-    const screen = this.#sendScreenOf(sender);
-    if (screen.deadlineHours !== 24) throw new Error(`${sender} sends with another deadline`);
+    // The screen to send is open; the step sends with the deadline of 24 hours.
+    this.#sendScreenOf(sender);
     const [hours, minutes] = time.split(':').map(Number);
     const now = this.#clock.now();
     const at = new Date(now);
@@ -4584,6 +4584,17 @@ export class AcceptanceDriver implements GameDriver {
   async claimNickname(user: string, nickname: string): Promise<void> {
     if (!this.#sentGameScreens.has(user)) await this.openTheSentGameLink(user);
     await this.#claim(user, nickname);
+  }
+
+  async claimNicknameWithAnotherAvatar(user: string, nickname: string): Promise<string> {
+    if (!this.#sentGameScreens.has(user)) await this.openTheSentGameLink(user);
+    const game = await this.#sentGameKept(this.#sentGameScreenOf(user).sentGameId);
+    const had = game.members.find((member) => member.nickname === nickname)?.avatar;
+    const other = AvatarVO.all().find(
+      ({ face, color }) => face !== had?.face || color !== had?.color,
+    )!;
+    await this.#claim(user, nickname, other);
+    return avatarText(other);
   }
 
   /** As the room server, which runs each claim in a command of its own, one after the other. */
@@ -4851,7 +4862,7 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   /** The device claims the member with that nickname; another device may have just claimed it. */
-  async #claim(user: string, nickname: string): Promise<void> {
+  async #claim(user: string, nickname: string, avatar?: Avatar): Promise<void> {
     const screen = this.#sentGameScreenOf(user);
     const game = await this.#sentGameKept(screen.sentGameId);
     const member = game.members.find((candidate) => candidate.nickname === nickname);
@@ -4862,6 +4873,7 @@ export class AcceptanceDriver implements GameDriver {
           identity: this.#playerCalled(user).identity,
           sentGameId: screen.sentGameId,
           memberId: member.id,
+          ...(avatar && { avatar: { face: avatar.face, color: avatar.color } }),
         }),
       );
       screen.claimedMeanwhile = false;

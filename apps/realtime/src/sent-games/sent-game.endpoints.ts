@@ -51,7 +51,7 @@ export class SendGameEndpoint implements HttpEndpoint {
   readonly method = 'post';
   readonly path = '/sent-games';
   readonly authenticated = true;
-  /** A sender sends a game now and then; each one takes rows of the database for a week. */
+  /** A sender sends a game now and then; each one takes rows of the database for up to two days. */
   readonly perIdentityPerMinute = 5;
   readonly #sendGame: SendGameUseCase;
   readonly #runCommand: RunCommand;
@@ -140,7 +140,7 @@ export class SentGamePreviewEndpoint implements HttpEndpoint {
   }
 }
 
-/** POST /sent-games/:sentGameId/members/:memberId/claim: the device claims that free nickname. */
+/** POST /sent-games/:sentGameId/members/:memberId/claim: the device claims that free nickname, with its avatar. */
 export class ClaimNicknameEndpoint implements HttpEndpoint {
   readonly method = 'post';
   readonly path = '/sent-games/:sentGameId/members/:memberId/claim';
@@ -154,12 +154,13 @@ export class ClaimNicknameEndpoint implements HttpEndpoint {
   }
 
   async handle(req: Request, res: Response): Promise<void> {
-    parseBody(ClaimNicknameRequestDto, req.body ?? {});
+    const { avatar } = parseBody(ClaimNicknameRequestDto, req.body ?? {});
     await this.#runCommand(() =>
       this.#claimNickname.execute({
         identity: identityOf(res),
         sentGameId: String(req.params.sentGameId),
         memberId: String(req.params.memberId),
+        ...(avatar && { avatar }),
       }),
     );
     res.status(204).end();

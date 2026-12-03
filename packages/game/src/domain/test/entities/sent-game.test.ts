@@ -139,7 +139,7 @@ describe('A sent game', () => {
       expect(sentGame().deadlineAt).toEqual(AFTER_THE_DEADLINE);
     });
 
-    it('lasts 24 hours, 48 hours or a week only', () => {
+    it('lasts 2 hours, 8 hours or 24 hours only', () => {
       expect(() =>
         SentGame.send(
           {
@@ -151,7 +151,7 @@ describe('A sent game', () => {
               underEighteen: false,
             },
             memberNicknames: ['Luis'],
-            settings: { ...settings(), deadlineHours: 12 as 24 },
+            settings: { ...settings(), deadlineHours: 48 as 24 },
             dilemmas: dilemmas(),
             at: SENT_AT,
             memberIds: ['Ana', 'Luis'],
@@ -228,6 +228,20 @@ describe('A sent game', () => {
       game.claim('Luis', 'TestLuisIdentity', false);
 
       expect(game.memberOf('TestLuisIdentity')?.nickname).toBe('Luis');
+    });
+
+    it('takes the avatar the device chose, or keeps the one the member had', () => {
+      const game = sentGame();
+      const martaAvatar = game.members.find(({ id }) => id === 'Marta')!.avatar;
+
+      game.claim('Luis', 'TestLuisIdentity', false, new AvatarVO('face-07', 'rust'));
+      game.claim('Marta', 'TestMartaIdentity', false);
+
+      expect(game.memberOf('TestLuisIdentity')?.avatar).toEqual({
+        face: 'face-07',
+        color: 'rust',
+      });
+      expect(game.memberOf('TestMartaIdentity')?.avatar).toEqual(martaAvatar);
     });
 
     it('cannot claim one already claimed, nor a second one', () => {

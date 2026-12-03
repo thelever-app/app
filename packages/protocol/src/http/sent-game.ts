@@ -21,8 +21,8 @@ import {
   TitleHolderDto,
 } from '../server-messages.ts';
 
-/** How long a sent game gives its members to answer: 24 hours, 48 hours or a week. */
-export const DeadlineHoursDto = z.union([z.literal(24), z.literal(48), z.literal(168)]);
+/** How long a sent game gives its members to answer: 2 hours, 8 hours or 24 hours. */
+export const DeadlineHoursDto = z.union([z.literal(2), z.literal(8), z.literal(24)]);
 
 const ANY = { age: 'any', compromising: 'any' } as const;
 const ADULTS = { age: 'adults-only', compromising: 'any' } as const;
@@ -262,7 +262,10 @@ export const SentGamePreviewResponseDto = z.strictObject({
 });
 
 /** POST /sent-games/:sentGameId/members/:memberId/claim: the device claims that nickname. */
-export const ClaimNicknameRequestDto = z.strictObject({});
+export const ClaimNicknameRequestDto = z.strictObject({
+  /** The avatar the device chose for the member; without it, the member keeps theirs. */
+  avatar: AvatarDto.optional(),
+});
 
 /** PUT /sent-games/:sentGameId/answers/:dilemmaId: a complete answer, or a change to one. */
 export const AnswerSentDilemmaRequestDto = z.strictObject({

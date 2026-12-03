@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23 de noviembre de 2026';
 const COOKIES_UPDATED = '28 de noviembre de 2026';
-const PRIVACY_UPDATED = '2 de diciembre de 2026';
+const PRIVACY_UPDATED = '3 de diciembre de 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -166,7 +166,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Cuánto tiempo guardamos tus datos',
       paragraphs: [
         '- Lo que respondes en una partida: menos de 24 horas desde que se cierra la sala.',
-        '- Una partida enviada al grupo, con los apodos de sus miembros y lo que respondéis: entre 24 y 25 horas después de que se cierre, cuando terminan todos o cuando acaba su plazo, que es como mucho de una semana.',
+        '- Una partida enviada al grupo, con los apodos de sus miembros y lo que respondéis: entre 24 y 25 horas después de que se cierre, cuando terminan todos o cuando acaba su plazo, que es como mucho de 24 horas.',
         '- Tus «Buen dilema» y la marca de que votaste a solas: hasta que pidas borrar tus datos, te opongas o pases 24 meses sin abrir la app.',
         '- Tu edad, tu región, tu código para peticiones y lo que aceptaste: mientras uses la app y, si borras tus datos, un registro mínimo de lo que aceptaste durante 3 años.',
         '- Los datos de uso con tu identificador: 13 meses; después, solo totales que no te identifican.',

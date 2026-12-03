@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23 novembre 2026';
 const COOKIES_UPDATED = '28 novembre 2026';
-const PRIVACY_UPDATED = '2 dicembre 2026';
+const PRIVACY_UPDATED = '3 dicembre 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -166,7 +166,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Per quanto tempo conserviamo i tuoi dati',
       paragraphs: [
         '- Ciò che rispondi in una partita: meno di 24 ore dalla chiusura della stanza.',
-        '- Una partita inviata al gruppo, con i soprannomi dei suoi membri e ciò che rispondete: tra 24 e 25 ore dopo la sua chiusura, quando finiscono tutti o quando scade il suo termine, che è al massimo di una settimana.',
+        '- Una partita inviata al gruppo, con i soprannomi dei suoi membri e ciò che rispondete: tra 24 e 25 ore dopo la sua chiusura, quando finiscono tutti o quando scade il suo termine, che è al massimo di 24 ore.',
         '- I tuoi «Bel dilemma» e il segno che hai votato da solo: finché non chiedi di cancellare i tuoi dati, ti opponi o passi 24 mesi senza aprire l’app.',
         '- La tua età, la tua regione, il tuo codice per le richieste e ciò che hai accettato: finché usi l’app e, se cancelli i tuoi dati, una traccia minima di ciò che hai accettato per 3 anni.',
         '- I dati d’uso con il tuo identificativo: 13 mesi; poi, solo totali che non ti identificano.',

@@ -7,7 +7,7 @@ import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
 
 /** With milliseconds, so a repository that rounds times fails. */
 const SENT_AT = new Date('2026-12-02T15:00:00.123Z');
-const LATER = new Date('2026-12-02T18:00:00.456Z');
+const LATER = new Date('2026-12-02T16:00:00.456Z');
 const HOUR = 60 * 60 * 1000;
 
 /** Two different seals, so a repository that mixes them up fails. */
@@ -26,7 +26,7 @@ const LUIS_SEAL = {
 
 /**
  * Ana sends a game of No filter of three dilemmas, the second with the gap, to Luis, Marta and
- * Pablo, with a deadline of 48 hours; not the defaults, so a repository that loses them fails.
+ * Pablo, with a deadline of 2 hours; not the defaults, so a repository that loses them fails.
  */
 export function sentGame(id = 'TestSentGameId'): SentGame {
   return SentGame.send(
@@ -45,7 +45,7 @@ export function sentGame(id = 'TestSentGameId'): SentGame {
           dilemmaLanguage: 'ca',
           newDilemmas: false,
         }).toSnapshot(),
-        deadlineHours: 48,
+        deadlineHours: 2,
         deadlineText: 'mañana a las 16:00',
       },
       dilemmas: ['TestDilemma1', 'TestDilemma2', 'TestDilemma3'].map((dilemmaId, index) => ({
@@ -101,7 +101,7 @@ export function describeSentGameRepositoryContract(
       game.recordReport(luis, 'TestDilemma2', true);
       game.skip(luis, 'TestDilemma2', LATER);
       game.recordReport(ana, 'TestDilemma3', false);
-      game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 48 * HOUR));
+      game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 2 * HOUR));
 
       await repository.save(game);
 
@@ -142,7 +142,7 @@ export function describeSentGameRepositoryContract(
       const repository = await create();
       const game = sentGame();
       await repository.save(game);
-      const deadline = new Date(SENT_AT.getTime() + 48 * HOUR);
+      const deadline = new Date(SENT_AT.getTime() + 2 * HOUR);
 
       expect(await repository.findIdsDueToClose(new Date(deadline.getTime() - 1))).toEqual([]);
       expect(await repository.findIdsDueToClose(deadline)).toEqual([game.id]);

@@ -1203,9 +1203,9 @@
         "pickHint": "Only dilemmas suitable for this game appear. A dilemma already in another round can’t be repeated.",
         "deadline": "Deadline",
         "deadlines": {
-          "24": "24 hours",
-          "48": "48 hours",
-          "168": "1 week"
+          "2": "2 hours",
+          "8": "8 hours",
+          "24": "24 hours"
         },
         "deadlineHint": "Closes {{when}}, or earlier if you all vote.",
         "submit": "Create and send to the group",
@@ -1213,7 +1213,7 @@
       }
     },
     "share": {
-      "invite_today": "{{sender}} sent you a TheLever game. Vote before today at {{time}}",
+      "invite_today": "{{sender}} sent you a TheLever game. Vote by {{time}} today",
       "invite_tomorrow": "{{sender}} sent you a TheLever game. Vote before tomorrow at {{time}}",
       "invite_weekday": "{{sender}} sent you a TheLever game. Vote before {{weekday}} at {{time}}",
       "invite_date": "{{sender}} sent you a TheLever game. Vote before {{weekday}} {{day}} at {{time}}",
@@ -1242,6 +1242,7 @@
       "compromisingLead": "With awkward dilemmas.",
       "compromisingText": "Some may put you on the spot in front of someone in the game.",
       "question": "Who are you?",
+      "yourAvatar": "Your avatar in this game",
       "taken": "{{name}}, already chosen",
       "start": "Start voting",
       "missing": "Choose your nickname",

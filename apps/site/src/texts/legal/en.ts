@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '23 November 2026';
 const COOKIES_UPDATED = '28 November 2026';
-const PRIVACY_UPDATED = '2 December 2026';
+const PRIVACY_UPDATED = '3 December 2026';
 
 /** The terms of use of the app, version 1, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -165,7 +165,7 @@ export const appPrivacy: OwnPage = {
       heading: 'How long we keep your data',
       paragraphs: [
         '- What you answer in a game: less than 24 hours from the room closing.',
-        '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished or when its deadline ends, which is one week at most.',
+        '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished or when its deadline ends, which is 24 hours at most.',
         '- Your “Good dilemma” likes and the mark that you voted alone: until you ask to delete your data, object or spend 24 months without opening the app.',
         '- Your age, your region, your request code and what you accepted: while you use the app and, if you delete your data, a minimal record of what you accepted for 3 years.',
         '- Usage data with your identifier: 13 months; after that, only totals that do not identify you.',

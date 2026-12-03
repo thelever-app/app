@@ -46,7 +46,7 @@ Feature: Send a game to the group
   @ui
   Scenario: The settings have a deadline instead of time per dilemma
     When the sender reaches the settings of the game
-    Then the deadline is 24 hours, with 48 hours and 1 week as the other options
+    Then the deadline is 8 hours, with 2 hours and 24 hours as the other options
     And there is no time per dilemma
     And no round can have the players origin
 
