@@ -207,6 +207,63 @@ describe('SentGameScreen', () => {
     expect(screen.getByText('Dilema 1 de 2')).toBeDefined();
   });
 
+  it('should let go of a nickname that is not yours, once confirmed, and ask who you are again', async () => {
+    // Arrange
+    const letGoOfNickname = vi.fn(async () => {});
+    const { rendered } = openLink([asLuis(), aSentGame()], { letGoOfNickname });
+    await rendered;
+    await screen.findByText('Dilema 1 de 2');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'No soy Luis' }));
+    const sheet = await screen.findByRole('dialog', { name: '¿No eres Luis?' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Elegir otro apodo' }));
+
+    // Assert
+    expect(await screen.findByRole('radiogroup', { name: '¿Quién eres?' })).toBeDefined();
+    expect(letGoOfNickname).toHaveBeenCalledWith('test-sent-game-id');
+  });
+
+  it('should offer no letting go once the member played with the nickname', async () => {
+    // Arrange
+    const luis = asLuis();
+    const { rendered } = openLink([{ ...luis, you: { ...luis.you!, canLetGoOfNickname: false } }]);
+    await rendered;
+    await screen.findByText('Dilema 1 de 2');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'No voy a jugar' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'No soy Luis' })).toBeNull();
+  });
+
+  it('should sit out once confirmed, and play again where it was left', async () => {
+    // Arrange
+    const sitOut = vi.fn(async () => {});
+    const playAgain = vi.fn(async () => {});
+    const luis = asLuis();
+    const sittingOut: SentGameDto = { ...luis, you: { ...luis.you!, sittingOut: true } };
+    const { rendered } = openLink([luis, sittingOut, luis], { sitOut, playAgain });
+    await rendered;
+    await screen.findByText('Dilema 1 de 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'No voy a jugar' }));
+    const sheet = await screen.findByRole('dialog', { name: '¿No vas a jugar?' });
+
+    // Act
+    fireEvent.click(within(sheet).getByRole('button', { name: 'No voy a jugar' }));
+    await screen.findByRole('heading', { name: 'No juegas esta partida' });
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a jugar' }));
+
+    // Assert
+    await screen.findByText('Dilema 1 de 2');
+    expect(sitOut).toHaveBeenCalledWith('test-sent-game-id');
+    expect(playAgain).toHaveBeenCalledWith('test-sent-game-id');
+  });
+
   it('should say who is missing once finished, and remind them with the link', async () => {
     // Arrange
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});

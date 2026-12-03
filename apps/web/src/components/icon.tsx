@@ -97,6 +97,8 @@ import restartAlt from '@material-symbols/svg-500/rounded/restart_alt.svg?url';
 import publicIcon from '@material-symbols/svg-500/rounded/public.svg?url';
 import history from '@material-symbols/svg-500/rounded/history.svg?url';
 import send from '@material-symbols/svg-500/rounded/send-fill.svg?url';
+import personOff from '@material-symbols/svg-500/rounded/person_off.svg?url';
+import doNotDisturbOn from '@material-symbols/svg-500/rounded/do_not_disturb_on.svg?url';
 import playArrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?url';
 import styles from './icon.module.css';
 
@@ -110,6 +112,8 @@ const ICONS = {
   public: publicIcon,
   history,
   send,
+  personOff,
+  doNotDisturbOn,
   playArrow,
   ad,
   autoDelete,

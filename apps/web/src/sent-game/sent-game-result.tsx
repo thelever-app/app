@@ -14,6 +14,7 @@ import { groupScreens, resultsScreens, shownTitles } from '../results/titles.ts'
 import styles from '../results/results.module.css';
 import { REVEAL_INTRO_MS, RevealIntro } from '../reveal/reveal-intro.tsx';
 import { RevealScreen } from '../reveal/reveal-screen.tsx';
+import { rememberResultSeen, resultSeen } from './result-seen.ts';
 import { type ClaimedSentGame, sentPlayOf, sentRevealOf } from './sent-game-view.ts';
 
 /** Where the member is in the result: the passage, a reveal, a screen of the results, or the end. */
@@ -22,26 +23,6 @@ type Stage =
   | { readonly kind: 'reveal'; readonly position: number }
   | { readonly kind: 'results'; readonly step: number }
   | { readonly kind: 'end' };
-
-const SEEN_KEY = 'thelever.sentGameSeen.';
-
-/** Whether the device already went through the result of the sent game to its end. */
-function seen(sentGameId: string): boolean {
-  try {
-    return localStorage.getItem(`${SEEN_KEY}${sentGameId}`) !== null;
-  } catch {
-    return false;
-  }
-}
-
-/** The device went through the result: next time, it opens at the end. */
-function rememberSeen(sentGameId: string): void {
-  try {
-    localStorage.setItem(`${SEEN_KEY}${sentGameId}`, '1');
-  } catch {
-    // A browser that keeps nothing shows the result from its start every time.
-  }
-}
 
 interface SentGameResultProps {
   readonly game: ClaimedSentGame;
@@ -70,7 +51,7 @@ export function SentGameResult({
 }: SentGameResultProps) {
   const { t } = useTranslation();
   const [stage, setStage] = useState<Stage>(() =>
-    seen(game.sentGameId) ? { kind: 'end' } : { kind: 'intro' },
+    resultSeen(game.sentGameId) ? { kind: 'end' } : { kind: 'intro' },
   );
   const count = game.dilemmaCount;
 
@@ -80,7 +61,7 @@ export function SentGameResult({
     return () => clearTimeout(hide);
   }, [stage.kind]);
   useEffect(() => {
-    if (stage.kind === 'end') rememberSeen(game.sentGameId);
+    if (stage.kind === 'end') rememberResultSeen(game.sentGameId);
   }, [stage.kind, game.sentGameId]);
 
   if (stage.kind === 'intro') {

@@ -116,6 +116,10 @@
     "showQr": "Show QR",
     "report": "Report this dilemma",
     "reportSubtitle": "No one in the group will know",
+    "letGo": "I'm not {{nickname}}",
+    "letGoSubtitle": "Free the nickname for whoever it belongs to",
+    "sitOut": "I won't play",
+    "sitOutSubtitle": "The group will stop waiting for you",
     "reported": "You already reported this dilemma",
     "leave": "Leave the game"
   },
@@ -353,7 +357,19 @@
     "playLive": "Play live",
     "playLiveHint": "Everyone at once, each on their phone",
     "sendToGroup": "Send to the group",
-    "sendToGroupHint": "Everyone votes separately. The result arrives once you have all voted"
+    "sendToGroupHint": "Everyone votes separately. The result arrives once you have all voted",
+    "yourGames": {
+      "title": "Your games",
+      "gameOf": "{{sender}}'s game",
+      "badges": {
+        "your-turn": "Your turn to vote",
+        "result": "The result is out"
+      },
+      "left_one": "{{count}} of {{total}} dilemmas left · closes {{when}}",
+      "left_other": "{{count}} of {{total}} dilemmas left · closes {{when}}",
+      "finished": "{{finished}} of {{total}} of you voted",
+      "waiting": "Waiting for {{names}} · closes {{when}}"
+    }
   },
   "joinCode": {
     "title": "Type the room code",
@@ -1256,6 +1272,23 @@
       "title": "You’re done",
       "remind": "Remind the group",
       "change": "Change my answers"
+    },
+    "letGo": {
+      "title": "Not {{nickname}}?",
+      "text": "{{nickname}} is free again for whoever it belongs to, and you choose your nickname again.",
+      "confirm": "Choose another nickname",
+      "cancel": "Cancel"
+    },
+    "sitOut": {
+      "title": "Won't you play?",
+      "text": "The group will stop waiting for you and the dilemmas you have left will count as «didn't vote». You'll see the result when the others finish.",
+      "confirm": "I won't play",
+      "cancel": "Keep playing"
+    },
+    "sittingOut": {
+      "title": "You're not playing this game",
+      "text": "The result comes out when the others finish or {{when}}, at the same link.",
+      "playAgain": "Play again"
     },
     "last": {
       "title": "The result is ready",

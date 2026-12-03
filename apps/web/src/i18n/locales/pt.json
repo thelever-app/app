@@ -126,6 +126,10 @@
     "showQr": "Mostrar QR",
     "report": "Reportar este dilema",
     "reportSubtitle": "Ninguém do grupo vai saber",
+    "letGo": "Não sou {{nickname}}",
+    "letGoSubtitle": "Deixa a alcunha livre para quem a for",
+    "sitOut": "Não vou jogar",
+    "sitOutSubtitle": "O grupo deixa de esperar por ti",
     "reported": "Já reportaste este dilema",
     "leave": "Sair da partida"
   },
@@ -375,7 +379,20 @@
     "playLive": "Jogar ao vivo",
     "playLiveHint": "Todos ao mesmo tempo, cada um no seu telemóvel",
     "sendToGroup": "Enviar ao grupo",
-    "sendToGroupHint": "Vota-se em separado. O resultado chega quando todos tiverem votado"
+    "sendToGroupHint": "Vota-se em separado. O resultado chega quando todos tiverem votado",
+    "yourGames": {
+      "title": "Os teus jogos",
+      "gameOf": "Jogo de {{sender}}",
+      "badges": {
+        "your-turn": "É a tua vez de votar",
+        "result": "O resultado já saiu"
+      },
+      "left_one": "Falta-te {{count}} de {{total}} dilemas · fecha {{when}}",
+      "left_other": "Faltam-te {{count}} de {{total}} dilemas · fecha {{when}}",
+      "left_many": "Faltam-te {{count}} de {{total}} dilemas · fecha {{when}}",
+      "finished": "Votaram {{finished}} de {{total}}",
+      "waiting": "À espera de {{names}} · fecha {{when}}"
+    }
   },
   "joinCode": {
     "title": "Escreve o código da sala",
@@ -1295,6 +1312,23 @@
       "title": "Terminaste",
       "remind": "Lembrar o grupo",
       "change": "Mudar as minhas respostas"
+    },
+    "letGo": {
+      "title": "Não és {{nickname}}?",
+      "text": "{{nickname}} volta a ficar livre para quem o for, e escolhes a tua alcunha outra vez.",
+      "confirm": "Escolher outra alcunha",
+      "cancel": "Cancelar"
+    },
+    "sitOut": {
+      "title": "Não vais jogar?",
+      "text": "O grupo deixa de esperar por ti e os dilemas que te faltam contam como «não votou». Vês o resultado quando os outros terminarem.",
+      "confirm": "Não vou jogar",
+      "cancel": "Continuar a jogar"
+    },
+    "sittingOut": {
+      "title": "Não jogas este jogo",
+      "text": "O resultado sai quando os outros terminarem ou {{when}}, no mesmo link.",
+      "playAgain": "Voltar a jogar"
     },
     "last": {
       "title": "Já está o resultado",

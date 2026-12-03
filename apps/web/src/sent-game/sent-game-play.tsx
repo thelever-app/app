@@ -13,6 +13,7 @@ import type { AnswerDraft } from '../room/room-provider.tsx';
 import { DilemmaScreen } from '../screens/dilemma-screen.tsx';
 import refusal from '../screens/join-refusal.module.css';
 import screen from '../screens/screen.module.css';
+import { type Leaving, LeaveSheet } from './leave-sheet.tsx';
 import { SentSummary } from './send-screen.tsx';
 import sendStyles from './send-screen.module.css';
 import { type ClaimedSentGame, sentPlayOf } from './sent-game-view.ts';
@@ -155,7 +156,8 @@ export function WhoAreYouScreen({
 /**
  * The dilemma of a sent game at that position, as in a room without its time, its group nor its
  * code: each member answers at their own pace. The answer goes complete, once the member confirms
- * it: a sent game keeps no half answers.
+ * it: a sent game keeps no half answers. From the menu, the member lets go of a nickname they have
+ * not played with, or sits out, each once confirmed.
  */
 export function SentPlayScreen({
   game,
@@ -164,6 +166,8 @@ export function SentPlayScreen({
   onReport,
   onSkip,
   onShareLink,
+  onLetGoOfNickname,
+  onSitOut,
 }: {
   readonly game: ClaimedSentGame;
   readonly position: number;
@@ -171,26 +175,45 @@ export function SentPlayScreen({
   readonly onReport: (dilemmaId: string, reason: ReportReasonDto, comment: string) => void;
   readonly onSkip: (dilemmaId: string) => void;
   readonly onShareLink: () => Promise<Shared>;
+  readonly onLetGoOfNickname: () => void;
+  readonly onSitOut: () => void;
 }) {
   const { t } = useTranslation();
   // What the screen holds of the answer until the member confirms it; only then does it go.
   const held = useRef<AnswerDraft>(undefined);
+  const [leaving, setLeaving] = useState<Leaving>();
   const last = position === game.dilemmaCount - 1;
+  const nickname = game.members.find(({ memberId }) => memberId === game.you.memberId)!.nickname;
   return (
-    <DilemmaScreen
-      key={position}
-      game={sentPlayOf(game, position)}
-      onAnswer={(answer) => {
-        held.current = answer;
-      }}
-      onDone={() => {
-        if (held.current) onAnswer(held.current);
-      }}
-      onReport={onReport}
-      onSkip={onSkip}
-      onShareLink={onShareLink}
-      nextLabel={last ? t('sentGame.play.finish') : t('sentGame.play.next')}
-    />
+    <>
+      {leaving && (
+        <LeaveSheet
+          leaving={leaving}
+          onConfirm={leaving.kind === 'let-go' ? onLetGoOfNickname : onSitOut}
+          onClose={() => setLeaving(undefined)}
+        />
+      )}
+      <DilemmaScreen
+        key={position}
+        game={sentPlayOf(game, position)}
+        onAnswer={(answer) => {
+          held.current = answer;
+        }}
+        onDone={() => {
+          if (held.current) onAnswer(held.current);
+        }}
+        onReport={onReport}
+        onSkip={onSkip}
+        onShareLink={onShareLink}
+        nextLabel={last ? t('sentGame.play.finish') : t('sentGame.play.next')}
+        letGoOfNickname={
+          game.you.canLetGoOfNickname
+            ? { nickname, onSelect: () => setLeaving({ kind: 'let-go', nickname }) }
+            : undefined
+        }
+        onSitOut={() => setLeaving({ kind: 'sit-out' })}
+      />
+    </>
   );
 }
 
@@ -254,6 +277,50 @@ export function FinishedScreen({
             {t('sentGame.finished.change')}
           </button>
         )}
+      </footer>
+    </div>
+  );
+}
+
+/** «No juegas esta partida»: who is still missing, a reminder to the group, and playing again. */
+export function SittingOutScreen({
+  game,
+  text,
+  summary,
+  onRemind,
+  onPlayAgain,
+  onHome,
+}: {
+  readonly game: SentGameDto;
+  /** When the result comes out. */
+  readonly text: string;
+  /** What it plays: «Clásica · 8 dilemas». */
+  readonly summary: string;
+  readonly onRemind: () => void;
+  readonly onPlayAgain: () => void;
+  readonly onHome: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={`${screen.screen} ${screen.fixed}`}>
+      <CloseHeader onHome={onHome} />
+      <main className={sendStyles.main} tabIndex={0}>
+        <SentSummary
+          icon="doNotDisturbOn"
+          title={t('sentGame.sittingOut.title')}
+          text={text}
+          missing={game.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname)}
+          summary={summary}
+        />
+      </main>
+      <footer className={sendStyles.footer}>
+        <button type="button" className={sendStyles.primary} onClick={onRemind}>
+          <Icon name="iosShare" size={20} />
+          {t('sentGame.finished.remind')}
+        </button>
+        <button type="button" className={sendStyles.secondary} onClick={onPlayAgain}>
+          {t('sentGame.sittingOut.playAgain')}
+        </button>
       </footer>
     </div>
   );

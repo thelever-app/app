@@ -29,6 +29,11 @@ interface GameMenuProps {
   readonly onReport?: (() => void) | undefined;
   /** In a room; a sent game is never left, its link stays. */
   readonly onLeave?: (() => void) | undefined;
+  /** In a sent game, before playing with the nickname: the device lets go of it. */
+  readonly letGoOfNickname?:
+    { readonly nickname: string; readonly onSelect: () => void } | undefined;
+  /** In a sent game, while the member has dilemmas left: they will not play. */
+  readonly onSitOut?: (() => void) | undefined;
 }
 
 /** «Más opciones» and the menu of the game it opens. */
@@ -42,6 +47,8 @@ export function GameMenu({
   onShowGroup,
   onReport,
   onLeave,
+  letGoOfNickname,
+  onSitOut,
 }: GameMenuProps) {
   const { t } = useTranslation();
   const [isRestartOpen, setIsRestartOpen] = useState(false);
@@ -104,6 +111,22 @@ export function GameMenu({
                     <span className={styles.itemTitle}>{t('gameMenu.reported')}</span>
                   </span>
                 </li>
+              )}
+              {letGoOfNickname && (
+                <MenuItem
+                  icon="personOff"
+                  title={t('gameMenu.letGo', { nickname: letGoOfNickname.nickname })}
+                  subtitle={t('gameMenu.letGoSubtitle')}
+                  onSelect={letGoOfNickname.onSelect}
+                />
+              )}
+              {onSitOut && (
+                <MenuItem
+                  icon="doNotDisturbOn"
+                  title={t('gameMenu.sitOut')}
+                  subtitle={t('gameMenu.sitOutSubtitle')}
+                  onSelect={onSitOut}
+                />
               )}
               <SoundRow />
             </ul>

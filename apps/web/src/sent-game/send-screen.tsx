@@ -610,7 +610,7 @@ export function SentSummary({
   readonly text: string;
   readonly missing: readonly string[];
   readonly summary: string;
-  readonly icon?: 'send' | 'check';
+  readonly icon?: 'send' | 'check' | 'doNotDisturbOn';
 }) {
   const { t } = useTranslation();
   return (

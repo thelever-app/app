@@ -21,6 +21,7 @@ import {
   type SendGameRequestDto,
   SendGameResponseDto,
   SentGameDto,
+  YourSentGamesResponseDto,
   SentGamePreviewResponseDto,
   type ShareSentGameRequestDto,
   WorldResultResponseDto,
@@ -104,8 +105,16 @@ export interface RoomApi {
   sendGame(request: SendGameRequestDto): Promise<SendGameResponseDto>;
   /** Who sent a game, for the welcome of a device that opens its link before its first access. */
   previewSentGame(sentGameId: string): Promise<SentGamePreviewResponseDto>;
+  /** The sent games where this device claimed a member, as the home lists them. */
+  yourSentGames(): Promise<YourSentGamesResponseDto>;
   /** What this device sees of a sent game, with its dilemmas in the language of the device. */
   sentGame(sentGameId: string, language: string): Promise<SentGameDto>;
+  /** The device lets go of the nickname it claimed, before playing with it. */
+  letGoOfNickname(sentGameId: string): Promise<void>;
+  /** The member will not play: the group stops waiting for them. */
+  sitOut(sentGameId: string): Promise<void>;
+  /** The member who sat out plays again. */
+  playAgain(sentGameId: string): Promise<void>;
   /** The device claims the nickname of a member, for good. */
   claimNickname(sentGameId: string, memberId: string, avatar: AvatarDto): Promise<void>;
   /** A complete answer to a dilemma of the sent game, or a change to one. */
@@ -298,12 +307,19 @@ export function httpRoomApi({
         `/sent-games/${encodeURIComponent(sentGameId)}/preview`,
         SentGamePreviewResponseDto,
       ),
+    yourSentGames: () => call('GET', '/sent-games', YourSentGamesResponseDto),
     sentGame: (sentGameId, language) =>
       call(
         'GET',
         `/sent-games/${encodeURIComponent(sentGameId)}?${new URLSearchParams({ language }).toString()}`,
         SentGameDto,
       ),
+    letGoOfNickname: (sentGameId) =>
+      call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/let-go`, NO_CONTENT, {}),
+    sitOut: (sentGameId) =>
+      call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/sit-out`, NO_CONTENT, {}),
+    playAgain: (sentGameId) =>
+      call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/play-again`, NO_CONTENT, {}),
     claimNickname: (sentGameId, memberId, avatar) =>
       call(
         'POST',
