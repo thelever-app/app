@@ -103,6 +103,7 @@ async function save(db: Transaction<GameTables>, snapshot: SentGameSnapshot): Pr
     rounds: JSON.stringify(settings.play.rounds),
     deadline_hours: settings.deadlineHours,
     deadline_text: settings.deadlineText,
+    name: settings.name,
     created_at: snapshot.createdAt,
     closed_at: snapshot.closedAt,
     closed_by: snapshot.closedBy,
@@ -149,6 +150,7 @@ async function save(db: Transaction<GameTables>, snapshot: SentGameSnapshot): Pr
         avatar_color: member.avatar.color,
         identity: member.identity,
         sitting_out: member.sittingOut,
+        taken_out: member.takenOut,
         chosen_avatar_face: member.chosenAvatar?.face ?? null,
         chosen_avatar_color: member.chosenAvatar?.color ?? null,
       })),
@@ -254,6 +256,7 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
       },
       deadlineHours: row.deadline_hours,
       deadlineText: row.deadline_text,
+      name: row.name,
     },
     dilemmas: row.dilemmas.map((dilemma) => ({
       dilemmaId: dilemma.dilemma_id,
@@ -285,6 +288,7 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
         ),
         skipped: own.filter(({ skipped }) => skipped).map(({ dilemma_id }) => dilemma_id),
         sittingOut: member.sitting_out,
+        takenOut: member.taken_out,
         chosenAvatar:
           member.chosen_avatar_face === null || member.chosen_avatar_color === null
             ? null

@@ -334,6 +334,8 @@ export interface Database {
     rounds: ColumnType<RoundSnapshot[], string, string>;
     deadline_hours: DeadlineHours;
     deadline_text: string;
+    /** The name its sender gave it, if any. */
+    name: string | null;
     created_at: Date;
     closed_at: Date | null;
     closed_by: ClosedBy | null;
@@ -360,6 +362,8 @@ export interface Database {
     identity: string | null;
     /** Whether the member sits out: the group no longer waits for them. */
     sitting_out: boolean;
+    /** Whether the sender took the member out, who cannot play again. */
+    taken_out: boolean;
     /** The avatar the device chose on claiming the nickname, over the one sent; both or neither. */
     chosen_avatar_face: string | null;
     chosen_avatar_color: string | null;
