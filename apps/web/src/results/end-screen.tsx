@@ -33,8 +33,9 @@ interface EndScreenProps {
 /**
  * The end of the game: the place of the player, who is still in the room and who has left, the
  * card to share, the rematch for the host, the way back to the titles and the ranking and the way
- * out; in a sent game, another one to the same group and when the result is deleted. Nothing is played any more, and the device keeps the
- * dilemmas the player played, so the next games put first what nobody played.
+ * out; in a sent game, another one to the same group, when the result is deleted and, as the group
+ * is not together, that the live mode is there for when it is. Nothing is played any more, and the
+ * device keeps the dilemmas the player played, so the next games put first what nobody played.
  */
 export function EndScreen({
   game,
@@ -50,6 +51,7 @@ export function EndScreen({
   const roomId = useId();
   const rankingId = useId();
   const titlesId = useId();
+  const liveId = useId();
   const [sharing, setSharing] = useState(false);
   const [showNames, setShowNames] = useState(false);
   const anonymous = isAnonymous(game);
@@ -134,6 +136,19 @@ export function EndScreen({
             </p>
           )}
         </div>
+        {!room && (
+          <section className={styles.liveNotice} aria-labelledby={liveId}>
+            <span className={styles.liveSign}>
+              <Icon name="groups" size={22} />
+            </span>
+            <div className={styles.liveText}>
+              <h2 id={liveId} className={styles.liveTitle}>
+                {t('sentGame.end.live.title')}
+              </h2>
+              <p className={styles.liveBody}>{t('sentGame.end.live.text')}</p>
+            </div>
+          </section>
+        )}
         <div className={styles.actions}>
           {isHost && onRematch && (
             <button type="button" className={styles.rematch} onClick={onRematch}>

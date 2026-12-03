@@ -1233,7 +1233,11 @@
     "home": "Retour à l’accueil",
     "end": {
       "sendAnother": "En envoyer une autre au groupe",
-      "deletion": "Le résultat est supprimé {{when}}."
+      "deletion": "Le résultat est supprimé {{when}}.",
+      "live": {
+        "title": "Quand vous êtes ensemble, jouez en direct",
+        "text": "Tous en même temps, chacun sur son téléphone. Chaque dilemme se dévoile pour tout le monde en même temps et se discute sur le moment. C’est sur l’accueil."
+      }
     },
     "loading": "Ouverture de la partie…",
     "when": {

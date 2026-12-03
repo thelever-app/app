@@ -1233,7 +1233,11 @@
     "home": "Torna all’inizio",
     "end": {
       "sendAnother": "Inviane un’altra al gruppo",
-      "deletion": "Il risultato viene cancellato {{when}}."
+      "deletion": "Il risultato viene cancellato {{when}}.",
+      "live": {
+        "title": "Quando siete insieme, giocate dal vivo",
+        "text": "Tutti insieme, ognuno col suo telefono. Ogni dilemma si svela a tutti insieme e se ne parla sul momento. Lo trovate all’inizio."
+      }
     },
     "loading": "Apertura della partita…",
     "when": {
