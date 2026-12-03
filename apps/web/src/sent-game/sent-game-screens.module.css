@@ -114,6 +114,17 @@
   font-weight: 600;
 }
 
+.yourAvatar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.yourAvatarText {
+  margin: 0;
+  font-weight: 600;
+}
+
 .spacer {
   flex-grow: 1;
 }

@@ -107,7 +107,7 @@ export interface RoomApi {
   /** What this device sees of a sent game, with its dilemmas in the language of the device. */
   sentGame(sentGameId: string, language: string): Promise<SentGameDto>;
   /** The device claims the nickname of a member, for good. */
-  claimNickname(sentGameId: string, memberId: string): Promise<void>;
+  claimNickname(sentGameId: string, memberId: string, avatar: AvatarDto): Promise<void>;
   /** A complete answer to a dilemma of the sent game, or a change to one. */
   answerSentDilemma(
     sentGameId: string,
@@ -304,12 +304,12 @@ export function httpRoomApi({
         `/sent-games/${encodeURIComponent(sentGameId)}?${new URLSearchParams({ language }).toString()}`,
         SentGameDto,
       ),
-    claimNickname: (sentGameId, memberId) =>
+    claimNickname: (sentGameId, memberId, avatar) =>
       call(
         'POST',
         `/sent-games/${encodeURIComponent(sentGameId)}/members/${encodeURIComponent(memberId)}/claim`,
         NO_CONTENT,
-        {},
+        { avatar },
       ),
     answerSentDilemma: (sentGameId, dilemmaId, answer) =>
       call(

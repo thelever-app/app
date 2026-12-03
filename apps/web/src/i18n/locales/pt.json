@@ -1240,9 +1240,9 @@
         "pickHint": "Só aparecem dilemas adequados a este jogo. Um dilema que já está noutra ronda não se pode repetir.",
         "deadline": "Prazo",
         "deadlines": {
-          "24": "24 horas",
-          "48": "48 horas",
-          "168": "1 semana"
+          "2": "2 horas",
+          "8": "8 horas",
+          "24": "24 horas"
         },
         "deadlineHint": "Fecha {{when}}, ou antes se todos votarem.",
         "submit": "Criar e enviar ao grupo",
@@ -1281,6 +1281,7 @@
       "compromisingLead": "Com dilemas comprometedores.",
       "compromisingText": "Alguns podem deixar-te em evidência perante alguém do jogo.",
       "question": "Quem és?",
+      "yourAvatar": "O teu avatar neste jogo",
       "taken": "{{name}}, já escolhido",
       "start": "Começar a votar",
       "missing": "Escolhe a tua alcunha",

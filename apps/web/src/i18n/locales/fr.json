@@ -1240,9 +1240,9 @@
         "pickHint": "Seuls les dilemmes adaptés à cette partie apparaissent. Un dilemme déjà dans une autre manche ne peut pas être répété.",
         "deadline": "Délai",
         "deadlines": {
-          "24": "24 heures",
-          "48": "48 heures",
-          "168": "1 semaine"
+          "2": "2 heures",
+          "8": "8 heures",
+          "24": "24 heures"
         },
         "deadlineHint": "Se ferme {{when}}, ou avant si vous votez tous.",
         "submit": "Créer et envoyer au groupe",
@@ -1281,6 +1281,7 @@
       "compromisingLead": "Avec des dilemmes gênants.",
       "compromisingText": "Certains peuvent te mettre dans l’embarras devant quelqu’un de la partie.",
       "question": "Qui es-tu ?",
+      "yourAvatar": "Ton avatar dans cette partie",
       "taken": "{{name}}, déjà choisi",
       "start": "Commencer à voter",
       "missing": "Choisis ton pseudo",

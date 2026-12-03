@@ -1240,9 +1240,9 @@
         "pickHint": "Solo aparecen dilemas aptos para esta partida. Un dilema que ya está en otra ronda no se puede repetir.",
         "deadline": "Plazo",
         "deadlines": {
-          "24": "24 horas",
-          "48": "48 horas",
-          "168": "1 semana"
+          "2": "2 horas",
+          "8": "8 horas",
+          "24": "24 horas"
         },
         "deadlineHint": "Cierra {{when}}, o antes si votáis todos.",
         "submit": "Crear y enviar al grupo",
@@ -1281,6 +1281,7 @@
       "compromisingLead": "Con dilemas comprometidos.",
       "compromisingText": "Algunos pueden dejarte en evidencia ante alguien de la partida.",
       "question": "¿Quién eres?",
+      "yourAvatar": "Tu avatar en esta partida",
       "taken": "{{name}}, ya elegido",
       "start": "Empezar a votar",
       "missing": "Elige tu apodo",

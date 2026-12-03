@@ -66,7 +66,7 @@ type SentSettings = PlaySettings & { readonly deadlineHours: DeadlineHoursDto };
 
 type SentRound = NonNullable<SendGameRequestDto['settings']>['rounds'][number];
 
-const DEADLINES: readonly DeadlineHoursDto[] = [24, 48, 168];
+const DEADLINES: readonly DeadlineHoursDto[] = [2, 8, 24];
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
@@ -397,7 +397,7 @@ function SettingsStep({
       adultsOnly: preset.adultsOnly,
       compromisingDilemmas: preset.compromisingDilemmas,
       newDilemmas: true,
-      deadlineHours: 24 as DeadlineHoursDto,
+      deadlineHours: 8 as DeadlineHoursDto,
     },
     rounds: presetRounds(preset.rounds),
   }));

@@ -50,7 +50,33 @@ describe('SentGameScreen', () => {
 
     // Assert
     await screen.findByText('Dilema 1 de 2');
-    expect(claimNickname).toHaveBeenCalledWith('test-sent-game-id', 'test-luis');
+    expect(claimNickname).toHaveBeenCalledWith('test-sent-game-id', 'test-luis', {
+      face: 'face-01',
+      color: 'teal',
+    });
+  });
+
+  it('should let who chooses a nickname change its avatar before starting', async () => {
+    // Arrange
+    const claimNickname = vi.fn(async () => {});
+    const { rendered } = openLink([aSentGame(), asLuis()], { claimNickname });
+    await rendered;
+    fireEvent.click(await screen.findByRole('radio', { name: 'Luis' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: /^Cambiar avatar/ }));
+    const picker = await screen.findByRole('dialog');
+    fireEvent.click(within(picker).getByRole('button', { name: 'Cara 7' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Óxido' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Usar este' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar a votar' }));
+
+    // Assert
+    await screen.findByText('Dilema 1 de 2');
+    expect(claimNickname).toHaveBeenCalledWith('test-sent-game-id', 'test-luis', {
+      face: 'face-07',
+      color: 'rust',
+    });
   });
 
   it('should ask for another nickname when someone chose that one at the same moment', async () => {

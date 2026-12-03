@@ -139,9 +139,9 @@ export function SentGameScreen() {
         game={game}
         claimedMeanwhile={claimedMeanwhile}
         onHome={home}
-        onClaim={async (memberId) => {
+        onClaim={async (memberId, avatar) => {
           try {
-            await withAccess(() => api.claimNickname(sentGameId, memberId));
+            await withAccess(() => api.claimNickname(sentGameId, memberId, avatar));
             setClaimedMeanwhile(false);
           } catch (failure) {
             setClaimedMeanwhile(

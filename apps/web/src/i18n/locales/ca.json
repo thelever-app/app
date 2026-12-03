@@ -1240,9 +1240,9 @@
         "pickHint": "Només hi surten dilemes aptes per a aquesta partida. Un dilema que ja és en una altra ronda no es pot repetir.",
         "deadline": "Termini",
         "deadlines": {
-          "24": "24 hores",
-          "48": "48 hores",
-          "168": "1 setmana"
+          "2": "2 hores",
+          "8": "8 hores",
+          "24": "24 hores"
         },
         "deadlineHint": "Tanca {{when}}, o abans si voteu tots.",
         "submit": "Crear i enviar al grup",
@@ -1281,6 +1281,7 @@
       "compromisingLead": "Amb dilemes compromesos.",
       "compromisingText": "Alguns et poden deixar en evidència davant d’algú de la partida.",
       "question": "Qui ets?",
+      "yourAvatar": "El teu avatar en aquesta partida",
       "taken": "{{name}}, ja triat",
       "start": "Començar a votar",
       "missing": "Tria el teu sobrenom",

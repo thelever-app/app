@@ -1203,9 +1203,9 @@
         "pickHint": "Es erscheinen nur Dilemmata, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
         "deadline": "Frist",
         "deadlines": {
-          "24": "24 Stunden",
-          "48": "48 Stunden",
-          "168": "1 Woche"
+          "2": "2 Stunden",
+          "8": "8 Stunden",
+          "24": "24 Stunden"
         },
         "deadlineHint": "Schließt {{when}} oder früher, wenn alle abgestimmt haben.",
         "submit": "Erstellen und an die Gruppe senden",
@@ -1242,6 +1242,7 @@
       "compromisingLead": "Mit heiklen Dilemmata.",
       "compromisingText": "Manche können dich vor jemandem im Spiel bloßstellen.",
       "question": "Wer bist du?",
+      "yourAvatar": "Dein Avatar in diesem Spiel",
       "taken": "{{name}}, schon gewählt",
       "start": "Abstimmen beginnen",
       "missing": "Wähl deinen Spitznamen",

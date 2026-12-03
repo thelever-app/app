@@ -1240,9 +1240,9 @@
         "pickHint": "Compaiono solo dilemmi adatti a questa partita. Un dilemma già in un altro round non si può ripetere.",
         "deadline": "Scadenza",
         "deadlines": {
-          "24": "24 ore",
-          "48": "48 ore",
-          "168": "1 settimana"
+          "2": "2 ore",
+          "8": "8 ore",
+          "24": "24 ore"
         },
         "deadlineHint": "Si chiude {{when}}, o prima se votate tutti.",
         "submit": "Crea e invia al gruppo",
@@ -1281,6 +1281,7 @@
       "compromisingLead": "Con dilemmi compromettenti.",
       "compromisingText": "Alcuni possono metterti in imbarazzo davanti a qualcuno della partita.",
       "question": "Chi sei?",
+      "yourAvatar": "Il tuo avatar in questa partita",
       "taken": "{{name}}, già scelto",
       "start": "Inizia a votare",
       "missing": "Scegli il tuo nickname",

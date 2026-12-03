@@ -1,12 +1,14 @@
-import type { ReportReasonDto, SentGameDto } from '@thelever-app/protocol';
+import type { AvatarDto, ReportReasonDto, SentGameDto } from '@thelever-app/protocol';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import doubtingAtTrackEnd from '../assets/brand/doubting-at-track-end.svg?inline';
 import { Avatar } from '../avatar/avatar.tsx';
+import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import type { Shared } from '../game/game-menu.tsx';
 import { AMBIENCE_ICONS } from '../lobby/ambiences.ts';
+import { AvatarPickerSheet } from '../lobby/avatar-picker-sheet.tsx';
 import type { AnswerDraft } from '../room/room-provider.tsx';
 import { DilemmaScreen } from '../screens/dilemma-screen.tsx';
 import refusal from '../screens/join-refusal.module.css';
@@ -18,7 +20,8 @@ import styles from './sent-game-screens.module.css';
 
 /**
  * «¿Quién eres?»: whose game it is, what it plays, and the nicknames the sender wrote; the ones
- * already chosen cannot be chosen again. Choosing one is for good, on this device.
+ * already chosen cannot be chosen again. Whoever chooses one may change the avatar it came with.
+ * Choosing one is for good, on this device.
  */
 export function WhoAreYouScreen({
   game,
@@ -29,11 +32,14 @@ export function WhoAreYouScreen({
   readonly game: SentGameDto;
   /** Someone else chose the nickname at the same moment: the device chooses another. */
   readonly claimedMeanwhile: boolean;
-  readonly onClaim: (memberId: string) => Promise<void>;
+  readonly onClaim: (memberId: string, avatar: AvatarDto) => Promise<void>;
   readonly onHome: () => void;
 }) {
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<string>();
+  // The avatar the chosen member starts with: theirs, until the device changes it.
+  const [avatar, setAvatar] = useState<AvatarDto>();
+  const [pickingAvatar, setPickingAvatar] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const { settings } = game;
   const anonymous = settings.variant === 'anonymous';
@@ -93,9 +99,16 @@ export function WhoAreYouScreen({
                 aria-checked={chosen === member.memberId}
                 disabled={member.claimed}
                 className={styles.member}
-                onClick={() => setChosen(member.memberId)}
+                onClick={() => {
+                  setChosen(member.memberId);
+                  setAvatar(member.avatar);
+                }}
               >
-                <Avatar avatar={member.avatar} size="s" dimmed={member.claimed} />
+                <Avatar
+                  avatar={chosen === member.memberId && avatar ? avatar : member.avatar}
+                  size="s"
+                  dimmed={member.claimed}
+                />
                 {member.claimed
                   ? t('sentGame.who.taken', { name: member.nickname })
                   : member.nickname}
@@ -103,22 +116,37 @@ export function WhoAreYouScreen({
             ))}
           </div>
         </fieldset>
+        {chosen !== undefined && avatar && (
+          <div className={styles.yourAvatar}>
+            <AvatarButton avatar={avatar} onClick={() => setPickingAvatar(true)} />
+            <p className={styles.yourAvatarText}>{t('sentGame.who.yourAvatar')}</p>
+          </div>
+        )}
         <div className={styles.spacer} />
         <button
           type="button"
           className={sendStyles.primary}
           disabled={!available}
           onClick={() => {
-            if (chosen === undefined) return;
+            if (chosen === undefined || !avatar) return;
             setClaiming(true);
-            void onClaim(chosen).finally(() => {
+            void onClaim(chosen, avatar).finally(() => {
               setClaiming(false);
               setChosen(undefined);
+              setAvatar(undefined);
             });
           }}
         >
           {chosen === undefined ? t('sentGame.who.missing') : t('sentGame.who.start')}
         </button>
+        {pickingAvatar && avatar && (
+          <AvatarPickerSheet
+            current={avatar}
+            taken={[]}
+            onChoose={setAvatar}
+            onClose={() => setPickingAvatar(false)}
+          />
+        )}
       </div>
     </div>
   );
