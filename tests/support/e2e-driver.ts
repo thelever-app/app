@@ -2910,10 +2910,14 @@ export class E2eDriver implements GameDriver {
   /** The screen of the results the device of `viewer` shows, from 0, as its label counts it. */
   async resultsScreenShownTo(viewer: string): Promise<number> {
     const { page } = screenOf(this.#playerCalled(viewer));
-    const label = await page.getByText(SCREEN.resultsLabel).textContent();
-    const [shown] = /\d+/.exec(label ?? '') ?? [];
-    if (shown === undefined) throw new Error(`${viewer} sees no screen of the results`);
-    return Number(shown) - 1;
+    await page.getByText(SCREEN.resultsLabel).waitFor();
+    // Steady: a move of the group may still be on its way to the device.
+    return steady(async () => {
+      const label = await page.getByText(SCREEN.resultsLabel).textContent();
+      const [shown] = /\d+/.exec(label ?? '') ?? [];
+      if (shown === undefined) throw new Error(`${viewer} sees no screen of the results`);
+      return Number(shown) - 1;
+    });
   }
 
   /** From the strip, straight to the ranking: before it opens, the player is ready for it. */

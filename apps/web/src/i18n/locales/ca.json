@@ -833,6 +833,7 @@
       "label": "Pantalles dels resultats",
       "knows": "Qui et coneix",
       "ranking": "Classificació",
+      "rankingWaits": "Classificació, espera que hi arribeu tots",
       "divided": "Més dividit",
       "united": "Més d’acord"
     },

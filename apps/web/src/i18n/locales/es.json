@@ -833,6 +833,7 @@
       "label": "Pantallas de los resultados",
       "knows": "Quién te conoce",
       "ranking": "Clasificación",
+      "rankingWaits": "Clasificación, espera a que lleguéis todos",
       "divided": "Más dividido",
       "united": "Más de acuerdo"
     },

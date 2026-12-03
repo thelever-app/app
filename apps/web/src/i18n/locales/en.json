@@ -797,6 +797,7 @@
       "label": "Results screens",
       "knows": "Who knows you",
       "ranking": "Ranking",
+      "rankingWaits": "Ranking, waits for you all to get there",
       "divided": "Most divided",
       "united": "Most agreed"
     },

@@ -797,6 +797,7 @@
       "label": "Ergebnisseiten",
       "knows": "Wer dich kennt",
       "ranking": "Rangliste",
+      "rankingWaits": "Rangliste, wartet, bis alle da sind",
       "divided": "Am uneinigsten",
       "united": "Am einigsten"
     },

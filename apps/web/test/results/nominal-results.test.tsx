@@ -151,7 +151,7 @@ describe('ResultsPhase, in a nominal room', () => {
     const { connection, deliver, t } = await renderPastTheIntro(atStep(0));
 
     // Act
-    goInTheStrip(t, t('results.strip.ranking'));
+    goInTheStrip(t, t('results.strip.rankingWaits'));
     act(() => deliver(atStep(0, { readyToMoveOn: ['test-ana-id'] })));
 
     // Assert
@@ -168,7 +168,7 @@ describe('ResultsPhase, in a nominal room', () => {
   it('should let the player go back to any title while the ranking waits', async () => {
     // Arrange
     const { t } = await renderPastTheIntro(atStep(0));
-    goInTheStrip(t, t('results.strip.ranking'));
+    goInTheStrip(t, t('results.strip.rankingWaits'));
 
     // Act
     goInTheStrip(t, t('results.titles.verso-suelto'));
@@ -251,7 +251,7 @@ describe('ResultsPhase, in a nominal room', () => {
     const { connection, t } = await renderPastTheIntro(atStep(0, { inGame: false }));
 
     // Act
-    goInTheStrip(t, t('results.strip.ranking'));
+    goInTheStrip(t, t('results.strip.rankingWaits'));
 
     // Assert
     expect(connection.send).not.toHaveBeenCalled();

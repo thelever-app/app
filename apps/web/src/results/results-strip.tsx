@@ -22,6 +22,10 @@ export function ResultsStrip({ screens, current, onGo, rankingWaits = false }: R
   const currentRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     currentRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    // Going to another screen draws the strip again: the focus stays on the screen chosen.
+    if (document.activeElement === document.body) {
+      currentRef.current?.focus({ preventScroll: true });
+    }
   }, [current]);
 
   const shown = (screen: ResultsScreen): { readonly icon: IconName; readonly text: string } => {
@@ -59,6 +63,11 @@ export function ResultsStrip({ screens, current, onGo, rankingWaits = false }: R
                 ref={isCurrent ? currentRef : undefined}
                 className={styles.chip}
                 aria-current={isCurrent ? 'page' : undefined}
+                aria-label={
+                  screen.kind === 'ranking' && rankingWaits
+                    ? t('results.strip.rankingWaits')
+                    : undefined
+                }
                 onClick={() => onGo(index)}
               >
                 <Icon name={icon} size={18} />

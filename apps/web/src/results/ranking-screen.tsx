@@ -5,8 +5,8 @@ import { Avatar } from '../avatar/avatar.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { Icon } from '../components/icon.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
-import { GameMenu, type Shared } from '../game/game-menu.tsx';
-import { Players } from '../reveal/reveal-screen.tsx';
+import type { Shared } from '../game/game-menu.tsx';
+import { ResultsHeader } from './results-header.tsx';
 import { TITLE_ICONS, titlesOf } from './titles.ts';
 import styles from './ranking-screen.module.css';
 
@@ -50,19 +50,14 @@ export function RankingScreen({
 
   return (
     <div className={styles.screen}>
-      <header className={styles.header}>
-        <div className={styles.top}>
-          <p className={styles.label}>{label ?? t('ranking.label')}</p>
-          <GameMenu
-            code={room?.code}
-            onShowQr={onShowQr}
-            onShareLink={onShareLink}
-            onShowGroup={room && (() => setIsGroupOpen(true))}
-            onLeave={onLeave}
-          />
-        </div>
-        {room && <Players players={room.players} selfId={room.playerId} />}
-      </header>
+      <ResultsHeader
+        game={game}
+        label={label ?? t('ranking.label')}
+        onShowQr={onShowQr}
+        onShareLink={onShareLink}
+        onShowGroup={room && (() => setIsGroupOpen(true))}
+        onLeave={onLeave}
+      />
       <main className={styles.main} tabIndex={0} aria-labelledby={titleId}>
         {strip}
         <div className={styles.intro}>
