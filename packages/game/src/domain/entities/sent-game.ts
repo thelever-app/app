@@ -48,10 +48,10 @@ import {
 import type { AnswerDraft, DidNotVoteReason, GameDilemma } from './game.ts';
 import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS, MINIMUM_PLAYERS_FOR_THE_GAP } from './room.ts';
 
-/** How long a sent game gives its members to answer: 24 hours, 48 hours or a week (glossary, «Plazo»). */
-export const DEADLINES_IN_HOURS = [24, 48, 168] as const;
+/** How long a sent game gives its members to answer: 2 hours, 8 hours or 24 hours (glossary, «Plazo»). */
+export const DEADLINES_IN_HOURS = [2, 8, 24] as const;
 export type DeadlineHours = (typeof DEADLINES_IN_HOURS)[number];
-export const DEFAULT_DEADLINE_HOURS: DeadlineHours = 24;
+export const DEFAULT_DEADLINE_HOURS: DeadlineHours = 8;
 
 /** How long the data of a sent game are kept once it closes. */
 export const KEPT_AFTER_CLOSING_MS = 24 * 60 * 60 * 1000;
@@ -114,7 +114,7 @@ export interface SentGameSnapshot {
 interface MemberState {
   readonly id: string;
   nickname: NicknameVO;
-  readonly avatar: AvatarVO;
+  avatar: AvatarVO;
   identity: IdVO | null;
   readonly optionOrders: Map<string, readonly string[]>;
   readonly answers: Map<string, AnswerVO>;
@@ -243,7 +243,7 @@ export class SentGame {
 
   /**
    * What a game can be sent with: from 2 members, or 3 if anonymous, up to 50, the sender too,
-   * without two with the same nickname, a deadline of 24 hours, 48 hours or a week, and no dilemmas
+   * without two with the same nickname, a deadline of 2 hours, 8 hours or 24 hours, and no dilemmas
    * for adults if the sender is under 18. The nicknames, the sender first.
    */
   static ensureCanBeSent({
@@ -363,15 +363,16 @@ export class SentGame {
 
   /**
    * The device claims a free nickname, and that member is theirs from then on (glossary, «Elegir tu
-   * apodo»); also once it has closed, to see its result. Nobody under 18 claims one in a game with
-   * dilemmas for adults.
+   * apodo»), with the avatar it chose or the one the member had; also once it has closed, to see its
+   * result. Nobody under 18 claims one in a game with dilemmas for adults.
    */
-  claim(memberId: string, identity: string, underEighteen: boolean): void {
+  claim(memberId: string, identity: string, underEighteen: boolean, avatar?: AvatarVO): void {
     if (this.#settings.play.adultsOnly && underEighteen) throw new AdultsOnlySentGameError(this.id);
     if (this.memberOf(identity)) throw new AlreadyAMemberError(this.id);
     const member = this.#stateOf(memberId);
     if (member.identity !== null) throw new MemberClaimedError(memberId);
     member.identity = new IdVO(identity);
+    if (avatar) member.avatar = avatar;
     this.#version += 1;
   }
 

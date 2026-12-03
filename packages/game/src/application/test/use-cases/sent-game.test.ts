@@ -195,7 +195,7 @@ describe('Sending a game to the group', () => {
       senderAvatar: { face: 'face-01', color: 'teal' },
       memberNicknames: ['Luis'],
       ambience: 'classic',
-      deadlineHours: 48,
+      deadlineHours: 8,
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
       playedDilemmaIds: played,
@@ -234,7 +234,7 @@ describe('Sending a game with the settings the sender changed', () => {
       memberNicknames: ['Luis'],
       ambience: 'classic',
       settings: changed,
-      deadlineHours: 168,
+      deadlineHours: 2,
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
     });
@@ -243,7 +243,7 @@ describe('Sending a game with the settings the sender changed', () => {
     expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)[0]).toBe('TestHonesty1');
     expect(game?.dilemmas).toHaveLength(2);
     expect(game?.settings.play.rounds[1]).toMatchObject({ content: { age: 'any' } });
-    expect(game?.settings.deadlineHours).toBe(168);
+    expect(game?.settings.deadlineHours).toBe(2);
   });
 
   it('has no round of the players', async () => {
@@ -299,6 +299,29 @@ describe('Playing a sent game', () => {
       kind: 'sent-game-claimed',
       identity: 'TestLuisIdentity',
       sentGameId,
+    });
+  });
+
+  it('gives the member the avatar the device chose with the nickname', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+
+    await arranged.claim.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      memberId: luis,
+      avatar: { face: 'face-07', color: 'rust' },
+    });
+
+    const view = await arranged.get.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      language: 'es',
+    });
+    expect(view.members.find(({ memberId }) => memberId === luis)?.avatar).toEqual({
+      face: 'face-07',
+      color: 'rust',
     });
   });
 
