@@ -1,5 +1,7 @@
 import type {
+  CloseNowUseCase,
   LetGoOfNicknameUseCase,
+  TakeOutUseCase,
   ListYourSentGamesUseCase,
   PlayAgainUseCase,
   SitOutUseCase,
@@ -54,6 +56,8 @@ export interface SentGameUseCases {
   readonly letGoOfNickname: LetGoOfNicknameUseCase;
   readonly sitOut: SitOutUseCase;
   readonly playAgain: PlayAgainUseCase;
+  readonly takeOut: TakeOutUseCase;
+  readonly closeNow: CloseNowUseCase;
 }
 
 /** POST /sent-games: whoever calls sends a game to their group, with the members they wrote. */
@@ -83,6 +87,7 @@ export class SendGameEndpoint implements HttpEndpoint {
         ...(body.settings && { settings: body.settings }),
         deadlineHours: body.deadlineHours,
         deadlineText: body.deadlineText,
+        ...(body.name && { name: body.name }),
         dilemmaLanguage: body.dilemmaLanguage,
         playedDilemmaIds: body.playedDilemmaIds ?? [],
         fromAnother: body.fromAnother === true,
@@ -366,6 +371,56 @@ export class PlayAgainEndpoint implements HttpEndpoint {
       }),
     );
     instruments().sentGames.add(1, { fact: 'played-again' });
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/members/:memberId/take-out: the sender takes out a member still missing. */
+export class TakeOutEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/members/:memberId/take-out';
+  readonly authenticated = true;
+  readonly #takeOut: TakeOutUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(takeOut: TakeOutUseCase, runCommand: RunCommand) {
+    this.#takeOut = takeOut;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#takeOut.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+        memberId: String(req.params.memberId),
+      }),
+    );
+    instruments().sentGames.add(1, { fact: 'taken-out' });
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/close: the sender closes the game now, for everyone. */
+export class CloseNowEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/close';
+  readonly authenticated = true;
+  readonly #closeNow: CloseNowUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(closeNow: CloseNowUseCase, runCommand: RunCommand) {
+    this.#closeNow = closeNow;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#closeNow.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+      }),
+    );
     res.status(204).end();
   }
 }

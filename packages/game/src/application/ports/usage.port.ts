@@ -37,7 +37,7 @@ export type UsageFact =
       /** Who claimed a member, each once: who never opened the link is tied to nobody. */
       readonly identities: readonly string[];
       readonly sentGameId: string;
-      readonly by: 'everyone' | 'deadline';
+      readonly by: 'everyone' | 'deadline' | 'sender';
       readonly members: number;
       /** From when it was sent until it closed. */
       readonly msToClose: number;

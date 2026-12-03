@@ -6,7 +6,6 @@ import {
   CategoryDto,
   DistributionPredictionDto,
   LanguageDto,
-  MAXIMUM_ROUNDS,
   NicknameDto,
   PlayedDilemmaIdsDto,
   ReportReasonDto,
@@ -29,8 +28,15 @@ const ADULTS = { age: 'adults-only', compromising: 'any' } as const;
 const COMPROMISING = { age: 'any', compromising: 'yes' } as const;
 const BOTH = { age: 'adults-only', compromising: 'yes' } as const;
 
+/** A sent game plays 5 dilemmas unless the sender sets others, and 8 at most. */
+export const SENT_GAME_DILEMMAS = 5;
+export const MAXIMUM_SENT_GAME_DILEMMAS = 8;
+
+/** The first dilemmas of an ambience, as many as a sent game plays. */
 function randomRounds(contents: readonly AmbienceSettingsDto['rounds'][number]['content'][]) {
-  return contents.map((content) => ({ origin: 'random' as const, categories: null, content }));
+  return contents
+    .slice(0, SENT_GAME_DILEMMAS)
+    .map((content) => ({ origin: 'random' as const, categories: null, content }));
 }
 
 /**
@@ -89,7 +95,7 @@ export const SendGameRequestDto = z.strictObject({
       adultsOnly: z.boolean(),
       compromisingDilemmas: z.boolean(),
       newDilemmas: z.boolean(),
-      rounds: z.array(SentGameRoundDto).min(1).max(MAXIMUM_ROUNDS),
+      rounds: z.array(SentGameRoundDto).min(1).max(MAXIMUM_SENT_GAME_DILEMMAS),
     })
     .optional(),
   deadlineHours: DeadlineHoursDto,
@@ -104,6 +110,14 @@ export const SendGameRequestDto = z.strictObject({
     .max(60)
     // A chat shows it under the link of the app: nothing it would show other than it reads.
     .refine((text) => withoutHiddenCharacters(text) === text, 'invisible or control characters'),
+  /** The name the sender gives the game, if any: it shows with who sent it, and in its preview. */
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .refine((text) => withoutHiddenCharacters(text) === text, 'invisible or control characters')
+    .optional(),
   dilemmaLanguage: LanguageDto,
   playedDilemmaIds: PlayedDilemmaIdsDto.optional(),
   /** Another to the same group, from the end of a sent game. */
@@ -129,6 +143,8 @@ export const SentGameDto = z.strictObject({
   sentGameId: z.string().min(1),
   version: z.number().int().nonnegative(),
   sender: z.strictObject({ memberId: MemberIdDto, nickname: z.string().min(1) }),
+  /** The name its sender gave it; none, and it is «Partida de Ana». */
+  name: z.string().min(1).nullable(),
   settings: z.strictObject({
     ambience: AmbienceOrCustomDto,
     variant: z.enum(['nominal', 'anonymous']),
@@ -150,6 +166,8 @@ export const SentGameDto = z.strictObject({
       avatar: AvatarDto,
       claimed: z.boolean(),
       finished: z.boolean(),
+      /** The dilemmas they have neither answered nor skipped: only to the sender, null to the rest. */
+      dilemmasLeft: z.number().int().nonnegative().nullable(),
     }),
   ),
   /** The member the device claimed and its own part; null until it claims one. */
@@ -157,6 +175,8 @@ export const SentGameDto = z.strictObject({
     .strictObject({
       memberId: MemberIdDto,
       nextPosition: z.number().int().nonnegative().nullable(),
+      /** Whether the sender took them out: they cannot play again. */
+      takenOut: z.boolean(),
       /** Whether they sit out: the group no longer waits for them. */
       sittingOut: z.boolean(),
       /** Whether the device may still let go of the nickname, not having played with it. */
@@ -274,6 +294,7 @@ export const YourSentGamesResponseDto = z.strictObject({
   sentGames: z.array(
     z.strictObject({
       sentGameId: z.string().min(1),
+      name: z.string().min(1).nullable(),
       sender: z.strictObject({ nickname: z.string().min(1), avatar: AvatarDto }),
       state: z.enum(['your-turn', 'result', 'waiting']),
       dilemmaCount: z.number().int().positive(),

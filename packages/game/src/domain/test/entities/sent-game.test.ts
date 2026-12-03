@@ -10,7 +10,11 @@ import { DuplicateNicknameError } from '../../errors/duplicate-nickname.error.ts
 import { InvalidDeadlineError } from '../../errors/invalid-deadline.error.ts';
 import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error.ts';
 import { MemberClaimedError } from '../../errors/member-claimed.error.ts';
+import { CannotTakeOutError } from '../../errors/cannot-take-out.error.ts';
+import { InvalidGameNameError } from '../../errors/invalid-game-name.error.ts';
 import { NicknameInPlayError } from '../../errors/nickname-in-play.error.ts';
+import { NotTheSenderError } from '../../errors/not-the-sender.error.ts';
+import { TakenOutError } from '../../errors/taken-out.error.ts';
 import { NothingLeftToPlayError } from '../../errors/nothing-left-to-play.error.ts';
 import { SittingOutError } from '../../errors/sitting-out.error.ts';
 import { NotEnoughPlayersError } from '../../errors/not-enough-players.error.ts';
@@ -42,6 +46,7 @@ function settings(
     play: playSettingsOf(ambience, { dilemmaLanguage: 'es', newDilemmas: true }).toSnapshot(),
     deadlineHours,
     deadlineText: 'mañana a las 16:00',
+    name: null,
   };
 }
 
@@ -431,6 +436,73 @@ describe('A sent game', () => {
     });
   });
 
+  describe('when the sender manages it', () => {
+    it('keeps the name the sender gave it, of at most 40 characters', () => {
+      const named = (name: string) =>
+        SentGame.send(
+          {
+            id: 'TestSentGameId',
+            sender: {
+              nickname: 'Ana',
+              avatar: ANA_AVATAR,
+              identity: 'TestAnaIdentity',
+              underEighteen: false,
+            },
+            memberNicknames: ['Luis'],
+            settings: { ...settings(), name },
+            dilemmas: dilemmas(),
+            at: SENT_AT,
+            memberIds: ['Ana', 'Luis'],
+          },
+          new KeepOrderRandomness(),
+        );
+
+      expect(named('Cena del viernes').settings.name).toBe('Cena del viernes');
+      expect(() => named('x'.repeat(41))).toThrow(InvalidGameNameError);
+      expect(() => named('  ')).toThrow(InvalidGameNameError);
+    });
+
+    it('lets only the sender take out a member still missing, who cannot play again', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      answerNominal(game, 'Luis', 'TestDilemma1');
+      finishNominal(game, 'Pablo');
+
+      expect(() => game.takeOut('Marta', 'Luis', LATER)).toThrow(NotTheSenderError);
+      expect(() => game.takeOut('Ana', 'Ana', LATER)).toThrow(CannotTakeOutError);
+      expect(() => game.takeOut('Ana', 'Pablo', LATER)).toThrow(CannotTakeOutError);
+      game.takeOut('Ana', 'Luis', LATER);
+
+      expect(game.isTakenOut('Luis')).toBe(true);
+      expect(game.missingMemberIds).toEqual(['Ana', 'Marta']);
+      expect(game.answersOf('Luis')).toHaveLength(1);
+      expect(game.canLetGoOfNickname('Luis')).toBe(false);
+      expect(() => game.playAgain('Luis', LATER)).toThrow(TakenOutError);
+      expect(() => answerNominal(game, 'Luis', 'TestDilemma2')).toThrow(SittingOutError);
+    });
+
+    it('closes once the sender takes out the last member missing', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      for (const memberId of ['Ana', 'Marta', 'Pablo']) finishNominal(game, memberId);
+
+      game.takeOut('Ana', 'Luis', LATER);
+
+      expect(game.closing).toEqual({ at: LATER, by: 'everyone' });
+    });
+
+    it('lets only the sender close it now, for everyone', () => {
+      const game = sentGame();
+
+      expect(() => game.closeNow('Luis', LATER)).toThrow(NotTheSenderError);
+      game.closeNow('Ana', LATER);
+
+      expect(game.closing).toEqual({ at: LATER, by: 'sender' });
+      expect(game.isClosedAt(LATER)).toBe(true);
+      expect(() => game.closeNow('Ana', LATER)).toThrow(SentGameClosedError);
+    });
+  });
+
   describe('when it closes', () => {
     it('closes once every member has finished, with when and why', () => {
       const game = sentGame();
@@ -559,15 +631,29 @@ describe('A sent game', () => {
     ]);
   });
 
+  it('keeps out a member who was taken out when their player deletes their data', () => {
+    const game = sentGame();
+    game.claim('Luis', 'TestLuisIdentity', false);
+    game.takeOut('Ana', 'Luis', LATER);
+
+    game.forget('TestLuisIdentity');
+
+    expect(game.isTakenOut('Luis')).toBe(true);
+    expect(game.isSittingOut('Luis')).toBe(true);
+    expect(game.missingMemberIds).not.toContain('Luis');
+  });
+
   it('is restored as it was saved', () => {
     const game = sentGame({ withGap: [0] });
     game.claim('Luis', 'TestLuisIdentity', false);
     answerNominal(game, 'Ana', 'TestDilemma1');
     game.sitOut('Ana', LATER);
     game.claim('Marta', 'TestMartaIdentity', false, new AvatarVO('face-07', 'rust'));
+    game.takeOut('Ana', 'Marta', LATER);
     game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
 
     expect(game.toSnapshot().members[0]?.sittingOut).toBe(true);
+    expect(game.toSnapshot().members[2]?.takenOut).toBe(true);
     expect(SentGame.restore(game.toSnapshot()).toSnapshot()).toEqual(game.toSnapshot());
   });
 });

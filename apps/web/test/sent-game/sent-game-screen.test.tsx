@@ -292,6 +292,78 @@ describe('SentGameScreen', () => {
     expect(screen.queryByRole('button', { name: 'No voy a jugar' })).toBeNull();
   });
 
+  it('should show the name of the game, and who sent it, to who opens its link', async () => {
+    // Act
+    const { rendered } = openLink([aSentGame({ name: 'Cena del viernes' })]);
+    await rendered;
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Cena del viernes' })).toBeDefined();
+    expect(screen.getByText('Partida de Ana')).toBeDefined();
+  });
+
+  it('should let the sender take out who is missing and close the game now, each once confirmed', async () => {
+    // Arrange
+    const takeOut = vi.fn(async () => {});
+    const closeNow = vi.fn(async () => {});
+    const game = aSentGame();
+    const anaFinished: SentGameDto = {
+      ...game,
+      members: game.members.map((member) =>
+        member.memberId === 'test-ana' ? { ...member, finished: true, dilemmasLeft: 0 } : member,
+      ),
+      you: {
+        ...asLuis().you!,
+        memberId: 'test-ana',
+        nextPosition: null,
+        canLetGoOfNickname: false,
+      },
+    };
+    const { rendered } = openLink([anaFinished], { takeOut, closeNow });
+    await rendered;
+    await screen.findByRole('heading', { name: 'Has terminado' });
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Gestionar' }));
+    const manage = await screen.findByRole('dialog', { name: 'Gestionar la partida' });
+    fireEvent.click(within(manage).getByRole('button', { name: 'Sacar a Luis' }));
+    const takeOutSheet = await screen.findByRole('dialog', {
+      name: '¿Sacar a Luis de la partida?',
+    });
+    fireEvent.click(within(takeOutSheet).getByRole('button', { name: 'Sacar a Luis' }));
+    await waitFor(() => expect(takeOut).toHaveBeenCalledWith('test-sent-game-id', 'test-luis'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Gestionar' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Gestionar la partida' })).getByRole(
+        'button',
+        { name: 'Cerrar ya y ver el resultado' },
+      ),
+    );
+    const closeSheet = await screen.findByRole('dialog', { name: '¿Cerrar la partida ya?' });
+    fireEvent.click(within(closeSheet).getByRole('button', { name: 'Cerrar y ver el resultado' }));
+
+    // Assert
+    await waitFor(() => expect(closeNow).toHaveBeenCalledWith('test-sent-game-id'));
+  });
+
+  it('should tell who was taken out, without playing again', async () => {
+    // Arrange
+    const luis = asLuis();
+
+    // Act
+    const { rendered } = openLink([
+      { ...luis, you: { ...luis.you!, sittingOut: true, takenOut: true } },
+    ]);
+    await rendered;
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { name: 'Ana te ha sacado de la partida' }),
+    ).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Volver a jugar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Gestionar' })).toBeNull();
+  });
+
   it('should say who is missing once finished, and remind them with the link', async () => {
     // Arrange
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});

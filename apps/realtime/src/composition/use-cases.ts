@@ -65,6 +65,8 @@ import {
   LetGoOfNicknameUseCase,
   SitOutUseCase,
   PlayAgainUseCase,
+  TakeOutUseCase,
+  CloseNowUseCase,
   type LinkIdGenerator,
   type SentGameRepository,
 } from '@thelever-app/game';
@@ -395,5 +397,7 @@ export function sentGameUseCases({
     letGoOfNickname: new LetGoOfNicknameUseCase(repository, clock),
     sitOut: new SitOutUseCase(repository, clock, usage),
     playAgain: new PlayAgainUseCase(repository, clock),
+    takeOut: new TakeOutUseCase(repository, clock, usage),
+    closeNow: new CloseNowUseCase(repository, clock, usage),
   };
 }

@@ -400,6 +400,9 @@ export {
 export {
   SentGame,
   DEADLINES_IN_HOURS,
+  MAXIMUM_GAME_NAME_LENGTH,
+  MAXIMUM_SENT_GAME_DILEMMAS,
+  SENT_GAME_DILEMMAS,
   DEFAULT_DEADLINE_HOURS,
   KEPT_AFTER_CLOSING_MS,
   type ClosedBy,
@@ -416,6 +419,10 @@ export { DuplicateNicknameError } from './domain/errors/duplicate-nickname.error
 export { TooManyMembersError } from './domain/errors/too-many-members.error.ts';
 export { MemberClaimedError } from './domain/errors/member-claimed.error.ts';
 export { NicknameInPlayError } from './domain/errors/nickname-in-play.error.ts';
+export { CannotTakeOutError } from './domain/errors/cannot-take-out.error.ts';
+export { InvalidGameNameError } from './domain/errors/invalid-game-name.error.ts';
+export { NotTheSenderError } from './domain/errors/not-the-sender.error.ts';
+export { TakenOutError } from './domain/errors/taken-out.error.ts';
 export { NothingLeftToPlayError } from './domain/errors/nothing-left-to-play.error.ts';
 export { SittingOutError } from './domain/errors/sitting-out.error.ts';
 export { AlreadyAMemberError } from './domain/errors/already-a-member.error.ts';
@@ -440,6 +447,8 @@ export {
   type LetGoOfNicknameInput,
 } from './application/use-cases/let-go-of-nickname.use-case.ts';
 export { SitOutUseCase, type SitOutInput } from './application/use-cases/sit-out.use-case.ts';
+export { TakeOutUseCase, type TakeOutInput } from './application/use-cases/take-out.use-case.ts';
+export { CloseNowUseCase, type CloseNowInput } from './application/use-cases/close-now.use-case.ts';
 export {
   PlayAgainUseCase,
   type PlayAgainInput,

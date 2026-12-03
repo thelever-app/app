@@ -13,7 +13,7 @@ import { JoinRoomForm } from './join-room-form.tsx';
 import { useAccessGate } from './use-access-gate.tsx';
 import screen from './screen.module.css';
 import styles from './join-screen.module.css';
-import { HOME_PATH } from '../home-path.ts';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * How the player came: by the code they typed, which they go back to, and, from the lobby of a room
@@ -41,6 +41,7 @@ const VISIBLE_PLAYERS = 5;
 export function JoinScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goHome = useGoHome();
   const { code = '' } = useParams();
   const api = useRoomApi();
   // The answer keeps the code it answers: while it answers another one, the screen is loading.
@@ -50,7 +51,7 @@ export function JoinScreen() {
   // to the start. A room that does not exist sends everyone to type another code.
   const state = useLocation().state as JoinState | null;
   const fromCode = state?.fromCode === true;
-  const back = () => void (fromCode ? navigate(-1) : navigate(HOME_PATH));
+  const back = () => void (fromCode ? navigate(-1) : goHome());
   // Whoever came by a link without the access code writes it before seeing the room.
   const { withAccess, accessCodeScreen } = useAccessGate(back);
 
@@ -79,7 +80,7 @@ export function JoinScreen() {
   const preview: Preview = answer?.code === code ? answer.preview : { status: 'loading' };
 
   const tryAnotherCode = () => void (fromCode ? navigate(-1) : navigate('/join'));
-  const home = () => void navigate(HOME_PATH);
+  const home = () => goHome();
   if (preview.status === 'refused') {
     const action = preview.code === 'room-code-not-found' ? tryAnotherCode : home;
     return <JoinRefusal code={preview.code} onAction={action} />;

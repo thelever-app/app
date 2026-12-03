@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import {
   hasAnswered,
@@ -13,14 +12,14 @@ import { RevealEarlyDialog } from '../game/reveal-early-dialog.tsx';
 import { useGame } from '../room/room-provider.tsx';
 import { DilemmaScreen } from '../screens/dilemma-screen.tsx';
 import { WaitingScreen } from '../screens/waiting-screen.tsx';
-import { HOME_PATH } from '../home-path.ts';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * The decision of a round: its dilemma, or waiting for the others once the player answered it or
  * skipped it; the host may reveal it early from either.
  */
 export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { i18n } = useTranslation();
   const { game, rejection, answerDilemma, send } = useGame();
   const [isChanging, setIsChanging] = useState(false);
@@ -47,7 +46,7 @@ export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   const restart = isHost ? () => send({ type: 'restart-game' }) : undefined;
   const leave = () => {
     send({ type: 'leave-room' });
-    void navigate(HOME_PATH);
+    goHome();
   };
 
   return (

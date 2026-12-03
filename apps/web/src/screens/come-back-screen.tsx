@@ -6,12 +6,12 @@ import { useNavigate, useParams } from 'react-router';
 import doubtingAtTrackEnd from '../assets/brand/doubting-at-track-end.svg?inline';
 import { Icon } from '../components/icon.tsx';
 import type { JoinedLateState } from '../game/late-join-notice.tsx';
-import { HOME_PATH } from '../home-path.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { isJoinRefusal, JoinRefusal, type JoinRefusalCode } from './join-refusal.tsx';
 import screen from './screen.module.css';
 import styles from './join-refusal.module.css';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /** How often the screen asks how the request goes, which keeps it alive for the room. */
 export const CHECK_EVERY_MS = 2000;
@@ -25,6 +25,7 @@ export const CHECK_EVERY_MS = 2000;
 export function ComeBackScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goHome = useGoHome();
   const api = useRoomApi();
   const { roomId = '' } = useParams();
   const [refusal, setRefusal] = useState<JoinRefusalCode | null>(null);
@@ -80,7 +81,7 @@ export function ComeBackScreen() {
     };
   }, [api, navigate, roomId]);
 
-  const cancel = () => void navigate(HOME_PATH);
+  const cancel = () => goHome();
   if (refusal) return <JoinRefusal code={refusal} onAction={cancel} />;
   return (
     <div className={screen.screen}>

@@ -1,7 +1,15 @@
-import { AMBIENCES, configurationOf, MINIMUM_PLAYERS } from '@thelever-app/game';
+import {
+  AMBIENCES,
+  configurationOf,
+  MAXIMUM_SENT_GAME_DILEMMAS,
+  MINIMUM_PLAYERS,
+  SENT_GAME_DILEMMAS,
+} from '@thelever-app/game';
 import {
   AMBIENCE_SETTINGS,
+  MAXIMUM_SENT_GAME_DILEMMAS as SHOWN_MAXIMUM_SENT,
   MINIMUM_PLAYERS as SHOWN_MINIMUM,
+  SENT_GAME_DILEMMAS as SHOWN_SENT,
   VARIANT_OF_AMBIENCE,
 } from '@thelever-app/protocol';
 import { describe, expect, it } from 'vitest';
@@ -22,6 +30,14 @@ describe('The rules of the room the screens show', () => {
     );
   });
 
+  it('should be how many dilemmas a sent game plays, and at most', () => {
+    // Act & Assert
+    expect([SHOWN_SENT, SHOWN_MAXIMUM_SENT]).toEqual([
+      SENT_GAME_DILEMMAS,
+      MAXIMUM_SENT_GAME_DILEMMAS,
+    ]);
+  });
+
   it('should be what each ambience sets, which the screen to send a game sets up alone', () => {
     // Act & Assert
     expect(AMBIENCE_SETTINGS).toEqual(
@@ -32,7 +48,9 @@ describe('The rules of the room the screens show', () => {
             ambience,
             {
               ...settings,
-              rounds: contents.map((content) => ({ origin: 'random', categories: null, content })),
+              rounds: contents
+                .slice(0, SENT_GAME_DILEMMAS)
+                .map((content) => ({ origin: 'random', categories: null, content })),
             },
           ];
         }),

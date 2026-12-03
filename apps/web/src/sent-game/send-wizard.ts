@@ -12,6 +12,8 @@ export type SendStep = 'who' | 'ambience' | 'settings' | 'sent';
 
 export interface SendWizard {
   readonly step: SendStep;
+  /** The name the sender gives the game, if any: blank, it is «Partida de Ana». */
+  readonly name: string;
   readonly nickname: string;
   readonly avatar: AvatarDto;
   /** The nicknames of the others, in the order the sender wrote them. */
@@ -35,6 +37,7 @@ export interface Sent {
 }
 
 export type SendAction =
+  | { readonly type: 'name'; readonly name: string }
   | { readonly type: 'nickname'; readonly nickname: string }
   | { readonly type: 'avatar'; readonly avatar: AvatarDto }
   | { readonly type: 'draft'; readonly draft: string }
@@ -43,6 +46,8 @@ export type SendAction =
   | { readonly type: 'ambience'; readonly ambience: AmbienceDto }
   | { readonly type: 'next' }
   | { readonly type: 'back' }
+  /** Straight to a step, as the history of the browser takes it there: forward only as far as the steps let it. */
+  | { readonly type: 'to'; readonly step: Exclude<SendStep, 'sent'> }
   | ({ readonly type: 'sent' } & Sent);
 
 /** Nicknames are told apart without their spaces at the ends and their case. */
@@ -86,6 +91,7 @@ export function startWizard(start: {
 }): SendWizard {
   return {
     step: 'who',
+    name: '',
     nickname: start.nickname,
     avatar: start.avatar,
     members: start.members ?? [],
@@ -103,6 +109,8 @@ export function startWizard(start: {
 export function sendWizard(state: SendWizard, action: SendAction): SendWizard {
   if (state.step === 'sent') return state;
   switch (action.type) {
+    case 'name':
+      return { ...state, name: action.name };
     case 'nickname':
       return { ...state, nickname: action.nickname };
     case 'avatar':
@@ -134,6 +142,18 @@ export function sendWizard(state: SendWizard, action: SendAction): SendWizard {
         : state.step === 'ambience'
           ? { ...state, step: 'who' }
           : state;
+    case 'to': {
+      const order: readonly SendStep[] = ['who', 'ambience', 'settings'];
+      const target = order.indexOf(action.step);
+      let reached = state;
+      while (order.indexOf(reached.step) > target) reached = sendWizard(reached, { type: 'back' });
+      while (order.indexOf(reached.step) < target) {
+        const next = sendWizard(reached, { type: 'next' });
+        if (next.step === reached.step) break;
+        reached = next;
+      }
+      return reached;
+    }
     case 'sent':
       return {
         ...state,

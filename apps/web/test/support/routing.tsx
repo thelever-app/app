@@ -55,6 +55,8 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     letGoOfNickname: unexpected('letGoOfNickname'),
     sitOut: unexpected('sitOut'),
     playAgain: unexpected('playAgain'),
+    takeOut: unexpected('takeOut'),
+    closeNow: unexpected('closeNow'),
     answerSentDilemma: unexpected('answerSentDilemma'),
     reportSentDilemma: unexpected('reportSentDilemma'),
     skipSentDilemma: unexpected('skipSentDilemma'),

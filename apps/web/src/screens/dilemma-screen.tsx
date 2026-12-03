@@ -46,6 +46,10 @@ interface DilemmaScreenProps {
     { readonly nickname: string; readonly onSelect: () => void } | undefined;
   /** In a sent game: the member will not play. */
   readonly onSitOut?: (() => void) | undefined;
+  /** In a sent game, only for its sender: manages it. */
+  readonly onManage?: (() => void) | undefined;
+  /** In a sent game: back to the home. */
+  readonly onHome?: (() => void) | undefined;
 }
 
 const NO_PREDICTIONS: Predictions = { votePredictions: [] };
@@ -82,6 +86,8 @@ export function DilemmaScreen({
   nextLabel,
   letGoOfNickname,
   onSitOut,
+  onManage,
+  onHome,
 }: DilemmaScreenProps) {
   const { t } = useTranslation();
   const { position } = game.round;
@@ -135,6 +141,8 @@ export function DilemmaScreen({
       onLeave={onLeave}
       letGoOfNickname={letGoOfNickname}
       onSitOut={onSitOut}
+      onManage={onManage}
+      onHome={onHome}
     />
   );
 

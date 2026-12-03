@@ -495,6 +495,51 @@ When('{string} plays again', async function (this: GameWorld, member: string) {
   await this.driver.playAgain(this.deviceOf(member));
 });
 
+// The sender manages the game
+
+When(
+  '{string} takes {string} out of the game',
+  async function (this: GameWorld, sender: string, member: string) {
+    await this.driver.takeOut(this.deviceOf(sender), member);
+  },
+);
+
+Then(
+  '{string} is told that {string} took them out',
+  async function (this: GameWorld, member: string, sender: string) {
+    assert.equal(await this.driver.takenOutBy(this.deviceOf(member)), sender);
+  },
+);
+
+Then('{string} cannot play again', async function (this: GameWorld, member: string) {
+  assert.equal(await this.driver.canPlayAgain(this.deviceOf(member)), false);
+});
+
+When('{string} closes the game now', async function (this: GameWorld, sender: string) {
+  await this.driver.closeNow(this.deviceOf(sender));
+});
+
+Then(
+  '{string} can neither take anyone out nor close the game',
+  async function (this: GameWorld, member: string) {
+    assert.equal(await this.driver.canManage(this.deviceOf(member)), false);
+  },
+);
+
+// Going back to the home
+
+When('the player goes back to the home from the sent game', async function (this: GameWorld) {
+  await this.driver.goBackToTheHomeFromTheSentGame(this.player);
+});
+
+When('the player goes back', async function (this: GameWorld) {
+  await this.driver.goBack(this.player);
+});
+
+Then('the player sees the home', async function (this: GameWorld) {
+  assert.equal(await this.driver.homeSeenBy(this.player), true);
+});
+
 // The sent games on the home
 
 When('the player goes to the home', async function (this: GameWorld) {

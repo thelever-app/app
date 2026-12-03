@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { isAnonymous, selfAnswered } from '../components/players.ts';
 import { RoomNotices } from '../components/room-notices.tsx';
 import {
@@ -23,7 +23,7 @@ import { RequestToComeBackSheet } from '../room/request-to-come-back-sheet.tsx';
 import { RoomProvider, useRoom } from '../room/room-provider.tsx';
 import { RoomMoments } from '../sound/room-moments.tsx';
 import { NoReturnScreen } from './no-return-screen.tsx';
-import { HOME_PATH } from '../home-path.ts';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * /rooms/:roomId: the link to that room opens when the screen does and closes when it goes, and
@@ -31,7 +31,7 @@ import { HOME_PATH } from '../home-path.ts';
  */
 export function RoomScreen() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { roomId = '' } = useParams();
   const openRoom = useOpenRoom();
   const [room, setRoom] = useState<ConnectedRoom | undefined>(undefined);
@@ -73,7 +73,7 @@ export function RoomScreen() {
             <NoReturnScreen
               code={code}
               onReload={() => window.location.reload()}
-              onHome={() => void navigate(HOME_PATH)}
+              onHome={() => goHome()}
             />
           )
         }
@@ -92,7 +92,7 @@ export function RoomScreen() {
  * after the last one its results and its end.
  */
 export function RoomContent() {
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { lobby, game, send } = useRoom();
   const { joinedLate, forget } = useJoinedLate();
   // Here, so the QR stays while someone scans it although the round changes phase.
@@ -109,7 +109,7 @@ export function RoomContent() {
       onShowQr={showQr}
       onLeave={() => {
         send({ type: 'leave-room' });
-        void navigate(HOME_PATH);
+        goHome();
       }}
     />
   );

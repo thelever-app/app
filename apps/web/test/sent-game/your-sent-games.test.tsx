@@ -9,14 +9,15 @@ type Game = YourSentGamesResponseDto['sentGames'][number];
 const NOW = new Date(2026, 11, 3, 14, 0);
 const HOUR_MS = 60 * 60 * 1000;
 
-/** A game of 8 dilemmas among 4, sent by that sender, that closes in that many hours. */
+/** A game of 5 dilemmas among 4, sent by that sender, that closes in that many hours. */
 function game(sentGameId: string, sender: string, overrides: Partial<Game>, closesIn = 8): Game {
   return {
     sentGameId,
+    name: null,
     sender: { nickname: sender, avatar: { face: 'face-01', color: 'teal' } },
     state: 'your-turn',
-    dilemmaCount: 8,
-    dilemmasLeft: 8,
+    dilemmaCount: 5,
+    dilemmasLeft: 5,
     waitingFor: [],
     finishedCount: 0,
     memberCount: 4,
@@ -45,7 +46,7 @@ describe('YourSentGames', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     const { location } = await renderWith([
-      game('test-ana', 'Ana', { dilemmasLeft: 5 }),
+      game('test-ana', 'Ana', { dilemmasLeft: 3 }),
       game('test-marta', 'Marta', { state: 'result', finishedCount: 4, dilemmasLeft: 0 }),
       game(
         'test-pablo',
@@ -61,12 +62,23 @@ describe('YourSentGames', () => {
 
     // Assert
     expect(games.map(({ textContent }) => textContent)).toEqual([
-      'Partida de AnaTe toca votarTe faltan 5 de 8 dilemas · cierra hoy a las 22:00',
+      'Partida de AnaTe toca votarTe faltan 3 de 5 dilemas · cierra hoy a las 22:00',
       'Partida de MartaYa está el resultadoHabéis votado 4 de 4',
       'Partida de PabloEsperando a Luis y Sara · cierra mañana a las 9:00',
     ]);
     fireEvent.click(games[0]!);
     expect(location()).toBe('/sent/test-ana');
+  });
+
+  it('should title a game by its name, saying who sent it', async () => {
+    // Act
+    await renderWith([game('test-ana', 'Ana', { name: 'Cena del viernes', dilemmasLeft: 3 })]);
+
+    // Assert
+    const section = await screen.findByRole('region', { name: 'Tus partidas' });
+    expect(within(section).getByRole('link').textContent).toMatch(
+      /^Cena del viernesTe toca votarDe Ana · Te faltan 3 de 5 dilemas · cierra /,
+    );
   });
 
   it('should leave out a result the device already went through to its end', async () => {

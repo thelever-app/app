@@ -48,6 +48,8 @@ interface RevealScreenProps {
   readonly isLast: boolean;
   /** In a room; a sent game is never left. */
   readonly onLeave?: (() => void) | undefined;
+  /** In a sent game: back to the home, where it goes on. */
+  readonly onHome?: (() => void) | undefined;
   /** In a room: its QR. */
   readonly onShowQr?: (() => void) | undefined;
   /** In a sent game: shares its link. */
@@ -91,6 +93,7 @@ export function RevealScreen({
   onMoveEveryoneOn,
   isLast,
   onLeave,
+  onHome,
   onShowQr,
   onShareLink,
   onRestart,
@@ -143,6 +146,7 @@ export function RevealScreen({
             onShowGroup={room && (() => setIsGroupOpen(true))}
             onReport={() => setReporting({ step: 'dilemma' })}
             onLeave={onLeave}
+            onHome={onHome}
           />
         </div>
         {room && (

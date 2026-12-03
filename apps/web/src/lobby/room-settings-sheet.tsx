@@ -206,6 +206,8 @@ export interface SettingsTexts {
   readonly roundsHint: string;
   /** What a compromising dilemma may do. */
   readonly compromisingHint: string;
+  /** Why compromising dilemmas are locked: only an anonymous game has them. */
+  readonly compromisingOnlyAnonymous: string;
   /** What the search of a specific round shows. */
   readonly pickHint: string;
 }
@@ -218,6 +220,8 @@ export interface SettingsEditorProps<S extends PlaySettings> {
   readonly ambiences: Readonly<Record<AmbienceDto, AmbienceSettingsDto>>;
   /** Where the dilemma of a round may come from. */
   readonly origins: Origins;
+  /** How many rounds it plays at most: those of a room unless said. */
+  readonly maximumRounds?: number;
   /** Why nothing for adults can be turned on, if it cannot: someone under 18 plays. */
   readonly adultsLocked: string | undefined;
   /** Why the game cannot be anonymous, if it cannot: too few people to send it to. */
@@ -248,6 +252,7 @@ export function SettingsEditor<S extends PlaySettings>({
   rounds,
   ambiences,
   origins,
+  maximumRounds = MAXIMUM_ROUNDS,
   adultsLocked,
   anonymousLocked,
   chosenIn = () => null,
@@ -296,7 +301,7 @@ export function SettingsEditor<S extends PlaySettings>({
         : undefined;
 
   const unfilled = draftRounds.some((round) => round.origin === 'specific' && !round.dilemma);
-  const full = draftRounds.length >= MAXIMUM_ROUNDS;
+  const full = draftRounds.length >= maximumRounds;
 
   /** A key for a round being added, below every key on screen. */
   const newKey = () => Math.min(0, ...draftRounds.map((round) => round.key)) - 1;
@@ -466,7 +471,7 @@ export function SettingsEditor<S extends PlaySettings>({
             <span className={sheet.hint}>
               {draft.variant === 'anonymous'
                 ? (texts.compromisingHint ?? t('settings.compromising.hint'))
-                : t('settings.compromising.onlyAnonymous')}
+                : (texts.compromisingOnlyAnonymous ?? t('settings.compromising.onlyAnonymous'))}
             </span>
           </span>
           <input
@@ -488,7 +493,7 @@ export function SettingsEditor<S extends PlaySettings>({
               {t('settings.rounds.title', { count: draftRounds.length })}
             </h2>
             <span className={sheet.hint}>
-              {t('settings.rounds.range', { maximum: MAXIMUM_ROUNDS })}
+              {t('settings.rounds.range', { maximum: maximumRounds })}
             </span>
           </div>
           <span className={sheet.hint}>{texts.roundsHint ?? t('settings.rounds.hint')}</span>
@@ -530,7 +535,7 @@ export function SettingsEditor<S extends PlaySettings>({
           <button type="button" className={styles.addRound} disabled={full} onClick={addRound}>
             <Icon name="add" size={22} />
             {full
-              ? t('settings.rounds.full', { maximum: MAXIMUM_ROUNDS })
+              ? t('settings.rounds.full', { maximum: maximumRounds })
               : t('settings.rounds.add')}
           </button>
         </section>

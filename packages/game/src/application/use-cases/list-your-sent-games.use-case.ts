@@ -15,6 +15,8 @@ export type YourSentGameState = 'your-turn' | 'result' | 'waiting';
 /** A sent game the device is in, as the home lists it (glossary, «Tus partidas»). */
 export interface YourSentGame {
   readonly sentGameId: string;
+  /** The name its sender gave it, if any. */
+  readonly name: string | null;
   readonly sender: {
     readonly nickname: string;
     readonly avatar: { readonly face: string; readonly color: string };
@@ -38,7 +40,8 @@ const ORDER: Readonly<Record<YourSentGameState, number>> = {
 };
 
 /**
- * The sent games where the device claimed a member, the sender's too, while they are kept: first
+ * The sent games where the device claimed a member, the sender's too, while they are kept, but
+ * those it sits out of until their result is out: first
  * those where it is the member's turn, then those whose result is out, then those that wait for
  * the others; within each, the one that closes first.
  */
@@ -67,18 +70,19 @@ export class ListYourSentGamesUseCase {
 function yoursIn(game: SentGame, identity: string, at: Date): YourSentGame[] {
   const you = game.memberOf(identity);
   if (!you) return [];
+  const closed = game.isClosedAt(at);
+  // Who sits out, or was taken out, has nothing to do in it until its result is out; the sender
+  // still manages it.
+  if (!closed && game.isSittingOut(you.id) && you.id !== game.senderId) return [];
   const sender = game.members.find(({ id }) => id === game.senderId);
   if (!sender) return [];
   const missing = new Set(game.missingMemberIds);
   const dilemmasLeft = game.dilemmasLeftOf(you.id);
-  const state: YourSentGameState = game.isClosedAt(at)
-    ? 'result'
-    : dilemmasLeft > 0 && !game.isSittingOut(you.id)
-      ? 'your-turn'
-      : 'waiting';
+  const state: YourSentGameState = closed ? 'result' : dilemmasLeft > 0 ? 'your-turn' : 'waiting';
   return [
     {
       sentGameId: game.id,
+      name: game.settings.name,
       sender: { nickname: sender.nickname, avatar: sender.avatar },
       state,
       dilemmaCount: game.dilemmas.length,

@@ -1,4 +1,8 @@
-import { SentGame, type DeadlineHours } from '../../domain/entities/sent-game.ts';
+import {
+  SENT_GAME_DILEMMAS,
+  SentGame,
+  type DeadlineHours,
+} from '../../domain/entities/sent-game.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
 import type { LinkIdGenerator } from '../../domain/ports/link-id-generator.port.ts';
@@ -45,6 +49,8 @@ export interface SendGameInput {
   readonly deadlineHours: number;
   /** How the device of the sender says when it closes, as its message to the group says it. */
   readonly deadlineText: string;
+  /** The name the sender gave the game, if any. */
+  readonly name?: string;
   /** The language of the device of the sender. */
   readonly dilemmaLanguage: string;
   /** The dilemmas the device of the sender says they played, which the game leaves out. */
@@ -116,7 +122,11 @@ export class SendGameUseCase {
     const dilemmaLanguage = input.dilemmaLanguage as DilemmaLanguage;
     const settings =
       input.settings === undefined
-        ? playSettingsOf(input.ambience as Ambience, { dilemmaLanguage, newDilemmas: true })
+        ? playSettingsOf(
+            input.ambience as Ambience,
+            { dilemmaLanguage, newDilemmas: true },
+            SENT_GAME_DILEMMAS,
+          )
         : await this.#settingsFrom(input.settings, dilemmaLanguage);
     const members = 1 + input.memberNicknames.length;
     const { underEighteen } = await this.#sealProvider.sealFor(input.identity);
@@ -127,10 +137,11 @@ export class SendGameUseCase {
       underEighteen,
     };
     const gameSettings = {
-      ambience: ambienceOf(settings),
+      ambience: ambienceOf(settings, SENT_GAME_DILEMMAS),
       play: settings.toSnapshot(),
       deadlineHours: input.deadlineHours as DeadlineHours,
       deadlineText: input.deadlineText,
+      name: input.name ?? null,
     };
     // What cannot be sent is not put together: the members, the deadline and the age come first.
     SentGame.ensureCanBeSent({

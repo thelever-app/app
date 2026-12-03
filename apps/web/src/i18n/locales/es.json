@@ -131,7 +131,10 @@
     "sitOut": "No voy a jugar",
     "sitOutSubtitle": "El grupo dejará de esperarte",
     "reported": "Ya reportaste este dilema",
-    "leave": "Salir de la partida"
+    "leave": "Salir de la partida",
+    "manage": "Gestionar la partida",
+    "manageSubtitle": "Solo quien la envió",
+    "home": "Volver al inicio"
   },
   "restartGame": {
     "title": "¿Reiniciar la partida?",
@@ -383,6 +386,7 @@
     "yourGames": {
       "title": "Tus partidas",
       "gameOf": "Partida de {{sender}}",
+      "from": "De {{sender}}",
       "badges": {
         "your-turn": "Te toca votar",
         "result": "Ya está el resultado"
@@ -1232,6 +1236,8 @@
       "next": "Siguiente",
       "who": {
         "title": "¿Quién juega?",
+        "name": "Nombre de la partida (opcional)",
+        "namePlaceholder": "Cena del viernes",
         "lead": "Escribe los apodos del grupo. Al abrir el enlace, cada uno elegirá el suyo.",
         "others": "Los demás",
         "other": "Apodo de otra persona",
@@ -1243,7 +1249,7 @@
       },
       "ambience": {
         "title": "¿Qué ambiente queréis?",
-        "lead": "Trae 8 dilemas. Podrás cambiarlos en el último paso.",
+        "lead": "Trae {{count, number}} dilemas. Podrás cambiarlos en el último paso.",
         "needs": "Necesita {{count, number}} personas",
         "anonymous": "Nadie verá qué vota cada uno, solo quién falta por votar. Si al cerrar han votado menos de 3, ese dilema no enseña el reparto.",
         "missing": "Elige un ambiente"
@@ -1254,6 +1260,7 @@
         "ambienceHint": "Vuelve a 8 rondas aleatorias; el plazo y los dilemas nuevos se quedan.",
         "roundsHint": "Cada ronda juega un dilema aleatorio o uno que eliges tú.",
         "compromisingHint": "Pueden dejarte en evidencia ante alguien del grupo.",
+        "compromisingOnlyAnonymous": "Solo en partida anónima",
         "pickHint": "Solo aparecen dilemas aptos para esta partida. Un dilema que ya está en otra ronda no se puede repetir.",
         "deadline": "Plazo",
         "deadlines": {
@@ -1275,7 +1282,11 @@
       "reminder_one": "Falta {{names}} por votar la partida de {{sender}}. Cierra {{when}}",
       "reminder_other": "Faltan {{names}} por votar la partida de {{sender}}. Cierra {{when}}",
       "result": "Ya está el resultado de la partida de {{sender}}",
-      "reminder_many": "Faltan {{names}} por votar la partida de {{sender}}. Cierra {{when}}"
+      "reminder_many": "Faltan {{names}} por votar la partida de {{sender}}. Cierra {{when}}",
+      "inviteNamed_today": "{{sender}} os ha enviado «{{name}}», una partida de TheLever. Votad hoy antes de las {{time}}",
+      "inviteNamed_tomorrow": "{{sender}} os ha enviado «{{name}}», una partida de TheLever. Votad antes de mañana a las {{time}}",
+      "inviteNamed_weekday": "{{sender}} os ha enviado «{{name}}», una partida de TheLever. Votad antes del {{weekday}} a las {{time}}",
+      "inviteNamed_date": "{{sender}} os ha enviado «{{name}}», una partida de TheLever. Votad antes del {{weekday}} {{day}} a las {{time}}"
     },
     "sent": {
       "title": "Ahora vota tú",
@@ -1355,6 +1366,32 @@
       },
       "failed": "No se ha podido abrir la partida.",
       "retry": "Volver a intentarlo"
+    },
+    "manage": {
+      "open": "Gestionar",
+      "title": "Gestionar la partida",
+      "progress": "Lleva {{done}} de {{total}}",
+      "notOpened": "No ha abierto el enlace",
+      "takeOut": "Sacar",
+      "takeOutLabel": "Sacar a {{nickname}}",
+      "closeNow": "Cerrar ya y ver el resultado",
+      "closeNowNote": "Lo que falte contará como «no votó»."
+    },
+    "takeOut": {
+      "title": "¿Sacar a {{nickname}} de la partida?",
+      "text": "El grupo dejará de esperarle y lo que no respondió contará como «no votó». No podrá volver a jugar esta partida.",
+      "confirm": "Sacar a {{nickname}}",
+      "cancel": "Cancelar"
+    },
+    "closeNow": {
+      "title": "¿Cerrar la partida ya?",
+      "text": "Nadie más podrá votar y lo que falte contará como «no votó». Todos veréis el resultado.",
+      "confirm": "Cerrar y ver el resultado",
+      "cancel": "Seguir esperando"
+    },
+    "takenOut": {
+      "title": "{{sender}} te ha sacado de la partida",
+      "text": "Verás el resultado cuando terminen los demás o {{when}}, en el mismo enlace."
     }
   }
 }

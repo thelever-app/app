@@ -92,6 +92,8 @@ export {
   AMBIENCE_SETTINGS,
   DeadlineHoursDto,
   MAXIMUM_MEMBERS,
+  MAXIMUM_SENT_GAME_DILEMMAS,
+  SENT_GAME_DILEMMAS,
   SendGameRequestDto,
   SendGameResponseDto,
   SentGameDto,

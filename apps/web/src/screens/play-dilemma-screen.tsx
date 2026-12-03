@@ -1,7 +1,7 @@
 import type { DilemmaPreviewResponseDto } from '@thelever-app/protocol';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Icon } from '../components/icon.tsx';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
@@ -10,7 +10,7 @@ import { JoinRefusal } from './join-refusal.tsx';
 import { useAccessGate } from './use-access-gate.tsx';
 import screen from './screen.module.css';
 import styles from './play-dilemma-screen.module.css';
-import { HOME_PATH } from '../home-path.ts';
+import { useGoHome } from '../navigation/app-history.ts';
 
 type Preview =
   | { readonly status: 'loading' }
@@ -26,12 +26,12 @@ type Preview =
  */
 export function PlayDilemmaScreen() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goHome = useGoHome();
   const { publicId = '' } = useParams();
   const api = useRoomApi();
   // The answer keeps the public id it answers: while it answers another one, the screen is loading.
   const [answer, setAnswer] = useState<{ readonly publicId: string; readonly preview: Preview }>();
-  const home = () => void navigate(HOME_PATH);
+  const home = () => goHome();
   // Whoever came by a link without the access code writes it before seeing the dilemma.
   const { withAccess, accessCodeScreen } = useAccessGate(home);
 

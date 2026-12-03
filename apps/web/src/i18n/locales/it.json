@@ -131,7 +131,10 @@
     "sitOut": "Non gioco",
     "sitOutSubtitle": "Il gruppo smetterà di aspettarti",
     "reported": "Hai già segnalato questo dilemma",
-    "leave": "Esci dalla partita"
+    "leave": "Esci dalla partita",
+    "manage": "Gestisci la partita",
+    "manageSubtitle": "Solo chi l’ha inviata",
+    "home": "Torna all’inizio"
   },
   "restartGame": {
     "title": "Ricominciare la partita?",
@@ -383,6 +386,7 @@
     "yourGames": {
       "title": "Le tue partite",
       "gameOf": "Partita di {{sender}}",
+      "from": "Di {{sender}}",
       "badges": {
         "your-turn": "Tocca a te votare",
         "result": "Il risultato è pronto"
@@ -1232,6 +1236,8 @@
       "next": "Avanti",
       "who": {
         "title": "Chi gioca?",
+        "name": "Nome della partita (facoltativo)",
+        "namePlaceholder": "Cena del venerdì",
         "lead": "Scrivi i nickname del gruppo. Aprendo il link, ognuno sceglierà il suo.",
         "others": "Gli altri",
         "other": "Nickname di un’altra persona",
@@ -1243,7 +1249,7 @@
       },
       "ambience": {
         "title": "Che atmosfera volete?",
-        "lead": "Porta 8 dilemmi. Potrai cambiarli nell’ultimo passo.",
+        "lead": "Porta {{count, number}} dilemmi. Potrai cambiarli nell’ultimo passo.",
         "needs": "Servono {{count, number}} persone",
         "anonymous": "Nessuno vedrà cosa vota ciascuno, solo chi deve ancora votare. Se alla chiusura hanno votato meno di 3 persone, quel dilemma non mostra la ripartizione.",
         "missing": "Scegli un’atmosfera"
@@ -1254,6 +1260,7 @@
         "ambienceHint": "Torna a 8 round casuali; la scadenza e i dilemmi nuovi restano.",
         "roundsHint": "Ogni round gioca un dilemma casuale o uno che scegli tu.",
         "compromisingHint": "Possono metterti in imbarazzo davanti a qualcuno del gruppo.",
+        "compromisingOnlyAnonymous": "Solo in una partita anonima",
         "pickHint": "Compaiono solo dilemmi adatti a questa partita. Un dilemma già in un altro round non si può ripetere.",
         "deadline": "Scadenza",
         "deadlines": {
@@ -1275,7 +1282,11 @@
       "reminder_one": "Manca {{names}} da votare nella partita di {{sender}}. Si chiude {{when}}",
       "reminder_other": "Mancano {{names}} da votare nella partita di {{sender}}. Si chiude {{when}}",
       "result": "Il risultato della partita di {{sender}} è pronto",
-      "reminder_many": "Mancano {{names}} da votare nella partita di {{sender}}. Si chiude {{when}}"
+      "reminder_many": "Mancano {{names}} da votare nella partita di {{sender}}. Si chiude {{when}}",
+      "inviteNamed_today": "{{sender}} vi ha inviato «{{name}}», una partita di TheLever. Votate entro oggi alle {{time}}",
+      "inviteNamed_tomorrow": "{{sender}} vi ha inviato «{{name}}», una partita di TheLever. Votate entro domani alle {{time}}",
+      "inviteNamed_weekday": "{{sender}} vi ha inviato «{{name}}», una partita di TheLever. Votate entro {{weekday}} alle {{time}}",
+      "inviteNamed_date": "{{sender}} vi ha inviato «{{name}}», una partita di TheLever. Votate entro {{weekday}} {{day}} alle {{time}}"
     },
     "sent": {
       "title": "Ora vota tu",
@@ -1355,6 +1366,32 @@
       },
       "failed": "Non è stato possibile aprire la partita.",
       "retry": "Riprova"
+    },
+    "manage": {
+      "open": "Gestisci",
+      "title": "Gestisci la partita",
+      "progress": "{{done}} su {{total}}",
+      "notOpened": "Non ha aperto il link",
+      "takeOut": "Togli",
+      "takeOutLabel": "Togli {{nickname}}",
+      "closeNow": "Chiudi ora e vedi il risultato",
+      "closeNowNote": "Ciò che manca conterà come «non ha votato»."
+    },
+    "takeOut": {
+      "title": "Togliere {{nickname}} dalla partita?",
+      "text": "Il gruppo smetterà di aspettarlo e ciò che non ha risposto conterà come «non ha votato». Non potrà più giocare questa partita.",
+      "confirm": "Togli {{nickname}}",
+      "cancel": "Annulla"
+    },
+    "closeNow": {
+      "title": "Chiudere la partita ora?",
+      "text": "Nessun altro potrà votare e ciò che manca conterà come «non ha votato». Tutti vedrete il risultato.",
+      "confirm": "Chiudi e vedi il risultato",
+      "cancel": "Continua ad aspettare"
+    },
+    "takenOut": {
+      "title": "{{sender}} ti ha tolto dalla partita",
+      "text": "Vedrai il risultato quando gli altri avranno finito o {{when}}, allo stesso link."
     }
   }
 }

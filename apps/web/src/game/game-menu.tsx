@@ -34,6 +34,10 @@ interface GameMenuProps {
     { readonly nickname: string; readonly onSelect: () => void } | undefined;
   /** In a sent game, while the member has dilemmas left: they will not play. */
   readonly onSitOut?: (() => void) | undefined;
+  /** In a sent game, only for its sender: who is missing, taking them out, closing it now. */
+  readonly onManage?: (() => void) | undefined;
+  /** In a sent game, which goes on where it was left: back to the home, without asking. */
+  readonly onHome?: (() => void) | undefined;
 }
 
 /** «Más opciones» and the menu of the game it opens. */
@@ -49,6 +53,8 @@ export function GameMenu({
   onLeave,
   letGoOfNickname,
   onSitOut,
+  onManage,
+  onHome,
 }: GameMenuProps) {
   const { t } = useTranslation();
   const [isRestartOpen, setIsRestartOpen] = useState(false);
@@ -81,6 +87,14 @@ export function GameMenu({
                   title={t('gameMenu.restart')}
                   subtitle={t('gameMenu.onlyHost')}
                   onSelect={() => setIsRestartOpen(true)}
+                />
+              )}
+              {onManage && (
+                <MenuItem
+                  icon="tune"
+                  title={t('gameMenu.manage')}
+                  subtitle={t('gameMenu.manageSubtitle')}
+                  onSelect={onManage}
                 />
               )}
               {onShowGroup && (
@@ -130,6 +144,14 @@ export function GameMenu({
               )}
               <SoundRow />
             </ul>
+            {onHome && (
+              <>
+                <hr className={styles.divider} />
+                <ul className={styles.items}>
+                  <MenuItem icon="home" title={t('gameMenu.home')} onSelect={onHome} />
+                </ul>
+              </>
+            )}
             {onLeave && (
               <>
                 <hr className={styles.divider} />

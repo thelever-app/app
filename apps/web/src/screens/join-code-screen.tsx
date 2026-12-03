@@ -6,7 +6,7 @@ import { SubmitButton } from '../components/submit-button.tsx';
 import { CODE_LENGTH, CodeField } from './code-field.tsx';
 import screen from './screen.module.css';
 import styles from './home-screen.module.css';
-import { HOME_PATH } from '../home-path.ts';
+import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * /join: the code of a room, which goes through with the button once it is complete, to the same
@@ -16,6 +16,7 @@ import { HOME_PATH } from '../home-path.ts';
 export function JoinCodeScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goHome = useGoHome();
   const kept = (useLocation().state as { code?: string } | null)?.code;
   const [code, setCode] = useState(kept ?? '');
   const complete = code.length === CODE_LENGTH;
@@ -36,7 +37,7 @@ export function JoinCodeScreen() {
           type="button"
           className={styles.back}
           aria-label={t('home.back')}
-          onClick={() => void navigate(HOME_PATH)}
+          onClick={() => goHome()}
         >
           <Icon name="arrowBack" />
         </button>
