@@ -7,7 +7,12 @@ import { DilemmaNotReportedAsOffensiveError } from '../errors/dilemma-not-report
 import { DilemmaNotRevealedError } from '../errors/dilemma-not-revealed.error.ts';
 import { DilemmaOutOfOrderError } from '../errors/dilemma-out-of-order.error.ts';
 import { DilemmaSkippedError } from '../errors/dilemma-skipped.error.ts';
+import { CannotTakeOutError } from '../errors/cannot-take-out.error.ts';
+import { InvalidGameNameError } from '../errors/invalid-game-name.error.ts';
+import { InvalidRoomSettingError } from '../errors/invalid-room-setting.error.ts';
 import { NicknameInPlayError } from '../errors/nickname-in-play.error.ts';
+import { NotTheSenderError } from '../errors/not-the-sender.error.ts';
+import { TakenOutError } from '../errors/taken-out.error.ts';
 import { NothingLeftToPlayError } from '../errors/nothing-left-to-play.error.ts';
 import { SittingOutError } from '../errors/sitting-out.error.ts';
 import { DilemmasMissingError } from '../errors/dilemmas-missing.error.ts';
@@ -65,7 +70,17 @@ const MS_PER_HOUR = 60 * 60 * 1000;
 const SENT_GAME_ORIGINS = ['random', 'specific'] as const;
 
 /** What closed a sent game: every member finished, or its deadline ended. */
-export type ClosedBy = 'everyone' | 'deadline';
+/** Why it closed: everyone finished, its deadline ended, or the sender closed it. */
+export type ClosedBy = 'everyone' | 'deadline' | 'sender';
+
+/** The longest name a sent game takes. */
+export const MAXIMUM_GAME_NAME_LENGTH = 40;
+
+/** How many dilemmas a sent game plays from its ambience: fewer than a room, each one on their own. */
+export const SENT_GAME_DILEMMAS = 5;
+
+/** The most dilemmas a sent game plays, whatever the sender sets. */
+export const MAXIMUM_SENT_GAME_DILEMMAS = 8;
 
 export interface SentGameSettings {
   /** The ambience the sender chose, or custom once they changed something. */
@@ -77,6 +92,8 @@ export interface SentGameSettings {
    * message to the group says it: the preview of the link, which the server makes, says it too.
    */
   readonly deadlineText: string;
+  /** The name the sender gave it, if any (glossary, «Nombre de la partida»). */
+  readonly name: string | null;
 }
 
 /**
@@ -113,6 +130,8 @@ export interface SentGameSnapshot {
     readonly skipped: readonly string[];
     /** Whether the member sits out: the group no longer waits for them. */
     readonly sittingOut: boolean;
+    /** Whether the sender took the member out, who sits out for good. */
+    readonly takenOut: boolean;
     /** The avatar the device chose on claiming the nickname, over the one it was sent with. */
     readonly chosenAvatar: { readonly face: string; readonly color: string } | null;
   })[];
@@ -131,6 +150,8 @@ interface MemberState {
   readonly reports: Map<string, boolean>;
   readonly skipped: Set<string>;
   sittingOut: boolean;
+  /** Taken out by the sender: they sit out and cannot play again. */
+  takenOut: boolean;
 }
 
 /**
@@ -175,6 +196,7 @@ export class SentGame {
       play: new PlaySettingsVO(settings.play, SENT_GAME_ORIGINS).toSnapshot(),
       deadlineHours: settings.deadlineHours,
       deadlineText: settings.deadlineText,
+      name: settings.name === null ? null : gameNameOf(settings.name),
     };
     this.#dilemmas = dilemmas.map(
       ({ dilemmaId, version, optionIds, hasGap, fixedOrder }) =>
@@ -244,6 +266,7 @@ export class SentGame {
         reports: new Map(),
         skipped: new Set(),
         sittingOut: false,
+        takenOut: false,
       });
     });
     game.#peopleInTheGap = peopleInTheGap(
@@ -271,6 +294,10 @@ export class SentGame {
   }): NicknameVO[] {
     if (!(DEADLINES_IN_HOURS as readonly unknown[]).includes(settings.deadlineHours)) {
       throw new InvalidDeadlineError(settings.deadlineHours);
+    }
+    if (settings.name !== null) gameNameOf(settings.name);
+    if (settings.play.rounds.length > MAXIMUM_SENT_GAME_DILEMMAS) {
+      throw new InvalidRoomSettingError('rounds', settings.play.rounds.length);
     }
     const { variant, adultsOnly } = new PlaySettingsVO(settings.play, SENT_GAME_ORIGINS);
     if (adultsOnly && sender.underEighteen) throw new AdultsOnlySentGameError('new');
@@ -400,6 +427,41 @@ export class SentGame {
     return this.#stateOf(memberId).sittingOut || this.nextPositionOf(memberId) === null;
   }
 
+  /** Whether the sender took the member out (glossary, «Sacar de la partida»). */
+  isTakenOut(memberId: string): boolean {
+    return this.#stateOf(memberId).takenOut;
+  }
+
+  /**
+   * The sender takes out a member still missing, while it is open (glossary, «Sacar de la
+   * partida»): the group no longer waits for them, what they answered stays and what they did not
+   * counts as did not vote; they cannot play again. If nobody else was missing, it closes.
+   */
+  takeOut(senderId: string, memberId: string, at: Date): void {
+    this.#ensureOpen(at);
+    this.#ensureSender(senderId);
+    if (memberId === this.#senderId || this.hasFinished(memberId)) {
+      throw new CannotTakeOutError(memberId);
+    }
+    const member = this.#stateOf(memberId);
+    member.sittingOut = true;
+    member.takenOut = true;
+    this.#version += 1;
+    this.#closeIfEveryoneFinished(at);
+  }
+
+  /**
+   * The sender closes it now, for everyone, as if its deadline ended (glossary, «Cerrar ya»): what
+   * is missing counts as did not vote, and everyone sees the result.
+   */
+  closeNow(senderId: string, at: Date): void {
+    this.#ensureOpen(at);
+    this.#ensureSender(senderId);
+    this.#closedAt = new Date(at);
+    this.#closedBy = 'sender';
+    this.#version += 1;
+  }
+
   /** Whether the member sits out (glossary, «No jugar»). */
   isSittingOut(memberId: string): boolean {
     return this.#stateOf(memberId).sittingOut;
@@ -414,6 +476,7 @@ export class SentGame {
     return (
       memberId !== this.#senderId &&
       member.identity !== null &&
+      !member.takenOut &&
       member.answers.size === 0 &&
       member.skipped.size === 0
     );
@@ -450,7 +513,9 @@ export class SentGame {
   /** The member who sat out plays again where they left it, while it is open. */
   playAgain(memberId: string, at: Date): void {
     this.#ensureOpen(at);
-    this.#stateOf(memberId).sittingOut = false;
+    const member = this.#stateOf(memberId);
+    if (member.takenOut) throw new TakenOutError(memberId);
+    member.sittingOut = false;
     this.#version += 1;
   }
 
@@ -707,6 +772,7 @@ export class SentGame {
     member.reports.clear();
     member.skipped.clear();
     member.sittingOut = false;
+    member.takenOut = false;
     member.chosenAvatar = null;
     for (const other of this.#members.values()) {
       for (const [dilemmaId, answer] of other.answers) {
@@ -743,6 +809,7 @@ export class SentGame {
           .filter((dilemmaId) => member.skipped.has(dilemmaId)),
         avatar: { face: member.avatar.face, color: member.avatar.color },
         sittingOut: member.sittingOut,
+        takenOut: member.takenOut,
         chosenAvatar: member.chosenAvatar && {
           face: member.chosenAvatar.face,
           color: member.chosenAvatar.color,
@@ -782,6 +849,7 @@ export class SentGame {
         reports: new Map(member.reports.map(({ dilemmaId, offensive }) => [dilemmaId, offensive])),
         skipped: new Set(member.skipped),
         sittingOut: member.sittingOut,
+        takenOut: member.takenOut,
       });
     }
     return game;
@@ -794,6 +862,10 @@ export class SentGame {
       avatar: shownAvatar(member),
       identity: member.identity?.value ?? null,
     };
+  }
+
+  #ensureSender(memberId: string): void {
+    if (memberId !== this.#senderId) throw new NotTheSenderError(memberId);
   }
 
   #closeIfEveryoneFinished(at: Date): void {
@@ -871,4 +943,13 @@ export class SentGame {
 function shownAvatar(member: MemberState): { readonly face: string; readonly color: string } {
   const { face, color } = member.chosenAvatar ?? member.avatar;
   return { face, color };
+}
+
+/** The name of a sent game, without the spaces around it: 1 to 40 characters. */
+function gameNameOf(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length === 0 || [...trimmed].length > MAXIMUM_GAME_NAME_LENGTH) {
+    throw new InvalidGameNameError(name);
+  }
+  return trimmed;
 }

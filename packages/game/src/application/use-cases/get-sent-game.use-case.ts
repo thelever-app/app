@@ -34,6 +34,8 @@ export interface GetSentGameOutput {
   readonly sentGameId: string;
   readonly version: number;
   readonly sender: { readonly memberId: string; readonly nickname: string };
+  /** The name its sender gave it; none, and it is «Partida de Ana». */
+  readonly name: string | null;
   readonly settings: {
     readonly ambience: AmbienceOrCustom;
     readonly variant: RoomVariant;
@@ -54,6 +56,11 @@ export interface GetSentGameOutput {
     readonly avatar: { readonly face: string; readonly color: string };
     readonly claimed: boolean;
     readonly finished: boolean;
+    /**
+     * The dilemmas they have neither answered nor skipped, only for the device of the sender, who
+     * manages it; null for anyone else, who sees who is missing and no more.
+     */
+    readonly dilemmasLeft: number | null;
   }[];
   /** The member the device claimed; null until it claims one, and then it sees nothing else. */
   readonly you: {
@@ -64,6 +71,8 @@ export interface GetSentGameOutput {
     readonly sittingOut: boolean;
     /** Whether the device may still let go of the nickname (glossary, «Soltar el apodo»). */
     readonly canLetGoOfNickname: boolean;
+    /** Whether the sender took them out: they cannot play again. */
+    readonly takenOut: boolean;
     /**
      * Their content, in the order of the game, with the options in the order of this member, who
      * takes the gap and whom they predict.
@@ -144,6 +153,7 @@ export class GetSentGameUseCase {
       sentGameId: game.id,
       version: game.version,
       sender: { memberId: sender.id, nickname: sender.nickname },
+      name: game.settings.name,
       settings: {
         ambience: game.settings.ambience,
         variant: play.variant,
@@ -161,6 +171,7 @@ export class GetSentGameUseCase {
         avatar: { ...avatar },
         claimed: claimedBy !== null,
         finished: !missing.has(id),
+        dilemmasLeft: member?.id === game.senderId ? game.dilemmasLeftOf(id) : null,
       })),
       you: member && (await this.#yourPart(game, member.id, language)),
       result: member && closed ? await this.#resultFor(game, member.id, identity, now) : null,
@@ -182,6 +193,7 @@ export class GetSentGameUseCase {
       nextPosition: game.nextPositionOf(memberId),
       sittingOut: game.isSittingOut(memberId),
       canLetGoOfNickname: game.canLetGoOfNickname(memberId),
+      takenOut: game.isTakenOut(memberId),
       dilemmas: contents.map((content) => ({
         dilemmaId: content.dilemmaId,
         text: content.text,

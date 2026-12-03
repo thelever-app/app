@@ -7,6 +7,8 @@ import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
  * who sent it and what it plays, never who its members are nor its dilemmas.
  */
 export interface SentGamePreview {
+  /** The name its sender gave it, if any. */
+  readonly name: string | null;
   readonly senderNickname: string;
   readonly senderAvatar: { readonly face: string; readonly color: string };
   readonly ambience: AmbienceOrCustom;
@@ -37,6 +39,7 @@ export class GetSentGamePreviewUseCase {
     const sender = game.members.find(({ id }) => id === game.senderId)!;
     const { ambience, play } = game.settings;
     return {
+      name: game.settings.name,
       senderNickname: sender.nickname,
       senderAvatar: { ...sender.avatar },
       ambience,

@@ -40,7 +40,7 @@ export type AnalyticsFact =
   | {
       readonly kind: 'sent-game-closed';
       readonly sentGameId: string;
-      readonly by: 'everyone' | 'deadline';
+      readonly by: 'everyone' | 'deadline' | 'sender';
       readonly members: number;
       readonly msToClose: number;
     }

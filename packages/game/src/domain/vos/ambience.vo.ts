@@ -93,18 +93,21 @@ export function settingsOf(ambience: Ambience, kept: KeptSettings): RoomSettings
 
 /**
  * What the ambience sets up that every way to play sets up the same, keeping the language and new
- * dilemmas: what a sent game made with it plays.
+ * dilemmas; with fewer rounds, its first ones, as a sent game plays it.
  */
 export function playSettingsOf(
   ambience: Ambience,
   kept: Pick<KeptSettings, 'dilemmaLanguage' | 'newDilemmas'>,
+  rounds?: number,
 ): PlaySettingsVO {
   const { contents, ...preset } = PRESETS[ambience];
   return new PlaySettingsVO({
     ...preset,
     dilemmaLanguage: kept.dilemmaLanguage,
     newDilemmas: kept.newDilemmas,
-    rounds: contents.map((content, index) => randomRound(index + 1, content)),
+    rounds: contents
+      .slice(0, rounds ?? contents.length)
+      .map((content, index) => randomRound(index + 1, content)),
   });
 }
 
@@ -113,9 +116,18 @@ export function playSettingsOf(
  * dilemmas and its rounds, but not the language, the time or new dilemmas. Round 1 may play a
  * specific dilemma, as a room made from the public web does, and still be of the ambience.
  */
-export function ambienceOf(settings: { toSnapshot(): PlaySettingsSnapshot }): AmbienceOrCustom {
+export function ambienceOf(
+  settings: { toSnapshot(): PlaySettingsSnapshot },
+  rounds?: number,
+): AmbienceOrCustom {
   const snapshot = settings.toSnapshot();
-  return AMBIENCES.find((ambience) => matches(snapshot, PRESETS[ambience])) ?? 'custom';
+  return (
+    AMBIENCES.find((ambience) => {
+      const preset = PRESETS[ambience];
+      const contents = preset.contents.slice(0, rounds ?? preset.contents.length);
+      return matches(snapshot, { ...preset, contents });
+    }) ?? 'custom'
+  );
 }
 
 function matches(settings: PlaySettingsSnapshot, preset: AmbienceConfiguration): boolean {
