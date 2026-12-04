@@ -3059,7 +3059,14 @@ export class AcceptanceDriver implements GameDriver {
     this.#worldResultSeen = await new GetWorldResultUseCase(
       this.#dilemmaRepository,
       this.#worldResults,
-    ).execute({ publicId, optionId, prediction: 50 });
+    ).execute({
+      publicId,
+      optionId,
+      prediction: options.map((option) => ({
+        optionId: option.optionId,
+        share: 100 / options.length,
+      })),
+    });
   }
 
   async worldAnswersOf(name: string): Promise<number> {

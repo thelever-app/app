@@ -37,9 +37,9 @@ Feature: Daily dilemma
     And the player in Mexico City still has today's dilemma
 
   @ui
-  Scenario: The player votes and predicts how many will agree
+  Scenario: The player votes and predicts how the world will split
     When the player votes today's dilemma
-    And predicts that 40 % of the world will vote the same
+    And predicts that 40 % and 60 % of the world will vote each option
     Then the player sees how the world voted
     And how many voted the same as the player
     And how close the prediction was
