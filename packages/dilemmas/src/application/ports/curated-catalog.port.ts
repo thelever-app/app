@@ -29,6 +29,8 @@ export interface CuratedDilemma {
   readonly fixedOrder: boolean;
   /** Only when the curation team has reviewed them. */
   readonly arguments?: CuratedArguments;
+  /** The day (`YYYY-MM-DD`) the curation team made it the daily dilemma of its ambience, if any. */
+  readonly dailyOn?: string;
 }
 
 /** A dilemma of the curated catalog that could not be read, and why. */

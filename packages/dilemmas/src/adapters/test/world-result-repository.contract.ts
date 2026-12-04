@@ -75,6 +75,21 @@ export function describeWorldResultRepositoryContract(
     });
 
     describe('publish', () => {
+      it('should publish only the versions given, if any', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.countVote('TestIdentity1', FIRST);
+        await repository.countVote('TestIdentity1', { ...FIRST, dilemmaId: 'TestOtherDilemmaId' });
+
+        // Act
+        await repository.publish(1, [{ dilemmaId: 'TestDilemmaId', version: 1 }]);
+        await repository.publish(1, []);
+
+        // Assert
+        expect(await repository.publishedCountsOf('TestDilemmaId', 1)).toEqual(new Map([[0, 1]]));
+        expect(await repository.publishedCountsOf('TestOtherDilemmaId', 1)).toEqual(new Map());
+      });
+
       it('should publish the counts of a version only once it has that many new answers since it was last published', async () => {
         // Arrange
         const repository = await create();

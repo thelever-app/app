@@ -21,6 +21,8 @@ interface PredictCardProps {
   readonly dilemma: Dilemma;
   /** None for the person in the gap, who predicts without voting, on this screen alone. */
   readonly vote: string | null;
+  /** Said under the vote where it was given elsewhere: the vote of the day in a league. */
+  readonly voteNote?: string | undefined;
   readonly predictions: Predictions;
   /** The ones whose vote the player predicts, as the room says. */
   readonly playersToPredict: readonly string[];
@@ -60,6 +62,7 @@ export function missingPredictions(
 export function PredictCard({
   dilemma,
   vote,
+  voteNote,
   predictions,
   playersToPredict,
   players,
@@ -94,14 +97,17 @@ export function PredictCard({
       <main className={styles.main} tabIndex={0}>
         <AnswerSteps current="prediction" withVote={vote !== null} />
         {voted ? (
-          <p className={styles.voted} style={{ '--option': votedColor } as CSSProperties}>
-            <Icon name="checkCircle" size={18} />
-            <span>
-              {t('predict.voted')}
-              <DilemmaText text={voted.text} personInTheGap={personInTheGap} />
-              {t('predict.votedEnd')}
-            </span>
-          </p>
+          <>
+            <p className={styles.voted} style={{ '--option': votedColor } as CSSProperties}>
+              <Icon name="checkCircle" size={18} />
+              <span>
+                {t('predict.voted')}
+                <DilemmaText text={voted.text} personInTheGap={personInTheGap} />
+                {t('predict.votedEnd')}
+              </span>
+            </p>
+            {voteNote && <p className={styles.voteNote}>{voteNote}</p>}
+          </>
         ) : (
           <AboutYou
             dilemma={dilemma}

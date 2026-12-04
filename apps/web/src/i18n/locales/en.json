@@ -865,7 +865,7 @@
       "points": {
         "play": {
           "title": "Only to play.",
-          "text": "We use your votes, predictions and reactions to play, with your group or alone, and to show the result. When you vote alone, your vote adds, without your name, to the world result of that dilemma, and we only keep a record that you already voted on it."
+          "text": "We use your votes, predictions and reactions to play, with your group, your league or alone, and to show the result. When you vote alone, your vote adds, without your name, to the world result of that dilemma, and we only keep a record that you already voted on it; your vote on the daily dilemma is also kept until a day after that day ends, to show you the result and for your leagues."
         },
         "notSold": {
           "title": "We do not sell them or use them for ads.",
@@ -873,11 +873,11 @@
         },
         "group": {
           "title": "Only your group sees them,",
-          "text": "in the reveal of each dilemma. In an anonymous room, not even that: only the split, without names."
+          "text": "in the reveal of each dilemma, or your league, in the reveal of the day. In an anonymous room, not even that: only the split, without names."
         },
         "deleted": {
           "title": "They are deleted within 24 hours",
-          "text": "of the room closing. Only your history is kept, on your phone, until you delete it."
+          "text": "of the room, the game or the day of the league closing, and your vote on the daily dilemma, of that day ending everywhere in the world. Only the points of your league are kept, until the next week closes, and your history, on your phone, until you delete it."
         },
         "decide": {
           "title": "You decide.",
@@ -1371,5 +1371,190 @@
       "title": "{{sender}} took you out of the game",
       "text": "You’ll see the result when the others finish or {{when}}, at the same link."
     }
+  },
+  "daily": {
+    "title": "Daily dilemma",
+    "labels": {
+      "classic": "Daily dilemma · Classic",
+      "spicy": "Daily dilemma · Spicy"
+    },
+    "adults": "18+",
+    "vote": "Vote and see what the world did",
+    "thoughtLikeYou": "{{percentage}} % voted the same as you",
+    "fewTitle": "Still few answers",
+    "firstTitle": "You are among the first to vote today",
+    "fewBody": "The world result shows as soon as there are {{needed}} answers, and it updates every hour.",
+    "seeResult": "See the result or share it",
+    "playWithMyLeague": "Play it with my league",
+    "leagues": {
+      "revealReady": "The reveal is ready",
+      "yourTurn_one": "Your turn to answer · {{count}} missing",
+      "yourTurn_other": "Your turn to answer · {{count, number}} missing",
+      "missing_one": "{{count}} missing · closes at midnight",
+      "missing_other": "{{count, number}} missing · closes at midnight"
+    },
+    "loading": "Loading…",
+    "none": "There is no daily dilemma today.",
+    "yourVote": "Your vote, in private",
+    "prediction": "What share of the world will vote the same as you?",
+    "percent": "{{value}} %",
+    "private": "Nobody sees your vote, except your league in the reveal of the day if you play with it.",
+    "sending": "Sending…",
+    "see": "See how the world voted",
+    "predictionRight": "You said {{prediction}} % and got it right.",
+    "predictionOff_one": "You said {{prediction}} % and were {{count}} point off.",
+    "predictionOff_other": "You said {{prediction}} % and were {{count, number}} points off.",
+    "yours": "{{option}} · your vote",
+    "share": "Share the result",
+    "worldAnswers_one": "{{count}} answer around the world. It updates every hour.",
+    "worldAnswers_other": "{{count, number}} answers around the world. It updates every hour.",
+    "card": {
+      "eyebrow": "Daily dilemma",
+      "thoughtLike": "{{percentage}} % thought like me",
+      "world": "How the world voted",
+      "yourVote": "{{option}} · my vote",
+      "title": "The result card",
+      "showVote": "Show my vote on the card",
+      "warning": "Whoever sees the card will know what you voted."
+    }
+  },
+  "league": {
+    "you": "{{nickname}} (you)",
+    "invitation": "{{nickname}} invites you to “{{name}}” on TheLever. One dilemma a day, to see who knows you best.",
+    "tell_one": "{{names}} is still missing today’s dilemma in “{{name}}”.",
+    "tell_other": "{{names}} are still missing today’s dilemma in “{{name}}”.",
+    "share": "“{{name}}” on TheLever. One dilemma a day, to see who knows you best.",
+    "ambiences": {
+      "classic": {
+        "name": "Classic",
+        "line": "Dilemmas for any group."
+      },
+      "spicy": {
+        "name": "Spicy",
+        "line": "Classic, plus adult topics.",
+        "locked": "Only for 18 or over."
+      }
+    },
+    "create": {
+      "title": "New league",
+      "intro": "One dilemma a day. Each member predicts what the rest vote. People join with the link.",
+      "ambience": "Ambience of the league",
+      "fixed": "The ambience cannot be changed once the league is created.",
+      "name": "Name of the league",
+      "nickname": "Your nickname",
+      "missingName": "Write the name of the league",
+      "missingNickname": "Write your nickname",
+      "submit": "Create and invite"
+    },
+    "join": {
+      "ambience": "Ambience",
+      "classicLine": "One dilemma a day.",
+      "spicyLine": "One dilemma a day, with 18+ dilemmas.",
+      "reveal": "In the reveal everyone sees what each one voted.",
+      "adultsOnly": "Only people 18 or over can join.",
+      "nicknameTaken": "{{nickname}} is already in the league.",
+      "chooseAnother": "Choose another nickname",
+      "submit": "Join the league"
+    },
+    "refused": {
+      "goneTitle": "This league is no longer here",
+      "goneBody": "A league is deleted after 30 days without anyone answering.",
+      "fullTitle": "This league is full",
+      "fullBody": "It already has 50 members, the most it takes.",
+      "adultsTitle": "This league has 18+ dilemmas",
+      "adultsBody": "Only people 18 or over can join.",
+      "taken-outTitle": "{{founder}} took you out of “{{name}}”",
+      "taken-outBody": "You cannot join again from the link."
+    },
+    "menu": {
+      "title": "Menu of “{{name}}”",
+      "members": "Members",
+      "membersSubtitle": "Only whoever manages the league",
+      "tell": "Remind the league",
+      "tellSubtitle": "Whoever has not answered today",
+      "reportSubtitle": "Nobody in the league will know",
+      "leave": "Leave the league",
+      "leaveSubtitle": "Today’s answer is deleted"
+    },
+    "members": {
+      "title": "Members of the league",
+      "in": "In the league",
+      "answered": "Answered today",
+      "missing": "Has not answered today",
+      "inactive": "7 days without answering",
+      "takeOut": "Take out",
+      "takenOut": "Taken out",
+      "cannotComeBack": "Cannot come back from the link",
+      "bringBack": "Bring back",
+      "onlyYou": "Only whoever manages the league sees this."
+    },
+    "takeOut": {
+      "title": "Take {{nickname}} out of the league?",
+      "body": "They will stop playing with the league and being in the ranking of the week. They cannot come back from the link, but they can be brought back from Members. Their answer of today is kept and counts again if they come back before midnight.",
+      "confirm": "Take {{nickname}} out",
+      "cancel": "Cancel"
+    },
+    "leave": {
+      "title": "Leave “{{name}}”?",
+      "body": "Your answer of today is deleted and you leave the ranking of the week.",
+      "successor": "{{nickname}} will manage the league.",
+      "confirm": "Leave the league",
+      "cancel": "Stay in the league"
+    },
+    "play": {
+      "label": "{{name}} · Daily dilemma",
+      "privacy": "Your vote is private until the reveal of the day. It also counts in the world result.",
+      "voteOfTheDay": "It is your vote of the day, in the league too. Only the predictions are left."
+    },
+    "answered": {
+      "title": "Answered",
+      "when": "The reveal of the day comes when everyone has answered or at midnight.",
+      "missing": "Still to answer",
+      "inactive": "Whoever has not answered for 7 days does not count."
+    },
+    "reveal": {
+      "label": "{{name}} · Reveal of the day",
+      "yours": "Your result",
+      "points_one": "{{count}} point",
+      "points_other": "{{count, number}} points",
+      "guessed": "You guessed {{names}}",
+      "guessedEveryone": "You guessed everyone",
+      "guessedNobody": "You guessed nobody",
+      "votes": "What each one voted",
+      "count_one": "{{count}} · {{percentage}} %",
+      "count_other": "{{count, number}} · {{percentage}} %",
+      "nobodyChose": "Nobody chose it",
+      "gone": "No longer in the league",
+      "youSaid": "· you said “{{option}}”",
+      "right": "Right",
+      "wrong": "Wrong",
+      "didNotAnswer": "Did not answer · {{names}}",
+      "whoGuessedWhom": "Who guessed whom",
+      "guessedOf": "Guessed {{names}}",
+      "guessedNobodyOf": "Guessed nobody",
+      "world": "How the world voted",
+      "playToday": "Play today’s dilemma"
+    },
+    "week": {
+      "title": "Ranking of the week",
+      "dates": "{{dates}}. It closes on Sunday at midnight.",
+      "closed": "Week closed",
+      "mentalist": "Mentalist of the week",
+      "mentalistLine_one": "{{count}} point · {{dates}}. Knows the league best.",
+      "mentalistLine_other": "{{count, number}} points · {{dates}}. Knows the league best.",
+      "final": "Final ranking",
+      "points_one": "{{count}} point",
+      "points_other": "{{count, number}} points",
+      "share": "Share",
+      "see": "Ranking of the week",
+      "close": "Close"
+    },
+    "card": {
+      "eyebrow": "{{name}} · {{dates}}",
+      "ranking": "Ranking",
+      "footer": "One dilemma a day on thelever.app",
+      "title": "The card of the week"
+    },
+    "reportNote": "Nobody in the league will know."
   }
 }

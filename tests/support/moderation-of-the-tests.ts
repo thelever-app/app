@@ -38,7 +38,7 @@ export const TEAM_RULE = '4.2';
 export class ModerationOfTheTestCatalog implements ModeratedDilemmas {
   readonly #catalog: InMemoryDilemmaCatalog;
   readonly #ids: readonly string[];
-  readonly #texts: ReadonlyMap<string, string>;
+  readonly #texts: Map<string, string>;
   readonly #before = new Map<string, InMemoryDilemmaStatus>();
 
   constructor(
@@ -48,6 +48,11 @@ export class ModerationOfTheTestCatalog implements ModeratedDilemmas {
     this.#catalog = catalog;
     this.#ids = dilemmas.map(({ dilemmaId }) => dilemmaId);
     this.#texts = new Map(dilemmas.map(({ dilemmaId, text }) => [dilemmaId, text]));
+  }
+
+  /** Learns the text of a dilemma made up by a scenario, such as a daily dilemma, to tell it. */
+  learn(dilemmaId: string, text: string): void {
+    this.#texts.set(dilemmaId, text);
   }
 
   /** The link of the public web to that dilemma of the tests, as a person would paste it. */

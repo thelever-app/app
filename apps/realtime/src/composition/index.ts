@@ -62,6 +62,24 @@ import { errorCodeOf } from '../rooms/error-codes.ts';
 import { CreateRoomEndpoint } from '../rooms/http/create-room.endpoint.ts';
 import { DilemmaPreviewEndpoint } from '../rooms/http/dilemma-preview.endpoint.ts';
 import { VoteAloneEndpoint } from '../rooms/http/vote-alone.endpoint.ts';
+import {
+  CastDailyVoteEndpoint,
+  GetDailyDilemmasEndpoint,
+} from '../daily-dilemmas/daily-dilemma.endpoints.ts';
+import {
+  AnswerLeagueDayEndpoint,
+  BringBackToLeagueEndpoint,
+  RemindLeagueEndpoint,
+  ReportLeagueDilemmaEndpoint,
+  FoundLeagueEndpoint,
+  GetLeagueEndpoint,
+  JoinLeagueEndpoint,
+  LeaguePreviewEndpoint,
+  LeaveLeagueEndpoint,
+  ListYourLeaguesEndpoint,
+  TakeOutOfLeagueEndpoint,
+  type LeagueUseCases,
+} from '../leagues/league.endpoints.ts';
 import { WorldResultEndpoint } from '../rooms/http/world-result.endpoint.ts';
 import {
   CancelRequestToComeBackEndpoint,
@@ -108,6 +126,8 @@ import {
   type GameQueries,
   gameQueries,
   sentGameUseCases,
+  leagueUseCases,
+  type DailyDilemmaUseCases,
 } from './use-cases.ts';
 
 export type { Storage } from './storage.ts';
@@ -206,6 +226,15 @@ export async function composeRealtimeServer(
     usage: privacy.usage,
     moderation,
   });
+  const { daily, leagues } = leagueUseCases({
+    ...repositories,
+    idGenerator,
+    linkIdGenerator: new RandomLinkIdGenerator(),
+    clock,
+    sealProvider: firstAccess.sealProvider,
+    usage: privacy.usage,
+    moderation,
+  });
   const commands = gameCommands({
     ...repositories,
     moderation,
@@ -244,6 +273,7 @@ export async function composeRealtimeServer(
         ),
         ...moderationEndpoints(moderation, runCommand),
         ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
+        ...leagueEndpoints(daily, leagues, firstAccess.sealProvider, runCommand, firstAccess.gate),
         new SentGamePageEndpoint(
           sentGames.getSentGamePreview,
           configuration.appPage ?? new FetchedAppPage(`${webOrigin}/app.html`),
@@ -450,6 +480,39 @@ function sentGameEndpoints(
     new SentGamePreviewEndpoint(sentGames.getSentGamePreview),
     requiringFirstAccess(new SearchDilemmasToSendEndpoint(sentGames.searchDilemmasToSend), gate),
   ];
+}
+
+/**
+ * The routes of the daily dilemmas and of the leagues. All after the first access: the game consent
+ * and the age decide whether one votes and sees the spicy daily dilemma or a Spicy league.
+ */
+function leagueEndpoints(
+  daily: DailyDilemmaUseCases,
+  leagues: LeagueUseCases,
+  sealProvider: FirstAccessSealProvider,
+  runCommand: RunCommand,
+  gate: FirstAccessGate,
+): HttpEndpoint[] {
+  return [
+    new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
+    new CastDailyVoteEndpoint(
+      daily.castDailyVote,
+      daily.getDailyDilemmas,
+      sealProvider,
+      runCommand,
+    ),
+    new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
+    new ListYourLeaguesEndpoint(leagues.listYourLeagues),
+    new LeaguePreviewEndpoint(leagues.getLeaguePreview),
+    new GetLeagueEndpoint(leagues.getLeague, runCommand),
+    new JoinLeagueEndpoint(leagues.joinLeague, runCommand),
+    new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, runCommand),
+    new LeaveLeagueEndpoint(leagues.leaveLeague, runCommand),
+    new TakeOutOfLeagueEndpoint(leagues.takeOutOfLeague, runCommand),
+    new BringBackToLeagueEndpoint(leagues.bringBackToLeague, runCommand),
+    new RemindLeagueEndpoint(leagues.recordLeagueReminder),
+    new ReportLeagueDilemmaEndpoint(leagues.reportLeagueDilemma, runCommand),
+  ].map((endpoint) => requiringFirstAccess(endpoint, gate));
 }
 
 /** What the handlers of the room sockets share. */

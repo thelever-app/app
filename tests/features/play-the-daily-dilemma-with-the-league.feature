@@ -1,0 +1,280 @@
+Feature: Play the daily dilemma with the league
+  As a player
+  I want to play the daily dilemma every day with my league, guessing what each one votes
+  So that we have a reason to play together every day and find out who knows us best
+
+  Background:
+    Given a device that has completed the first access
+    And today's dilemma comes from the general catalog
+
+  Rule: Creating and joining a league
+
+    @ui
+    Scenario: The player creates a league from the daily dilemma
+      Given the player is in no league
+      When the player chooses to play today's dilemma with the league
+      And creates the league "Los del insti" as "Ana"
+      Then "Ana" is the only member of "Los del insti"
+      And the share sheet opens with the invitation and the link of the league
+
+    @ui
+    Scenario: A player joins a league from its link
+      Given the league "Los del insti" of "Ana"
+      When the player opens the link of the league
+      And joins as "Luis"
+      Then "Ana" and "Luis" are the members of "Los del insti"
+
+    @ui
+    Scenario: A nickname cannot be taken twice in a league
+      Given the league "Los del insti" of "Ana" with "Luis"
+      When the player tries to join as "luis"
+      Then the player cannot join with that nickname
+
+    @ui
+    Scenario: The founder chooses the ambience of the league
+      Given the player is in no league
+      When the player creates a Spicy league
+      Then the league plays today's spicy dilemma every day
+      And its ambience cannot be changed
+
+    @ui
+    Scenario: A player under 18 cannot join a Spicy league
+      Given the Spicy league "Los del insti" of "Ana"
+      And the player declared being 17
+      When the player opens the link of the league
+      Then the player is told that the league has dilemmas for adults
+      And does not see the members of the league
+
+    @ui
+    Scenario: A player under 18 can only create a Classic league
+      Given the player declared being 17
+      When the player creates a league
+      Then Spicy is locked for being only for adults
+
+    Scenario: A league has at most 50 members
+      Given a league with 50 members
+      When the player tries to join it
+      Then the player is told that the league is full
+
+    @ui
+    Scenario: Joining a league needs the game consent
+      Given the player withdrew the game consent
+      When the player tries to join a league
+      Then the player is asked for the game consent
+
+    @ui
+    Scenario: A link that does not match any league
+      When the player opens a link that does not match any league
+      Then the player is told that the league is no longer there
+
+  Rule: Playing the day
+
+    Background:
+      Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
+
+    @ui
+    Scenario: The member votes and predicts every other member
+      When "Luis" votes today's dilemma in the league
+      Then "Luis" predicts the votes of "Ana" and "Marta"
+
+    @ui
+    Scenario: The vote given alone counts in the league
+      Given "Luis" voted today's dilemma alone
+      When "Luis" plays today's dilemma in the league
+      Then "Luis" only predicts
+      And the vote of "Luis" in the league is the one given alone
+
+    Scenario: The vote in the league counts for the world
+      When "Luis" votes today's dilemma in the league
+      Then the vote counts in the world result
+      And "Luis" cannot vote today's dilemma alone
+
+    Scenario: The answer of the day cannot be changed
+      Given "Luis" has answered today's dilemma in the league
+      Then "Luis" cannot change the answer
+
+    Scenario: A player in two leagues votes once
+      Given "Luis" is also in the league "Familia"
+      When "Luis" votes today's dilemma in "Los del insti"
+      Then in "Familia" "Luis" only predicts
+
+    @ui
+    Scenario: The members see who has answered but not what
+      Given "Ana" has answered today's dilemma in the league
+      When "Luis" opens the league
+      Then "Luis" sees that "Ana" has answered
+      And sees nothing of what "Ana" answered
+
+    @ui
+    Scenario: The member tells the league who is missing
+      Given "Luis" has answered today's dilemma in the league
+      When "Luis" chooses to tell the league
+      Then the share sheet opens with "Ana" and "Marta" as missing and the link of the league
+
+    @ui
+    Scenario: A member reports today's dilemma
+      When "Luis" reports today's dilemma in the league as "offensive"
+      Then an issue is created in the moderation repository with the id and text of the dilemma and the reason
+      And the other members of the league do not know about the report
+      And "Luis" cannot report today's dilemma in the league again
+
+  Rule: The day closes
+
+    Background:
+      Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
+
+    Scenario: The day closes when every member has answered
+      Given "Ana" and "Luis" have answered today's dilemma in the league
+      When "Marta" answers today's dilemma in the league
+      Then the day of the league closes
+
+    Scenario: The day closes at midnight in the time zone of the league
+      Given the league was founded in Madrid
+      And "Ana" and "Luis" have answered today's dilemma in the league
+      When it is midnight in Madrid
+      Then the day of the league closes
+      And "Marta" did not answer that day
+
+    Scenario: A member in another time zone plays the day of the league
+      Given the league was founded in Madrid
+      And "Luis" is in Mexico City
+      When it is midnight in Madrid
+      Then "Luis" plays the next dilemma in the league
+
+    @ui
+    Scenario: The members see the reveal of the day
+      Given the day of the league has closed
+      When "Luis" opens the league
+      Then "Luis" sees what each member voted and who guessed whom
+      And the points "Luis" got that day
+      And how the world voted
+
+    Scenario: The day does not wait for a member who has not answered for 7 days
+      Given "Marta" has not answered in the league for 7 days
+      When "Ana" and "Luis" answer today's dilemma in the league
+      Then the day of the league closes
+
+    @ui
+    Scenario: A member who has not answered for 7 days is not shown as missing
+      Given "Marta" has not answered in the league for 7 days
+      When "Luis" answers today's dilemma in the league
+      Then "Luis" sees that "Ana" is missing
+      And does not see "Marta" as missing
+
+    @ui
+    Scenario: Nobody predicts a member who has not answered for 7 days
+      Given "Marta" has not answered in the league for 7 days
+      When "Luis" votes today's dilemma in the league
+      Then "Luis" predicts the vote of "Ana" only
+
+    @ui @screen @todo
+    Scenario: The reveal of the day shows a banner ad
+      Given the day of the league has closed
+      When "Luis" sees the reveal of the day
+      Then a 320 x 100 banner ad appears below the reveal
+
+    @ui
+    Scenario: The reveal of the day hides the world result with few answers
+      Given the day of the league has closed
+      And today's dilemma has fewer than 5 answers in the world
+      When "Luis" opens the league
+      Then "Luis" sees that the world still has few answers
+
+  Rule: The weekly ranking
+
+    Background:
+      Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
+
+    @ui
+    Scenario: The weekly ranking adds up the points of each day
+      Given "Luis" got 60 points on Monday and 40 points on Tuesday in the league
+      When "Luis" sees the ranking of the week
+      Then "Luis" has 100 points
+
+    Scenario: A member who joins in the middle of the week counts from that day
+      Given "Pablo" joined the league on Wednesday
+      Then "Pablo" is in the ranking of the week with the points from Wednesday on
+
+    @ui
+    Scenario: The week closes with the Mentalist of the week
+      Given "Marta" got the most points of the week in the league
+      When the week closes on Sunday at midnight in the time zone of the league
+      Then every member sees that "Marta" is the Mentalist of the week
+      And sees the final ranking of the week
+      And the ranking of the new week starts at 0
+
+    @ui @screen @todo
+    Scenario: The Mentalist of the week shows a banner ad
+      Given the week has closed with "Marta" as the Mentalist of the week
+      When "Luis" sees the Mentalist of the week
+      Then a 320 x 100 banner ad appears on the screen
+
+    @ui @screen @todo
+    Scenario: The ranking of the week in progress shows no ad
+      When "Luis" sees the ranking of the week
+      Then no ad is shown
+
+    @ui
+    Scenario: The member shares the Mentalist of the week
+      Given the week has closed with "Marta" as the Mentalist of the week
+      When "Luis" shares it
+      Then the card shows the league, the Mentalist of the week and the ranking
+      And shows no vote of anyone
+
+  Rule: Leaving a league
+
+    Background:
+      Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
+
+    @ui
+    Scenario: A member leaves the league
+      Given "Luis" has answered today's dilemma in the league
+      When "Luis" leaves the league
+      Then "Luis" is no longer a member of the league
+      And the answer of "Luis" of today is no longer kept in the league
+      And "Luis" is not in the ranking of the week
+
+    @ui
+    Scenario: The founder takes a member out of the league
+      When "Ana" takes "Luis" out of the league
+      Then "Luis" is told that "Ana" took them out of the league
+      And "Luis" cannot join the league again from its link
+      And "Luis" is not in the ranking of the week
+
+    @ui
+    Scenario: The founder brings back a member who was taken out
+      Given "Ana" took "Luis" out of the league
+      When "Ana" brings "Luis" back
+      Then "Luis" is a member of the league again with the same nickname and points
+
+    Scenario: Only the founder takes members out
+      Then "Luis" cannot take anyone out of the league
+
+    Scenario: A member taken out keeps the answer of the day
+      Given "Luis" has answered today's dilemma in the league
+      And "Ana" took "Luis" out of the league
+      When "Ana" brings "Luis" back before midnight
+      Then the answer of "Luis" of today counts in the league
+
+    Scenario: The founder role passes on when the founder leaves
+      Given "Luis" joined the league before "Marta"
+      When "Ana" leaves the league
+      Then "Luis" is the founder of the league
+
+  Rule: What is kept
+
+    Background:
+      Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
+
+    Scenario: The answers of a day are deleted 24 hours after it closes
+      Given the day of the league closed 24 hours ago
+      Then nothing of the answers of that day is kept in the league but the points
+
+    Scenario: The points of a week are deleted when the next week closes
+      Given the week after a week has closed
+      Then the points of that week are no longer kept
+
+    Scenario: A league without answers for 30 days is deleted
+      Given nobody has answered in the league for 30 days
+      Then the league is deleted
+      And its link says that the league is no longer there

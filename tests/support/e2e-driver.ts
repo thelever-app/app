@@ -7,6 +7,7 @@ import {
   ConsoleLogger,
   inTransaction,
   openDatabase,
+  PostgresDailySchedule,
   PostgresDilemmaRepository,
   PostgresIssueRepository,
   PostgresModerationNoticeRepository,
@@ -148,6 +149,7 @@ import type {
   SentResultView,
   WayToPlay,
 } from './driver.ts';
+import { E2eLeagues } from './e2e-leagues.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import {
   catalogEntryOf,
@@ -225,7 +227,10 @@ function textIn(language: string, key: string): string {
 }
 
 /** The text of the Spanish catalog under the key, with the values in its placeholders. */
-function spanish(key: string, values: Readonly<Record<string, string | number>> = {}): string {
+export function spanish(
+  key: string,
+  values: Readonly<Record<string, string | number>> = {},
+): string {
   return textIn('es', pluralOf(key, values.count)).replace(
     /\{\{(\w+)[^}]*\}\}/g,
     (_, name: string) => {
@@ -694,9 +699,24 @@ export class E2eDriver implements GameDriver {
   readonly #sharedOnSending = new Map<string, number>();
   /** Where in the shares of each member their last reminder to the group is. */
   readonly #reminders = new Map<string, number>();
+  /** The daily dilemma and the leagues, on the screens of the devices (e2e-leagues.ts). */
+  readonly #daily: E2eLeagues;
 
   constructor(stack: E2eStack) {
     this.#stack = stack;
+    this.#daily = new E2eLeagues({
+      stack,
+      screenOf: async (user) => {
+        const player = await this.#withScreen(user);
+        await this.#withTheShareSheet(player);
+        return screenOf(player);
+      },
+      identityOf: (user) => this.#identityOfDevice(user),
+      withDatabase: (work) => this.#withDatabase(work),
+      moderated: () => {
+        this.#moderated = true;
+      },
+    });
   }
 
   /** The screen of each player, to check what any player sees. */
@@ -3937,6 +3957,7 @@ export class E2eDriver implements GameDriver {
         this.#curatedCatalog,
         new LanguageTagTranslator(),
         new PostgresDilemmaRepository(db),
+        new PostgresDailySchedule(db),
         { generate: () => randomUUID() },
         LanguageDto.options,
       ).execute();
@@ -7478,6 +7499,143 @@ export class E2eDriver implements GameDriver {
     if (!this.#sentGameId) throw new Error('The scenario has no sent game');
     return this.#sentGameId;
   }
+
+  // The daily dilemma and the leagues, on the screens of the devices (e2e-leagues.ts).
+
+  readonly scheduleTheDailyDilemmas: GameDriver['scheduleTheDailyDilemmas'] = () =>
+    this.#daily.scheduleTheDailyDilemmas();
+  readonly dailyDilemmaOfToday: GameDriver['dailyDilemmaOfToday'] = (...args) =>
+    this.#daily.dailyDilemmaOfToday(...args);
+  readonly deviceLanguage: GameDriver['deviceLanguage'] = () => this.#daily.deviceLanguage();
+  readonly deviceTimeZone: GameDriver['deviceTimeZone'] = () => this.#daily.deviceTimeZone();
+  readonly openTheHome: GameDriver['openTheHome'] = (...args) => this.#daily.openTheHome(...args);
+  readonly dailyDilemmasSeenBy: GameDriver['dailyDilemmasSeenBy'] = (...args) =>
+    this.#daily.dailyDilemmasSeenBy(...args);
+  readonly worldAnswersOfTheDailyDilemma: GameDriver['worldAnswersOfTheDailyDilemma'] = (...args) =>
+    this.#daily.worldAnswersOfTheDailyDilemma(...args);
+  readonly worldAnswersCountedOfTheDailyDilemma: GameDriver['worldAnswersCountedOfTheDailyDilemma'] =
+    () => this.#daily.worldAnswersCountedOfTheDailyDilemma();
+  readonly voteTheDailyDilemma: GameDriver['voteTheDailyDilemma'] = (...args) =>
+    this.#daily.voteTheDailyDilemma(...args);
+  readonly tryToVoteTheDailyDilemma: GameDriver['tryToVoteTheDailyDilemma'] = (...args) =>
+    this.#daily.tryToVoteTheDailyDilemma(...args);
+  readonly dailyResultSeenBy: GameDriver['dailyResultSeenBy'] = (...args) =>
+    this.#daily.dailyResultSeenBy(...args);
+  readonly shareTheDailyResult: GameDriver['shareTheDailyResult'] = (...args) =>
+    this.#daily.shareTheDailyResult(...args);
+  readonly showTheVoteOnTheDailyCard: GameDriver['showTheVoteOnTheDailyCard'] = (...args) =>
+    this.#daily.showTheVoteOnTheDailyCard(...args);
+  readonly dailyCardOf: GameDriver['dailyCardOf'] = (...args) => this.#daily.dailyCardOf(...args);
+  readonly dailyVoteKeptOf: GameDriver['dailyVoteKeptOf'] = (...args) =>
+    this.#daily.dailyVoteKeptOf(...args);
+  readonly untilMidnightIn: GameDriver['untilMidnightIn'] = () => this.#daily.untilMidnightIn();
+  readonly timePasses: GameDriver['timePasses'] = () => this.#daily.timePasses();
+  readonly sweep: GameDriver['sweep'] = () => this.#daily.sweep();
+  readonly leagueOf: GameDriver['leagueOf'] = (...args) => this.#daily.leagueOf(...args);
+  readonly leagueTimeZone: GameDriver['leagueTimeZone'] = (...args) =>
+    this.#daily.leagueTimeZone(...args);
+  readonly playTheDailyDilemmaWithTheLeague: GameDriver['playTheDailyDilemmaWithTheLeague'] = (
+    ...args
+  ) => this.#daily.playTheDailyDilemmaWithTheLeague(...args);
+  readonly createTheLeague: GameDriver['createTheLeague'] = (...args) =>
+    this.#daily.createTheLeague(...args);
+  readonly spicyLeagueLockedFor: GameDriver['spicyLeagueLockedFor'] = (...args) =>
+    this.#daily.spicyLeagueLockedFor(...args);
+  readonly canChangeTheLeagueAmbience: GameDriver['canChangeTheLeagueAmbience'] = (...args) =>
+    this.#daily.canChangeTheLeagueAmbience(...args);
+  readonly leagueInvitationSharedBy: GameDriver['leagueInvitationSharedBy'] = (...args) =>
+    this.#daily.leagueInvitationSharedBy(...args);
+  readonly membersOfTheLeague: GameDriver['membersOfTheLeague'] = (...args) =>
+    this.#daily.membersOfTheLeague(...args);
+  readonly founderOfTheLeague: GameDriver['founderOfTheLeague'] = (...args) =>
+    this.#daily.founderOfTheLeague(...args);
+  readonly openTheLeagueLink: GameDriver['openTheLeagueLink'] = (...args) =>
+    this.#daily.openTheLeagueLink(...args);
+  readonly openAnUnknownLeagueLink: GameDriver['openAnUnknownLeagueLink'] = (...args) =>
+    this.#daily.openAnUnknownLeagueLink(...args);
+  readonly leagueMembersSeenBy: GameDriver['leagueMembersSeenBy'] = (...args) =>
+    this.#daily.leagueMembersSeenBy(...args);
+  readonly joinTheLeague: GameDriver['joinTheLeague'] = (...args) =>
+    this.#daily.joinTheLeague(...args);
+  readonly leagueRefusalSeenBy: GameDriver['leagueRefusalSeenBy'] = (...args) =>
+    this.#daily.leagueRefusalSeenBy(...args);
+  readonly joinTheLeagueOn: GameDriver['joinTheLeagueOn'] = (...args) =>
+    this.#daily.joinTheLeagueOn(...args);
+  readonly openTheLeague: GameDriver['openTheLeague'] = (...args) =>
+    this.#daily.openTheLeague(...args);
+  readonly startTheLeagueDay: GameDriver['startTheLeagueDay'] = (...args) =>
+    this.#daily.startTheLeagueDay(...args);
+  readonly predictedInTheLeagueBy: GameDriver['predictedInTheLeagueBy'] = (...args) =>
+    this.#daily.predictedInTheLeagueBy(...args);
+  readonly votesInTheLeague: GameDriver['votesInTheLeague'] = (...args) =>
+    this.#daily.votesInTheLeague(...args);
+  readonly answerTheLeagueDay: GameDriver['answerTheLeagueDay'] = (...args) =>
+    this.#daily.answerTheLeagueDay(...args);
+  readonly leagueVoteOf: GameDriver['leagueVoteOf'] = (...args) =>
+    this.#daily.leagueVoteOf(...args);
+  readonly canChangeTheLeagueAnswer: GameDriver['canChangeTheLeagueAnswer'] = (...args) =>
+    this.#daily.canChangeTheLeagueAnswer(...args);
+  readonly leagueDaySeenBy: GameDriver['leagueDaySeenBy'] = (...args) =>
+    this.#daily.leagueDaySeenBy(...args);
+  readonly answerOfTheLeagueSeen: GameDriver['answerOfTheLeagueSeen'] = (...args) =>
+    this.#daily.answerOfTheLeagueSeen(...args);
+  readonly reportTheLeagueDilemma: GameDriver['reportTheLeagueDilemma'] = (...args) =>
+    (
+      this.#daily.reportTheLeagueDilemma as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['reportTheLeagueDilemma']>
+    )(...args);
+  readonly canReportTheLeagueDilemma: GameDriver['canReportTheLeagueDilemma'] = (...args) =>
+    (
+      this.#daily.canReportTheLeagueDilemma as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['canReportTheLeagueDilemma']>
+    )(...args);
+  readonly othersKnowingOfTheLeagueReport: GameDriver['othersKnowingOfTheLeagueReport'] = (
+    ...args
+  ) =>
+    (
+      this.#daily.othersKnowingOfTheLeagueReport as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['othersKnowingOfTheLeagueReport']>
+    )(...args);
+  readonly tellTheLeague: GameDriver['tellTheLeague'] = (...args) =>
+    this.#daily.tellTheLeague(...args);
+  readonly leagueReminderSharedBy: GameDriver['leagueReminderSharedBy'] = (...args) =>
+    this.#daily.leagueReminderSharedBy(...args);
+  readonly leagueDayClosed: GameDriver['leagueDayClosed'] = () => this.#daily.leagueDayClosed();
+  readonly revealOfTheLeagueDay: GameDriver['revealOfTheLeagueDay'] = (...args) =>
+    this.#daily.revealOfTheLeagueDay(...args);
+  readonly inactiveInTheLeague: GameDriver['inactiveInTheLeague'] = (...args) =>
+    this.#daily.inactiveInTheLeague(...args);
+  readonly pointsInTheLeague: GameDriver['pointsInTheLeague'] = (...args) =>
+    this.#daily.pointsInTheLeague(...args);
+  readonly weeklyRankingSeenBy: GameDriver['weeklyRankingSeenBy'] = (...args) =>
+    this.#daily.weeklyRankingSeenBy(...args);
+  readonly lastWeekRankingSeenBy: GameDriver['lastWeekRankingSeenBy'] = (...args) =>
+    this.#daily.lastWeekRankingSeenBy(...args);
+  readonly mentalistsOfTheWeekSeenBy: GameDriver['mentalistsOfTheWeekSeenBy'] = (...args) =>
+    this.#daily.mentalistsOfTheWeekSeenBy(...args);
+  readonly untilTheWeekCloses: GameDriver['untilTheWeekCloses'] = () =>
+    this.#daily.untilTheWeekCloses();
+  readonly shareTheMentalistOfTheWeek: GameDriver['shareTheMentalistOfTheWeek'] = (...args) =>
+    this.#daily.shareTheMentalistOfTheWeek(...args);
+  readonly mentalistCardOf: GameDriver['mentalistCardOf'] = (...args) =>
+    this.#daily.mentalistCardOf(...args);
+  readonly leaveTheLeague: GameDriver['leaveTheLeague'] = (...args) =>
+    this.#daily.leaveTheLeague(...args);
+  readonly leagueAnswerKeptOf: GameDriver['leagueAnswerKeptOf'] = (...args) =>
+    this.#daily.leagueAnswerKeptOf(...args);
+  readonly takeOutOfTheLeague: GameDriver['takeOutOfTheLeague'] = (...args) =>
+    this.#daily.takeOutOfTheLeague(...args);
+  readonly bringBackToTheLeague: GameDriver['bringBackToTheLeague'] = (...args) =>
+    this.#daily.bringBackToTheLeague(...args);
+  readonly takenOutOfTheLeagueBy: GameDriver['takenOutOfTheLeagueBy'] = (...args) =>
+    this.#daily.takenOutOfTheLeagueBy(...args);
+  readonly canManageTheLeague: GameDriver['canManageTheLeague'] = (...args) =>
+    this.#daily.canManageTheLeague(...args);
+  readonly keptOfTheLeagueDay: GameDriver['keptOfTheLeagueDay'] = () =>
+    this.#daily.keptOfTheLeagueDay();
 }
 
 function screenOf(player: E2ePlayer): PlayerScreen {
@@ -7742,7 +7900,7 @@ async function clearModeration(db: DatabaseClient): Promise<void> {
     .execute();
 }
 
-async function waitUntil<T>(
+export async function waitUntil<T>(
   check: () => T | undefined | false,
   what: string,
   timeoutMs = WAIT_TIMEOUT_MS,
@@ -7757,7 +7915,7 @@ async function waitUntil<T>(
 }
 
 /** Reads the screen until two reads in a row agree, so a render on its way is not taken for the answer. */
-async function steady<T>(read: () => Promise<T>): Promise<T> {
+export async function steady<T>(read: () => Promise<T>): Promise<T> {
   let previous = await read();
   for (let attempt = 0; attempt < 20; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -7905,7 +8063,7 @@ async function touch(page: Page): Promise<void> {
 }
 
 /** As waitUntil, for a check that reads the screen. */
-async function waitUntilAsync(
+export async function waitUntilAsync(
   check: () => Promise<boolean>,
   timeoutMs = WAIT_TIMEOUT_MS,
 ): Promise<void> {
@@ -8031,7 +8189,7 @@ interface DeviceWithoutScreen {
  * The text of the Spanish catalog under the key, whatever its placeholders say, each one a group
  * named after it: «Quitar a {{name}}» reads the name of «Quitar a Luis».
  */
-function templateOf(key: string): RegExp {
+export function templateOf(key: string): RegExp {
   const text = textIn('es', key);
   let source = '';
   let last = 0;
@@ -8043,7 +8201,7 @@ function templateOf(key: string): RegExp {
 }
 
 /** The same text anywhere within a longer one. */
-function unanchored(pattern: RegExp): RegExp {
+export function unanchored(pattern: RegExp): RegExp {
   return new RegExp(pattern.source.replace(/^\^/, '').replace(/\$$/, ''));
 }
 

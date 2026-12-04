@@ -48,6 +48,19 @@ function unusedApi(): RoomApi {
     withdrawGameConsent: vi.fn(),
     objectToAnalytics: vi.fn(),
     requestDataDeletion: vi.fn(),
+    dailyDilemmas: vi.fn(),
+    castDailyVote: vi.fn(),
+    foundLeague: vi.fn(),
+    yourLeagues: vi.fn(),
+    leaguePreview: vi.fn(),
+    league: vi.fn(),
+    joinLeague: vi.fn(),
+    answerLeagueDay: vi.fn(),
+    leaveLeague: vi.fn(),
+    takeOutOfLeague: vi.fn(),
+    bringBackToLeague: vi.fn(),
+    remindLeague: vi.fn(),
+    reportLeagueDilemma: vi.fn(),
   };
 }
 

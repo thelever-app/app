@@ -41,13 +41,23 @@ export class PostgresWorldResultRepository implements WorldResultRepository {
     return true;
   }
 
-  async publish(minimumNewAnswers: number): Promise<void> {
+  async publish(
+    minimumNewAnswers: number,
+    only?: readonly { readonly dilemmaId: string; readonly version: number }[],
+  ): Promise<void> {
+    if (only?.length === 0) return;
+    const among = only
+      ? sql`and (counts.dilemma_id, counts.version) in (${sql.join(
+          only.map(({ dilemmaId, version }) => sql`(${dilemmaId}, ${version})`),
+        )})`
+      : sql``;
     const publish = async (db: Transaction<DilemmasTables>) => {
       // The versions with that many new answers since they were last published, and only those.
       await sql`
         create temporary table due on commit drop as
         select counts.dilemma_id, counts.version
         from world_counts counts
+        where true ${among}
         group by counts.dilemma_id, counts.version
         having sum(counts.answers) - coalesce((
           select sum(results.answers) from world_results results

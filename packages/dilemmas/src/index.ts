@@ -46,7 +46,10 @@ export { NotAnOriginalError } from './domain/errors/not-an-original.error.ts';
 export { NotItsOriginalError } from './domain/errors/not-its-original.error.ts';
 export { ArgumentsDoNotMatchOptionsError } from './domain/errors/arguments-do-not-match-options.error.ts';
 export { InvalidPredictionError } from './domain/errors/invalid-prediction.error.ts';
-export { MINIMUM_WORLD_ANSWERS } from './domain/vos/world-result.vo.ts';
+export {
+  MINIMUM_DAILY_WORLD_ANSWERS,
+  MINIMUM_WORLD_ANSWERS,
+} from './domain/vos/world-result.vo.ts';
 export type { ArgumentsSnapshot } from './domain/vos/arguments.vo.ts';
 
 // Application
@@ -136,3 +139,43 @@ export {
   type ExportDilemmasData,
   ExportDilemmasDataUseCase,
 } from './application/use-cases/dilemmas-personal-data.use-case.ts';
+export {
+  DAILY_AMBIENCES,
+  dailyAmbienceOf,
+  type DailyAmbience,
+} from './domain/services/daily-dilemma.ts';
+export { NotADailyDilemmaError } from './domain/errors/not-a-daily-dilemma.error.ts';
+export { NotTodayError } from './application/errors/not-today.error.ts';
+export { NoDailyDilemmaError } from './application/errors/no-daily-dilemma.error.ts';
+export type { Clock } from './application/ports/clock.port.ts';
+export type {
+  DailySchedule,
+  ScheduledDailyDilemma,
+} from './application/ports/daily-schedule.port.ts';
+export type {
+  DailyVote,
+  DailyVoteRepository,
+} from './application/ports/daily-vote-repository.port.ts';
+export {
+  GetDailyDilemmasUseCase,
+  type DailyDilemmaOutput,
+  type GetDailyDilemmasInput,
+} from './application/use-cases/get-daily-dilemmas.use-case.ts';
+export {
+  CastDailyVoteUseCase,
+  type CastDailyVoteInput,
+  type CastDailyVoteOutput,
+} from './application/use-cases/cast-daily-vote.use-case.ts';
+export type { WorldOutcome } from './application/world-outcome.ts';
+export {
+  FindScheduledDailyDilemmaUseCase,
+  type ScheduledDailyDilemmaOutput,
+} from './application/use-cases/find-scheduled-daily-dilemma.use-case.ts';
+export { FindDailyVoteUseCase } from './application/use-cases/find-daily-vote.use-case.ts';
+export {
+  ReadDailyDilemmaUseCase,
+  type DailyDilemmaReading,
+} from './application/use-cases/read-daily-dilemma.use-case.ts';
+export { ForgetEndedDailyVotesUseCase } from './application/use-cases/forget-ended-daily-votes.use-case.ts';
+export { ForgetDailyVotesOfUseCase } from './application/use-cases/forget-daily-votes-of.use-case.ts';
+export { PublishDailyWorldResultsUseCase } from './application/use-cases/publish-daily-world-results.use-case.ts';

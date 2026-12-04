@@ -8,7 +8,9 @@ import type {
   CuratedCatalog,
   CuratedDilemma,
 } from '../ports/curated-catalog.port.ts';
+import type { DailySchedule, ScheduledDailyDilemma } from '../ports/daily-schedule.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
+import { dailyAmbienceOf } from '../../domain/services/daily-dilemma.ts';
 import type { TranslatableContent, Translator } from '../ports/translator.port.ts';
 
 export interface ImportCatalogOutput {
@@ -20,6 +22,8 @@ export interface ImportCatalogOutput {
   readonly translations: number;
   /** The originals withdrawn, with their translations. */
   readonly withdrawn: number;
+  /** The daily dilemmas scheduled, of both ambiences. */
+  readonly scheduled: number;
 }
 
 /** Hands out the ids it is given, in order: the catalog fixes them, so loading again finds the same dilemmas. */
@@ -75,6 +79,7 @@ export class ImportCatalogUseCase {
   readonly #catalog: CuratedCatalog;
   readonly #translator: Translator;
   readonly #dilemmaRepository: DilemmaRepository;
+  readonly #schedule: DailySchedule;
   readonly #publicIds: IdGenerator;
   readonly #languages: readonly string[];
   readonly #concurrency: number;
@@ -89,6 +94,7 @@ export class ImportCatalogUseCase {
     catalog: CuratedCatalog,
     translator: Translator,
     dilemmaRepository: DilemmaRepository,
+    schedule: DailySchedule,
     publicIds: IdGenerator,
     languages: readonly string[],
     { concurrency = 1 }: { readonly concurrency?: number } = {},
@@ -96,6 +102,7 @@ export class ImportCatalogUseCase {
     this.#catalog = catalog;
     this.#translator = translator;
     this.#dilemmaRepository = dilemmaRepository;
+    this.#schedule = schedule;
     this.#publicIds = publicIds;
     this.#languages = languages;
     this.#concurrency = concurrency;
@@ -104,7 +111,13 @@ export class ImportCatalogUseCase {
   async execute(): Promise<ImportCatalogOutput> {
     const { approved, discarded, unreadable } = await this.#catalog.read();
     const failures = [...unreadable];
-    const output = { approved: approved.length, dilemmas: 0, translations: 0, withdrawn: 0 };
+    const output = {
+      approved: approved.length,
+      dilemmas: 0,
+      translations: 0,
+      withdrawn: 0,
+      scheduled: 0,
+    };
 
     const pending: (() => Promise<void>)[] = [
       ...approved.map((curated) => async () => {
@@ -134,10 +147,46 @@ export class ImportCatalogUseCase {
     };
     await Promise.all(Array.from({ length: Math.max(1, this.#concurrency) }, worker));
 
+    const scheduled = await this.#scheduleOf(approved, failures);
+    await this.#schedule.replace(scheduled);
+    output.scheduled = scheduled.length;
+
     if (failures.length > 0) {
       throw new CatalogImportFailedError(failures.toSorted((a, b) => a.number - b.number));
     }
     return output;
+  }
+
+  /**
+   * The daily dilemmas the curation team scheduled, one of each ambience per day: each one must be
+   * able to be a daily dilemma of its ambience (dailyAmbienceOf). One that cannot, or a second one
+   * of the same day and ambience, is a failure and is left out.
+   */
+  async #scheduleOf(
+    approved: readonly CuratedDilemma[],
+    failures: { number: number; reason: string }[],
+  ): Promise<ScheduledDailyDilemma[]> {
+    const scheduled: ScheduledDailyDilemma[] = [];
+    const numbers = new Map<string, number>();
+    for (const { number, dailyOn } of approved.toSorted((a, b) => a.number - b.number)) {
+      if (dailyOn === undefined) continue;
+      try {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dailyOn)) throw new Error(`${dailyOn} is not a day`);
+        const dilemma = await this.#dilemmaRepository.findById(idOf(number));
+        if (!dilemma) throw new Error('it was not loaded');
+        const ambience = dailyAmbienceOf(dilemma);
+        const key = `${dailyOn} ${ambience}`;
+        const taken = numbers.get(key);
+        if (taken !== undefined) {
+          throw new Error(`DLM-${taken} is already the ${ambience} daily dilemma of ${dailyOn}`);
+        }
+        numbers.set(key, number);
+        scheduled.push({ day: dailyOn, ambience, dilemmaId: dilemma.id });
+      } catch (error) {
+        failures.push({ number, reason: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return scheduled;
   }
 
   /**

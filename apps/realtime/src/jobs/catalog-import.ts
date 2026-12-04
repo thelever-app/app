@@ -5,6 +5,7 @@ import {
   databaseConfigFrom,
   type Logger,
   openDatabase,
+  PostgresDailySchedule,
   PostgresDilemmaRepository,
 } from '@thelever-app/db';
 import { CatalogImportFailedError, ImportCatalogUseCase } from '@thelever-app/dilemmas';
@@ -56,6 +57,7 @@ try {
     }),
     new AnthropicTranslator(new Anthropic({ apiKey: required('ANTHROPIC_API_KEY') }).messages),
     dilemmaRepository,
+    new PostgresDailySchedule(database.db),
     new RandomIdGenerator(),
     LanguageDto.options,
     { concurrency: CONCURRENCY },

@@ -903,7 +903,7 @@
       "points": {
         "play": {
           "title": "Solo para jugar.",
-          "text": "Usamos tus votos, predicciones y reacciones para jugar, en grupo o a solas, y ver el resultado. Un voto a solas suma, sin tu nombre, al resultado mundial de ese dilema, y solo guardamos que ya lo votaste."
+          "text": "Usamos tus votos, predicciones y reacciones para jugar, en grupo, en tu liga o a solas, y ver el resultado. Un voto a solas suma, sin tu nombre, al resultado mundial de ese dilema, y solo guardamos que ya lo votaste; el del dilema del día lo guardamos además hasta un día después de que termine, para enseñarte el resultado y para tus ligas."
         },
         "notSold": {
           "title": "No los vendemos ni los usamos para anuncios.",
@@ -911,11 +911,11 @@
         },
         "group": {
           "title": "Solo los ve tu grupo,",
-          "text": "en la revelación de cada dilema. En una sala anónima, ni eso: solo el reparto, sin nombres."
+          "text": "en la revelación de cada dilema, o tu liga, en la revelación del día. En una sala anónima, ni eso: solo el reparto, sin nombres."
         },
         "deleted": {
           "title": "Se borran en 24 horas",
-          "text": "desde que se cierra la sala. Solo queda tu historial, en tu móvil, hasta que lo borres."
+          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, y tu historial, en tu móvil, hasta que lo borres."
         },
         "decide": {
           "title": "Tú decides.",
@@ -1412,5 +1412,199 @@
       "title": "{{sender}} te ha sacado de la partida",
       "text": "Verás el resultado cuando terminen los demás o {{when}}, en el mismo enlace."
     }
+  },
+  "daily": {
+    "title": "Dilema del día",
+    "labels": {
+      "classic": "Dilema del día · Clásico",
+      "spicy": "Dilema del día · Picante"
+    },
+    "adults": "+18",
+    "vote": "Votar y ver qué hizo el mundo",
+    "thoughtLikeYou": "El {{percentage}} % votó lo mismo que tú",
+    "fewTitle": "Aún hay pocas respuestas",
+    "firstTitle": "Eres de los primeros en votar hoy",
+    "fewBody": "El resultado del mundo sale en cuanto haya {{needed}} respuestas y se actualiza cada hora.",
+    "seeResult": "Ver resultado o compartir",
+    "playWithMyLeague": "Jugarlo con mi liga",
+    "leagues": {
+      "revealReady": "Ya está la revelación",
+      "yourTurn_one": "Te toca responder · falta {{count}}",
+      "yourTurn_many": "Te toca responder · faltan {{count, number}}",
+      "yourTurn_other": "Te toca responder · faltan {{count, number}}",
+      "missing_one": "Falta {{count}} · cierra a medianoche",
+      "missing_many": "Faltan {{count, number}} · cierra a medianoche",
+      "missing_other": "Faltan {{count, number}} · cierra a medianoche"
+    },
+    "loading": "Cargando…",
+    "none": "Hoy no hay dilema del día.",
+    "yourVote": "Tu voto, en privado",
+    "prediction": "¿Qué porcentaje del mundo votará lo mismo que tú?",
+    "percent": "{{value}} %",
+    "private": "Nadie ve tu voto, salvo tu liga en la revelación del día si juegas con ella.",
+    "sending": "Enviando…",
+    "see": "Ver cómo votó el mundo",
+    "predictionRight": "Dijiste el {{prediction}} % y acertaste.",
+    "predictionOff_one": "Dijiste el {{prediction}} % y te quedaste a {{count}} punto.",
+    "predictionOff_many": "Dijiste el {{prediction}} % y te quedaste a {{count, number}} puntos.",
+    "predictionOff_other": "Dijiste el {{prediction}} % y te quedaste a {{count, number}} puntos.",
+    "yours": "{{option}} · tu voto",
+    "share": "Compartir el resultado",
+    "worldAnswers_one": "{{count}} respuesta en todo el mundo. Se actualiza cada hora.",
+    "worldAnswers_many": "{{count, number}} respuestas en todo el mundo. Se actualiza cada hora.",
+    "worldAnswers_other": "{{count, number}} respuestas en todo el mundo. Se actualiza cada hora.",
+    "card": {
+      "eyebrow": "Dilema del día",
+      "thoughtLike": "El {{percentage}} % pensó como yo",
+      "world": "Así votó el mundo",
+      "yourVote": "{{option}} · mi voto",
+      "title": "La tarjeta del resultado",
+      "showVote": "Mostrar mi voto en la tarjeta",
+      "warning": "Quien vea la tarjeta sabrá qué votaste."
+    }
+  },
+  "league": {
+    "you": "{{nickname}} (tú)",
+    "invitation": "{{nickname}} te invita a «{{name}}» en TheLever. Un dilema al día, a ver quién os conoce mejor.",
+    "tell_one": "Falta {{names}} por el dilema de hoy en «{{name}}».",
+    "tell_many": "Faltan {{names}} por el dilema de hoy en «{{name}}».",
+    "tell_other": "Faltan {{names}} por el dilema de hoy en «{{name}}».",
+    "share": "«{{name}}» en TheLever. Un dilema al día, a ver quién os conoce mejor.",
+    "ambiences": {
+      "classic": {
+        "name": "Clásica",
+        "line": "Dilemas para cualquier grupo."
+      },
+      "spicy": {
+        "name": "Picante",
+        "line": "Lo de Clásica, más temas de adultos.",
+        "locked": "Solo para mayores de 18."
+      }
+    },
+    "create": {
+      "title": "Nueva liga",
+      "intro": "Un dilema al día. Cada miembro predice qué vota el resto. Se entra con el enlace.",
+      "ambience": "Ambiente de la liga",
+      "fixed": "El ambiente no se puede cambiar después de crear la liga.",
+      "name": "Nombre de la liga",
+      "nickname": "Tu apodo",
+      "missingName": "Escribe el nombre de la liga",
+      "missingNickname": "Escribe tu apodo",
+      "submit": "Crear e invitar"
+    },
+    "join": {
+      "ambience": "Ambiente",
+      "classicLine": "Un dilema al día.",
+      "spicyLine": "Un dilema al día, con dilemas +18.",
+      "reveal": "En la revelación todos ven qué votó cada uno.",
+      "adultsOnly": "Solo pueden entrar mayores de 18.",
+      "nicknameTaken": "{{nickname}} ya está en la liga.",
+      "chooseAnother": "Elige otro apodo",
+      "submit": "Entrar en la liga"
+    },
+    "refused": {
+      "goneTitle": "Esta liga ya no está",
+      "goneBody": "Una liga se borra cuando pasan 30 días sin que nadie responda.",
+      "fullTitle": "Esta liga está completa",
+      "fullBody": "Ya hay 50 miembros, el máximo.",
+      "adultsTitle": "Esta liga tiene dilemas +18",
+      "adultsBody": "Solo pueden entrar mayores de 18.",
+      "taken-outTitle": "{{founder}} te ha sacado de «{{name}}»",
+      "taken-outBody": "No puedes volver a entrar por el enlace."
+    },
+    "menu": {
+      "title": "Menú de «{{name}}»",
+      "members": "Miembros",
+      "membersSubtitle": "Solo quien gestiona la liga",
+      "tell": "Avisar a la liga",
+      "tellSubtitle": "A quien aún no ha respondido hoy",
+      "reportSubtitle": "Nadie de la liga lo sabrá",
+      "leave": "Salir de la liga",
+      "leaveSubtitle": "La respuesta de hoy se borra"
+    },
+    "members": {
+      "title": "Miembros de la liga",
+      "in": "En la liga",
+      "answered": "Ha respondido hoy",
+      "missing": "Le falta responder hoy",
+      "inactive": "Lleva 7 días sin responder",
+      "takeOut": "Sacar",
+      "takenOut": "Sacados",
+      "cannotComeBack": "No puede volver por el enlace",
+      "bringBack": "Volver a meter",
+      "onlyYou": "Solo lo ve quien gestiona la liga."
+    },
+    "takeOut": {
+      "title": "¿Sacar a {{nickname}} de la liga?",
+      "body": "Dejará de jugar con la liga y de salir en la clasificación de la semana. No podrá volver por el enlace, pero se le puede volver a meter desde Miembros. Su respuesta de hoy se guarda y vuelve a contar si vuelve antes de medianoche.",
+      "confirm": "Sacar a {{nickname}}",
+      "cancel": "Cancelar"
+    },
+    "leave": {
+      "title": "¿Salir de «{{name}}»?",
+      "body": "Tu respuesta de hoy se borra y dejas de estar en la clasificación de la semana.",
+      "successor": "{{nickname}} pasará a ser quien gestiona la liga.",
+      "confirm": "Salir de la liga",
+      "cancel": "Seguir en la liga"
+    },
+    "play": {
+      "label": "{{name}} · Dilema del día",
+      "privacy": "Tu voto es privado hasta la revelación del día. También cuenta en el resultado mundial.",
+      "voteOfTheDay": "Es tu voto del día, también en la liga. Solo falta predecir."
+    },
+    "answered": {
+      "title": "Has respondido",
+      "when": "La revelación del día sale cuando respondáis todos o a medianoche.",
+      "missing": "Falta por responder",
+      "inactive": "No cuenta quien lleva 7 días sin responder."
+    },
+    "reveal": {
+      "label": "{{name}} · Revelación del día",
+      "yours": "Tu resultado",
+      "points_one": "{{count}} punto",
+      "points_many": "{{count, number}} puntos",
+      "points_other": "{{count, number}} puntos",
+      "guessed": "Acertaste a {{names}}",
+      "guessedEveryone": "Acertaste a todos",
+      "guessedNobody": "No acertaste a nadie",
+      "votes": "Qué votó cada uno",
+      "count_one": "{{count}} · {{percentage}} %",
+      "count_many": "{{count, number}} · {{percentage}} %",
+      "count_other": "{{count, number}} · {{percentage}} %",
+      "nobodyChose": "Nadie la eligió",
+      "gone": "Ya no está en la liga",
+      "youSaid": "· dijiste «{{option}}»",
+      "right": "Acierto",
+      "wrong": "Fallo",
+      "didNotAnswer": "No respondió · {{names}}",
+      "whoGuessedWhom": "Quién acertó a quién",
+      "guessedOf": "Acertó a {{names}}",
+      "guessedNobodyOf": "No acertó a nadie",
+      "world": "Así votó el mundo",
+      "playToday": "Jugar el dilema de hoy"
+    },
+    "week": {
+      "title": "Clasificación de la semana",
+      "dates": "{{dates}}. Se cierra el domingo a medianoche.",
+      "closed": "Semana cerrada",
+      "mentalist": "Mentalista de la semana",
+      "mentalistLine_one": "{{count}} punto · {{dates}}. Es quien mejor conoce a la liga.",
+      "mentalistLine_many": "{{count, number}} puntos · {{dates}}. Es quien mejor conoce a la liga.",
+      "mentalistLine_other": "{{count, number}} puntos · {{dates}}. Es quien mejor conoce a la liga.",
+      "final": "Clasificación final",
+      "points_one": "{{count}} punto",
+      "points_many": "{{count, number}} puntos",
+      "points_other": "{{count, number}} puntos",
+      "share": "Compartir",
+      "see": "Clasificación de la semana",
+      "close": "Cerrar"
+    },
+    "card": {
+      "eyebrow": "{{name}} · {{dates}}",
+      "ranking": "Clasificación",
+      "footer": "Un dilema al día en thelever.app",
+      "title": "La tarjeta de la semana"
+    },
+    "reportNote": "Nadie de la liga lo sabrá."
   }
 }

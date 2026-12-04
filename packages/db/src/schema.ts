@@ -394,6 +394,83 @@ export interface Database {
     option_order: string[];
     language: string | null;
   };
+  /** The daily dilemma the curation team scheduled for each date and ambience. */
+  daily_dilemma_schedule: {
+    day: string;
+    ambience: 'classic' | 'spicy';
+    dilemma_id: string;
+  };
+  /** The vote of each identity to each daily dilemma, until a day after its day ends everywhere. */
+  daily_votes: {
+    identity: string;
+    dilemma_id: string;
+    dilemma_version: number;
+    day: string;
+    ambience: 'classic' | 'spicy';
+    position: number;
+    world_prediction: number | null;
+    kept_until: Date;
+  };
+  leagues: {
+    id: string;
+    name: string;
+    ambience: 'classic' | 'spicy';
+    time_zone: string;
+    founder_member_id: string;
+    founded_at: Date;
+    version: number;
+  };
+  league_members: {
+    league_id: string;
+    id: string;
+    position: number;
+    nickname: string;
+    avatar_face: string;
+    avatar_color: string;
+    identity: string;
+    joined_at: Date;
+    last_answered_on: string | null;
+    taken_out: boolean;
+  };
+  league_days: {
+    league_id: string;
+    day: string;
+    time_zone: string;
+    dilemma_id: string;
+    dilemma_version: number;
+    option_ids: string[];
+    closed_at: Date | null;
+    version: number;
+  };
+  league_day_answers: {
+    league_id: string;
+    day: string;
+    member_id: string;
+    position: number;
+    vote: string;
+    answered_at: Date;
+  };
+  league_day_predictions: {
+    league_id: string;
+    day: string;
+    member_id: string;
+    position: number;
+    player_id: string;
+    vote: string;
+  };
+  league_day_points: {
+    league_id: string;
+    day: string;
+    member_id: string;
+    points: number;
+  };
+  /** Who reported the dilemma of each day, in the order they did. */
+  league_day_reports: {
+    league_id: string;
+    day: string;
+    member_id: string;
+    position: number;
+  };
   /** One like per identity and dilemma in all, apart from the rooms, which are deleted. */
   dilemma_likes: {
     identity: string;
@@ -573,6 +650,8 @@ export type DilemmasTables = Pick<
   | 'world_counts'
   | 'world_results'
   | 'world_vote_receipts'
+  | 'daily_dilemma_schedule'
+  | 'daily_votes'
 >;
 
 /** The tables of Game: its adapters see only these, never those of another context (ADR 0001). */
@@ -597,6 +676,13 @@ export type GameTables = Pick<
   | 'sent_game_members'
   | 'sent_game_member_dilemmas'
   | 'sent_game_answers'
+  | 'leagues'
+  | 'league_members'
+  | 'league_days'
+  | 'league_day_answers'
+  | 'league_day_predictions'
+  | 'league_day_points'
+  | 'league_day_reports'
 >;
 
 /** The database as the adapters and the room server get it. */

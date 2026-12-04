@@ -62,6 +62,7 @@ export function ProgressStrip({ game, label, menu, showGroup = true }: ProgressS
       </div>
       <StationLine stations={game.dilemmas.length} passed={position} />
       {showGroup && inRoom(game) && <Group game={game} mover={mover} />}
+      {showGroup && !inRoom(game) && game.whoAnswered && <WhoAnsweredToday game={game} />}
     </header>
   );
 }
@@ -103,11 +104,21 @@ function Group({ game, mover }: { readonly game: GameStateDto; readonly mover: s
   );
 }
 
+/** In a league: who has answered today, as in a nominal room, without the sheet of everyone. */
+function WhoAnsweredToday({ game }: { readonly game: Pick<GameStateDto, 'players'> }) {
+  const { t } = useTranslation();
+  return (
+    <section className={styles.group} aria-label={t('progressStrip.group')}>
+      <WhoAnswered game={game} mover={null} />
+    </section>
+  );
+}
+
 function WhoAnswered({
   game,
   mover,
 }: {
-  readonly game: GameStateDto;
+  readonly game: Pick<GameStateDto, 'players'>;
   readonly mover: string | null;
 }) {
   const { t } = useTranslation();

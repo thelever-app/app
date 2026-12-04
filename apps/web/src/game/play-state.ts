@@ -19,6 +19,8 @@ export interface SentPlay extends Pick<
   readonly type: 'sent-game';
   /** The dilemma on screen, from 0: each member goes at their own pace. */
   readonly round: Pick<GameStateDto['round'], 'position'>;
+  /** In a league, who has answered today shows, as in a nominal room. */
+  readonly whoAnswered?: boolean;
 }
 
 /** What the screens shared by a room and a sent game read. */

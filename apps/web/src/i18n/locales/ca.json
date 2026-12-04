@@ -903,7 +903,7 @@
       "points": {
         "play": {
           "title": "Només per jugar.",
-          "text": "Fem servir els teus vots, prediccions i reaccions per jugar, en grup o sol, i veure el resultat. Quan votes sol, el teu vot suma, sense el teu nom, al resultat mundial d’aquell dilema, i només guardem constància que ja l’has votat."
+          "text": "Fem servir els teus vots, prediccions i reaccions per jugar, en grup, a la teva lliga o sol, i veure el resultat. Quan votes sol, el teu vot suma, sense el teu nom, al resultat mundial d’aquell dilema, i només guardem constància que ja l’has votat; el teu vot del dilema del dia, a més, el guardem fins a un dia després que acabi, per ensenyar-te el resultat i per a les teves lligues."
         },
         "notSold": {
           "title": "No els venem ni els fem servir per a anuncis.",
@@ -911,11 +911,11 @@
         },
         "group": {
           "title": "Només els veu el teu grup,",
-          "text": "a la revelació de cada dilema. En una sala anònima, ni això: només el repartiment, sense noms."
+          "text": "a la revelació de cada dilema, o la teva lliga, a la revelació del dia. En una sala anònima, ni això: només el repartiment, sense noms."
         },
         "deleted": {
           "title": "S’esborren en 24 hores",
-          "text": "des que es tanca la sala. Només queda el teu historial, al mòbil, fins que l’esborris."
+          "text": "des que es tanca la sala, la partida o el dia de la lliga, i el teu vot del dilema del dia, des que aquell dia acaba a tot el món. Només queden els punts de la teva lliga, fins que es tanca la setmana següent, i el teu historial, al mòbil, fins que l’esborris."
         },
         "decide": {
           "title": "Tu decideixes.",
@@ -1412,5 +1412,199 @@
       "title": "{{sender}} t’ha tret de la partida",
       "text": "Veuràs el resultat quan acabin els altres o {{when}}, al mateix enllaç."
     }
+  },
+  "daily": {
+    "title": "Dilema del dia",
+    "labels": {
+      "classic": "Dilema del dia · Clàssic",
+      "spicy": "Dilema del dia · Picant"
+    },
+    "adults": "+18",
+    "vote": "Votar i veure què ha fet el món",
+    "thoughtLikeYou": "El {{percentage}} % ha votat el mateix que tu",
+    "fewTitle": "Encara hi ha poques respostes",
+    "firstTitle": "Ets dels primers a votar avui",
+    "fewBody": "El resultat del món surt tan bon punt hi hagi {{needed}} respostes i s’actualitza cada hora.",
+    "seeResult": "Veure el resultat o compartir-lo",
+    "playWithMyLeague": "Jugar-lo amb la meva lliga",
+    "leagues": {
+      "revealReady": "Ja hi ha la revelació",
+      "yourTurn_one": "Et toca respondre · en falta {{count}}",
+      "yourTurn_many": "Et toca respondre · en falten {{count, number}}",
+      "yourTurn_other": "Et toca respondre · en falten {{count, number}}",
+      "missing_one": "En falta {{count}} · tanca a mitjanit",
+      "missing_many": "En falten {{count, number}} · tanca a mitjanit",
+      "missing_other": "En falten {{count, number}} · tanca a mitjanit"
+    },
+    "loading": "Carregant…",
+    "none": "Avui no hi ha dilema del dia.",
+    "yourVote": "El teu vot, en privat",
+    "prediction": "Quin percentatge del món votarà el mateix que tu?",
+    "percent": "{{value}} %",
+    "private": "Ningú veu el teu vot, tret de la teva lliga a la revelació del dia si hi jugues.",
+    "sending": "Enviant…",
+    "see": "Veure com ha votat el món",
+    "predictionRight": "Vas dir el {{prediction}} % i ho vas encertar.",
+    "predictionOff_one": "Vas dir el {{prediction}} % i et vas quedar a {{count}} punt.",
+    "predictionOff_many": "Vas dir el {{prediction}} % i et vas quedar a {{count, number}} punts.",
+    "predictionOff_other": "Vas dir el {{prediction}} % i et vas quedar a {{count, number}} punts.",
+    "yours": "{{option}} · el teu vot",
+    "share": "Compartir el resultat",
+    "worldAnswers_one": "{{count}} resposta a tot el món. S’actualitza cada hora.",
+    "worldAnswers_many": "{{count, number}} respostes a tot el món. S’actualitza cada hora.",
+    "worldAnswers_other": "{{count, number}} respostes a tot el món. S’actualitza cada hora.",
+    "card": {
+      "eyebrow": "Dilema del dia",
+      "thoughtLike": "El {{percentage}} % ha pensat com jo",
+      "world": "Així ha votat el món",
+      "yourVote": "{{option}} · el meu vot",
+      "title": "La targeta del resultat",
+      "showVote": "Mostrar el meu vot a la targeta",
+      "warning": "Qui vegi la targeta sabrà què has votat."
+    }
+  },
+  "league": {
+    "you": "{{nickname}} (tu)",
+    "invitation": "{{nickname}} et convida a «{{name}}» a TheLever. Un dilema al dia, a veure qui us coneix millor.",
+    "tell_one": "Falta {{names}} pel dilema d’avui a «{{name}}».",
+    "tell_many": "Falten {{names}} pel dilema d’avui a «{{name}}».",
+    "tell_other": "Falten {{names}} pel dilema d’avui a «{{name}}».",
+    "share": "«{{name}}» a TheLever. Un dilema al dia, a veure qui us coneix millor.",
+    "ambiences": {
+      "classic": {
+        "name": "Clàssica",
+        "line": "Dilemes per a qualsevol grup."
+      },
+      "spicy": {
+        "name": "Picant",
+        "line": "El de la Clàssica, més temes d’adults.",
+        "locked": "Només per a majors de 18."
+      }
+    },
+    "create": {
+      "title": "Nova lliga",
+      "intro": "Un dilema al dia. Cada membre prediu què vota la resta. S’hi entra amb l’enllaç.",
+      "ambience": "Ambient de la lliga",
+      "fixed": "L’ambient no es pot canviar després de crear la lliga.",
+      "name": "Nom de la lliga",
+      "nickname": "El teu sobrenom",
+      "missingName": "Escriu el nom de la lliga",
+      "missingNickname": "Escriu el teu sobrenom",
+      "submit": "Crear i convidar"
+    },
+    "join": {
+      "ambience": "Ambient",
+      "classicLine": "Un dilema al dia.",
+      "spicyLine": "Un dilema al dia, amb dilemes +18.",
+      "reveal": "A la revelació tothom veu què ha votat cadascú.",
+      "adultsOnly": "Només hi poden entrar majors de 18.",
+      "nicknameTaken": "{{nickname}} ja és a la lliga.",
+      "chooseAnother": "Tria un altre sobrenom",
+      "submit": "Entrar a la lliga"
+    },
+    "refused": {
+      "goneTitle": "Aquesta lliga ja no hi és",
+      "goneBody": "Una lliga s’esborra quan passen 30 dies sense que ningú respongui.",
+      "fullTitle": "Aquesta lliga és plena",
+      "fullBody": "Ja té 50 membres, el màxim.",
+      "adultsTitle": "Aquesta lliga té dilemes +18",
+      "adultsBody": "Només hi poden entrar majors de 18.",
+      "taken-outTitle": "{{founder}} t’ha tret de «{{name}}»",
+      "taken-outBody": "No hi pots tornar a entrar per l’enllaç."
+    },
+    "menu": {
+      "title": "Menú de «{{name}}»",
+      "members": "Membres",
+      "membersSubtitle": "Només qui gestiona la lliga",
+      "tell": "Avisar la lliga",
+      "tellSubtitle": "Qui encara no ha respost avui",
+      "reportSubtitle": "Ningú de la lliga no ho sabrà",
+      "leave": "Sortir de la lliga",
+      "leaveSubtitle": "La resposta d’avui s’esborra"
+    },
+    "members": {
+      "title": "Membres de la lliga",
+      "in": "A la lliga",
+      "answered": "Ha respost avui",
+      "missing": "Encara no ha respost avui",
+      "inactive": "Fa 7 dies que no respon",
+      "takeOut": "Treure",
+      "takenOut": "Trets",
+      "cannotComeBack": "No pot tornar per l’enllaç",
+      "bringBack": "Tornar a ficar",
+      "onlyYou": "Només ho veu qui gestiona la lliga."
+    },
+    "takeOut": {
+      "title": "Treure {{nickname}} de la lliga?",
+      "body": "Deixarà de jugar amb la lliga i de sortir a la classificació de la setmana. No podrà tornar per l’enllaç, però se’l pot tornar a ficar des de Membres. La seva resposta d’avui es guarda i torna a comptar si torna abans de mitjanit.",
+      "confirm": "Treure {{nickname}}",
+      "cancel": "Cancel·lar"
+    },
+    "leave": {
+      "title": "Sortir de «{{name}}»?",
+      "body": "La teva resposta d’avui s’esborra i deixes de sortir a la classificació de la setmana.",
+      "successor": "{{nickname}} passarà a gestionar la lliga.",
+      "confirm": "Sortir de la lliga",
+      "cancel": "Seguir a la lliga"
+    },
+    "play": {
+      "label": "{{name}} · Dilema del dia",
+      "privacy": "El teu vot és privat fins a la revelació del dia. També compta al resultat del món.",
+      "voteOfTheDay": "És el teu vot del dia, també a la lliga. Només falten les prediccions."
+    },
+    "answered": {
+      "title": "Resposta enviada",
+      "when": "La revelació del dia surt quan tothom ha respost o a mitjanit.",
+      "missing": "Falten per respondre",
+      "inactive": "No compta qui fa 7 dies que no respon."
+    },
+    "reveal": {
+      "label": "{{name}} · Revelació del dia",
+      "yours": "El teu resultat",
+      "points_one": "{{count}} punt",
+      "points_many": "{{count, number}} punts",
+      "points_other": "{{count, number}} punts",
+      "guessed": "Has encertat {{names}}",
+      "guessedEveryone": "Has encertat tothom",
+      "guessedNobody": "No has encertat ningú",
+      "votes": "Què ha votat cadascú",
+      "count_one": "{{count}} · {{percentage}} %",
+      "count_many": "{{count, number}} · {{percentage}} %",
+      "count_other": "{{count, number}} · {{percentage}} %",
+      "nobodyChose": "Ningú no l’ha triada",
+      "gone": "Ja no és a la lliga",
+      "youSaid": "· vas dir «{{option}}»",
+      "right": "Encert",
+      "wrong": "Error",
+      "didNotAnswer": "No ha respost · {{names}}",
+      "whoGuessedWhom": "Qui ha encertat qui",
+      "guessedOf": "Ha encertat {{names}}",
+      "guessedNobodyOf": "No ha encertat ningú",
+      "world": "Així ha votat el món",
+      "playToday": "Jugar el dilema d’avui"
+    },
+    "week": {
+      "title": "Classificació de la setmana",
+      "dates": "{{dates}}. Es tanca diumenge a mitjanit.",
+      "closed": "Setmana tancada",
+      "mentalist": "Mentalista de la setmana",
+      "mentalistLine_one": "{{count}} punt · {{dates}}. És qui coneix millor la lliga.",
+      "mentalistLine_many": "{{count, number}} punts · {{dates}}. És qui coneix millor la lliga.",
+      "mentalistLine_other": "{{count, number}} punts · {{dates}}. És qui coneix millor la lliga.",
+      "final": "Classificació final",
+      "points_one": "{{count}} punt",
+      "points_many": "{{count, number}} punts",
+      "points_other": "{{count, number}} punts",
+      "share": "Compartir",
+      "see": "Classificació de la setmana",
+      "close": "Tancar"
+    },
+    "card": {
+      "eyebrow": "{{name}} · {{dates}}",
+      "ranking": "Classificació",
+      "footer": "Un dilema al dia a thelever.app",
+      "title": "La targeta de la setmana"
+    },
+    "reportNote": "Ningú de la lliga no ho sabrà."
   }
 }

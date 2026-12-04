@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
 import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
 import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id-generator.ts';
 import { CatalogImportFailedError } from '../../errors/catalog-import-failed.error.ts';
@@ -105,17 +106,72 @@ function arrange(...dilemmas: CuratedDilemma[]) {
   const catalog = new StubCatalog(...dilemmas);
   const translator = new RecordingTranslator();
   const repository = new InMemoryDilemmaRepository();
+  const schedule = new InMemoryDailySchedule();
   const importCatalog = new ImportCatalogUseCase(
     catalog,
     translator,
     repository,
+    schedule,
     new SequentialIdGenerator('public'),
     LANGUAGES,
   );
-  return { catalog, translator, repository, importCatalog };
+  return { catalog, translator, repository, schedule, importCatalog };
 }
 
 describe('ImportCatalogUseCase', () => {
+  describe('scheduling the daily dilemmas', () => {
+    const ARGUED: CuratedDilemma = {
+      ...CURATED,
+      arguments: {
+        options: [
+          { for: 'TestFor', against: 'TestAgainst' },
+          { for: 'TestFor', against: 'TestAgainst' },
+        ],
+      },
+    };
+
+    it('should schedule each daily dilemma in the ambience its minimum age gives it', async () => {
+      // Arrange
+      const { schedule, importCatalog } = arrange(
+        { ...ARGUED, number: 1, dailyOn: '2026-12-10' },
+        { ...CURATED, number: 2, minimumAge: 18, dailyOn: '2026-12-10' },
+        { ...ARGUED, number: 3 },
+      );
+
+      // Act
+      const output = await importCatalog.execute();
+
+      // Assert
+      expect(output.scheduled).toBe(2);
+      expect(schedule.scheduled()).toEqual([
+        { day: '2026-12-10', ambience: 'classic', dilemmaId: 'dlm-1' },
+        { day: '2026-12-10', ambience: 'spicy', dilemmaId: 'dlm-2' },
+      ]);
+    });
+
+    it('should leave out, as failures, a second one of the same day and ambience and one that cannot be daily', async () => {
+      // Arrange
+      const { schedule, importCatalog } = arrange(
+        { ...ARGUED, number: 1, dailyOn: '2026-12-10' },
+        { ...ARGUED, number: 2, dailyOn: '2026-12-10' },
+        { ...CURATED, number: 3, dailyOn: '2026-12-11' },
+        { ...ARGUED, number: 4, compromising: true, dailyOn: '2026-12-12' },
+      );
+
+      // Act
+      const failed = await importCatalog.execute().catch((error: unknown) => error);
+
+      // Assert
+      expect(failed).toBeInstanceOf(CatalogImportFailedError);
+      expect((failed as CatalogImportFailedError).failures.map(({ number }) => number)).toEqual([
+        2, 3, 4,
+      ]);
+      expect(schedule.scheduled()).toEqual([
+        { day: '2026-12-10', ambience: 'classic', dilemmaId: 'dlm-1' },
+      ]);
+    });
+  });
+
   describe('execute', () => {
     it('should create an approved dilemma of the curation team, with the number of the catalog in its ids', async () => {
       // Arrange
@@ -206,7 +262,13 @@ describe('ImportCatalogUseCase', () => {
       const output = await importCatalog.execute();
 
       // Assert
-      expect(output).toEqual({ approved: 2, dilemmas: 2, translations: 4, withdrawn: 0 });
+      expect(output).toEqual({
+        approved: 2,
+        dilemmas: 2,
+        translations: 4,
+        withdrawn: 0,
+        scheduled: 0,
+      });
     });
 
     it('should change nothing, nor ask the translator, when the catalog is the same', async () => {
@@ -222,7 +284,13 @@ describe('ImportCatalogUseCase', () => {
       expect(translator.asked).toHaveLength(1);
       expect((await repository.findById('dlm-183'))?.version).toBe(1);
       expect((await repository.findById('dlm-183-en'))?.toSnapshot()).toEqual(before);
-      expect(output).toEqual({ approved: 1, dilemmas: 0, translations: 0, withdrawn: 0 });
+      expect(output).toEqual({
+        approved: 1,
+        dilemmas: 0,
+        translations: 0,
+        withdrawn: 0,
+        scheduled: 0,
+      });
     });
 
     it('should make a new version of a dilemma whose content changed, and translate it again', async () => {
@@ -288,7 +356,13 @@ describe('ImportCatalogUseCase', () => {
         scale: 'medium',
         fixedOrder: true,
       });
-      expect(output).toEqual({ approved: 1, dilemmas: 1, translations: 2, withdrawn: 0 });
+      expect(output).toEqual({
+        approved: 1,
+        dilemmas: 1,
+        translations: 2,
+        withdrawn: 0,
+        scheduled: 0,
+      });
     });
 
     it('should leave the translations without tags, without asking the translator, when the dilemma is left without them', async () => {
@@ -584,6 +658,7 @@ describe('ImportCatalogUseCase', () => {
         catalog,
         translator,
         repository,
+        new InMemoryDailySchedule(),
         new SequentialIdGenerator('public'),
         LANGUAGES,
         {
@@ -596,7 +671,13 @@ describe('ImportCatalogUseCase', () => {
 
       // Assert
       expect(translator.mostAtOnce).toBe(4);
-      expect(output).toEqual({ approved: 10, dilemmas: 10, translations: 20, withdrawn: 0 });
+      expect(output).toEqual({
+        approved: 10,
+        dilemmas: 10,
+        translations: 20,
+        withdrawn: 0,
+        scheduled: 0,
+      });
       expect((await repository.findById('dlm-10-fr'))?.text).toBe('fr:TestText');
     });
 

@@ -73,7 +73,8 @@
   color: var(--color-ink-muted);
 }
 
-.awayNote {
+.awayNote,
+.voteNote {
   margin: 0;
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-line-height);

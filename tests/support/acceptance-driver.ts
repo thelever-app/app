@@ -1,3 +1,4 @@
+import { AcceptanceLeagues } from './acceptance-leagues.ts';
 import { createHash, randomInt } from 'node:crypto';
 import {
   EraseModerationDataUseCase,
@@ -158,6 +159,7 @@ import {
   SearchDilemmasUseCase as SearchCatalogUseCase,
   VoteAloneUseCase,
   EraseDilemmasDataUseCase,
+  ForgetDailyVotesOfUseCase,
   ExportDilemmasDataUseCase,
 } from '@thelever-app/dilemmas';
 import {
@@ -240,6 +242,7 @@ import {
 } from '@thelever-app/site';
 import {
   InMemoryCuratedCatalog,
+  InMemoryDailySchedule,
   InMemoryDilemmaRepository,
   InMemoryWorldResultRepository,
   LanguageTagTranslator,
@@ -737,6 +740,7 @@ export class AcceptanceDriver implements GameDriver {
     this.#curatedCatalog,
     new LanguageTagTranslator(),
     this.#dilemmaRepository,
+    new InMemoryDailySchedule(),
     new SequentialDilemmaIds('public'),
     ['es', 'en', 'fr', 'de', 'it', 'pt', 'ca'],
   );
@@ -4230,6 +4234,7 @@ export class AcceptanceDriver implements GameDriver {
       this.#clock,
       new SequentialRandomness(),
       this.#sentGames,
+      this.#daily.leagues,
     );
     const stores = [
       new FirstAccessPersonalData(this.#firstAccesses),
@@ -4238,8 +4243,8 @@ export class AcceptanceDriver implements GameDriver {
         new EraseConsentDataUseCase(this.#analyticsObjections),
       ),
       dilemmasPersonalData(
-        new ExportDilemmasDataUseCase(this.#worldResults),
-        new EraseDilemmasDataUseCase(this.#worldResults),
+        new ExportDilemmasDataUseCase(this.#worldResults, this.#daily.dailyVotes),
+        new EraseDilemmasDataUseCase(this.#worldResults, this.#daily.dailyVotes),
       ),
       gamePersonalData(
         new ExportLikesUseCase(this.#likes),
@@ -4358,7 +4363,9 @@ export class AcceptanceDriver implements GameDriver {
           this.#clock,
           new SequentialRandomness(),
           this.#sentGames,
+          this.#daily.leagues,
         ),
+        new ForgetDailyVotesOfUseCase(this.#daily.dailyVotes),
       ),
       new DeletionLogInIdentity(
         new LogGameConsentWithdrawalUseCase(
@@ -5333,4 +5340,381 @@ export class AcceptanceDriver implements GameDriver {
     this.#sentGameCommands = run.catch(() => undefined);
     return run;
   }
+
+  // The daily dilemma and the leagues, as the application runs them (acceptance-leagues.ts).
+
+  readonly #daily = new AcceptanceLeagues({
+    clock: this.#clock,
+    seals: this.#sealProvider,
+    identityOf: (user) => this.#introduce(user).identity,
+    ensureDevice: async (user) => {
+      if (!this.#devices.has(this.#introduce(user).identity)) await this.finishFirstAccess(user);
+    },
+    ensureFirstAccess: async (user) => {
+      const { identity } = this.#introduce(user);
+      if (this.#devices.has(identity)) await this.#firstAccessGate.ensureDone(identity);
+    },
+    dilemmaReports: new ModerationDilemmaReports(this.#moderation.receiveDilemmaReport),
+    teachModeration: (dilemmaId, text) => this.#moderationCatalog.learn(dilemmaId, text),
+  });
+
+  readonly scheduleTheDailyDilemmas: GameDriver['scheduleTheDailyDilemmas'] = (...args) =>
+    (
+      this.#daily.scheduleTheDailyDilemmas as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['scheduleTheDailyDilemmas']>
+    )(...args);
+  readonly dailyDilemmaOfToday: GameDriver['dailyDilemmaOfToday'] = (...args) =>
+    (
+      this.#daily.dailyDilemmaOfToday as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyDilemmaOfToday']>
+    )(...args);
+  readonly deviceLanguage: GameDriver['deviceLanguage'] = (...args) =>
+    (
+      this.#daily.deviceLanguage as (...each: unknown[]) => ReturnType<GameDriver['deviceLanguage']>
+    )(...args);
+  readonly deviceTimeZone: GameDriver['deviceTimeZone'] = (...args) =>
+    (
+      this.#daily.deviceTimeZone as (...each: unknown[]) => ReturnType<GameDriver['deviceTimeZone']>
+    )(...args);
+  readonly openTheHome: GameDriver['openTheHome'] = (...args) =>
+    (this.#daily.openTheHome as (...each: unknown[]) => ReturnType<GameDriver['openTheHome']>)(
+      ...args,
+    );
+  readonly dailyDilemmasSeenBy: GameDriver['dailyDilemmasSeenBy'] = (...args) =>
+    (
+      this.#daily.dailyDilemmasSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyDilemmasSeenBy']>
+    )(...args);
+  readonly worldAnswersOfTheDailyDilemma: GameDriver['worldAnswersOfTheDailyDilemma'] = (...args) =>
+    (
+      this.#daily.worldAnswersOfTheDailyDilemma as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['worldAnswersOfTheDailyDilemma']>
+    )(...args);
+  readonly worldAnswersCountedOfTheDailyDilemma: GameDriver['worldAnswersCountedOfTheDailyDilemma'] =
+    (...args) =>
+      (
+        this.#daily.worldAnswersCountedOfTheDailyDilemma as (
+          ...each: unknown[]
+        ) => ReturnType<GameDriver['worldAnswersCountedOfTheDailyDilemma']>
+      )(...args);
+  readonly voteTheDailyDilemma: GameDriver['voteTheDailyDilemma'] = (...args) =>
+    (
+      this.#daily.voteTheDailyDilemma as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['voteTheDailyDilemma']>
+    )(...args);
+  readonly tryToVoteTheDailyDilemma: GameDriver['tryToVoteTheDailyDilemma'] = (...args) =>
+    (
+      this.#daily.tryToVoteTheDailyDilemma as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['tryToVoteTheDailyDilemma']>
+    )(...args);
+  readonly dailyResultSeenBy: GameDriver['dailyResultSeenBy'] = (...args) =>
+    (
+      this.#daily.dailyResultSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyResultSeenBy']>
+    )(...args);
+  readonly shareTheDailyResult: GameDriver['shareTheDailyResult'] = (...args) =>
+    (
+      this.#daily.shareTheDailyResult as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['shareTheDailyResult']>
+    )(...args);
+  readonly showTheVoteOnTheDailyCard: GameDriver['showTheVoteOnTheDailyCard'] = (...args) =>
+    (
+      this.#daily.showTheVoteOnTheDailyCard as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['showTheVoteOnTheDailyCard']>
+    )(...args);
+  readonly dailyCardOf: GameDriver['dailyCardOf'] = (...args) =>
+    (this.#daily.dailyCardOf as (...each: unknown[]) => ReturnType<GameDriver['dailyCardOf']>)(
+      ...args,
+    );
+  readonly dailyVoteKeptOf: GameDriver['dailyVoteKeptOf'] = (...args) =>
+    (
+      this.#daily.dailyVoteKeptOf as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyVoteKeptOf']>
+    )(...args);
+  readonly untilMidnightIn: GameDriver['untilMidnightIn'] = (...args) =>
+    (
+      this.#daily.untilMidnightIn as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['untilMidnightIn']>
+    )(...args);
+  readonly timePasses: GameDriver['timePasses'] = (...args) =>
+    (this.#daily.timePasses as (...each: unknown[]) => ReturnType<GameDriver['timePasses']>)(
+      ...args,
+    );
+  readonly sweep: GameDriver['sweep'] = (...args) =>
+    (this.#daily.sweep as (...each: unknown[]) => ReturnType<GameDriver['sweep']>)(...args);
+  readonly leagueOf: GameDriver['leagueOf'] = (...args) =>
+    (this.#daily.leagueOf as (...each: unknown[]) => ReturnType<GameDriver['leagueOf']>)(...args);
+  readonly leagueTimeZone: GameDriver['leagueTimeZone'] = (...args) =>
+    (
+      this.#daily.leagueTimeZone as (...each: unknown[]) => ReturnType<GameDriver['leagueTimeZone']>
+    )(...args);
+  readonly playTheDailyDilemmaWithTheLeague: GameDriver['playTheDailyDilemmaWithTheLeague'] = (
+    ...args
+  ) =>
+    (
+      this.#daily.playTheDailyDilemmaWithTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['playTheDailyDilemmaWithTheLeague']>
+    )(...args);
+  readonly createTheLeague: GameDriver['createTheLeague'] = (...args) =>
+    (
+      this.#daily.createTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['createTheLeague']>
+    )(...args);
+  readonly spicyLeagueLockedFor: GameDriver['spicyLeagueLockedFor'] = (...args) =>
+    (
+      this.#daily.spicyLeagueLockedFor as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['spicyLeagueLockedFor']>
+    )(...args);
+  readonly canChangeTheLeagueAmbience: GameDriver['canChangeTheLeagueAmbience'] = (...args) =>
+    (
+      this.#daily.canChangeTheLeagueAmbience as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['canChangeTheLeagueAmbience']>
+    )(...args);
+  readonly leagueInvitationSharedBy: GameDriver['leagueInvitationSharedBy'] = (...args) =>
+    (
+      this.#daily.leagueInvitationSharedBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueInvitationSharedBy']>
+    )(...args);
+  readonly membersOfTheLeague: GameDriver['membersOfTheLeague'] = (...args) =>
+    (
+      this.#daily.membersOfTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['membersOfTheLeague']>
+    )(...args);
+  readonly founderOfTheLeague: GameDriver['founderOfTheLeague'] = (...args) =>
+    (
+      this.#daily.founderOfTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['founderOfTheLeague']>
+    )(...args);
+  readonly openTheLeagueLink: GameDriver['openTheLeagueLink'] = (...args) =>
+    (
+      this.#daily.openTheLeagueLink as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['openTheLeagueLink']>
+    )(...args);
+  readonly openAnUnknownLeagueLink: GameDriver['openAnUnknownLeagueLink'] = (...args) =>
+    (
+      this.#daily.openAnUnknownLeagueLink as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['openAnUnknownLeagueLink']>
+    )(...args);
+  readonly leagueMembersSeenBy: GameDriver['leagueMembersSeenBy'] = (...args) =>
+    (
+      this.#daily.leagueMembersSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueMembersSeenBy']>
+    )(...args);
+  readonly joinTheLeague: GameDriver['joinTheLeague'] = (...args) =>
+    (this.#daily.joinTheLeague as (...each: unknown[]) => ReturnType<GameDriver['joinTheLeague']>)(
+      ...args,
+    );
+  readonly leagueRefusalSeenBy: GameDriver['leagueRefusalSeenBy'] = (...args) =>
+    (
+      this.#daily.leagueRefusalSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueRefusalSeenBy']>
+    )(...args);
+  readonly joinTheLeagueOn: GameDriver['joinTheLeagueOn'] = (...args) =>
+    (
+      this.#daily.joinTheLeagueOn as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['joinTheLeagueOn']>
+    )(...args);
+  readonly openTheLeague: GameDriver['openTheLeague'] = (...args) =>
+    (this.#daily.openTheLeague as (...each: unknown[]) => ReturnType<GameDriver['openTheLeague']>)(
+      ...args,
+    );
+  readonly startTheLeagueDay: GameDriver['startTheLeagueDay'] = (...args) =>
+    (
+      this.#daily.startTheLeagueDay as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['startTheLeagueDay']>
+    )(...args);
+  readonly predictedInTheLeagueBy: GameDriver['predictedInTheLeagueBy'] = (...args) =>
+    (
+      this.#daily.predictedInTheLeagueBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['predictedInTheLeagueBy']>
+    )(...args);
+  readonly votesInTheLeague: GameDriver['votesInTheLeague'] = (...args) =>
+    (
+      this.#daily.votesInTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['votesInTheLeague']>
+    )(...args);
+  readonly answerTheLeagueDay: GameDriver['answerTheLeagueDay'] = (...args) =>
+    (
+      this.#daily.answerTheLeagueDay as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['answerTheLeagueDay']>
+    )(...args);
+  readonly leagueVoteOf: GameDriver['leagueVoteOf'] = (...args) =>
+    (this.#daily.leagueVoteOf as (...each: unknown[]) => ReturnType<GameDriver['leagueVoteOf']>)(
+      ...args,
+    );
+  readonly canChangeTheLeagueAnswer: GameDriver['canChangeTheLeagueAnswer'] = (...args) =>
+    (
+      this.#daily.canChangeTheLeagueAnswer as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['canChangeTheLeagueAnswer']>
+    )(...args);
+  readonly leagueDaySeenBy: GameDriver['leagueDaySeenBy'] = (...args) =>
+    (
+      this.#daily.leagueDaySeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueDaySeenBy']>
+    )(...args);
+  readonly answerOfTheLeagueSeen: GameDriver['answerOfTheLeagueSeen'] = (...args) =>
+    (
+      this.#daily.answerOfTheLeagueSeen as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['answerOfTheLeagueSeen']>
+    )(...args);
+  readonly tellTheLeague: GameDriver['tellTheLeague'] = (...args) =>
+    (this.#daily.tellTheLeague as (...each: unknown[]) => ReturnType<GameDriver['tellTheLeague']>)(
+      ...args,
+    );
+  readonly reportTheLeagueDilemma: GameDriver['reportTheLeagueDilemma'] = (...args) =>
+    (
+      this.#daily.reportTheLeagueDilemma as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['reportTheLeagueDilemma']>
+    )(...args);
+  readonly canReportTheLeagueDilemma: GameDriver['canReportTheLeagueDilemma'] = (...args) =>
+    (
+      this.#daily.canReportTheLeagueDilemma as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['canReportTheLeagueDilemma']>
+    )(...args);
+  readonly othersKnowingOfTheLeagueReport: GameDriver['othersKnowingOfTheLeagueReport'] = (
+    ...args
+  ) =>
+    (
+      this.#daily.othersKnowingOfTheLeagueReport as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['othersKnowingOfTheLeagueReport']>
+    )(...args);
+  readonly leagueReminderSharedBy: GameDriver['leagueReminderSharedBy'] = (...args) =>
+    (
+      this.#daily.leagueReminderSharedBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueReminderSharedBy']>
+    )(...args);
+  readonly leagueDayClosed: GameDriver['leagueDayClosed'] = (...args) =>
+    (
+      this.#daily.leagueDayClosed as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueDayClosed']>
+    )(...args);
+  readonly revealOfTheLeagueDay: GameDriver['revealOfTheLeagueDay'] = (...args) =>
+    (
+      this.#daily.revealOfTheLeagueDay as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['revealOfTheLeagueDay']>
+    )(...args);
+  readonly inactiveInTheLeague: GameDriver['inactiveInTheLeague'] = (...args) =>
+    (
+      this.#daily.inactiveInTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['inactiveInTheLeague']>
+    )(...args);
+  readonly pointsInTheLeague: GameDriver['pointsInTheLeague'] = (...args) =>
+    (
+      this.#daily.pointsInTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['pointsInTheLeague']>
+    )(...args);
+  readonly weeklyRankingSeenBy: GameDriver['weeklyRankingSeenBy'] = (...args) =>
+    (
+      this.#daily.weeklyRankingSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['weeklyRankingSeenBy']>
+    )(...args);
+  readonly lastWeekRankingSeenBy: GameDriver['lastWeekRankingSeenBy'] = (...args) =>
+    (
+      this.#daily.lastWeekRankingSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['lastWeekRankingSeenBy']>
+    )(...args);
+  readonly mentalistsOfTheWeekSeenBy: GameDriver['mentalistsOfTheWeekSeenBy'] = (...args) =>
+    (
+      this.#daily.mentalistsOfTheWeekSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['mentalistsOfTheWeekSeenBy']>
+    )(...args);
+  readonly untilTheWeekCloses: GameDriver['untilTheWeekCloses'] = (...args) =>
+    (
+      this.#daily.untilTheWeekCloses as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['untilTheWeekCloses']>
+    )(...args);
+  readonly shareTheMentalistOfTheWeek: GameDriver['shareTheMentalistOfTheWeek'] = (...args) =>
+    (
+      this.#daily.shareTheMentalistOfTheWeek as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['shareTheMentalistOfTheWeek']>
+    )(...args);
+  readonly mentalistCardOf: GameDriver['mentalistCardOf'] = (...args) =>
+    (
+      this.#daily.mentalistCardOf as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['mentalistCardOf']>
+    )(...args);
+  readonly leaveTheLeague: GameDriver['leaveTheLeague'] = (...args) =>
+    (
+      this.#daily.leaveTheLeague as (...each: unknown[]) => ReturnType<GameDriver['leaveTheLeague']>
+    )(...args);
+  readonly leagueAnswerKeptOf: GameDriver['leagueAnswerKeptOf'] = (...args) =>
+    (
+      this.#daily.leagueAnswerKeptOf as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueAnswerKeptOf']>
+    )(...args);
+  readonly takeOutOfTheLeague: GameDriver['takeOutOfTheLeague'] = (...args) =>
+    (
+      this.#daily.takeOutOfTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['takeOutOfTheLeague']>
+    )(...args);
+  readonly bringBackToTheLeague: GameDriver['bringBackToTheLeague'] = (...args) =>
+    (
+      this.#daily.bringBackToTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['bringBackToTheLeague']>
+    )(...args);
+  readonly takenOutOfTheLeagueBy: GameDriver['takenOutOfTheLeagueBy'] = (...args) =>
+    (
+      this.#daily.takenOutOfTheLeagueBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['takenOutOfTheLeagueBy']>
+    )(...args);
+  readonly canManageTheLeague: GameDriver['canManageTheLeague'] = (...args) =>
+    (
+      this.#daily.canManageTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['canManageTheLeague']>
+    )(...args);
+  readonly keptOfTheLeagueDay: GameDriver['keptOfTheLeagueDay'] = (...args) =>
+    (
+      this.#daily.keptOfTheLeagueDay as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['keptOfTheLeagueDay']>
+    )(...args);
 }

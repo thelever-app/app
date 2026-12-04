@@ -2,8 +2,8 @@ import type { VisitOrigin } from '../vos/visit-origin.vo.ts';
 
 /**
  * What an analytics event tells, and nothing more: never votes, predictions, reactions
- * nor which dilemmas are played. The ids of rooms and games are random, and only tie the events
- * of one room or one game together.
+ * nor which dilemmas are played. The ids of rooms, games and leagues are random, and only tie the
+ * events of one room, one game or one league together.
  */
 export type AnalyticsFact =
   /** The first time the identity opened the app, and from where. */
@@ -44,6 +44,15 @@ export type AnalyticsFact =
       readonly members: number;
       readonly msToClose: number;
     }
+  /** It founded a league, of that ambience; it joined one, or was brought back to it. */
+  | { readonly kind: 'league-founded'; readonly leagueId: string; readonly ambience: string }
+  | { readonly kind: 'league-joined'; readonly leagueId: string }
+  /** It left a league, or its founder took it out. */
+  | { readonly kind: 'league-left'; readonly leagueId: string; readonly by: 'member' | 'founder' }
+  /** It answered the day of a league, among that many who play it. */
+  | { readonly kind: 'league-answered'; readonly leagueId: string; readonly playing: number }
+  /** It told its league who is missing today. */
+  | { readonly kind: 'league-reminded'; readonly leagueId: string }
   /** It reminded the group who is missing, or told it the result is ready. */
   | {
       readonly kind: 'sent-game-shared';

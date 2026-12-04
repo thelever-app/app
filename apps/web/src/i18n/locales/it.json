@@ -903,7 +903,7 @@
       "points": {
         "play": {
           "title": "Solo per giocare.",
-          "text": "Usiamo i tuoi voti, previsioni e reazioni per giocare, in gruppo o da solo, e vedere il risultato. Quando voti da solo, il tuo voto si somma, senza il tuo nome, al risultato mondiale di quel dilemma, e conserviamo solo il fatto che l’hai già votato."
+          "text": "Usiamo i tuoi voti, previsioni e reazioni per giocare, in gruppo, nella tua lega o da solo, e vedere il risultato. Quando voti da solo, il tuo voto si somma, senza il tuo nome, al risultato mondiale di quel dilemma, e conserviamo solo il fatto che l’hai già votato; il tuo voto al dilemma del giorno lo conserviamo inoltre fino a un giorno dopo la sua fine, per mostrarti il risultato e per le tue leghe."
         },
         "notSold": {
           "title": "Non li vendiamo né li usiamo per la pubblicità.",
@@ -911,11 +911,11 @@
         },
         "group": {
           "title": "Li vede solo il tuo gruppo,",
-          "text": "nel risultato di ogni dilemma. In una stanza anonima nemmeno quello: solo la ripartizione, senza nomi."
+          "text": "nel risultato di ogni dilemma, o la tua lega, nella rivelazione del giorno. In una stanza anonima nemmeno quello: solo la ripartizione, senza nomi."
         },
         "deleted": {
           "title": "Si cancellano entro 24 ore",
-          "text": "dalla chiusura della stanza. Resta solo la tua cronologia, sul tuo telefono, finché non la cancelli."
+          "text": "dalla chiusura della stanza, della partita o del giorno della lega, e il tuo voto al dilemma del giorno, dalla fine di quel giorno in tutto il mondo. Restano solo i punti della tua lega, finché non si chiude la settimana successiva, e la tua cronologia, sul tuo telefono, finché non la cancelli."
         },
         "decide": {
           "title": "Decidi tu.",
@@ -1412,5 +1412,199 @@
       "title": "{{sender}} ti ha tolto dalla partita",
       "text": "Vedrai il risultato quando gli altri avranno finito o {{when}}, allo stesso link."
     }
+  },
+  "daily": {
+    "title": "Dilemma del giorno",
+    "labels": {
+      "classic": "Dilemma del giorno · Classico",
+      "spicy": "Dilemma del giorno · Piccante"
+    },
+    "adults": "18+",
+    "vote": "Vota e scopri cosa ha fatto il mondo",
+    "thoughtLikeYou": "Il {{percentage}} % ha votato come te",
+    "fewTitle": "Ancora poche risposte",
+    "firstTitle": "Sei tra i primi a votare oggi",
+    "fewBody": "Il risultato del mondo compare appena ci sono {{needed}} risposte e si aggiorna ogni ora.",
+    "seeResult": "Vedi il risultato o condividilo",
+    "playWithMyLeague": "Giocarlo con la mia lega",
+    "leagues": {
+      "revealReady": "La rivelazione è pronta",
+      "yourTurn_one": "Tocca a te rispondere · ne manca {{count}}",
+      "yourTurn_many": "Tocca a te rispondere · ne mancano {{count, number}}",
+      "yourTurn_other": "Tocca a te rispondere · ne mancano {{count, number}}",
+      "missing_one": "Ne manca {{count}} · chiude a mezzanotte",
+      "missing_many": "Ne mancano {{count, number}} · chiude a mezzanotte",
+      "missing_other": "Ne mancano {{count, number}} · chiude a mezzanotte"
+    },
+    "loading": "Caricamento…",
+    "none": "Oggi non c’è il dilemma del giorno.",
+    "yourVote": "Il tuo voto, in privato",
+    "prediction": "Quale percentuale del mondo voterà come te?",
+    "percent": "{{value}} %",
+    "private": "Nessuno vede il tuo voto, tranne la tua lega nella rivelazione del giorno se ci giochi.",
+    "sending": "Invio…",
+    "see": "Vedi come ha votato il mondo",
+    "predictionRight": "Hai detto il {{prediction}} % e hai indovinato.",
+    "predictionOff_one": "Hai detto il {{prediction}} % e sei a {{count}} punto.",
+    "predictionOff_many": "Hai detto il {{prediction}} % e sei a {{count, number}} punti.",
+    "predictionOff_other": "Hai detto il {{prediction}} % e sei a {{count, number}} punti.",
+    "yours": "{{option}} · il tuo voto",
+    "share": "Condividi il risultato",
+    "worldAnswers_one": "{{count}} risposta in tutto il mondo. Si aggiorna ogni ora.",
+    "worldAnswers_many": "{{count, number}} risposte in tutto il mondo. Si aggiorna ogni ora.",
+    "worldAnswers_other": "{{count, number}} risposte in tutto il mondo. Si aggiorna ogni ora.",
+    "card": {
+      "eyebrow": "Dilemma del giorno",
+      "thoughtLike": "Il {{percentage}} % la pensa come me",
+      "world": "Come ha votato il mondo",
+      "yourVote": "{{option}} · il mio voto",
+      "title": "La carta del risultato",
+      "showVote": "Mostra il mio voto sulla carta",
+      "warning": "Chi vede la carta saprà cosa hai votato."
+    }
+  },
+  "league": {
+    "you": "{{nickname}} (tu)",
+    "invitation": "{{nickname}} ti invita a «{{name}}» su TheLever. Un dilemma al giorno, per vedere chi vi conosce meglio.",
+    "tell_one": "Manca {{names}} per il dilemma di oggi in «{{name}}».",
+    "tell_many": "Mancano {{names}} per il dilemma di oggi in «{{name}}».",
+    "tell_other": "Mancano {{names}} per il dilemma di oggi in «{{name}}».",
+    "share": "«{{name}}» su TheLever. Un dilemma al giorno, per vedere chi vi conosce meglio.",
+    "ambiences": {
+      "classic": {
+        "name": "Classica",
+        "line": "Dilemmi per qualsiasi gruppo."
+      },
+      "spicy": {
+        "name": "Piccante",
+        "line": "Come Classica, più temi per adulti.",
+        "locked": "Solo per maggiori di 18 anni."
+      }
+    },
+    "create": {
+      "title": "Nuova lega",
+      "intro": "Un dilemma al giorno. Ogni membro prevede cosa votano gli altri. Si entra con il link.",
+      "ambience": "Atmosfera della lega",
+      "fixed": "L’atmosfera non si può cambiare dopo aver creato la lega.",
+      "name": "Nome della lega",
+      "nickname": "Il tuo nickname",
+      "missingName": "Scrivi il nome della lega",
+      "missingNickname": "Scrivi il tuo nickname",
+      "submit": "Crea e invita"
+    },
+    "join": {
+      "ambience": "Atmosfera",
+      "classicLine": "Un dilemma al giorno.",
+      "spicyLine": "Un dilemma al giorno, con dilemmi 18+.",
+      "reveal": "Nella rivelazione tutti vedono cosa ha votato ciascuno.",
+      "adultsOnly": "Possono entrare solo i maggiori di 18 anni.",
+      "nicknameTaken": "{{nickname}} è già nella lega.",
+      "chooseAnother": "Scegli un altro nickname",
+      "submit": "Entra nella lega"
+    },
+    "refused": {
+      "goneTitle": "Questa lega non c’è più",
+      "goneBody": "Una lega si cancella dopo 30 giorni senza risposte.",
+      "fullTitle": "Questa lega è al completo",
+      "fullBody": "Ha già 50 membri, il massimo.",
+      "adultsTitle": "Questa lega ha dilemmi 18+",
+      "adultsBody": "Possono entrare solo i maggiori di 18 anni.",
+      "taken-outTitle": "{{founder}} ti ha tolto da «{{name}}»",
+      "taken-outBody": "Non puoi rientrare dal link."
+    },
+    "menu": {
+      "title": "Menu di «{{name}}»",
+      "members": "Membri",
+      "membersSubtitle": "Solo chi gestisce la lega",
+      "tell": "Avvisa la lega",
+      "tellSubtitle": "Chi non ha ancora risposto oggi",
+      "reportSubtitle": "Nessuno della lega lo saprà",
+      "leave": "Esci dalla lega",
+      "leaveSubtitle": "La risposta di oggi si cancella"
+    },
+    "members": {
+      "title": "Membri della lega",
+      "in": "Nella lega",
+      "answered": "Ha risposto oggi",
+      "missing": "Deve ancora rispondere oggi",
+      "inactive": "7 giorni senza rispondere",
+      "takeOut": "Togli",
+      "takenOut": "Tolti",
+      "cannotComeBack": "Non può tornare dal link",
+      "bringBack": "Fai rientrare",
+      "onlyYou": "Lo vede solo chi gestisce la lega."
+    },
+    "takeOut": {
+      "title": "Togliere {{nickname}} dalla lega?",
+      "body": "Smetterà di giocare con la lega e di comparire nella classifica della settimana. Non potrà tornare dal link, ma si può far rientrare da Membri. La sua risposta di oggi resta e torna a contare se rientra prima di mezzanotte.",
+      "confirm": "Togli {{nickname}}",
+      "cancel": "Annulla"
+    },
+    "leave": {
+      "title": "Uscire da «{{name}}»?",
+      "body": "La tua risposta di oggi si cancella ed esci dalla classifica della settimana.",
+      "successor": "{{nickname}} gestirà la lega.",
+      "confirm": "Esci dalla lega",
+      "cancel": "Resta nella lega"
+    },
+    "play": {
+      "label": "{{name}} · Dilemma del giorno",
+      "privacy": "Il tuo voto è privato fino alla rivelazione del giorno. Conta anche nel risultato del mondo.",
+      "voteOfTheDay": "È il tuo voto del giorno, anche nella lega. Mancano solo le previsioni."
+    },
+    "answered": {
+      "title": "Risposta inviata",
+      "when": "La rivelazione del giorno arriva quando avete risposto tutti o a mezzanotte.",
+      "missing": "Devono ancora rispondere",
+      "inactive": "Chi non risponde da 7 giorni non conta."
+    },
+    "reveal": {
+      "label": "{{name}} · Rivelazione del giorno",
+      "yours": "Il tuo risultato",
+      "points_one": "{{count}} punto",
+      "points_many": "{{count, number}} punti",
+      "points_other": "{{count, number}} punti",
+      "guessed": "Hai indovinato {{names}}",
+      "guessedEveryone": "Hai indovinato tutti",
+      "guessedNobody": "Non hai indovinato nessuno",
+      "votes": "Cosa ha votato ciascuno",
+      "count_one": "{{count}} · {{percentage}} %",
+      "count_many": "{{count, number}} · {{percentage}} %",
+      "count_other": "{{count, number}} · {{percentage}} %",
+      "nobodyChose": "Nessuno l’ha scelta",
+      "gone": "Non è più nella lega",
+      "youSaid": "· hai detto «{{option}}»",
+      "right": "Giusto",
+      "wrong": "Sbagliato",
+      "didNotAnswer": "Non ha risposto · {{names}}",
+      "whoGuessedWhom": "Chi ha indovinato chi",
+      "guessedOf": "Ha indovinato {{names}}",
+      "guessedNobodyOf": "Non ha indovinato nessuno",
+      "world": "Come ha votato il mondo",
+      "playToday": "Gioca il dilemma di oggi"
+    },
+    "week": {
+      "title": "Classifica della settimana",
+      "dates": "{{dates}}. Chiude domenica a mezzanotte.",
+      "closed": "Settimana chiusa",
+      "mentalist": "Mentalista della settimana",
+      "mentalistLine_one": "{{count}} punto · {{dates}}. Conosce meglio la lega.",
+      "mentalistLine_many": "{{count, number}} punti · {{dates}}. Conosce meglio la lega.",
+      "mentalistLine_other": "{{count, number}} punti · {{dates}}. Conosce meglio la lega.",
+      "final": "Classifica finale",
+      "points_one": "{{count}} punto",
+      "points_many": "{{count, number}} punti",
+      "points_other": "{{count, number}} punti",
+      "share": "Condividi",
+      "see": "Classifica della settimana",
+      "close": "Chiudi"
+    },
+    "card": {
+      "eyebrow": "{{name}} · {{dates}}",
+      "ranking": "Classifica",
+      "footer": "Un dilemma al giorno su thelever.app",
+      "title": "La carta della settimana"
+    },
+    "reportNote": "Nessuno della lega lo saprà."
   }
 }

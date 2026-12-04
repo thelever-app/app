@@ -2,10 +2,11 @@ import type { RecordAnalyticsEvent } from '@thelever-app/analytics/published';
 import type { Usage, UsageFact } from '@thelever-app/game';
 
 /**
- * What the analytics keep of the id of the link to a sent game: a digest, which still ties its events
- * together but never opens it, as the id itself would for as long as the events are kept.
+ * What the analytics keep of the id of the link to a sent game or a league: a digest, which still
+ * ties its events together but never opens it, as the id itself would for as long as the events
+ * are kept.
  */
-export type DigestOfLink = (sentGameId: string) => string;
+export type DigestOfLink = (linkId: string) => string;
 
 /** The facts of use of Game as analytics events of Analytics, one per identity. */
 export class AnalyticsUsage implements Usage {
@@ -72,6 +73,39 @@ export class AnalyticsUsage implements Usage {
             },
           });
         }
+        return;
+      case 'league-founded':
+        await this.#record.execute({
+          identity: fact.identity,
+          fact: {
+            kind: fact.kind,
+            leagueId: this.#digestOfLink(fact.leagueId),
+            ambience: fact.ambience,
+          },
+        });
+        return;
+      case 'league-joined':
+      case 'league-reminded':
+        await this.#record.execute({
+          identity: fact.identity,
+          fact: { kind: fact.kind, leagueId: this.#digestOfLink(fact.leagueId) },
+        });
+        return;
+      case 'league-left':
+        await this.#record.execute({
+          identity: fact.identity,
+          fact: { kind: fact.kind, leagueId: this.#digestOfLink(fact.leagueId), by: fact.by },
+        });
+        return;
+      case 'league-answered':
+        await this.#record.execute({
+          identity: fact.identity,
+          fact: {
+            kind: fact.kind,
+            leagueId: this.#digestOfLink(fact.leagueId),
+            playing: fact.playing,
+          },
+        });
         return;
       case 'sent-game-shared':
         await this.#record.execute({

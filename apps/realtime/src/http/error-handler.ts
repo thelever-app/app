@@ -38,6 +38,19 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'duplicate-nickname': 400,
   'too-many-members': 400,
   'invalid-deadline': 400,
+  'league-not-found': 404,
+  'not-in-the-league': 403,
+  'adults-only-league': 403,
+  'taken-out-of-the-league': 403,
+  'not-the-founder': 403,
+  'nickname-in-the-league': 400,
+  'league-full': 400,
+  'invalid-league-name': 400,
+  'invalid-time-zone': 400,
+  'predictions-missing': 400,
+  'no-daily-dilemma-today': 404,
+  'no-daily-dilemma': 404,
+  'not-today': 400,
 };
 
 /** Whether Express could not read the body as JSON. */

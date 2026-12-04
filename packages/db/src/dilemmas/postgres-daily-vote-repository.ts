@@ -1,0 +1,84 @@
+import type { DailyVote, DailyVoteRepository } from '@thelever-app/dilemmas';
+import type { Kysely } from 'kysely';
+import type { DilemmasTables } from '../schema.ts';
+import { currentTransaction } from '../transaction.ts';
+
+export class PostgresDailyVoteRepository implements DailyVoteRepository {
+  readonly #db: Kysely<DilemmasTables>;
+
+  constructor(db: Kysely<DilemmasTables>) {
+    this.#db = db;
+  }
+
+  async save(vote: DailyVote): Promise<void> {
+    const row = {
+      day: vote.day,
+      ambience: vote.ambience,
+      position: vote.position,
+      world_prediction: vote.worldPrediction,
+      kept_until: vote.keptUntil,
+    };
+    await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .insertInto('daily_votes')
+      .values({
+        identity: vote.identity,
+        dilemma_id: vote.dilemmaId,
+        dilemma_version: vote.version,
+        ...row,
+      })
+      .onConflict((conflict) =>
+        conflict.columns(['identity', 'dilemma_id', 'dilemma_version']).doUpdateSet(row),
+      )
+      .execute();
+  }
+
+  async find(identity: string, dilemmaId: string, version: number): Promise<DailyVote | undefined> {
+    const row = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .selectFrom('daily_votes')
+      .selectAll()
+      .where('identity', '=', identity)
+      .where('dilemma_id', '=', dilemmaId)
+      .where('dilemma_version', '=', version)
+      .executeTakeFirst();
+    return row && voteOf(row);
+  }
+
+  async findOf(identity: string): Promise<DailyVote[]> {
+    const rows = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .selectFrom('daily_votes')
+      .selectAll()
+      .where('identity', '=', identity)
+      .orderBy('day')
+      .orderBy('ambience')
+      .execute();
+    return rows.map(voteOf);
+  }
+
+  async forgetKeptUntilBefore(at: Date): Promise<number> {
+    const result = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .deleteFrom('daily_votes')
+      .where('kept_until', '<', at)
+      .executeTakeFirst();
+    return Number(result.numDeletedRows);
+  }
+
+  async forgetOf(identity: string): Promise<void> {
+    await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .deleteFrom('daily_votes')
+      .where('identity', '=', identity)
+      .execute();
+  }
+}
+
+function voteOf(row: DilemmasTables['daily_votes']): DailyVote {
+  return {
+    identity: row.identity,
+    day: row.day,
+    ambience: row.ambience,
+    dilemmaId: row.dilemma_id,
+    version: row.dilemma_version,
+    position: row.position,
+    worldPrediction: row.world_prediction,
+    keptUntil: new Date(row.kept_until),
+  };
+}

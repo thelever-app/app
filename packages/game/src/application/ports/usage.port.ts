@@ -42,6 +42,30 @@ export type UsageFact =
       /** From when it was sent until it closed. */
       readonly msToClose: number;
     }
+  /** Someone founded a league; someone joined one, or was brought back to it. */
+  | {
+      readonly kind: 'league-founded';
+      readonly identity: string;
+      readonly leagueId: string;
+      readonly ambience: 'classic' | 'spicy';
+    }
+  | { readonly kind: 'league-joined'; readonly identity: string; readonly leagueId: string }
+  /** A member left the league, or its founder took them out. */
+  | {
+      readonly kind: 'league-left';
+      readonly identity: string;
+      readonly leagueId: string;
+      readonly by: 'member' | 'founder';
+    }
+  /** A member answered the day of the league, among that many who play it. */
+  | {
+      readonly kind: 'league-answered';
+      readonly identity: string;
+      readonly leagueId: string;
+      readonly playing: number;
+    }
+  /** A member told the league who is missing today. */
+  | { readonly kind: 'league-reminded'; readonly identity: string; readonly leagueId: string }
   /** A member reminded the group who is missing, or told it the result is ready. */
   | {
       readonly kind: 'sent-game-shared';

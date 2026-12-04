@@ -1,0 +1,255 @@
+import { describe, expect, it } from 'vitest';
+import { League, MAXIMUM_LEAGUE_MEMBERS } from '../../entities/league.ts';
+import { AdultsOnlyLeagueError } from '../../errors/adults-only-league.error.ts';
+import { AlreadyInTheLeagueError } from '../../errors/already-in-the-league.error.ts';
+import { InvalidLeagueNameError } from '../../errors/invalid-league-name.error.ts';
+import { LeagueFullError } from '../../errors/league-full.error.ts';
+import { NicknameInTheLeagueError } from '../../errors/nickname-in-the-league.error.ts';
+import { NotInTheLeagueError } from '../../errors/not-in-the-league.error.ts';
+import { NotTheFounderError } from '../../errors/not-the-founder.error.ts';
+import { TakenOutOfTheLeagueError } from '../../errors/taken-out-of-the-league.error.ts';
+import { AvatarVO } from '../../vos/avatar.vo.ts';
+
+const FOUNDED_AT = new Date('2026-12-07T09:00:00Z');
+const LATER = new Date('2026-12-08T09:00:00Z');
+const AVATAR = new AvatarVO('face-01', 'teal');
+
+function founded(ambience: 'classic' | 'spicy' = 'classic'): League {
+  return League.found({
+    id: 'league-1',
+    name: '  Los del insti ',
+    ambience,
+    timeZone: 'Europe/Madrid',
+    founder: {
+      memberId: 'ana',
+      identity: 'ana-device',
+      nickname: 'Ana',
+      avatar: AVATAR,
+      underEighteen: false,
+    },
+    at: FOUNDED_AT,
+  });
+}
+
+function join(league: League, nickname: string, at = LATER, underEighteen = false): void {
+  league.join({
+    memberId: nickname.toLowerCase(),
+    identity: `${nickname.toLowerCase()}-device`,
+    nickname,
+    avatar: AVATAR,
+    underEighteen,
+    at,
+  });
+}
+
+describe('a league', () => {
+  describe('being founded', () => {
+    it('has its founder as its only member, with its name and ambience', () => {
+      const league = founded();
+
+      expect(league.name).toBe('Los del insti');
+      expect(league.ambience).toBe('classic');
+      expect(league.founderId).toBe('ana');
+      expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana']);
+      expect(league.memberOf('ana-device')?.id).toBe('ana');
+    });
+
+    it('needs a name of 1 to 40 characters', () => {
+      for (const name of ['   ', 'x'.repeat(41)]) {
+        expect(() =>
+          League.found({
+            id: 'league-1',
+            name,
+            ambience: 'classic',
+            timeZone: 'Europe/Madrid',
+            founder: {
+              memberId: 'ana',
+              identity: 'ana-device',
+              nickname: 'Ana',
+              avatar: AVATAR,
+              underEighteen: false,
+            },
+            at: FOUNDED_AT,
+          }),
+        ).toThrow(InvalidLeagueNameError);
+      }
+    });
+
+    it('is Spicy only when whoever founds it is 18 or over', () => {
+      expect(() =>
+        League.found({
+          id: 'league-1',
+          name: 'Los del insti',
+          ambience: 'spicy',
+          timeZone: 'Europe/Madrid',
+          founder: {
+            memberId: 'ana',
+            identity: 'ana-device',
+            nickname: 'Ana',
+            avatar: AVATAR,
+            underEighteen: true,
+          },
+          at: FOUNDED_AT,
+        }),
+      ).toThrow(AdultsOnlyLeagueError);
+    });
+  });
+
+  describe('being joined', () => {
+    it('takes anyone who has the link, with a nickname of their own', () => {
+      const league = founded();
+
+      join(league, 'Luis');
+
+      expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana', 'Luis']);
+      expect(league.memberOf('luis-device')?.nickname).toBe('Luis');
+    });
+
+    it('never has two members with the same nickname', () => {
+      const league = founded();
+      join(league, 'Luis');
+
+      expect(() =>
+        league.join({
+          memberId: 'other',
+          identity: 'other-device',
+          nickname: ' luís ',
+          avatar: AVATAR,
+          underEighteen: false,
+          at: LATER,
+        }),
+      ).toThrow(NicknameInTheLeagueError);
+    });
+
+    it('takes a device once', () => {
+      const league = founded();
+
+      expect(() =>
+        league.join({
+          memberId: 'other',
+          identity: 'ana-device',
+          nickname: 'Otra',
+          avatar: AVATAR,
+          underEighteen: false,
+          at: LATER,
+        }),
+      ).toThrow(AlreadyInTheLeagueError);
+    });
+
+    it('has at most 50 members', () => {
+      const league = founded();
+      for (let number = 2; number <= MAXIMUM_LEAGUE_MEMBERS; number++) {
+        join(league, `Miembro ${number}`);
+      }
+
+      expect(() => join(league, 'Uno más')).toThrow(LeagueFullError);
+    });
+
+    it('brings nobody back once it has 50 members', () => {
+      const league = founded();
+      join(league, 'Luis');
+      league.takeOut('ana-device', 'luis');
+      for (let number = 3; number <= MAXIMUM_LEAGUE_MEMBERS + 1; number++) {
+        join(league, `Miembro ${number}`);
+      }
+
+      expect(() => league.bringBack('ana-device', 'luis')).toThrow(LeagueFullError);
+    });
+
+    it('takes nobody under 18 when it is Spicy', () => {
+      const league = founded('spicy');
+
+      expect(() => join(league, 'Luis', LATER, true)).toThrow(AdultsOnlyLeagueError);
+    });
+  });
+
+  describe('being left', () => {
+    it('no longer has whoever leaves it', () => {
+      const league = founded();
+      join(league, 'Luis');
+
+      league.leave('luis-device');
+
+      expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana']);
+    });
+
+    it('passes the founder role to whoever has been in it longest', () => {
+      const league = founded();
+      join(league, 'Luis', new Date('2026-12-08T09:00:00Z'));
+      join(league, 'Marta', new Date('2026-12-09T09:00:00Z'));
+
+      league.leave('ana-device');
+
+      expect(league.founderId).toBe('luis');
+    });
+
+    it('is left only by its members', () => {
+      expect(() => founded().leave('stranger-device')).toThrow(NotInTheLeagueError);
+    });
+  });
+
+  describe('taking members out', () => {
+    it('lets the founder take a member out, who cannot come back by the link', () => {
+      const league = founded();
+      join(league, 'Luis');
+
+      league.takeOut('ana-device', 'luis');
+
+      expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana']);
+      expect(league.takenOut.map(({ nickname }) => nickname)).toEqual(['Luis']);
+      expect(() => join(league, 'Luis')).toThrow(TakenOutOfTheLeagueError);
+    });
+
+    it('lets the founder bring them back with the same nickname', () => {
+      const league = founded();
+      join(league, 'Luis');
+      league.takeOut('ana-device', 'luis');
+
+      league.bringBack('ana-device', 'luis');
+
+      expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana', 'Luis']);
+      expect(league.takenOut).toEqual([]);
+    });
+
+    it('is only for the founder', () => {
+      const league = founded();
+      join(league, 'Luis');
+      join(league, 'Marta');
+
+      expect(() => league.takeOut('luis-device', 'marta')).toThrow(NotTheFounderError);
+      expect(() => league.bringBack('luis-device', 'marta')).toThrow(NotTheFounderError);
+    });
+  });
+
+  describe('who plays each day', () => {
+    it('is every member but those taken out and those 7 days without answering', () => {
+      const league = founded();
+      join(league, 'Luis', new Date('2026-12-01T09:00:00Z'));
+      join(league, 'Marta', new Date('2026-12-01T09:00:00Z'));
+      join(league, 'Pablo', new Date('2026-12-01T09:00:00Z'));
+      league.recordAnswer('luis', '2026-12-04');
+      league.takeOut('ana-device', 'pablo');
+
+      expect(league.playingMemberIds('2026-12-10')).toEqual(['ana', 'luis']);
+      expect(league.playingMemberIds('2026-12-11')).toEqual(['ana']);
+    });
+
+    it('counts a new member as playing from the day they join', () => {
+      const league = founded();
+
+      expect(league.playingMemberIds('2026-12-13')).toEqual(['ana']);
+      expect(league.playingMemberIds('2026-12-14')).toEqual([]);
+    });
+  });
+
+  it('keeps everything through its snapshot', () => {
+    const league = founded();
+    join(league, 'Luis');
+    league.recordAnswer('luis', '2026-12-08');
+    league.takeOut('ana-device', 'luis');
+
+    const copy = League.fromSnapshot(league.toSnapshot());
+
+    expect(copy.toSnapshot()).toEqual(league.toSnapshot());
+  });
+});

@@ -10,6 +10,9 @@ import { RoomScreen } from './screens/room-screen.tsx';
 import { SendScreen } from './sent-game/send-screen.tsx';
 import { SentGameScreen } from './sent-game/sent-game-screen.tsx';
 import { SEND_PATH } from './sent-game/sent-game-paths.ts';
+import { DailyScreen } from './daily/daily-screen.tsx';
+import { CreateLeagueScreen } from './league/create-league-screen.tsx';
+import { LeagueScreen } from './league/league-screen.tsx';
 import { ComeBackScreen } from './screens/come-back-screen.tsx';
 import { IllegalContentScreen } from './moderation/illegal-content-screen.tsx';
 import { ContactScreen } from './settings/contact-screen.tsx';
@@ -62,6 +65,9 @@ function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefin
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
         <Route path={SEND_PATH} element={<SendScreen />} />
         <Route path="/sent/:sentGameId" element={<SentGameScreen />} />
+        <Route path="/daily/:ambience" element={<DailyScreen />} />
+        <Route path="/leagues/new" element={<CreateLeagueScreen />} />
+        <Route path="/league/:leagueId" element={<LeagueScreen />} />
         <Route path="/rooms/:roomId/come-back" element={<ComeBackScreen />} />
         <Route path={SETTINGS_PATH} element={<SettingsScreen adsenseClient={adsenseClient} />} />
         <Route path={FUNDING_PATH} element={<FundingScreen />} />

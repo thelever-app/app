@@ -3,7 +3,7 @@ import {
   type PredictedShare,
 } from '@thelever-app/game/distribution-prediction';
 import type { ReportReasonDto } from '@thelever-app/protocol';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { isAnonymous } from '../components/players.ts';
@@ -31,8 +31,10 @@ interface DilemmaScreenProps {
   readonly onRevealEarly?: (() => void) | undefined;
   /** Only for the host: restarts the game, once confirmed. */
   readonly onRestart?: (() => void) | undefined;
-  readonly onReport: (dilemmaId: string, reason: ReportReasonDto, comment: string) => void;
-  readonly onSkip: (dilemmaId: string) => void;
+  /** Where the dilemma can be reported; a daily dilemma in a league cannot. */
+  readonly onReport?:
+    ((dilemmaId: string, reason: ReportReasonDto, comment: string) => void) | undefined;
+  readonly onSkip?: ((dilemmaId: string) => void) | undefined;
   /** In a room; a sent game is never left. */
   readonly onLeave?: (() => void) | undefined;
   /** In a room: its QR. */
@@ -50,6 +52,14 @@ interface DilemmaScreenProps {
   readonly onManage?: (() => void) | undefined;
   /** In a sent game: back to the home. */
   readonly onHome?: (() => void) | undefined;
+  /** What the strip says in place of the position of the dilemma: the day of a league. */
+  readonly label?: string | undefined;
+  /** In a league: its own menu in place of that of a game. */
+  readonly menu?: ReactNode;
+  /** In a league: the vote of the day, given elsewhere, so the player only predicts. */
+  readonly givenVote?: { readonly vote: string; readonly note: string } | undefined;
+  /** What is said of the privacy of the vote, where it is not that of a room. */
+  readonly privacy?: string | undefined;
 }
 
 const NO_PREDICTIONS: Predictions = { votePredictions: [] };
@@ -88,6 +98,10 @@ export function DilemmaScreen({
   onSitOut,
   onManage,
   onHome,
+  label,
+  menu: ownMenu,
+  givenVote,
+  privacy,
 }: DilemmaScreenProps) {
   const { t } = useTranslation();
   const { position } = game.round;
@@ -99,11 +113,11 @@ export function DilemmaScreen({
   const aboutYou = dilemma.personInTheGap === game.playerId;
   const total = game.dilemmas.length;
 
-  const [step, setStep] = useState<'vote' | 'predict'>(aboutYou ? 'predict' : 'vote');
-  const [vote, setVote] = useState(saved?.vote ?? undefined);
+  const [step, setStep] = useState<'vote' | 'predict'>(aboutYou || givenVote ? 'predict' : 'vote');
+  const [vote, setVote] = useState(givenVote?.vote ?? saved?.vote ?? undefined);
   // What the predictions go with: the vote, or none for the person in the gap.
   const answerVote = aboutYou ? null : (vote ?? '');
-  const backToTheVote = aboutYou ? undefined : () => setStep('vote');
+  const backToTheVote = aboutYou || givenVote ? undefined : () => setStep('vote');
   const [predictions, setPredictions] = useState<Predictions>(saved ?? NO_PREDICTIONS);
   // Where the room starts it too: the even split, in the order the player sees the options.
   const [distribution, setDistribution] = useState<readonly PredictedShare[]>(
@@ -128,7 +142,7 @@ export function DilemmaScreen({
   };
 
   const room = inRoom(game) ? game : undefined;
-  const menu = (
+  const menu = ownMenu ?? (
     <GameMenu
       code={room?.code}
       onShowQr={onShowQr}
@@ -137,7 +151,7 @@ export function DilemmaScreen({
       onRestart={onRestart}
       reported={reported}
       onShowGroup={room && (() => setIsGroupOpen(true))}
-      onReport={() => setIsReportOpen(true)}
+      onReport={onReport && (() => setIsReportOpen(true))}
       onLeave={onLeave}
       letGoOfNickname={letGoOfNickname}
       onSitOut={onSitOut}
@@ -150,16 +164,19 @@ export function DilemmaScreen({
     <div className={`${styles.screen} ${styles.fixed}`}>
       <ProgressStrip
         game={game}
-        label={t(
-          aboutYou
-            ? 'progressStrip.aboutYou'
-            : step === 'vote'
-              ? 'progressStrip.position'
-              : anonymous
-                ? 'progressStrip.predictingDistribution'
-                : 'progressStrip.predicting',
-          { position: position + 1, total },
-        )}
+        label={
+          label ??
+          t(
+            aboutYou
+              ? 'progressStrip.aboutYou'
+              : step === 'vote'
+                ? 'progressStrip.position'
+                : anonymous
+                  ? 'progressStrip.predictingDistribution'
+                  : 'progressStrip.predicting',
+            { position: position + 1, total },
+          )
+        }
         menu={menu}
         showGroup
       />
@@ -169,6 +186,7 @@ export function DilemmaScreen({
           personInTheGap={person}
           savedVote={vote}
           anonymous={anonymous}
+          privacy={privacy}
           onContinue={(chosen) => {
             setVote(chosen);
             if (anonymous) {
@@ -213,6 +231,7 @@ export function DilemmaScreen({
         <PredictCard
           dilemma={dilemma}
           vote={answerVote}
+          voteNote={givenVote?.note}
           predictions={predictions}
           playersToPredict={game.playersToPredict}
           players={game.players}
@@ -248,7 +267,7 @@ export function DilemmaScreen({
         open={isReportOpen}
         onOpenChange={setIsReportOpen}
         onSend={(reason, comment) => {
-          onReport(dilemmaId, reason, comment);
+          onReport?.(dilemmaId, reason, comment);
           setReportedHere({ offensive: reason === 'offensive' });
           setIsReportOpen(false);
         }}
@@ -270,7 +289,7 @@ export function DilemmaScreen({
                 type="button"
                 className={toast.skip}
                 onClick={() => {
-                  onSkip(dilemmaId);
+                  onSkip?.(dilemmaId);
                   setReportedHere(undefined);
                 }}
               >

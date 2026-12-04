@@ -34,6 +34,8 @@ interface ReportSheetProps<T extends ReportTarget> {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onSend: (reason: ReasonOf<T>, comment: string) => void;
+  /** Who will not know, where it is not the group: the league. */
+  readonly note?: string;
 }
 
 /**
@@ -45,6 +47,7 @@ export function ReportSheet<T extends ReportTarget>({
   open,
   onOpenChange,
   onSend,
+  note,
 }: ReportSheetProps<T>) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
@@ -126,7 +129,7 @@ export function ReportSheet<T extends ReportTarget>({
           >
             {reason === undefined ? t('report.chooseReason') : t('report.send')}
           </button>
-          <p className={styles.note}>{t('report.note')}</p>
+          <p className={styles.note}>{note ?? t('report.note')}</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
