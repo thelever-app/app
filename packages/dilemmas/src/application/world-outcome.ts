@@ -40,7 +40,11 @@ export function worldOutcomeOf(
     options: dilemma.options.map(({ id }, at) => ({ optionId: id, percentage: percentages[at]! })),
     yours: {
       percentage: percentages[position]!,
-      points: prediction === null ? null : result.pointsOf(new WorldPrediction(prediction)),
+      // A prediction made on a former version with other options scores nothing.
+      points:
+        prediction === null || prediction.length !== dilemma.options.length
+          ? null
+          : result.pointsOf(new WorldPrediction(prediction)),
     },
   };
 }
