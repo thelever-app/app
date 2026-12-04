@@ -14,7 +14,7 @@ function idsOf(...ids: string[]): IdGenerator {
   return { generate: () => ids.shift() ?? 'TestUnexpectedId' };
 }
 
-/** The dilemma TestDilemmaId, at a version 1 and a version 2 of two options each, as the contract needs. */
+/** The dilemma TestDilemmaId, at a version 1 and a version 2, and TestOtherDilemmaId, two options each, as the contract needs. */
 async function saveTheDilemmaOfTheContract(): Promise<void> {
   const dilemma = Dilemma.create(
     {
@@ -48,6 +48,23 @@ async function saveTheDilemmaOfTheContract(): Promise<void> {
     idsOf(),
   );
   await repository.save(dilemma);
+  await repository.save(
+    Dilemma.create(
+      {
+        text: 'TestOtherText',
+        language: 'es',
+        options: ['TestOptionA', 'TestOptionB'],
+        category: 'honesty',
+        tags: [],
+        minimumAge: 16,
+        type: 'standard',
+        compromising: false,
+        scale: 'everyday',
+        fixedOrder: false,
+      },
+      idsOf('TestOtherDilemmaId', 'TestOtherOptionA', 'TestOtherOptionB', 'TestOtherPublicId'),
+    ),
+  );
 }
 
 describeWorldResultRepositoryContract('PostgresWorldResultRepository', async () => {
