@@ -115,11 +115,13 @@ async function anaSends(
     others = ['Luis', 'Marta', 'Pablo'],
     deadlineHours = 24,
     name,
+    predictions = 'everyone',
   }: {
     readonly ambience?: string;
     readonly others?: readonly string[];
     readonly deadlineHours?: number;
     readonly name?: string;
+    readonly predictions?: string;
   } = {},
 ) {
   return send.execute({
@@ -129,6 +131,7 @@ async function anaSends(
     memberNicknames: others,
     ambience,
     deadlineHours,
+    predictions,
     deadlineText: 'mañana a las 16:00',
     dilemmaLanguage: 'es',
     ...(name !== undefined && { name }),
@@ -215,6 +218,7 @@ describe('Sending a game to the group', () => {
           rounds: Array.from({ length: rounds }, () => random),
         },
         deadlineHours: 8,
+        predictions: 'everyone',
         deadlineText: 'hoy a las 22:00',
         dilemmaLanguage: 'es',
       });
@@ -234,6 +238,7 @@ describe('Sending a game to the group', () => {
         memberNicknames: ['Luis'],
         ambience: 'spicy',
         deadlineHours: 24,
+        predictions: 'everyone',
         deadlineText: 'mañana a las 16:00',
         dilemmaLanguage: 'es',
       }),
@@ -251,6 +256,7 @@ describe('Sending a game to the group', () => {
       memberNicknames: ['Luis'],
       ambience: 'classic',
       deadlineHours: 8,
+      predictions: 'everyone',
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
       playedDilemmaIds: played,
@@ -290,6 +296,7 @@ describe('Sending a game with the settings the sender changed', () => {
       ambience: 'classic',
       settings: changed,
       deadlineHours: 2,
+      predictions: 'everyone',
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
     });
@@ -313,6 +320,7 @@ describe('Sending a game with the settings the sender changed', () => {
         ambience: 'classic',
         settings: { ...changed, rounds: [{ origin: 'players' }] },
         deadlineHours: 24,
+        predictions: 'everyone',
         deadlineText: 'mañana a las 16:00',
         dilemmaLanguage: 'es',
       }),

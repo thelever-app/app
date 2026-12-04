@@ -330,6 +330,59 @@ Given(
   },
 );
 
+/** The sent game of the scenario gets members up to that many, the sender too, and predicts 3 per dilemma. */
+async function withMembersPredictingThree(world: GameWorld, members: number): Promise<void> {
+  const { sender, members: others } = world.sentGameSetup();
+  const more = Array.from(
+    { length: members - 1 - others.length },
+    (_, index) => ['Sara', 'Hugo', 'Lola', 'Iker', 'Nora', 'Leo'][index] ?? `Member ${index + 1}`,
+  );
+  world.changeSentGame({ sender, members: [...others, ...more], predictions: 'three-per-dilemma' });
+}
+
+Given(
+  'the sent game has {int} members and predicts 3 per dilemma',
+  async function (this: GameWorld, members: number) {
+    await withMembersPredictingThree(this, members);
+  },
+);
+
+Given(
+  'the sent game has {int} members, plays {int} dilemmas and predicts 3 per dilemma',
+  async function (this: GameWorld, members: number, total: number) {
+    await withMembersPredictingThree(this, members);
+    await playsDilemmas(this, total);
+  },
+);
+
+Then(
+  '{string} predicts the votes of {int} other members',
+  async function (this: GameWorld, member: string, count: number) {
+    const predicted = await this.driver.sentPredictionsOf(this.deviceOf(member), 1);
+    assert.equal(predicted?.length, count);
+    assert.ok(!predicted.includes(member), `${member} predicts their own vote`);
+  },
+);
+
+Then(
+  '{string} has predicted each other member {int} or {int} times',
+  async function (this: GameWorld, member: string, fewest: number, most: number) {
+    const { sender, members } = await this.sentGame();
+    const total = await this.driver.dilemmasOfTheSentGame();
+    const times = new Map<string, number>();
+    for (let position = 1; position <= total; position++) {
+      for (const other of (await this.driver.sentPredictionsOf(this.deviceOf(member), position)) ??
+        []) {
+        times.set(other, (times.get(other) ?? 0) + 1);
+      }
+    }
+    for (const other of [sender, ...members].filter((nickname) => nickname !== member)) {
+      const count = times.get(other) ?? 0;
+      assert.ok(count >= fewest && count <= most, `${member} predicted ${other} ${count} times`);
+    }
+  },
+);
+
 When(
   '{string} answers the {int} dilemmas',
   async function (this: GameWorld, member: string, total: number) {
@@ -416,6 +469,18 @@ Then('then the end of the game with when the result is deleted', function (this:
 Given('{string} never claimed their nickname', async function (this: GameWorld, member: string) {
   const members = await this.driver.membersOfTheSentGame();
   assert.equal(members.find(({ nickname }) => nickname === member)?.claimed, false);
+});
+
+Then('the player is told that the game has closed', async function (this: GameWorld) {
+  assert.ok(await this.driver.toldTheSentGameClosed(this.player));
+});
+
+Then('claiming a nickname leads to the result', async function (this: GameWorld) {
+  const free = (await this.driver.membersSeenBy(this.player)).find(({ claimable }) => claimable);
+  assert.ok(free, 'no nickname is free to claim');
+  this.memberDevices.set(free.nickname, this.player);
+  await this.driver.claimNickname(this.player, free.nickname);
+  assert.ok(await this.driver.sentResultShownTo(this.player));
 });
 
 Then('the player sees the result', async function (this: GameWorld) {
@@ -612,6 +677,28 @@ When('the player goes to the first title of the game', async function (this: Gam
 
 Then('the player sees the first title of the game', async function (this: GameWorld) {
   assert.equal(await this.driver.resultsScreenShownTo(this.player), 0);
+});
+
+When('the player chooses to review the dilemmas', async function (this: GameWorld) {
+  await this.driver.reviewTheSentDilemmas(this.player);
+});
+
+Given(
+  'the player is seeing the reveal of the {word} dilemma',
+  async function (this: GameWorld, ordinal: string) {
+    await this.driver.seeTheSentResultToItsEnd(this.player);
+    await this.driver.reviewTheSentDilemmas(this.player);
+    await this.driver.goToTheSentReveal(this.player, ordinalOf(ordinal));
+    assert.equal(await this.driver.sentRevealShownTo(this.player), ordinalOf(ordinal));
+  },
+);
+
+When('the player goes to the {word} dilemma', async function (this: GameWorld, ordinal: string) {
+  await this.driver.goToTheSentReveal(this.player, ordinalOf(ordinal));
+});
+
+When('the player goes on to the next dilemma', async function (this: GameWorld) {
+  await this.driver.goOnToTheNextSentReveal(this.player);
 });
 
 Then('the home shows no sent game', async function (this: GameWorld) {

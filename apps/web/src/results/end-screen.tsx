@@ -28,12 +28,14 @@ interface EndScreenProps {
   readonly deletion?: string | undefined;
   /** Back to the titles and the ranking, on the player's own device. */
   readonly onReview?: (() => void) | undefined;
+  /** In a sent game: back to the reveal of the first dilemma, to go through them again. */
+  readonly onReviewDilemmas?: (() => void) | undefined;
 }
 
 /**
  * The end of the game: the place of the player, who is still in the room and who has left, the
- * card to share, the rematch for the host, the way back to the titles and the ranking and the way
- * out; in a sent game, another one to the same group, when the result is deleted and, as the group
+ * card to share, the rematch for the host, the way back to the titles and the ranking, in a sent
+ * game also to the dilemmas, and the way out; in a sent game, another one to the same group, when the result is deleted and, as the group
  * is not together, that the live mode is there for when it is. Nothing is played any more, and the
  * device keeps the dilemmas the player played, so the next games put first what nobody played.
  */
@@ -44,6 +46,7 @@ export function EndScreen({
   onSendAnother,
   deletion,
   onReview,
+  onReviewDilemmas,
 }: EndScreenProps) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
@@ -172,6 +175,12 @@ export function EndScreen({
             <button type="button" className={styles.shareCard} onClick={onReview}>
               <Icon name="leaderboard" size={20} />
               {t('end.review')}
+            </button>
+          )}
+          {onReviewDilemmas && (
+            <button type="button" className={styles.shareCard} onClick={onReviewDilemmas}>
+              <Icon name="formatListNumbered" size={20} />
+              {t('end.reviewDilemmas')}
             </button>
           )}
           {!isHost && host && (

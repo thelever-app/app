@@ -28,6 +28,7 @@ import type {
   ContentCompromising,
   ClosedBy,
   DeadlineHours,
+  SentGamePredictions,
   RoundSnapshot,
 } from '@thelever-app/game';
 import type {
@@ -336,6 +337,12 @@ export interface Database {
     deadline_text: string;
     /** The name its sender gave it, if any. */
     name: string | null;
+    /** How many each member predicts; everyone for those sent before it could be chosen. */
+    predictions: ColumnType<
+      SentGamePredictions,
+      SentGamePredictions | undefined,
+      SentGamePredictions
+    >;
     created_at: Date;
     closed_at: Date | null;
     closed_by: ClosedBy | null;

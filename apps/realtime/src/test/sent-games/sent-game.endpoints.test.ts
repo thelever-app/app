@@ -179,6 +179,27 @@ describe('The routes of the sent games', () => {
     expect(notMember.body).toEqual({ code: 'not-a-member' });
   });
 
+  it('should have each member predict 3 per dilemma when the sender sets it, and refuse it anonymous', async () => {
+    const server = await composedHttpServer();
+    const members = ['Luis', 'Marta', 'Pablo', 'Sara', 'Hugo', 'Lola'];
+    const { sentGameId } = (
+      await anaSends(server, { ...SEND, members, predictions: 'three-per-dilemma' })
+    ).body;
+    const anonymous = await anaSends(server, {
+      ...SEND,
+      members,
+      ambience: 'no-filter',
+      predictions: 'three-per-dilemma',
+    });
+
+    const view = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('ana'));
+
+    expect(view.body.you.dilemmas[0].playersToPredict).toHaveLength(3);
+    expect(anonymous.status).toBe(400);
+  });
+
   it('should answer sent-game-not-found to a link that matches no sent game', async () => {
     const response = await request(await composedHttpServer())
       .get('/sent-games/TestMissingSentGame?language=es')

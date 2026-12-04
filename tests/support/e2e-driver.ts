@@ -63,6 +63,7 @@ import { currentVersionOf, PUBLISHED_VERSIONS } from '@thelever-app/consent';
 import {
   AvatarVO,
   DEFAULT_DEADLINE_HOURS,
+  SentGame,
   DistributionPredictionVO,
   GAME_LIKE_WEIGHT,
   type PredictedShare,
@@ -144,6 +145,7 @@ import type {
   SentGameRefusal,
   SentGameReminderView,
   SentGameSetup,
+  SentGamePredictionsSetup,
   SentMemberKept,
   SentMemberView,
   SentResultView,
@@ -2970,6 +2972,37 @@ export class E2eDriver implements GameDriver {
       .getByRole('list', { name: SCREEN.rankingTitle })
       .or(page.getByRole('list', { name: SCREEN.nominalRankingTitle }));
     return steady(async () => (await ranking.count()) > 0);
+  }
+
+  async reviewTheSentDilemmas(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: spanish('end.reviewDilemmas') }).click();
+    await page.getByRole('navigation', { name: SENT_SCREEN.reviewStrip }).waitFor();
+  }
+
+  async goToTheSentReveal(user: string, position: number): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page
+      .getByRole('navigation', { name: SENT_SCREEN.reviewStrip })
+      .getByRole('button', { name: spanish('sentGame.review.dilemma', { position }) })
+      .click();
+  }
+
+  async goOnToTheNextSentReveal(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: spanish('reveal.next') }).click();
+  }
+
+  async sentRevealShownTo(user: string): Promise<number | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const region = page.getByRole('main', { name: SCREEN.reveal });
+    if (!(await steady(() => region.isVisible()))) return undefined;
+    const strip = page.getByRole('navigation', { name: SENT_SCREEN.reviewStrip });
+    const text = (await strip.isVisible())
+      ? await strip.locator('[aria-current="page"]').textContent()
+      : await page.getByText(templateOf('reveal.position')).textContent();
+    const [shown] = /\d+/.exec(text ?? '') ?? [];
+    return shown === undefined ? undefined : Number(shown);
   }
 
   /** «Ver títulos y clasificación», from the end: the device goes back to the ranking. */
@@ -6460,6 +6493,48 @@ export class E2eDriver implements GameDriver {
     });
   }
 
+  async predictionsToSendWith(sender: string): Promise<
+    | {
+        readonly chosen: SentGamePredictionsSetup;
+        readonly offered: readonly SentGamePredictionsSetup[];
+      }
+    | undefined
+  > {
+    const { page } = screenOf(this.#playerCalled(sender));
+    await page.getByRole('group', { name: SENT_SCREEN.deadline }).waitFor();
+    const setting = page.getByRole('group', { name: SENT_SCREEN.predictions });
+    if (!(await setting.isVisible())) return undefined;
+    const offered: SentGamePredictionsSetup[] = [];
+    let chosen: SentGamePredictionsSetup | undefined;
+    for (const radio of await setting.getByRole('radio').all()) {
+      const name = ((await radio.locator('xpath=..').textContent()) ?? '').trim();
+      const predictions = (['everyone', 'three-per-dilemma'] as const).find(
+        (candidate) => name === spanish(`sentGame.send.settings.predictions.${candidate}`),
+      );
+      if (!predictions) throw new Error(`The screen offers predictions "${name}"`);
+      offered.push(predictions);
+      if (await radio.isChecked()) chosen = predictions;
+    }
+    if (!chosen) throw new Error('The setting of predictions comes with nothing chosen');
+    return { chosen, offered };
+  }
+
+  async chooseAnAnonymousGameToSend(sender: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    await chooseOption(page, SCREEN.variants.anonymous);
+  }
+
+  async sentPredictionsOf(user: string, position: number): Promise<readonly string[] | undefined> {
+    const game = await this.#sentGameKnownTo(user);
+    const dilemma = game?.you?.dilemmas[position - 1];
+    const answer = game?.you?.answers.find(({ dilemmaId }) => dilemmaId === dilemma?.dilemmaId);
+    if (!game || !answer) return undefined;
+    return answer.votePredictions.map(
+      ({ playerId }) =>
+        game.members.find(({ memberId }) => memberId === playerId)?.nickname ?? playerId,
+    );
+  }
+
   async anonymousToSendWith(sender: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(sender));
     const anonymous = page.getByRole('radio', { name: SCREEN.variants.anonymous, exact: true });
@@ -6676,6 +6751,13 @@ export class E2eDriver implements GameDriver {
       members: [...setup.members],
       ambience: setup.ambience ?? 'classic',
       deadlineHours: setup.deadlineHours ?? DEFAULT_DEADLINE_HOURS,
+      // As the settings come unless the scenario says: everyone, or 3 per dilemma from 7 nominal.
+      predictions:
+        setup.predictions ??
+        SentGame.defaultPredictions(
+          setup.anonymous || setup.ambience === 'no-filter' ? 'anonymous' : 'nominal',
+          setup.members.length + 1,
+        ),
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
       // Test data: the device of the sender played the dilemmas with the gap, so the game plays
@@ -6731,13 +6813,22 @@ export class E2eDriver implements GameDriver {
     }, taken.source);
   }
 
+  async toldTheSentGameClosed(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('radiogroup', { name: SENT_SCREEN.question }).waitFor();
+    return page.getByText(templateOf('sentGame.who.gameOfClosed')).isVisible();
+  }
+
   async claimNickname(user: string, nickname: string): Promise<void> {
     const player = await this.#withScreen(user);
     const { page } = screenOf(player);
     const question = page.getByRole('radiogroup', { name: SENT_SCREEN.question });
     if (!(await question.isVisible())) await this.openTheSentGameLink(user);
     await question.getByRole('radio', { name: nickname, exact: true }).click();
-    await page.getByRole('button', { name: spanish('sentGame.who.start') }).click();
+    await page
+      .getByRole('button', { name: spanish('sentGame.who.start') })
+      .or(page.getByRole('button', { name: spanish('sentGame.who.seeResult') }))
+      .click();
     await question
       .waitFor({ state: 'hidden' })
       .catch(() =>
@@ -8153,6 +8244,8 @@ const SENT_SCREEN = {
   add: spanish('sentGame.send.who.add'),
   next: spanish('sentGame.send.next'),
   deadline: spanish('sentGame.send.settings.deadline'),
+  predictions: spanish('sentGame.send.settings.predictions.label'),
+  reviewStrip: spanish('sentGame.review.label'),
   submit: spanish('sentGame.send.settings.submit'),
   sent: spanish('sentGame.sent.title'),
   question: spanish('sentGame.who.question'),

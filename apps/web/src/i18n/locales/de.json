@@ -275,7 +275,8 @@
     "shareCard": "Meine Karte teilen",
     "shareGroupCard": "Gruppenkarte teilen",
     "titles": "Titel der Partie",
-    "review": "Titel und Rangliste ansehen"
+    "review": "Titel und Rangliste ansehen",
+    "reviewDilemmas": "Dilemmas noch mal ansehen"
   },
   "notices": {
     "reconnecting": "Verbinde neu… deine Antworten sind gespeichert",
@@ -1243,6 +1244,12 @@
         "compromisingHint": "Sie können dich vor jemandem aus der Gruppe bloßstellen.",
         "compromisingOnlyAnonymous": "Nur in einem anonymen Spiel",
         "pickHint": "Es erscheinen nur Dilemmata, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
+        "predictions": {
+          "label": "Vorhersagen pro Spieler",
+          "everyone": "Alle",
+          "three-per-dilemma": "3 pro Dilemma",
+          "hint": "In großen Gruppen empfiehlt sich 3 pro Dilemma."
+        },
         "deadline": "Frist",
         "deadlines": {
           "2": "2 Stunden",
@@ -1278,6 +1285,7 @@
     },
     "who": {
       "gameOf": "Spiel von {{sender}}",
+      "gameOfClosed": "Spiel von {{sender}} · Beendet",
       "ambience": "Stimmung",
       "nominalLead": "Offenes Spiel.",
       "nominalText": "Bei der Auflösung sehen alle, wer was gewählt hat.",
@@ -1291,12 +1299,14 @@
       "yourAvatar": "Dein Avatar in diesem Spiel",
       "taken": "{{name}}, schon gewählt",
       "start": "Abstimmen beginnen",
+      "seeResult": "Ergebnis ansehen",
       "missing": "Wähl deinen Spitznamen",
       "claimedMeanwhile": "Jemand hat gerade diesen Spitznamen gewählt. Wähl einen anderen."
     },
     "play": {
       "next": "Nächstes Dilemma",
-      "finish": "Fertig"
+      "finish": "Fertig",
+      "predictsSome": "{{count, number}} von {{total, number}} bei diesem Dilemma. Sie wechseln bei jedem Dilemma."
     },
     "finished": {
       "title": "Du bist fertig",
@@ -1370,6 +1380,12 @@
     "takenOut": {
       "title": "{{sender}} hat dich aus dem Spiel entfernt",
       "text": "Du siehst das Ergebnis, wenn die anderen fertig sind oder {{when}}, unter demselben Link."
+    },
+    "review": {
+      "label": "Dilemmas des Spiels",
+      "dilemma": "Dilemma {{position, number}}",
+      "results": "Titel und Rangliste",
+      "end": "Spielende"
     }
   },
   "daily": {

@@ -2,6 +2,7 @@ import {
   SENT_GAME_DILEMMAS,
   SentGame,
   type DeadlineHours,
+  type SentGamePredictions,
 } from '../../domain/entities/sent-game.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
@@ -47,6 +48,8 @@ export interface SendGameInput {
    */
   readonly settings?: SentGameSettingsInput;
   readonly deadlineHours: number;
+  /** How many each member predicts (glossary, «Predicciones»): everyone, or 3 per dilemma if nominal. */
+  readonly predictions: string;
   /** How the device of the sender says when it closes, as its message to the group says it. */
   readonly deadlineText: string;
   /** The name the sender gave the game, if any. */
@@ -142,6 +145,7 @@ export class SendGameUseCase {
       deadlineHours: input.deadlineHours as DeadlineHours,
       deadlineText: input.deadlineText,
       name: input.name ?? null,
+      predictions: input.predictions as SentGamePredictions,
     };
     // What cannot be sent is not put together: the members, the deadline and the age come first.
     SentGame.ensureCanBeSent({

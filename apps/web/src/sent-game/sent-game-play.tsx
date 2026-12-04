@@ -16,13 +16,14 @@ import screen from '../screens/screen.module.css';
 import { type Leaving, LeaveSheet } from './leave-sheet.tsx';
 import { SentSummary } from './send-screen.tsx';
 import sendStyles from './send-screen.module.css';
-import { type ClaimedSentGame, sentPlayOf } from './sent-game-view.ts';
+import { type ClaimedSentGame, predictedOutOf, sentPlayOf } from './sent-game-view.ts';
 import styles from './sent-game-screens.module.css';
 
 /**
  * «¿Quién eres?»: whose game it is, what it plays, and the nicknames the sender wrote; the ones
  * already chosen cannot be chosen again. Whoever chooses one may change the avatar it came with.
- * Choosing one is for good, on this device.
+ * Choosing one is for good, on this device. Once the game has closed, it says so, and choosing a
+ * nickname leads to the result, with no avatar to change.
  */
 export function WhoAreYouScreen({
   game,
@@ -54,6 +55,9 @@ export function WhoAreYouScreen({
       : []),
   ];
   const available = chosen !== undefined && !claiming;
+  const gameOf = t(game.closed ? 'sentGame.who.gameOfClosed' : 'sentGame.who.gameOf', {
+    sender: game.sender.nickname,
+  });
   return (
     <div className={screen.screen}>
       <div className={styles.screen}>
@@ -67,14 +71,10 @@ export function WhoAreYouScreen({
         </button>
         <div className={styles.game}>
           {game.name === null ? (
-            <h1 className={styles.eyebrow}>
-              {t('sentGame.who.gameOf', { sender: game.sender.nickname })}
-            </h1>
+            <h1 className={styles.eyebrow}>{gameOf}</h1>
           ) : (
             <>
-              <span className={styles.eyebrow}>
-                {t('sentGame.who.gameOf', { sender: game.sender.nickname })}
-              </span>
+              <span className={styles.eyebrow}>{gameOf}</span>
               <h1 className={styles.gameName}>{game.name}</h1>
             </>
           )}
@@ -126,7 +126,7 @@ export function WhoAreYouScreen({
             ))}
           </div>
         </fieldset>
-        {chosen !== undefined && avatar && (
+        {chosen !== undefined && avatar && !game.closed && (
           <div className={styles.yourAvatar}>
             <AvatarButton avatar={avatar} onClick={() => setPickingAvatar(true)} />
             <p className={styles.yourAvatarText}>{t('sentGame.who.yourAvatar')}</p>
@@ -147,7 +147,9 @@ export function WhoAreYouScreen({
             });
           }}
         >
-          {chosen === undefined ? t('sentGame.who.missing') : t('sentGame.who.start')}
+          {chosen === undefined
+            ? t('sentGame.who.missing')
+            : t(game.closed ? 'sentGame.who.seeResult' : 'sentGame.who.start')}
         </button>
         {pickingAvatar && avatar && (
           <AvatarPickerSheet
@@ -199,6 +201,7 @@ export function SentPlayScreen({
   const [leaving, setLeaving] = useState<Leaving>();
   const last = position === game.dilemmaCount - 1;
   const nickname = game.members.find(({ memberId }) => memberId === game.you.memberId)!.nickname;
+  const outOf = predictedOutOf(game, position);
   return (
     <>
       {leaving && (
@@ -231,6 +234,7 @@ export function SentPlayScreen({
         onSitOut={onSitOut && (() => setLeaving({ kind: 'sit-out' }))}
         onManage={onManage}
         onHome={onHome}
+        predictNote={outOf && t('sentGame.play.predictsSome', outOf)}
       />
     </>
   );

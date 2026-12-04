@@ -447,6 +447,12 @@ export class GameWorld extends World {
     return this.#sentGameSetup !== undefined;
   }
 
+  /** How the sent game of the scenario is set up, sent or not. */
+  sentGameSetup(): SentGameSetup {
+    if (!this.#sentGameSetup) throw new Error('The scenario has no sent game');
+    return this.#sentGameSetup;
+  }
+
   /** A step changes how the sent game of the scenario is set up, before it is sent. */
   changeSentGame(changes: Partial<SentGameSetup>): void {
     if (!this.#sentGameSetup) throw new Error('The scenario has no sent game to change');

@@ -296,7 +296,8 @@
     "shareCard": "Partilhar o meu cartão",
     "shareGroupCard": "Partilhar o cartão do grupo",
     "titles": "Títulos da partida",
-    "review": "Ver títulos e classificação"
+    "review": "Ver títulos e classificação",
+    "reviewDilemmas": "Rever os dilemas"
   },
   "notices": {
     "reconnecting": "A restabelecer a ligação… as tuas respostas estão guardadas",
@@ -1281,6 +1282,12 @@
         "compromisingHint": "Podem deixar-te em evidência perante alguém do grupo.",
         "compromisingOnlyAnonymous": "Só em jogo anónimo",
         "pickHint": "Só aparecem dilemas adequados a este jogo. Um dilema que já está noutra ronda não se pode repetir.",
+        "predictions": {
+          "label": "Previsões de cada jogador",
+          "everyone": "Todos",
+          "three-per-dilemma": "3 por dilema",
+          "hint": "Em grupos grandes recomenda-se 3 por dilema."
+        },
         "deadline": "Prazo",
         "deadlines": {
           "2": "2 horas",
@@ -1318,6 +1325,7 @@
     },
     "who": {
       "gameOf": "Jogo de {{sender}}",
+      "gameOfClosed": "Jogo de {{sender}} · Fechado",
       "ambience": "Ambiente",
       "nominalLead": "Jogo nominal.",
       "nominalText": "Na revelação todos verão o que cada um votou.",
@@ -1331,12 +1339,14 @@
       "yourAvatar": "O teu avatar neste jogo",
       "taken": "{{name}}, já escolhido",
       "start": "Começar a votar",
+      "seeResult": "Ver o resultado",
       "missing": "Escolhe a tua alcunha",
       "claimedMeanwhile": "Alguém acabou de escolher essa alcunha. Escolhe outra."
     },
     "play": {
       "next": "Dilema seguinte",
-      "finish": "Terminar"
+      "finish": "Terminar",
+      "predictsSome": "{{count, number}} dos {{total, number}} neste dilema. Mudam em cada dilema."
     },
     "finished": {
       "title": "Terminaste",
@@ -1411,6 +1421,12 @@
     "takenOut": {
       "title": "{{sender}} tirou-te do jogo",
       "text": "Vês o resultado quando os outros terminarem ou {{when}}, no mesmo link."
+    },
+    "review": {
+      "label": "Dilemas do jogo",
+      "dilemma": "Dilema {{position, number}}",
+      "results": "Títulos e classificação",
+      "end": "Fim do jogo"
     }
   },
   "daily": {

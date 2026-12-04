@@ -13,13 +13,14 @@ import styles from '../results/results.module.css';
 import { REVEAL_INTRO_MS, RevealIntro } from '../reveal/reveal-intro.tsx';
 import { RevealScreen } from '../reveal/reveal-screen.tsx';
 import { rememberResultSeen, resultSeen } from './result-seen.ts';
+import { type ReviewPlace, ReviewStrip } from './review-strip.tsx';
 import { type ClaimedSentGame, sentPlayOf, sentRevealOf } from './sent-game-view.ts';
 
 /** Where the member is in the result: the passage, a reveal, a screen of the results, or the end. */
 type Stage =
   | { readonly kind: 'intro' }
-  | { readonly kind: 'reveal'; readonly position: number }
-  | { readonly kind: 'results'; readonly step: number }
+  | { readonly kind: 'reveal'; readonly position: number; readonly reviewing?: boolean }
+  | { readonly kind: 'results'; readonly step: number; readonly reviewing?: boolean }
   | { readonly kind: 'end' };
 
 interface SentGameResultProps {
@@ -36,7 +37,8 @@ interface SentGameResultProps {
 /**
  * The result of a sent game, as the end of a game in a room, each member on their own: one passage
  * to every reveal, each reveal without reactions, the screens of the results, straight to any of
- * them from the strip, and the end, which goes back to them. Who went through it all once finds the
+ * them from the strip, and the end, which goes back to them and to the reveals, which then have a
+ * strip of their own to go straight to any of them. Who went through it all once finds the
  * end when they open the link again.
  */
 export function SentGameResult({
@@ -77,9 +79,19 @@ export function SentGameResult({
   }
 
   if (stage.kind === 'reveal') {
-    const { position } = stage;
+    const { position, reviewing = false } = stage;
     const reveal = sentRevealOf(game, position)!;
     const isLast = position === count - 1;
+    const play = sentPlayOf(game, count - 1);
+    const ranking = resultsScreensOf(play, isAnonymous(play)).length - 1;
+    const goTo = (place: ReviewPlace) =>
+      setStage(
+        place.kind === 'reveal'
+          ? { kind: 'reveal', position: place.position, reviewing: true }
+          : place.kind === 'results'
+            ? { kind: 'results', step: ranking, reviewing: true }
+            : { kind: 'end' },
+      );
     return (
       <RevealScreen
         key={position}
@@ -88,9 +100,17 @@ export function SentGameResult({
         isLast={isLast}
         onReady={() =>
           setStage(
-            isLast ? { kind: 'results', step: 0 } : { kind: 'reveal', position: position + 1 },
+            isLast
+              ? { kind: 'results', step: reviewing ? ranking : 0, reviewing }
+              : { kind: 'reveal', position: position + 1, reviewing },
           )
         }
+        {...(reviewing && {
+          strip: <ReviewStrip dilemmaCount={count} current={position} onGo={goTo} />,
+          onBack: () =>
+            goTo(position > 0 ? { kind: 'reveal', position: position - 1 } : { kind: 'end' }),
+          nextLabel: isLast ? t('end.review') : t('reveal.next'),
+        })}
         onMoveEveryoneOn={undefined}
         onHome={onHome}
         onShareLink={onShareLink}
@@ -112,14 +132,16 @@ export function SentGameResult({
         onSendAnother={onSendAnother}
         deletion={deletion}
         onReview={() => setStage({ kind: 'results', step: ranking })}
+        onReviewDilemmas={() => setStage({ kind: 'reveal', position: 0, reviewing: true })}
       />
     );
   }
 
-  const { step } = stage;
+  const { step, reviewing = false } = stage;
   const label = t('results.label', { step: step + 1, total: screens.length });
-  const go = (index: number) => setStage({ kind: 'results', step: index });
-  const back = () => (step > 0 ? go(step - 1) : setStage({ kind: 'reveal', position: count - 1 }));
+  const go = (index: number) => setStage({ kind: 'results', step: index, reviewing });
+  const back = () =>
+    step > 0 ? go(step - 1) : setStage({ kind: 'reveal', position: count - 1, reviewing });
   const strip = <ResultsStrip screens={screens} current={step} onGo={go} />;
   const nextButton = (text: string, to: Stage) => (
     <button type="button" className={styles.next} onClick={() => setStage(to)}>
@@ -144,7 +166,7 @@ export function SentGameResult({
     <ResultsStep
       header={<ResultsHeader game={play} label={label} onShareLink={onShareLink} />}
       strip={strip}
-      next={nextButton(nextLabel, { kind: 'results', step: step + 1 })}
+      next={nextButton(nextLabel, { kind: 'results', step: step + 1, reviewing })}
       onBack={back}
     >
       <ResultsScreenShown game={play} screen={screens[step]!} />

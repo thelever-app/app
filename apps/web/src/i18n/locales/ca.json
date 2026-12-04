@@ -296,7 +296,8 @@
     "shareCard": "Compartir la meva targeta",
     "shareGroupCard": "Compartir la targeta del grup",
     "titles": "Títols de la partida",
-    "review": "Veure títols i classificació"
+    "review": "Veure títols i classificació",
+    "reviewDilemmas": "Repassar els dilemes"
   },
   "notices": {
     "reconnecting": "Tornant a connectar… les teves respostes estan desades",
@@ -1281,6 +1282,12 @@
         "compromisingHint": "Et poden deixar en evidència davant d’algú del grup.",
         "compromisingOnlyAnonymous": "Només en partida anònima",
         "pickHint": "Només hi surten dilemes aptes per a aquesta partida. Un dilema que ja és en una altra ronda no es pot repetir.",
+        "predictions": {
+          "label": "Prediccions que fa cada jugador",
+          "everyone": "Tothom",
+          "three-per-dilemma": "3 per dilema",
+          "hint": "En grups grans es recomana 3 per dilema."
+        },
         "deadline": "Termini",
         "deadlines": {
           "2": "2 hores",
@@ -1318,6 +1325,7 @@
     },
     "who": {
       "gameOf": "Partida de {{sender}}",
+      "gameOfClosed": "Partida de {{sender}} · Tancada",
       "ambience": "Ambient",
       "nominalLead": "Partida nominal.",
       "nominalText": "A la revelació tothom veurà què ha votat cadascú.",
@@ -1331,12 +1339,14 @@
       "yourAvatar": "El teu avatar en aquesta partida",
       "taken": "{{name}}, ja triat",
       "start": "Començar a votar",
+      "seeResult": "Veure el resultat",
       "missing": "Tria el teu sobrenom",
       "claimedMeanwhile": "Algú acaba de triar aquest sobrenom. Tria’n un altre."
     },
     "play": {
       "next": "Següent dilema",
-      "finish": "Acabar"
+      "finish": "Acabar",
+      "predictsSome": "{{count, number}} dels {{total, number}} en aquest dilema. Canvien a cada dilema."
     },
     "finished": {
       "title": "Has acabat",
@@ -1411,6 +1421,12 @@
     "takenOut": {
       "title": "{{sender}} t’ha tret de la partida",
       "text": "Veuràs el resultat quan acabin els altres o {{when}}, al mateix enllaç."
+    },
+    "review": {
+      "label": "Dilemes de la partida",
+      "dilemma": "Dilema {{position, number}}",
+      "results": "Títols i classificació",
+      "end": "Final de la partida"
     }
   },
   "daily": {

@@ -85,10 +85,17 @@ export interface Candidate extends TitleHolder {
 export function gameResults({
   players,
   dilemmas,
+  averagePerPrediction = false,
 }: {
   /** The players who are still in the game, in its order. */
   readonly players: readonly ResultsPlayer[];
   readonly dilemmas: readonly ResultsDilemma[];
+  /**
+   * When each one predicts only some of the others in each dilemma: who knows each one best and
+   * Almas gemelas go by the average points of the predictions, so predicting someone more often by
+   * chance does not win them.
+   */
+  readonly averagePerPrediction?: boolean;
 }): GameResults {
   const playerIds = players.map(({ playerId }) => playerId);
   const eligible = playerIds.filter(
@@ -113,11 +120,31 @@ export function gameResults({
       0,
     );
 
+  /** The predictions of one about another in the dilemmas the other voted, the only ones that score. */
+  const predictionsAbout = (playerId: string, aboutId: string) =>
+    dilemmas.reduce(
+      (total, { votes, predictions }) =>
+        total +
+        (votes.has(aboutId)
+          ? predictions.filter(
+              (prediction) => prediction.playerId === playerId && prediction.aboutId === aboutId,
+            ).length
+          : 0),
+      0,
+    );
+  /** The points of one about another, or their average per prediction when asked so. */
+  const measureAbout = (playerId: string, aboutId: string) => {
+    const points = pointsAbout(playerId, aboutId);
+    if (!averagePerPrediction) return points;
+    const made = predictionsAbout(playerId, aboutId);
+    return made === 0 ? 0 : points / made;
+  };
+
   const mentalists = players
     .filter(({ playerId }) => eligible.includes(playerId))
     .map(({ playerId, points }) => one(playerId, points, points, null));
   const candidatesOf: Record<(typeof TITLES)[number], () => readonly Candidate[]> = {
-    'almas-gemelas': () => soulmates(eligible, dilemmas, pointsAbout),
+    'almas-gemelas': () => soulmates(eligible, dilemmas, pointsAbout, averagePerPrediction),
     'verso-suelto': () => byVotes(eligible, dilemmas, (count, most) => count < most),
     'la-voz-del-grupo': () =>
       byVotes(eligible, dilemmas, (count, most, tops) => count === most && tops === 1),
@@ -156,7 +183,7 @@ export function gameResults({
       playerIds.map((aboutId) => {
         const scored = playerIds
           .filter((playerId) => playerId !== aboutId)
-          .map((playerId) => ({ playerId, points: pointsAbout(playerId, aboutId) }));
+          .map((playerId) => ({ playerId, points: measureAbout(playerId, aboutId) }));
         const best = Math.max(0, ...scored.map(({ points }) => points));
         return [
           aboutId,
@@ -165,7 +192,7 @@ export function gameResults({
               best > 0
                 ? scored.filter(({ points }) => points === best).map(({ playerId }) => playerId)
                 : [],
-            points: best,
+            points: Math.round(best),
           },
         ];
       }),
@@ -241,28 +268,43 @@ function guessed(eligible: readonly string[], dilemmas: readonly ResultsDilemma[
   });
 }
 
-/** Each pair of players who predicted each other, by the points they got predicting each other. */
+/**
+ * Each pair of players who predicted each other, by the points they got predicting each other, or
+ * their average per prediction, counting only the predictions about a vote given and only the pairs
+ * where each one predicted the other.
+ */
 function soulmates(
   eligible: readonly string[],
   dilemmas: readonly ResultsDilemma[],
   pointsAbout: (playerId: string, aboutId: string) => number,
+  averagePerPrediction: boolean,
 ): Candidate[] {
   return eligible.flatMap((first, index) =>
     eligible.slice(index + 1).flatMap((second) => {
-      const mutual = dilemmas.flatMap(({ votes, predictions }) =>
+      const between = dilemmas.flatMap(({ votes, predictions }) =>
         predictions
           .filter(
             ({ playerId, aboutId }) =>
-              (playerId === first && aboutId === second) ||
-              (playerId === second && aboutId === first),
+              ((playerId === first && aboutId === second) ||
+                (playerId === second && aboutId === first)) &&
+              // By the average, only the predictions that could score count.
+              (!averagePerPrediction || votes.has(aboutId)),
           )
-          .map(({ aboutId, vote }) => votes.get(aboutId) === vote),
+          .map(({ playerId, aboutId, vote }) => ({ playerId, right: votes.get(aboutId) === vote })),
       );
+      const mutual = between.map(({ right }) => right);
       if (mutual.length === 0) return [];
+      // By the average, a pair where only one predicted the other has not predicted each other.
+      const bothWays = [first, second].every((one) =>
+        between.some(({ playerId }) => playerId === one),
+      );
+      if (averagePerPrediction && !bothWays) return [];
       return [
         {
           playerIds: [first, second],
-          value: pointsAbout(first, second) + pointsAbout(second, first),
+          value:
+            (pointsAbout(first, second) + pointsAbout(second, first)) /
+            (averagePerPrediction ? mutual.length : 1),
           count: mutual.filter(Boolean).length,
           of: mutual.length,
         },

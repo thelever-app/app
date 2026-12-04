@@ -103,6 +103,7 @@ describe('SendScreen', () => {
         members: ['Luis'],
         ambience: 'classic',
         deadlineHours: 8,
+        predictions: 'everyone',
         deadlineText: 'hoy a las 17:00',
         dilemmaLanguage: 'es',
       }),
@@ -196,6 +197,58 @@ describe('SendScreen', () => {
         deadlineHours: 2,
         settings: expect.objectContaining({ newDilemmas: false, variant: 'nominal' }),
       }),
+    );
+  });
+
+  /** Ana writes that many others and goes on to the settings of a Classic game. */
+  async function toTheSettingsWith(others: number, api = fakeRoomApi()) {
+    await renderSend(api);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    for (let number = 1; number <= others; number++) addMember(`Persona ${number}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+  }
+
+  it.each([
+    [5, 'Todos'],
+    [6, '3 por dilema'],
+  ])(
+    'should have a game of %i others predict as the settings come, «%s»',
+    async (others, chosen) => {
+      // Act
+      await toTheSettingsWith(others);
+
+      // Assert
+      const group = screen.getByRole('group', { name: 'Predicciones que hace cada jugador' });
+      expect(screen.getByRole('radio', { name: chosen, checked: true })).toBeDefined();
+      expect(group.textContent).toContain('En grupos grandes se recomienda 3 por dilema.');
+    },
+  );
+
+  it('should send how many each one predicts, and have no such setting in an anonymous game', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+    }));
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
+    await toTheSettingsWith(3, fakeRoomApi({ sendGame }));
+
+    // Act
+    fireEvent.click(screen.getByRole('radio', { name: '3 por dilema' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Anónimo/ }));
+    const hidden = screen.queryByRole('group', { name: 'Predicciones que hace cada jugador' });
+    fireEvent.click(screen.getByRole('radio', { name: /Nominal/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    expect(hidden).toBeNull();
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(sendGame).toHaveBeenCalledWith(
+      expect.objectContaining({ predictions: 'three-per-dilemma' }),
     );
   });
 

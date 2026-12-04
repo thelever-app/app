@@ -24,6 +24,7 @@ export function aSentGame(overrides: Partial<SentGameDto> = {}): SentGameDto {
       adultsOnly: false,
       compromisingDilemmas: false,
       deadlineHours: 24,
+      predictions: 'everyone',
     },
     deadlineAt: '2026-12-03T15:00:00.000Z',
     closed: false,

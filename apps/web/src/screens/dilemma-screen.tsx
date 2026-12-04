@@ -60,6 +60,8 @@ interface DilemmaScreenProps {
   readonly givenVote?: { readonly vote: string; readonly note: string } | undefined;
   /** What is said of the privacy of the vote, where it is not that of a room. */
   readonly privacy?: string | undefined;
+  /** Said under the question of the predictions: whom of how many, with «3 por dilema». */
+  readonly predictNote?: string | undefined;
 }
 
 const NO_PREDICTIONS: Predictions = { votePredictions: [] };
@@ -101,6 +103,7 @@ export function DilemmaScreen({
   label,
   menu: ownMenu,
   givenVote,
+  predictNote,
   privacy,
 }: DilemmaScreenProps) {
   const { t } = useTranslation();
@@ -232,6 +235,7 @@ export function DilemmaScreen({
           dilemma={dilemma}
           vote={answerVote}
           voteNote={givenVote?.note}
+          note={predictNote}
           predictions={predictions}
           playersToPredict={game.playersToPredict}
           players={game.players}

@@ -42,6 +42,7 @@ import { mostDivisiveDilemma } from '../services/most-divisive-dilemma.ts';
 import { mostUnanimousDilemma } from '../services/most-unanimous-dilemma.ts';
 import { peopleInTheGap } from '../services/people-in-the-gap.ts';
 import { pickOne } from '../services/random-choice.ts';
+import { type PredictionsSpread, spreadPredictions } from '../services/spread-predictions.ts';
 import type { AmbienceOrCustom } from '../vos/ambience.vo.ts';
 import { AnswerVO, type AnswerProps, type Seal } from '../vos/answer.vo.ts';
 import { AvatarVO } from '../vos/avatar.vo.ts';
@@ -82,6 +83,19 @@ export const SENT_GAME_DILEMMAS = 5;
 /** The most dilemmas a sent game plays, whatever the sender sets. */
 export const MAXIMUM_SENT_GAME_DILEMMAS = 8;
 
+/**
+ * How many each member predicts (glossary, «Predicciones»): every other member, or 3 per dilemma,
+ * spread across the game; only a nominal game predicts 3 per dilemma.
+ */
+export const SENT_GAME_PREDICTIONS = ['everyone', 'three-per-dilemma'] as const;
+export type SentGamePredictions = (typeof SENT_GAME_PREDICTIONS)[number];
+
+/** How many others each member predicts in each dilemma with «3 por dilema». */
+export const PREDICTIONS_PER_DILEMMA = 3;
+
+/** From how many members, the sender too, a nominal game predicts 3 per dilemma unless set otherwise. */
+export const MEMBERS_TO_PREDICT_THREE_PER_DILEMMA = 7;
+
 export interface SentGameSettings {
   /** The ambience the sender chose, or custom once they changed something. */
   readonly ambience: AmbienceOrCustom;
@@ -94,6 +108,7 @@ export interface SentGameSettings {
   readonly deadlineText: string;
   /** The name the sender gave it, if any (glossary, «Nombre de la partida»). */
   readonly name: string | null;
+  readonly predictions: SentGamePredictions;
 }
 
 /**
@@ -171,6 +186,7 @@ export class SentGame {
   /** Goes up with every change, so two devices that change it at once do not overwrite each other. */
   #version = 0;
   #peopleInTheGap = new Map<string, string>();
+  #predictionsSpread: PredictionsSpread | undefined;
   /** In the order the sender wrote them, the sender first. */
   readonly #members = new Map<string, MemberState>();
 
@@ -197,6 +213,7 @@ export class SentGame {
       deadlineHours: settings.deadlineHours,
       deadlineText: settings.deadlineText,
       name: settings.name === null ? null : gameNameOf(settings.name),
+      predictions: predictionsOf(settings),
     };
     this.#dilemmas = dilemmas.map(
       ({ dilemmaId, version, optionIds, hasGap, fixedOrder }) =>
@@ -280,8 +297,8 @@ export class SentGame {
 
   /**
    * What a game can be sent with: from 2 members, or 3 if anonymous, up to 50, the sender too,
-   * without two with the same nickname, a deadline of 2 hours, 8 hours or 24 hours, and no dilemmas
-   * for adults if the sender is under 18. The nicknames, the sender first.
+   * without two with the same nickname, a deadline of 2 hours, 8 hours or 24 hours, 3 predictions per
+   * dilemma only if nominal, and no dilemmas for adults if the sender is under 18. The nicknames, the sender first.
    */
   static ensureCanBeSent({
     sender,
@@ -296,6 +313,7 @@ export class SentGame {
       throw new InvalidDeadlineError(settings.deadlineHours);
     }
     if (settings.name !== null) gameNameOf(settings.name);
+    predictionsOf(settings);
     if (settings.play.rounds.length > MAXIMUM_SENT_GAME_DILEMMAS) {
       throw new InvalidRoomSettingError('rounds', settings.play.rounds.length);
     }
@@ -314,6 +332,16 @@ export class SentGame {
       }
     });
     return nicknames;
+  }
+
+  /**
+   * How many each member predicts unless the sender sets otherwise: everyone up to 6 members, 3 per
+   * dilemma from 7 in a nominal game.
+   */
+  static defaultPredictions(variant: RoomVariant, members: number): SentGamePredictions {
+    return variant === 'nominal' && members >= MEMBERS_TO_PREDICT_THREE_PER_DILEMMA
+      ? 'three-per-dilemma'
+      : 'everyone';
   }
 
   /** Whether a sent game of that many members plays the dilemmas with the gap. */
@@ -635,15 +663,31 @@ export class SentGame {
 
   /**
    * The members whose vote the member predicts in the dilemma: in a nominal game, every other
-   * member but the person in the gap, whom nobody predicts, also who has not opened the link yet;
-   * none in an anonymous one.
+   * member but the person in the gap, whom nobody predicts, also who has not opened the link yet,
+   * or 3 of them spread across the game with «3 por dilema»; none in an anonymous one.
    */
   playersToPredictBy(memberId: string, dilemmaId: string): readonly string[] {
     this.#dilemmaOf(dilemmaId);
     this.#stateOf(memberId);
     if (this.variant === 'anonymous') return [];
+    if (this.#settings.predictions === 'three-per-dilemma') {
+      return this.#spread().of(memberId, dilemmaId);
+    }
     const person = this.#peopleInTheGap.get(dilemmaId);
     return [...this.#members.keys()].filter((other) => other !== memberId && other !== person);
+  }
+
+  /** Whom each member predicts with «3 por dilema»: the members never change once sent. */
+  #spread(): PredictionsSpread {
+    this.#predictionsSpread ??= spreadPredictions({
+      memberIds: [...this.#members.keys()],
+      dilemmas: this.#dilemmas.map(({ dilemmaId }) => ({
+        dilemmaId,
+        personInTheGap: this.#peopleInTheGap.get(dilemmaId) ?? null,
+      })),
+      perDilemma: PREDICTIONS_PER_DILEMMA,
+    });
+    return this.#predictionsSpread;
   }
 
   /** The member whose nickname takes the gap of the dilemma, the same for everyone; null without a gap. */
@@ -725,6 +769,7 @@ export class SentGame {
     );
     return resultsOf({
       variant: this.variant,
+      averagePerPrediction: this.#settings.predictions === 'three-per-dilemma',
       players: [...this.#members.keys()].map((memberId) => ({
         playerId: memberId,
         points: [...points.values()].reduce(
@@ -952,4 +997,15 @@ function gameNameOf(name: string): string {
     throw new InvalidGameNameError(name);
   }
   return trimmed;
+}
+
+/** How many each member predicts, or InvalidRoomSettingError: 3 per dilemma only if nominal. */
+function predictionsOf(settings: SentGameSettings): SentGamePredictions {
+  if (!(SENT_GAME_PREDICTIONS as readonly unknown[]).includes(settings.predictions)) {
+    throw new InvalidRoomSettingError('predictions', settings.predictions);
+  }
+  if (settings.predictions === 'three-per-dilemma' && settings.play.variant !== 'nominal') {
+    throw new InvalidRoomSettingError('predictions', settings.predictions);
+  }
+  return settings.predictions;
 }

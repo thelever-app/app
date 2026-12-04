@@ -40,6 +40,7 @@ const ANA_AVATAR = new AvatarVO('face-01', 'teal');
 function settings(
   ambience: 'classic' | 'spicy' | 'no-filter' = 'classic',
   deadlineHours: SentGameSettings['deadlineHours'] = 24,
+  predictions: SentGameSettings['predictions'] = 'everyone',
 ): SentGameSettings {
   return {
     ambience,
@@ -47,6 +48,7 @@ function settings(
     deadlineHours,
     deadlineText: 'mañana a las 16:00',
     name: null,
+    predictions,
   };
 }
 
@@ -67,12 +69,14 @@ function sentGame({
   count = 2,
   withGap = [],
   underEighteen = false,
+  predictions = 'everyone',
 }: {
   readonly ambience?: 'classic' | 'spicy' | 'no-filter';
   readonly others?: readonly string[];
   readonly count?: number;
   readonly withGap?: readonly number[];
   readonly underEighteen?: boolean;
+  readonly predictions?: SentGameSettings['predictions'];
 } = {}): SentGame {
   return SentGame.send(
     {
@@ -84,7 +88,7 @@ function sentGame({
         underEighteen,
       },
       memberNicknames: others,
-      settings: settings(ambience),
+      settings: settings(ambience, 24, predictions),
       dilemmas: dilemmas(count, withGap),
       at: SENT_AT,
       memberIds: ['Ana', ...others],
@@ -229,6 +233,30 @@ describe('A sent game', () => {
     });
   });
 
+  describe('with its predictions', () => {
+    it('predicts everyone up to 6 members and 3 per dilemma from 7 unless the sender sets otherwise', () => {
+      expect(SentGame.defaultPredictions('nominal', 6)).toBe('everyone');
+      expect(SentGame.defaultPredictions('nominal', 7)).toBe('three-per-dilemma');
+      expect(SentGame.defaultPredictions('anonymous', 7)).toBe('everyone');
+    });
+
+    it('predicts 3 per dilemma only when nominal', () => {
+      expect(() =>
+        SentGame.ensureCanBeSent({
+          sender: { nickname: 'Ana', underEighteen: false },
+          memberNicknames: ['Luis', 'Marta'],
+          settings: settings('no-filter', 24, 'three-per-dilemma'),
+        }),
+      ).toThrow(InvalidRoomSettingError);
+    });
+
+    it('keeps how many each one predicts through its snapshot', () => {
+      const game = sentGame({ predictions: 'three-per-dilemma' });
+
+      expect(SentGame.restore(game.toSnapshot()).settings.predictions).toBe('three-per-dilemma');
+    });
+  });
+
   describe('when someone claims a nickname', () => {
     it('ties the member to their device', () => {
       const game = sentGame();
@@ -281,6 +309,29 @@ describe('A sent game', () => {
       const game = sentGame();
 
       expect(game.playersToPredictBy('Ana', 'TestDilemma1')).toEqual(['Luis', 'Marta', 'Pablo']);
+    });
+
+    it('predicts 3 others in each dilemma, spread across the game, when it predicts 3 per dilemma', () => {
+      const others = ['Luis', 'Marta', 'Pablo', 'Sara', 'Hugo', 'Lola', 'Iker'];
+      const game = sentGame({ others, count: 5, predictions: 'three-per-dilemma' });
+
+      const times = new Map<string, number>();
+      for (const { dilemmaId } of game.dilemmas) {
+        const predicted = game.playersToPredictBy('Luis', dilemmaId);
+        expect(predicted).toHaveLength(3);
+        for (const other of predicted) times.set(other, (times.get(other) ?? 0) + 1);
+      }
+      expect([...times.values()].every((count) => count === 2 || count === 3)).toBe(true);
+      expect(times.size).toBe(7);
+    });
+
+    it('takes an answer with the predictions of the 3 it gives', () => {
+      const others = ['Luis', 'Marta', 'Pablo', 'Sara', 'Hugo', 'Lola', 'Iker'];
+      const game = sentGame({ others, count: 5, predictions: 'three-per-dilemma' });
+
+      answerNominal(game, 'Ana', 'TestDilemma1');
+
+      expect(game.nextPositionOf('Ana')).toBe(1);
     });
 
     it('answers the dilemmas in their order and goes on with the next one', () => {

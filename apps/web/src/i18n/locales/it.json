@@ -296,7 +296,8 @@
     "shareCard": "Condividi la mia card",
     "shareGroupCard": "Condividi la card del gruppo",
     "titles": "Titoli della partita",
-    "review": "Vedi titoli e classifica"
+    "review": "Vedi titoli e classifica",
+    "reviewDilemmas": "Rivedi i dilemmi"
   },
   "notices": {
     "reconnecting": "Riconnessione… le tue risposte sono salvate",
@@ -1281,6 +1282,12 @@
         "compromisingHint": "Possono metterti in imbarazzo davanti a qualcuno del gruppo.",
         "compromisingOnlyAnonymous": "Solo in una partita anonima",
         "pickHint": "Compaiono solo dilemmi adatti a questa partita. Un dilemma già in un altro round non si può ripetere.",
+        "predictions": {
+          "label": "Previsioni di ogni giocatore",
+          "everyone": "Tutti",
+          "three-per-dilemma": "3 per dilemma",
+          "hint": "Nei gruppi grandi si consiglia 3 per dilemma."
+        },
         "deadline": "Scadenza",
         "deadlines": {
           "2": "2 ore",
@@ -1318,6 +1325,7 @@
     },
     "who": {
       "gameOf": "Partita di {{sender}}",
+      "gameOfClosed": "Partita di {{sender}} · Chiusa",
       "ambience": "Atmosfera",
       "nominalLead": "Partita nominale.",
       "nominalText": "Nella rivelazione tutti vedranno cosa ha votato ciascuno.",
@@ -1331,12 +1339,14 @@
       "yourAvatar": "Il tuo avatar in questa partita",
       "taken": "{{name}}, già scelto",
       "start": "Inizia a votare",
+      "seeResult": "Vedi il risultato",
       "missing": "Scegli il tuo nickname",
       "claimedMeanwhile": "Qualcuno ha appena scelto quel nickname. Scegline un altro."
     },
     "play": {
       "next": "Dilemma successivo",
-      "finish": "Finisci"
+      "finish": "Finisci",
+      "predictsSome": "{{count, number}} su {{total, number}} in questo dilemma. Cambiano a ogni dilemma."
     },
     "finished": {
       "title": "Hai finito",
@@ -1411,6 +1421,12 @@
     "takenOut": {
       "title": "{{sender}} ti ha tolto dalla partita",
       "text": "Vedrai il risultato quando gli altri avranno finito o {{when}}, allo stesso link."
+    },
+    "review": {
+      "label": "Dilemmi della partita",
+      "dilemma": "Dilemma {{position, number}}",
+      "results": "Titoli e classifica",
+      "end": "Fine della partita"
     }
   },
   "daily": {

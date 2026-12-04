@@ -56,6 +56,24 @@ Feature: Send a game to the group
     Then the game plays 5 dilemmas, and the sender can set up to 8
 
   @ui
+  Scenario: A nominal game of up to 6 people predicts everyone unless the sender sets otherwise
+    Given a sender who has added 5 other people
+    When the sender reaches the settings of the game
+    Then the members predict everyone, and the sender can set 3 per dilemma
+
+  @ui
+  Scenario: A nominal game of 7 people or more predicts 3 per dilemma unless the sender sets otherwise
+    Given a sender who has added 6 other people
+    When the sender reaches the settings of the game
+    Then the members predict 3 per dilemma, and the sender can set everyone
+
+  @ui
+  Scenario: An anonymous game has no setting of predictions
+    Given a sender who has added 6 other people
+    When the sender chooses an anonymous game
+    Then there is no setting of predictions
+
+  @ui
   Scenario: The message says who sends it, when it closes and that it is for adults
     Given a Spicy game of "Ana" with a deadline that ends tomorrow at 16:00
     When "Ana" sends it

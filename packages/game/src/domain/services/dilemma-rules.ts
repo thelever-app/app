@@ -303,10 +303,13 @@ export function resultsOf({
   variant,
   players,
   dilemmas,
+  averagePerPrediction = false,
 }: {
   readonly variant: RoomVariant;
   readonly players: readonly ResultsPlayer[];
   readonly dilemmas: readonly ResultsOfDilemma[];
+  /** Whether each one predicted only some of the others in each dilemma, as gameResults takes it. */
+  readonly averagePerPrediction?: boolean;
 }): GameResults {
   if (variant === 'anonymous') {
     return anonymousGameResults({
@@ -331,6 +334,7 @@ export function resultsOf({
   }
   return gameResults({
     players,
+    averagePerPrediction,
     dilemmas: dilemmas.map(({ personInTheGap, answers, voteReactions }) => ({
       personInTheGap,
       votes: votesOf(answers),

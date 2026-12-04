@@ -856,7 +856,11 @@ Then(
 Then(
   'the player sees the reveal of the {word} dilemma',
   async function (this: GameWorld, ordinal: string) {
-    assert.equal((await this.driver.revealSeenBy(this.player))?.position, roundCalled(ordinal));
+    // A member of a sent game sees its result on their own, with no round in common.
+    const position = this.hasSentGame
+      ? await this.driver.sentRevealShownTo(this.player)
+      : (await this.driver.revealSeenBy(this.player))?.position;
+    assert.equal(position, roundCalled(ordinal));
   },
 );
 

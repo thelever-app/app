@@ -2,12 +2,14 @@ import {
   AMBIENCES,
   configurationOf,
   MAXIMUM_SENT_GAME_DILEMMAS,
+  MEMBERS_TO_PREDICT_THREE_PER_DILEMMA,
   MINIMUM_PLAYERS,
   SENT_GAME_DILEMMAS,
 } from '@thelever-app/game';
 import {
   AMBIENCE_SETTINGS,
   MAXIMUM_SENT_GAME_DILEMMAS as SHOWN_MAXIMUM_SENT,
+  MEMBERS_TO_PREDICT_THREE_PER_DILEMMA as SHOWN_MEMBERS_TO_PREDICT_THREE,
   MINIMUM_PLAYERS as SHOWN_MINIMUM,
   SENT_GAME_DILEMMAS as SHOWN_SENT,
   VARIANT_OF_AMBIENCE,
@@ -56,5 +58,10 @@ describe('The rules of the room the screens show', () => {
         }),
       ),
     );
+  });
+
+  it('should be from how many members a sent game predicts 3 per dilemma unless set otherwise', () => {
+    // Act & Assert
+    expect(SHOWN_MEMBERS_TO_PREDICT_THREE).toBe(MEMBERS_TO_PREDICT_THREE_PER_DILEMMA);
   });
 });

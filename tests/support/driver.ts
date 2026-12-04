@@ -1278,6 +1278,19 @@ export interface GameDriver {
   ): Promise<{ readonly chosen: number; readonly maximum: number }>;
   /** Whether the settings of `sender` let the game be anonymous. */
   anonymousToSendWith(sender: string): Promise<boolean>;
+  /**
+   * How many each member predicts as the settings of `sender` come, and what they offer; none when
+   * the settings have no such setting.
+   */
+  predictionsToSendWith(sender: string): Promise<
+    | {
+        readonly chosen: SentGamePredictionsSetup;
+        readonly offered: readonly SentGamePredictionsSetup[];
+      }
+    | undefined
+  >;
+  /** `sender`, on the settings, makes the game anonymous. */
+  chooseAnAnonymousGameToSend(sender: string): Promise<void>;
   /** Whatever `sender` sends, its deadline ends tomorrow at that time («16:00»), on their clock. */
   deadlineEndsTomorrowAt(sender: string, time: string): Promise<void>;
   /** `sender` will close the share sheet without sharing when it opens on sending. */
@@ -1350,6 +1363,14 @@ export interface GameDriver {
   sentGamesOnTheHome(user: string): Promise<readonly SentGameOnTheHome[]>;
   /** `user` opens the result of the sent game and goes through it to its end. */
   seeTheSentResultToItsEnd(user: string): Promise<void>;
+  /** From the end of the result of a sent game, `user` goes back to the reveals of its dilemmas. */
+  reviewTheSentDilemmas(user: string): Promise<void>;
+  /** Reviewing the result of a sent game, `user` goes straight to the reveal of that dilemma (from 1). */
+  goToTheSentReveal(user: string, position: number): Promise<void>;
+  /** Reviewing the result of a sent game, `user` goes on to the reveal of the next dilemma. */
+  goOnToTheNextSentReveal(user: string): Promise<void>;
+  /** The dilemma (from 1) whose reveal of a sent game `user` sees, if any. */
+  sentRevealShownTo(user: string): Promise<number | undefined>;
   /** Whether the end of the sent result invites `user` to play live when the group is together. */
   invitedToPlayLiveBy(user: string): Promise<boolean>;
   /** Each of those devices, without a screen, claims the nickname at the same moment. */
@@ -1360,6 +1381,8 @@ export interface GameDriver {
   toldToChooseAnotherNickname(user: string): Promise<boolean>;
   /** Why the link does not let `user` in, if it does not. */
   sentGameRefusalSeenBy(user: string): Promise<SentGameRefusal | undefined>;
+  /** Whether «¿Quién eres?» tells `user`, who has chosen no nickname, that the game has closed. */
+  toldTheSentGameClosed(user: string): Promise<boolean>;
   /** Whether `user` is asked who they are. */
   askedWhoTheyAre(user: string): Promise<boolean>;
   /** The dilemma `user` answers, if they are on one. */
@@ -1379,6 +1402,8 @@ export interface GameDriver {
   changeTheSentAnswer(user: string): Promise<void>;
   /** The text of the option the member of `user` voted in that dilemma (from 1), as kept. */
   sentVoteOf(user: string, position: number): Promise<string | null | undefined>;
+  /** The nicknames whose vote the member of `user` predicted in that dilemma (from 1), as kept. */
+  sentPredictionsOf(user: string, position: number): Promise<readonly string[] | undefined>;
   /** `user` answers whatever they have left and reaches the end of their part. */
   finishTheSentGame(user: string): Promise<void>;
   /** Who `user` sees is still missing, by their nicknames. */
@@ -1647,7 +1672,12 @@ export interface SentGameSetup {
   readonly anonymous?: boolean;
   /** The name the sender gives it; none unless it says. */
   readonly name?: string;
+  /** How many each member predicts; what the settings come with unless it says. */
+  readonly predictions?: SentGamePredictionsSetup;
 }
+
+/** How many each member of a sent game predicts (glossary, «Predicciones»). */
+export type SentGamePredictionsSetup = 'everyone' | 'three-per-dilemma';
 
 /** An ambience as the steps to send a game offer it, and why it is locked if it is. */
 export interface SendAmbienceOption {

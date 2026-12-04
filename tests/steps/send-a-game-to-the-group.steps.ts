@@ -180,6 +180,34 @@ Then(
   },
 );
 
+/** «Predicciones» as the scenarios say it. */
+const PREDICTIONS: Readonly<Record<string, 'everyone' | 'three-per-dilemma'>> = {
+  everyone: 'everyone',
+  '3 per dilemma': 'three-per-dilemma',
+};
+
+Then(
+  /^the members predict (everyone|3 per dilemma), and the sender can set (everyone|3 per dilemma)$/,
+  async function (this: GameWorld, chosen: string, other: string) {
+    const setting = await this.driver.predictionsToSendWith(this.player);
+    assert.ok(setting, 'the settings have no setting of predictions');
+    assert.equal(setting.chosen, PREDICTIONS[chosen]);
+    assert.deepEqual([...setting.offered].sort(), [PREDICTIONS[chosen], PREDICTIONS[other]].sort());
+  },
+);
+
+When('the sender chooses an anonymous game', async function (this: GameWorld) {
+  await this.driver.openTheScreenToSend(this.player);
+  await withSomeoneWritten(this);
+  await this.driver.toTheAmbienceStep(this.player);
+  await this.driver.toTheSettingsToSend(this.player, 'classic');
+  await this.driver.chooseAnAnonymousGameToSend(this.player);
+});
+
+Then('there is no setting of predictions', async function (this: GameWorld) {
+  assert.equal(await this.driver.predictionsToSendWith(this.player), undefined);
+});
+
 Then('no round can have the players origin', async function (this: GameWorld) {
   const origins = await this.driver.roundOriginsToSendWith(this.player);
   assert.ok(origins.length > 0, 'no round offers where its dilemma comes from');
