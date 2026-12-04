@@ -346,7 +346,8 @@ function MemberLeague({
           nextLabel={toToday ? t('league.reveal.playToday') : t('league.week.see')}
           onNext={() => (toToday ? setPreviousSeen(true) : setView('week'))}
           onLike={(liked) =>
-            api.likeLeagueDilemma(league.leagueId, { day: step.reveal.day, liked }).catch(() => {
+            // The league is read again either way, so the like it shows is the one kept.
+            api.likeLeagueDilemma(league.leagueId, { day: step.reveal.day, liked }).finally(() => {
               onChange();
             })
           }

@@ -298,7 +298,9 @@ describe('LeagueScreen, for a member', () => {
   it('should like the dilemma of the reveal of the day', async () => {
     // Arrange
     const likeLeagueDilemma = vi.fn(async () => {});
-    await renderLeague(fakeRoomApi({ ...asMember({ previous: reveal() }), likeLeagueDilemma }));
+    const member = asMember({ previous: reveal() });
+    await renderLeague(fakeRoomApi({ ...member, likeLeagueDilemma }));
+    const readsBefore = member.league.mock.calls.length;
 
     // Act
     fireEvent.click(await screen.findByRole('button', { name: 'Buen dilema' }));
@@ -310,6 +312,7 @@ describe('LeagueScreen, for a member', () => {
         liked: true,
       }),
     );
+    await waitFor(() => expect(member.league.mock.calls.length).toBeGreaterThan(readsBefore));
   });
 
   it('should show the Mentalist of the week that closed and the ranking of the new one', async () => {

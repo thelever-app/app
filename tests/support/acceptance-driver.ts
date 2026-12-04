@@ -3062,10 +3062,12 @@ export class AcceptanceDriver implements GameDriver {
     ).execute({
       publicId,
       optionId,
-      prediction: options.map((option) => ({
-        optionId: option.optionId,
-        share: 100 / options.length,
-      })),
+      // Even in steps of 5, the steps left over to the first options, as the screen starts it.
+      prediction: options.map((option, at) => {
+        const step = Math.floor(100 / options.length / 5) * 5;
+        const left = (100 - step * options.length) / 5;
+        return { optionId: option.optionId, share: step + (at < left ? 5 : 0) };
+      }),
     });
   }
 

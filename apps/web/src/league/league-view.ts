@@ -179,8 +179,8 @@ export function leagueRevealPlayOf(league: LeagueDto, reveal: LeagueRevealDto): 
 
 /** The reveal of a day as that of a round of a room: what each one voted and predicted, no reactions. */
 export function leagueRevealOf(league: LeagueDto, reveal: LeagueRevealDto): LeagueGameReveal {
-  const inLeague = new Set(league.members.map(({ memberId }) => memberId));
-  const votes = reveal.votes.filter(({ memberId }) => inLeague.has(memberId));
+  // Who left the league still counts, as the points of the day count them, though nobody draws them.
+  const { votes } = reveal;
   const voteOf = new Map(votes.map(({ memberId, vote }) => [memberId, vote]));
   const missing = didNotAnswerOf(league, reveal);
   const yours = reveal.points.find(({ memberId }) => memberId === league.youId);
@@ -199,7 +199,7 @@ export function leagueRevealOf(league: LeagueDto, reveal: LeagueRevealDto): Leag
       ...missing.map((memberId) => ({ playerId: memberId, vote: null })),
     ],
     votePredictions: reveal.votePredictions
-      .filter(({ memberId, playerId }) => inLeague.has(memberId) && voteOf.has(playerId))
+      .filter(({ playerId }) => voteOf.has(playerId))
       .map(({ memberId, playerId, vote }) => ({
         playerId: memberId,
         aboutId: playerId,
