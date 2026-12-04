@@ -20,7 +20,7 @@ import { type ClaimedSentGame, sentPlayOf, sentRevealOf } from './sent-game-view
 type Stage =
   | { readonly kind: 'intro' }
   | { readonly kind: 'reveal'; readonly position: number; readonly reviewing?: boolean }
-  | { readonly kind: 'results'; readonly step: number }
+  | { readonly kind: 'results'; readonly step: number; readonly reviewing?: boolean }
   | { readonly kind: 'end' };
 
 interface SentGameResultProps {
@@ -89,7 +89,7 @@ export function SentGameResult({
         place.kind === 'reveal'
           ? { kind: 'reveal', position: place.position, reviewing: true }
           : place.kind === 'results'
-            ? { kind: 'results', step: ranking }
+            ? { kind: 'results', step: ranking, reviewing: true }
             : { kind: 'end' },
       );
     return (
@@ -101,7 +101,7 @@ export function SentGameResult({
         onReady={() =>
           setStage(
             isLast
-              ? { kind: 'results', step: reviewing ? ranking : 0 }
+              ? { kind: 'results', step: reviewing ? ranking : 0, reviewing }
               : { kind: 'reveal', position: position + 1, reviewing },
           )
         }
@@ -137,10 +137,11 @@ export function SentGameResult({
     );
   }
 
-  const { step } = stage;
+  const { step, reviewing = false } = stage;
   const label = t('results.label', { step: step + 1, total: screens.length });
-  const go = (index: number) => setStage({ kind: 'results', step: index });
-  const back = () => (step > 0 ? go(step - 1) : setStage({ kind: 'reveal', position: count - 1 }));
+  const go = (index: number) => setStage({ kind: 'results', step: index, reviewing });
+  const back = () =>
+    step > 0 ? go(step - 1) : setStage({ kind: 'reveal', position: count - 1, reviewing });
   const strip = <ResultsStrip screens={screens} current={step} onGo={go} />;
   const nextButton = (text: string, to: Stage) => (
     <button type="button" className={styles.next} onClick={() => setStage(to)}>
@@ -165,7 +166,7 @@ export function SentGameResult({
     <ResultsStep
       header={<ResultsHeader game={play} label={label} onShareLink={onShareLink} />}
       strip={strip}
-      next={nextButton(nextLabel, { kind: 'results', step: step + 1 })}
+      next={nextButton(nextLabel, { kind: 'results', step: step + 1, reviewing })}
       onBack={back}
     >
       <ResultsScreenShown game={play} screen={screens[step]!} />

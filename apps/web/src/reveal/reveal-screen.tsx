@@ -68,14 +68,14 @@ interface RevealScreenProps {
   /** Reports the dilemma of the reveal to Moderation, once. */
   readonly onReport: (reason: ReportReasonDto, comment: string) => void;
   /** Reports the nickname of another player to Moderation, from the players of a room. */
+  readonly onReportNickname?:
+    ((playerId: string, reason: NicknameReportReasonDto, comment: string) => void) | undefined;
   /** Reviewing a sent game: every reveal and the results, to go straight to any of them. */
   readonly strip?: ReactNode;
   /** Reviewing a sent game: to the reveal before, or back to the end. */
   readonly onBack?: (() => void) | undefined;
   /** What the way on says, where it is not that of a room. */
   readonly nextLabel?: string | undefined;
-  readonly onReportNickname?:
-    ((playerId: string, reason: NicknameReportReasonDto, comment: string) => void) | undefined;
 }
 
 /** What reacting does where there are no reactions: nothing, which nothing on screen asks for. */

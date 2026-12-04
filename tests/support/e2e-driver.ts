@@ -2974,7 +2974,6 @@ export class E2eDriver implements GameDriver {
     return steady(async () => (await ranking.count()) > 0);
   }
 
-  /** «Ver títulos y clasificación», from the end: the device goes back to the ranking. */
   async reviewTheSentDilemmas(user: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(user));
     await page.getByRole('button', { name: spanish('end.reviewDilemmas') }).click();
@@ -3006,6 +3005,7 @@ export class E2eDriver implements GameDriver {
     return shown === undefined ? undefined : Number(shown);
   }
 
+  /** «Ver títulos y clasificación», from the end: the device goes back to the ranking. */
   async reviewTheResults(user: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(user));
     await page.getByRole('button', { name: SCREEN.review }).click();

@@ -552,6 +552,10 @@ describe('SentGameScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente dilema' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ver títulos y clasificación' }));
     expect(screen.getByRole('heading', { name: 'Clasificación' })).toBeDefined();
+    const results = within(screen.getByRole('navigation', { name: 'Pantallas de los resultados' }));
+    fireEvent.click(results.getAllByRole('button')[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
+    expect(screen.getByRole('navigation', { name: 'Dilemas de la partida' })).toBeDefined();
   });
 
   it('should show the reveals of the result one after another, after one passage', async () => {
