@@ -40,6 +40,16 @@ export type CardSection =
         readonly percent: number;
         readonly color: string;
       }[];
+    }
+  | {
+      readonly kind: 'ranking';
+      readonly label: string;
+      /** Each line, from the first: its place, the nickname and what it says of the points. */
+      readonly lines: readonly {
+        readonly position: number;
+        readonly name: string;
+        readonly points: string;
+      }[];
     };
 
 /** What a card says, the same for the image and for who cannot see it. */
@@ -171,6 +181,10 @@ export function describeCard(content: CardContent, t: Translate): string {
                 name: people.map(({ name }) => name ?? t('card.someone')).join(', '),
               }),
         ),
+      );
+    } else if (section.kind === 'ranking') {
+      lines.push(
+        ...section.lines.map(({ position, name, points }) => `${position}. ${name}, ${points}`),
       );
     } else {
       lines.push(section.text, ...section.bars.map(({ text, percent }) => `${text}: ${percent} %`));

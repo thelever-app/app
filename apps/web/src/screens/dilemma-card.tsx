@@ -16,6 +16,8 @@ interface DilemmaCardProps {
   readonly savedVote: string | undefined;
   /** An anonymous room never shows the vote, not even in the reveal. */
   readonly anonymous: boolean;
+  /** What is said of the privacy of the vote, where it is not that of a room. */
+  readonly privacy?: string | undefined;
   readonly onContinue: (vote: string) => void;
 }
 
@@ -29,6 +31,7 @@ export function DilemmaCard({
   personInTheGap,
   savedVote,
   anonymous,
+  privacy,
   onContinue,
 }: DilemmaCardProps) {
   const { t } = useTranslation();
@@ -69,7 +72,7 @@ export function DilemmaCard({
           ))}
         </RadioGroup.Root>
         <p className={styles.privacy}>
-          {anonymous ? t('dilemma.privacyAnonymous') : t('dilemma.privacy')}
+          {privacy ?? (anonymous ? t('dilemma.privacyAnonymous') : t('dilemma.privacy'))}
         </p>
       </main>
       <footer className={styles.footer}>

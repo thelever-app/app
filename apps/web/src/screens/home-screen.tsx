@@ -7,6 +7,7 @@ import { SupportCard, useSupportCard } from '../donations/support-card.tsx';
 import { InstallOffer, useInstallOffer } from '../install/install-offer.tsx';
 import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { YourSentGames } from '../sent-game/your-sent-games.tsx';
+import { DailyDilemmas } from '../daily/daily-dilemmas.tsx';
 import { ModerationNotices } from '../moderation/moderation-notices.tsx';
 import { SETTINGS_PATH } from '../settings/settings-paths.ts';
 import { CreateRoomForm } from './create-room-form.tsx';
@@ -111,6 +112,7 @@ export function HomeScreen() {
           </button>
         </div>
         <YourSentGames />
+        <DailyDilemmas />
         {install.shown ? <InstallOffer offer={install} /> : <SupportCard card={support} />}
       </main>
       <ModerationNotices />

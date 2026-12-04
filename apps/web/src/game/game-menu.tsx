@@ -175,20 +175,23 @@ export function GameMenu({
 }
 
 /**
- * Shares the link, of the room with its code under it as the lobby does, or of the sent game; it
- * stays open to say so when it copied the link instead.
+ * Shares the link, of the room with its code under it as the lobby does, of the sent game or of
+ * the league; it stays open to say so when it copied the link instead.
  */
-function ShareRow({
+export function ShareRow({
   share: shareLink,
+  title: ownTitle,
   subtitle,
 }: {
   readonly share: () => Promise<Shared>;
+  /** What it says in place of «Compartir enlace». */
+  readonly title?: string;
   readonly subtitle?: string;
 }) {
   const { t } = useTranslation();
   const subtitleId = useId();
   const [copied, setCopied] = useState(false);
-  const title = copied ? t('gameMenu.copied') : t('gameMenu.share');
+  const title = copied ? t('gameMenu.copied') : (ownTitle ?? t('gameMenu.share'));
   const share = async () => {
     const shared = await shareLink();
     if (shared === 'copied') setCopied(true);
@@ -224,7 +227,7 @@ interface MenuItemProps {
 }
 
 /** Closes the menu and then does what it says, so a sheet it opens is the only one on screen. */
-function MenuItem({ icon, title, subtitle, onSelect }: MenuItemProps) {
+export function MenuItem({ icon, title, subtitle, onSelect }: MenuItemProps) {
   const subtitleId = useId();
   return (
     <li>
@@ -252,7 +255,7 @@ function MenuItem({ icon, title, subtitle, onSelect }: MenuItemProps) {
 }
 
 /** One setting for sound and vibration alike; it does not close the menu. */
-function SoundRow() {
+export function SoundRow() {
   const { t } = useTranslation();
   const labelId = useId();
   const hintId = useId();

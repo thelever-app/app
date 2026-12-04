@@ -865,7 +865,7 @@
       "points": {
         "play": {
           "title": "Nur zum Spielen.",
-          "text": "Wir nutzen deine Stimmen, Vorhersagen und Reaktionen zum Spielen, in der Gruppe oder allein, und um das Ergebnis zu zeigen. Wenn du allein abstimmst, zählt deine Stimme ohne deinen Namen für das Weltergebnis dieses Dilemmas, und wir speichern nur, dass du darüber schon abgestimmt hast."
+          "text": "Wir nutzen deine Stimmen, Vorhersagen und Reaktionen zum Spielen, in der Gruppe, in deiner Liga oder allein, und um das Ergebnis zu zeigen. Wenn du allein abstimmst, zählt deine Stimme ohne deinen Namen für das Weltergebnis dieses Dilemmas, und wir speichern nur, dass du darüber schon abgestimmt hast; deine Stimme zum Dilemma des Tages speichern wir außerdem bis einen Tag nach dessen Ende, um dir das Ergebnis zu zeigen und für deine Ligen."
         },
         "notSold": {
           "title": "Wir verkaufen sie nicht und nutzen sie nicht für Werbung.",
@@ -873,11 +873,11 @@
         },
         "group": {
           "title": "Nur deine Gruppe sieht sie,",
-          "text": "bei der Auflösung jedes Dilemmas. In einem anonymen Raum nicht einmal das: nur die Verteilung, ohne Namen."
+          "text": "bei der Auflösung jedes Dilemmas, oder deine Liga, bei der Auflösung des Tages. In einem anonymen Raum nicht einmal das: nur die Verteilung, ohne Namen."
         },
         "deleted": {
           "title": "Sie werden innerhalb von 24 Stunden gelöscht",
-          "text": "nachdem der Raum geschlossen wurde. Nur dein Verlauf bleibt, auf deinem Handy, bis du ihn löschst."
+          "text": "nachdem der Raum, das Spiel oder der Tag der Liga geschlossen wurde, und deine Stimme zum Dilemma des Tages, nachdem dieser Tag überall auf der Welt geendet hat. Nur die Punkte deiner Liga bleiben, bis die folgende Woche abgeschlossen ist, und dein Verlauf, auf deinem Handy, bis du ihn löschst."
         },
         "decide": {
           "title": "Du entscheidest.",
@@ -1371,5 +1371,190 @@
       "title": "{{sender}} hat dich aus dem Spiel entfernt",
       "text": "Du siehst das Ergebnis, wenn die anderen fertig sind oder {{when}}, unter demselben Link."
     }
+  },
+  "daily": {
+    "title": "Dilemma des Tages",
+    "labels": {
+      "classic": "Dilemma des Tages · Klassisch",
+      "spicy": "Dilemma des Tages · Pikant"
+    },
+    "adults": "18+",
+    "vote": "Abstimmen und sehen, was die Welt gemacht hat",
+    "thoughtLikeYou": "{{percentage}} % haben wie du abgestimmt",
+    "fewTitle": "Noch wenige Antworten",
+    "firstTitle": "Du gehörst heute zu den Ersten",
+    "fewBody": "Das Ergebnis der Welt erscheint, sobald es {{needed}} Antworten gibt, und wird jede Stunde aktualisiert.",
+    "seeResult": "Ergebnis ansehen oder teilen",
+    "playWithMyLeague": "Mit meiner Liga spielen",
+    "leagues": {
+      "revealReady": "Die Auflösung ist da",
+      "yourTurn_one": "Du bist dran · {{count}} fehlt",
+      "yourTurn_other": "Du bist dran · {{count, number}} fehlen",
+      "missing_one": "{{count}} fehlt · schließt um Mitternacht",
+      "missing_other": "{{count, number}} fehlen · schließt um Mitternacht"
+    },
+    "loading": "Lädt…",
+    "none": "Heute gibt es kein Dilemma des Tages.",
+    "yourVote": "Deine Stimme, privat",
+    "prediction": "Welcher Anteil der Welt stimmt wie du ab?",
+    "percent": "{{value}} %",
+    "private": "Niemand sieht deine Stimme, außer deiner Liga in der Auflösung des Tages, wenn du mit ihr spielst.",
+    "sending": "Wird gesendet…",
+    "see": "Sehen, wie die Welt abgestimmt hat",
+    "predictionRight": "Du hast {{prediction}} % gesagt und richtig gelegen.",
+    "predictionOff_one": "Du hast {{prediction}} % gesagt und lagst {{count}} Punkt daneben.",
+    "predictionOff_other": "Du hast {{prediction}} % gesagt und lagst {{count, number}} Punkte daneben.",
+    "yours": "{{option}} · deine Stimme",
+    "share": "Ergebnis teilen",
+    "worldAnswers_one": "{{count}} Antwort weltweit. Wird jede Stunde aktualisiert.",
+    "worldAnswers_other": "{{count, number}} Antworten weltweit. Wird jede Stunde aktualisiert.",
+    "card": {
+      "eyebrow": "Dilemma des Tages",
+      "thoughtLike": "{{percentage}} % dachten wie ich",
+      "world": "So hat die Welt abgestimmt",
+      "yourVote": "{{option}} · meine Stimme",
+      "title": "Die Ergebniskarte",
+      "showVote": "Meine Stimme auf der Karte zeigen",
+      "warning": "Wer die Karte sieht, weiß, wie du abgestimmt hast."
+    }
+  },
+  "league": {
+    "you": "{{nickname}} (du)",
+    "invitation": "{{nickname}} lädt dich zu „{{name}}“ auf TheLever ein. Ein Dilemma am Tag, um zu sehen, wer euch am besten kennt.",
+    "tell_one": "{{names}} fehlt noch beim heutigen Dilemma in „{{name}}“.",
+    "tell_other": "{{names}} fehlen noch beim heutigen Dilemma in „{{name}}“.",
+    "share": "„{{name}}“ auf TheLever. Ein Dilemma am Tag, um zu sehen, wer euch am besten kennt.",
+    "ambiences": {
+      "classic": {
+        "name": "Klassisch",
+        "line": "Dilemmas für jede Gruppe."
+      },
+      "spicy": {
+        "name": "Pikant",
+        "line": "Wie Klassisch, mit Themen für Erwachsene.",
+        "locked": "Nur ab 18."
+      }
+    },
+    "create": {
+      "title": "Neue Liga",
+      "intro": "Ein Dilemma am Tag. Jedes Mitglied sagt voraus, wie die anderen abstimmen. Beitritt über den Link.",
+      "ambience": "Stimmung der Liga",
+      "fixed": "Die Stimmung lässt sich nach dem Erstellen der Liga nicht mehr ändern.",
+      "name": "Name der Liga",
+      "nickname": "Dein Spitzname",
+      "missingName": "Schreib den Namen der Liga",
+      "missingNickname": "Schreib deinen Spitznamen",
+      "submit": "Erstellen und einladen"
+    },
+    "join": {
+      "ambience": "Stimmung",
+      "classicLine": "Ein Dilemma am Tag.",
+      "spicyLine": "Ein Dilemma am Tag, mit 18+-Dilemmas.",
+      "reveal": "In der Auflösung sehen alle, wie jede Person abgestimmt hat.",
+      "adultsOnly": "Nur ab 18.",
+      "nicknameTaken": "{{nickname}} ist schon in der Liga.",
+      "chooseAnother": "Anderen Spitznamen wählen",
+      "submit": "Der Liga beitreten"
+    },
+    "refused": {
+      "goneTitle": "Diese Liga gibt es nicht mehr",
+      "goneBody": "Eine Liga wird gelöscht, wenn 30 Tage lang niemand antwortet.",
+      "fullTitle": "Diese Liga ist voll",
+      "fullBody": "Sie hat schon 50 Mitglieder, das Maximum.",
+      "adultsTitle": "Diese Liga hat 18+-Dilemmas",
+      "adultsBody": "Nur ab 18.",
+      "taken-outTitle": "{{founder}} hat dich aus „{{name}}“ genommen",
+      "taken-outBody": "Über den Link kannst du nicht wieder beitreten."
+    },
+    "menu": {
+      "title": "Menü von „{{name}}“",
+      "members": "Mitglieder",
+      "membersSubtitle": "Nur wer die Liga verwaltet",
+      "tell": "Liga erinnern",
+      "tellSubtitle": "Wer heute noch nicht geantwortet hat",
+      "reportSubtitle": "Niemand in der Liga erfährt es",
+      "leave": "Liga verlassen",
+      "leaveSubtitle": "Die heutige Antwort wird gelöscht"
+    },
+    "members": {
+      "title": "Mitglieder der Liga",
+      "in": "In der Liga",
+      "answered": "Hat heute geantwortet",
+      "missing": "Hat heute noch nicht geantwortet",
+      "inactive": "Seit 7 Tagen keine Antwort",
+      "takeOut": "Herausnehmen",
+      "takenOut": "Herausgenommen",
+      "cannotComeBack": "Kann nicht über den Link zurück",
+      "bringBack": "Zurückholen",
+      "onlyYou": "Nur wer die Liga verwaltet, sieht das."
+    },
+    "takeOut": {
+      "title": "{{nickname}} aus der Liga nehmen?",
+      "body": "Spielt dann nicht mehr mit der Liga und steht nicht mehr in der Wochenwertung. Kann nicht über den Link zurück, lässt sich aber unter Mitglieder zurückholen. Die heutige Antwort bleibt und zählt wieder bei Rückkehr vor Mitternacht.",
+      "confirm": "{{nickname}} herausnehmen",
+      "cancel": "Abbrechen"
+    },
+    "leave": {
+      "title": "„{{name}}“ verlassen?",
+      "body": "Deine heutige Antwort wird gelöscht und du verlässt die Wochenwertung.",
+      "successor": "{{nickname}} verwaltet dann die Liga.",
+      "confirm": "Liga verlassen",
+      "cancel": "In der Liga bleiben"
+    },
+    "play": {
+      "label": "{{name}} · Dilemma des Tages",
+      "privacy": "Deine Stimme bleibt bis zur Auflösung des Tages privat. Sie zählt auch im Ergebnis der Welt.",
+      "voteOfTheDay": "Das ist deine Stimme des Tages, auch in der Liga. Es fehlen nur die Vorhersagen."
+    },
+    "answered": {
+      "title": "Geantwortet",
+      "when": "Die Auflösung des Tages kommt, wenn alle geantwortet haben, oder um Mitternacht.",
+      "missing": "Fehlen noch",
+      "inactive": "Wer seit 7 Tagen nicht geantwortet hat, zählt nicht."
+    },
+    "reveal": {
+      "label": "{{name}} · Auflösung des Tages",
+      "yours": "Dein Ergebnis",
+      "points_one": "{{count}} Punkt",
+      "points_other": "{{count, number}} Punkte",
+      "guessed": "Richtig bei {{names}}",
+      "guessedEveryone": "Richtig bei allen",
+      "guessedNobody": "Bei niemandem richtig",
+      "votes": "Wie jede Person abgestimmt hat",
+      "count_one": "{{count}} · {{percentage}} %",
+      "count_other": "{{count, number}} · {{percentage}} %",
+      "nobodyChose": "Niemand hat sie gewählt",
+      "gone": "Nicht mehr in der Liga",
+      "youSaid": "· du hast „{{option}}“ gesagt",
+      "right": "Richtig",
+      "wrong": "Falsch",
+      "didNotAnswer": "Nicht geantwortet · {{names}}",
+      "whoGuessedWhom": "Wer wen erraten hat",
+      "guessedOf": "Richtig bei {{names}}",
+      "guessedNobodyOf": "Bei niemandem richtig",
+      "world": "So hat die Welt abgestimmt",
+      "playToday": "Heutiges Dilemma spielen"
+    },
+    "week": {
+      "title": "Wochenwertung",
+      "dates": "{{dates}}. Schließt am Sonntag um Mitternacht.",
+      "closed": "Woche abgeschlossen",
+      "mentalist": "Mentalist der Woche",
+      "mentalistLine_one": "{{count}} Punkt · {{dates}}. Kennt die Liga am besten.",
+      "mentalistLine_other": "{{count, number}} Punkte · {{dates}}. Kennt die Liga am besten.",
+      "final": "Endwertung",
+      "points_one": "{{count}} Punkt",
+      "points_other": "{{count, number}} Punkte",
+      "share": "Teilen",
+      "see": "Wochenwertung",
+      "close": "Schließen"
+    },
+    "card": {
+      "eyebrow": "{{name}} · {{dates}}",
+      "ranking": "Wertung",
+      "footer": "Ein Dilemma am Tag auf thelever.app",
+      "title": "Die Karte der Woche"
+    },
+    "reportNote": "Niemand in der Liga erfährt es."
   }
 }

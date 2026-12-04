@@ -114,6 +114,7 @@ export async function drawCard(
     if (section.kind === 'dilemma') {
       blocks.push(pen.dilemma(section.text), ...section.bars.map((bar) => pen.bar(bar)));
     }
+    if (section.kind === 'ranking') blocks.push(pen.ranking(section.lines));
   }
 
   const gap = group ? 48 : 56;
@@ -276,6 +277,27 @@ class Pen {
         lines.forEach((line, index) =>
           this.write(line, font, PAPER, PADDING, top + 84 * (index + 0.5)),
         ),
+    };
+  }
+
+  /** Each line of a ranking: its place, the nickname and the points at the end. */
+  ranking(lines: readonly { position: number; name: string; points: string }[]): Block {
+    const font = `600 56px ${this.#palette.text}`;
+    const lineHeight = 88;
+    const shown = lines.slice(0, 8);
+    return {
+      height: shown.length * lineHeight,
+      draw: (top) =>
+        shown.forEach(({ position, name, points }, index) => {
+          const middle = top + lineHeight * (index + 0.5);
+          const color = index === 0 ? this.#palette.signal : PAPER;
+          this.write(String(position), font, MUTED, PADDING, middle);
+          const [first = ''] = this.#linesOf(name, font, WIDTH - 360);
+          this.write(first, font, color, PADDING + 96, middle);
+          this.#context.textAlign = 'right';
+          this.write(points, font, color, PADDING + WIDTH, middle);
+          this.#context.textAlign = 'left';
+        }),
     };
   }
 

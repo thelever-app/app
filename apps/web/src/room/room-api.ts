@@ -25,6 +25,16 @@ import {
   SentGamePreviewResponseDto,
   type ShareSentGameRequestDto,
   WorldResultResponseDto,
+  type CastDailyVoteRequestDto,
+  type DailyDilemmaDto,
+  DailyDilemmasResponseDto,
+  type FoundLeagueRequestDto,
+  FoundLeagueResponseDto,
+  type AnswerLeagueDayRequestDto,
+  type ReportLeagueDilemmaRequestDto,
+  LeagueDto,
+  LeaguePreviewDto,
+  YourLeaguesResponseDto,
 } from '@thelever-app/protocol';
 import type { AccessCode } from '../identity/access-code.ts';
 import type { PlayerIdentity } from '../identity/anonymous-player.ts';
@@ -77,6 +87,27 @@ export interface RoomApi {
     optionId: string,
     prediction: number,
   ): Promise<WorldResultResponseDto>;
+  /** The daily dilemmas of the day of the device, in its language, with what it voted. */
+  dailyDilemmas(day: string, language: string): Promise<readonly DailyDilemmaDto[]>;
+  /** Votes a daily dilemma alone, predicting the world; the daily dilemmas again, the voted one with its result. */
+  castDailyVote(request: CastDailyVoteRequestDto): Promise<readonly DailyDilemmaDto[]>;
+  /** Founds a league; its id, the secret of its link. */
+  foundLeague(request: FoundLeagueRequestDto): Promise<FoundLeagueResponseDto>;
+  /** The leagues of the device, for the home. */
+  yourLeagues(): Promise<YourLeaguesResponseDto['leagues']>;
+  /** What the link of a league shows before joining it. */
+  leaguePreview(leagueId: string): Promise<LeaguePreviewDto>;
+  /** What a member sees of the league, the daily dilemma in that language. */
+  league(leagueId: string, language: string): Promise<LeagueDto>;
+  joinLeague(leagueId: string, nickname: string, avatar: AvatarDto): Promise<void>;
+  answerLeagueDay(leagueId: string, answer: AnswerLeagueDayRequestDto): Promise<void>;
+  leaveLeague(leagueId: string): Promise<void>;
+  takeOutOfLeague(leagueId: string, memberId: string): Promise<void>;
+  bringBackToLeague(leagueId: string, memberId: string): Promise<void>;
+  /** Reports today’s dilemma of the league to the team, once. */
+  reportLeagueDilemma(leagueId: string, report: ReportLeagueDilemmaRequestDto): Promise<void>;
+  /** The member told the league who is missing today: only the analytics keep it. */
+  remindLeague(leagueId: string): Promise<void>;
   /** With the dilemmas the device says its player played, which the room puts its games together with. */
   joinRoom(
     roomId: string,
@@ -372,5 +403,46 @@ export function httpRoomApi({
     objectToAnalytics: (objects) =>
       call('POST', '/my-data/analytics-objection', NO_CONTENT, { objects }),
     requestDataDeletion: () => call('POST', '/my-data/deletion', NO_CONTENT, {}),
+    dailyDilemmas: async (day, language) =>
+      (
+        await call(
+          'GET',
+          `/daily-dilemmas?${new URLSearchParams({ day, language }).toString()}`,
+          DailyDilemmasResponseDto,
+        )
+      ).dilemmas,
+    castDailyVote: async (request) =>
+      (await call('POST', '/daily-dilemmas/votes', DailyDilemmasResponseDto, request)).dilemmas,
+    foundLeague: (request) => call('POST', '/leagues', FoundLeagueResponseDto, request),
+    yourLeagues: async () => (await call('GET', '/leagues', YourLeaguesResponseDto)).leagues,
+    leaguePreview: (leagueId) =>
+      call('GET', `/leagues/${encodeURIComponent(leagueId)}/preview`, LeaguePreviewDto),
+    league: (leagueId, language) =>
+      call(
+        'GET',
+        `/leagues/${encodeURIComponent(leagueId)}?${new URLSearchParams({ language }).toString()}`,
+        LeagueDto,
+      ),
+    joinLeague: (leagueId, nickname, avatar) =>
+      call('POST', `/leagues/${encodeURIComponent(leagueId)}/members`, NO_CONTENT, {
+        nickname,
+        avatar,
+      }),
+    answerLeagueDay: (leagueId, answer) =>
+      call('POST', `/leagues/${encodeURIComponent(leagueId)}/answers`, NO_CONTENT, answer),
+    reportLeagueDilemma: (leagueId, report) =>
+      call('POST', `/leagues/${encodeURIComponent(leagueId)}/reports`, NO_CONTENT, report),
+    remindLeague: (leagueId) =>
+      call('POST', `/leagues/${encodeURIComponent(leagueId)}/reminders`, NO_CONTENT),
+    leaveLeague: (leagueId) =>
+      call('DELETE', `/leagues/${encodeURIComponent(leagueId)}/members/me`, NO_CONTENT),
+    takeOutOfLeague: (leagueId, memberId) =>
+      call('POST', `/leagues/${encodeURIComponent(leagueId)}/taken-out`, NO_CONTENT, { memberId }),
+    bringBackToLeague: (leagueId, memberId) =>
+      call(
+        'DELETE',
+        `/leagues/${encodeURIComponent(leagueId)}/taken-out/${encodeURIComponent(memberId)}`,
+        NO_CONTENT,
+      ),
   };
 }
