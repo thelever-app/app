@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { LeagueDay } from '../../entities/league-day.ts';
+import { AlreadyAnsweredTheDayError } from '../../errors/already-answered-the-day.error.ts';
+import { DilemmaAlreadyReportedError } from '../../errors/dilemma-already-reported.error.ts';
+import { LeagueDayClosedError } from '../../errors/league-day-closed.error.ts';
+import { OptionNotInDilemmaError } from '../../errors/option-not-in-dilemma.error.ts';
+import { PlayerNotPredictableError } from '../../errors/player-not-predictable.error.ts';
+import { PredictionsMissingError } from '../../errors/predictions-missing.error.ts';
+
+const MORNING = new Date('2026-12-10T09:00:00Z');
+const EVENING = new Date('2026-12-10T20:00:00Z');
+/** Midnight in Madrid between the 10th and the 11th. */
+const MIDNIGHT = new Date('2026-12-10T23:00:00Z');
+const PLAYING = ['ana', 'luis', 'marta'];
+
+function opened(): LeagueDay {
+  return LeagueDay.open({
+    leagueId: 'league-1',
+    day: '2026-12-10',
+    timeZone: 'Europe/Madrid',
+    dilemma: { dilemmaId: 'truth', version: 1, optionIds: ['a', 'b'] },
+  });
+}
+
+function answer(
+  day: LeagueDay,
+  memberId: string,
+  vote: string,
+  predictions: Record<string, string>,
+  at = MORNING,
+  playing = PLAYING,
+): void {
+  day.answer({
+    memberId,
+    vote,
+    votePredictions: Object.entries(predictions).map(([playerId, predicted]) => ({
+      playerId,
+      vote: predicted,
+    })),
+    playingMemberIds: playing,
+    at,
+  });
+}
+
+describe('the day of a league', () => {
+  describe('being answered', () => {
+    it('takes the vote of the day and a prediction for each other member who plays', () => {
+      const day = opened();
+
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+      expect(day.answeredMemberIds).toEqual(['luis']);
+    });
+
+    it('needs a prediction for each other member who plays', () => {
+      expect(() => answer(opened(), 'luis', 'a', { ana: 'b' })).toThrow(PredictionsMissingError);
+    });
+
+    it('takes no prediction about someone who does not play', () => {
+      expect(() => answer(opened(), 'luis', 'a', { ana: 'b', marta: 'a', pablo: 'a' })).toThrow(
+        PlayerNotPredictableError,
+      );
+    });
+
+    it('takes only options of the dilemma', () => {
+      expect(() => answer(opened(), 'luis', 'c', { ana: 'b', marta: 'a' })).toThrow(
+        OptionNotInDilemmaError,
+      );
+      expect(() => answer(opened(), 'luis', 'a', { ana: 'c', marta: 'a' })).toThrow(
+        OptionNotInDilemmaError,
+      );
+    });
+
+    it('cannot be answered twice: the vote of the day is final', () => {
+      const day = opened();
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+      expect(() => answer(day, 'luis', 'b', { ana: 'b', marta: 'a' })).toThrow(
+        AlreadyAnsweredTheDayError,
+      );
+    });
+
+    it('cannot be answered once its midnight has come', () => {
+      expect(() => answer(opened(), 'luis', 'a', { ana: 'b', marta: 'a' }, MIDNIGHT)).toThrow(
+        LeagueDayClosedError,
+      );
+    });
+  });
+
+  describe('closing', () => {
+    it('closes when every member who plays has answered', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+      expect(day.isClosedAt(EVENING, PLAYING)).toBe(false);
+
+      answer(day, 'marta', 'a', { ana: 'a', luis: 'a' });
+
+      expect(day.isClosedAt(EVENING, PLAYING)).toBe(true);
+    });
+
+    it('closes at the midnight of its time zone', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+
+      expect(day.isClosedAt(new Date(MIDNIGHT.getTime() - 1), PLAYING)).toBe(false);
+      expect(day.isClosedAt(MIDNIGHT, PLAYING)).toBe(true);
+    });
+
+    it('does not close early when nobody has answered', () => {
+      expect(opened().isClosedAt(EVENING, [])).toBe(false);
+    });
+
+    it('gives each member the points of the predictions they got right', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
+      answer(day, 'marta', 'a', { ana: 'a', luis: 'a' });
+
+      day.close(EVENING, PLAYING);
+
+      // Two of three voted a and one b: right about a voter of a is 40, about the one of b, 70.
+      expect(day.points).toEqual(
+        new Map([
+          ['ana', 80],
+          ['luis', 70],
+          ['marta', 40],
+        ]),
+      );
+    });
+
+    it('counts nothing about whoever did not answer', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+
+      day.close(MIDNIGHT, PLAYING);
+
+      expect(day.points).toEqual(new Map([['ana', 0]]));
+    });
+
+    it('leaves out whoever is not in the league when it closes, but keeps their answer', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
+
+      day.close(MIDNIGHT, ['ana', 'marta']);
+
+      expect(day.points).toEqual(new Map([['ana', 0]]));
+      expect(day.answeredMemberIds).toEqual(['ana', 'luis']);
+    });
+  });
+
+  it('forgets the answer of whoever leaves the league while it is open', () => {
+    const day = opened();
+    answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+    day.forget('luis');
+
+    expect(day.answeredMemberIds).toEqual([]);
+  });
+
+  it('forgets its answers and keeps its points', () => {
+    const day = opened();
+    answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+    day.close(MIDNIGHT, PLAYING);
+
+    day.forgetAnswers();
+
+    expect(day.answeredMemberIds).toEqual([]);
+    expect(day.points).toEqual(new Map([['ana', 0]]));
+  });
+
+  it('keeps everything through its snapshot', () => {
+    const day = opened();
+    answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+    day.close(MIDNIGHT, PLAYING);
+
+    expect(LeagueDay.fromSnapshot(day.toSnapshot()).toSnapshot()).toEqual(day.toSnapshot());
+  });
+
+  it('remembers who reported its dilemma, once each, and forgets it with its answers', () => {
+    const day = opened();
+
+    day.report('luis');
+
+    expect(day.reportedBy('luis')).toBe(true);
+    expect(day.reportedBy('ana')).toBe(false);
+    expect(() => day.report('luis')).toThrow(DilemmaAlreadyReportedError);
+    expect(LeagueDay.fromSnapshot(day.toSnapshot()).reportedBy('luis')).toBe(true);
+    day.forgetMember('luis');
+    expect(day.reportedBy('luis')).toBe(false);
+    day.report('ana');
+    day.forgetAnswers();
+    expect(day.toSnapshot().reportedBy).toEqual([]);
+  });
+});

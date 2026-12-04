@@ -34,3 +34,8 @@ export type {
   EraseDilemmasData,
   ExportDilemmasData,
 } from './application/use-cases/dilemmas-personal-data.use-case.ts';
+export type { CastDailyVote } from './application/use-cases/cast-daily-vote.use-case.ts';
+export type { FindDailyVote } from './application/use-cases/find-daily-vote.use-case.ts';
+export type { FindScheduledDailyDilemma } from './application/use-cases/find-scheduled-daily-dilemma.use-case.ts';
+export type { ReadDailyDilemma } from './application/use-cases/read-daily-dilemma.use-case.ts';
+export type { ForgetDailyVotesOf } from './application/use-cases/forget-daily-votes-of.use-case.ts';

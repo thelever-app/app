@@ -496,3 +496,83 @@ export {
   type CloseSentGamesOutput,
 } from './application/use-cases/close-sent-games.use-case.ts';
 export type { DilemmaRevealed } from './domain/services/dilemma-rules.ts';
+export {
+  INACTIVE_AFTER_DAYS,
+  LEAGUE_AMBIENCES,
+  League,
+  MAXIMUM_LEAGUE_MEMBERS,
+  MAXIMUM_LEAGUE_NAME_LENGTH,
+  type LeagueAmbience,
+  type LeagueMember,
+  type LeagueSnapshot,
+} from './domain/entities/league.ts';
+export {
+  LeagueDay,
+  type LeagueDayAnswer,
+  type LeagueDayDilemma,
+  type LeagueDaySnapshot,
+} from './domain/entities/league-day.ts';
+export { addDays, dayOf, isTimeZone, startOfDay, weekOf } from './domain/services/calendar.ts';
+export { AdultsOnlyLeagueError } from './domain/errors/adults-only-league.error.ts';
+export { AlreadyAnsweredTheDayError } from './domain/errors/already-answered-the-day.error.ts';
+export { AlreadyInTheLeagueError } from './domain/errors/already-in-the-league.error.ts';
+export { CannotTakeOutTheFounderError } from './domain/errors/cannot-take-out-the-founder.error.ts';
+export { InvalidLeagueNameError } from './domain/errors/invalid-league-name.error.ts';
+export { InvalidTimeZoneError } from './domain/errors/invalid-time-zone.error.ts';
+export { LeagueDayClosedError } from './domain/errors/league-day-closed.error.ts';
+export { LeagueFullError } from './domain/errors/league-full.error.ts';
+export { LeagueNotFoundError } from './domain/errors/league-not-found.error.ts';
+export { NicknameInTheLeagueError } from './domain/errors/nickname-in-the-league.error.ts';
+export { NoDailyDilemmaTodayError } from './domain/errors/no-daily-dilemma-today.error.ts';
+export { NotInTheLeagueError } from './domain/errors/not-in-the-league.error.ts';
+export { NotTheFounderError } from './domain/errors/not-the-founder.error.ts';
+export { PredictionsMissingError } from './domain/errors/predictions-missing.error.ts';
+export { TakenOutOfTheLeagueError } from './domain/errors/taken-out-of-the-league.error.ts';
+export type {
+  DailyDilemmaReading,
+  DailyDilemmas,
+} from './application/ports/daily-dilemmas.port.ts';
+export type { LeagueRepository } from './application/ports/league-repository.port.ts';
+export type { LeagueDayRepository } from './application/ports/league-day-repository.port.ts';
+export {
+  FoundLeagueUseCase,
+  type FoundLeagueInput,
+} from './application/use-cases/found-league.use-case.ts';
+export {
+  JoinLeagueUseCase,
+  type JoinLeagueInput,
+} from './application/use-cases/join-league.use-case.ts';
+export {
+  GetLeagueUseCase,
+  type LeagueDayReveal,
+  type LeagueView,
+} from './application/use-cases/get-league.use-case.ts';
+export {
+  AnswerLeagueDayUseCase,
+  type AnswerLeagueDayInput,
+} from './application/use-cases/answer-league-day.use-case.ts';
+export { LeaveLeagueUseCase } from './application/use-cases/leave-league.use-case.ts';
+export { RecordLeagueReminderUseCase } from './application/use-cases/record-league-reminder.use-case.ts';
+export { ReportLeagueDilemmaUseCase } from './application/use-cases/report-league-dilemma.use-case.ts';
+export {
+  TakeOutOfLeagueUseCase,
+  type ManageLeagueMemberInput,
+} from './application/use-cases/take-out-of-league.use-case.ts';
+export { BringBackToLeagueUseCase } from './application/use-cases/bring-back-to-league.use-case.ts';
+export {
+  ListYourLeaguesUseCase,
+  type YourLeague,
+} from './application/use-cases/list-your-leagues.use-case.ts';
+export {
+  LEAGUE_KEPT_WITHOUT_ANSWERS_DAYS,
+  SweepLeaguesUseCase,
+  type SweepLeaguesOutput,
+} from './application/use-cases/sweep-leagues.use-case.ts';
+export {
+  GetLeaguePreviewUseCase,
+  type LeaguePreview,
+} from './application/use-cases/get-league-preview.use-case.ts';
+export {
+  ExportLeaguesUseCase,
+  type LeaguesData,
+} from './application/use-cases/export-leagues.use-case.ts';

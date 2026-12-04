@@ -10,6 +10,7 @@ export {
   dilemmasPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
+  leaguePersonalData,
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
 } from './personal-data-stores.ts';

@@ -91,3 +91,40 @@ describe('AnalyticsUsage with the sent games', () => {
     expect(kept).toBe(digestOfLink('sent-1'));
   });
 });
+
+describe('AnalyticsUsage with the leagues', () => {
+  it('records each fact of a league for who did it, with the digest of its link', async () => {
+    const { record, recorded } = recording();
+    const usage = new AnalyticsUsage(record, digestOfLink);
+
+    await usage.record({
+      kind: 'league-founded',
+      identity: 'ana',
+      leagueId: 'league-1',
+      ambience: 'spicy',
+    });
+    await usage.record({ kind: 'league-joined', identity: 'luis', leagueId: 'league-1' });
+    await usage.record({
+      kind: 'league-answered',
+      identity: 'luis',
+      leagueId: 'league-1',
+      playing: 2,
+    });
+    await usage.record({ kind: 'league-reminded', identity: 'luis', leagueId: 'league-1' });
+    await usage.record({
+      kind: 'league-left',
+      identity: 'luis',
+      leagueId: 'league-1',
+      by: 'founder',
+    });
+
+    const leagueId = 'TestDigestOfleague-1';
+    expect(recorded).toEqual([
+      { identity: 'ana', fact: { kind: 'league-founded', leagueId, ambience: 'spicy' } },
+      { identity: 'luis', fact: { kind: 'league-joined', leagueId } },
+      { identity: 'luis', fact: { kind: 'league-answered', leagueId, playing: 2 } },
+      { identity: 'luis', fact: { kind: 'league-reminded', leagueId } },
+      { identity: 'luis', fact: { kind: 'league-left', leagueId, by: 'founder' } },
+    ]);
+  });
+});

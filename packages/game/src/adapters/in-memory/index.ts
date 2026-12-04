@@ -21,3 +21,6 @@ export { InMemoryDilemmaLikes } from './in-memory-dilemma-likes.ts';
 export { InMemoryUsage } from './in-memory-usage.ts';
 export { InMemorySentGameRepository } from './in-memory-sent-game-repository.ts';
 export { SequentialLinkIdGenerator } from './sequential-link-id-generator.ts';
+export { InMemoryLeagueRepository } from './in-memory-league-repository.ts';
+export { InMemoryLeagueDayRepository } from './in-memory-league-day-repository.ts';
+export { InMemoryDailyDilemmas } from './in-memory-daily-dilemmas.ts';

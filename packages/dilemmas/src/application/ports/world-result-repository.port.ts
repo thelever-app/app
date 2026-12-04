@@ -17,9 +17,13 @@ export interface WorldResultRepository {
   countVote(identity: string, ballot: Ballot): Promise<boolean>;
   /**
    * Makes the counts of now the published world result of each version that has at least that many
-   * new answers since it was last published; the rest keep the result they had.
+   * new answers since it was last published, among those given if any; the rest keep the result
+   * they had.
    */
-  publish(minimumNewAnswers: number): Promise<void>;
+  publish(
+    minimumNewAnswers: number,
+    only?: readonly { readonly dilemmaId: string; readonly version: number }[],
+  ): Promise<void>;
   /** Forgets who voted each version that is no longer the current one of its dilemma; its answers stay. */
   forgetReceiptsOfFormerVersions(): Promise<void>;
   /** The versions that identity voted alone, by their mark: never the option, nor the time. */

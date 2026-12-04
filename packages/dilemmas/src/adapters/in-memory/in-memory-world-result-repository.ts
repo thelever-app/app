@@ -39,7 +39,12 @@ export class InMemoryWorldResultRepository implements WorldResultRepository {
     return true;
   }
 
-  async publish(minimumNewAnswers: number): Promise<void> {
+  async publish(
+    minimumNewAnswers: number,
+    only?: readonly { readonly dilemmaId: string; readonly version: number }[],
+  ): Promise<void> {
+    const allowed =
+      only && new Set(only.map(({ dilemmaId, version }) => JSON.stringify([dilemmaId, version])));
     const versionOf = (key: string) => JSON.stringify((JSON.parse(key) as unknown[]).slice(0, 2));
     const totals = (counts: ReadonlyMap<string, number>) => {
       const byVersion = new Map<string, number>();
@@ -50,6 +55,7 @@ export class InMemoryWorldResultRepository implements WorldResultRepository {
     };
     const published = totals(this.#published);
     for (const [version, answers] of totals(this.#counts)) {
+      if (allowed && !allowed.has(version)) continue;
       if (answers - (published.get(version) ?? 0) < minimumNewAnswers) continue;
       for (const key of [...this.#published.keys()]) {
         if (versionOf(key) === version) this.#published.delete(key);

@@ -10,3 +10,8 @@ export {
   describeSentGameRepositoryContract,
   sentGame as contractSentGame,
 } from './sent-game-repository.contract.ts';
+export {
+  describeLeagueRepositoryContract,
+  league as contractLeague,
+  leagueDay as contractLeagueDay,
+} from './league-repository.contract.ts';

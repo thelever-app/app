@@ -22,12 +22,15 @@ export type PublishedVersions = readonly LegalDocumentVersion[];
 
 /**
  * What has been published. The second game consent tells that a vote alone adds to the world
- * result and that only the mark of having voted is kept: a new purpose, so it is given again.
+ * result and that only the mark of having voted is kept: a new purpose, so it is given again. The
+ * third tells of the leagues and of the vote of the day, kept until a day after its day ends and
+ * seen by the leagues: longer than 24 hours and seen by others, so it is given again too.
  */
 export const PUBLISHED_VERSIONS: PublishedVersions = [
   { document: 'terms-of-use', version: 1, asksAgain: true },
   { document: 'game-consent', version: 1, asksAgain: true },
   { document: 'game-consent', version: 2, asksAgain: true },
+  { document: 'game-consent', version: 3, asksAgain: true },
 ];
 
 /** The version that is accepted now. */

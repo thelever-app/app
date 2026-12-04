@@ -1,0 +1,500 @@
+import { describe, expect, it } from 'vitest';
+import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
+import { InMemoryDailyVoteRepository } from '../../../adapters/in-memory/in-memory-daily-vote-repository.ts';
+import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
+import { InMemoryWorldResultRepository } from '../../../adapters/in-memory/in-memory-world-result-repository.ts';
+import { Dilemma } from '../../../domain/entities/dilemma.ts';
+import { FixedIdGenerator } from '../../../domain/test/support/fixed-id-generator.ts';
+import type { MinimumAge } from '../../../domain/vos/minimum-age.vo.ts';
+import { AlreadyVotedError } from '../../errors/already-voted.error.ts';
+import { DilemmaOnlyForAdultsError } from '../../errors/dilemma-only-for-adults.error.ts';
+import { NoDailyDilemmaError } from '../../errors/no-daily-dilemma.error.ts';
+import { NotTodayError } from '../../errors/not-today.error.ts';
+import { CastDailyVoteUseCase } from '../../use-cases/cast-daily-vote.use-case.ts';
+import { ForgetEndedDailyVotesUseCase } from '../../use-cases/forget-ended-daily-votes.use-case.ts';
+import { ForgetDailyVotesOfUseCase } from '../../use-cases/forget-daily-votes-of.use-case.ts';
+import { PublishDailyWorldResultsUseCase } from '../../use-cases/publish-daily-world-results.use-case.ts';
+import { FindDailyVoteUseCase } from '../../use-cases/find-daily-vote.use-case.ts';
+import { FindScheduledDailyDilemmaUseCase } from '../../use-cases/find-scheduled-daily-dilemma.use-case.ts';
+import { ReadDailyDilemmaUseCase } from '../../use-cases/read-daily-dilemma.use-case.ts';
+import { GetDailyDilemmasUseCase } from '../../use-cases/get-daily-dilemmas.use-case.ts';
+import { PublishWorldResultsUseCase } from '../../use-cases/publish-world-results.use-case.ts';
+
+const NOW = new Date('2026-12-10T12:00:00Z');
+
+function curated(id: string, minimumAge: MinimumAge): Dilemma {
+  const dilemma = Dilemma.create(
+    {
+      text: `TestText ${id}`,
+      language: 'es',
+      name: `TestName ${id}`,
+      options: ['TestOptionA', 'TestOptionB'],
+      category: 'honesty',
+      tags: [],
+      minimumAge,
+      type: 'standard',
+      compromising: false,
+      scale: 'everyday',
+      fixedOrder: false,
+    },
+    new FixedIdGenerator(id, `${id}-a`, `${id}-b`, `${id}-public`),
+  );
+  dilemma.argue({
+    options: [
+      { optionId: `${id}-a`, for: 'TestFor', against: 'TestAgainst' },
+      { optionId: `${id}-b`, for: 'TestFor', against: 'TestAgainst' },
+    ],
+  });
+  return dilemma;
+}
+
+function inEnglish(original: Dilemma): Dilemma {
+  return Dilemma.translate(
+    original,
+    {
+      language: 'en',
+      name: 'TestNameEn',
+      text: 'TestTextEn',
+      options: ['TestOptionAEn', 'TestOptionBEn'],
+      tags: [],
+    },
+    new FixedIdGenerator(
+      `${original.id}-en`,
+      `${original.id}-en-a`,
+      `${original.id}-en-b`,
+      `${original.id}-en-public`,
+    ),
+  );
+}
+
+async function today() {
+  const dilemmas = new InMemoryDilemmaRepository();
+  const classic = curated('classic', 16);
+  const spicy = curated('spicy', 18);
+  for (const dilemma of [classic, inEnglish(classic), spicy]) await dilemmas.save(dilemma);
+  const schedule = new InMemoryDailySchedule();
+  await schedule.replace([
+    { day: '2026-12-10', ambience: 'classic', dilemmaId: 'classic' },
+    { day: '2026-12-10', ambience: 'spicy', dilemmaId: 'spicy' },
+  ]);
+  const results = new InMemoryWorldResultRepository(
+    async (id) => (await dilemmas.findById(id))?.version,
+  );
+  const votes = new InMemoryDailyVoteRepository();
+  const clock = { now: () => NOW };
+  return {
+    votes,
+    results,
+    get: new GetDailyDilemmasUseCase(dilemmas, schedule, votes, results, clock),
+    cast: new CastDailyVoteUseCase(dilemmas, schedule, votes, results, clock),
+    publish: new PublishWorldResultsUseCase(results),
+    publishDaily: new PublishDailyWorldResultsUseCase(schedule, dilemmas, results, clock),
+    dilemmas,
+  };
+}
+
+describe('GetDailyDilemmasUseCase', () => {
+  it('should give an adult the classic and the spicy dilemma of the day, in their language', async () => {
+    const { get } = await today();
+
+    const daily = await get.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      language: 'en',
+      underEighteen: false,
+    });
+
+    expect(daily.map(({ ambience }) => ambience)).toEqual(['classic', 'spicy']);
+    expect(daily[0]).toMatchObject({
+      dilemmaId: 'classic',
+      version: 1,
+      text: 'TestTextEn',
+      options: [
+        { optionId: 'classic-en-a', text: 'TestOptionAEn' },
+        { optionId: 'classic-en-b', text: 'TestOptionBEn' },
+      ],
+      yours: null,
+    });
+    expect(daily[1]).toMatchObject({ dilemmaId: 'spicy', text: 'TestText spicy' });
+  });
+
+  it('should give someone under 18 only the classic one', async () => {
+    const { get } = await today();
+
+    const daily = await get.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      language: 'es',
+      underEighteen: true,
+    });
+
+    expect(daily.map(({ ambience }) => ambience)).toEqual(['classic']);
+  });
+
+  it('should give the day of any place of the planet, and no other', async () => {
+    const { get } = await today();
+    const ask = (day: string) =>
+      get.execute({ identity: 'TestIdentity', day, language: 'es', underEighteen: false });
+
+    // At noon UTC it is the 10th from UTC−12 and the 11th from UTC+12 on; the 9th is over everywhere.
+    await expect(ask('2026-12-11')).resolves.toEqual([]);
+    await expect(ask('2026-12-09')).rejects.toThrow(NotTodayError);
+    await expect(ask('2026-12-12')).rejects.toThrow(NotTodayError);
+  });
+
+  it('should give the vote of the player and how the world voted once they voted', async () => {
+    const { get, cast, publish } = await today();
+    for (let voter = 0; voter < 20; voter++) {
+      await cast.execute({
+        identity: `Voter${voter}`,
+        day: '2026-12-10',
+        ambience: 'classic',
+        language: 'es',
+        optionId: voter < 15 ? 'classic-a' : 'classic-b',
+        worldPrediction: 50,
+        underEighteen: false,
+      });
+    }
+    await publish.execute();
+
+    const [classic] = await get.execute({
+      identity: 'Voter0',
+      day: '2026-12-10',
+      language: 'en',
+      underEighteen: false,
+    });
+
+    expect(classic?.yours).toEqual({
+      optionId: 'classic-en-a',
+      worldPrediction: 50,
+      world: {
+        shown: true,
+        answers: 20,
+        options: [
+          { optionId: 'classic-en-a', percentage: 75 },
+          { optionId: 'classic-en-b', percentage: 25 },
+        ],
+        yours: { percentage: 75, predictionOff: 25 },
+      },
+    });
+  });
+});
+
+describe('CastDailyVoteUseCase', () => {
+  it('should count the vote in the world result and keep it until a day after the day ends everywhere', async () => {
+    const { cast, votes, results } = await today();
+
+    await cast.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      ambience: 'classic',
+      language: 'en',
+      optionId: 'classic-en-b',
+      worldPrediction: 40,
+      underEighteen: false,
+    });
+
+    expect([...results.records().counts]).toEqual([[JSON.stringify(['classic', 1, 1]), 1]]);
+    expect(votes.votes()).toEqual([
+      {
+        identity: 'TestIdentity',
+        day: '2026-12-10',
+        ambience: 'classic',
+        dilemmaId: 'classic',
+        version: 1,
+        position: 1,
+        worldPrediction: 40,
+        keptUntil: new Date('2026-12-12T12:00:00Z'),
+      },
+    ]);
+  });
+
+  it('should take a vote given in a league, without a prediction of the world', async () => {
+    const { cast, votes } = await today();
+
+    await cast.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      ambience: 'classic',
+      language: 'es',
+      optionId: 'classic-a',
+      worldPrediction: null,
+      underEighteen: false,
+    });
+
+    expect(votes.votes()[0]?.worldPrediction).toBeNull();
+  });
+
+  it('should not take a second vote to the same dilemma, alone or in a league', async () => {
+    const { cast } = await today();
+    const vote = (worldPrediction: number | null) =>
+      cast.execute({
+        identity: 'TestIdentity',
+        day: '2026-12-10',
+        ambience: 'classic',
+        language: 'es',
+        optionId: 'classic-a',
+        worldPrediction,
+        underEighteen: false,
+      });
+    await vote(null);
+
+    await expect(vote(40)).rejects.toThrow(AlreadyVotedError);
+  });
+
+  it('should never take the spicy one from someone under 18', async () => {
+    const { cast } = await today();
+
+    await expect(
+      cast.execute({
+        identity: 'TestIdentity',
+        day: '2026-12-10',
+        ambience: 'spicy',
+        language: 'es',
+        optionId: 'spicy-a',
+        worldPrediction: 40,
+        underEighteen: true,
+      }),
+    ).rejects.toThrow(DilemmaOnlyForAdultsError);
+  });
+
+  it('should not take a vote for a day with no daily dilemma, nor one that is not today anywhere', async () => {
+    const { cast } = await today();
+    const vote = (day: string) =>
+      cast.execute({
+        identity: 'TestIdentity',
+        day,
+        ambience: 'classic',
+        language: 'es',
+        optionId: 'classic-a',
+        worldPrediction: 40,
+        underEighteen: false,
+      });
+
+    await expect(vote('2026-12-11')).rejects.toThrow(NoDailyDilemmaError);
+    await expect(vote('2026-12-12')).rejects.toThrow(NotTodayError);
+  });
+});
+
+describe('the daily dilemma as a league plays it', () => {
+  it('should find the scheduled original with the ids of its options, and the vote of an identity', async () => {
+    const { cast, votes } = await today();
+    const dilemmas = new InMemoryDilemmaRepository();
+    const original = curated('classic', 16);
+    await dilemmas.save(original);
+    const schedule = new InMemoryDailySchedule();
+    await schedule.replace([{ day: '2026-12-10', ambience: 'classic', dilemmaId: 'classic' }]);
+    await cast.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      ambience: 'classic',
+      language: 'es',
+      optionId: 'classic-b',
+      worldPrediction: null,
+      underEighteen: false,
+    });
+
+    expect(
+      await new FindScheduledDailyDilemmaUseCase(dilemmas, schedule).execute({
+        day: '2026-12-10',
+        ambience: 'classic',
+      }),
+    ).toEqual({
+      dilemmaId: 'classic',
+      version: 1,
+      language: 'es',
+      optionIds: ['classic-a', 'classic-b'],
+    });
+    expect(
+      await new FindDailyVoteUseCase(votes).execute({
+        identity: 'TestIdentity',
+        dilemmaId: 'classic',
+        version: 1,
+      }),
+    ).toEqual({ position: 1 });
+  });
+
+  it('should read it in the language of the device, by the options of the original', async () => {
+    const dilemmas = new InMemoryDilemmaRepository();
+    const original = curated('classic', 16);
+    await dilemmas.save(original);
+    await dilemmas.save(inEnglish(original));
+    const results = new InMemoryWorldResultRepository(async () => 1);
+
+    const reading = await new ReadDailyDilemmaUseCase(dilemmas, results).execute({
+      dilemmaId: 'classic',
+      version: 1,
+      language: 'en',
+    });
+
+    expect(reading).toMatchObject({
+      text: 'TestTextEn',
+      options: [
+        { optionId: 'classic-a', text: 'TestOptionAEn' },
+        { optionId: 'classic-b', text: 'TestOptionBEn' },
+      ],
+      world: { shown: false, answers: 0, needed: 5 },
+    });
+  });
+});
+
+describe('ForgetEndedDailyVotesUseCase', () => {
+  it('should forget the votes a day after their day ended everywhere, keeping their count', async () => {
+    const { cast, votes, results } = await today();
+    await cast.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      ambience: 'classic',
+      language: 'es',
+      optionId: 'classic-a',
+      worldPrediction: 40,
+      underEighteen: false,
+    });
+    let now = new Date('2026-12-12T11:59:59Z');
+    const forget = new ForgetEndedDailyVotesUseCase(votes, { now: () => now });
+
+    expect(await forget.execute()).toEqual({ forgotten: 0 });
+    now = new Date('2026-12-12T12:00:01Z');
+    expect(await forget.execute()).toEqual({ forgotten: 1 });
+    expect(votes.votes()).toEqual([]);
+    expect([...results.records().counts.values()]).toEqual([1]);
+  });
+});
+
+describe('ForgetDailyVotesOfUseCase', () => {
+  it('should forget the votes of the day of an identity, keeping their count, and count a new one once', async () => {
+    const { cast, votes, results } = await today();
+    const vote = {
+      day: '2026-12-10',
+      ambience: 'classic' as const,
+      language: 'es',
+      optionId: 'classic-a',
+      worldPrediction: 40,
+      underEighteen: false,
+    };
+    await cast.execute({ ...vote, identity: 'TestIdentity' });
+    await cast.execute({ ...vote, identity: 'TestOther' });
+
+    await new ForgetDailyVotesOfUseCase(votes).execute('TestIdentity');
+
+    expect(votes.votes().map(({ identity }) => identity)).toEqual(['TestOther']);
+    expect([...results.records().counts.values()]).toEqual([2]);
+    await cast.execute({ ...vote, identity: 'TestIdentity' });
+    expect([...results.records().counts.values()]).toEqual([2]);
+  });
+});
+
+describe('the world result of the daily dilemma', () => {
+  const voteOf = (identity: string, optionId = 'classic-a') => ({
+    identity,
+    day: '2026-12-10',
+    ambience: 'classic' as const,
+    language: 'es',
+    optionId,
+    worldPrediction: 50,
+    underEighteen: false,
+  });
+
+  it('should show from 5 answers, and be published every hour only for the daily dilemmas of today', async () => {
+    const { get, cast, publishDaily, results, dilemmas } = await today();
+    const other = curated('other', 16);
+    await dilemmas.save(other);
+    for (let voter = 0; voter < 5; voter++) {
+      await cast.execute(voteOf(`Voter${voter}`, voter < 4 ? 'classic-a' : 'classic-b'));
+      await results.countVote(`Voter${voter}`, { dilemmaId: 'other', version: 1, position: 0 });
+    }
+    const seenBy = async (identity: string) =>
+      (await get.execute({ identity, day: '2026-12-10', language: 'es', underEighteen: false }))[0]
+        ?.yours?.world;
+
+    const before = await seenBy('Voter0');
+    await publishDaily.execute();
+
+    expect(before).toEqual({ shown: false, answers: 0, needed: 5 });
+    expect(await seenBy('Voter0')).toMatchObject({
+      shown: true,
+      answers: 5,
+      options: [
+        { optionId: 'classic-a', percentage: 80 },
+        { optionId: 'classic-b', percentage: 20 },
+      ],
+    });
+    expect([...(await results.publishedCountsOf('other', 1))]).toEqual([]);
+  });
+
+  it('should publish again only with 5 new answers, so nobody tells a vote by comparing two hours', async () => {
+    const { get, cast, publishDaily } = await today();
+    for (let voter = 0; voter < 8; voter++) await cast.execute(voteOf(`Voter${voter}`));
+    await publishDaily.execute();
+    await cast.execute(voteOf('Late', 'classic-b'));
+
+    await publishDaily.execute();
+    const [classic] = await get.execute({
+      identity: 'Late',
+      day: '2026-12-10',
+      language: 'es',
+      underEighteen: false,
+    });
+
+    expect(classic?.yours?.world).toMatchObject({ shown: true, answers: 8 });
+  });
+});
+
+describe('the vote of the day, against what was voted before', () => {
+  const vote = (identity: string, optionId = 'classic-a') => ({
+    identity,
+    day: '2026-12-10',
+    ambience: 'classic' as const,
+    language: 'es',
+    optionId,
+    worldPrediction: 50,
+    underEighteen: false,
+  });
+
+  it('should take the vote of whoever voted that dilemma alone on the public web, counting it once', async () => {
+    const { cast, get, results } = await today();
+    await results.countVote('TestIdentity', { dilemmaId: 'classic', version: 1, position: 1 });
+
+    await cast.execute(vote('TestIdentity'));
+
+    const [classic] = await get.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      language: 'es',
+      underEighteen: false,
+    });
+    expect(classic?.yours?.optionId).toBe('classic-a');
+    expect([...results.records().counts.values()]).toEqual([1]);
+    await expect(cast.execute(vote('TestIdentity'))).rejects.toThrow(AlreadyVotedError);
+  });
+
+  it('should take the vote on the version a league plays, and keep the vote of the day after a new version', async () => {
+    const { cast, get, dilemmas } = await today();
+    const classic = (await dilemmas.findById('classic'))!;
+    await cast.execute(vote('Alone'));
+    classic.revise(
+      {
+        text: 'TestRevisedText',
+        options: classic.options.map(({ id, text }) => ({ id, text })),
+        category: 'honesty',
+        tags: [],
+        minimumAge: 16,
+        type: 'standard',
+        compromising: false,
+        scale: 'everyday',
+        fixedOrder: false,
+      },
+      new FixedIdGenerator(),
+    );
+    await dilemmas.save(classic);
+
+    await cast.execute({ ...vote('InALeague'), worldPrediction: null, version: 1 });
+
+    const seen = async (identity: string) =>
+      (await get.execute({ identity, day: '2026-12-10', language: 'es', underEighteen: false }))[0]
+        ?.yours?.optionId;
+    expect(await seen('Alone')).toBe('classic-a');
+    expect(await seen('InALeague')).toBe('classic-a');
+    await expect(cast.execute(vote('Alone'))).rejects.toThrow(AlreadyVotedError);
+  });
+});

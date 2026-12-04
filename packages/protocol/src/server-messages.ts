@@ -521,6 +521,23 @@ export const ErrorCodeDto = z.enum([
   'too-many-members',
   'invalid-deadline',
   'dilemma-out-of-order',
+  'league-not-found',
+  'not-in-the-league',
+  'already-in-the-league',
+  'nickname-in-the-league',
+  'league-full',
+  'adults-only-league',
+  'taken-out-of-the-league',
+  'not-the-founder',
+  'cannot-take-out-the-founder',
+  'invalid-league-name',
+  'invalid-time-zone',
+  'league-day-closed',
+  'already-answered-the-day',
+  'predictions-missing',
+  'no-daily-dilemma-today',
+  'no-daily-dilemma',
+  'not-today',
 ]);
 
 /** The answer to a rejected message, on the same connection. */

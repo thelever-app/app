@@ -18,6 +18,12 @@ export const MINIMUM_NEW_ANSWERS = 5;
 export const MINIMUM_WORLD_ANSWERS = 20;
 
 /**
+ * The answers from which the world result of a daily dilemma shows its figures: fewer, as it is
+ * published every hour with at least MINIMUM_NEW_ANSWERS new ones, so its day is not over first.
+ */
+export const MINIMUM_DAILY_WORLD_ANSWERS = 5;
+
+/**
  * How the world voted a version of a dilemma, its translations included, as published once a day:
  * the answers to each option, by its position.
  */
@@ -37,7 +43,12 @@ export class WorldResult {
 
   /** Whether it has answers enough to show its figures. */
   get isShown(): boolean {
-    return this.answers >= MINIMUM_WORLD_ANSWERS;
+    return this.isShownFrom(MINIMUM_WORLD_ANSWERS);
+  }
+
+  /** Whether it has answers enough to show its figures, from that many. */
+  isShownFrom(minimumAnswers: number): boolean {
+    return this.answers >= minimumAnswers;
   }
 
   /**

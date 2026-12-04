@@ -87,6 +87,19 @@ export function gamePersonalData(
   });
 }
 
+/**
+ * The leagues the player is in, with what they answered and got, in Game. Erasing them is part of
+ * erasing the game data, which the store of the likes does.
+ */
+export function leaguePersonalData(exportLeagues: {
+  execute(identity: string): Promise<unknown>;
+}): PersonalDataStore {
+  return new PublishedPersonalData('leagues', {
+    export: exportLeagues,
+    erase: { execute: async () => {} },
+  });
+}
+
 /** The game data that withdrawing the game consent deletes, in Game. */
 export class GameDataOfIdentityInGame implements GameDataOfIdentity {
   readonly #eraseGameData: EraseGameData;

@@ -7,6 +7,8 @@ import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
 import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
+import type { LeagueDayRepository } from '../ports/league-day-repository.port.ts';
+import type { LeagueRepository } from '../ports/league-repository.port.ts';
 import { notifyGame } from './notify-game.ts';
 import { notifyRoom } from './notify-room.ts';
 
@@ -20,7 +22,8 @@ export interface EraseGameData {
  * kept: they leave each one, their answers, predictions and reactions go, and so do those of the
  * others about them; for the others they stay as the generic nickname of the room, tied to nobody.
  * From a lobby they are simply out of it. In each sent game, the member they claimed is free again,
- * without their answers nor what the others predicted about them.
+ * without their answers nor what the others predicted about them. They leave each league, and
+ * every day of it forgets their answer, what the others predicted about them and their points.
  */
 export class EraseGameDataUseCase implements EraseGameData {
   readonly #roomRepository: RoomRepository;
@@ -29,6 +32,8 @@ export class EraseGameDataUseCase implements EraseGameData {
   readonly #clock: Clock;
   readonly #randomness: Randomness;
   readonly #sentGameRepository: SentGameRepository | undefined;
+  readonly #leagues:
+    { readonly leagues: LeagueRepository; readonly days: LeagueDayRepository } | undefined;
 
   constructor(
     roomRepository: RoomRepository,
@@ -37,7 +42,9 @@ export class EraseGameDataUseCase implements EraseGameData {
     clock: Clock,
     randomness: Randomness,
     sentGameRepository?: SentGameRepository,
+    leagues?: { readonly leagues: LeagueRepository; readonly days: LeagueDayRepository },
   ) {
+    this.#leagues = leagues;
     this.#randomness = randomness;
     this.#sentGameRepository = sentGameRepository;
     this.#roomRepository = roomRepository;
@@ -51,12 +58,34 @@ export class EraseGameDataUseCase implements EraseGameData {
       await this.#eraseFrom(roomId, identity);
     }
     const sentGames = this.#sentGameRepository;
-    if (!sentGames) return;
-    for (const sentGameId of await sentGames.findIdsWith(identity)) {
-      const game = await sentGames.findById(sentGameId);
-      if (!game) continue;
-      game.forget(identity);
-      await sentGames.save(game);
+    if (sentGames) {
+      for (const sentGameId of await sentGames.findIdsWith(identity)) {
+        const game = await sentGames.findById(sentGameId);
+        if (!game) continue;
+        game.forget(identity);
+        await sentGames.save(game);
+      }
+    }
+    if (this.#leagues) await this.#eraseFromLeagues(identity, this.#leagues);
+  }
+
+  async #eraseFromLeagues(
+    identity: string,
+    { leagues, days }: { readonly leagues: LeagueRepository; readonly days: LeagueDayRepository },
+  ): Promise<void> {
+    for (const leagueId of await leagues.findIdsWith(identity)) {
+      const league = await leagues.findById(leagueId);
+      const member = league?.forget(identity);
+      if (!league || !member) continue;
+      for (const day of await days.findBetween(league.id, '0000-01-01', '9999-12-31')) {
+        day.forgetMember(member.id);
+        await days.save(day);
+      }
+      if (league.members.length === 0) {
+        await leagues.delete(league.id);
+      } else {
+        await leagues.save(league);
+      }
     }
   }
 
