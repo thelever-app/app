@@ -1,0 +1,232 @@
+/* The result of the daily dilemma alone, as its design: the question, how many thought alike, the bars. */
+.main {
+  flex-grow: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 20px var(--space-4) var(--space-4);
+}
+
+.question {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 600;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* How many thought as the player: big, in yellow on ink. */
+.same {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+
+.samePercent {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 46px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.sameLine {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.world {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.barLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.bar[data-yours='true'] .barText {
+  font-weight: 600;
+}
+
+.barPercent {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* The bar, with the mark of what the player predicted for the option, as in an anonymous room. */
+.marked {
+  position: relative;
+  display: block;
+}
+
+.mark {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 18px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1.5px var(--color-bg);
+}
+
+.track {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 10px;
+  background: var(--color-border-strong);
+}
+
+.bar[data-yours='true'] .fill {
+  background: var(--color-ink);
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-ink-muted);
+}
+
+/* Until the world result is shown: who votes among the first, and how many answers it waits for. */
+.few {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.fewText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fewTitle {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.fewBody {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.primary,
+.secondary {
+  composes: press from '../styles/motion.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  min-height: 52px;
+  font-weight: 600;
+  background: var(--color-primary);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.secondary {
+  min-height: 48px;
+  font-weight: 500;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
+}
+
+/* The prediction and its points, as in an anonymous room: the inverted sign. */
+.yourPrediction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.yourPredictionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.yourPredictionTitle {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.yourPredictionHint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-border);
+}
+
+.yourPoints {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-accent);
+}

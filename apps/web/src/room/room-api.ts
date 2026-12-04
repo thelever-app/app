@@ -25,6 +25,7 @@ import {
   SentGamePreviewResponseDto,
   type ShareSentGameRequestDto,
   WorldResultResponseDto,
+  predictionQueryOf,
   type CastDailyVoteRequestDto,
   type DailyDilemmaDto,
   DailyDilemmasResponseDto,
@@ -32,6 +33,7 @@ import {
   FoundLeagueResponseDto,
   type AnswerLeagueDayRequestDto,
   type ReportLeagueDilemmaRequestDto,
+  type LikeLeagueDilemmaRequestDto,
   LeagueDto,
   LeaguePreviewDto,
   YourLeaguesResponseDto,
@@ -85,7 +87,7 @@ export interface RoomApi {
   worldResult(
     publicId: string,
     optionId: string,
-    prediction: number,
+    prediction: readonly { readonly optionId: string; readonly share: number }[],
   ): Promise<WorldResultResponseDto>;
   /** The daily dilemmas of the day of the device, in its language, with what it voted. */
   dailyDilemmas(day: string, language: string): Promise<readonly DailyDilemmaDto[]>;
@@ -106,6 +108,8 @@ export interface RoomApi {
   bringBackToLeague(leagueId: string, memberId: string): Promise<void>;
   /** Reports today’s dilemma of the league to the team, once. */
   reportLeagueDilemma(leagueId: string, report: ReportLeagueDilemmaRequestDto): Promise<void>;
+  /** A member likes the dilemma of the reveal of a day of the league, or takes it back. */
+  likeLeagueDilemma(leagueId: string, like: LikeLeagueDilemmaRequestDto): Promise<void>;
   /** The member told the league who is missing today: only the analytics keep it. */
   remindLeague(leagueId: string): Promise<void>;
   /** With the dilemmas the device says its player played, which the room puts its games together with. */
@@ -298,7 +302,10 @@ export function httpRoomApi({
     voteAlone: (publicId, optionId) =>
       call('POST', `/dilemmas/${encodeURIComponent(publicId)}/vote`, NO_CONTENT, { optionId }),
     worldResult: (publicId, optionId, prediction) => {
-      const query = new URLSearchParams({ option: optionId, prediction: String(prediction) });
+      const query = new URLSearchParams({
+        option: optionId,
+        prediction: predictionQueryOf(prediction),
+      });
       return call(
         'GET',
         `/dilemmas/${encodeURIComponent(publicId)}/world-result?${query.toString()}`,
@@ -432,6 +439,8 @@ export function httpRoomApi({
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/answers`, NO_CONTENT, answer),
     reportLeagueDilemma: (leagueId, report) =>
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/reports`, NO_CONTENT, report),
+    likeLeagueDilemma: (leagueId, like) =>
+      call('PUT', `/leagues/${encodeURIComponent(leagueId)}/likes`, NO_CONTENT, like),
     remindLeague: (leagueId) =>
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/reminders`, NO_CONTENT),
     leaveLeague: (leagueId) =>

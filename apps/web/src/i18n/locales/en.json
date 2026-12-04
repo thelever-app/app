@@ -1437,7 +1437,12 @@
       "title": "The result card",
       "showVote": "Show my vote on the card",
       "warning": "Whoever sees the card will know what you voted."
-    }
+    },
+    "result": {
+      "percent": "{{percentage}} %",
+      "thoughtLike": "thought like you."
+    },
+    "dated": "Daily dilemma · {{date}}"
   },
   "league": {
     "you": "{{nickname}} (you)",
@@ -1554,7 +1559,9 @@
       "guessedOf": "Guessed {{names}}",
       "guessedNobodyOf": "Guessed nobody",
       "world": "How the world voted",
-      "playToday": "Play today’s dilemma"
+      "playToday": "Play today’s dilemma",
+      "plus": "+{{count, number}}",
+      "yourVote": "{{option}} · your vote"
     },
     "week": {
       "title": "Ranking of the week",
@@ -1577,5 +1584,10 @@
       "title": "The card of the week"
     },
     "reportNote": "Nobody in the league will know."
+  },
+  "world": {
+    "question": "How do you think the world will split?",
+    "hint": "Predict the votes of the whole world, counting yourself.",
+    "points": "{{points, number}} points out of 100"
   }
 }

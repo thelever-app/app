@@ -1,20 +1,66 @@
 import type { LeagueDto, LeagueRevealDto } from '@thelever-app/protocol';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Icon } from '../components/icon.tsx';
-import styles from '../daily/daily.module.css';
-import { didNotAnswerOf, guessesOf, nicknameOf, votesByOption } from './league-view.ts';
+import { RevealScreen } from '../reveal/reveal-screen.tsx';
+import styles from './league-reveal.module.css';
+import { guessesOf, leagueRevealOf, leagueRevealPlayOf, nicknameOf } from './league-view.ts';
 
 interface LeagueRevealProps {
   readonly league: LeagueDto;
   readonly reveal: LeagueRevealDto;
+  /** The menu of the league, in the header. */
+  readonly menu: ReactNode;
+  /** What the way on says and where it goes: today's dilemma, or the ranking of the week. */
+  readonly nextLabel: string;
+  readonly onNext: () => void;
+  readonly onLike: (liked: boolean) => Promise<void>;
 }
 
 /**
- * «Revelación del día»: the points of whoever sees it, what each member voted with what they had
- * said of it, who guessed whom, and how the world voted, once it has enough answers.
+ * «Revelación del día»: the reveal of a round of a game, as the group sees it in a room, with what
+ * each member voted and how the predictions of whoever sees it went; then who guessed whom, with
+ * the points of each, and how the world voted, once it has enough answers.
  */
-export function LeagueReveal({ league, reveal }: LeagueRevealProps) {
+export function LeagueReveal({
+  league,
+  reveal,
+  menu,
+  nextLabel,
+  onNext,
+  onLike,
+}: LeagueRevealProps) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.reveal} data-testid="league-reveal" data-day={reveal.day}>
+      <RevealScreen
+        key={reveal.day}
+        game={leagueRevealPlayOf(league, reveal)}
+        reveal={leagueRevealOf(league, reveal)}
+        isLast
+        onReady={onNext}
+        onMoveEveryoneOn={undefined}
+        nextLabel={nextLabel}
+        label={t('league.reveal.label', { name: league.name })}
+        menu={menu}
+        onLike={() => onLike(true)}
+        onUnlike={() => onLike(false)}
+        onReport={() => undefined}
+        after={<WhoGuessedWhom league={league} reveal={reveal} />}
+      />
+    </div>
+  );
+}
+
+/** «Quién acertó a quién», the most points first, and «Así votó el mundo». */
+function WhoGuessedWhom({
+  league,
+  reveal,
+}: {
+  readonly league: LeagueDto;
+  readonly reveal: LeagueRevealDto;
+}) {
   const { t, i18n } = useTranslation();
   const you = (nickname: string) => t('league.you', { nickname });
   const nameOf = (memberId: string) => nicknameOf(league, memberId, you);
@@ -22,174 +68,89 @@ export function LeagueReveal({ league, reveal }: LeagueRevealProps) {
     new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
       memberIds.flatMap((memberId) => nameOf(memberId) ?? []),
     );
+  const memberOf = (memberId: string) =>
+    league.members.find((member) => member.memberId === memberId);
   const { reading } = reveal;
   const textOf = (optionId: string) =>
     reading.options.find((option) => option.optionId === optionId)?.text ?? '';
-  const guesses = guessesOf(league, reveal);
-  const yours = guesses.find(({ memberId }) => memberId === league.youId);
-  const predictedByYou = new Map(
-    reveal.votePredictions
-      .filter(({ memberId }) => memberId === league.youId)
-      .map(({ playerId, vote }) => [playerId, vote]),
-  );
-  const voters = reveal.votes.length;
-  const missing = didNotAnswerOf(league, reveal);
-  const others = yours ? reveal.votes.length - 1 : 0;
+  const yourVote = reveal.votes.find(({ memberId }) => memberId === league.youId)?.vote;
 
   return (
-    <main className={styles.main} data-testid="league-reveal" data-day={reveal.day}>
-      {reading.name && <h1 className={styles.heading}>{reading.name}</h1>}
-      <p className={styles.text}>{reading.text}</p>
-
-      {yours && (
-        <section
-          className={styles.card}
-          data-testid="league-your-points"
-          data-points={yours.points}
-        >
-          <p className={styles.label}>{t('league.reveal.yours')}</p>
-          <p className={styles.name}>{t('league.reveal.points', { count: yours.points })}</p>
-          <p className={styles.note}>
-            {yours.right.length === 0
-              ? t('league.reveal.guessedNobody')
-              : yours.right.length === others
-                ? t('league.reveal.guessedEveryone')
-                : t('league.reveal.guessed', { names: list(yours.right) })}
-          </p>
-        </section>
-      )}
-
-      <section className={styles.section} aria-labelledby="league-votes">
-        <h2 id="league-votes" className={styles.label}>
-          {t('league.reveal.votes')}
-        </h2>
-        {votesByOption(reveal).map(({ optionId, memberIds }) => (
-          <div key={optionId} className={styles.bar}>
-            <p className={styles.barLabel}>
-              <strong>{textOf(optionId)}</strong>
-              <span className={styles.points}>
-                {t('league.reveal.count', {
-                  count: memberIds.length,
-                  percentage: voters === 0 ? 0 : Math.round((memberIds.length / voters) * 100),
-                })}
-              </span>
-            </p>
-            {memberIds.length === 0 ? (
-              <p className={styles.note}>{t('league.reveal.nobodyChose')}</p>
-            ) : (
-              <ul className={styles.members}>
-                {memberIds.map((memberId) => {
-                  const member = league.members.find((each) => each.memberId === memberId);
-                  const guess = predictedByYou.get(memberId);
-                  return (
-                    <li
-                      key={memberId}
-                      className={styles.member}
-                      data-testid="league-vote"
-                      data-member={member?.nickname}
-                      data-option={optionId}
-                    >
-                      {member && <Avatar avatar={member.avatar} size="xs" />}
-                      <span className={styles.memberName}>
-                        {nameOf(memberId) ?? t('league.reveal.gone')}
-                        {guess !== undefined && (
-                          <span className={styles.leagueLine}>
-                            {' '}
-                            {t('league.reveal.youSaid', { option: textOf(guess) })}
-                          </span>
-                        )}
-                      </span>
-                      {guess !== undefined && (
-                        <span
-                          role="img"
-                          aria-label={
-                            guess === optionId ? t('league.reveal.right') : t('league.reveal.wrong')
-                          }
-                        >
-                          <Icon name={guess === optionId ? 'checkCircle' : 'close'} size={18} />
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        ))}
-        {missing.length > 0 && (
-          <p className={styles.note} data-testid="league-did-not-answer">
-            {t('league.reveal.didNotAnswer', { names: list(missing) })}
-          </p>
-        )}
-      </section>
-
-      <section className={styles.section} aria-labelledby="league-guesses">
-        <h2 id="league-guesses" className={styles.label}>
-          {t('league.reveal.whoGuessedWhom')}
-        </h2>
-        <ul className={styles.members}>
-          {guesses.map(({ memberId, right, points }) => (
+    <>
+      <h2 className={styles.heading}>{t('league.reveal.whoGuessedWhom')}</h2>
+      <ul className={styles.guesses}>
+        {guessesOf(league, reveal).map(({ memberId, right, points }) => {
+          const member = memberOf(memberId);
+          const own = memberId === league.youId;
+          return (
             <li
               key={memberId}
-              className={styles.member}
+              className={styles.guess}
+              data-own={own}
               data-testid="league-guesses"
-              data-member={league.members.find((each) => each.memberId === memberId)?.nickname}
-              data-right={right
-                .map((each) => league.members.find((member) => member.memberId === each)?.nickname)
-                .join(',')}
+              data-member={member?.nickname}
+              data-right={right.map((each) => memberOf(each)?.nickname).join(',')}
             >
-              <span className={styles.memberName}>
-                <strong>{nameOf(memberId) ?? t('league.reveal.gone')}</strong>
-                <span className={styles.leagueLine}>
-                  {' · '}
+              {member && <Avatar avatar={member.avatar} size="s" />}
+              <span className={styles.guessText}>
+                <span className={styles.guessName}>
+                  {nameOf(memberId) ?? t('league.reveal.gone')}
+                </span>
+                <span className={styles.guessLine}>
                   {right.length === 0
                     ? t('league.reveal.guessedNobodyOf')
                     : t('league.reveal.guessedOf', { names: list(right) })}
                 </span>
               </span>
-              <span className={styles.points}>{t('league.reveal.points', { count: points })}</span>
+              <span className={styles.guessPoints}>
+                {t('league.reveal.plus', { count: points })}
+              </span>
+              {own && <span hidden data-testid="league-your-points" data-points={points} />}
             </li>
-          ))}
-        </ul>
-      </section>
+          );
+        })}
+      </ul>
 
-      <section
-        className={styles.section}
-        aria-labelledby="league-world"
-        data-testid="league-world"
-        data-shown={reading.world.shown}
-      >
-        <h2 id="league-world" className={styles.label}>
-          {t('league.reveal.world')}
-        </h2>
+      <h2 className={styles.heading}>{t('league.reveal.world')}</h2>
+      <div data-testid="league-world" data-shown={reading.world.shown}>
         {reading.world.shown ? (
-          <>
-            <ul className={styles.bars}>
-              {reading.world.options.map(({ optionId, percentage }) => (
-                <li key={optionId} className={styles.bar}>
-                  <span className={styles.barLabel}>
-                    <span>{textOf(optionId)}</span>
-                    <span>{t('daily.percent', { value: percentage })}</span>
+          <div className={styles.world}>
+            {reading.world.options.map(({ optionId, percentage }) => {
+              const mine = optionId === yourVote;
+              return (
+                <div key={optionId} className={styles.worldOption} data-yours={mine}>
+                  <span className={styles.worldLabel}>
+                    <span className={styles.worldText}>
+                      {mine
+                        ? t('league.reveal.yourVote', { option: textOf(optionId) })
+                        : textOf(optionId)}
+                    </span>
+                    <span className={styles.worldPercent}>
+                      {t('daily.percent', { value: percentage })}
+                    </span>
                   </span>
                   <span className={styles.track} aria-hidden="true">
                     <span className={styles.fill} style={{ width: `${percentage}%` }} />
                   </span>
-                </li>
-              ))}
-            </ul>
+                </div>
+              );
+            })}
             <p className={styles.note}>
               {t('daily.worldAnswers', { count: reading.world.answers })}
             </p>
-          </>
+          </div>
         ) : (
-          <div className={styles.card}>
-            <p className={styles.alert}>
-              <Icon name="hourglass" size={18} /> {t('daily.fewTitle')}
-            </p>
-            <p className={styles.note}>{t('daily.fewBody', { needed: reading.world.needed })}</p>
+          <div className={styles.few}>
+            <Icon name="hourglass" size={24} />
+            <span className={styles.fewText}>
+              <span className={styles.fewTitle}>{t('daily.fewTitle')}</span>
+              <span className={styles.fewBody}>
+                {t('daily.fewBody', { needed: reading.world.needed })}
+              </span>
+            </span>
           </div>
         )}
-      </section>
-    </main>
+      </div>
+    </>
   );
 }

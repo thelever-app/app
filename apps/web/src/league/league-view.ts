@@ -1,4 +1,9 @@
-import type { LeagueDto, LeagueRankingDto, LeagueRevealDto } from '@thelever-app/protocol';
+import type {
+  GameStateDto,
+  LeagueDto,
+  LeagueRankingDto,
+  LeagueRevealDto,
+} from '@thelever-app/protocol';
 import type { SentPlay } from '../game/play-state.ts';
 
 export type Today = NonNullable<LeagueDto['today']>;
@@ -131,4 +136,84 @@ export function mentalistOf(
   week: LeagueRankingDto,
 ): LeagueRankingDto['ranking'][number] | undefined {
   return week.ranking.find(({ mentalist }) => mentalist);
+}
+
+/** A reveal of a day of a league, as the screen of a room reads it. */
+export type LeagueGameReveal = NonNullable<GameStateDto['reveal']>;
+
+/**
+ * The reveal of a day as the screens it shares with a room read it: the members still in the
+ * league are its players, the dilemma of the day its only one, and who did not answer did not vote.
+ */
+export function leagueRevealPlayOf(league: LeagueDto, reveal: LeagueRevealDto): SentPlay {
+  const { reading } = reveal;
+  return {
+    type: 'sent-game',
+    playerId: league.youId,
+    round: { position: 0 },
+    dilemmas: [
+      {
+        dilemmaId: reveal.dilemma.dilemmaId,
+        text: reading.text,
+        options: reading.options,
+        category: reading.category,
+        personInTheGap: null,
+      },
+    ],
+    answers: [],
+    players: league.members.map(({ memberId, nickname, avatar }) => ({
+      playerId: memberId,
+      nickname,
+      avatar,
+      answered: false,
+      connected: true,
+      left: false,
+    })),
+    playersToPredict: [],
+    reports: [],
+    didNotVote: [],
+    ranking: null,
+    results: null,
+  };
+}
+
+/** The reveal of a day as that of a round of a room: what each one voted and predicted, no reactions. */
+export function leagueRevealOf(league: LeagueDto, reveal: LeagueRevealDto): LeagueGameReveal {
+  const inLeague = new Set(league.members.map(({ memberId }) => memberId));
+  const votes = reveal.votes.filter(({ memberId }) => inLeague.has(memberId));
+  const voteOf = new Map(votes.map(({ memberId, vote }) => [memberId, vote]));
+  const missing = didNotAnswerOf(league, reveal);
+  const yours = reveal.points.find(({ memberId }) => memberId === league.youId);
+  return {
+    position: 0,
+    dilemmaId: reveal.dilemma.dilemmaId,
+    distribution: reveal.reading.options.map(({ optionId }) => ({
+      optionId,
+      count: votes.filter(({ vote }) => vote === optionId).length,
+    })),
+    tooFewVotes: false,
+    voteCount: votes.length,
+    didNotVoteCount: missing.length,
+    votes: [
+      ...votes.map(({ memberId, vote }) => ({ playerId: memberId, vote })),
+      ...missing.map((memberId) => ({ playerId: memberId, vote: null })),
+    ],
+    votePredictions: reveal.votePredictions
+      .filter(({ memberId, playerId }) => inLeague.has(memberId) && voteOf.has(playerId))
+      .map(({ memberId, playerId, vote }) => ({
+        playerId: memberId,
+        aboutId: playerId,
+        vote,
+        right: voteOf.get(playerId) === vote,
+      })),
+    personInTheGap: null,
+    personInTheGapHits: null,
+    chosenBy: null,
+    yourDistributionPrediction: null,
+    yourPoints: yours && yours.points > 0 ? yours.points : null,
+    dilemmaReactions: [],
+    voteReactions: [],
+    yourReactions: { dilemma: null, votes: [] },
+    youLiked: reveal.youLiked,
+  };
 }

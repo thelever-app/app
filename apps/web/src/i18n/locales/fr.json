@@ -1484,7 +1484,12 @@
       "title": "La carte du résultat",
       "showVote": "Afficher mon vote sur la carte",
       "warning": "Qui verra la carte saura ce que tu as voté."
-    }
+    },
+    "result": {
+      "percent": "{{percentage}} %",
+      "thoughtLike": "a pensé comme toi."
+    },
+    "dated": "Dilemme du jour · {{date}}"
   },
   "league": {
     "you": "{{nickname}} (toi)",
@@ -1604,7 +1609,9 @@
       "guessedOf": "A deviné {{names}}",
       "guessedNobodyOf": "N’a deviné personne",
       "world": "Comment le monde a voté",
-      "playToday": "Jouer le dilemme d’aujourd’hui"
+      "playToday": "Jouer le dilemme d’aujourd’hui",
+      "plus": "+{{count, number}}",
+      "yourVote": "{{option}} · ton vote"
     },
     "week": {
       "title": "Classement de la semaine",
@@ -1629,5 +1636,10 @@
       "title": "La carte de la semaine"
     },
     "reportNote": "Personne de la ligue ne le saura."
+  },
+  "world": {
+    "question": "Comment crois-tu que le monde va se répartir ?",
+    "hint": "Prédis les votes du monde entier, en te comptant.",
+    "points": "{{points, number}} points sur 100"
   }
 }

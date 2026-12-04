@@ -31,7 +31,7 @@ const SHOWN: WorldResultResponseDto = {
     { optionId: 'TestOptionA', percentage: 81 },
     { optionId: 'TestOptionB', percentage: 19 },
   ],
-  yours: { percentage: 81, predictionOff: 11 },
+  yours: { percentage: 81, points: 89 },
 };
 
 /** The votes of a device that keeps them only in memory. */
@@ -68,10 +68,20 @@ async function renderVote({
 }
 
 /** Votes the first option with the prediction the screen starts with, with the button that says `see`. */
-async function voteTheFirstOption(see: string) {
+/** The visitor votes the first option, goes on to predict the world, maybe moves it, and sees the result. */
+async function voteTheFirstOption(see: string, firstShare?: number) {
   fireEvent.click(await screen.findByRole('button', { name: 'La bajo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+  if (firstShare !== undefined) {
+    fireEvent.change(screen.getByRole('slider'), { target: { value: String(firstShare) } });
+  }
   fireEvent.click(screen.getByRole('button', { name: see }));
 }
+
+const SEVENTY = [
+  { optionId: 'TestOptionA', share: 70 },
+  { optionId: 'TestOptionB', share: 30 },
+];
 
 describe('VoteAloneScreen', () => {
   it('should show the dilemma to vote alone, with the gap in words, its options and the prediction', async () => {
@@ -82,27 +92,30 @@ describe('VoteAloneScreen', () => {
     expect(await screen.findByRole('heading', { name: 'La palanca' })).toBeDefined();
     expect(screen.getAllByText(new RegExp(t('voteAlone.someoneInYourGroup'))).length).toBe(2);
     expect(screen.getByRole('button', { name: 'La bajo' })).toBeDefined();
-    expect(screen.getByRole('slider', { name: t('voteAlone.prediction') })).toBeDefined();
-    expect(screen.getByRole('button', { name: t('voteAlone.see') }).hasAttribute('disabled')).toBe(
-      true,
-    );
+    expect(screen.getByRole('button', { name: 'Continuar' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'La bajo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(
+      screen.getByRole('heading', { name: '¿Cómo crees que se repartirá el mundo?' }),
+    ).toBeDefined();
+    expect(screen.getByRole('slider')).toBeDefined();
+    expect(t('voteAlone.see')).toBeDefined();
   });
 
   it('should vote, keep the vote and the prediction on the device and show the world result', async () => {
     // Arrange
     const { t, api, votes } = await renderVote();
-    fireEvent.change(await screen.findByRole('slider'), { target: { value: '70' } });
 
     // Act
-    await voteTheFirstOption(t('voteAlone.see'));
+    await voteTheFirstOption(t('voteAlone.see'), 70);
 
     // Assert
     expect(await screen.findByText(t('voteAlone.fewTitle'))).toBeDefined();
     expect(api.voteAlone).toHaveBeenCalledWith('TestPublicId', 'TestOptionA');
-    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionA', 70);
+    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionA', SEVENTY);
     expect(votes.voteOf('TestPublicId')).toEqual({
       optionId: 'TestOptionA',
-      prediction: 70,
+      prediction: SEVENTY,
       version: 2,
     });
   });
@@ -118,7 +131,7 @@ describe('VoteAloneScreen', () => {
     expect(result.textContent).not.toContain('%');
   });
 
-  it('should show how the world voted, which share thought like the visitor and how far their prediction was', async () => {
+  it('should show how the world voted, which share thought like the visitor and the points of their prediction', async () => {
     // Act
     const { t } = await renderVote({ result: SHOWN });
     await voteTheFirstOption(t('voteAlone.see'));
@@ -126,9 +139,8 @@ describe('VoteAloneScreen', () => {
     // Assert
     const result = await screen.findByTestId('world-result');
     expect(result.textContent).toContain(t('voteAlone.sameAsYou', { percentage: 81 }));
-    expect(result.textContent).toContain(
-      t('voteAlone.predictionOff', { prediction: 50, count: 11 }),
-    );
+    expect(within(result).getByTestId('world-prediction-points').dataset.points).toBe('89');
+    expect(result.textContent).toContain('89 puntos de 100');
     expect(within(result).getByText(t('voteAlone.yours', { option: 'La bajo' }))).toBeDefined();
     expect(result.textContent).toContain('19 %');
     expect(result.textContent).toContain(`Salvo a ${t('voteAlone.someoneInYourGroup')}`);
@@ -138,7 +150,7 @@ describe('VoteAloneScreen', () => {
   it('should show the world result straight away to a device that already voted the dilemma', async () => {
     // Arrange
     const votes = deviceVotes();
-    votes.save('TestPublicId', { optionId: 'TestOptionB', prediction: 30, version: 2 });
+    votes.save('TestPublicId', { optionId: 'TestOptionB', prediction: SEVENTY, version: 2 });
 
     // Act
     const { t, api } = await renderVote({ votes });
@@ -146,32 +158,28 @@ describe('VoteAloneScreen', () => {
     // Assert
     expect(await screen.findByText(t('voteAlone.fewTitle'))).toBeDefined();
     expect(screen.queryByRole('button', { name: t('voteAlone.see') })).toBeNull();
-    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionB', 30);
+    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionB', SEVENTY);
   });
 
   it('should offer to vote again a dilemma that changed since the device voted it', async () => {
     // Arrange: the device voted the version 1, and the dilemma is now at its version 2.
     const votes = deviceVotes();
-    votes.save('TestPublicId', { optionId: 'TestOptionB', prediction: 30, version: 1 });
+    votes.save('TestPublicId', { optionId: 'TestOptionB', prediction: SEVENTY, version: 1 });
 
     // Act
-    const { t, api } = await renderVote({ votes });
+    const { api } = await renderVote({ votes });
 
     // Assert
-    expect(await screen.findByRole('button', { name: t('voteAlone.see') })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Continuar' })).toBeDefined();
     expect(api.worldResult).not.toHaveBeenCalled();
   });
 
-  it('should announce the world result and say the prediction as a percentage', async () => {
+  it('should announce the world result once the visitor predicted the world', async () => {
     // Act
     const { t } = await renderVote();
-    fireEvent.change(await screen.findByRole('slider'), { target: { value: '70' } });
+    await voteTheFirstOption(t('voteAlone.see'), 70);
 
     // Assert
-    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe(
-      t('voteAlone.percent', { value: 70 }),
-    );
-    await voteTheFirstOption(t('voteAlone.see'));
     const result = await screen.findByTestId('world-result');
     expect(within(result).getByRole('status').textContent).toContain(t('voteAlone.fewTitle'));
   });
@@ -189,7 +197,10 @@ describe('VoteAloneScreen', () => {
     expect(await screen.findByText(t('voteAlone.fewTitle'))).toBeDefined();
     expect(votes.voteOf('TestPublicId')).toEqual({
       optionId: 'TestOptionA',
-      prediction: 50,
+      prediction: [
+        { optionId: 'TestOptionA', share: 50 },
+        { optionId: 'TestOptionB', share: 50 },
+      ],
       version: 2,
     });
   });

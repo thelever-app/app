@@ -1484,7 +1484,12 @@
       "title": "La carta del risultato",
       "showVote": "Mostra il mio voto sulla carta",
       "warning": "Chi vede la carta saprà cosa hai votato."
-    }
+    },
+    "result": {
+      "percent": "Il {{percentage}} %",
+      "thoughtLike": "ha pensato come te."
+    },
+    "dated": "Dilemma del giorno · {{date}}"
   },
   "league": {
     "you": "{{nickname}} (tu)",
@@ -1604,7 +1609,9 @@
       "guessedOf": "Ha indovinato {{names}}",
       "guessedNobodyOf": "Non ha indovinato nessuno",
       "world": "Come ha votato il mondo",
-      "playToday": "Gioca il dilemma di oggi"
+      "playToday": "Gioca il dilemma di oggi",
+      "plus": "+{{count, number}}",
+      "yourVote": "{{option}} · il tuo voto"
     },
     "week": {
       "title": "Classifica della settimana",
@@ -1629,5 +1636,10 @@
       "title": "La carta della settimana"
     },
     "reportNote": "Nessuno della lega lo saprà."
+  },
+  "world": {
+    "question": "Come pensi che si dividerà il mondo?",
+    "hint": "Prevedi i voti di tutto il mondo, contando anche te.",
+    "points": "{{points, number}} punti su 100"
   }
 }

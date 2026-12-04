@@ -4,10 +4,15 @@ import {
   LanguageDto,
   type WorldResultResponseDto,
 } from '@thelever-app/protocol';
-import { useActionState, useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  DistributionPredictionVO,
+  type PredictedShare,
+} from '@thelever-app/game/distribution-prediction';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Icon } from '../components/icon.tsx';
+import { PredictTheWorld } from '../daily/predict-the-world.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
@@ -19,9 +24,6 @@ import { useGoHome } from '../navigation/app-history.ts';
 
 /** The votes alone of this device, kept in its storage. */
 const DEVICE_VOTES = worldVotes();
-
-/** Where the visitor starts the prediction: half the world. */
-const FIRST_PREDICTION = 50;
 
 /**
  * The page of the public web the link came from, to read the arguments again: only a path of the
@@ -140,32 +142,69 @@ interface VoteFormProps {
   readonly withAccess: WithAccess;
 }
 
-/** The dilemma, its options to vote in private and the prediction of the share of the world. */
+/** The dilemma, its options to vote in private and then, as in an anonymous room, the prediction of the world. */
 function VoteForm({ publicId, dilemma, votes, withAccess }: VoteFormProps) {
   const { t } = useTranslation();
   const api = useRoomApi();
   const [optionId, setOptionId] = useState<string>();
-  const [prediction, setPrediction] = useState(FIRST_PREDICTION);
-  const [failed, send, sending] = useActionState(async () => {
-    if (!optionId) return false;
+  const [predicting, setPredicting] = useState(false);
+  const [prediction, setPrediction] = useState<readonly PredictedShare[]>(
+    () => DistributionPredictionVO.even(dilemma.options.map(({ optionId: id }) => id)).shares,
+  );
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const someone = t('voteAlone.someoneInYourGroup');
+
+  const send = async () => {
+    if (!optionId) return;
+    setSending(true);
+    setFailed(false);
     try {
       const voted = await withAccess(async () => {
         await api.voteAlone(publicId, optionId);
         return true;
       });
       // The visitor went back from the access code: nothing was voted.
-      if (!voted) return false;
+      if (!voted) {
+        setSending(false);
+        return;
+      }
     } catch (error) {
       // A vote the server already counted, from this device or another one, is a vote all the same.
-      if (!(error instanceof RoomApiError && error.code === 'already-voted')) return true;
+      if (!(error instanceof RoomApiError && error.code === 'already-voted')) {
+        setFailed(true);
+        setSending(false);
+        return;
+      }
     }
-    votes.save(publicId, { optionId, prediction, version: dilemma.version });
-    return false;
-  }, false);
-  const someone = t('voteAlone.someoneInYourGroup');
+    votes.save(publicId, { optionId, prediction: [...prediction], version: dilemma.version });
+  };
+
+  if (predicting && optionId) {
+    return (
+      <div className={styles.form} data-testid="vote-alone">
+        {failed && (
+          <p className={styles.private} role="alert">
+            {t('roomErrors.unknown')}
+          </p>
+        )}
+        <PredictTheWorld
+          dilemma={dilemma}
+          vote={optionId}
+          prediction={prediction}
+          personInTheGap={someone}
+          isSending={sending}
+          onChange={setPrediction}
+          onBack={() => setPredicting(false)}
+          onReady={() => void send()}
+          nextLabel={sending ? t('voteAlone.sending') : t('voteAlone.see')}
+        />
+      </div>
+    );
+  }
 
   return (
-    <form action={send} className={styles.form} data-testid="vote-alone">
+    <div className={styles.form} data-testid="vote-alone">
       <main className={styles.main}>
         <div className={styles.dilemma}>
           {dilemma.name && <h1 className={styles.name}>{dilemma.name}</h1>}
@@ -187,39 +226,19 @@ function VoteForm({ publicId, dilemma, votes, withAccess }: VoteFormProps) {
             </button>
           ))}
         </fieldset>
-        <div className={styles.prediction}>
-          <label htmlFor="world-prediction" className={styles.question}>
-            {t('voteAlone.prediction')}
-          </label>
-          <div className={styles.slider}>
-            <input
-              id="world-prediction"
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={prediction}
-              onChange={(event) => setPrediction(Number(event.target.value))}
-              aria-valuetext={t('voteAlone.percent', { value: prediction })}
-            />
-            <output htmlFor="world-prediction" className={styles.value}>
-              {t('voteAlone.percent', { value: prediction })}
-            </output>
-          </div>
-        </div>
         <p className={styles.private}>{t('voteAlone.private')}</p>
-        {failed && (
-          <p className={styles.private} role="alert">
-            {t('roomErrors.unknown')}
-          </p>
-        )}
       </main>
       <footer className={styles.footer}>
-        <button type="submit" className={styles.see} disabled={!optionId || sending}>
-          {sending ? t('voteAlone.sending') : t('voteAlone.see')}
+        <button
+          type="button"
+          className={styles.see}
+          disabled={!optionId}
+          onClick={() => setPredicting(true)}
+        >
+          {t('dilemma.continue')}
         </button>
       </footer>
-    </form>
+    </div>
   );
 }
 
@@ -252,6 +271,8 @@ function WorldResultView({ publicId, dilemma, vote, back, withAccess }: WorldRes
     };
   }, [api, publicId, vote, withAccess]);
 
+  const predictedShareOf = (optionId: string) =>
+    vote.prediction.find((predicted) => predicted.optionId === optionId)?.share;
   // In the bars, the gap "someone in the group" in words, as everywhere a group is not playing.
   const textOf = (optionId: string) =>
     (dilemma.options.find((option) => option.optionId === optionId)?.text ?? '').replaceAll(
@@ -287,15 +308,7 @@ function WorldResultView({ publicId, dilemma, vote, back, withAccess }: WorldRes
               <span className={styles.share}>
                 {t('voteAlone.sameAsYou', { percentage: result.yours.percentage })}
               </span>
-              <span>
-                {t('voteAlone.thoughtLikeYou')}{' '}
-                {result.yours.predictionOff === 0
-                  ? t('voteAlone.predictionRight', { prediction: vote.prediction })
-                  : t('voteAlone.predictionOff', {
-                      prediction: vote.prediction,
-                      count: result.yours.predictionOff,
-                    })}
-              </span>
+              <span>{t('voteAlone.thoughtLikeYou')}</span>
             </div>
             <ul className={styles.bars}>
               {result.options.map(({ optionId, percentage }) => {
@@ -312,14 +325,35 @@ function WorldResultView({ publicId, dilemma, vote, back, withAccess }: WorldRes
                         {t('voteAlone.percent', { value: percentage })}
                       </span>
                     </span>
-                    <span className={styles.track} aria-hidden="true">
-                      <span className={styles.fill} style={{ width: `${percentage}%` }} />
+                    <span className={styles.marked} aria-hidden="true">
+                      <span className={styles.track}>
+                        <span className={styles.fill} style={{ width: `${percentage}%` }} />
+                      </span>
+                      {predictedShareOf(optionId) !== undefined && (
+                        <span
+                          className={styles.mark}
+                          style={{ left: `${predictedShareOf(optionId)}%` }}
+                        />
+                      )}
                     </span>
                   </li>
                 );
               })}
             </ul>
             <p className={styles.answers}>{t('voteAlone.answers', { count: result.answers })}</p>
+            <div
+              className={styles.yourPrediction}
+              data-testid="world-prediction-points"
+              data-points={result.yours.points}
+            >
+              <span className={styles.yourPredictionText}>
+                <span className={styles.yourPredictionTitle}>{t('reveal.yourPrediction')}</span>
+                <span className={styles.yourPredictionHint}>{t('reveal.yourPredictionHint')}</span>
+              </span>
+              <span className={styles.yourPoints}>
+                {t('world.points', { points: result.yours.points })}
+              </span>
+            </div>
           </>
         )}
       </div>

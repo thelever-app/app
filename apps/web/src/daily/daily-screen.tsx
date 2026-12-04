@@ -1,7 +1,11 @@
 import type { DailyDilemmaDto, YourLeaguesResponseDto } from '@thelever-app/protocol';
-import { useActionState, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import {
+  DistributionPredictionVO,
+  type PredictedShare,
+} from '@thelever-app/game/distribution-prediction';
 import { Icon } from '../components/icon.tsx';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useGoHome } from '../navigation/app-history.ts';
@@ -12,9 +16,9 @@ import screen from '../screens/screen.module.css';
 import { today } from './device-day.ts';
 import { leaguePath, newLeaguePath } from './daily-paths.ts';
 import styles from './daily.module.css';
-
-/** Where the player starts the prediction: half the world. */
-const FIRST_PREDICTION = 50;
+import result from './daily-result.module.css';
+import vote from './daily-vote.module.css';
+import { PredictTheWorld } from './predict-the-world.tsx';
 
 type Loaded =
   | { readonly status: 'loading' }
@@ -64,8 +68,16 @@ export function DailyScreen() {
         >
           <Icon name="arrowBack" />
         </button>
-        <span className={styles.headerTitle}>
-          {t(ambience === 'spicy' ? 'daily.labels.spicy' : 'daily.labels.classic')}
+        <span className={vote.heading}>
+          <span className={vote.headerTitle}>
+            {t('daily.dated', { date: dayOf(day, i18n.language) })}
+          </span>
+          {ambience === 'spicy' && (
+            <span className={vote.adults}>
+              <Icon name="localFireDepartment" size={15} />
+              {t('daily.adults')}
+            </span>
+          )}
         </span>
       </header>
       {loaded.status === 'loading' && <p className={styles.note}>{t('daily.loading')}</p>}
@@ -92,6 +104,15 @@ export function DailyScreen() {
   );
 }
 
+/** The day as the header says it: «jueves 12». */
+function dayOf(day: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', timeZone: 'UTC' })
+    .formatToParts(new Date(`${day}T12:00:00Z`))
+    .filter(({ type }) => type !== 'literal')
+    .map(({ value }) => value)
+    .join(' ');
+}
+
 /** The daily dilemma of the ambience among those of the day, if there is one. */
 function loadedOf(dilemmas: readonly DailyDilemmaDto[], ambience: string): Loaded {
   const dilemma = dilemmas.find((each) => each.ambience === ambience);
@@ -112,9 +133,17 @@ function DailyVoteForm({
   const { t } = useTranslation();
   const api = useRoomApi();
   const [optionId, setOptionId] = useState<string>();
-  const [prediction, setPrediction] = useState(FIRST_PREDICTION);
-  const [failed, send, sending] = useActionState(async () => {
-    if (!optionId) return false;
+  const [predicting, setPredicting] = useState(false);
+  const [prediction, setPrediction] = useState<readonly PredictedShare[]>(
+    () => DistributionPredictionVO.even(dilemma.options.map(({ optionId: id }) => id)).shares,
+  );
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const send = async () => {
+    if (!optionId) return;
+    setSending(true);
+    setFailed(false);
     try {
       onVoted(
         await api.castDailyVote({
@@ -122,57 +151,71 @@ function DailyVoteForm({
           ambience: dilemma.ambience,
           language: language as DailyDilemmaDto['language'],
           optionId,
-          worldPrediction: prediction,
+          worldPrediction: [...prediction],
         }),
       );
-      return false;
     } catch {
-      return true;
+      setFailed(true);
+      setSending(false);
     }
-  }, false);
+  };
+
+  if (predicting && optionId) {
+    return (
+      <div className={vote.form} data-testid="daily-vote">
+        {failed && (
+          <p className={vote.alert} role="alert">
+            {t('roomErrors.unknown')}
+          </p>
+        )}
+        <PredictTheWorld
+          dilemma={dilemma}
+          vote={optionId}
+          prediction={prediction}
+          isSending={sending}
+          onChange={setPrediction}
+          onBack={() => setPredicting(false)}
+          onReady={() => void send()}
+          nextLabel={sending ? t('daily.sending') : t('daily.see')}
+        />
+      </div>
+    );
+  }
 
   return (
-    <form action={send} className={styles.main} data-testid="daily-vote">
-      {dilemma.name && <h1 className={styles.heading}>{dilemma.name}</h1>}
-      <p className={styles.text}>{dilemma.text}</p>
-      <fieldset className={styles.options}>
-        <legend className={styles.label}>{t('daily.yourVote')}</legend>
-        {dilemma.options.map((option) => (
-          <button
-            key={option.optionId}
-            type="button"
-            className={styles.option}
-            aria-pressed={option.optionId === optionId}
-            onClick={() => setOptionId(option.optionId)}
-          >
-            {option.text}
-          </button>
-        ))}
-      </fieldset>
-      <div className={styles.field}>
-        <label htmlFor="daily-prediction">{t('daily.prediction')}</label>
-        <input
-          id="daily-prediction"
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={prediction}
-          onChange={(event) => setPrediction(Number(event.target.value))}
-          aria-valuetext={t('daily.percent', { value: prediction })}
-        />
-        <output htmlFor="daily-prediction">{t('daily.percent', { value: prediction })}</output>
-      </div>
-      <p className={styles.note}>{t('daily.private')}</p>
-      {failed && (
-        <p className={styles.alert} role="alert">
-          {t('roomErrors.unknown')}
-        </p>
-      )}
-      <button type="submit" className={styles.primary} disabled={!optionId || sending}>
-        {sending ? t('daily.sending') : t('daily.see')}
-      </button>
-    </form>
+    <div className={vote.form} data-testid="daily-vote">
+      <main className={vote.main}>
+        <div className={vote.dilemma}>
+          <h1 className={vote.title}>{dilemma.name ?? dilemma.text}</h1>
+          {dilemma.name && <p className={vote.text}>{dilemma.text}</p>}
+        </div>
+        <fieldset className={vote.options}>
+          <legend className={vote.legend}>{t('daily.yourVote')}</legend>
+          {dilemma.options.map((option) => (
+            <button
+              key={option.optionId}
+              type="button"
+              className={vote.option}
+              aria-pressed={option.optionId === optionId}
+              onClick={() => setOptionId(option.optionId)}
+            >
+              {option.text}
+            </button>
+          ))}
+        </fieldset>
+        <p className={vote.note}>{t('daily.private')}</p>
+      </main>
+      <footer className={vote.footer}>
+        <button
+          type="button"
+          className={vote.submit}
+          disabled={!optionId}
+          onClick={() => setPredicting(true)}
+        >
+          {t('dilemma.continue')}
+        </button>
+      </footer>
+    </div>
   );
 }
 
@@ -221,64 +264,96 @@ function DailyResult({
       }
     : undefined;
 
+  const predictedShareOf = (optionId: string) =>
+    yours.worldPrediction?.find((predicted) => predicted.optionId === optionId)?.share;
+  const points = world.shown ? (world.yours?.points ?? null) : null;
   return (
-    <main className={styles.main} data-testid="daily-result">
-      {dilemma.name && <h1 className={styles.heading}>{dilemma.name}</h1>}
-      <div role="status">
+    <main className={result.main} data-testid="daily-result">
+      <h1 className={result.question}>{dilemma.text}</h1>
+      <div role="status" className={result.status}>
         {!world.shown ? (
-          <p className={styles.alert} data-testid="daily-few">
-            {t('daily.firstTitle')} · {t('daily.fewBody', { needed: world.needed })}
-          </p>
+          <div className={result.few} data-testid="daily-few">
+            <Icon name="hourglass" size={24} />
+            <span className={result.fewText}>
+              <span className={result.fewTitle}>{t('daily.firstTitle')}</span>
+              <span className={result.fewBody}>{t('daily.fewBody', { needed: world.needed })}</span>
+            </span>
+          </div>
         ) : (
           <>
-            <p className={styles.alert} data-testid="daily-same">
-              {t('daily.thoughtLikeYou', { percentage: world.yours?.percentage ?? 0 })}
-            </p>
-            {world.yours?.predictionOff !== null && world.yours?.predictionOff !== undefined && (
-              <p className={styles.note} data-testid="daily-prediction-off">
-                {world.yours.predictionOff === 0
-                  ? t('daily.predictionRight', { prediction: yours.worldPrediction })
-                  : t('daily.predictionOff', {
-                      prediction: yours.worldPrediction,
-                      count: world.yours.predictionOff,
-                    })}
-              </p>
+            <div className={result.same} data-testid="daily-same">
+              <span className={result.samePercent}>
+                {t('daily.result.percent', { percentage: world.yours?.percentage ?? 0 })}
+              </span>
+              <span className={result.sameLine}>{t('daily.result.thoughtLike')}</span>
+            </div>
+            <div className={result.world}>
+              <ul className={result.bars} data-testid="daily-bars">
+                {world.options.map(({ optionId, percentage }) => (
+                  <li
+                    key={optionId}
+                    className={result.bar}
+                    data-yours={optionId === yours.optionId}
+                  >
+                    <span className={result.barLabel}>
+                      <span className={result.barText}>
+                        {optionId === yours.optionId
+                          ? t('daily.yours', { option: textOf(optionId) })
+                          : textOf(optionId)}
+                      </span>
+                      <span className={result.barPercent} data-testid="daily-percentage">
+                        {t('daily.percent', { value: percentage })}
+                      </span>
+                    </span>
+                    <span className={result.marked} aria-hidden="true">
+                      <span className={result.track}>
+                        <span className={result.fill} style={{ width: `${percentage}%` }} />
+                      </span>
+                      {predictedShareOf(optionId) !== undefined && (
+                        <span
+                          className={result.mark}
+                          style={{ left: `${predictedShareOf(optionId)}%` }}
+                        />
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className={result.note}>{t('daily.worldAnswers', { count: world.answers })}</p>
+            </div>
+            {points !== null && (
+              <div
+                className={result.yourPrediction}
+                data-testid="daily-prediction-points"
+                data-points={points}
+              >
+                <span className={result.yourPredictionText}>
+                  <span className={result.yourPredictionTitle}>{t('reveal.yourPrediction')}</span>
+                  <span className={result.yourPredictionHint}>
+                    {t('reveal.yourPredictionHint')}
+                  </span>
+                </span>
+                <span className={result.yourPoints}>{t('world.points', { points })}</span>
+              </div>
             )}
-            <ul className={styles.bars} data-testid="daily-bars">
-              {world.options.map(({ optionId, percentage }) => (
-                <li key={optionId} className={styles.bar} data-yours={optionId === yours.optionId}>
-                  <span className={styles.barLabel}>
-                    <span>
-                      {optionId === yours.optionId
-                        ? t('daily.yours', { option: textOf(optionId) })
-                        : textOf(optionId)}
-                    </span>
-                    <span data-testid="daily-percentage">
-                      {t('daily.percent', { value: percentage })}
-                    </span>
-                  </span>
-                  <span className={styles.track} aria-hidden="true">
-                    <span className={styles.fill} style={{ width: `${percentage}%` }} />
-                  </span>
-                </li>
-              ))}
-            </ul>
           </>
         )}
       </div>
-      {card && (
-        <button type="button" className={styles.secondary} onClick={() => setSharing(true)}>
-          <Icon name="iosShare" size={20} />
-          {t('daily.share')}
-        </button>
-      )}
-      <Link
-        className={styles.league}
-        to={league ? leaguePath(league.leagueId) : newLeaguePath(dilemma.ambience)}
-      >
-        <Icon name="groups" size={20} />
-        {t('daily.playWithMyLeague')}
-      </Link>
+      <div className={result.actions}>
+        <Link
+          className={result.primary}
+          to={league ? leaguePath(league.leagueId) : newLeaguePath(dilemma.ambience)}
+        >
+          <Icon name="groups" size={20} />
+          {t('daily.playWithMyLeague')}
+        </Link>
+        {card && (
+          <button type="button" className={result.secondary} onClick={() => setSharing(true)}>
+            <Icon name="iosShare" size={20} />
+            {t('daily.share')}
+          </button>
+        )}
+      </div>
       {card && (
         <ShareCardSheet
           open={sharing}
