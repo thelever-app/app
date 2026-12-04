@@ -38,7 +38,7 @@
   padding: 0 8px;
   border-radius: var(--radius-full);
   background: var(--color-ink);
-  color: var(--color-accent, #ffd23f);
+  color: var(--color-on-accent);
   letter-spacing: 0;
 }
 
