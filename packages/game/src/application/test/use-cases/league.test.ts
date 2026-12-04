@@ -418,7 +418,7 @@ describe('a league', () => {
           answered: false,
           missing: 3,
           revealReady: false,
-          week: { position: 1, points: 0 },
+          week: { position: 1, points: 0, closed: false },
         }),
       ]);
     });
@@ -458,8 +458,47 @@ describe('a league', () => {
       const [losDelInstiOfLuis] = await list.execute({ identity: 'luis-device' });
 
       expect(losDelInstiOfLuis).toEqual(
-        expect.objectContaining({ revealReady: true, week: { position: 2, points: 70 } }),
+        expect.objectContaining({
+          revealReady: true,
+          week: { position: 2, points: 70, closed: false },
+        }),
       );
+    });
+
+    it('find their place in the week of the reveal, closed on a Monday', async () => {
+      const { answer, clock, get, list, losDelInsti } = arrange();
+      const leagueId = await losDelInsti();
+      clock.advance(3 * DAY_MS);
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      await answer.execute({
+        leagueId,
+        identity: 'ana-device',
+        optionId: 'b',
+        votePredictions: [
+          { playerId: Luis!, vote: 'a' },
+          { playerId: Marta!, vote: 'a' },
+        ],
+      });
+      await answer.execute({
+        leagueId,
+        identity: 'luis-device',
+        optionId: 'a',
+        votePredictions: [
+          { playerId: Ana!, vote: 'a' },
+          { playerId: Marta!, vote: 'b' },
+        ],
+      });
+
+      clock.advance(DAY_MS);
+      const [losDelInstiOfAna] = await list.execute({ identity: 'ana-device' });
+
+      expect(losDelInstiOfAna).toEqual(
+        expect.objectContaining({
+          revealReady: true,
+          week: { position: 1, points: expect.any(Number), closed: true },
+        }),
+      );
+      expect(losDelInstiOfAna?.week.points).toBeGreaterThan(0);
     });
 
     it('find their place with the points of a day that closed at midnight', async () => {
@@ -489,7 +528,10 @@ describe('a league', () => {
       const [losDelInstiOfLuis] = await list.execute({ identity: 'luis-device' });
 
       expect(losDelInstiOfLuis).toEqual(
-        expect.objectContaining({ revealReady: true, week: { position: 2, points: 0 } }),
+        expect.objectContaining({
+          revealReady: true,
+          week: { position: 2, points: 0, closed: false },
+        }),
       );
     });
   });

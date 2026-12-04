@@ -18,8 +18,11 @@ export interface YourLeague {
   readonly endsAt: Date | null;
   /** Whether the reveal of a day is ready: today's, once closed, or yesterday's. */
   readonly revealReady: boolean;
-  /** Where the device stands in the ranking of this week, with its points. */
-  readonly week: { readonly position: number; readonly points: number };
+  /**
+   * Where the device stands in the ranking of the week of the last day revealed, with its points;
+   * closed when that week is over, as on a Monday with the reveal of the Sunday.
+   */
+  readonly week: { readonly position: number; readonly points: number; readonly closed: boolean };
 }
 
 /**
@@ -71,7 +74,15 @@ export class ListYourLeaguesUseCase {
         missing: playing.filter((memberId) => !answered.includes(memberId)).length,
         endsAt: today?.endsAt ?? null,
         revealReady: closedWithAnswers(today) || closedWithAnswers(yesterday),
-        week: await placeOf(member.id, league, weekOf(todayIs), this.#days),
+        week: await placeOf(
+          member.id,
+          league,
+          !closedWithAnswers(today) && yesterday && closedWithAnswers(yesterday)
+            ? yesterday.day
+            : todayIs,
+          todayIs,
+          this.#days,
+        ),
       });
     }
     return yours;
@@ -81,10 +92,12 @@ export class ListYourLeaguesUseCase {
 async function placeOf(
   memberId: string,
   league: League,
-  week: { readonly monday: string; readonly sunday: string },
+  revealedDay: string,
+  todayIs: string,
   days: LeagueDayRepository,
 ): Promise<YourLeague['week']> {
+  const week = weekOf(revealedDay);
   const ranking = await weeklyRankingOf(league, week, days);
   const { position, points } = ranking.find(({ playerId }) => playerId === memberId)!;
-  return { position, points };
+  return { position, points, closed: week.monday !== weekOf(todayIs).monday };
 }

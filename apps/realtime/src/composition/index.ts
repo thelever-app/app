@@ -502,7 +502,7 @@ function leagueEndpoints(
       runCommand,
     ),
     new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
-    new ListYourLeaguesEndpoint(leagues.listYourLeagues),
+    new ListYourLeaguesEndpoint(leagues.listYourLeagues, runCommand),
     new LeaguePreviewEndpoint(leagues.getLeaguePreview),
     new GetLeagueEndpoint(leagues.getLeague, runCommand),
     new JoinLeagueEndpoint(leagues.joinLeague, runCommand),

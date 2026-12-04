@@ -109,7 +109,7 @@ describe('The routes of the leagues', () => {
         name: 'Los del insti',
         answered: false,
         missing: 2,
-        week: { position: 1, points: 0 },
+        week: { position: 1, points: 0, closed: false },
       }),
     ]);
   });

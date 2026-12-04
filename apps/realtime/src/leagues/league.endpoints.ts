@@ -74,13 +74,18 @@ export class ListYourLeaguesEndpoint implements HttpEndpoint {
   readonly path = '/leagues';
   readonly authenticated = true;
   readonly #listYourLeagues: ListYourLeaguesUseCase;
+  readonly #runCommand: RunCommand;
 
-  constructor(listYourLeagues: ListYourLeaguesUseCase) {
+  /** In a transaction, as it closes the days that are due. */
+  constructor(listYourLeagues: ListYourLeaguesUseCase, runCommand: RunCommand) {
     this.#listYourLeagues = listYourLeagues;
+    this.#runCommand = runCommand;
   }
 
   async handle(_req: Request, res: Response): Promise<void> {
-    const leagues = await this.#listYourLeagues.execute({ identity: identityOf(res) });
+    const leagues = await this.#runCommand(() =>
+      this.#listYourLeagues.execute({ identity: identityOf(res) }),
+    );
     res.status(200).json(
       YourLeaguesResponseDto.parse({
         leagues: leagues.map((league) => ({
