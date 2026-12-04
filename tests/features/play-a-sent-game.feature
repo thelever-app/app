@@ -69,6 +69,18 @@ Feature: Play a sent game
       Then "Luis" goes on with the fourth dilemma
 
     @ui
+    Scenario: A member predicts 3 people per dilemma
+      Given the sent game has 8 members and predicts 3 per dilemma
+      And the player claimed "Luis"
+      When "Luis" answers the first dilemma
+      Then "Luis" predicts the votes of 3 other members
+
+    Scenario: The members to predict are spread across the game
+      Given the sent game has 8 members, plays 5 dilemmas and predicts 3 per dilemma
+      When "Luis" answers the 5 dilemmas
+      Then "Luis" has predicted each other member 2 or 3 times
+
+    @ui
     Scenario: The member changes the answers before the game closes
       Given "Luis" has answered the 5 dilemmas
       When "Luis" chooses to change the answers
@@ -123,11 +135,36 @@ Feature: Play a sent game
       Then the player sees the first title of the game
 
     @ui @screen
+    Scenario: A member reviews the dilemmas from the end of the result
+      Given the player claimed "Luis"
+      And the sent game has closed
+      And the player saw the result of the sent game to its end
+      When the player chooses to review the dilemmas
+      Then the player sees the reveal of the first dilemma
+
+    @ui @screen
+    Scenario: A member moves freely between the reveals of the dilemmas
+      Given the player claimed "Luis"
+      And the sent game has closed
+      And the player is seeing the reveal of the third dilemma
+      When the player goes to the first dilemma
+      Then the player sees the reveal of the first dilemma
+      When the player goes on to the next dilemma
+      Then the player sees the reveal of the second dilemma
+
+    @ui @screen
     Scenario: The end of the result invites the group to play live when they are together
       Given the player claimed "Luis"
       And the sent game has closed
       And the player saw the result of the sent game to its end
       Then the player is invited to play live when the group is together
+
+    @ui
+    Scenario: A player who opens the link after the game closed is told so
+      Given the sent game has closed
+      When the player opens the link of the sent game
+      Then the player is told that the game has closed
+      And claiming a nickname leads to the result
 
     @ui
     Scenario: A member who never answered can still see the result

@@ -112,7 +112,9 @@ import {
   type DilemmaOrigin,
   type GetSentGameOutput,
   type SendGameInput,
-  type SentGame,
+  SentGame,
+  SENT_GAME_PREDICTIONS,
+  type SentGamePredictions,
   type SentGameSettingsInput,
   type AmbienceOrCustom,
   type Category,
@@ -489,6 +491,8 @@ interface SendScreen {
   deadlineHours: DeadlineHours;
   /** Whether the sender made it anonymous in the settings. */
   anonymous: boolean;
+  /** How many each member predicts, once the sender sets it; else as the settings come. */
+  predictions: SentGamePredictions | undefined;
   /** The name the sender gave it, if any. */
   name: string | undefined;
   /** Whether it is another one to the same group, from the end of a sent game. */
@@ -503,7 +507,10 @@ interface SendScreen {
 
 /** What a game to send changes from what the steps hold, to ask the application about it. */
 type SendChanges = Partial<
-  Pick<SendScreen, 'nickname' | 'members' | 'ambience' | 'deadlineHours' | 'anonymous'>
+  Pick<
+    SendScreen,
+    'nickname' | 'members' | 'ambience' | 'deadlineHours' | 'anonymous' | 'predictions'
+  >
 > & { readonly settings?: SentGameSettingsInput };
 
 /** What the screen of the link of a sent game holds on a device. */
@@ -557,11 +564,21 @@ function newSendScreen(nickname: string): SendScreen {
     ambience: undefined,
     deadlineHours: DEFAULT_DEADLINE_HOURS,
     anonymous: false,
+    predictions: undefined,
     name: undefined,
     fromAnother: false,
     closesTheShareSheet: false,
     sent: undefined,
   };
+}
+
+/** How many each member predicts as the steps hold it: as the sender set it, or as they come. */
+function predictionsOf(screen: SendScreen): SentGamePredictions {
+  if (screen.predictions) return screen.predictions;
+  const variant = screen.anonymous
+    ? 'anonymous'
+    : configurationOf(screen.ambience ?? DEFAULT_CHOICES.ambience).variant;
+  return SentGame.defaultPredictions(variant, screen.members.length + 1);
 }
 
 /** A moment as a sent game says it from `now`, on the clock of the tests, which is in UTC. */
@@ -4167,6 +4184,22 @@ export class AcceptanceDriver implements GameDriver {
     );
   }
 
+  async reviewTheSentDilemmas(): Promise<void> {
+    throw new Error('Only the device knows its screen of the result: the scenario must be @screen');
+  }
+
+  async goToTheSentReveal(): Promise<void> {
+    throw new Error('Only the device knows its screen of the result: the scenario must be @screen');
+  }
+
+  async goOnToTheNextSentReveal(): Promise<void> {
+    throw new Error('Only the device knows its screen of the result: the scenario must be @screen');
+  }
+
+  async sentRevealShownTo(): Promise<number | undefined> {
+    throw new Error('Only the device knows its screen of the result: the scenario must be @screen');
+  }
+
   async reviewTheResults(): Promise<void> {
     throw new Error(
       'Only the device knows its screen of the results: the scenario must be @screen',
@@ -4538,6 +4571,28 @@ export class AcceptanceDriver implements GameDriver {
     return origins;
   }
 
+  /** How many each member predicts as the steps come, and what the application takes; none if one. */
+  async predictionsToSendWith(sender: string): Promise<
+    | {
+        readonly chosen: SentGamePredictions;
+        readonly offered: readonly SentGamePredictions[];
+      }
+    | undefined
+  > {
+    const offered: SentGamePredictions[] = [];
+    for (const predictions of SENT_GAME_PREDICTIONS) {
+      if (!(await this.#refusalToSend(sender, { predictions }))) offered.push(predictions);
+    }
+    if (offered.length < 2) return undefined;
+    return { chosen: predictionsOf(this.#sendScreenOf(sender)), offered };
+  }
+
+  async chooseAnAnonymousGameToSend(sender: string): Promise<void> {
+    const screen = this.#sendScreenOf(sender);
+    if (screen.step !== 'settings') throw new Error(`${sender} is not on the settings`);
+    screen.anonymous = true;
+  }
+
   async anonymousToSendWith(sender: string): Promise<boolean> {
     const refusal = await this.#refusalToSend(sender, { anonymous: true });
     if (refusal instanceof NotEnoughPlayersError) return false;
@@ -4661,6 +4716,7 @@ export class AcceptanceDriver implements GameDriver {
       ambience: undefined,
       deadlineHours: DEFAULT_DEADLINE_HOURS,
       anonymous: false,
+      predictions: undefined,
       name: undefined,
       fromAnother: true,
       closesTheShareSheet: false,
@@ -4684,6 +4740,7 @@ export class AcceptanceDriver implements GameDriver {
       ambience: setup.ambience ?? DEFAULT_CHOICES.ambience,
       deadlineHours: setup.deadlineHours ?? DEFAULT_DEADLINE_HOURS,
       anonymous: setup.anonymous ?? false,
+      predictions: setup.predictions,
     };
     // Test data: the device of the sender played the dilemmas with the gap, so the game plays none.
     // The person in the gap does not vote theirs, and the scenarios count what each member votes.
@@ -4721,6 +4778,11 @@ export class AcceptanceDriver implements GameDriver {
       avatar: avatarText(avatar),
       claimable: !claimed,
     }));
+  }
+
+  async toldTheSentGameClosed(user: string): Promise<boolean> {
+    const view = await this.#sentGameViewOf(user);
+    return view.you === null && view.closed;
   }
 
   async claimNickname(user: string, nickname: string): Promise<void> {
@@ -4971,6 +5033,20 @@ export class AcceptanceDriver implements GameDriver {
     const other = options.find(({ optionId }) => optionId !== before);
     if (!other) throw new Error(`The dilemma ${dilemmaId} has no other option`);
     await this.#answerSent(user, view, other.optionId);
+  }
+
+  async sentPredictionsOf(user: string, position: number): Promise<readonly string[] | undefined> {
+    const game = await this.#sentGameKept(this.#sentGameScreenOf(user).sentGameId);
+    const member = game.memberOf(this.#playerCalled(user).identity);
+    const dilemma = game.dilemmas[position - 1];
+    if (!member || !dilemma) return undefined;
+    const answer = game
+      .answersOf(member.id)
+      .find(({ dilemmaId }) => dilemmaId === dilemma.dilemmaId);
+    if (!answer) return undefined;
+    return answer.votePredictions.map(
+      ({ playerId }) => game.members.find(({ id }) => id === playerId)?.nickname ?? playerId,
+    );
   }
 
   async sentVoteOf(user: string, position: number): Promise<string | null | undefined> {
@@ -5274,6 +5350,7 @@ export class AcceptanceDriver implements GameDriver {
       ambience: screen.ambience ?? DEFAULT_CHOICES.ambience,
       ...(screen.anonymous && { settings: { ...SETTINGS_TO_SEND, variant: 'anonymous' as const } }),
       deadlineHours: screen.deadlineHours,
+      predictions: predictionsOf(screen),
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: DEFAULT_CHOICES.deviceLanguage,
       playedDilemmaIds: played,
