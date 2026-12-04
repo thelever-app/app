@@ -21,6 +21,8 @@ import {
 import {
   EraseDilemmasDataUseCase,
   ExportDilemmasDataUseCase,
+  ForgetDailyVotesOfUseCase,
+  type DailyVoteRepository,
   type WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import {
@@ -32,6 +34,9 @@ import {
   type PlayerNotifier,
   type RoomRepository,
   type SentGameRepository,
+  type LeagueRepository,
+  type LeagueDayRepository,
+  ExportLeaguesUseCase,
   type Usage,
 } from '@thelever-app/game';
 import {
@@ -60,6 +65,7 @@ import {
   dilemmasPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
+  leaguePersonalData,
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
 } from '@thelever-app/integrations/identity';
@@ -80,11 +86,15 @@ export interface PrivacyDependencies {
   readonly analyticsEvents: AnalyticsEventRepository;
   readonly dataDeletions: DataDeletionRepository;
   readonly worldResults: WorldResultRepository;
+  readonly dailyVotes: DailyVoteRepository;
   readonly likes: DilemmaLikes;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
   /** The sent games, where the member a device claimed is freed when its player's data go. */
   readonly sentGameRepository: SentGameRepository;
+  /** The leagues and their days, which forget the member of a player whose data go. */
+  readonly leagueRepository: LeagueRepository;
+  readonly leagueDayRepository: LeagueDayRepository;
   readonly issues: IssueRepository;
   readonly moderationNotices: ModerationNoticeRepository;
   readonly notifier: PlayerNotifier;
@@ -125,6 +135,8 @@ function eraseGameDataOf({
   roomRepository,
   gameRepository,
   sentGameRepository,
+  leagueRepository,
+  leagueDayRepository,
   notifier,
   clock,
 }: PrivacyDependencies): EraseGameDataUseCase {
@@ -135,6 +147,7 @@ function eraseGameDataOf({
     clock,
     new CryptoRandomness(),
     sentGameRepository,
+    { leagues: leagueRepository, days: leagueDayRepository },
   );
 }
 
@@ -156,7 +169,10 @@ export function privacyUseCases(dependencies: PrivacyDependencies): PrivacyUseCa
       acceptances,
       published,
       clock,
-      new GameDataInGame(eraseGameDataOf(dependencies)),
+      new GameDataInGame(
+        eraseGameDataOf(dependencies),
+        new ForgetDailyVotesOfUseCase(dependencies.dailyVotes),
+      ),
       new DeletionLogInIdentity(
         new LogGameConsentWithdrawalUseCase(dataDeletions, idGenerator, clock),
       ),
@@ -184,7 +200,8 @@ export function personalDataUseCases(
 ): PersonalDataUseCases {
   const { firstAccesses, acceptances, analyticsObjections, analyticsEvents, dataDeletions } =
     dependencies;
-  const { worldResults, likes, issues, moderationNotices, idGenerator, clock } = dependencies;
+  const { worldResults, dailyVotes, likes, issues, moderationNotices, idGenerator, clock } =
+    dependencies;
   const eraseGameData = eraseGameDataOf(dependencies);
   const stores: PersonalDataStore[] = [
     new FirstAccessPersonalData(firstAccesses),
@@ -193,10 +210,13 @@ export function personalDataUseCases(
       new EraseConsentDataUseCase(analyticsObjections),
     ),
     dilemmasPersonalData(
-      new ExportDilemmasDataUseCase(worldResults),
-      new EraseDilemmasDataUseCase(worldResults),
+      new ExportDilemmasDataUseCase(worldResults, dailyVotes),
+      new EraseDilemmasDataUseCase(worldResults, dailyVotes),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
+    leaguePersonalData(
+      new ExportLeaguesUseCase(dependencies.leagueRepository, dependencies.leagueDayRepository),
+    ),
     moderationPersonalData(
       new ExportModerationDataUseCase({ issues, notices: moderationNotices }),
       new EraseModerationDataUseCase({ issues, notices: moderationNotices }),

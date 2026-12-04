@@ -32,6 +32,7 @@ function row(facts: Record<string, unknown> = {}) {
       Comprometido: { type: 'checkbox', checkbox: value('compromising', false) },
       Escala: { type: 'select', select: value('scale', { name: 'everyday' }) },
       'Orden fijo': { type: 'checkbox', checkbox: value('fixedOrder', false) },
+      'Dilema del día': { type: 'date', date: value('dailyOn', null) },
     },
   };
 }
@@ -106,6 +107,21 @@ describe('NotionCuratedCatalog', () => {
         scale: 'extreme',
         fixedOrder: true,
       });
+    });
+
+    it('should read the day it is the daily dilemma, if the curation team set one', async () => {
+      // Arrange
+      const { catalog } = notionWith([
+        row({ number: 1, dailyOn: { start: '2026-12-10', end: null, time_zone: null } }),
+        row({ number: 2 }),
+      ]);
+
+      // Act
+      const { approved } = await catalog.read();
+
+      // Assert
+      expect(approved[0]?.dailyOn).toBe('2026-12-10');
+      expect(approved[1]).not.toHaveProperty('dailyOn');
     });
 
     it('should ask only for the approved and discarded dilemmas, with the token and the version of the API', async () => {

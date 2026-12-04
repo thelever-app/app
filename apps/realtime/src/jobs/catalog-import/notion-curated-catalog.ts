@@ -57,6 +57,7 @@ const Row = z.object({
     Comprometido: z.object({ checkbox: z.boolean() }),
     Escala: z.object({ select: z.object({ name: z.enum(SCALES) }) }),
     'Orden fijo': z.object({ checkbox: z.boolean() }),
+    'Dilema del día': z.object({ date: z.object({ start: z.string() }).nullable() }).optional(),
   }),
 });
 
@@ -101,6 +102,7 @@ function dilemmaOf(row: z.infer<typeof Row>): CuratedDilemma {
     scale: p.Escala.select.name,
     fixedOrder: p['Orden fijo'].checkbox,
     ...(reviewed && { arguments: parseArguments(withGap(p.Argumentos.rich_text), options) }),
+    ...(p['Dilema del día']?.date && { dailyOn: p['Dilema del día'].date.start.slice(0, 10) }),
   };
 }
 

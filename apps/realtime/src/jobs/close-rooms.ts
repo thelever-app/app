@@ -3,12 +3,23 @@ import {
   databaseConfigFrom,
   openDatabase,
   inTransaction,
+  PostgresDailySchedule,
+  PostgresDailyVoteRepository,
+  PostgresDilemmaRepository,
   PostgresInstances,
+  PostgresLeagueDayRepository,
+  PostgresLeagueRepository,
+  PostgresWorldResultRepository,
 } from '@thelever-app/db';
+import {
+  ForgetEndedDailyVotesUseCase,
+  PublishDailyWorldResultsUseCase,
+} from '@thelever-app/dilemmas';
 import {
   CloseSentGamesUseCase,
   DeleteClosedRoomsUseCase,
   DisconnectConnectionsUseCase,
+  SweepLeaguesUseCase,
 } from '@thelever-app/game';
 import { privacyUseCases } from '../composition/privacy.ts';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
@@ -20,9 +31,10 @@ import { sweepRooms } from './sweep-rooms.ts';
 
 // The Cloud Run job close-rooms, which Cloud Scheduler runs every hour: no closed room lasts more
 // than an hour and a quarter. It also records the sent games whose deadline ended as closed, which
-// anyone opening them already sees, and deletes those closed a day before or more. It ends
-// with an error if a room or a sent game could not be handled, so the next run tries again and the
-// alert of the job fires.
+// anyone opening them already sees, and deletes those closed a day before or more. It closes the
+// days of the leagues that are due and forgets what they no longer keep, publishes the world result
+// of the daily dilemmas being played, and forgets the votes of the day kept until now. It ends with an error if anything could not be handled, so the
+// next run tries again and the alert of the job fires.
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error('FIREBASE_PROJECT_ID is not set');
 const logger = new CloudLoggingLogger({ projectId });
@@ -79,6 +91,40 @@ try {
   });
 } catch (error) {
   logger.error('closing the sent games failed', error);
+  process.exitCode = 1;
+}
+try {
+  const { deletedLeagueIds } = await new SweepLeaguesUseCase(
+    new PostgresLeagueRepository(db),
+    new PostgresLeagueDayRepository(db),
+    clock,
+    (command) => inTransaction(db, command),
+  ).execute();
+  logger.info('leagues swept', { deleted: deletedLeagueIds.length });
+} catch (error) {
+  logger.error('sweeping the leagues failed', error);
+  process.exitCode = 1;
+}
+try {
+  await new PublishDailyWorldResultsUseCase(
+    new PostgresDailySchedule(db),
+    new PostgresDilemmaRepository(db),
+    new PostgresWorldResultRepository(db),
+    clock,
+  ).execute();
+  logger.info('the world results of the daily dilemmas were published', {});
+} catch (error) {
+  logger.error('publishing the world results of the daily dilemmas failed', error);
+  process.exitCode = 1;
+}
+try {
+  const { forgotten } = await new ForgetEndedDailyVotesUseCase(
+    new PostgresDailyVoteRepository(db),
+    clock,
+  ).execute();
+  logger.info('votes of the day forgotten', { forgotten });
+} catch (error) {
+  logger.error('forgetting the votes of the day failed', error);
   process.exitCode = 1;
 } finally {
   await database.close();

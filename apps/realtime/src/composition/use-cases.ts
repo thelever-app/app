@@ -1,5 +1,15 @@
 import type { SentGameUseCases } from '../sent-games/sent-game.endpoints.ts';
+import type { LeagueUseCases } from '../leagues/league.endpoints.ts';
+
 import {
+  CastDailyVoteUseCase,
+  type DailySchedule,
+  type DailyVoteRepository,
+  FindDailyVoteUseCase,
+  FindScheduledDailyDilemmaUseCase,
+  GetDailyDilemmasUseCase,
+  ReadDailyDilemmaUseCase,
+  type WorldResultRepository,
   type DilemmaQueries,
   type DilemmaRepository,
   FindCandidatesUseCase,
@@ -69,9 +79,23 @@ import {
   CloseNowUseCase,
   type LinkIdGenerator,
   type SentGameRepository,
+  AnswerLeagueDayUseCase,
+  BringBackToLeagueUseCase,
+  FoundLeagueUseCase,
+  GetLeaguePreviewUseCase,
+  GetLeagueUseCase,
+  JoinLeagueUseCase,
+  type LeagueDayRepository,
+  type LeagueRepository,
+  LeaveLeagueUseCase,
+  ListYourLeaguesUseCase,
+  RecordLeagueReminderUseCase,
+  ReportLeagueDilemmaUseCase,
+  TakeOutOfLeagueUseCase,
 } from '@thelever-app/game';
 import { CachedDilemmaCatalog } from '@thelever-app/game/cache';
 import {
+  DilemmasDailyDilemmas,
   ModerationDilemmaReports,
   ModerationNicknameReports,
   PublishedDilemmasCatalog,
@@ -399,5 +423,105 @@ export function sentGameUseCases({
     playAgain: new PlayAgainUseCase(repository, clock),
     takeOut: new TakeOutUseCase(repository, clock, usage),
     closeNow: new CloseNowUseCase(repository, clock, usage),
+  };
+}
+
+/** What the daily dilemmas and the leagues need. */
+export interface LeagueDependencies {
+  readonly dilemmaRepository: DilemmaRepository;
+  readonly worldResults: WorldResultRepository;
+  readonly dailySchedule: DailySchedule;
+  readonly dailyVotes: DailyVoteRepository;
+  readonly leagueRepository: LeagueRepository;
+  readonly leagueDayRepository: LeagueDayRepository;
+  readonly sealProvider: SealProvider;
+  readonly idGenerator: IdGenerator;
+  readonly linkIdGenerator: LinkIdGenerator;
+  readonly clock: Clock;
+  readonly usage: Usage;
+  readonly moderation: { readonly receiveDilemmaReport: ReceiveDilemmaReport };
+}
+
+/** The use cases of the daily dilemmas of Dilemas, which the leagues play too. */
+export interface DailyDilemmaUseCases {
+  readonly getDailyDilemmas: GetDailyDilemmasUseCase;
+  readonly castDailyVote: CastDailyVoteUseCase;
+}
+
+/**
+ * The use cases of the daily dilemmas, alone, and of the leagues (glossary, «Liga»), which play
+ * them with the votes of the day Dilemas keeps.
+ */
+export function leagueUseCases({
+  dilemmaRepository,
+  worldResults,
+  dailySchedule,
+  dailyVotes,
+  leagueRepository: leagues,
+  leagueDayRepository: days,
+  sealProvider,
+  idGenerator,
+  linkIdGenerator,
+  clock,
+  usage,
+  moderation,
+}: LeagueDependencies): { readonly daily: DailyDilemmaUseCases; readonly leagues: LeagueUseCases } {
+  const castDailyVote = new CastDailyVoteUseCase(
+    dilemmaRepository,
+    dailySchedule,
+    dailyVotes,
+    worldResults,
+    clock,
+  );
+  const dailyDilemmas = new DilemmasDailyDilemmas({
+    findScheduled: new FindScheduledDailyDilemmaUseCase(dilemmaRepository, dailySchedule),
+    findVote: new FindDailyVoteUseCase(dailyVotes),
+    read: new ReadDailyDilemmaUseCase(dilemmaRepository, worldResults),
+    cast: castDailyVote,
+  });
+  return {
+    daily: {
+      getDailyDilemmas: new GetDailyDilemmasUseCase(
+        dilemmaRepository,
+        dailySchedule,
+        dailyVotes,
+        worldResults,
+        clock,
+      ),
+      castDailyVote,
+    },
+    leagues: {
+      foundLeague: new FoundLeagueUseCase(
+        leagues,
+        linkIdGenerator,
+        idGenerator,
+        clock,
+        sealProvider,
+        usage,
+      ),
+      joinLeague: new JoinLeagueUseCase(leagues, idGenerator, clock, sealProvider, usage),
+      getLeague: new GetLeagueUseCase(leagues, days, dailyDilemmas, clock),
+      getLeaguePreview: new GetLeaguePreviewUseCase(leagues, sealProvider),
+      answerLeagueDay: new AnswerLeagueDayUseCase(
+        leagues,
+        days,
+        dailyDilemmas,
+        clock,
+        sealProvider,
+        usage,
+      ),
+      leaveLeague: new LeaveLeagueUseCase(leagues, days, clock, usage),
+      takeOutOfLeague: new TakeOutOfLeagueUseCase(leagues, usage),
+      bringBackToLeague: new BringBackToLeagueUseCase(leagues, usage),
+      recordLeagueReminder: new RecordLeagueReminderUseCase(leagues, usage),
+      reportLeagueDilemma: new ReportLeagueDilemmaUseCase(
+        leagues,
+        days,
+        dailyDilemmas,
+        clock,
+        new ModerationDilemmaReports(moderation.receiveDilemmaReport),
+      ),
+      listYourLeagues: new ListYourLeaguesUseCase(leagues, days, dailyDilemmas, clock),
+    },
   };
 }

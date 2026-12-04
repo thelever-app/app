@@ -23,23 +23,34 @@ import {
   PostgresPlayerNotifier,
   PostgresRoomRepository,
   PostgresSentGameRepository,
+  PostgresLeagueRepository,
+  PostgresLeagueDayRepository,
+  PostgresDailySchedule,
+  PostgresDailyVoteRepository,
   PostgresWorldResultRepository,
   type openListenClient,
 } from '@thelever-app/db';
 import type {
+  DailySchedule,
+  DailyVoteRepository,
   DilemmaQueries,
   DilemmaRepository,
   WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import {
+  InMemoryDailySchedule,
+  InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
   InMemoryWorldResultRepository,
 } from '@thelever-app/dilemmas/in-memory';
+import type { ScheduledDailyDilemma } from '@thelever-app/dilemmas';
 import { loadSeedDilemmas } from '@thelever-app/dilemmas/seed';
 import type {
   DilemmaLikes,
   GameRepository,
   PlayerNotifier,
+  LeagueDayRepository,
+  LeagueRepository,
   RoomRepository,
   SentGameRepository,
 } from '@thelever-app/game';
@@ -47,6 +58,8 @@ import {
   InMemoryDilemmaLikes,
   InMemoryGameRepository,
   InMemoryRoomRepository,
+  InMemoryLeagueDayRepository,
+  InMemoryLeagueRepository,
   InMemorySentGameRepository,
 } from '@thelever-app/game/in-memory';
 import type { DataDeletionRepository, FirstAccessRepository } from '@thelever-app/identity';
@@ -90,6 +103,12 @@ export interface StorageAdapters {
   readonly gameRepository: GameRepository;
   /** The sent games, which have no room. */
   readonly sentGameRepository: SentGameRepository;
+  /** The leagues and their days. */
+  readonly leagueRepository: LeagueRepository;
+  readonly leagueDayRepository: LeagueDayRepository;
+  /** The lists of daily dilemmas and the votes of the day. */
+  readonly dailySchedule: DailySchedule;
+  readonly dailyVotes: DailyVoteRepository;
   /** The likes, which outlive the rooms. */
   readonly likes: DilemmaLikes;
   /** The first access of each identity, which outlives the rooms too. */
@@ -119,7 +138,10 @@ export interface StorageAdapters {
 export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
   if (storage.kind === 'memory') {
     const dilemmaRepository = new InMemoryDilemmaRepository();
-    await loadSeedDilemmas(dilemmaRepository);
+    const seeds = await loadSeedDilemmas(dilemmaRepository);
+    const dailySchedule = new InMemoryDailySchedule();
+    await dailySchedule.replace(await seedSchedule(dilemmaRepository, seeds, new Date()));
+    const leagueDayRepository = new InMemoryLeagueDayRepository();
     return {
       dilemmaRepository,
       dilemmaQueries: dilemmaRepository,
@@ -129,6 +151,10 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       roomRepository: new InMemoryRoomRepository(),
       gameRepository: new InMemoryGameRepository(),
       sentGameRepository: new InMemorySentGameRepository(),
+      leagueRepository: new InMemoryLeagueRepository(leagueDayRepository),
+      leagueDayRepository,
+      dailySchedule,
+      dailyVotes: new InMemoryDailyVoteRepository(),
       likes: new InMemoryDilemmaLikes(),
       firstAccesses: new InMemoryFirstAccessRepository(),
       acceptances: new InMemoryAcceptanceRepository(),
@@ -151,6 +177,10 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     roomRepository: new PostgresRoomRepository(db, instanceId),
     gameRepository: new PostgresGameRepository(db),
     sentGameRepository: new PostgresSentGameRepository(db),
+    leagueRepository: new PostgresLeagueRepository(db),
+    leagueDayRepository: new PostgresLeagueDayRepository(db),
+    dailySchedule: new PostgresDailySchedule(db),
+    dailyVotes: new PostgresDailyVoteRepository(db),
     likes: new PostgresDilemmaLikes(db),
     firstAccesses: new PostgresFirstAccessRepository(db),
     acceptances: new PostgresAcceptanceRepository(db),
@@ -163,4 +193,35 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     notifierFor: () => new PostgresPlayerNotifier(db),
     runCommand: (command) => inTransaction(db, command),
   };
+}
+
+/** The days around today a room server in memory has daily dilemmas for, from yesterday on. */
+const SEED_SCHEDULE_DAYS = 32;
+
+/**
+ * In memory, with no team to schedule them, the daily dilemmas are the seed dilemmas, in turns,
+ * for each day around today, so the daily dilemma and the leagues can be played: classic those
+ * suitable for minors, spicy the rest. The seeds have no reviewed arguments, which the catalog of
+ * the team asks of a classic one.
+ */
+async function seedSchedule(
+  dilemmas: InMemoryDilemmaRepository,
+  seedIds: readonly string[],
+  now: Date,
+): Promise<ScheduledDailyDilemma[]> {
+  const byAmbience = { classic: [] as string[], spicy: [] as string[] };
+  for (const id of seedIds) {
+    const dilemma = await dilemmas.findById(id);
+    if (!dilemma || dilemma.translationOf || dilemma.compromising) continue;
+    byAmbience[dilemma.isSuitableForMinors() ? 'classic' : 'spicy'].push(id);
+  }
+  const yesterday = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1);
+  return Array.from({ length: SEED_SCHEDULE_DAYS }, (_, index) => {
+    const day = new Date(yesterday + index * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    return (['classic', 'spicy'] as const).flatMap((ambience) => {
+      const ids = byAmbience[ambience];
+      const dilemmaId = ids[index % Math.max(ids.length, 1)];
+      return dilemmaId ? [{ day, ambience, dilemmaId }] : [];
+    });
+  }).flat();
 }
