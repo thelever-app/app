@@ -2,6 +2,7 @@ import type { DidNotVoteReason } from '../../domain/entities/game.ts';
 import {
   KEPT_AFTER_CLOSING_MS,
   type DeadlineHours,
+  type SentGamePredictions,
   type SentGame,
   type SentGameMember,
 } from '../../domain/entities/sent-game.ts';
@@ -42,6 +43,8 @@ export interface GetSentGameOutput {
     readonly adultsOnly: boolean;
     readonly compromisingDilemmas: boolean;
     readonly deadlineHours: DeadlineHours;
+    /** How many each member predicts: everyone, or 3 per dilemma, spread across the game. */
+    readonly predictions: SentGamePredictions;
   };
   readonly deadlineAt: Date;
   /** Whether it is closed now: once everyone finished, or once its deadline ended. */
@@ -160,6 +163,7 @@ export class GetSentGameUseCase {
         adultsOnly: play.adultsOnly,
         compromisingDilemmas: play.compromisingDilemmas,
         deadlineHours: game.settings.deadlineHours,
+        predictions: game.settings.predictions,
       },
       deadlineAt: game.deadlineAt,
       closed,

@@ -269,4 +269,72 @@ describe('gameResults', () => {
     });
     expect(results.knownBestBy.get('TestAna')).toEqual({ playerIds: [], points: 0 });
   });
+
+  describe('when each one predicts only some of the others in each dilemma', () => {
+    /** Three dilemmas as threeVoted, with some predictions in the first two. */
+    function predicted(
+      first: readonly [string, string, string][],
+      second: readonly [string, string, string][],
+    ): ResultsDilemma[] {
+      const [one, two, three] = threeVoted();
+      return [
+        {
+          ...one!,
+          predictions: first.map(([playerId, aboutId, vote]) => ({ playerId, aboutId, vote })),
+        },
+        {
+          ...two!,
+          predictions: second.map(([playerId, aboutId, vote]) => ({ playerId, aboutId, vote })),
+        },
+        three!,
+      ];
+    }
+
+    it('should tell who knows each one best by the average points of their predictions about them', () => {
+      // Arrange
+      const dilemmas = predicted(
+        [
+          ['TestAna', 'TestMarta', WAIT],
+          ['TestLuis', 'TestMarta', WAIT],
+        ],
+        [['TestLuis', 'TestMarta', PULL]],
+      );
+
+      // Act
+      const total = gameResults({ players: players(), dilemmas });
+      const average = gameResults({ players: players(), dilemmas, averagePerPrediction: true });
+
+      // Assert
+      expect(total.knownBestBy.get('TestMarta')?.playerIds).toEqual(['TestAna', 'TestLuis']);
+      expect(average.knownBestBy.get('TestMarta')).toEqual({ playerIds: ['TestAna'], points: 40 });
+    });
+
+    it('should give Almas gemelas by the average points of the predictions of each pair', () => {
+      // Arrange
+      const dilemmas = predicted(
+        [
+          ['TestAna', 'TestMarta', WAIT],
+          ['TestMarta', 'TestAna', PULL],
+          ['TestAna', 'TestLuis', WAIT],
+          ['TestLuis', 'TestAna', PULL],
+        ],
+        [
+          ['TestAna', 'TestLuis', PULL],
+          ['TestLuis', 'TestAna', WAIT],
+        ],
+      );
+
+      // Act
+      const total = gameResults({ players: players(), dilemmas });
+      const average = gameResults({ players: players(), dilemmas, averagePerPrediction: true });
+
+      // Assert
+      expect(titleOf(total, 'almas-gemelas')?.winners).toEqual([
+        { playerIds: ['TestAna', 'TestLuis'], count: 3, of: 4 },
+      ]);
+      expect(titleOf(average, 'almas-gemelas')?.winners).toEqual([
+        { playerIds: ['TestAna', 'TestMarta'], count: 2, of: 2 },
+      ]);
+    });
+  });
 });

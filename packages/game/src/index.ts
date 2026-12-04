@@ -403,12 +403,16 @@ export {
   MAXIMUM_GAME_NAME_LENGTH,
   MAXIMUM_SENT_GAME_DILEMMAS,
   SENT_GAME_DILEMMAS,
+  SENT_GAME_PREDICTIONS,
+  PREDICTIONS_PER_DILEMMA,
+  MEMBERS_TO_PREDICT_THREE_PER_DILEMMA,
   DEFAULT_DEADLINE_HOURS,
   KEPT_AFTER_CLOSING_MS,
   type ClosedBy,
   type DeadlineHours,
   type SentGameMember,
   type SentGameSettings,
+  type SentGamePredictions,
   type SentGameSnapshot,
 } from './domain/entities/sent-game.ts';
 export { SentGameClosedError } from './domain/errors/sent-game-closed.error.ts';

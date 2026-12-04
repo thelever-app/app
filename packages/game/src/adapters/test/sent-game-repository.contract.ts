@@ -48,6 +48,7 @@ export function sentGame(id = 'TestSentGameId'): SentGame {
         deadlineHours: 2,
         deadlineText: 'mañana a las 16:00',
         name: 'Cena del viernes',
+        predictions: 'everyone',
       },
       dilemmas: ['TestDilemma1', 'TestDilemma2', 'TestDilemma3'].map((dilemmaId, index) => ({
         dilemmaId,
@@ -72,6 +73,51 @@ export function describeSentGameRepositoryContract(
   create: () => Promise<SentGameRepository>,
 ): void {
   describe(`${name} (SentGameRepository contract)`, () => {
+    it('gives back how many each member predicts', async () => {
+      const repository = await create();
+      const game = SentGame.send(
+        {
+          id: 'TestThreePerDilemmaId',
+          sender: {
+            nickname: 'Ana',
+            avatar: new AvatarVO('face-03', 'rust'),
+            identity: 'TestAnaIdentityThree',
+            underEighteen: false,
+          },
+          memberNicknames: ['Luis', 'Marta', 'Pablo'],
+          settings: {
+            ambience: 'classic',
+            play: playSettingsOf('classic', {
+              dilemmaLanguage: 'es',
+              newDilemmas: true,
+            }).toSnapshot(),
+            deadlineHours: 8,
+            deadlineText: 'hoy a las 23:00',
+            name: null,
+            predictions: 'three-per-dilemma',
+          },
+          dilemmas: [
+            {
+              dilemmaId: 'TestDilemma1',
+              version: 1,
+              optionIds: ['TestPull', 'TestWait'],
+              hasGap: false,
+              fixedOrder: true,
+            },
+          ],
+          at: SENT_AT,
+          memberIds: ['ThreeAna', 'ThreeLuis', 'ThreeMarta', 'ThreePablo'],
+        },
+        new FixedRandomness(0),
+      );
+
+      await repository.save(game);
+
+      expect((await repository.findById('TestThreePerDilemmaId'))?.settings.predictions).toBe(
+        'three-per-dilemma',
+      );
+    });
+
     it('gives back a sent game as it was saved, with its members, answers, reports, who sits out and closing', async () => {
       const repository = await create();
       const game = sentGame();
