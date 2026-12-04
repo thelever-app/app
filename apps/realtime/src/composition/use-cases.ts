@@ -91,6 +91,7 @@ import {
   ListYourLeaguesUseCase,
   RecordLeagueReminderUseCase,
   ReportLeagueDilemmaUseCase,
+  LikeLeagueDilemmaUseCase,
   TakeOutOfLeagueUseCase,
 } from '@thelever-app/game';
 import { CachedDilemmaCatalog } from '@thelever-app/game/cache';
@@ -434,6 +435,8 @@ export interface LeagueDependencies {
   readonly dailyVotes: DailyVoteRepository;
   readonly leagueRepository: LeagueRepository;
   readonly leagueDayRepository: LeagueDayRepository;
+  /** The likes, which the reveal of a day of a league tells each member of. */
+  readonly likes: DilemmaLikes;
   readonly sealProvider: SealProvider;
   readonly idGenerator: IdGenerator;
   readonly linkIdGenerator: LinkIdGenerator;
@@ -459,6 +462,7 @@ export function leagueUseCases({
   dailyVotes,
   leagueRepository: leagues,
   leagueDayRepository: days,
+  likes,
   sealProvider,
   idGenerator,
   linkIdGenerator,
@@ -500,7 +504,8 @@ export function leagueUseCases({
         usage,
       ),
       joinLeague: new JoinLeagueUseCase(leagues, idGenerator, clock, sealProvider, usage),
-      getLeague: new GetLeagueUseCase(leagues, days, dailyDilemmas, clock),
+      getLeague: new GetLeagueUseCase(leagues, days, dailyDilemmas, clock, likes),
+      likeLeagueDilemma: new LikeLeagueDilemmaUseCase(leagues, days, likes, sealProvider, clock),
       getLeaguePreview: new GetLeaguePreviewUseCase(leagues, sealProvider),
       answerLeagueDay: new AnswerLeagueDayUseCase(
         leagues,

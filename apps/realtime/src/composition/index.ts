@@ -71,6 +71,7 @@ import {
   BringBackToLeagueEndpoint,
   RemindLeagueEndpoint,
   ReportLeagueDilemmaEndpoint,
+  LikeLeagueDilemmaEndpoint,
   FoundLeagueEndpoint,
   GetLeagueEndpoint,
   JoinLeagueEndpoint,
@@ -512,6 +513,7 @@ function leagueEndpoints(
     new BringBackToLeagueEndpoint(leagues.bringBackToLeague, runCommand),
     new RemindLeagueEndpoint(leagues.recordLeagueReminder),
     new ReportLeagueDilemmaEndpoint(leagues.reportLeagueDilemma, runCommand),
+    new LikeLeagueDilemmaEndpoint(leagues.likeLeagueDilemma, runCommand),
   ].map((endpoint) => requiringFirstAccess(endpoint, gate));
 }
 

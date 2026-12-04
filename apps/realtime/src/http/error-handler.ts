@@ -48,6 +48,7 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'invalid-league-name': 400,
   'invalid-time-zone': 400,
   'predictions-missing': 400,
+  'league-day-not-revealed': 409,
   'no-daily-dilemma-today': 404,
   'no-daily-dilemma': 404,
   'not-today': 400,

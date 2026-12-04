@@ -9,6 +9,7 @@ import type {
   ListYourLeaguesUseCase,
   RecordLeagueReminderUseCase,
   ReportLeagueDilemmaUseCase,
+  LikeLeagueDilemmaUseCase,
   TakeOutOfLeagueUseCase,
 } from '@thelever-app/game';
 import {
@@ -20,6 +21,7 @@ import {
   LeaguePreviewDto,
   LeagueQueryDto,
   ReportLeagueDilemmaRequestDto,
+  LikeLeagueDilemmaRequestDto,
   TakeOutOfLeagueRequestDto,
   YourLeaguesResponseDto,
 } from '@thelever-app/protocol';
@@ -42,6 +44,7 @@ export interface LeagueUseCases {
   readonly listYourLeagues: ListYourLeaguesUseCase;
   readonly recordLeagueReminder: RecordLeagueReminderUseCase;
   readonly reportLeagueDilemma: ReportLeagueDilemmaUseCase;
+  readonly likeLeagueDilemma: LikeLeagueDilemmaUseCase;
 }
 
 /** POST /leagues: whoever calls founds a league, its first member. */
@@ -276,6 +279,33 @@ export class ReportLeagueDilemmaEndpoint implements HttpEndpoint {
         reason,
         comment: comment ?? null,
         language,
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** PUT /leagues/:leagueId/likes: a member likes the dilemma of the reveal of a day, or takes it back. */
+export class LikeLeagueDilemmaEndpoint implements HttpEndpoint {
+  readonly method = 'put';
+  readonly path = '/leagues/:leagueId/likes';
+  readonly authenticated = true;
+  readonly #likeLeagueDilemma: LikeLeagueDilemmaUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(likeLeagueDilemma: LikeLeagueDilemmaUseCase, runCommand: RunCommand) {
+    this.#likeLeagueDilemma = likeLeagueDilemma;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { day, liked } = parseBody(LikeLeagueDilemmaRequestDto, req.body);
+    await this.#runCommand(() =>
+      this.#likeLeagueDilemma.execute({
+        leagueId: String(req.params.leagueId),
+        identity: identityOf(res),
+        day,
+        liked,
       }),
     );
     res.status(204).end();

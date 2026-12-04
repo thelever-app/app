@@ -533,6 +533,7 @@ export const ErrorCodeDto = z.enum([
   'invalid-league-name',
   'invalid-time-zone',
   'league-day-closed',
+  'league-day-not-revealed',
   'already-answered-the-day',
   'predictions-missing',
   'no-daily-dilemma-today',

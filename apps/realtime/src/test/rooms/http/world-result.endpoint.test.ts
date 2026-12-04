@@ -59,12 +59,12 @@ describe('GET /dilemmas/:publicId/world-result', () => {
   it('should show no figures of a dilemma with fewer than 20 published answers', async () => {
     // Arrange
     const server = await composedHttpServer();
-    const [first] = await optionsOf(server);
+    const [first, second] = await optionsOf(server);
 
     // Act
     const response = await request(server)
       .get('/dilemmas/seed-trolley-public/world-result')
-      .query({ option: first, prediction: '50' })
+      .query({ option: first, prediction: `${first}:50,${second}:50` })
       .set('Authorization', bearer('ana'));
 
     // Assert
@@ -72,15 +72,15 @@ describe('GET /dilemmas/:publicId/world-result', () => {
     expect(response.body).toEqual({ shown: false, answers: 0, needed: 20 });
   });
 
-  it('should answer invalid-message for a prediction that is not a whole percentage', async () => {
+  it('should answer invalid-message for a prediction that does not share 100 % among the options', async () => {
     // Arrange
     const server = await composedHttpServer();
-    const [first] = await optionsOf(server);
+    const [first, second] = await optionsOf(server);
 
     // Act
     const response = await request(server)
       .get('/dilemmas/seed-trolley-public/world-result')
-      .query({ option: first, prediction: '150' })
+      .query({ option: first, prediction: `${first}:150,${second}:50` })
       .set('Authorization', bearer('ana'));
 
     // Assert

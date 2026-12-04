@@ -10,7 +10,7 @@ describe('WorldOutcomeDto', () => {
         { optionId: 'TestOptionA', percentage: 71 },
         { optionId: 'TestOptionB', percentage: 29 },
       ],
-      yours: { percentage: 71, predictionOff: 21 },
+      yours: { percentage: 71, points: 79 },
     };
 
     expect(WorldOutcomeDto.parse(shown)).toEqual(shown);
