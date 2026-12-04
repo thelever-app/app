@@ -309,6 +309,52 @@ describe('gameResults', () => {
       expect(average.knownBestBy.get('TestMarta')).toEqual({ playerIds: ['TestAna'], points: 40 });
     });
 
+    it('should not count the predictions about who did not vote the dilemma', () => {
+      // Arrange
+      const dilemmas = [
+        ...predicted(
+          [
+            ['TestAna', 'TestMarta', WAIT],
+            ['TestLuis', 'TestMarta', WAIT],
+          ],
+          [],
+        ),
+        {
+          ...dilemma(
+            { TestAna: PULL, TestLuis: PULL },
+            { predictions: [['TestAna', 'TestMarta', PULL]] },
+          ),
+        },
+      ];
+
+      // Act
+      const results = gameResults({ players: players(), dilemmas, averagePerPrediction: true });
+
+      // Assert
+      expect(results.knownBestBy.get('TestMarta')?.playerIds).toEqual(['TestAna', 'TestLuis']);
+    });
+
+    it('should give Almas gemelas only to a pair who predicted each other', () => {
+      // Arrange
+      const dilemmas = predicted(
+        [
+          ['TestAna', 'TestMarta', WAIT],
+          ['TestMarta', 'TestAna', PULL],
+          ['TestAna', 'TestLuis', WAIT],
+          ['TestLuis', 'TestAna', WAIT],
+        ],
+        [['TestLuis', 'TestMarta', WAIT]],
+      );
+
+      // Act
+      const results = gameResults({ players: players(), dilemmas, averagePerPrediction: true });
+
+      // Assert
+      expect(titleOf(results, 'almas-gemelas')?.winners).toEqual([
+        { playerIds: ['TestAna', 'TestMarta'], count: 2, of: 2 },
+      ]);
+    });
+
     it('should give Almas gemelas by the average points of the predictions of each pair', () => {
       // Arrange
       const dilemmas = predicted(
