@@ -1438,7 +1438,10 @@
       "missing_other": "Faltan {{count, number}} · cierra a medianoche",
       "week_one": "{{position, number}}.º esta semana · {{count}} punto",
       "week_many": "{{position, number}}.º esta semana · {{count, number}} puntos",
-      "week_other": "{{position, number}}.º esta semana · {{count, number}} puntos"
+      "week_other": "{{position, number}}.º esta semana · {{count, number}} puntos",
+      "lastWeek_one": "{{position, number}}.º la semana pasada · {{count}} punto",
+      "lastWeek_many": "{{position, number}}.º la semana pasada · {{count, number}} puntos",
+      "lastWeek_other": "{{position, number}}.º la semana pasada · {{count, number}} puntos"
     },
     "loading": "Cargando…",
     "none": "Hoy no hay dilema del día.",

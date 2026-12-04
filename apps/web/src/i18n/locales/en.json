@@ -1394,7 +1394,9 @@
       "missing_one": "{{count}} missing · closes at midnight",
       "missing_other": "{{count, number}} missing · closes at midnight",
       "week_one": "#{{position, number}} this week · {{count}} point",
-      "week_other": "#{{position, number}} this week · {{count, number}} points"
+      "week_other": "#{{position, number}} this week · {{count, number}} points",
+      "lastWeek_one": "#{{position, number}} last week · {{count}} point",
+      "lastWeek_other": "#{{position, number}} last week · {{count, number}} points"
     },
     "loading": "Loading…",
     "none": "There is no daily dilemma today.",

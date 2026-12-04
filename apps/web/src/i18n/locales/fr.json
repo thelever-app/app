@@ -1438,7 +1438,10 @@
       "missing_other": "Il en manque {{count, number}} · ferme à minuit",
       "week_one": "{{position, number}}e cette semaine · {{count}} point",
       "week_many": "{{position, number}}e cette semaine · {{count, number}} points",
-      "week_other": "{{position, number}}e cette semaine · {{count, number}} points"
+      "week_other": "{{position, number}}e cette semaine · {{count, number}} points",
+      "lastWeek_one": "{{position, number}}e la semaine dernière · {{count}} point",
+      "lastWeek_many": "{{position, number}}e la semaine dernière · {{count, number}} points",
+      "lastWeek_other": "{{position, number}}e la semaine dernière · {{count, number}} points"
     },
     "loading": "Chargement…",
     "none": "Pas de dilemme du jour aujourd’hui.",

@@ -81,7 +81,7 @@ function DailyCard({
       data-ambience={dilemma.ambience}
       data-voted={dilemma.yours !== null}
     >
-      <p className={styles.label}>
+      <h2 className={styles.label}>
         <Icon name="today" size={16} />
         {label}
         {dilemma.ambience === 'spicy' && (
@@ -90,7 +90,7 @@ function DailyCard({
             {t('daily.adults')}
           </span>
         )}
-      </p>
+      </h2>
       <p className={styles.question}>{dilemma.text}</p>
       {dilemma.yours === null ? (
         <Link className={styles.outline} to={dailyPath(dilemma.ambience)}>
@@ -141,12 +141,14 @@ function DailyCard({
 }
 
 /**
- * A league of the ambience: «Te toca responder» while the device has not answered, with a thicker
- * ring; «Ya está la revelación» with the place of the week once a day closed.
+ * A league of the ambience: «Te toca responder», with a thicker ring, while the device has not
+ * answered the day, which closes at midnight; if it has, «Ya está la revelación» with its place in
+ * the week of that reveal once a day closed.
  */
 function YourLeagueRow({ league }: { readonly league: YourLeague }) {
   const { t } = useTranslation();
-  const yourTurn = !league.revealReady && !league.answered;
+  const yourTurn = !league.answered;
+  const revealed = !yourTurn && league.revealReady;
   return (
     <Link
       className={styles.league}
@@ -160,14 +162,12 @@ function YourLeagueRow({ league }: { readonly league: YourLeague }) {
       <span className={styles.leagueText}>
         <span className={styles.leagueTitle}>
           <span className={styles.leagueName}>{league.name}</span>
-          {league.revealReady && (
-            <span className={styles.revealBadge}>{t('daily.leagues.revealReady')}</span>
-          )}
           {yourTurn && <span className={styles.turnBadge}>{t('daily.leagues.yourTurn')}</span>}
+          {revealed && <span className={styles.revealBadge}>{t('daily.leagues.revealReady')}</span>}
         </span>
         <span className={styles.leagueLine}>
-          {league.revealReady
-            ? t('daily.leagues.week', {
+          {revealed
+            ? t(league.week.closed ? 'daily.leagues.lastWeek' : 'daily.leagues.week', {
                 position: league.week.position,
                 count: league.week.points,
               })

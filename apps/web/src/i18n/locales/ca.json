@@ -1438,7 +1438,10 @@
       "missing_other": "En falten {{count, number}} · tanca a mitjanit",
       "week_one": "{{position, number}}. aquesta setmana · {{count}} punt",
       "week_many": "{{position, number}}. aquesta setmana · {{count, number}} punts",
-      "week_other": "{{position, number}}. aquesta setmana · {{count, number}} punts"
+      "week_other": "{{position, number}}. aquesta setmana · {{count, number}} punts",
+      "lastWeek_one": "{{position, number}}. la setmana passada · {{count}} punt",
+      "lastWeek_many": "{{position, number}}. la setmana passada · {{count, number}} punts",
+      "lastWeek_other": "{{position, number}}. la setmana passada · {{count, number}} punts"
     },
     "loading": "Carregant…",
     "none": "Avui no hi ha dilema del dia.",

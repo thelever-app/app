@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { YourLeaguesResponseDto } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DailyDilemmas } from '../../src/daily/daily-dilemmas.tsx';
 import { DailyScreen } from '../../src/daily/daily-screen.tsx';
@@ -20,6 +21,20 @@ const WORLD_SHOWN = {
   yours: { percentage: 63, predictionOff: 23 },
 };
 
+function yourLeague(overrides: Partial<YourLeaguesResponseDto['leagues'][number]> = {}) {
+  return {
+    leagueId: 'league-1',
+    name: 'Los del insti',
+    ambience: 'classic' as const,
+    answered: false,
+    missing: 3,
+    endsAt: null,
+    revealReady: false,
+    week: { position: 1, points: 0, closed: false },
+    ...overrides,
+  };
+}
+
 describe('DailyDilemmas, on the home', () => {
   it('should show the classic and the spicy dilemma of the day, each with its league', async () => {
     // Arrange
@@ -27,18 +42,7 @@ describe('DailyDilemmas, on the home', () => {
       dailyDilemma(),
       dailyDilemma({ ambience: 'spicy', dilemmaId: 'daily-spicy' }),
     ]);
-    const yourLeagues = vi.fn(async () => [
-      {
-        leagueId: 'league-1',
-        name: 'Los del insti',
-        ambience: 'classic' as const,
-        answered: false,
-        missing: 3,
-        endsAt: null,
-        revealReady: false,
-        week: { position: 1, points: 0 },
-      },
-    ]);
+    const yourLeagues = vi.fn(async () => [yourLeague()]);
 
     // Act
     await renderAtRoute(<DailyDilemmas />, { api: fakeRoomApi({ dailyDilemmas, yourLeagues }) });
@@ -73,31 +77,49 @@ describe('DailyDilemmas, on the home', () => {
     expect(screen.queryByRole('link', { name: 'Votar y ver qué hizo el mundo' })).toBeNull();
   });
 
-  it('should show the place of the week in a league whose reveal is ready', async () => {
+  it.each([
+    [false, '2.º esta semana · 365 puntos'],
+    [true, '2.º la semana pasada · 365 puntos'],
+  ])(
+    'should show the place in the week of the reveal once answered, with the week closed %s',
+    async (closed, line) => {
+      // Act
+      await renderAtRoute(<DailyDilemmas />, {
+        api: fakeRoomApi({
+          dailyDilemmas: async () => [dailyDilemma()],
+          yourLeagues: async () => [
+            yourLeague({
+              answered: true,
+              revealReady: true,
+              week: { position: 2, points: 365, closed },
+            }),
+          ],
+        }),
+      });
+
+      // Assert
+      const league = await screen.findByTestId('your-league');
+      expect(league.textContent).toContain('Ya está la revelación');
+      expect(league.textContent).toContain(line);
+      expect(league.dataset.yourTurn).toBe('false');
+    },
+  );
+
+  it('should put the turn of today before the reveal of yesterday', async () => {
     // Act
     await renderAtRoute(<DailyDilemmas />, {
       api: fakeRoomApi({
         dailyDilemmas: async () => [dailyDilemma()],
-        yourLeagues: async () => [
-          {
-            leagueId: 'league-1',
-            name: 'Los del insti',
-            ambience: 'classic' as const,
-            answered: true,
-            missing: 0,
-            endsAt: null,
-            revealReady: true,
-            week: { position: 2, points: 365 },
-          },
-        ],
+        yourLeagues: async () => [yourLeague({ answered: false, missing: 2, revealReady: true })],
       }),
     });
 
     // Assert
     const league = await screen.findByTestId('your-league');
-    expect(league.textContent).toContain('Ya está la revelación');
-    expect(league.textContent).toContain('2.º esta semana · 365 puntos');
-    expect(league.textContent).not.toContain('Te toca responder');
+    expect(league.textContent).toContain('Te toca responder');
+    expect(league.textContent).toContain('Faltan 2 · cierra a medianoche');
+    expect(league.textContent).not.toContain('Ya está la revelación');
+    expect(league.dataset.yourTurn).toBe('true');
   });
 });
 
