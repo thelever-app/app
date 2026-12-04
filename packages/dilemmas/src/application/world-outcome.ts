@@ -1,4 +1,5 @@
 import type { Dilemma } from '../domain/entities/dilemma.ts';
+import { WorldPrediction } from '../domain/vos/world-prediction.vo.ts';
 import { MINIMUM_DAILY_WORLD_ANSWERS, WorldResult } from '../domain/vos/world-result.vo.ts';
 
 export type WorldOutcome =
@@ -13,8 +14,8 @@ export type WorldOutcome =
       readonly answers: number;
       /** Each option of the language read, with its share in whole percentages that add up to 100. */
       readonly options: readonly { readonly optionId: string; readonly percentage: number }[];
-      /** The share of the option voted, and how many points the prediction was off, if there was one. */
-      readonly yours: { readonly percentage: number; readonly predictionOff: number | null };
+      /** The share of the option voted, and the points of the prediction, if there was one. */
+      readonly yours: { readonly percentage: number; readonly points: number | null };
     };
 
 /**
@@ -25,7 +26,8 @@ export function worldOutcomeOf(
   dilemma: Dilemma,
   counts: ReadonlyMap<number, number>,
   position: number,
-  prediction: number | null,
+  /** The shares predicted for each option, by its position; null for a vote given in a league. */
+  prediction: readonly number[] | null,
 ): WorldOutcome {
   const result = new WorldResult(dilemma.options.map((_, at) => counts.get(at) ?? 0));
   if (!result.isShownFrom(MINIMUM_DAILY_WORLD_ANSWERS)) {
@@ -38,7 +40,7 @@ export function worldOutcomeOf(
     options: dilemma.options.map(({ id }, at) => ({ optionId: id, percentage: percentages[at]! })),
     yours: {
       percentage: percentages[position]!,
-      predictionOff: prediction === null ? null : result.predictionOff(position, prediction),
+      points: prediction === null ? null : result.pointsOf(new WorldPrediction(prediction)),
     },
   };
 }

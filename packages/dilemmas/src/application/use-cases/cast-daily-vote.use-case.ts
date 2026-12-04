@@ -1,4 +1,4 @@
-import { assertPrediction } from '../../domain/vos/world-result.vo.ts';
+import { type PredictedShare, WorldPrediction } from '../../domain/vos/world-prediction.vo.ts';
 import type { DailyAmbience } from '../../domain/services/daily-dilemma.ts';
 import { ballotOf } from '../ballot.ts';
 import { keptUntilOf } from '../daily-day.ts';
@@ -20,8 +20,11 @@ export interface CastDailyVoteInput {
   /** The language the option was read in. */
   readonly language: string;
   readonly optionId: string;
-  /** The share of the world predicted to vote the same, alone; null for a vote given in a league. */
-  readonly worldPrediction: number | null;
+  /**
+   * The share of the world predicted for each option as read, alone; null for a vote given in a
+   * league.
+   */
+  readonly worldPrediction: readonly PredictedShare[] | null;
   readonly underEighteen: boolean;
   /** The version a league plays, the one of when its day opened; the current one if none. */
   readonly version?: number;
@@ -71,7 +74,6 @@ export class CastDailyVoteUseCase {
     version,
   }: CastDailyVoteInput): Promise<CastDailyVoteOutput> {
     today(day, this.#clock);
-    if (worldPrediction !== null) assertPrediction(worldPrediction);
     const original = await scheduledOriginal(
       this.#dilemmaRepository,
       this.#schedule,
@@ -93,6 +95,12 @@ export class CastDailyVoteUseCase {
     }
     const read = await inLanguage(this.#dilemmaRepository, played, language);
     const ballot = ballotOf(read, optionId);
+    const prediction =
+      worldPrediction &&
+      WorldPrediction.of(
+        read.options.map(({ id }) => id),
+        worldPrediction,
+      );
     // Not counted again if the identity already voted that version alone, on the public web or
     // before withdrawing the game consent: its vote of the day is still this one.
     await this.#worldResults.countVote(identity, ballot);
@@ -103,7 +111,7 @@ export class CastDailyVoteUseCase {
       dilemmaId: ballot.dilemmaId,
       version: ballot.version,
       position: ballot.position,
-      worldPrediction,
+      worldPrediction: prediction?.shares ?? null,
       keptUntil: keptUntilOf(day),
     });
     return { dilemmaId: ballot.dilemmaId, version: ballot.version, position: ballot.position };

@@ -14,7 +14,8 @@ export interface DilemmasData {
     readonly version: number;
     /** The position of the option voted, from 0. */
     readonly position: number;
-    readonly worldPrediction: number | null;
+    /** The share predicted for each option, by its position; null for a vote given in a league. */
+    readonly worldPrediction: readonly number[] | null;
   }[];
 }
 

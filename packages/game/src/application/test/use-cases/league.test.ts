@@ -25,6 +25,9 @@ import { RecordLeagueReminderUseCase } from '../../use-cases/record-league-remin
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { InMemoryDilemmaReports } from '../../../adapters/in-memory/in-memory-dilemma-reports.ts';
 import { ReportLeagueDilemmaUseCase } from '../../use-cases/report-league-dilemma.use-case.ts';
+import { LikeLeagueDilemmaUseCase } from '../../use-cases/like-league-dilemma.use-case.ts';
+import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
+import { LeagueDayNotRevealedError } from '../../../domain/errors/league-day-not-revealed.error.ts';
 import { DilemmaAlreadyReportedError } from '../../../domain/errors/dilemma-already-reported.error.ts';
 import { GetLeagueUseCase } from '../../use-cases/get-league.use-case.ts';
 import { JoinLeagueUseCase } from '../../use-cases/join-league.use-case.ts';
@@ -78,10 +81,12 @@ function arrange() {
     usage,
   );
   const join = new JoinLeagueUseCase(leagues, ids, clock, seals, usage);
-  const get = new GetLeagueUseCase(leagues, days, daily, clock);
+  const likes = new InMemoryDilemmaLikes();
+  const get = new GetLeagueUseCase(leagues, days, daily, clock, likes);
   const answer = new AnswerLeagueDayUseCase(leagues, days, daily, clock, seals, usage);
   return {
     reports,
+    like: new LikeLeagueDilemmaUseCase(leagues, days, likes, seals, clock),
     report: new ReportLeagueDilemmaUseCase(leagues, days, daily, clock, reports),
     usage,
     remind: new RecordLeagueReminderUseCase(leagues, usage),
@@ -289,6 +294,36 @@ describe('a league', () => {
         [Luis, 70],
         [Marta, 40],
       ]);
+    });
+
+    it('lets a member like the dilemma of a reveal, and take it back, once the day closed', async () => {
+      const { answer, get, like, losDelInsti } = arrange();
+      const leagueId = await losDelInsti();
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      const day = '2026-12-10';
+      await expect(
+        like.execute({ leagueId, identity: 'luis-device', day, liked: true }),
+      ).rejects.toThrow(LeagueDayNotRevealedError);
+      for (const [identity, others] of [
+        ['ana-device', [Luis!, Marta!]],
+        ['luis-device', [Ana!, Marta!]],
+        ['marta-device', [Ana!, Luis!]],
+      ] as const) {
+        await answer.execute({
+          leagueId,
+          identity,
+          optionId: 'a',
+          votePredictions: others.map((playerId) => ({ playerId, vote: 'a' })),
+        });
+      }
+
+      await like.execute({ leagueId, identity: 'luis-device', day, liked: true });
+      const liked = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+      await like.execute({ leagueId, identity: 'luis-device', day, liked: false });
+      const unliked = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+
+      expect(liked.today?.reveal?.youLiked).toBe(true);
+      expect(unliked.today?.reveal?.youLiked).toBe(false);
     });
 
     it('closes at the midnight of the league, and the next day shows its reveal', async () => {

@@ -529,6 +529,7 @@ export { LeagueNotFoundError } from './domain/errors/league-not-found.error.ts';
 export { NicknameInTheLeagueError } from './domain/errors/nickname-in-the-league.error.ts';
 export { NoDailyDilemmaTodayError } from './domain/errors/no-daily-dilemma-today.error.ts';
 export { NotInTheLeagueError } from './domain/errors/not-in-the-league.error.ts';
+export { LeagueDayNotRevealedError } from './domain/errors/league-day-not-revealed.error.ts';
 export { NotTheFounderError } from './domain/errors/not-the-founder.error.ts';
 export { PredictionsMissingError } from './domain/errors/predictions-missing.error.ts';
 export { TakenOutOfTheLeagueError } from './domain/errors/taken-out-of-the-league.error.ts';
@@ -558,6 +559,10 @@ export {
 export { LeaveLeagueUseCase } from './application/use-cases/leave-league.use-case.ts';
 export { RecordLeagueReminderUseCase } from './application/use-cases/record-league-reminder.use-case.ts';
 export { ReportLeagueDilemmaUseCase } from './application/use-cases/report-league-dilemma.use-case.ts';
+export {
+  LikeLeagueDilemmaUseCase,
+  type LikeLeagueDilemmaInput,
+} from './application/use-cases/like-league-dilemma.use-case.ts';
 export {
   TakeOutOfLeagueUseCase,
   type ManageLeagueMemberInput,

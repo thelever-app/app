@@ -165,7 +165,10 @@ describe('GetWorldResultUseCase', () => {
       const result = await getWorldResult.execute({
         publicId: 'TestPublicId',
         optionId: 'dlm-1-a',
-        prediction: 50,
+        prediction: [
+          { optionId: 'dlm-1-a', share: 50 },
+          { optionId: 'dlm-1-b', share: 50 },
+        ],
       });
 
       // Assert
@@ -190,7 +193,10 @@ describe('GetWorldResultUseCase', () => {
       const result = await getWorldResult.execute({
         publicId: 'TestEnglishPublicId',
         optionId: 'dlm-1-en-a',
-        prediction: 70,
+        prediction: [
+          { optionId: 'dlm-1-en-a', share: 70 },
+          { optionId: 'dlm-1-en-b', share: 30 },
+        ],
       });
 
       // Assert
@@ -201,17 +207,24 @@ describe('GetWorldResultUseCase', () => {
           { optionId: 'dlm-1-en-a', percentage: 80 },
           { optionId: 'dlm-1-en-b', percentage: 20 },
         ],
-        yours: { percentage: 80, predictionOff: 10 },
+        yours: { percentage: 80, points: 90 },
       });
     });
 
-    it('should reject a prediction that is not a whole percentage from 0 to 100', async () => {
+    it('should reject a prediction that does not share 100 % among the options in steps of 5', async () => {
       // Arrange
       const { getWorldResult } = await worldWith(trolley());
 
       // Act & Assert
       await expect(
-        getWorldResult.execute({ publicId: 'TestPublicId', optionId: 'dlm-1-a', prediction: 120 }),
+        getWorldResult.execute({
+          publicId: 'TestPublicId',
+          optionId: 'dlm-1-a',
+          prediction: [
+            { optionId: 'dlm-1-a', share: 120 },
+            { optionId: 'dlm-1-b', share: -20 },
+          ],
+        }),
       ).rejects.toThrow(InvalidPredictionError);
     });
   });

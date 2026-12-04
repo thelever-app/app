@@ -151,7 +151,7 @@ describe('GetDailyDilemmasUseCase', () => {
         ambience: 'classic',
         language: 'es',
         optionId: voter < 15 ? 'classic-a' : 'classic-b',
-        worldPrediction: 50,
+        worldPrediction: split('classic-', 50),
         underEighteen: false,
       });
     }
@@ -166,7 +166,7 @@ describe('GetDailyDilemmasUseCase', () => {
 
     expect(classic?.yours).toEqual({
       optionId: 'classic-en-a',
-      worldPrediction: 50,
+      worldPrediction: split('classic-en-', 50),
       world: {
         shown: true,
         answers: 20,
@@ -174,11 +174,19 @@ describe('GetDailyDilemmasUseCase', () => {
           { optionId: 'classic-en-a', percentage: 75 },
           { optionId: 'classic-en-b', percentage: 25 },
         ],
-        yours: { percentage: 75, predictionOff: 25 },
+        yours: { percentage: 75, points: 75 },
       },
     });
   });
 });
+
+/** A prediction of the world of that many for the first option of the dilemma read with that prefix, the rest for the second. */
+function split(prefix: string, first: number) {
+  return [
+    { optionId: `${prefix}a`, share: first },
+    { optionId: `${prefix}b`, share: 100 - first },
+  ];
+}
 
 describe('CastDailyVoteUseCase', () => {
   it('should count the vote in the world result and keep it until a day after the day ends everywhere', async () => {
@@ -190,7 +198,7 @@ describe('CastDailyVoteUseCase', () => {
       ambience: 'classic',
       language: 'en',
       optionId: 'classic-en-b',
-      worldPrediction: 40,
+      worldPrediction: split('classic-en-', 40),
       underEighteen: false,
     });
 
@@ -203,7 +211,7 @@ describe('CastDailyVoteUseCase', () => {
         dilemmaId: 'classic',
         version: 1,
         position: 1,
-        worldPrediction: 40,
+        worldPrediction: [40, 60],
         keptUntil: new Date('2026-12-12T12:00:00Z'),
       },
     ]);
@@ -227,7 +235,7 @@ describe('CastDailyVoteUseCase', () => {
 
   it('should not take a second vote to the same dilemma, alone or in a league', async () => {
     const { cast } = await today();
-    const vote = (worldPrediction: number | null) =>
+    const vote = (worldPrediction: ReturnType<typeof split> | null) =>
       cast.execute({
         identity: 'TestIdentity',
         day: '2026-12-10',
@@ -239,7 +247,7 @@ describe('CastDailyVoteUseCase', () => {
       });
     await vote(null);
 
-    await expect(vote(40)).rejects.toThrow(AlreadyVotedError);
+    await expect(vote(split('classic-', 40))).rejects.toThrow(AlreadyVotedError);
   });
 
   it('should never take the spicy one from someone under 18', async () => {
@@ -252,7 +260,7 @@ describe('CastDailyVoteUseCase', () => {
         ambience: 'spicy',
         language: 'es',
         optionId: 'spicy-a',
-        worldPrediction: 40,
+        worldPrediction: split('spicy-', 40),
         underEighteen: true,
       }),
     ).rejects.toThrow(DilemmaOnlyForAdultsError);
@@ -267,7 +275,7 @@ describe('CastDailyVoteUseCase', () => {
         ambience: 'classic',
         language: 'es',
         optionId: 'classic-a',
-        worldPrediction: 40,
+        worldPrediction: split('classic-', 40),
         underEighteen: false,
       });
 
@@ -347,7 +355,7 @@ describe('ForgetEndedDailyVotesUseCase', () => {
       ambience: 'classic',
       language: 'es',
       optionId: 'classic-a',
-      worldPrediction: 40,
+      worldPrediction: split('classic-', 40),
       underEighteen: false,
     });
     let now = new Date('2026-12-12T11:59:59Z');
@@ -369,7 +377,7 @@ describe('ForgetDailyVotesOfUseCase', () => {
       ambience: 'classic' as const,
       language: 'es',
       optionId: 'classic-a',
-      worldPrediction: 40,
+      worldPrediction: split('classic-', 40),
       underEighteen: false,
     };
     await cast.execute({ ...vote, identity: 'TestIdentity' });
@@ -391,7 +399,7 @@ describe('the world result of the daily dilemma', () => {
     ambience: 'classic' as const,
     language: 'es',
     optionId,
-    worldPrediction: 50,
+    worldPrediction: split('classic-', 50),
     underEighteen: false,
   });
 
@@ -447,7 +455,7 @@ describe('the vote of the day, against what was voted before', () => {
     ambience: 'classic' as const,
     language: 'es',
     optionId,
-    worldPrediction: 50,
+    worldPrediction: split('classic-', 50),
     underEighteen: false,
   });
 

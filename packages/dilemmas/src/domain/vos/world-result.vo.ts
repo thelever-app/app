@@ -1,12 +1,5 @@
-import { InvalidPredictionError } from '../errors/invalid-prediction.error.ts';
 import { InvalidWorldCountError } from '../errors/invalid-world-count.error.ts';
-
-/** A prediction of the share of the world that voted the same: a whole percentage from 0 to 100. */
-export function assertPrediction(prediction: number): void {
-  if (!Number.isInteger(prediction) || prediction < 0 || prediction > 100) {
-    throw new InvalidPredictionError(prediction);
-  }
-}
+import type { WorldPrediction } from './world-prediction.vo.ts';
 
 /**
  * The new answers a version needs since its last publication to be published again: with fewer,
@@ -68,11 +61,23 @@ export class WorldResult {
     return shares;
   }
 
-  /** How many points off a prediction of the share of the option at that position was. */
-  predictionOff(position: number, prediction: number): number {
-    assertPrediction(prediction);
-    const share = this.percentages()[position];
-    if (share === undefined) throw new RangeError(`the dilemma has no option at ${position}`);
-    return Math.abs(prediction - share);
+  /**
+   * The points of a prediction of the world against how it voted, as in an anonymous room:
+   * 100 × (1 − ½ Σ |predicted − real|), with the real shares exact and only the points rounded.
+   * 100 when it is right, 0 when it is the other way round.
+   */
+  pointsOf(prediction: WorldPrediction): number {
+    const { shares } = prediction;
+    if (shares.length !== this.#counts.length) {
+      throw new RangeError(`the dilemma has ${this.#counts.length} options, not ${shares.length}`);
+    }
+    const answers = this.answers;
+    if (answers === 0) return 0;
+    // In hundredths of an answer, so the sum stays exact until the one division.
+    const off = this.#counts.reduce(
+      (total, count, position) => total + Math.abs((shares[position] ?? 0) * answers - 100 * count),
+      0,
+    );
+    return Math.round(100 - off / (2 * answers));
   }
 }
