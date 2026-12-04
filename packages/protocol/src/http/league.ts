@@ -179,6 +179,11 @@ export const YourLeaguesResponseDto = z.strictObject({
       missing: z.number().int().min(0),
       endsAt: z.iso.datetime().nullable(),
       revealReady: z.boolean(),
+      /** Where the device stands in the ranking of this week, with its points. */
+      week: z.strictObject({
+        position: z.number().int().min(1),
+        points: z.number().int().min(0),
+      }),
     }),
   ),
 });

@@ -104,7 +104,13 @@ describe('The routes of the leagues', () => {
     expect(taken.status).toBe(400);
     expect(taken.body.code).toBe('nickname-in-the-league');
     expect(yours.body.leagues).toEqual([
-      expect.objectContaining({ leagueId, name: 'Los del insti', answered: false, missing: 2 }),
+      expect.objectContaining({
+        leagueId,
+        name: 'Los del insti',
+        answered: false,
+        missing: 2,
+        week: { position: 1, points: 0 },
+      }),
     ]);
   });
 

@@ -4,12 +4,11 @@ import { NotInTheLeagueError } from '../../domain/errors/not-in-the-league.error
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import { addDays, dayOf, weekOf } from '../../domain/services/calendar.ts';
 import type { RankedPlayer } from '../../domain/services/rank-by-points.ts';
-import { weeklyRanking } from '../../domain/services/weekly-ranking.ts';
 import type { VotePrediction } from '../../domain/vos/answer.vo.ts';
 import type { DailyDilemmaReading, DailyDilemmas } from '../ports/daily-dilemmas.port.ts';
 import type { LeagueDayRepository } from '../ports/league-day-repository.port.ts';
 import type { LeagueRepository } from '../ports/league-repository.port.ts';
-import { closeIfDue, dayOfLeague, leagueOf } from './league-days.ts';
+import { closeIfDue, dayOfLeague, leagueOf, weeklyRankingOf } from './league-days.ts';
 
 /** What every member sees of a closed day: who voted what, who predicted what and the points. */
 export interface LeagueDayReveal {
@@ -134,13 +133,7 @@ export class GetLeagueUseCase {
     const rankingOf = async ({ monday, sunday }: { monday: string; sunday: string }) => ({
       monday,
       sunday,
-      ranking: weeklyRanking({
-        memberIds,
-        days: (await this.#days.findBetween(league.id, monday, sunday)).flatMap((day) => {
-          const points = day.points;
-          return points ? [{ day: day.day, points }] : [];
-        }),
-      }),
+      ranking: await weeklyRankingOf(league, { monday, sunday }, this.#days),
     });
 
     const yourAnswer = today?.answerOf(you.id) ?? null;
