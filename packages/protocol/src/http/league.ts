@@ -179,6 +179,12 @@ export const YourLeaguesResponseDto = z.strictObject({
       missing: z.number().int().min(0),
       endsAt: z.iso.datetime().nullable(),
       revealReady: z.boolean(),
+      /** Where the device stands in the week of the last day revealed; closed once it is over. */
+      week: z.strictObject({
+        position: z.number().int().min(1),
+        points: z.number().int().min(0),
+        closed: z.boolean(),
+      }),
     }),
   ),
 });

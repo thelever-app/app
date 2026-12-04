@@ -1,10 +1,10 @@
-import type { LeagueAmbience } from '../../domain/entities/league.ts';
+import type { League, LeagueAmbience } from '../../domain/entities/league.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
-import { addDays, dayOf } from '../../domain/services/calendar.ts';
+import { addDays, dayOf, weekOf } from '../../domain/services/calendar.ts';
 import type { DailyDilemmas } from '../ports/daily-dilemmas.port.ts';
 import type { LeagueDayRepository } from '../ports/league-day-repository.port.ts';
 import type { LeagueRepository } from '../ports/league-repository.port.ts';
-import { dayOfLeague } from './league-days.ts';
+import { closeIfDue, dayOfLeague, weeklyRankingOf } from './league-days.ts';
 
 export interface YourLeague {
   readonly leagueId: string;
@@ -18,9 +18,17 @@ export interface YourLeague {
   readonly endsAt: Date | null;
   /** Whether the reveal of a day is ready: today's, once closed, or yesterday's. */
   readonly revealReady: boolean;
+  /**
+   * Where the device stands in the ranking of the week of the last day revealed, with its points;
+   * closed when that week is over, as on a Monday with the reveal of the Sunday.
+   */
+  readonly week: { readonly position: number; readonly points: number; readonly closed: boolean };
 }
 
-/** The leagues the device is a member of, for the home, with what is waiting in each. */
+/**
+ * The leagues the device is a member of, for the home, with what is waiting in each. As on opening
+ * a league, it closes the days that are due, so the ranking counts their points.
+ */
 export class ListYourLeaguesUseCase {
   readonly #leagues: LeagueRepository;
   readonly #days: LeagueDayRepository;
@@ -50,6 +58,9 @@ export class ListYourLeaguesUseCase {
       const playing = league.playingMemberIds(todayIs);
       const today = await dayOfLeague(league, todayIs, this.#days, this.#daily);
       const yesterday = await this.#days.find(league.id, addDays(todayIs, -1));
+      for (const day of [today, yesterday]) {
+        if (day && closeIfDue(day, league, now)) await this.#days.save(day);
+      }
       const answered = today?.answeredMemberIds ?? [];
       const closedWithAnswers = (day: typeof today | undefined) =>
         !!day &&
@@ -63,8 +74,30 @@ export class ListYourLeaguesUseCase {
         missing: playing.filter((memberId) => !answered.includes(memberId)).length,
         endsAt: today?.endsAt ?? null,
         revealReady: closedWithAnswers(today) || closedWithAnswers(yesterday),
+        week: await placeOf(
+          member.id,
+          league,
+          !closedWithAnswers(today) && yesterday && closedWithAnswers(yesterday)
+            ? yesterday.day
+            : todayIs,
+          todayIs,
+          this.#days,
+        ),
       });
     }
     return yours;
   }
+}
+
+async function placeOf(
+  memberId: string,
+  league: League,
+  revealedDay: string,
+  todayIs: string,
+  days: LeagueDayRepository,
+): Promise<YourLeague['week']> {
+  const week = weekOf(revealedDay);
+  const ranking = await weeklyRankingOf(league, week, days);
+  const { position, points } = ranking.find(({ playerId }) => playerId === memberId)!;
+  return { position, points, closed: week.monday !== weekOf(todayIs).monday };
 }

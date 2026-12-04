@@ -1381,6 +1381,8 @@
     "adults": "18+",
     "vote": "Vote and see what the world did",
     "thoughtLikeYou": "{{percentage}} % voted the same as you",
+    "thoughtLikeYouAnswers_one": "<strong>{{percentage}} %</strong> voted the same as you · {{count}} answer",
+    "thoughtLikeYouAnswers_other": "<strong>{{percentage}} %</strong> voted the same as you · {{count, number}} answers",
     "fewTitle": "Still few answers",
     "firstTitle": "You are among the first to vote today",
     "fewBody": "The world result shows as soon as there are {{needed}} answers, and it updates every hour.",
@@ -1388,10 +1390,13 @@
     "playWithMyLeague": "Play it with my league",
     "leagues": {
       "revealReady": "The reveal is ready",
-      "yourTurn_one": "Your turn to answer · {{count}} missing",
-      "yourTurn_other": "Your turn to answer · {{count, number}} missing",
+      "yourTurn": "Your turn to answer",
       "missing_one": "{{count}} missing · closes at midnight",
-      "missing_other": "{{count, number}} missing · closes at midnight"
+      "missing_other": "{{count, number}} missing · closes at midnight",
+      "week_one": "#{{position, number}} this week · {{count}} point",
+      "week_other": "#{{position, number}} this week · {{count, number}} points",
+      "lastWeek_one": "#{{position, number}} last week · {{count}} point",
+      "lastWeek_other": "#{{position, number}} last week · {{count, number}} points"
     },
     "loading": "Loading…",
     "none": "There is no daily dilemma today.",

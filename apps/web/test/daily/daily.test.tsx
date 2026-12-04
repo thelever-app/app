@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { YourLeaguesResponseDto } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DailyDilemmas } from '../../src/daily/daily-dilemmas.tsx';
 import { DailyScreen } from '../../src/daily/daily-screen.tsx';
@@ -20,6 +21,20 @@ const WORLD_SHOWN = {
   yours: { percentage: 63, predictionOff: 23 },
 };
 
+function yourLeague(overrides: Partial<YourLeaguesResponseDto['leagues'][number]> = {}) {
+  return {
+    leagueId: 'league-1',
+    name: 'Los del insti',
+    ambience: 'classic' as const,
+    answered: false,
+    missing: 3,
+    endsAt: null,
+    revealReady: false,
+    week: { position: 1, points: 0, closed: false },
+    ...overrides,
+  };
+}
+
 describe('DailyDilemmas, on the home', () => {
   it('should show the classic and the spicy dilemma of the day, each with its league', async () => {
     // Arrange
@@ -27,17 +42,7 @@ describe('DailyDilemmas, on the home', () => {
       dailyDilemma(),
       dailyDilemma({ ambience: 'spicy', dilemmaId: 'daily-spicy' }),
     ]);
-    const yourLeagues = vi.fn(async () => [
-      {
-        leagueId: 'league-1',
-        name: 'Los del insti',
-        ambience: 'classic' as const,
-        answered: false,
-        missing: 3,
-        endsAt: null,
-        revealReady: false,
-      },
-    ]);
+    const yourLeagues = vi.fn(async () => [yourLeague()]);
 
     // Act
     await renderAtRoute(<DailyDilemmas />, { api: fakeRoomApi({ dailyDilemmas, yourLeagues }) });
@@ -46,9 +51,10 @@ describe('DailyDilemmas, on the home', () => {
     const cards = await screen.findAllByTestId('daily-dilemma');
     expect(cards.map(({ dataset }) => dataset.ambience)).toEqual(['classic', 'spicy']);
     expect(within(cards[0]!).getByText('Dilema del día · Clásico')).toBeDefined();
-    expect(within(cards[0]!).getByTestId('your-league').textContent).toContain(
-      'Te toca responder · faltan 3',
-    );
+    const league = within(cards[0]!).getByTestId('your-league');
+    expect(league.textContent).toContain('Te toca responder');
+    expect(league.textContent).toContain('Faltan 3 · cierra a medianoche');
+    expect(within(cards[1]!).getByText('+18')).toBeDefined();
     expect(within(cards[1]!).getByRole('link', { name: 'Jugarlo con mi liga' })).toBeDefined();
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');
   });
@@ -65,9 +71,55 @@ describe('DailyDilemmas, on the home', () => {
 
     // Assert
     expect((await screen.findByTestId('daily-voted')).textContent).toBe(
-      'El 63 % votó lo mismo que tú',
+      'El 63 % votó lo mismo que tú · 2418 respuestas',
     );
+    expect(screen.getByRole('link', { name: 'Ver resultado o compartir' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Votar y ver qué hizo el mundo' })).toBeNull();
+  });
+
+  it.each([
+    [false, '2.º esta semana · 365 puntos'],
+    [true, '2.º la semana pasada · 365 puntos'],
+  ])(
+    'should show the place in the week of the reveal once answered, with the week closed %s',
+    async (closed, line) => {
+      // Act
+      await renderAtRoute(<DailyDilemmas />, {
+        api: fakeRoomApi({
+          dailyDilemmas: async () => [dailyDilemma()],
+          yourLeagues: async () => [
+            yourLeague({
+              answered: true,
+              revealReady: true,
+              week: { position: 2, points: 365, closed },
+            }),
+          ],
+        }),
+      });
+
+      // Assert
+      const league = await screen.findByTestId('your-league');
+      expect(league.textContent).toContain('Ya está la revelación');
+      expect(league.textContent).toContain(line);
+      expect(league.dataset.yourTurn).toBe('false');
+    },
+  );
+
+  it('should put the turn of today before the reveal of yesterday', async () => {
+    // Act
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({
+        dailyDilemmas: async () => [dailyDilemma()],
+        yourLeagues: async () => [yourLeague({ answered: false, missing: 2, revealReady: true })],
+      }),
+    });
+
+    // Assert
+    const league = await screen.findByTestId('your-league');
+    expect(league.textContent).toContain('Te toca responder');
+    expect(league.textContent).toContain('Faltan 2 · cierra a medianoche');
+    expect(league.textContent).not.toContain('Ya está la revelación');
+    expect(league.dataset.yourTurn).toBe('true');
   });
 });
 
