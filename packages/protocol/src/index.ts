@@ -91,6 +91,8 @@ export { HttpErrorDto } from './http/http-error.ts';
 export {
   AMBIENCE_SETTINGS,
   DeadlineHoursDto,
+  SentGamePredictionsDto,
+  MEMBERS_TO_PREDICT_THREE_PER_DILEMMA,
   MAXIMUM_MEMBERS,
   MAXIMUM_SENT_GAME_DILEMMAS,
   SENT_GAME_DILEMMAS,

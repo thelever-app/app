@@ -23,6 +23,12 @@ import {
 /** How long a sent game gives its members to answer: 2 hours, 8 hours or 24 hours. */
 export const DeadlineHoursDto = z.union([z.literal(2), z.literal(8), z.literal(24)]);
 
+/** How many each member of a sent game predicts (glossary, «Predicciones»). */
+export const SentGamePredictionsDto = z.enum(['everyone', 'three-per-dilemma']);
+
+/** From how many members, the sender too, a nominal game predicts 3 per dilemma unless set otherwise. */
+export const MEMBERS_TO_PREDICT_THREE_PER_DILEMMA = 7;
+
 const ANY = { age: 'any', compromising: 'any' } as const;
 const ADULTS = { age: 'adults-only', compromising: 'any' } as const;
 const COMPROMISING = { age: 'any', compromising: 'yes' } as const;
@@ -100,6 +106,11 @@ export const SendGameRequestDto = z.strictObject({
     .optional(),
   deadlineHours: DeadlineHoursDto,
   /**
+   * How many each member predicts: everyone, or 3 per dilemma, which only a nominal game may.
+   * Everyone when it does not say, as a device with the app from before sends it.
+   */
+  predictions: SentGamePredictionsDto.default('everyone'),
+  /**
    * How the device of the sender says when it closes, in its language and on its clock, as its
    * message to the group says it («mañana a las 16:00»): the preview of the link says it too.
    */
@@ -151,6 +162,7 @@ export const SentGameDto = z.strictObject({
     adultsOnly: z.boolean(),
     compromisingDilemmas: z.boolean(),
     deadlineHours: DeadlineHoursDto,
+    predictions: SentGamePredictionsDto,
   }),
   deadlineAt: z.iso.datetime(),
   closed: z.boolean(),
@@ -343,6 +355,7 @@ export const LikeSentDilemmaRequestDto = z.strictObject({ liked: z.boolean() });
 export const ShareSentGameRequestDto = z.strictObject({ what: z.enum(['reminder', 'result']) });
 
 export type DeadlineHoursDto = z.infer<typeof DeadlineHoursDto>;
+export type SentGamePredictionsDto = z.infer<typeof SentGamePredictionsDto>;
 export type SendGameRequestDto = z.infer<typeof SendGameRequestDto>;
 export type SendGameResponseDto = z.infer<typeof SendGameResponseDto>;
 export type SentGameDto = z.infer<typeof SentGameDto>;
