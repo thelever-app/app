@@ -33,6 +33,14 @@
   margin: 0;
 }
 
+/* Under the question, close to it: whom of how many the player predicts. */
+.note {
+  margin: -4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+
 .players {
   display: flex;
   flex-direction: column;

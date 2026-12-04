@@ -70,3 +70,18 @@ export function isClaimed(game: SentGameDto): game is ClaimedSentGame {
 export function missingOf(game: SentGameDto): SentGameDto['members'] {
   return game.members.filter(({ finished }) => !finished);
 }
+
+/**
+ * With «3 por dilema», whom the member predicts in the dilemma at that position, out of how many they
+ * could; none when they predict everyone.
+ */
+export function predictedOutOf(
+  game: SentGameDto,
+  position: number,
+): { readonly count: number; readonly total: number } | undefined {
+  const dilemma = game.you?.dilemmas[position];
+  if (!game.you || !dilemma || game.settings.predictions !== 'three-per-dilemma') return undefined;
+  const gap = dilemma.personInTheGap;
+  const total = game.members.length - 1 - (gap !== null && gap !== game.you.memberId ? 1 : 0);
+  return { count: dilemma.playersToPredict.length, total };
+}

@@ -103,6 +103,22 @@ describe('SentGameScreen', () => {
     );
   });
 
+  it('should say the game has closed to who has not chosen, and lead to the result', async () => {
+    // Arrange
+    const claimNickname = vi.fn(async () => closedAsLuis());
+    const { rendered } = openLink([{ ...aSentGame(), closed: true }], { claimNickname });
+    await rendered;
+
+    // Act
+    fireEvent.click(await screen.findByRole('radio', { name: /Luis/ }));
+
+    // Assert
+    expect(screen.getByRole('heading', { name: 'Partida de Ana · Cerrada' })).toBeDefined();
+    expect(screen.queryByText('Tu avatar en esta partida')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver el resultado' }));
+    await waitFor(() => expect(claimNickname).toHaveBeenCalled());
+  });
+
   it('should say every nickname is taken to a device that chose none', async () => {
     // Arrange
     const game = aSentGame();
@@ -162,6 +178,44 @@ describe('SentGameScreen', () => {
       ],
       language: 'es',
     });
+  });
+
+  it('should say whom of how many the member predicts when the game predicts 3 per dilemma', async () => {
+    // Arrange
+    const luis = asLuis(
+      aSentGame({
+        settings: { ...aSentGame().settings, predictions: 'three-per-dilemma' },
+        members: ['Ana', 'Luis', 'Marta', 'Pablo', 'Sara'].map((nickname) => ({
+          memberId: `test-${nickname.toLowerCase()}`,
+          nickname,
+          avatar: { face: 'face-01', color: 'teal' },
+          claimed: nickname !== 'Pablo',
+          finished: false,
+          dilemmasLeft: 2,
+        })),
+      }),
+    );
+    const { rendered } = openLink([
+      {
+        ...luis,
+        you: {
+          ...luis.you!,
+          dilemmas: luis.you!.dilemmas.map((dilemma) => ({
+            ...dilemma,
+            playersToPredict: ['test-ana', 'test-marta', 'test-sara'],
+          })),
+        },
+      },
+    ]);
+    await rendered;
+
+    // Act
+    fireEvent.click(await screen.findByRole('radio', { name: 'Opción 1A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // Assert
+    expect(screen.getByText('3 de los 4 en este dilema. Cambian en cada dilema.')).toBeDefined();
+    expect(screen.queryByRole('radiogroup', { name: 'El voto de Pablo' })).toBeNull();
   });
 
   it('should stay on the dilemma whose change failed while changing the answers', async () => {
@@ -471,6 +525,33 @@ describe('SentGameScreen', () => {
     // Assert
     expect(ranking).not.toBeNull();
     expect(screen.getByText('Resultados · 1 de', { exact: false })).toBeDefined();
+  });
+
+  it('should take the member from the end to the reveals, to move freely between them', async () => {
+    // Arrange
+    localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');
+    const { rendered } = openLink([closedAsLuis()]);
+    await rendered;
+    await screen.findByRole('heading', { name: 'Fin de trayecto' });
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Repasar los dilemas' }));
+    const first = screen.getByRole('heading', { name: 'Texto del dilema 1' });
+    const strip = within(screen.getByRole('navigation', { name: 'Dilemas de la partida' }));
+    fireEvent.click(strip.getByRole('button', { name: 'Dilema 2' }));
+
+    // Assert
+    expect(first).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Texto del dilema 2' })).toBeDefined();
+    const shown = within(screen.getByRole('navigation', { name: 'Dilemas de la partida' }));
+    expect(shown.getByRole('button', { name: 'Dilema 2' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
+    expect(screen.getByRole('heading', { name: 'Texto del dilema 1' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente dilema' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver títulos y clasificación' }));
+    expect(screen.getByRole('heading', { name: 'Clasificación' })).toBeDefined();
   });
 
   it('should show the reveals of the result one after another, after one passage', async () => {

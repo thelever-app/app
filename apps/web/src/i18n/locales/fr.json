@@ -296,7 +296,8 @@
     "shareCard": "Partager ma carte",
     "shareGroupCard": "Partager la carte du groupe",
     "titles": "Titres de la partie",
-    "review": "Voir les titres et le classement"
+    "review": "Voir les titres et le classement",
+    "reviewDilemmas": "Revoir les dilemmes"
   },
   "notices": {
     "reconnecting": "Reconnexion… tes réponses sont enregistrées",
@@ -1281,6 +1282,12 @@
         "compromisingHint": "Ils peuvent te mettre dans l’embarras devant quelqu’un du groupe.",
         "compromisingOnlyAnonymous": "Seulement dans une partie anonyme",
         "pickHint": "Seuls les dilemmes adaptés à cette partie apparaissent. Un dilemme déjà dans une autre manche ne peut pas être répété.",
+        "predictions": {
+          "label": "Prédictions de chaque joueur",
+          "everyone": "Tout le monde",
+          "three-per-dilemma": "3 par dilemme",
+          "hint": "Dans les grands groupes, 3 par dilemme est conseillé."
+        },
         "deadline": "Délai",
         "deadlines": {
           "2": "2 heures",
@@ -1318,6 +1325,7 @@
     },
     "who": {
       "gameOf": "Partie de {{sender}}",
+      "gameOfClosed": "Partie de {{sender}} · Terminée",
       "ambience": "Ambiance",
       "nominalLead": "Partie nominative.",
       "nominalText": "À la révélation, tout le monde verra ce que chacun a voté.",
@@ -1331,12 +1339,14 @@
       "yourAvatar": "Ton avatar dans cette partie",
       "taken": "{{name}}, déjà choisi",
       "start": "Commencer à voter",
+      "seeResult": "Voir le résultat",
       "missing": "Choisis ton pseudo",
       "claimedMeanwhile": "Quelqu’un vient de choisir ce pseudo. Choisis-en un autre."
     },
     "play": {
       "next": "Dilemme suivant",
-      "finish": "Terminer"
+      "finish": "Terminer",
+      "predictsSome": "{{count, number}} sur les {{total, number}} pour ce dilemme. Ils changent à chaque dilemme."
     },
     "finished": {
       "title": "Tu as terminé",
@@ -1411,6 +1421,12 @@
     "takenOut": {
       "title": "{{sender}} t’a retiré de la partie",
       "text": "Tu verras le résultat quand les autres auront fini ou {{when}}, sur le même lien."
+    },
+    "review": {
+      "label": "Dilemmes de la partie",
+      "dilemma": "Dilemme {{position, number}}",
+      "results": "Titres et classement",
+      "end": "Fin de la partie"
     }
   },
   "daily": {

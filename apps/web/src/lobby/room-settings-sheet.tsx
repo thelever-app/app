@@ -236,6 +236,8 @@ export interface SettingsEditorProps<S extends PlaySettings> {
   readonly intro?: ReactNode;
   /** How long it plays: the time per dilemma of a room, the deadline of a sent game. */
   readonly timing: (settings: S, change: (changes: Partial<S>) => void) => ReactNode;
+  /** What goes right after how it is revealed, if anything: the predictions of a sent game. */
+  readonly afterReveal?: (settings: S, change: (changes: Partial<S>) => void) => ReactNode;
   /** The way on, with what is on screen. */
   readonly children: (edited: EditedSettings<S>) => ReactNode;
 }
@@ -261,6 +263,7 @@ export function SettingsEditor<S extends PlaySettings>({
   contentClassName,
   intro,
   timing,
+  afterReveal,
   children,
 }: SettingsEditorProps<S>) {
   const { t } = useTranslation();
@@ -448,6 +451,8 @@ export function SettingsEditor<S extends PlaySettings>({
               t(draft.variant === 'nominal' ? 'settings.nominalHint' : 'settings.anonymousHint')}
           </span>
         </fieldset>
+
+        {afterReveal?.(draft, change)}
 
         <label className={styles.switch}>
           <span className={styles.switchText}>

@@ -23,6 +23,8 @@ interface PredictCardProps {
   readonly vote: string | null;
   /** Said under the vote where it was given elsewhere: the vote of the day in a league. */
   readonly voteNote?: string | undefined;
+  /** Said under the question, to who votes: whom of how many they predict in a sent game. */
+  readonly note?: string | undefined;
   readonly predictions: Predictions;
   /** The ones whose vote the player predicts, as the room says. */
   readonly playersToPredict: readonly string[];
@@ -63,6 +65,7 @@ export function PredictCard({
   dilemma,
   vote,
   voteNote,
+  note,
   predictions,
   playersToPredict,
   players,
@@ -119,6 +122,7 @@ export function PredictCard({
           <h1 id={headingId} className={styles.heading}>
             {voted ? t('predict.voteQuestion') : t('predict.aboutYouQuestion')}
           </h1>
+          {voted && note && <p className={styles.note}>{note}</p>}
           <ul className={styles.players}>
             {toPredict.map((player) => (
               <VotePredictionCard

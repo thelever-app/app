@@ -3,7 +3,7 @@ import type {
   NicknameReportReasonDto,
   ReportReasonDto,
 } from '@thelever-app/protocol';
-import { type CSSProperties, useCallback, useState } from 'react';
+import { type CSSProperties, type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
@@ -68,6 +68,12 @@ interface RevealScreenProps {
   /** Reports the dilemma of the reveal to Moderation, once. */
   readonly onReport: (reason: ReportReasonDto, comment: string) => void;
   /** Reports the nickname of another player to Moderation, from the players of a room. */
+  /** Reviewing a sent game: every reveal and the results, to go straight to any of them. */
+  readonly strip?: ReactNode;
+  /** Reviewing a sent game: to the reveal before, or back to the end. */
+  readonly onBack?: (() => void) | undefined;
+  /** What the way on says, where it is not that of a room. */
+  readonly nextLabel?: string | undefined;
   readonly onReportNickname?:
     ((playerId: string, reason: NicknameReportReasonDto, comment: string) => void) | undefined;
 }
@@ -102,6 +108,9 @@ export function RevealScreen({
   onReact,
   onReport,
   onReportNickname,
+  strip,
+  onBack,
+  nextLabel,
 }: RevealScreenProps) {
   const { t } = useTranslation();
   const nameOf = usePlayerName();
@@ -131,7 +140,8 @@ export function RevealScreen({
       <header className={styles.header}>
         <div className={styles.top}>
           <p className={styles.position}>
-            {t('reveal.position', { position: reveal.position + 1, total: game.dilemmas.length })}
+            {!strip &&
+              t('reveal.position', { position: reveal.position + 1, total: game.dilemmas.length })}
           </p>
           <button type="button" className={styles.like} aria-pressed={liked} onClick={toggleLike}>
             <Icon name={liked ? 'thumbUpFilled' : 'thumbUp'} size={20} />
@@ -164,6 +174,7 @@ export function RevealScreen({
         // It scrolls between the header and the action: a keyboard must be able to reach it.
         tabIndex={0}
       >
+        {strip}
         <h1 className={styles.text}>
           <DilemmaText text={dilemma.text} personInTheGap={person} />
         </h1>
@@ -219,9 +230,14 @@ export function RevealScreen({
       </main>
       {onReady && (
         <footer className={styles.footer}>
+          {onBack && (
+            <button type="button" className={styles.back} onClick={onBack}>
+              {t('results.back')}
+            </button>
+          )}
           <MoveOnButton
             game={game}
-            label={isLast ? t('reveal.toResults') : t('reveal.next')}
+            label={nextLabel ?? (isLast ? t('reveal.toResults') : t('reveal.next'))}
             onReady={onReady}
             onMoveEveryoneOn={onMoveEveryoneOn}
           />

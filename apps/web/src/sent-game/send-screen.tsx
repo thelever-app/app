@@ -2,7 +2,9 @@ import type { TFunction } from 'i18next';
 import {
   AMBIENCE_SETTINGS,
   MAXIMUM_SENT_GAME_DILEMMAS,
+  MEMBERS_TO_PREDICT_THREE_PER_DILEMMA,
   SENT_GAME_DILEMMAS,
+  type SentGamePredictionsDto,
   type AmbienceDto,
   type AvatarDto,
   type DeadlineHoursDto,
@@ -63,8 +65,16 @@ export interface SendAnother {
   readonly members: readonly string[];
 }
 
-/** The settings of a sent game: those of every way to play, and its deadline. */
-type SentSettings = PlaySettings & { readonly deadlineHours: DeadlineHoursDto };
+/**
+ * The settings of a sent game: those of every way to play, its deadline and, in a nominal one, how
+ * many each member predicts.
+ */
+type SentSettings = PlaySettings & {
+  readonly deadlineHours: DeadlineHoursDto;
+  readonly predictions: SentGamePredictionsDto;
+};
+
+const PREDICTIONS: readonly SentGamePredictionsDto[] = ['everyone', 'three-per-dilemma'];
 
 type SentRound = NonNullable<SendGameRequestDto['settings']>['rounds'][number];
 
@@ -455,6 +465,9 @@ function SettingsStep({
       compromisingDilemmas: preset.compromisingDilemmas,
       newDilemmas: true,
       deadlineHours: 8 as DeadlineHoursDto,
+      predictions: (people >= MEMBERS_TO_PREDICT_THREE_PER_DILEMMA
+        ? 'three-per-dilemma'
+        : 'everyone') as SentGamePredictionsDto,
     },
     rounds: presetRounds(preset.rounds),
   }));
@@ -473,7 +486,7 @@ function SettingsStep({
   );
 
   const send = async ({ settings, rounds, ambience: shown }: EditedSettings<SentSettings>) => {
-    const { deadlineHours, ...play } = settings;
+    const { deadlineHours, predictions, ...play } = settings;
     // Untouched, the server plays the ambience as it sets it.
     const asTheAmbience = shown === ambience && play.newDilemmas;
     const request: SendGameRequestDto = {
@@ -483,6 +496,7 @@ function SettingsStep({
       ...(wizard.name.trim() && { name: wizard.name.trim() }),
       ambience,
       deadlineHours,
+      predictions: play.variant === 'nominal' ? predictions : 'everyone',
       deadlineText: deadlineTextOf(deadlineHours, t, i18n.language),
       dilemmaLanguage: language,
       playedDilemmaIds: playedDilemmas(),
@@ -535,6 +549,29 @@ function SettingsStep({
         }}
         contentClassName={`${styles.main} ${settingsStyles.content}`}
         intro={<Intro title={t('settings.title')} lead={t('sentGame.send.settings.lead')} />}
+        afterReveal={(settings, change) =>
+          settings.variant === 'nominal' && (
+            <fieldset className={settingsStyles.group}>
+              <legend className={settingsStyles.legend}>
+                {t('sentGame.send.settings.predictions.label')}
+              </legend>
+              <div className={settingsStyles.segmented}>
+                {PREDICTIONS.map((predictions) => (
+                  <label key={predictions} className={settingsStyles.segment}>
+                    <input
+                      type="radio"
+                      name="predictions"
+                      checked={settings.predictions === predictions}
+                      onChange={() => change({ predictions })}
+                    />
+                    {t(`sentGame.send.settings.predictions.${predictions}`)}
+                  </label>
+                ))}
+              </div>
+              <span className={sheet.hint}>{t('sentGame.send.settings.predictions.hint')}</span>
+            </fieldset>
+          )
+        }
         timing={(settings, change) => (
           <fieldset className={settingsStyles.group}>
             <legend className={settingsStyles.legend}>

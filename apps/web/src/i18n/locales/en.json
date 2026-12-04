@@ -275,7 +275,8 @@
     "shareCard": "Share my card",
     "shareGroupCard": "Share the group card",
     "titles": "Game titles",
-    "review": "See titles and ranking"
+    "review": "See titles and ranking",
+    "reviewDilemmas": "Review the dilemmas"
   },
   "notices": {
     "reconnecting": "Reconnecting… your answers are saved",
@@ -1243,6 +1244,12 @@
         "compromisingHint": "They can put you on the spot in front of someone in the group.",
         "compromisingOnlyAnonymous": "Only in an anonymous game",
         "pickHint": "Only dilemmas suitable for this game appear. A dilemma already in another round can’t be repeated.",
+        "predictions": {
+          "label": "Predictions each player makes",
+          "everyone": "Everyone",
+          "three-per-dilemma": "3 per dilemma",
+          "hint": "In big groups, 3 per dilemma is recommended."
+        },
         "deadline": "Deadline",
         "deadlines": {
           "2": "2 hours",
@@ -1278,6 +1285,7 @@
     },
     "who": {
       "gameOf": "{{sender}}’s game",
+      "gameOfClosed": "{{sender}}’s game · Closed",
       "ambience": "Vibe",
       "nominalLead": "Named game.",
       "nominalText": "In the reveal everyone will see what each one voted.",
@@ -1291,12 +1299,14 @@
       "yourAvatar": "Your avatar in this game",
       "taken": "{{name}}, already chosen",
       "start": "Start voting",
+      "seeResult": "See the result",
       "missing": "Choose your nickname",
       "claimedMeanwhile": "Someone just chose that nickname. Choose another."
     },
     "play": {
       "next": "Next dilemma",
-      "finish": "Finish"
+      "finish": "Finish",
+      "predictsSome": "{{count, number}} of the {{total, number}} in this dilemma. They change in each dilemma."
     },
     "finished": {
       "title": "You’re done",
@@ -1370,6 +1380,12 @@
     "takenOut": {
       "title": "{{sender}} took you out of the game",
       "text": "You’ll see the result when the others finish or {{when}}, at the same link."
+    },
+    "review": {
+      "label": "Dilemmas of the game",
+      "dilemma": "Dilemma {{position, number}}",
+      "results": "Titles and ranking",
+      "end": "End of the game"
     }
   },
   "daily": {
