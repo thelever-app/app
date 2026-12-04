@@ -36,6 +36,7 @@ describe('DailyDilemmas, on the home', () => {
         missing: 3,
         endsAt: null,
         revealReady: false,
+        week: { position: 1, points: 0 },
       },
     ]);
 
@@ -46,9 +47,10 @@ describe('DailyDilemmas, on the home', () => {
     const cards = await screen.findAllByTestId('daily-dilemma');
     expect(cards.map(({ dataset }) => dataset.ambience)).toEqual(['classic', 'spicy']);
     expect(within(cards[0]!).getByText('Dilema del día · Clásico')).toBeDefined();
-    expect(within(cards[0]!).getByTestId('your-league').textContent).toContain(
-      'Te toca responder · faltan 3',
-    );
+    const league = within(cards[0]!).getByTestId('your-league');
+    expect(league.textContent).toContain('Te toca responder');
+    expect(league.textContent).toContain('Faltan 3 · cierra a medianoche');
+    expect(within(cards[1]!).getByText('+18')).toBeDefined();
     expect(within(cards[1]!).getByRole('link', { name: 'Jugarlo con mi liga' })).toBeDefined();
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');
   });
@@ -65,9 +67,37 @@ describe('DailyDilemmas, on the home', () => {
 
     // Assert
     expect((await screen.findByTestId('daily-voted')).textContent).toBe(
-      'El 63 % votó lo mismo que tú',
+      'El 63 % votó lo mismo que tú · 2418 respuestas',
     );
+    expect(screen.getByRole('link', { name: 'Ver resultado o compartir' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Votar y ver qué hizo el mundo' })).toBeNull();
+  });
+
+  it('should show the place of the week in a league whose reveal is ready', async () => {
+    // Act
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({
+        dailyDilemmas: async () => [dailyDilemma()],
+        yourLeagues: async () => [
+          {
+            leagueId: 'league-1',
+            name: 'Los del insti',
+            ambience: 'classic' as const,
+            answered: true,
+            missing: 0,
+            endsAt: null,
+            revealReady: true,
+            week: { position: 2, points: 365 },
+          },
+        ],
+      }),
+    });
+
+    // Assert
+    const league = await screen.findByTestId('your-league');
+    expect(league.textContent).toContain('Ya está la revelación');
+    expect(league.textContent).toContain('2.º esta semana · 365 puntos');
+    expect(league.textContent).not.toContain('Te toca responder');
   });
 });
 

@@ -1422,6 +1422,9 @@
     "adults": "+18",
     "vote": "Votar y ver qué hizo el mundo",
     "thoughtLikeYou": "El {{percentage}} % votó lo mismo que tú",
+    "thoughtLikeYouAnswers_one": "<strong>El {{percentage}} %</strong> votó lo mismo que tú · {{count}} respuesta",
+    "thoughtLikeYouAnswers_many": "<strong>El {{percentage}} %</strong> votó lo mismo que tú · {{count, number}} respuestas",
+    "thoughtLikeYouAnswers_other": "<strong>El {{percentage}} %</strong> votó lo mismo que tú · {{count, number}} respuestas",
     "fewTitle": "Aún hay pocas respuestas",
     "firstTitle": "Eres de los primeros en votar hoy",
     "fewBody": "El resultado del mundo sale en cuanto haya {{needed}} respuestas y se actualiza cada hora.",
@@ -1429,12 +1432,13 @@
     "playWithMyLeague": "Jugarlo con mi liga",
     "leagues": {
       "revealReady": "Ya está la revelación",
-      "yourTurn_one": "Te toca responder · falta {{count}}",
-      "yourTurn_many": "Te toca responder · faltan {{count, number}}",
-      "yourTurn_other": "Te toca responder · faltan {{count, number}}",
+      "yourTurn": "Te toca responder",
       "missing_one": "Falta {{count}} · cierra a medianoche",
       "missing_many": "Faltan {{count, number}} · cierra a medianoche",
-      "missing_other": "Faltan {{count, number}} · cierra a medianoche"
+      "missing_other": "Faltan {{count, number}} · cierra a medianoche",
+      "week_one": "{{position, number}}.º esta semana · {{count}} punto",
+      "week_many": "{{position, number}}.º esta semana · {{count, number}} puntos",
+      "week_other": "{{position, number}}.º esta semana · {{count, number}} puntos"
     },
     "loading": "Cargando…",
     "none": "Hoy no hay dilema del día.",

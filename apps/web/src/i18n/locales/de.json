@@ -1381,6 +1381,8 @@
     "adults": "18+",
     "vote": "Abstimmen und sehen, was die Welt gemacht hat",
     "thoughtLikeYou": "{{percentage}} % haben wie du abgestimmt",
+    "thoughtLikeYouAnswers_one": "<strong>{{percentage}} %</strong> haben wie du abgestimmt · {{count}} Antwort",
+    "thoughtLikeYouAnswers_other": "<strong>{{percentage}} %</strong> haben wie du abgestimmt · {{count, number}} Antworten",
     "fewTitle": "Noch wenige Antworten",
     "firstTitle": "Du gehörst heute zu den Ersten",
     "fewBody": "Das Ergebnis der Welt erscheint, sobald es {{needed}} Antworten gibt, und wird jede Stunde aktualisiert.",
@@ -1388,10 +1390,11 @@
     "playWithMyLeague": "Mit meiner Liga spielen",
     "leagues": {
       "revealReady": "Die Auflösung ist da",
-      "yourTurn_one": "Du bist dran · {{count}} fehlt",
-      "yourTurn_other": "Du bist dran · {{count, number}} fehlen",
+      "yourTurn": "Du bist dran",
       "missing_one": "{{count}} fehlt · schließt um Mitternacht",
-      "missing_other": "{{count, number}} fehlen · schließt um Mitternacht"
+      "missing_other": "{{count, number}} fehlen · schließt um Mitternacht",
+      "week_one": "{{position, number}}. diese Woche · {{count}} Punkt",
+      "week_other": "{{position, number}}. diese Woche · {{count, number}} Punkte"
     },
     "loading": "Lädt…",
     "none": "Heute gibt es kein Dilemma des Tages.",

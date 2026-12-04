@@ -7,6 +7,7 @@ import expandMore from '@material-symbols/svg-500/rounded/keyboard_arrow_down-fi
 import expandLess from '@material-symbols/svg-500/rounded/keyboard_arrow_up-fill.svg?url';
 import refresh from '@material-symbols/svg-500/rounded/refresh-fill.svg?url';
 import timer from '@material-symbols/svg-500/rounded/timer-fill.svg?url';
+import today from '@material-symbols/svg-500/rounded/today-fill.svg?url';
 import hourglass from '@material-symbols/svg-500/rounded/hourglass_top-fill.svg?url';
 import leaderboard from '@material-symbols/svg-500/rounded/leaderboard-fill.svg?url';
 import personSearch from '@material-symbols/svg-500/rounded/person_search-fill.svg?url';
@@ -205,6 +206,7 @@ const ICONS = {
   sync,
   target,
   timer,
+  today,
   visibility,
   visibilityOff,
   wifiOff,

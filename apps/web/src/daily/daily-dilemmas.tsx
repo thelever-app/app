@@ -1,13 +1,13 @@
 import type { DailyDilemmaDto, YourLeaguesResponseDto } from '@thelever-app/protocol';
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Icon } from '../components/icon.tsx';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { today } from './device-day.ts';
 import { dailyPath, leaguePath, newLeaguePath } from './daily-paths.ts';
-import styles from './daily.module.css';
+import styles from './daily-dilemmas.module.css';
 
 type YourLeague = YourLeaguesResponseDto['leagues'][number];
 
@@ -82,35 +82,48 @@ function DailyCard({
       data-voted={dilemma.yours !== null}
     >
       <p className={styles.label}>
-        <Icon name="howToVote" size={16} />
+        <Icon name="today" size={16} />
         {label}
         {dilemma.ambience === 'spicy' && (
           <span className={styles.adults}>
-            <Icon name="localFireDepartment" size={14} />
+            <Icon name="localFireDepartment" size={15} />
             {t('daily.adults')}
           </span>
         )}
       </p>
-      {dilemma.name && <h2 className={styles.name}>{dilemma.name}</h2>}
-      <p className={styles.text}>{dilemma.text}</p>
+      <p className={styles.question}>{dilemma.text}</p>
       {dilemma.yours === null ? (
-        <Link className={styles.primary} to={dailyPath(dilemma.ambience)}>
+        <Link className={styles.outline} to={dailyPath(dilemma.ambience)}>
           {t('daily.vote')}
         </Link>
       ) : (
-        <>
-          <p className={styles.voted} data-testid="daily-voted">
-            {world?.shown && world.yours
-              ? t('daily.thoughtLikeYou', { percentage: world.yours.percentage })
-              : t('daily.firstTitle')}
-          </p>
-          <Link className={styles.secondary} to={dailyPath(dilemma.ambience)}>
+        <div className={styles.voted}>
+          {world?.shown && world.yours ? (
+            <>
+              <p className={styles.same} data-testid="daily-voted">
+                <Trans
+                  i18nKey="daily.thoughtLikeYouAnswers"
+                  values={{ percentage: world.yours.percentage }}
+                  count={world.answers}
+                  components={{ strong: <strong /> }}
+                />
+              </p>
+              <span aria-hidden="true" className={styles.meter}>
+                <span style={{ width: `${world.yours.percentage}%` }} />
+              </span>
+            </>
+          ) : (
+            <p className={styles.same} data-testid="daily-voted">
+              {t('daily.firstTitle')}
+            </p>
+          )}
+          <Link className={styles.textLink} to={dailyPath(dilemma.ambience)}>
             {t('daily.seeResult')}
           </Link>
-        </>
+        </div>
       )}
       {leagues.length === 0 ? (
-        <Link className={styles.league} to={newLeaguePath(dilemma.ambience)}>
+        <Link className={styles.outline} to={newLeaguePath(dilemma.ambience)}>
           <Icon name="groups" size={20} />
           {t('daily.playWithMyLeague')}
         </Link>
@@ -118,28 +131,50 @@ function DailyCard({
         <ul className={styles.leagues}>
           {leagues.map((league) => (
             <li key={league.leagueId}>
-              <Link
-                className={styles.league}
-                to={leaguePath(league.leagueId)}
-                data-testid="your-league"
-              >
-                <Icon name="groups" size={20} />
-                <span className={styles.leagueText}>
-                  <span className={styles.leagueName}>{league.name}</span>
-                  <span className={styles.leagueLine}>
-                    {league.revealReady
-                      ? t('daily.leagues.revealReady')
-                      : league.answered
-                        ? t('daily.leagues.missing', { count: league.missing })
-                        : t('daily.leagues.yourTurn', { count: league.missing })}
-                  </span>
-                </span>
-                <Icon name="chevronRight" size={22} />
-              </Link>
+              <YourLeagueRow league={league} />
             </li>
           ))}
         </ul>
       )}
     </article>
+  );
+}
+
+/**
+ * A league of the ambience: «Te toca responder» while the device has not answered, with a thicker
+ * ring; «Ya está la revelación» with the place of the week once a day closed.
+ */
+function YourLeagueRow({ league }: { readonly league: YourLeague }) {
+  const { t } = useTranslation();
+  const yourTurn = !league.revealReady && !league.answered;
+  return (
+    <Link
+      className={styles.league}
+      to={leaguePath(league.leagueId)}
+      data-testid="your-league"
+      data-your-turn={yourTurn}
+    >
+      <span aria-hidden="true" className={styles.leagueIcon}>
+        <Icon name="groups" size={22} />
+      </span>
+      <span className={styles.leagueText}>
+        <span className={styles.leagueTitle}>
+          <span className={styles.leagueName}>{league.name}</span>
+          {league.revealReady && (
+            <span className={styles.revealBadge}>{t('daily.leagues.revealReady')}</span>
+          )}
+          {yourTurn && <span className={styles.turnBadge}>{t('daily.leagues.yourTurn')}</span>}
+        </span>
+        <span className={styles.leagueLine}>
+          {league.revealReady
+            ? t('daily.leagues.week', {
+                position: league.week.position,
+                count: league.week.points,
+              })
+            : t('daily.leagues.missing', { count: league.missing })}
+        </span>
+      </span>
+      <Icon name="chevronRight" size={22} />
+    </Link>
   );
 }
