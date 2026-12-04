@@ -415,7 +415,8 @@ export interface Database {
     day: string;
     ambience: 'classic' | 'spicy';
     position: number;
-    world_prediction: number | null;
+    /** The share predicted for each option, by its position; null for a vote given in a league. */
+    world_prediction: number[] | null;
     kept_until: Date;
   };
   leagues: {

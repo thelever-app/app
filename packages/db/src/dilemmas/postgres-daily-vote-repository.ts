@@ -15,7 +15,7 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
       day: vote.day,
       ambience: vote.ambience,
       position: vote.position,
-      world_prediction: vote.worldPrediction,
+      world_prediction: vote.worldPrediction && [...vote.worldPrediction],
       kept_until: vote.keptUntil,
     };
     await (currentTransaction<DilemmasTables>() ?? this.#db)
