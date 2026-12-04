@@ -48,6 +48,12 @@ export class GameWorld extends World {
   /** Who the scenario calls "the player" right now. */
   player: string = SOMEONE.player;
 
+  /** The daily dilemma the players had before a step moved the clock. */
+  dailyDilemmaBefore: string | undefined;
+
+  /** The answers the world result counted of the daily dilemma before a step voted it. */
+  worldAnswersBefore: number | undefined;
+
   /** Everyone in the room, by the name the scenario gives them, in the order they entered. */
   readonly inRoom = new Set<string>();
 

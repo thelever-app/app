@@ -12,6 +12,8 @@ interface Reported {
   reason?: string;
   nickname?: string;
   comment?: string;
+  /** Who reported in a league. */
+  member?: string;
 }
 
 const reportedIn = new WeakMap<GameWorld, Reported>();
@@ -175,6 +177,33 @@ Then(
     for (const player of [first, second]) {
       assert.equal(await this.driver.knowsAboutAReport(player), false, `${player} knows`);
     }
+  },
+);
+
+// In a league
+
+When(
+  "{string} reports today's dilemma in the league as {string}",
+  async function (this: GameWorld, member: string, reason: string) {
+    const named = reportReasonNamed(reason);
+    const dilemma = await this.driver.reportTheLeagueDilemma(member, named);
+    Object.assign(reported(this), { dilemma, reason: REASON_NAMES[named], member });
+  },
+);
+
+Then(
+  'the other members of the league do not know about the report',
+  async function (this: GameWorld) {
+    const { member } = reported(this);
+    assert.ok(member, 'Nobody in a league reported');
+    assert.deepEqual(await this.driver.othersKnowingOfTheLeagueReport(member), []);
+  },
+);
+
+Then(
+  "{string} cannot report today's dilemma in the league again",
+  async function (this: GameWorld, member: string) {
+    assert.equal(await this.driver.canReportTheLeagueDilemma(member), false);
   },
 );
 

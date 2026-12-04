@@ -66,9 +66,9 @@ Feature: First access to the app
     Then rejecting takes the same number of taps as accepting
 
   @ui @todo
-  Scenario: The home screen shows no ad before the daily dilemma is voted
+  Scenario: The home screen never shows an ad
     Given a device that has completed the first access
-    And the player has not voted today's dilemma
+    And the player has voted today's dilemma
     When the user reaches the home screen
     Then no ad is shown
 
