@@ -1437,7 +1437,12 @@
       "title": "Die Ergebniskarte",
       "showVote": "Meine Stimme auf der Karte zeigen",
       "warning": "Wer die Karte sieht, weiß, wie du abgestimmt hast."
-    }
+    },
+    "result": {
+      "percent": "{{percentage}} %",
+      "thoughtLike": "haben wie du gedacht."
+    },
+    "dated": "Dilemma des Tages · {{date}}"
   },
   "league": {
     "you": "{{nickname}} (du)",
@@ -1554,7 +1559,9 @@
       "guessedOf": "Richtig bei {{names}}",
       "guessedNobodyOf": "Bei niemandem richtig",
       "world": "So hat die Welt abgestimmt",
-      "playToday": "Heutiges Dilemma spielen"
+      "playToday": "Heutiges Dilemma spielen",
+      "plus": "+{{count, number}}",
+      "yourVote": "{{option}} · deine Stimme"
     },
     "week": {
       "title": "Wochenwertung",
@@ -1577,5 +1584,10 @@
       "title": "Die Karte der Woche"
     },
     "reportNote": "Niemand in der Liga erfährt es."
+  },
+  "world": {
+    "question": "Wie wird sich die Welt deiner Meinung nach aufteilen?",
+    "hint": "Sag die Stimmen der ganzen Welt voraus, deine eingeschlossen.",
+    "points": "{{points, number}} von 100 Punkten"
   }
 }

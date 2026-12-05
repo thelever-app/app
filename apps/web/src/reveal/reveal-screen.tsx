@@ -76,6 +76,12 @@ interface RevealScreenProps {
   readonly onBack?: (() => void) | undefined;
   /** What the way on says, where it is not that of a room. */
   readonly nextLabel?: string | undefined;
+  /** What the header says in place of the position of the dilemma: the reveal of a day of a league. */
+  readonly label?: string | undefined;
+  /** In a league: its own menu in place of that of a game. */
+  readonly menu?: ReactNode;
+  /** In a league: what follows the votes, who guessed whom and how the world voted. */
+  readonly after?: ReactNode;
 }
 
 /** What reacting does where there are no reactions: nothing, which nothing on screen asks for. */
@@ -111,6 +117,9 @@ export function RevealScreen({
   strip,
   onBack,
   nextLabel,
+  label,
+  menu,
+  after,
 }: RevealScreenProps) {
   const { t } = useTranslation();
   const nameOf = usePlayerName();
@@ -140,24 +149,30 @@ export function RevealScreen({
       <header className={styles.header}>
         <div className={styles.top}>
           <p className={styles.position}>
-            {!strip &&
-              t('reveal.position', { position: reveal.position + 1, total: game.dilemmas.length })}
+            {label ??
+              (!strip &&
+                t('reveal.position', {
+                  position: reveal.position + 1,
+                  total: game.dilemmas.length,
+                }))}
           </p>
           <button type="button" className={styles.like} aria-pressed={liked} onClick={toggleLike}>
             <Icon name={liked ? 'thumbUpFilled' : 'thumbUp'} size={20} />
             {t('reveal.like')}
           </button>
-          <GameMenu
-            code={room?.code}
-            onShowQr={onShowQr}
-            onShareLink={onShareLink}
-            onRestart={onRestart}
-            reported={reported}
-            onShowGroup={room && (() => setIsGroupOpen(true))}
-            onReport={() => setReporting({ step: 'dilemma' })}
-            onLeave={onLeave}
-            onHome={onHome}
-          />
+          {menu ?? (
+            <GameMenu
+              code={room?.code}
+              onShowQr={onShowQr}
+              onShareLink={onShareLink}
+              onRestart={onRestart}
+              reported={reported}
+              onShowGroup={room && (() => setIsGroupOpen(true))}
+              onReport={() => setReporting({ step: 'dilemma' })}
+              onLeave={onLeave}
+              onHome={onHome}
+            />
+          )}
         </div>
         {room && (
           <Players
@@ -227,6 +242,7 @@ export function RevealScreen({
             onReactTo={onReact && ((playerId) => setReacting({ kind: 'vote', playerId }))}
           />
         )}
+        {after}
       </main>
       {onReady && (
         <footer className={styles.footer}>
@@ -731,6 +747,9 @@ function NominalResult({
                     <li
                       key={voter.playerId}
                       className={styles.voter}
+                      data-testid="reveal-vote"
+                      data-member={voter.nickname}
+                      data-option={option.optionId}
                       data-result={result}
                       data-player-id={voter.playerId}
                       aria-label={label}
@@ -779,7 +798,7 @@ function NominalResult({
       })}
       {onReactTo && <p className={styles.reactHint}>{t('reveal.reactToVoteHint')}</p>}
       {absent.length > 0 && (
-        <p className={styles.absent}>
+        <p className={styles.absent} data-testid="reveal-did-not-vote">
           <span className={styles.absentAvatars}>
             {absent.map((player) => (
               <Avatar key={player.playerId} avatar={player.avatar} size="xs" />

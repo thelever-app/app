@@ -183,6 +183,8 @@ export class GameWorld extends World {
 
   /** The avatar a member chose on claiming their nickname, as `PlayerView` writes it. */
   chosenAvatar: string | undefined;
+  /** The share of the world the player predicted for each option of the daily dilemma, in order. */
+  worldPrediction: readonly number[] | undefined;
 
   /** The nicknames a step wrote before trying to add another one, to compare with what is added. */
   written: readonly string[] = [];

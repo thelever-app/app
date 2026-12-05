@@ -1,0 +1,144 @@
+/* The reveal of a day is the screen of the reveal of a game: this wrapper takes no room. */
+.reveal {
+  display: contents;
+}
+
+/* As «Qué votó cada uno»: small capitals in the muted ink, close to what they title. */
+.heading {
+  composes: signage from '../styles/typography.module.css';
+  margin: 4px 0 -8px;
+  color: var(--color-ink-muted);
+}
+
+.guesses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Each one who answered, with whom they guessed and their points; whoever sees it, marked. */
+.guess {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.guess[data-own='true'] {
+  background: var(--color-surface);
+}
+
+.guessText {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.guessName {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.guess[data-own='true'] .guessName {
+  font-weight: 600;
+}
+
+.guessLine {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+.guessPoints {
+  flex: none;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.world {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.worldOption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.worldLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.worldOption[data-yours='true'] .worldText {
+  font-weight: 600;
+}
+
+.worldPercent {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 10px;
+  background: var(--color-border-strong);
+}
+
+.worldOption[data-yours='true'] .fill {
+  background: var(--color-ink);
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-ink-muted);
+}
+
+/* Until the world result is shown: how many answers it still waits for. */
+.few {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.fewText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fewTitle {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.fewBody {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-soft);
+}

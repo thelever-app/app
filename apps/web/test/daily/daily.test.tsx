@@ -18,7 +18,7 @@ const WORLD_SHOWN = {
     { optionId: 'lie', percentage: 63 },
     { optionId: 'truth', percentage: 37 },
   ],
-  yours: { percentage: 63, predictionOff: 23 },
+  yours: { percentage: 63, points: 77 },
 };
 
 function yourLeague(overrides: Partial<YourLeaguesResponseDto['leagues'][number]> = {}) {
@@ -34,6 +34,12 @@ function yourLeague(overrides: Partial<YourLeaguesResponseDto['leagues'][number]
     ...overrides,
   };
 }
+
+/** 40 % for the lie, 60 % for the truth. */
+const PREDICTION = [
+  { optionId: 'lie', share: 40 },
+  { optionId: 'truth', share: 60 },
+];
 
 describe('DailyDilemmas, on the home', () => {
   it('should show the classic and the spicy dilemma of the day, each with its league', async () => {
@@ -64,7 +70,9 @@ describe('DailyDilemmas, on the home', () => {
     await renderAtRoute(<DailyDilemmas />, {
       api: fakeRoomApi({
         dailyDilemmas: async () => [
-          dailyDilemma({ yours: { optionId: 'lie', worldPrediction: 40, world: WORLD_SHOWN } }),
+          dailyDilemma({
+            yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+          }),
         ],
       }),
     });
@@ -128,31 +136,33 @@ describe('DailyScreen', () => {
     return renderAtRoute(<DailyScreen />, { api, at: '/daily/classic', path: '/daily/:ambience' });
   }
 
-  it('should vote alone, predicting the world, and show how the world voted', async () => {
+  it('should vote alone, then predict how the world will split as in an anonymous room, and show how it voted', async () => {
     // Arrange
     const castDailyVote = vi.fn(async () => [
-      dailyDilemma({ yours: { optionId: 'lie', worldPrediction: 40, world: WORLD_SHOWN } }),
+      dailyDilemma({ yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN } }),
     ]);
     await renderDaily(fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()], castDailyVote }));
 
     // Act
     fireEvent.click(await screen.findByRole('button', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    const question = screen.getByRole('heading', {
+      name: '¿Cómo crees que se repartirá el mundo?',
+    });
     fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ver cómo votó el mundo' }));
 
     // Assert
-    expect((await screen.findByTestId('daily-same')).textContent).toBe(
-      'El 63 % votó lo mismo que tú',
-    );
-    expect(screen.getByTestId('daily-prediction-off').textContent).toBe(
-      'Dijiste el 40 % y te quedaste a 23 puntos.',
-    );
+    expect(question).toBeDefined();
+    expect((await screen.findByTestId('daily-same')).textContent).toBe('El 63 %pensó como tú.');
+    expect(screen.getByTestId('daily-prediction-points').dataset.points).toBe('77');
+    expect(screen.getByText('77 puntos de 100')).toBeDefined();
     expect(castDailyVote).toHaveBeenCalledWith({
       day: today(),
       ambience: 'classic',
       language: 'es',
       optionId: 'lie',
-      worldPrediction: 40,
+      worldPrediction: PREDICTION,
     });
   });
 
@@ -164,7 +174,7 @@ describe('DailyScreen', () => {
           dailyDilemma({
             yours: {
               optionId: 'lie',
-              worldPrediction: 40,
+              worldPrediction: PREDICTION,
               world: { shown: false, answers: 3, needed: 5 },
             },
           }),
@@ -173,9 +183,9 @@ describe('DailyScreen', () => {
     );
 
     // Assert
-    expect((await screen.findByTestId('daily-few')).textContent).toContain(
-      'Eres de los primeros en votar hoy · El resultado del mundo sale en cuanto haya 5 respuestas',
-    );
+    const few = await screen.findByTestId('daily-few');
+    expect(few.textContent).toContain('Eres de los primeros en votar hoy');
+    expect(few.textContent).toContain('El resultado del mundo sale en cuanto haya 5 respuestas');
     expect(screen.queryByTestId('daily-bars')).toBeNull();
   });
 
@@ -184,7 +194,9 @@ describe('DailyScreen', () => {
     await renderDaily(
       fakeRoomApi({
         dailyDilemmas: async () => [
-          dailyDilemma({ yours: { optionId: 'lie', worldPrediction: 40, world: WORLD_SHOWN } }),
+          dailyDilemma({
+            yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+          }),
         ],
       }),
     );

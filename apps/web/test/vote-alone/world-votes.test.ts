@@ -10,6 +10,11 @@ function memoryStorage() {
   };
 }
 
+const SEVENTY = [
+  { optionId: 'TestOption', share: 70 },
+  { optionId: 'TestOther', share: 30 },
+];
+
 describe('worldVotes', () => {
   it('should keep on the device the vote and the prediction of each dilemma, by its public id', () => {
     // Arrange
@@ -17,12 +22,12 @@ describe('worldVotes', () => {
     const votes = worldVotes(() => storage);
 
     // Act
-    votes.save('TestPublicId', { optionId: 'TestOption', prediction: 70, version: 1 });
+    votes.save('TestPublicId', { optionId: 'TestOption', prediction: SEVENTY, version: 1 });
 
     // Assert: also for whoever reads the device later.
     expect(worldVotes(() => storage).voteOf('TestPublicId')).toEqual({
       optionId: 'TestOption',
-      prediction: 70,
+      prediction: SEVENTY,
       version: 1,
     });
     expect(votes.voteOf('TestOtherPublicId')).toBeUndefined();
@@ -31,7 +36,7 @@ describe('worldVotes', () => {
   it('should give the same vote while it does not change, as a store of React needs', () => {
     // Arrange
     const votes = worldVotes(memoryStorage);
-    votes.save('TestPublicId', { optionId: 'TestOption', prediction: 70, version: 1 });
+    votes.save('TestPublicId', { optionId: 'TestOption', prediction: SEVENTY, version: 1 });
 
     // Act & Assert
     expect(votes.voteOf('TestPublicId')).toBe(votes.voteOf('TestPublicId'));
@@ -44,7 +49,7 @@ describe('worldVotes', () => {
     votes.subscribe(onChange);
 
     // Act
-    votes.save('TestPublicId', { optionId: 'TestOption', prediction: 70, version: 1 });
+    votes.save('TestPublicId', { optionId: 'TestOption', prediction: SEVENTY, version: 1 });
 
     // Assert
     expect(onChange).toHaveBeenCalledOnce();
@@ -57,12 +62,12 @@ describe('worldVotes', () => {
     });
 
     // Act
-    votes.save('TestPublicId', { optionId: 'TestOption', prediction: 70, version: 1 });
+    votes.save('TestPublicId', { optionId: 'TestOption', prediction: SEVENTY, version: 1 });
 
     // Assert
     expect(votes.voteOf('TestPublicId')).toEqual({
       optionId: 'TestOption',
-      prediction: 70,
+      prediction: SEVENTY,
       version: 1,
     });
   });

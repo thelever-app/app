@@ -269,24 +269,50 @@ describe('LeagueScreen, for a member', () => {
     await waitFor(() => expect(remindLeague).toHaveBeenCalledWith('league-1'));
   });
 
-  it('should show the reveal of the day: votes, who guessed whom, the points and the world', async () => {
+  it('should show the reveal of the day as that of a game: votes, who guessed whom, the points and the world', async () => {
     // Act
     await renderLeague(fakeRoomApi(asMember({ previous: reveal() })));
 
     // Assert
-    const yours = await screen.findByTestId('league-your-points');
-    expect(yours.dataset.points).toBe('100');
-    expect(within(yours).getByText('Acertaste a todos')).toBeDefined();
+    expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
+    expect(screen.getByTestId('league-your-points').dataset.points).toBe('100');
+    expect(screen.getByText('Acertaste a todos')).toBeDefined();
     expect(
-      screen.getAllByTestId('league-vote').map(({ dataset }) => [dataset.member, dataset.option]),
+      screen.getAllByTestId('reveal-vote').map(({ dataset }) => [dataset.member, dataset.option]),
     ).toEqual([
       ['Ana', 'lie'],
       ['Luis', 'lie'],
     ]);
-    expect(screen.getByTestId('league-did-not-answer').textContent).toBe('No respondió · Marta');
-    expect(screen.getByText('Aún hay pocas respuestas', { exact: false })).toBeDefined();
+    expect(screen.getByTestId('reveal-did-not-vote').textContent).toBe('No votó · Marta');
+    expect(
+      screen.getAllByTestId('league-guesses').map(({ dataset }) => [dataset.member, dataset.right]),
+    ).toEqual([
+      ['Luis', 'Ana'],
+      ['Ana', ''],
+    ]);
+    expect(screen.getByText('Aún hay pocas respuestas')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Jugar el dilema de hoy' }));
     expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
+  });
+
+  it('should like the dilemma of the reveal of the day', async () => {
+    // Arrange
+    const likeLeagueDilemma = vi.fn(async () => {});
+    const member = asMember({ previous: reveal() });
+    await renderLeague(fakeRoomApi({ ...member, likeLeagueDilemma }));
+    const readsBefore = member.league.mock.calls.length;
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: 'Buen dilema' }));
+
+    // Assert
+    await waitFor(() =>
+      expect(likeLeagueDilemma).toHaveBeenCalledWith('league-1', {
+        day: '2026-12-02',
+        liked: true,
+      }),
+    );
+    await waitFor(() => expect(member.league.mock.calls.length).toBeGreaterThan(readsBefore));
   });
 
   it('should show the Mentalist of the week that closed and the ranking of the new one', async () => {

@@ -53,6 +53,9 @@ export const ReportLeagueDilemmaRequestDto = z.strictObject({
   language: LanguageDto,
 });
 
+/** PUT /leagues/:leagueId/likes: a member likes the dilemma of the reveal of a day, or takes it back. */
+export const LikeLeagueDilemmaRequestDto = z.strictObject({ day: DayDto, liked: z.boolean() });
+
 /** POST /leagues/:leagueId/taken-out: the founder takes a member out. */
 export const TakeOutOfLeagueRequestDto = z.strictObject({ memberId: z.string().min(1) });
 
@@ -103,6 +106,8 @@ const RevealDto = z.strictObject({
     }),
   ),
   points: z.array(z.strictObject({ memberId: z.string().min(1), points: z.number().int().min(0) })),
+  /** Whether the device has ever liked its dilemma. */
+  youLiked: z.boolean(),
 });
 
 const RankingDto = z.strictObject({
@@ -196,6 +201,7 @@ export type JoinLeagueRequestDto = z.infer<typeof JoinLeagueRequestDto>;
 export type LeagueQueryDto = z.infer<typeof LeagueQueryDto>;
 export type AnswerLeagueDayRequestDto = z.infer<typeof AnswerLeagueDayRequestDto>;
 export type ReportLeagueDilemmaRequestDto = z.infer<typeof ReportLeagueDilemmaRequestDto>;
+export type LikeLeagueDilemmaRequestDto = z.infer<typeof LikeLeagueDilemmaRequestDto>;
 export type TakeOutOfLeagueRequestDto = z.infer<typeof TakeOutOfLeagueRequestDto>;
 export type LeagueDto = z.infer<typeof LeagueDto>;
 export type LeagueRevealDto = z.infer<typeof RevealDto>;

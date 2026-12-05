@@ -7,14 +7,30 @@ export type VoteAloneRequestDto = z.infer<typeof VoteAloneRequestDto>;
 
 /**
  * GET /dilemmas/:publicId/world-result?option=…&prediction=…: the option the device voted and the
- * share of the world it predicted voted the same, which it keeps and sends; neither is kept.
+ * share of the world it predicted for each option, as `optionId:share` separated by commas, which it
+ * keeps and sends; neither is kept.
  */
 export const WorldResultQueryDto = z.strictObject({
   option: z.string().min(1),
-  prediction: z.coerce.number().int().min(0).max(100),
+  prediction: z
+    .string()
+    .regex(/^[^:,]+:\d{1,3}(,[^:,]+:\d{1,3}){1,3}$/)
+    .transform((text) =>
+      text.split(',').map((pair) => {
+        const at = pair.lastIndexOf(':');
+        return { optionId: pair.slice(0, at), share: Number(pair.slice(at + 1)) };
+      }),
+    ),
 });
 
-export type WorldResultQueryDto = z.infer<typeof WorldResultQueryDto>;
+/** The prediction as the query of the world result carries it. */
+export function predictionQueryOf(
+  prediction: readonly { readonly optionId: string; readonly share: number }[],
+): string {
+  return prediction.map(({ optionId, share }) => `${optionId}:${share}`).join(',');
+}
+
+export type WorldResultQueryDto = z.input<typeof WorldResultQueryDto>;
 
 const Percentage = z.number().int().min(0).max(100);
 
@@ -33,7 +49,8 @@ export const WorldResultResponseDto = z.discriminatedUnion('shown', [
       .array(z.strictObject({ optionId: z.string().min(1), percentage: Percentage }))
       .min(2)
       .max(4),
-    yours: z.strictObject({ percentage: Percentage, predictionOff: Percentage }),
+    /** The share of the option voted and the points of the prediction, as in an anonymous room. */
+    yours: z.strictObject({ percentage: Percentage, points: Percentage }),
   }),
 ]);
 

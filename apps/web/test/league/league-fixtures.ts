@@ -74,6 +74,7 @@ export function reveal(overrides: Partial<LeagueRevealDto> = {}): LeagueRevealDt
       { memberId: 'ana', playerId: 'luis', vote: 'truth' },
       { memberId: 'luis', playerId: 'ana', vote: 'lie' },
     ],
+    youLiked: false,
     points: [
       { memberId: 'ana', points: 0 },
       { memberId: 'luis', points: 100 },

@@ -334,17 +334,32 @@ function MemberLeague({
     );
   }
 
+  if (step.kind === 'reveal') {
+    const toToday =
+      step.reveal === league.previous && league.today !== null && !league.today.yourAnswer;
+    return (
+      <>
+        <LeagueReveal
+          league={league}
+          reveal={step.reveal}
+          menu={menu}
+          nextLabel={toToday ? t('league.reveal.playToday') : t('league.week.see')}
+          onNext={() => (toToday ? setPreviousSeen(true) : setView('week'))}
+          onLike={(liked) =>
+            // The league is read again either way, so the like it shows is the one kept.
+            api.likeLeagueDilemma(league.leagueId, { day: step.reveal.day, liked }).finally(() => {
+              onChange();
+            })
+          }
+        />
+        {sheets}
+      </>
+    );
+  }
+
   return (
     <div className={screen.screen}>
-      <LeagueHeader
-        league={league}
-        label={
-          step.kind === 'reveal' ? t('league.reveal.label', { name: league.name }) : league.name
-        }
-        menu={menu}
-        onClose={onHome}
-      />
-      {step.kind === 'reveal' && <LeagueReveal league={league} reveal={step.reveal} />}
+      <LeagueHeader league={league} label={league.name} menu={menu} onClose={onHome} />
       {step.kind === 'answered' && <Answered league={league} today={step.today} />}
       {step.kind === 'none' && (
         <main className={styles.main}>
@@ -357,19 +372,10 @@ function MemberLeague({
         {step.kind === 'answered' && !closed && missingNames.length > 0 && (
           <TellButton tell={tell} />
         )}
-        {step.kind === 'reveal' &&
-        step.reveal === league.previous &&
-        league.today &&
-        !league.today.yourAnswer ? (
-          <button type="button" className={styles.primary} onClick={() => setPreviousSeen(true)}>
-            {t('league.reveal.playToday')}
-          </button>
-        ) : (
-          <button type="button" className={styles.secondary} onClick={() => setView('week')}>
-            <Icon name="leaderboard" size={20} />
-            {t('league.week.see')}
-          </button>
-        )}
+        <button type="button" className={styles.secondary} onClick={() => setView('week')}>
+          <Icon name="leaderboard" size={20} />
+          {t('league.week.see')}
+        </button>
       </footer>
       {sheets}
     </div>

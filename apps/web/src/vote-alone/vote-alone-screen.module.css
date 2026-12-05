@@ -241,7 +241,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The bar, with the mark of what the visitor predicted for the option, as in an anonymous room. */
+.marked {
+  position: relative;
+  display: block;
+}
+
+.mark {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 18px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1.5px var(--color-bg);
+}
+
 .track {
+  display: block;
   height: 10px;
   border-radius: 5px;
   background: var(--color-border);
@@ -306,4 +324,44 @@
   color: var(--color-ink);
   font-size: 15px;
   font-weight: 600;
+}
+
+/* The prediction and its points, as in an anonymous room: the inverted sign. */
+.yourPrediction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.yourPredictionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.yourPredictionTitle {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.yourPredictionHint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-border);
+}
+
+.yourPoints {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-accent);
 }

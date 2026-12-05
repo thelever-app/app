@@ -1460,10 +1460,13 @@ export interface GameDriver {
   }): Promise<void>;
   /** The answers the world result counts of today's classic dilemma, published or not. */
   worldAnswersCountedOfTheDailyDilemma(): Promise<number>;
-  /** `user` votes today's classic dilemma alone, the option in that position (from 0, the first if none), predicting the world. */
+  /**
+   * `user` votes today's classic dilemma alone, the option in that position (from 0, the first if
+   * none), predicting the share of the world for each option, in their order.
+   */
   voteTheDailyDilemma(
     user: string,
-    vote: { readonly worldPrediction: number; readonly option?: number },
+    vote: { readonly worldPrediction: readonly number[]; readonly option?: number },
   ): Promise<void>;
   /** `user` tries to vote today's classic dilemma from the home. */
   tryToVoteTheDailyDilemma(user: string): Promise<void>;
@@ -1598,7 +1601,8 @@ export type DailyResultView =
       readonly shown: true;
       readonly options: readonly number[];
       readonly yourPercentage: number;
-      readonly predictionOff: number | null;
+      /** The points of the prediction of the world, as in an anonymous room. */
+      readonly predictionPoints: number | null;
     };
 
 export interface DailyCardView {

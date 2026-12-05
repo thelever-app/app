@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidPredictionError } from '../../errors/invalid-prediction.error.ts';
 import { InvalidWorldCountError } from '../../errors/invalid-world-count.error.ts';
+import { WorldPrediction } from '../../vos/world-prediction.vo.ts';
 import { WorldResult } from '../../vos/world-result.vo.ts';
 
 describe('WorldResult', () => {
@@ -64,30 +64,22 @@ describe('WorldResult', () => {
     });
   });
 
-  describe('predictionOff', () => {
-    it('should say how many points a prediction of the share of an option was off', () => {
+  describe('pointsOf', () => {
+    it('should score a prediction of the world as in an anonymous room, 100 when it is right', () => {
       // Arrange: 81 % and 19 %
       const result = new WorldResult([81, 19]);
 
-      // Act & Assert
-      expect(result.predictionOff(0, 70)).toBe(11);
-      expect(result.predictionOff(1, 30)).toBe(11);
-      expect(result.predictionOff(0, 81)).toBe(0);
+      // Act & Assert: 100 × (1 − ½ (|70 − 81| + |30 − 19|))
+      expect(result.pointsOf(new WorldPrediction([70, 30]))).toBe(89);
+      expect(result.pointsOf(new WorldPrediction([80, 20]))).toBe(99);
+      expect(result.pointsOf(new WorldPrediction([0, 100]))).toBe(19);
     });
 
-    it('should reject a prediction that is not a whole percentage from 0 to 100', () => {
-      // Arrange
-      const result = new WorldResult([81, 19]);
-
+    it('should reject a prediction of another number of options', () => {
       // Act & Assert
-      expect(() => result.predictionOff(0, 101)).toThrow(InvalidPredictionError);
-      expect(() => result.predictionOff(0, -5)).toThrow(InvalidPredictionError);
-      expect(() => result.predictionOff(0, 50.5)).toThrow(InvalidPredictionError);
-    });
-
-    it('should reject an option the dilemma does not have', () => {
-      // Act & Assert
-      expect(() => new WorldResult([81, 19]).predictionOff(2, 50)).toThrow(RangeError);
+      expect(() => new WorldResult([1, 1, 1]).pointsOf(new WorldPrediction([50, 50]))).toThrow(
+        RangeError,
+      );
     });
   });
 });

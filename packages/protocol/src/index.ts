@@ -80,6 +80,7 @@ export { DilemmaPreviewQueryDto, DilemmaPreviewResponseDto } from './http/dilemm
 export {
   VoteAloneRequestDto,
   WorldResultQueryDto,
+  predictionQueryOf,
   WorldResultResponseDto,
 } from './http/world-result.ts';
 export {
@@ -148,6 +149,7 @@ export {
   MAXIMUM_LEAGUE_NAME_LENGTH,
   TakeOutOfLeagueRequestDto,
   ReportLeagueDilemmaRequestDto,
+  LikeLeagueDilemmaRequestDto,
   YourLeaguesResponseDto,
   type LeagueRankingDto,
   type LeagueRevealDto,

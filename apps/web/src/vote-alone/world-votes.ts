@@ -10,8 +10,8 @@ type DeviceStorage = () => Pick<Storage, 'getItem' | 'setItem'>;
  */
 export interface WorldVote {
   readonly optionId: string;
-  /** The share of the world it predicted voted the same, in whole percentage points. */
-  readonly prediction: number;
+  /** The share of the world it predicted for each option, as in an anonymous room. */
+  readonly prediction: readonly { readonly optionId: string; readonly share: number }[];
   /** The version of the original it voted: a new version is voted again. */
   readonly version: number;
 }
@@ -55,12 +55,24 @@ function read(storage: DeviceStorage, publicId: string): WorldVote | undefined {
     const { optionId, prediction, version } = (kept ?? {}) as Partial<
       Record<keyof WorldVote, unknown>
     >;
-    return typeof optionId === 'string' &&
-      typeof prediction === 'number' &&
-      typeof version === 'number'
+    // A vote kept before the prediction was by option predicts nothing now: it is voted again.
+    return typeof optionId === 'string' && isPrediction(prediction) && typeof version === 'number'
       ? { optionId, prediction, version }
       : undefined;
   } catch {
     return undefined;
   }
+}
+
+function isPrediction(value: unknown): value is WorldVote['prediction'] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (share: unknown) =>
+        typeof share === 'object' &&
+        share !== null &&
+        typeof (share as { optionId?: unknown }).optionId === 'string' &&
+        typeof (share as { share?: unknown }).share === 'number',
+    )
+  );
 }

@@ -57,7 +57,7 @@ describe('PostgresDailyVoteRepository', () => {
     dilemmaId: 'TestClassic',
     version: 2,
     position: 1,
-    worldPrediction: null,
+    worldPrediction: [40, 60],
     keptUntil: new Date('2026-12-12T12:00:00.123Z'),
   };
 

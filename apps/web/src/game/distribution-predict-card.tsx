@@ -29,6 +29,8 @@ interface DistributionPredictCardProps {
   readonly onReady: () => void;
   /** What the way on says; «Listo» in a room. */
   readonly nextLabel?: string | undefined;
+  /** What it asks, where it is not the group but the world: voting alone. */
+  readonly texts?: { readonly question: string; readonly hint: string } | undefined;
 }
 
 /** The keys that move a bar; any other, a Tab that lands on it, changes nothing to send. */
@@ -65,6 +67,7 @@ export function DistributionPredictCard({
   onBack,
   onReady,
   nextLabel,
+  texts,
 }: DistributionPredictCardProps) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -123,16 +126,17 @@ export function DistributionPredictCard({
         <section className={styles.section} aria-labelledby={headingId}>
           <div className={styles.ask}>
             <h1 id={headingId} className={styles.heading}>
-              {vote === null ? t('distribution.aboutYouQuestion') : t('distribution.question')}
+              {vote === null
+                ? t('distribution.aboutYouQuestion')
+                : (texts?.question ?? t('distribution.question'))}
             </h1>
             <p className={styles.hint}>
               {vote === null
                 ? count === 2
                   ? t('distribution.aboutYouHintTwo')
                   : t('distribution.aboutYouHint')
-                : count === 2
-                  ? t('distribution.hintTwo')
-                  : t('distribution.hint')}
+                : (texts?.hint ??
+                  (count === 2 ? t('distribution.hintTwo') : t('distribution.hint')))}
             </p>
           </div>
           {count === 2 ? (

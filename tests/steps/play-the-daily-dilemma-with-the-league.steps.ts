@@ -205,7 +205,7 @@ Then(
 );
 
 Given("{string} voted today's dilemma alone", async function (this: GameWorld, member: string) {
-  await this.driver.voteTheDailyDilemma(member, { worldPrediction: 50, option: 1 });
+  await this.driver.voteTheDailyDilemma(member, { worldPrediction: [50, 50], option: 1 });
 });
 
 When(

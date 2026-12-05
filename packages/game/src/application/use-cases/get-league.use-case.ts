@@ -7,6 +7,7 @@ import type { RankedPlayer } from '../../domain/services/rank-by-points.ts';
 import type { VotePrediction } from '../../domain/vos/answer.vo.ts';
 import type { DailyDilemmaReading, DailyDilemmas } from '../ports/daily-dilemmas.port.ts';
 import type { LeagueDayRepository } from '../ports/league-day-repository.port.ts';
+import type { DilemmaLikes } from '../ports/dilemma-likes.port.ts';
 import type { LeagueRepository } from '../ports/league-repository.port.ts';
 import { closeIfDue, dayOfLeague, leagueOf, weeklyRankingOf } from './league-days.ts';
 
@@ -19,6 +20,8 @@ export interface LeagueDayReveal {
   readonly votes: readonly { readonly memberId: string; readonly vote: string }[];
   readonly votePredictions: readonly ({ readonly memberId: string } & VotePrediction)[];
   readonly points: readonly { readonly memberId: string; readonly points: number }[];
+  /** Whether the device has ever liked its dilemma. */
+  readonly youLiked: boolean;
 }
 
 export interface LeagueView {
@@ -91,17 +94,20 @@ export class GetLeagueUseCase {
   readonly #days: LeagueDayRepository;
   readonly #daily: DailyDilemmas;
   readonly #clock: Clock;
+  readonly #likes: DilemmaLikes;
 
   constructor(
     leagues: LeagueRepository,
     days: LeagueDayRepository,
     daily: DailyDilemmas,
     clock: Clock,
+    likes: DilemmaLikes,
   ) {
     this.#leagues = leagues;
     this.#days = days;
     this.#daily = daily;
     this.#clock = clock;
+    this.#likes = likes;
   }
 
   async execute({
@@ -167,9 +173,9 @@ export class GetLeagueUseCase {
         },
         yourVoteOfTheDay: yourAnswer?.vote ?? (await this.#daily.voteOf(identity, today.dilemma)),
         reported: today.reportedBy(you.id),
-        reveal: await this.#revealOf(today, league, language),
+        reveal: await this.#revealOf(today, league, language, identity),
       },
-      previous: yesterday ? await this.#revealOf(yesterday, league, language) : null,
+      previous: yesterday ? await this.#revealOf(yesterday, league, language, identity) : null,
       week: await rankingOf(week),
       lastWeek: await rankingOf(lastWeek),
     };
@@ -179,9 +185,15 @@ export class GetLeagueUseCase {
     day: LeagueDay,
     league: League,
     language: string,
+    identity: string,
   ): Promise<LeagueDayReveal | null> {
     if (day.closedAt === null || day.answeredMemberIds.length === 0) return null;
-    return revealOf(day, league, await this.#daily.read(day.dilemma, language));
+    return revealOf(
+      day,
+      league,
+      await this.#daily.read(day.dilemma, language),
+      await this.#likes.hasLiked(identity, day.dilemma.dilemmaId),
+    );
   }
 }
 
@@ -190,6 +202,7 @@ function revealOf(
   day: LeagueDay,
   league: League,
   reading: DailyDilemmaReading,
+  youLiked: boolean,
 ): LeagueDayReveal | null {
   const points = day.points;
   if (day.closedAt === null || points === null || day.answeredMemberIds.length === 0) return null;
@@ -210,5 +223,6 @@ function revealOf(
       const got = points.get(memberId);
       return got === undefined ? [] : [{ memberId, points: got }];
     }),
+    youLiked,
   };
 }

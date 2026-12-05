@@ -257,7 +257,10 @@ export class E2eLeagues {
   /** On the screen of today's classic dilemma: the option, the prediction and «Ver cómo votó el mundo». */
   async voteTheDailyDilemma(
     user: string,
-    { worldPrediction, option = 0 }: { readonly worldPrediction: number; readonly option?: number },
+    {
+      worldPrediction,
+      option = 0,
+    }: { readonly worldPrediction: readonly number[]; readonly option?: number },
   ): Promise<void> {
     const { page } = await this.#parts.screenOf(user);
     await page.goto(`${this.#parts.stack.webUrl}/daily/classic`);
@@ -266,7 +269,12 @@ export class E2eLeagues {
     const text = OPTION_TEXTS[option];
     if (text === undefined) throw new Error(`The daily dilemmas have no option ${option}`);
     await form.getByRole('button', { name: text, exact: true }).click();
-    await form.getByRole('slider').fill(String(worldPrediction));
+    await form.getByRole('button', { name: spanish('dilemma.continue') }).click();
+    // As in an anonymous room: with two options one slider sets the first, else one per option.
+    const sliders = await form.getByRole('slider').all();
+    for (const [at, slider] of sliders.entries()) {
+      await slider.fill(String(worldPrediction[at] ?? 0));
+    }
     await form.getByRole('button', { name: spanish('daily.see') }).click();
     await page.getByTestId('daily-result').waitFor();
   }
@@ -298,13 +306,13 @@ export class E2eLeagues {
     if (await page.getByTestId('daily-few').isVisible()) return { shown: false };
     const percentages = await page.getByTestId('daily-percentage').allTextContents();
     const same = (await page.getByTestId('daily-same').textContent()) ?? '';
-    const off = page.getByTestId('daily-prediction-off');
-    const offText = (await off.count()) > 0 ? ((await off.textContent()) ?? '') : undefined;
+    const points = page.getByTestId('daily-prediction-points');
     return {
       shown: true,
       options: percentages.map(percentageIn),
       yourPercentage: percentageIn(same),
-      predictionOff: offText === undefined ? null : predictionOffIn(offText),
+      predictionPoints:
+        (await points.count()) > 0 ? Number(await points.getAttribute('data-points')) : null,
     };
   }
 
@@ -672,7 +680,7 @@ export class E2eLeagues {
     const viewer = this.#lastViewer;
     if (!viewer) throw new Error('Nobody has looked at the league');
     const { page } = await this.#parts.screenOf(viewer);
-    const vote = page.locator(`[data-testid="league-vote"][data-member="${other}"]`);
+    const vote = page.locator(`[data-testid="reveal-vote"][data-member="${other}"]`);
     if ((await vote.count()) === 0) return null;
     return vote.first().getAttribute('data-option');
   }
@@ -764,7 +772,7 @@ export class E2eLeagues {
     const order = await this.membersOfTheLeague(this.#scenarioLeagueName());
     const voted = (
       await reveal
-        .getByTestId('league-vote')
+        .getByTestId('reveal-vote')
         .evaluateAll((items) => items.map((item) => item.getAttribute('data-member')))
     ).filter((nickname): nickname is string => nickname !== null);
     voted.sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -1163,16 +1171,6 @@ async function dilemmaShownIn(within: Page | Locator): Promise<string | undefine
     if (await within.getByText(text, { exact: true }).first().isVisible()) return dilemmaId;
   }
   return undefined;
-}
-
-/** How many points the prediction was off, as the result says it: «Dijiste el 40 % y acertaste». */
-function predictionOffIn(text: string): number {
-  if (templateOf('daily.predictionRight').test(text)) return 0;
-  const count = ['daily.predictionOff_one', 'daily.predictionOff_other']
-    .map((key) => templateOf(key).exec(text)?.groups?.count)
-    .find((found) => found !== undefined);
-  if (count === undefined) throw new Error(`"${text}" says nothing of the prediction`);
-  return Number(count);
 }
 
 /** «El 63 % votó lo mismo que tú», «63 %»: the percentage it says. */

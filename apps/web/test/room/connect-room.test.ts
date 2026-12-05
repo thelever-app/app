@@ -61,6 +61,7 @@ function unusedApi(): RoomApi {
     bringBackToLeague: vi.fn(),
     remindLeague: vi.fn(),
     reportLeagueDilemma: vi.fn(),
+    likeLeagueDilemma: vi.fn(),
   };
 }
 

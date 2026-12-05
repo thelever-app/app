@@ -48,7 +48,10 @@ describe('The routes of the daily dilemma', () => {
       ambience: 'classic',
       language: 'es',
       optionId: classic.options[0].optionId,
-      worldPrediction: 40,
+      worldPrediction: classic.options.map(({ optionId }: { optionId: string }, at: number) => ({
+        optionId,
+        share: at === 0 ? 40 : at === 1 ? 60 : 0,
+      })),
     };
     const voted = await request(server)
       .post('/daily-dilemmas/votes')
@@ -65,7 +68,11 @@ describe('The routes of the daily dilemma', () => {
     expect(
       voted.body.dilemmas.find(({ ambience }: { ambience: string }) => ambience === 'classic')
         .yours,
-    ).toMatchObject({ optionId: vote.optionId, worldPrediction: 40, world: { shown: false } });
+    ).toMatchObject({
+      optionId: vote.optionId,
+      worldPrediction: vote.worldPrediction,
+      world: { shown: false },
+    });
     expect(again.status).toBe(409);
   });
 
@@ -141,6 +148,41 @@ describe('The routes of the leagues', () => {
     expect(seenByAna.body.today.yourAnswer).toBeNull();
     expect(JSON.stringify(seenByAna.body)).not.toContain('votePredictions":[{');
     expect(reminded.status).toBe(204);
+  });
+
+  it('should let a member like the dilemma of the reveal of the day once it closed', async () => {
+    const server = await composedHttpServer();
+    const leagueId = await anaFounds(server);
+    await joins(server, leagueId, 'luis', 'Luis');
+    const { body: league } = await leagueOf(server, leagueId, 'luis');
+    const memberOf = (nickname: string) =>
+      league.members.find((member: { nickname: string }) => member.nickname === nickname).memberId;
+    const [first] = league.today.dilemma.optionIds;
+    const like = { day: league.today.day, liked: true };
+    const early = await request(server)
+      .put(`/leagues/${leagueId}/likes`)
+      .set('Authorization', bearer('luis'))
+      .send(like);
+    for (const [user, other] of [
+      ['luis', 'Ana'],
+      ['ana', 'Luis'],
+    ] as const) {
+      await request(server)
+        .post(`/leagues/${leagueId}/answers`)
+        .set('Authorization', bearer(user))
+        .send({ optionId: first, votePredictions: [{ playerId: memberOf(other), vote: first }] });
+    }
+
+    const liked = await request(server)
+      .put(`/leagues/${leagueId}/likes`)
+      .set('Authorization', bearer('luis'))
+      .send(like);
+    const seen = await leagueOf(server, leagueId, 'luis');
+
+    expect(early.status).toBe(409);
+    expect(early.body.code).toBe('league-day-not-revealed');
+    expect(liked.status).toBe(204);
+    expect(seen.body.today.reveal.youLiked).toBe(true);
   });
 
   it('should take a report of today’s dilemma once, and tell nobody else in the league', async () => {

@@ -62,6 +62,7 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     bringBackToLeague: unexpected('bringBackToLeague'),
     remindLeague: async () => {},
     reportLeagueDilemma: unexpected('reportLeagueDilemma'),
+    likeLeagueDilemma: unexpected('likeLeagueDilemma'),
     sentGame: unexpected('sentGame'),
     // No sent games on the home, unless the test says otherwise.
     yourSentGames: vi.fn(async () => ({ sentGames: [], serverTime: new Date().toISOString() })),

@@ -3059,7 +3059,16 @@ export class AcceptanceDriver implements GameDriver {
     this.#worldResultSeen = await new GetWorldResultUseCase(
       this.#dilemmaRepository,
       this.#worldResults,
-    ).execute({ publicId, optionId, prediction: 50 });
+    ).execute({
+      publicId,
+      optionId,
+      // Even in steps of 5, the steps left over to the first options, as the screen starts it.
+      prediction: options.map((option, at) => {
+        const step = Math.floor(100 / options.length / 5) * 5;
+        const left = (100 - step * options.length) / 5;
+        return { optionId: option.optionId, share: step + (at < left ? 5 : 0) };
+      }),
+    });
   }
 
   async worldAnswersOf(name: string): Promise<number> {

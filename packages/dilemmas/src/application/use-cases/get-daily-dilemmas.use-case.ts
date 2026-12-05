@@ -1,3 +1,4 @@
+import { type PredictedShare, WorldPrediction } from '../../domain/vos/world-prediction.vo.ts';
 import type { Category } from '../../domain/vos/category.vo.ts';
 import { DAILY_AMBIENCES, type DailyAmbience } from '../../domain/services/daily-dilemma.ts';
 import { inLanguage, scheduledOriginal, today } from '../daily-dilemma-of.ts';
@@ -31,7 +32,8 @@ export interface DailyDilemmaOutput {
   /** What the player voted and how the world voted, once they voted; null until then. */
   readonly yours: {
     readonly optionId: string;
-    readonly worldPrediction: number | null;
+    /** The share of the world the player predicted for each option; null for a vote in a league. */
+    readonly worldPrediction: readonly PredictedShare[] | null;
     readonly world: WorldOutcome;
   } | null;
 }
@@ -99,7 +101,11 @@ export class GetDailyDilemmasUseCase {
         yours: vote
           ? {
               optionId: read.options[vote.position]!.id,
-              worldPrediction: vote.worldPrediction,
+              worldPrediction:
+                vote.worldPrediction &&
+                new WorldPrediction(vote.worldPrediction).sharesOf(
+                  read.options.map(({ id }) => id),
+                ),
               world: worldOutcomeOf(
                 read,
                 await this.#worldResults.publishedCountsOf(original.id, original.version),

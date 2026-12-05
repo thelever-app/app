@@ -13,8 +13,11 @@ export interface DailyVote {
   readonly version: number;
   /** The position of the option voted, the same in every translation. */
   readonly position: number;
-  /** The share of the world the player predicted voted the same; null for a vote given in a league. */
-  readonly worldPrediction: number | null;
+  /**
+   * The share of the world the player predicted for each option, by its position; null for a vote
+   * given in a league.
+   */
+  readonly worldPrediction: readonly number[] | null;
   /** Until when it is kept: a day after that day ends everywhere; then only the count stays. */
   readonly keptUntil: Date;
 }

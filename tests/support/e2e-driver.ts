@@ -3802,9 +3802,10 @@ export class E2eDriver implements GameDriver {
     const form = page.getByTestId('vote-alone');
     // Until the screen shows the dilemma to vote, or says why it cannot.
     await form.or(page.getByRole('alert')).first().waitFor();
+    // Ready to vote: its options and the way on to predict the world, as in an anonymous room.
     const ready =
-      (await form.getByRole('slider').isVisible()) &&
-      (await form.getByRole('button', { name: textIn('es', 'voteAlone.see') }).isVisible());
+      (await form.locator('button[aria-pressed]').first().isVisible()) &&
+      (await form.getByRole('button', { name: textIn('es', 'dilemma.continue') }).isVisible());
     return ready ? ((await form.getByRole('heading').textContent()) ?? undefined) : undefined;
   }
 
@@ -3886,6 +3887,8 @@ export class E2eDriver implements GameDriver {
     await page.goto(`${this.#stack.webUrl}/vote/${await this.#publicIdOf(name)}?lang=es`);
     const form = page.getByTestId('vote-alone');
     await form.locator('button[aria-pressed]').first().click();
+    await form.getByRole('button', { name: textIn('es', 'dilemma.continue') }).click();
+    // The prediction of the world as it starts, even, as in an anonymous room.
     await form.getByRole('button', { name: textIn('es', 'voteAlone.see') }).click();
     await page.getByTestId('world-result').waitFor();
     // The result has come once the screen no longer says it is looking for it.

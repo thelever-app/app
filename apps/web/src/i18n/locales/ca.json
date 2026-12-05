@@ -1484,7 +1484,12 @@
       "title": "La targeta del resultat",
       "showVote": "Mostrar el meu vot a la targeta",
       "warning": "Qui vegi la targeta sabrà què has votat."
-    }
+    },
+    "result": {
+      "percent": "El {{percentage}} %",
+      "thoughtLike": "va pensar com tu."
+    },
+    "dated": "Dilema del dia · {{date}}"
   },
   "league": {
     "you": "{{nickname}} (tu)",
@@ -1604,7 +1609,9 @@
       "guessedOf": "Ha encertat {{names}}",
       "guessedNobodyOf": "No ha encertat ningú",
       "world": "Així ha votat el món",
-      "playToday": "Jugar el dilema d’avui"
+      "playToday": "Jugar el dilema d’avui",
+      "plus": "+{{count, number}}",
+      "yourVote": "{{option}} · el teu vot"
     },
     "week": {
       "title": "Classificació de la setmana",
@@ -1629,5 +1636,10 @@
       "title": "La targeta de la setmana"
     },
     "reportNote": "Ningú de la lliga no ho sabrà."
+  },
+  "world": {
+    "question": "Com creus que es repartirà el món?",
+    "hint": "Prediu els vots de tot el món, comptant-t'hi a tu.",
+    "points": "{{points, number}} punts de 100"
   }
 }

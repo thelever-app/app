@@ -43,6 +43,7 @@ import {
   type SealProvider,
 } from '@thelever-app/game';
 import {
+  InMemoryDilemmaLikes,
   InMemoryLeagueDayRepository,
   InMemoryLeagueRepository,
   InMemoryUsage,
@@ -254,7 +255,10 @@ export class AcceptanceLeagues {
 
   async voteTheDailyDilemma(
     user: string,
-    { worldPrediction, option = 0 }: { readonly worldPrediction: number; readonly option?: number },
+    {
+      worldPrediction,
+      option = 0,
+    }: { readonly worldPrediction: readonly number[]; readonly option?: number },
   ): Promise<void> {
     await this.#parts.ensureDevice(user);
     await this.#parts.ensureFirstAccess(user);
@@ -267,14 +271,17 @@ export class AcceptanceLeagues {
       ambience: 'classic',
       language: classic.language,
       optionId: classic.options[option]!.optionId,
-      worldPrediction,
+      worldPrediction: classic.options.map(({ optionId }, at) => ({
+        optionId,
+        share: worldPrediction[at] ?? 0,
+      })),
       underEighteen: await this.#underEighteen(user),
     });
   }
 
   async tryToVoteTheDailyDilemma(user: string): Promise<void> {
     try {
-      await this.voteTheDailyDilemma(user, { worldPrediction: 50 });
+      await this.voteTheDailyDilemma(user, { worldPrediction: [50, 50] });
     } catch (error) {
       if (!(error instanceof FirstAccessRequiredError)) throw error;
     }
@@ -289,7 +296,7 @@ export class AcceptanceLeagues {
       shown: true,
       options: world.options.map(({ percentage }) => percentage),
       yourPercentage: world.yours.percentage,
-      predictionOff: world.yours.predictionOff,
+      predictionPoints: world.yours.points,
     };
   }
 
@@ -917,6 +924,9 @@ export class AcceptanceLeagues {
     return addDays(weekOf(dayOf(this.#parts.clock.now(), timeZone)).monday, weekday);
   }
 
+  /** The likes of the reveals of the leagues; none of the scenarios reads them across contexts. */
+  readonly #likes = new InMemoryDilemmaLikes();
+
   async #viewOf(member: string, name?: string): Promise<LeagueView> {
     const identity = this.#deviceIdentityOf(member);
     const leagueId =
@@ -929,6 +939,7 @@ export class AcceptanceLeagues {
       this.#days,
       this.#dailyDilemmas(),
       this.#parts.clock,
+      this.#likes,
     ).execute({
       leagueId,
       identity,

@@ -3,6 +3,7 @@ import {
   didNotAnswerOf,
   guessesOf,
   leaguePlayOf,
+  leagueRevealOf,
   stepOf,
   toPredictOf,
 } from '../../src/league/league-view.ts';
@@ -74,6 +75,25 @@ describe('the predictions of the day', () => {
 });
 
 describe('the reveal of a day', () => {
+  it('should count the right guesses about who left the league, as its points count them', () => {
+    // Arrange: Ana voted and Luis guessed her; then Ana left the league.
+    const withoutAna = league({
+      members: league().members.filter(({ memberId }) => memberId !== 'ana'),
+    });
+
+    // Act
+    const shown = leagueRevealOf(withoutAna, reveal());
+
+    // Assert
+    expect(shown.yourPoints).toBe(100);
+    expect(shown.votePredictions).toContainEqual({
+      playerId: 'luis',
+      aboutId: 'ana',
+      vote: 'lie',
+      right: true,
+    });
+  });
+
   it('should say whom each member guessed, most points first', () => {
     // Act
     const guesses = guessesOf(league(), reveal());

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CategoryDto, LanguageDto } from '../client-messages.ts';
+import { CategoryDto, DistributionPredictionDto, LanguageDto } from '../client-messages.ts';
 
 /** A day as a device or a league names it, in its time zone. */
 export const DayDto = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -23,10 +23,8 @@ export const WorldOutcomeDto = z.discriminatedUnion('shown', [
       .array(z.strictObject({ optionId: z.string().min(1), percentage: Percentage }))
       .min(2)
       .max(4),
-    /** The share of the option voted and how far off the prediction was, if there was one. */
-    yours: z
-      .strictObject({ percentage: Percentage, predictionOff: Percentage.nullable() })
-      .optional(),
+    /** The share of the option voted and the points of the prediction, if there was one. */
+    yours: z.strictObject({ percentage: Percentage, points: Percentage.nullable() }).optional(),
   }),
 ]);
 
@@ -50,7 +48,8 @@ export const DailyDilemmaDto = z.strictObject({
   yours: z
     .strictObject({
       optionId: z.string().min(1),
-      worldPrediction: Percentage.nullable(),
+      /** The share of the world predicted for each option; null for a vote given in a league. */
+      worldPrediction: DistributionPredictionDto.nullable(),
       world: WorldOutcomeDto,
     })
     .nullable(),
@@ -60,13 +59,16 @@ export const DailyDilemmasResponseDto = z.strictObject({
   dilemmas: z.array(DailyDilemmaDto).max(2),
 });
 
-/** POST /daily-dilemmas/votes: the device votes a daily dilemma alone and predicts the world. */
+/**
+ * POST /daily-dilemmas/votes: the device votes a daily dilemma alone and predicts the share of the
+ * world for each option, as in an anonymous room.
+ */
 export const CastDailyVoteRequestDto = z.strictObject({
   day: DayDto,
   ambience: DailyAmbienceDto,
   language: LanguageDto,
   optionId: z.string().min(1),
-  worldPrediction: Percentage,
+  worldPrediction: DistributionPredictionDto,
 });
 
 export type DailyAmbienceDto = z.infer<typeof DailyAmbienceDto>;

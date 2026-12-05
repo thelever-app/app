@@ -311,12 +311,15 @@ describe('httpRoomApi', () => {
       const { fetch, calls } = answering(200, result);
 
       // Act
-      const answer = await apiWith(fetch).worldResult('TestPublicId', 'TestOption', 70);
+      const answer = await apiWith(fetch).worldResult('TestPublicId', 'TestOption', [
+        { optionId: 'TestOption', share: 70 },
+        { optionId: 'TestOther', share: 30 },
+      ]);
 
       // Assert
       expect(answer).toEqual(result);
       expect(calls[0]!.url).toBe(
-        'https://realtime.example/dilemmas/TestPublicId/world-result?option=TestOption&prediction=70',
+        'https://realtime.example/dilemmas/TestPublicId/world-result?option=TestOption&prediction=TestOption%3A70%2CTestOther%3A30',
       );
     });
   });

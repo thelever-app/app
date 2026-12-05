@@ -1,8 +1,5 @@
-import {
-  MINIMUM_WORLD_ANSWERS,
-  WorldResult,
-  assertPrediction,
-} from '../../domain/vos/world-result.vo.ts';
+import { type PredictedShare, WorldPrediction } from '../../domain/vos/world-prediction.vo.ts';
+import { MINIMUM_WORLD_ANSWERS, WorldResult } from '../../domain/vos/world-result.vo.ts';
 import { ballotOf } from '../ballot.ts';
 import { openByLink } from '../open-by-link.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
@@ -13,8 +10,8 @@ export interface GetWorldResultInput {
   readonly publicId: string;
   /** The option the device voted, which it keeps and sends with its prediction; neither is kept here. */
   readonly optionId: string;
-  /** The share of the world the device predicted voted the same, in whole percentage points. */
-  readonly prediction: number;
+  /** The share of the world the device predicted for each option, by its id in the language of the link. */
+  readonly prediction: readonly PredictedShare[];
 }
 
 export type GetWorldResultOutput =
@@ -29,8 +26,8 @@ export type GetWorldResultOutput =
       readonly answers: number;
       /** Each option of the language of the link, with its share in whole percentages that add up to 100. */
       readonly options: readonly { readonly optionId: string; readonly percentage: number }[];
-      /** The share of the option the device voted, and how many points its prediction was off. */
-      readonly yours: { readonly percentage: number; readonly predictionOff: number };
+      /** The share of the option the device voted, and the points of its prediction. */
+      readonly yours: { readonly percentage: number; readonly points: number };
     };
 
 /**
@@ -51,8 +48,11 @@ export class GetWorldResultUseCase {
     optionId,
     prediction,
   }: GetWorldResultInput): Promise<GetWorldResultOutput> {
-    assertPrediction(prediction);
     const dilemma = await openByLink(this.#dilemmaRepository, publicId);
+    const predicted = WorldPrediction.of(
+      dilemma.options.map(({ id }) => id),
+      prediction,
+    );
     const { dilemmaId, version, position } = ballotOf(dilemma, optionId);
     const counts = await this.#worldResults.publishedCountsOf(dilemmaId, version);
     const result = new WorldResult(dilemma.options.map((_, at) => counts.get(at) ?? 0));
@@ -69,7 +69,7 @@ export class GetWorldResultUseCase {
       })),
       yours: {
         percentage: percentages[position]!,
-        predictionOff: result.predictionOff(position, prediction),
+        points: result.pointsOf(predicted),
       },
     };
   }
