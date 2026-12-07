@@ -363,10 +363,8 @@ export function SettingsEditor<S extends PlaySettings>({
           >
             <Icon name={AMBIENCE_ICONS[shownAmbience]} size={22} />
             <span className={styles.ambienceNow}>
-              <span>
-                <span className={styles.ambienceLabel}>{t('settings.ambience.label')}</span>{' '}
-                {t(`ambience.${shownAmbience}.name`)}
-              </span>
+              <span className={styles.ambienceLabel}>{t('settings.ambience.label')}</span>
+              <span className={styles.ambienceName}>{t(`ambience.${shownAmbience}.name`)}</span>
               <VariantBadges variant={draft.variant} withAnonymous />
             </span>
             <span className={styles.ambienceChange}>

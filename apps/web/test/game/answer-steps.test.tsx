@@ -31,13 +31,11 @@ describe('AnswerSteps', () => {
     expect(prediction?.getAttribute('aria-current')).toBe('step');
   });
 
-  it('should leave only the prediction to the person in the gap, who does not vote', async () => {
+  it('should show no steps to the person in the gap, whose prediction is their only one', async () => {
     // Act
     const { t } = await renderWithProviders(<AnswerSteps current="prediction" withVote={false} />);
 
     // Assert
-    expect(steps(t('answerSteps.label')).map(({ textContent }) => textContent)).toEqual([
-      `1${t('answerSteps.prediction')}`,
-    ]);
+    expect(screen.queryByRole('list', { name: t('answerSteps.label') })).toBeNull();
   });
 });

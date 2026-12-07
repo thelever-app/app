@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GameTimer } from '../game/game-timer.tsx';
 import { inRoom, type PlayState } from '../game/play-state.ts';
+import { GameHeader, VISIBLE_PLAYERS } from './game-header.tsx';
 import { GroupProgressSheet } from './group-progress-sheet.tsx';
 import { Icon } from './icon.tsx';
 import {
@@ -15,9 +16,6 @@ import {
 } from './players.ts';
 import { StationLine } from './station-line.tsx';
 import styles from './progress-strip.module.css';
-
-/** How many players fit in the strip at 360 px; the rest are shown as +N. */
-const VISIBLE_PLAYERS = 4;
 
 /** How long the strip says who moved everyone on to the round. */
 export const MOVED_ON_NOTICE_MS = 3000;
@@ -34,10 +32,9 @@ interface ProgressStripProps {
 }
 
 /**
- * The top of the decision of a round: which dilemma it is, its time, the line of the game when it
- * has more than one dilemma, and who answered it (in an anonymous room, only how many). For a few
- * seconds it also says who moved everyone on to the round, in the place of «Ver todos», so it
- * covers nothing of the dilemma.
+ * The top of the decision of a round: which dilemma it is, its time, the line of the game and who
+ * answered it (in an anonymous room, only how many). For a few seconds it also says who moved
+ * everyone on to the round, in the place of «Ver todos», so it covers nothing of the dilemma.
  */
 export function ProgressStrip({ game, label, menu, showGroup = true }: ProgressStripProps) {
   const { position } = game.round;
@@ -55,18 +52,11 @@ export function ProgressStrip({ game, label, menu, showGroup = true }: ProgressS
   }, [mover, seenPosition]);
 
   return (
-    <header className={styles.header}>
-      <div className={styles.top}>
-        <p className={styles.position}>{label}</p>
-        {inRoom(game) && <GameTimer game={game} />}
-        {menu}
-      </div>
-      {game.dilemmas.length > 1 && (
-        <StationLine stations={game.dilemmas.length} passed={position} />
-      )}
+    <GameHeader label={label} action={inRoom(game) && <GameTimer game={game} />} menu={menu}>
+      <StationLine stations={game.dilemmas.length} passed={position} />
       {showGroup && inRoom(game) && <Group game={game} mover={mover} />}
       {showGroup && !inRoom(game) && game.whoAnswered && <WhoAnsweredToday game={game} />}
-    </header>
+    </GameHeader>
   );
 }
 

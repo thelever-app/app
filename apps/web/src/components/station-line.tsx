@@ -6,8 +6,12 @@ interface StationLineProps {
   readonly passed: number;
 }
 
-/** The tram line with one station per dilemma. Decorative: the position is also said in words. */
+/**
+ * The tram line with one station per dilemma; none for a single dilemma, which has nowhere to go.
+ * Decorative: the position is also said in words.
+ */
 export function StationLine({ stations, passed }: StationLineProps) {
+  if (stations <= 1) return null;
   return (
     <div aria-hidden="true" className={styles.line} data-complete={passed >= stations}>
       {Array.from({ length: stations }, (_, index) => (

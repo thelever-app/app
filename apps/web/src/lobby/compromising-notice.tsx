@@ -23,10 +23,17 @@ export function CompromisingNotice({ onUnderstood, onLeave }: CompromisingNotice
         <Dialog.Overlay className={sheet.overlay} />
         <Dialog.Content className={`${sheet.sheet} ${styles.notice}`} aria-describedby={undefined}>
           <div aria-hidden="true" className={sheet.handle} />
-          <span className={styles.icon}>
-            <Icon name="heartBroken" size={26} />
-          </span>
-          <Dialog.Title className={styles.title}>{t('compromisingNotice.title')}</Dialog.Title>
+          <div className={sheet.top}>
+            <div className={styles.heading}>
+              <span className={styles.icon}>
+                <Icon name="heartBroken" size={26} />
+              </span>
+              <Dialog.Title className={sheet.title}>{t('compromisingNotice.title')}</Dialog.Title>
+            </div>
+            <Dialog.Close className={sheet.close} aria-label={t('compromisingNotice.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
+          </div>
           <p className={styles.text}>{t('compromisingNotice.text')}</p>
           <div className={styles.anonymous}>
             <Icon name="visibilityOff" size={22} />

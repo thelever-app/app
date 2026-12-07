@@ -509,7 +509,13 @@ legend.legend {
   line-height: var(--type-label-line-height);
 }
 
+/* «Ambiente» as a label above the ambience chosen, not before it. */
 .ambienceLabel {
+  composes: signage from '../styles/typography.module.css';
+  color: var(--color-ink-muted);
+}
+
+.ambienceName {
   font-weight: 600;
 }
 

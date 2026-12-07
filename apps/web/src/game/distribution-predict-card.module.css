@@ -160,10 +160,6 @@
   composes: footer from './predict-card.module.css';
 }
 
-.back {
-  composes: back from './predict-card.module.css';
-}
-
 .next {
   composes: next from './predict-card.module.css';
 }

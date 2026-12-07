@@ -30,7 +30,6 @@
     "more": "+{{count, number}}",
     "showAll": "Ver todos",
     "predicting": "Dilema {{position, number}} de {{total, number}} · Predice",
-    "predictingDistribution": "Dilema {{position, number}} de {{total, number}} · Predice el reparto",
     "anonymousGroup": "Cuántos han respondido",
     "anonymousCount_one": "Ha respondido {{count}} · faltan {{pending, number}}",
     "anonymousCount_many": "Han respondido {{count, number}} · faltan {{pending, number}}",
@@ -39,8 +38,7 @@
     "playerPending": "{{name}} · aún no ha respondido",
     "playerDisconnected": "{{name}} (desconectado)",
     "movedOn": "{{name}} pasó a todos",
-    "playerMovedOn": "{{label}} · pasó al siguiente",
-    "aboutYou": "Dilema {{position, number}} de {{total, number}} · Va sobre ti"
+    "playerMovedOn": "{{label}} · pasó al siguiente"
   },
   "groupSheet": {
     "title": "El grupo",
@@ -59,7 +57,7 @@
     "privacyAnonymous": "Nadie verá tu voto, tampoco en la revelación."
   },
   "waiting": {
-    "position": "Dilema {{position, number}} de {{total, number}} · Has respondido",
+    "position": "Dilema {{position, number}} de {{total, number}} · Respondido",
     "title": "Esperando a los demás",
     "subtitle": "Se revela cuando respondáis todos o se acabe el tiempo.",
     "change": "Cambiar mi respuesta",
@@ -103,7 +101,6 @@
     "hintTwo": "Predice los votos del grupo contándote a ti.",
     "yourVote": "tu voto",
     "shareOf": "Porcentaje que predices para {{option}}",
-    "percent": "{{value, number}}%",
     "aboutYouQuestion": "¿Cómo se repartirán los demás?",
     "aboutYouHint": "Sin contarte a ti. Siempre suman 100 %.",
     "aboutYouHintTwo": "Sin contarte a ti. Siempre suman 100 %."
@@ -160,7 +157,8 @@
     "send": "Enviar reporte",
     "note": "Nadie del grupo lo sabrá.",
     "nicknameTitle": "¿Qué le pasa al apodo de {{name}}?",
-    "privacy": "Política de privacidad"
+    "privacy": "Política de privacidad",
+    "close": "Cerrar"
   },
   "reportSent": {
     "thanks": "Gracias, lo revisaremos.",
@@ -218,7 +216,6 @@
     "anonymousNote": "En esta sala nadie ve quién votó qué.",
     "yourPrediction": "Tu predicción del reparto",
     "yourPredictionHint": "La marca negra de cada barra es lo que predijiste.",
-    "points": "+{{points, number}}",
     "fewVotesTitle": "Muy pocos votos para mostrar el reparto",
     "fewVotesVoted_one": "Solo votó {{count}} persona",
     "fewVotesVoted_many": "Solo votaron {{count, number}} personas",
@@ -249,9 +246,6 @@
     "reactToVoteOf": "Reaccionar al voto de {{name}}",
     "reactionsToVote": "Reacciones al voto de {{name}}",
     "reactToVoteHint": "Toca a alguien para reaccionar a su voto.",
-    "dilemmaPoints_one": "{{count}} punto para ti",
-    "dilemmaPoints_many": "{{count, number}} puntos para ti",
-    "dilemmaPoints_other": "{{count, number}} puntos para ti",
     "introAnswered_one": "Ha respondido {{count}} de {{total, number}}.",
     "introAnswered_many": "Habéis respondido {{count, number}} de {{total, number}}.",
     "introAnswered_other": "Habéis respondido {{count, number}} de {{total, number}}.",
@@ -268,7 +262,6 @@
     "points_one": "{{count}} punto",
     "points_many": "{{count, number}} puntos",
     "points_other": "{{count, number}} puntos",
-    "pointsUnit": "puntos",
     "note": "Los empates comparten puesto.",
     "next": "Continuar",
     "nominalTitle": "Clasificación",
@@ -287,11 +280,12 @@
     "gone_many": "{{names}} se han ido.",
     "gone_other": "{{names}} se han ido.",
     "closes": "La sala se cierra a los 15 minutos sin nadie conectado.",
-    "leave": "Salir",
     "placeNominal_one": "Quedaste {{position, number}}.º de {{players, number}}, con {{count}} punto.",
     "placeNominal_many": "Quedaste {{position, number}}.º de {{players, number}}, con {{count, number}} puntos.",
     "placeNominal_other": "Quedaste {{position, number}}.º de {{players, number}}, con {{count, number}} puntos.",
-    "knownBest": "Quien mejor te conoce es {{names}}.",
+    "knownBest_one": "Quien mejor te conoce es {{names}}.",
+    "knownBest_many": "Quienes mejor te conocen son {{names}}.",
+    "knownBest_other": "Quienes mejor te conocen son {{names}}.",
     "notInGame": "Esta partida ya ha terminado. Si hay revancha, jugarás en ella.",
     "rematch": "Revancha con el mismo grupo",
     "rematchGuest": "{{host}} puede lanzar la revancha.",
@@ -302,7 +296,7 @@
     "reviewDilemmas": "Repasar los dilemas"
   },
   "notices": {
-    "reconnecting": "Reconectando… tus respuestas están guardadas",
+    "reconnecting": "Reconectando… respuestas guardadas",
     "paused": "En pausa. Toca para volver",
     "answerNotSaved": "No se ha guardado tu última respuesta. Elígela otra vez.",
     "dismiss": "Cerrar aviso"
@@ -422,12 +416,12 @@
   },
   "variant": {
     "nominal": {
-      "name": "Sala nominal:",
-      "text": "en la revelación todos verán qué votó cada uno."
+      "name": "Sala nominal.",
+      "text": "En la revelación todos verán qué votó cada uno."
     },
     "anonymous": {
-      "name": "Sala anónima:",
-      "text": "nadie verá quién votó qué."
+      "name": "Sala anónima.",
+      "text": "Nadie verá quién votó qué."
     }
   },
   "comeBack": {
@@ -524,12 +518,12 @@
     "gapWarning": "Necesita al menos {{minimum, number}} jugadores; con menos, la ronda será aleatoria.",
     "ambience": "Ambiente",
     "compromising": {
-      "name": "Con dilemas comprometidos:",
-      "text": "algunos pueden dejarte en evidencia ante alguien de la sala."
+      "name": "Con dilemas comprometidos.",
+      "text": "Algunos pueden dejarte en evidencia ante alguien de la sala."
     },
     "adults": {
-      "name": "Con dilemas +18:",
-      "text": "solo pueden entrar mayores de 18."
+      "name": "Con dilemas +18.",
+      "text": "Solo pueden entrar mayores de 18."
     },
     "joinOther": {
       "title": "¿Otra persona del grupo ya ha creado una sala?",
@@ -604,7 +598,7 @@
     },
     "save": "Guardar",
     "ambience": {
-      "label": "Ambiente:",
+      "label": "Ambiente",
       "change": "Cambiar",
       "hint": "Vuelve a 8 rondas aleatorias; el idioma, el tiempo y los dilemas nuevos se quedan."
     },
@@ -698,7 +692,6 @@
     "code": "Código {{code}}"
   },
   "sound": {
-    "mute": "Silenciar el juego",
     "label": "Sonido",
     "hint": "También la vibración"
   },
@@ -745,7 +738,6 @@
     "dilemmaTitle": "Reaccionar al dilema",
     "voteTitle": "{{name}} votó «{{option}}»",
     "ownVoteTitle": "Votaste «{{option}}»",
-    "toDilemma": "Reacciona al dilema",
     "toVote": "Reacciona a su voto",
     "toOwnVote": "Reacciona a tu voto",
     "nominalPrivacy": "En esta sala todos verán quién ha reaccionado.",
@@ -765,7 +757,8 @@
       "travel": "Viajes y lugares",
       "objects": "Objetos",
       "symbols": "Símbolos"
-    }
+    },
+    "close": "Cerrar"
   },
   "results": {
     "label": "Resultados · {{step, number}} de {{total, number}}",
@@ -776,7 +769,7 @@
     "knowsFact_one": "{{count}} punto adivinando tus votos",
     "knowsFact_many": "{{count, number}} puntos adivinando tus votos",
     "knowsFact_other": "{{count, number}} puntos adivinando tus votos",
-    "runnerUp": "{{position}}: {{names}} · {{fact}}",
+    "runnerUp": "{{position}} {{names}} · {{fact}}",
     "titles": {
       "almas-gemelas": "Almas gemelas",
       "verso-suelto": "Verso suelto",
@@ -819,12 +812,10 @@
       "el-rayo_other": "{{count, number}} segundos de media"
     },
     "introTitle": "Resultados",
-    "titleCount": "Título {{position, number}} de {{total, number}}",
     "back": "Anterior",
     "runnerUpOf": "{{count, number}} de {{of, number}}",
     "introNominal": "Títulos, quién te conoce mejor y clasificación.",
     "group": {
-      "count": "El grupo · {{position, number}} de {{total, number}}",
       "divided": "El que más os dividió",
       "united": "En el que más de acuerdo estuvisteis",
       "dividedNote": "El reparto más igualado de la partida.",
@@ -866,7 +857,9 @@
     "withPartner": "{{title}}, con {{name}}",
     "mostDivisive": "El que más nos dividió",
     "footer": "Juega en thelever.app",
-    "showNames": "Mostrar los apodos de {{names}}",
+    "showNames_one": "Mostrar el apodo de {{names}}",
+    "showNames_many": "Mostrar los apodos de {{names}}",
+    "showNames_other": "Mostrar los apodos de {{names}}",
     "groupNote": "Sin nombres ni votos."
   },
   "firstAccess": {
@@ -1019,7 +1012,8 @@
     "text": "Son dilemas cuya respuesta sincera podría dejarte en evidencia ante alguien de la sala, como tu pareja, tu familia o tus amigos.",
     "anonymous": "Por eso la sala es anónima. Nadie verá qué votas, solo cuántos eligen cada opción. En grupos pequeños, el reparto puede dejar adivinar algún voto.",
     "understood": "Entendido",
-    "leave": "Salir de la sala"
+    "leave": "Salir de la sala",
+    "close": "Cerrar"
   },
   "appSettings": {
     "open": "Ajustes",
@@ -1106,7 +1100,8 @@
     "open": "{{name}}. Toca para ver opciones",
     "report": "Reportar su apodo",
     "expel": "Expulsar de la sala",
-    "note": "Nadie del grupo sabrá que lo has reportado."
+    "note": "Nadie del grupo sabrá que lo has reportado.",
+    "close": "Cerrar"
   },
   "moderationNotice": {
     "reportTitle": "Hemos revisado tu reporte",

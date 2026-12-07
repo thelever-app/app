@@ -4,9 +4,12 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mascotCelebrating from '../assets/brand/mascot-celebrating.svg';
 import { Avatar } from '../avatar/avatar.tsx';
+import { GameHeader } from '../components/game-header.tsx';
 import { Icon } from '../components/icon.tsx';
+import { Switch } from '../components/switch.tsx';
 import { SupportLine } from '../donations/support-line.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
+import { GameMenu } from '../game/game-menu.tsx';
 import { playedIn, rememberPlayed } from '../game/played-dilemmas.ts';
 import { groupCardOf, personalCardOf, type CardContent } from './card-content.ts';
 import { RankingList } from './ranking-screen.tsx';
@@ -18,7 +21,7 @@ import styles from './end-screen.module.css';
 
 interface EndScreenProps {
   readonly game: PlayState;
-  /** Out of the room or, from a sent game, back to the start. */
+  /** Out of the room, from the menu of the game, or, from a sent game, back to the start. */
   readonly onLeave: () => void;
   /** In a room: the host takes who is still in it to the lobby of a new game. */
   readonly onRematch?: (() => void) | undefined;
@@ -99,9 +102,7 @@ export function EndScreen({
 
   return (
     <div className={styles.screen}>
-      <header className={styles.header}>
-        <p className={styles.label}>{t('end.label')}</p>
-      </header>
+      <GameHeader label={t('end.label')} menu={room && <GameMenu onLeave={onLeave} />} />
       <main className={styles.main} tabIndex={0} aria-labelledby={titleId}>
         <div className={styles.summary}>
           <div className={styles.heading}>
@@ -135,7 +136,10 @@ export function EndScreen({
                     count: mine.points,
                   })}
               {knowers.length > 0 &&
-                ` ${t('end.knownBest', { names: list(knowers.map((player) => nameOf(player))) })}`}
+                ` ${t('end.knownBest', {
+                  names: list(knowers.map((player) => nameOf(player))),
+                  count: knowers.length,
+                })}`}
             </p>
           )}
         </div>
@@ -227,9 +231,11 @@ export function EndScreen({
       </main>
       <footer className={styles.footer}>
         <span className={styles.closes}>{deletion ?? t('end.closes')}</span>
-        <button type="button" className={styles.leave} onClick={onLeave}>
-          {room ? t('end.leave') : t('sentGame.home')}
-        </button>
+        {!room && (
+          <button type="button" className={styles.leave} onClick={onLeave}>
+            {t('sentGame.home')}
+          </button>
+        )}
       </footer>
       {inGame && (
         <ShareCardSheet
@@ -244,10 +250,8 @@ export function EndScreen({
           ) : (
             named.length > 0 && (
               <label className={cardStyles.switch}>
-                <span>{t('card.showNames', { names: list(named) })}</span>
-                <input
-                  type="checkbox"
-                  role="switch"
+                <span>{t('card.showNames', { names: list(named), count: named.length })}</span>
+                <Switch
                   checked={showNames}
                   onChange={(event) => setShowNames(event.target.checked)}
                 />

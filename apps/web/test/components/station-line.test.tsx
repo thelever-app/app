@@ -33,4 +33,12 @@ describe('StationLine', () => {
     // Assert
     expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('should draw no line for a game of a single dilemma, which has nowhere to go', async () => {
+    // Act
+    const { container } = await renderWithProviders(<StationLine stations={1} passed={0} />);
+
+    // Assert
+    expect(container.querySelector('[data-station]')).toBeNull();
+  });
 });

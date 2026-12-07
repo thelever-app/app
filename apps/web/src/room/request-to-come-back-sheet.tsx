@@ -2,7 +2,7 @@ import { AlertDialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import sheet from '../lobby/sheet.module.css';
-import styles from '../lobby/expel-sheet.module.css';
+import styles from './request-to-come-back-sheet.module.css';
 import { useRoom } from './room-provider.tsx';
 
 /**

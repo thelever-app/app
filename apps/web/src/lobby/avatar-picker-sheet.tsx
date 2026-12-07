@@ -3,6 +3,7 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
+import { Icon } from '../components/icon.tsx';
 import { sameAvatar } from '../avatar/random-avatar.ts';
 import { AvatarChoice } from './avatar-choice.tsx';
 import styles from './avatar-picker-sheet.module.css';
@@ -28,9 +29,14 @@ export function AvatarPickerSheet({ current, taken, onChoose, onClose }: AvatarP
         <Dialog.Overlay className={sheet.overlay} />
         <Dialog.Content className={`${sheet.sheet} ${sheet.roomy}`}>
           <div aria-hidden="true" className={sheet.handle} />
-          <div className={styles.heading}>
-            <Avatar avatar={chosen} size="xl" />
-            <Dialog.Title className={sheet.title}>{t('avatarPicker.title')}</Dialog.Title>
+          <div className={sheet.top}>
+            <div className={styles.heading}>
+              <Avatar avatar={chosen} size="xl" />
+              <Dialog.Title className={sheet.title}>{t('avatarPicker.title')}</Dialog.Title>
+            </div>
+            <Dialog.Close className={sheet.close} aria-label={t('avatarPicker.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
           </div>
           <AvatarChoice chosen={chosen} taken={taken} onChange={setChosen} />
           <Dialog.Description className={sheet.hint}>{t('avatarPicker.hint')}</Dialog.Description>

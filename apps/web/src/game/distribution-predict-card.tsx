@@ -5,7 +5,9 @@ import {
 import { GAP_MARKER, type GameStateDto } from '@thelever-app/protocol';
 import { type CSSProperties, type KeyboardEvent, type SyntheticEvent, useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FooterBack } from '../components/footer-back.tsx';
 import { Icon } from '../components/icon.tsx';
+import { percentOf } from '../i18n/format.ts';
 import { AboutYou } from './about-you.tsx';
 import { DilemmaText } from './dilemma-text.tsx';
 import { AnswerSteps } from './answer-steps.tsx';
@@ -69,7 +71,7 @@ export function DistributionPredictCard({
   nextLabel,
   texts,
 }: DistributionPredictCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   const count = dilemma.options.length;
   const votedIndex = dilemma.options.findIndex(({ optionId }) => optionId === vote);
@@ -86,7 +88,7 @@ export function DistributionPredictCard({
     step: 5,
     value: shareOf(optionId),
     'aria-label': t('distribution.shareOf', { option: label }),
-    'aria-valuetext': t('distribution.percent', { value: shareOf(optionId) }),
+    'aria-valuetext': percentOf(shareOf(optionId), i18n.language),
     onChange: (event: SyntheticEvent<HTMLInputElement>) => onChange(moved(optionId, event)),
     onPointerUp: (event: SyntheticEvent<HTMLInputElement>) => onRelease(moved(optionId, event)),
     // A drag the browser takes over for a scroll ends without the pointer going up.
@@ -155,7 +157,7 @@ export function DistributionPredictCard({
                       <span className={styles.yourVote}>{t('distribution.yourVote')}</span>
                     )}
                     <span className={styles.pairShare}>
-                      {t('distribution.percent', { value: shareOf(option.optionId) })}
+                      {percentOf(shareOf(option.optionId), i18n.language)}
                     </span>
                   </p>
                 ))}
@@ -196,7 +198,7 @@ export function DistributionPredictCard({
                       <span className={styles.yourVote}>{t('distribution.yourVote')}</span>
                     )}
                     <span className={styles.share}>
-                      {t('distribution.percent', { value: shareOf(option.optionId) })}
+                      {percentOf(shareOf(option.optionId), i18n.language)}
                     </span>
                   </p>
                   <input
@@ -210,16 +212,7 @@ export function DistributionPredictCard({
         </section>
       </main>
       <footer className={styles.footer}>
-        {onBack && (
-          <button
-            type="button"
-            className={styles.back}
-            aria-label={t('predict.back')}
-            onClick={onBack}
-          >
-            <Icon name="arrowBack" size={22} />
-          </button>
-        )}
+        {onBack && <FooterBack label={t('predict.back')} onClick={onBack} />}
         <button type="button" className={styles.next} disabled={isSending} onClick={onReady}>
           {nextLabel ?? t('predict.next')}
         </button>

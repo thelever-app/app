@@ -1,10 +1,10 @@
 import { inRoom, type PlayState } from '../game/play-state.ts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GameHeader, GamePlayers } from '../components/game-header.tsx';
 import { Icon } from '../components/icon.tsx';
 import { usePlayerName } from '../components/players.ts';
 import { GameMenu, type Shared } from '../game/game-menu.tsx';
-import { Players } from '../reveal/reveal-screen.tsx';
 import styles from './results.module.css';
 
 /** How long the notice of who moved everyone on stays in the strip. */
@@ -55,9 +55,9 @@ export function ResultsHeader({
   );
 
   return (
-    <header className={styles.header}>
-      <div className={styles.top}>
-        <p className={styles.label}>{label}</p>
+    <GameHeader
+      label={label}
+      menu={
         <GameMenu
           code={room?.code}
           onShowQr={onShowQr}
@@ -65,10 +65,11 @@ export function ResultsHeader({
           onShowGroup={onShowGroup}
           onLeave={onLeave}
         />
-      </div>
+      }
+    >
       {room && (
         <div className={styles.strip}>
-          <Players players={room.players} selfId={room.playerId} />
+          <GamePlayers players={room.players} selfId={room.playerId} />
           {moverPlayer && (
             <span role="status" className={styles.movedOn}>
               <Icon name="arrowForward" size={16} />
@@ -77,6 +78,6 @@ export function ResultsHeader({
           )}
         </div>
       )}
-    </header>
+    </GameHeader>
   );
 }

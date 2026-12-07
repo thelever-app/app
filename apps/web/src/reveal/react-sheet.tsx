@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { AllEmojis } from './all-emojis.tsx';
+import sheet from '../components/sheet.module.css';
 import styles from './react-sheet.module.css';
 
 /** The emojis at hand; with «+», every other one, by category. */
@@ -15,8 +16,8 @@ interface ReactSheetProps {
   readonly title: string;
   readonly subtitle?: string | undefined;
   readonly lead?: ReactNode;
-  /** The label above the emojis. */
-  readonly prompt: string;
+  /** The label above the emojis, where the title does not say it already: a vote. */
+  readonly prompt?: string | undefined;
   /** The reaction the player already has there, marked. */
   readonly current: string | null;
   readonly notes: readonly string[];
@@ -36,6 +37,7 @@ export function ReactSheet({
   onReact,
 }: ReactSheetProps) {
   const { t } = useTranslation();
+  const titleId = useId();
   const promptId = useId();
   const [browsing, setBrowsing] = useState(false);
   const choose = (emoji: string) => {
@@ -47,20 +49,32 @@ export function ReactSheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
-          <div aria-hidden="true" className={styles.handle} />
-          <div className={styles.head}>
-            {lead}
-            <div className={styles.headText}>
-              <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-              {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        <Dialog.Overlay className={sheet.overlay} />
+        <Dialog.Content
+          className={`${sheet.sheet} ${sheet.roomy} ${styles.sheet}`}
+          aria-describedby={undefined}
+        >
+          <div aria-hidden="true" className={sheet.handle} />
+          <div className={sheet.top}>
+            <div className={styles.head}>
+              {lead}
+              <div className={styles.headText}>
+                <Dialog.Title id={titleId} className={sheet.title}>
+                  {title}
+                </Dialog.Title>
+                {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+              </div>
             </div>
+            <Dialog.Close className={sheet.close} aria-label={t('react.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
           </div>
-          <span id={promptId} className={styles.prompt}>
-            {prompt}
-          </span>
-          <div className={styles.emojis} role="group" aria-labelledby={promptId}>
+          {prompt && (
+            <span id={promptId} className={styles.prompt}>
+              {prompt}
+            </span>
+          )}
+          <div className={styles.emojis} role="group" aria-labelledby={prompt ? promptId : titleId}>
             {QUICK_EMOJIS.map((emoji) => (
               <button
                 key={emoji}

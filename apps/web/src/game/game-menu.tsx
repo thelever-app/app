@@ -30,6 +30,8 @@ interface GameMenuProps {
   readonly onReport?: (() => void) | undefined;
   /** In a room; a sent game is never left, its link stays. */
   readonly onLeave?: (() => void) | undefined;
+  /** What the way out says in place of «Salir de la partida»: in the lobby, «Salir de la sala». */
+  readonly leaveLabel?: string | undefined;
   /** In a sent game, before playing with the nickname: the device lets go of it. */
   readonly letGoOfNickname?:
     { readonly nickname: string; readonly onSelect: () => void } | undefined;
@@ -41,7 +43,7 @@ interface GameMenuProps {
   readonly onHome?: (() => void) | undefined;
 }
 
-/** «Más opciones» and the menu of the game it opens. */
+/** «Más opciones» and the menu of the game it opens: the only place to leave and to turn the sound off. */
 export function GameMenu({
   code,
   onShowQr,
@@ -52,6 +54,7 @@ export function GameMenu({
   onShowGroup,
   onReport,
   onLeave,
+  leaveLabel,
   letGoOfNickname,
   onSitOut,
   onManage,
@@ -157,7 +160,11 @@ export function GameMenu({
               <>
                 <hr className={styles.divider} />
                 <ul className={styles.items}>
-                  <MenuItem icon="logout" title={t('gameMenu.leave')} onSelect={onLeave} />
+                  <MenuItem
+                    icon="logout"
+                    title={leaveLabel ?? t('gameMenu.leave')}
+                    onSelect={onLeave}
+                  />
                 </ul>
               </>
             )}

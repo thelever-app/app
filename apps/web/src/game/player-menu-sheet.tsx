@@ -1,6 +1,7 @@
 import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
+import sheet from '../components/sheet.module.css';
 import styles from './player-menu-sheet.module.css';
 
 interface PlayerMenuSheetProps {
@@ -22,7 +23,12 @@ export function PlayerMenuSheet({ nickname, onReport, onExpel, onClose }: Player
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
           <div aria-hidden="true" className={styles.handle} />
-          <Dialog.Title className={styles.title}>{nickname}</Dialog.Title>
+          <div className={sheet.top}>
+            <Dialog.Title className={sheet.title}>{nickname}</Dialog.Title>
+            <Dialog.Close className={sheet.close} aria-label={t('playerMenu.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
+          </div>
           <button type="button" className={styles.item} onClick={onReport}>
             <Icon name="flag" size={22} />
             {t('playerMenu.report')}
