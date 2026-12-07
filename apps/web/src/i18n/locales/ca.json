@@ -127,6 +127,8 @@
     "letGoSubtitle": "Deixa lliure el sobrenom per a qui ho sigui",
     "sitOut": "No jugaré",
     "sitOutSubtitle": "El grup deixarà d’esperar-te",
+    "stopChanging": "Deixar de canviar",
+    "stopChangingSubtitle": "El que has canviat ja està desat",
     "reported": "Ja has denunciat aquest dilema",
     "leave": "Sortir de la partida",
     "manage": "Gestionar la partida",
@@ -1234,7 +1236,7 @@
       "deletion": "El resultat s’esborra {{when}}.",
       "live": {
         "title": "Quan estigueu junts, jugueu en directe",
-        "text": "Tots alhora, cadascú amb el seu mòbil. Cada dilema es descobreix alhora i se’n parla en el moment. El teniu a l’inici."
+        "text": "Tots alhora, cadascú amb el seu mòbil. Cada dilema es descobreix alhora i se’n parla en el moment. Es comença des de l’inici."
       }
     },
     "loading": "Obrint la partida…",
@@ -1259,6 +1261,8 @@
         "others": "Els altres",
         "other": "Sobrenom d’una altra persona",
         "add": "Afegir",
+        "repeated": "Ja és al grup",
+        "full": "Màxim {{count, number}} persones",
         "remove": "Treure {{name}}",
         "fixed": "Un cop enviada, no es pot canviar.",
         "missingNickname": "Escriu el teu sobrenom",
@@ -1272,7 +1276,7 @@
         "missing": "Tria un ambient"
       },
       "settings": {
-        "lead": "Els mateixos que en una sala. Si no toques res, es juga l’ambient tal qual.",
+        "lead": "Els mateixos ajustos que una sala. Sense canvis, la partida segueix l’ambient.",
         "fewPeople": "Necessita 3 persones i sou {{people, number}}.",
         "ambienceHint": "Torna a 8 rondes aleatòries; el termini i els dilemes nous es mantenen.",
         "roundsHint": "Cada ronda juga un dilema aleatori o un que tries tu.",
@@ -1280,7 +1284,7 @@
         "compromisingOnlyAnonymous": "Només en partida anònima",
         "pickHint": "Només hi surten dilemes aptes per a aquesta partida. Un dilema que ja és en una altra ronda no es pot repetir.",
         "predictions": {
-          "label": "Prediccions que fa cada jugador",
+          "label": "Prediccions de cada persona",
           "everyone": "Tothom",
           "three-per-dilemma": "3 per dilema",
           "hint": "En grups grans es recomana 3 per dilema."
@@ -1314,16 +1318,24 @@
     "sent": {
       "title": "Ara vota tu",
       "text": "El resultat surt quan voteu tots o {{when}}, al mateix enllaç.",
-      "missing": "Falta per votar",
+      "missing_one": "Falta per votar · {{count}}",
+      "missing_other": "Falten per votar · {{count, number}}",
+      "missing_many": "Falten per votar · {{count, number}}",
+      "done_one": "Ha votat · {{count}}",
+      "done_other": "Han votat · {{count, number}}",
+      "done_many": "Han votat · {{count, number}}",
+      "voted": "ha votat",
       "summary_one": "{{ambience}} · {{count}} dilema",
       "summary_other": "{{ambience}} · {{count, number}} dilemes",
       "vote": "Votar ara",
       "summary_many": "{{ambience}} · {{count, number}} dilemes"
     },
+    "status": {
+      "closes": "Tanca {{when}}"
+    },
     "who": {
       "gameOf": "Partida de {{sender}}",
       "gameOfClosed": "Partida de {{sender}} · Tancada",
-      "ambience": "Ambient",
       "nominalLead": "Partida nominal.",
       "nominalText": "A la revelació tothom veurà què ha votat cadascú.",
       "anonymousLead": "Partida anònima.",
@@ -1334,7 +1346,8 @@
       "compromisingText": "Alguns et poden deixar en evidència davant d’algú de la partida.",
       "question": "Qui ets?",
       "yourAvatar": "El teu avatar en aquesta partida",
-      "taken": "{{name}}, ja triat",
+      "taken": "{{name}}, àlies ja triat",
+      "takenBadge": "Triat",
       "start": "Començar a votar",
       "seeResult": "Veure el resultat",
       "missing": "Tria el teu sobrenom",
@@ -1343,12 +1356,14 @@
     "play": {
       "next": "Següent dilema",
       "finish": "Acabar",
+      "changing": "Dilema {{position, number}} de {{total, number}} · Canviant",
       "predictsSome": "{{count, number}} dels {{total, number}} en aquest dilema. Canvien a cada dilema."
     },
     "finished": {
       "title": "Has acabat",
       "remind": "Recordar-ho al grup",
-      "change": "Canviar les meves respostes"
+      "change": "Canviar les meves respostes",
+      "changeCaption": "Les pots canviar fins que surti el resultat."
     },
     "letGo": {
       "title": "No ets {{nickname}}?",
@@ -1369,6 +1384,8 @@
     },
     "last": {
       "title": "Ja tenim el resultat",
+      "text": "Ja heu votat tots. Avisa el grup perquè el vegin.",
+      "textClosed": "La partida s’ha tancat. Avisa el grup perquè el vegin.",
       "notify": "Avisar el grup",
       "see": "Veure el resultat"
     },
@@ -1390,12 +1407,15 @@
         "title": "Aquesta partida té dilemes +18",
         "text": "Només hi poden entrar majors de 18 anys."
       },
-      "failed": "No s’ha pogut obrir la partida.",
+      "failed": {
+        "title": "No s’ha pogut obrir la partida",
+        "text": "Comprova la connexió i torna-ho a provar."
+      },
       "retry": "Tornar-ho a provar"
     },
     "manage": {
-      "open": "Gestionar",
       "title": "Gestionar la partida",
+      "close": "Tancar",
       "progress": "Porta {{done}} de {{total}}",
       "notOpened": "No ha obert l’enllaç",
       "takeOut": "Treure",

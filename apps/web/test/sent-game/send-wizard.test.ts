@@ -1,6 +1,8 @@
+import { MAXIMUM_MEMBERS } from '@thelever-app/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   canAdd,
+  cannotAdd,
   missingWho,
   sendWizard,
   startWizard,
@@ -32,6 +34,33 @@ describe('sendWizard', () => {
     // Assert
     expect(wizard.members).toEqual(['Luis']);
     expect(canAdd(wizard)).toBe(false);
+  });
+
+  it('should say why a nickname written cannot be added: already in the group, or no room left', () => {
+    // Arrange
+    const withLuis = after([{ type: 'draft', draft: 'Luis' }, { type: 'add' }]);
+    const full = after(
+      Array.from({ length: MAXIMUM_MEMBERS - 1 }, (_, index): SendAction[] => [
+        { type: 'draft', draft: `Persona ${index + 1}` },
+        { type: 'add' },
+      ]).flat(),
+    );
+
+    // Act
+    const repeated = cannotAdd(sendWizard(withLuis, { type: 'draft', draft: ' luis ' }));
+    const sender = cannotAdd(sendWizard(withLuis, { type: 'draft', draft: 'ANA' }));
+    const noRoom = cannotAdd(sendWizard(full, { type: 'draft', draft: 'Otra' }));
+    const blank = cannotAdd(sendWizard(withLuis, { type: 'draft', draft: ' ' }));
+    const fine = cannotAdd(sendWizard(withLuis, { type: 'draft', draft: 'Marta' }));
+
+    // Assert
+    expect([repeated, sender, noRoom, blank, fine]).toEqual([
+      'repeated',
+      'repeated',
+      'full',
+      undefined,
+      undefined,
+    ]);
   });
 
   it('should not go on without the sender’s nickname and someone else', () => {

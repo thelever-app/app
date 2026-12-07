@@ -106,6 +106,8 @@ export function SentGameResult({
           )
         }
         {...(reviewing && {
+          // Going back to the reveals, the header still says which one it is.
+          label: t('reveal.position', { position: position + 1, total: count }),
           strip: <ReviewStrip dilemmaCount={count} current={position} onGo={goTo} />,
           onBack: () =>
             goTo(position > 0 ? { kind: 'reveal', position: position - 1 } : { kind: 'end' }),

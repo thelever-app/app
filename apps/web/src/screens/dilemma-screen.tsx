@@ -48,6 +48,8 @@ interface DilemmaScreenProps {
     { readonly nickname: string; readonly onSelect: () => void } | undefined;
   /** In a sent game: the member will not play. */
   readonly onSitOut?: (() => void) | undefined;
+  /** In a sent game, while the member changes the answers: back to where they had finished. */
+  readonly onStopChanging?: (() => void) | undefined;
   /** In a sent game, only for its sender: manages it. */
   readonly onManage?: (() => void) | undefined;
   /** In a sent game: back to the home. */
@@ -100,6 +102,7 @@ export function DilemmaScreen({
   nextLabel,
   letGoOfNickname,
   onSitOut,
+  onStopChanging,
   onManage,
   onHome,
   label,
@@ -161,6 +164,7 @@ export function DilemmaScreen({
       onLeave={onLeave}
       letGoOfNickname={letGoOfNickname}
       onSitOut={onSitOut}
+      onStopChanging={onStopChanging}
       onManage={onManage}
       onHome={onHome}
     />

@@ -127,6 +127,8 @@
     "letGoSubtitle": "Deixa a alcunha livre para quem a for",
     "sitOut": "Não vou jogar",
     "sitOutSubtitle": "O grupo deixa de esperar por ti",
+    "stopChanging": "Deixar de mudar",
+    "stopChangingSubtitle": "O que mudaste já está guardado",
     "reported": "Já reportaste este dilema",
     "leave": "Sair da partida",
     "manage": "Gerir o jogo",
@@ -1234,7 +1236,7 @@
       "deletion": "O resultado é apagado {{when}}.",
       "live": {
         "title": "Quando estiverem juntos, joguem ao vivo",
-        "text": "Todos ao mesmo tempo, cada um no seu telemóvel. Cada dilema revela-se a todos ao mesmo tempo e discute-se no momento. Está no início."
+        "text": "Todos ao mesmo tempo, cada um no seu telemóvel. Cada dilema revela-se a todos ao mesmo tempo e discute-se no momento. Começa-se no início."
       }
     },
     "loading": "A abrir o jogo…",
@@ -1259,6 +1261,8 @@
         "others": "Os outros",
         "other": "Alcunha de outra pessoa",
         "add": "Adicionar",
+        "repeated": "Já está no grupo",
+        "full": "Máximo {{count, number}} pessoas",
         "remove": "Retirar {{name}}",
         "fixed": "Depois de enviado, não se pode mudar.",
         "missingNickname": "Escreve a tua alcunha",
@@ -1272,7 +1276,7 @@
         "missing": "Escolhe um ambiente"
       },
       "settings": {
-        "lead": "As mesmas de uma sala. Se não mexeres em nada, joga-se o ambiente tal como está.",
+        "lead": "As mesmas definições de uma sala. Sem alterações, o jogo segue o ambiente.",
         "fewPeople": "Precisa de 3 pessoas e são {{people, number}}.",
         "ambienceHint": "Volta a 8 rondas aleatórias; o prazo e os dilemas novos mantêm-se.",
         "roundsHint": "Cada ronda joga um dilema aleatório ou um que escolhes tu.",
@@ -1280,7 +1284,7 @@
         "compromisingOnlyAnonymous": "Só em jogo anónimo",
         "pickHint": "Só aparecem dilemas adequados a este jogo. Um dilema que já está noutra ronda não se pode repetir.",
         "predictions": {
-          "label": "Previsões de cada jogador",
+          "label": "Previsões de cada pessoa",
           "everyone": "Todos",
           "three-per-dilemma": "3 por dilema",
           "hint": "Em grupos grandes recomenda-se 3 por dilema."
@@ -1314,16 +1318,24 @@
     "sent": {
       "title": "Agora vota tu",
       "text": "O resultado sai quando todos votarem ou {{when}}, no mesmo link.",
-      "missing": "Falta votar",
+      "missing_one": "Falta votar · {{count}}",
+      "missing_other": "Faltam votar · {{count, number}}",
+      "missing_many": "Faltam votar · {{count, number}}",
+      "done_one": "Votou · {{count}}",
+      "done_other": "Votaram · {{count, number}}",
+      "done_many": "Votaram · {{count, number}}",
+      "voted": "já votou",
       "summary_one": "{{ambience}} · {{count}} dilema",
       "summary_other": "{{ambience}} · {{count, number}} dilemas",
       "vote": "Votar agora",
       "summary_many": "{{ambience}} · {{count, number}} dilemas"
     },
+    "status": {
+      "closes": "Fecha {{when}}"
+    },
     "who": {
       "gameOf": "Jogo de {{sender}}",
       "gameOfClosed": "Jogo de {{sender}} · Fechado",
-      "ambience": "Ambiente",
       "nominalLead": "Jogo nominal.",
       "nominalText": "Na revelação todos verão o que cada um votou.",
       "anonymousLead": "Jogo anónimo.",
@@ -1334,7 +1346,8 @@
       "compromisingText": "Alguns podem deixar-te em evidência perante alguém do jogo.",
       "question": "Quem és?",
       "yourAvatar": "O teu avatar neste jogo",
-      "taken": "{{name}}, já escolhido",
+      "taken": "{{name}}, alcunha já escolhida",
+      "takenBadge": "Escolhida",
       "start": "Começar a votar",
       "seeResult": "Ver o resultado",
       "missing": "Escolhe a tua alcunha",
@@ -1343,12 +1356,14 @@
     "play": {
       "next": "Dilema seguinte",
       "finish": "Terminar",
+      "changing": "Dilema {{position, number}} de {{total, number}} · A mudar",
       "predictsSome": "{{count, number}} dos {{total, number}} neste dilema. Mudam em cada dilema."
     },
     "finished": {
       "title": "Terminaste",
       "remind": "Lembrar o grupo",
-      "change": "Mudar as minhas respostas"
+      "change": "Mudar as minhas respostas",
+      "changeCaption": "Podes mudá-las até sair o resultado."
     },
     "letGo": {
       "title": "Não és {{nickname}}?",
@@ -1369,6 +1384,8 @@
     },
     "last": {
       "title": "Já está o resultado",
+      "text": "Já votaram todos. Avisa o grupo para o verem.",
+      "textClosed": "O jogo fechou. Avisa o grupo para o verem.",
       "notify": "Avisar o grupo",
       "see": "Ver o resultado"
     },
@@ -1390,12 +1407,15 @@
         "title": "Este jogo tem dilemas +18",
         "text": "Só podem entrar maiores de 18."
       },
-      "failed": "Não foi possível abrir o jogo.",
+      "failed": {
+        "title": "Não foi possível abrir o jogo",
+        "text": "Verifica a ligação e tenta de novo."
+      },
       "retry": "Tentar de novo"
     },
     "manage": {
-      "open": "Gerir",
       "title": "Gerir o jogo",
+      "close": "Fechar",
       "progress": "Vai em {{done}} de {{total}}",
       "notOpened": "Não abriu o link",
       "takeOut": "Tirar",

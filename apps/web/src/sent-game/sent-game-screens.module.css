@@ -1,69 +1,38 @@
 /* «¿Quién eres?»: whose game it is and what it plays, then the nicknames to choose from. */
-.screen {
+.main {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: var(--space-4) 20px 28px;
+  padding: var(--space-2) var(--space-4) var(--space-4);
 }
 
-.back {
-  width: 44px;
-  height: 44px;
-  margin-left: -12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-ink);
-  cursor: pointer;
-}
-
-/* Whose game it is and what it plays, on a card of its own. */
+/* Whose game it is and what it plays, on a card of its own, as the ambience of the lobby. */
 .game {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 14px;
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+/* Whose game it is: over its name, or alone. */
+.eyebrow {
+  composes: signage from '../styles/typography.module.css';
+  margin: 0;
+  color: var(--color-ink-muted);
 }
 
 /* The name the sender gave it, under whose game it is. */
 .gameName {
+  composes: titleSheet from '../styles/typography.module.css';
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 26px;
-  line-height: 30px;
-  font-weight: 600;
 }
 
 .ambience {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
   padding-top: 10px;
   border-top: 1px solid var(--color-border);
-  font-weight: 600;
-}
-
-.ambienceName {
-  font-family: var(--font-display);
-  font-size: 21px;
-  line-height: 24px;
-}
-
-.ambienceLabel {
-  margin-left: auto;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
 }
 
 .note {
@@ -71,8 +40,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
 }
 
 .question {
@@ -85,15 +54,12 @@
 }
 
 .legend {
+  composes: title from '../styles/typography.module.css';
   margin-bottom: 10px;
   padding: 0;
-  font-family: var(--font-display);
-  font-size: 31px;
-  line-height: 36px;
-  font-weight: 600;
 }
 
-/* The nicknames as pills, as many on a line as fit. */
+/* The nicknames as chips, as many on a line as fit, as those written to send the game. */
 .members {
   display: flex;
   flex-wrap: wrap;
@@ -112,12 +78,14 @@
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
   color: var(--color-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 
+/* Yellow only for what is chosen. */
 .member[aria-checked='true'] {
   background: var(--color-primary);
   box-shadow: inset 0 0 0 2px var(--color-ink);
@@ -128,6 +96,14 @@
   box-shadow: none;
   color: var(--color-ink-muted);
   cursor: not-allowed;
+}
+
+/* «Elegido», on a nickname someone else chose. */
+.takenBadge {
+  composes: caption from '../styles/typography.module.css';
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
 .alert {
@@ -146,46 +122,14 @@
   font-weight: 600;
 }
 
-.spacer {
-  flex-grow: 1;
-}
-
-.status {
-  flex-grow: 1;
+/* The way on, fixed below a line, whatever the number of nicknames. */
+.footer {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--color-ink-muted);
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
 }
 
-/* Whose game it is: over its name, or alone. */
-.eyebrow {
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
-}
-
-/* «Gestionar», for the sender, at the end of the header. */
-.manage {
-  min-height: 44px;
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  cursor: pointer;
+.primary {
+  composes: primary full from '../styles/buttons.module.css';
 }

@@ -7,10 +7,7 @@ import styles from './leave-sheet.module.css';
 
 /** What the member of a sent game is about to do, and how the sheet says it. */
 export type Leaving =
-  | { readonly kind: 'let-go'; readonly nickname: string }
-  | { readonly kind: 'sit-out' }
-  | { readonly kind: 'take-out'; readonly nickname: string }
-  | { readonly kind: 'close-now' };
+  { readonly kind: 'let-go'; readonly nickname: string } | { readonly kind: 'sit-out' };
 
 interface LeaveSheetProps {
   readonly leaving: Leaving;
@@ -20,7 +17,7 @@ interface LeaveSheetProps {
 
 /**
  * The member confirms before letting go of their nickname, «¿No eres Luis?», or before sitting out,
- * «¿No vas a jugar?»; the sender, before taking someone out or closing it now.
+ * «¿No vas a jugar?»: choices about themselves, on a sheet.
  */
 export function LeaveSheet({ leaving, onConfirm, onClose }: LeaveSheetProps) {
   const { t } = useTranslation();
@@ -33,11 +30,9 @@ export function LeaveSheet({ leaving, onConfirm, onClose }: LeaveSheetProps) {
         <Dialog.Content className={`${sheet.sheet} ${sheet.roomy}`}>
           <div aria-hidden="true" className={sheet.handle} />
           <div className={styles.heading}>
-            {texts.icon && (
-              <span aria-hidden="true" className={styles.icon}>
-                <Icon name={texts.icon} size={26} />
-              </span>
-            )}
+            <span aria-hidden="true" className={styles.icon}>
+              <Icon name={texts.icon} size={26} />
+            </span>
             <Dialog.Title className={sheet.title}>{texts.title}</Dialog.Title>
           </div>
           <Dialog.Description className={styles.text}>{texts.text}</Dialog.Description>
@@ -59,8 +54,7 @@ export function LeaveSheet({ leaving, onConfirm, onClose }: LeaveSheetProps) {
 }
 
 interface LeaveTexts {
-  /** None for what the sender confirms, which the design shows with its title alone. */
-  readonly icon: 'personOff' | 'doNotDisturbOn' | undefined;
+  readonly icon: 'personOff' | 'doNotDisturbOn';
   readonly title: string;
   readonly text: string;
   readonly confirm: string;
@@ -84,22 +78,6 @@ function textsOf(leaving: Leaving, t: TFunction): LeaveTexts {
         text: t('sentGame.sitOut.text'),
         confirm: t('sentGame.sitOut.confirm'),
         cancel: t('sentGame.sitOut.cancel'),
-      };
-    case 'take-out':
-      return {
-        icon: undefined,
-        title: t('sentGame.takeOut.title', { nickname: leaving.nickname }),
-        text: t('sentGame.takeOut.text'),
-        confirm: t('sentGame.takeOut.confirm', { nickname: leaving.nickname }),
-        cancel: t('sentGame.takeOut.cancel'),
-      };
-    case 'close-now':
-      return {
-        icon: undefined,
-        title: t('sentGame.closeNow.title'),
-        text: t('sentGame.closeNow.text'),
-        confirm: t('sentGame.closeNow.confirm'),
-        cancel: t('sentGame.closeNow.cancel'),
       };
   }
 }

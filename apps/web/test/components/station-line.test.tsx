@@ -17,6 +17,16 @@ describe('StationLine', () => {
     expect(stationsOf(container)).toEqual(['passed', 'current', 'next', 'next']);
   });
 
+  it('should draw as passed the stations after the current one already answered, as when changing them', async () => {
+    // Act
+    const { container } = await renderWithProviders(
+      <StationLine stations={4} passed={1} alsoPassed={[2, 3]} />,
+    );
+
+    // Assert
+    expect(stationsOf(container)).toEqual(['passed', 'current', 'passed', 'passed']);
+  });
+
   it('should mark the whole line as complete once every station is passed', async () => {
     // Act
     const { container } = await renderWithProviders(<StationLine stations={3} passed={3} />);

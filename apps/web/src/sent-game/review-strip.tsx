@@ -31,10 +31,10 @@ export function ReviewStrip({ dilemmaCount, current, onGo }: ReviewStripProps) {
     }
   }, [current]);
 
-  const places: readonly { place: ReviewPlace; icon: IconName; text: string }[] = [
+  // Each reveal is told by its number: only the results and the end carry a symbol.
+  const places: readonly { place: ReviewPlace; icon?: IconName; text: string }[] = [
     ...Array.from({ length: dilemmaCount }, (_, position) => ({
       place: { kind: 'reveal', position } as const,
-      icon: 'circle' as const,
       text: t('sentGame.review.dilemma', { position: position + 1 }),
     })),
     { place: { kind: 'results' }, icon: 'leaderboard', text: t('sentGame.review.results') },
@@ -55,7 +55,7 @@ export function ReviewStrip({ dilemmaCount, current, onGo }: ReviewStripProps) {
                 aria-current={isCurrent ? 'page' : undefined}
                 onClick={() => onGo(place)}
               >
-                <Icon name={icon} size={18} />
+                {icon && <Icon name={icon} size={18} />}
                 {text}
               </button>
             </li>

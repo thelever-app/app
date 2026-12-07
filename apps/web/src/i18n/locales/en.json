@@ -117,6 +117,8 @@
     "letGoSubtitle": "Free the nickname for whoever it belongs to",
     "sitOut": "I won't play",
     "sitOutSubtitle": "The group will stop waiting for you",
+    "stopChanging": "Stop changing",
+    "stopChangingSubtitle": "What you changed is saved",
     "reported": "You already reported this dilemma",
     "leave": "Leave the game",
     "manage": "Manage the game",
@@ -1194,7 +1196,7 @@
       "deletion": "The result is deleted {{when}}.",
       "live": {
         "title": "When you’re together, play live",
-        "text": "Everyone at once, each on their phone. Each dilemma is revealed to everyone at once and talked over on the spot. You’ll find it at the start."
+        "text": "Everyone at once, each on their phone. Each dilemma is revealed to everyone at once and talked over on the spot. It starts from the home."
       }
     },
     "loading": "Opening the game…",
@@ -1219,6 +1221,8 @@
         "others": "The others",
         "other": "Someone else’s nickname",
         "add": "Add",
+        "repeated": "Already in the group",
+        "full": "{{count, number}} people at most",
         "remove": "Remove {{name}}",
         "fixed": "Once sent, it can’t be changed.",
         "missingNickname": "Write your nickname",
@@ -1232,7 +1236,7 @@
         "missing": "Choose a vibe"
       },
       "settings": {
-        "lead": "The same as in a room. If you don’t touch anything, the vibe plays as it is.",
+        "lead": "The same settings as a room. Unchanged, the game follows the vibe.",
         "fewPeople": "Needs 3 people and there are {{people, number}} of you.",
         "ambienceHint": "Goes back to 8 random rounds; the deadline and new dilemmas stay.",
         "roundsHint": "Each round plays a random dilemma or one you choose.",
@@ -1240,7 +1244,7 @@
         "compromisingOnlyAnonymous": "Only in an anonymous game",
         "pickHint": "Only dilemmas suitable for this game appear. A dilemma already in another round can’t be repeated.",
         "predictions": {
-          "label": "Predictions each player makes",
+          "label": "Predictions per person",
           "everyone": "Everyone",
           "three-per-dilemma": "3 per dilemma",
           "hint": "In big groups, 3 per dilemma is recommended."
@@ -1273,15 +1277,21 @@
     "sent": {
       "title": "Now it’s your turn to vote",
       "text": "The result comes out once you all vote or {{when}}, on the same link.",
-      "missing": "Yet to vote",
+      "missing_one": "Yet to vote · {{count}}",
+      "missing_other": "Yet to vote · {{count, number}}",
+      "done_one": "Voted · {{count}}",
+      "done_other": "Voted · {{count, number}}",
+      "voted": "voted",
       "summary_one": "{{ambience}} · {{count}} dilemma",
       "summary_other": "{{ambience}} · {{count, number}} dilemmas",
       "vote": "Vote now"
     },
+    "status": {
+      "closes": "Closes {{when}}"
+    },
     "who": {
       "gameOf": "{{sender}}’s game",
       "gameOfClosed": "{{sender}}’s game · Closed",
-      "ambience": "Vibe",
       "nominalLead": "Named game.",
       "nominalText": "In the reveal everyone will see what each one voted.",
       "anonymousLead": "Anonymous game.",
@@ -1292,7 +1302,8 @@
       "compromisingText": "Some may put you on the spot in front of someone in the game.",
       "question": "Who are you?",
       "yourAvatar": "Your avatar in this game",
-      "taken": "{{name}}, already chosen",
+      "taken": "{{name}}, nickname already chosen",
+      "takenBadge": "Chosen",
       "start": "Start voting",
       "seeResult": "See the result",
       "missing": "Choose your nickname",
@@ -1301,12 +1312,14 @@
     "play": {
       "next": "Next dilemma",
       "finish": "Finish",
+      "changing": "Dilemma {{position, number}} of {{total, number}} · Changing",
       "predictsSome": "{{count, number}} of the {{total, number}} in this dilemma. They change in each dilemma."
     },
     "finished": {
       "title": "You’re done",
       "remind": "Remind the group",
-      "change": "Change my answers"
+      "change": "Change my answers",
+      "changeCaption": "You can change them until the result comes out."
     },
     "letGo": {
       "title": "Not {{nickname}}?",
@@ -1327,6 +1340,8 @@
     },
     "last": {
       "title": "The result is ready",
+      "text": "Everyone has voted. Tell the group so they can see it.",
+      "textClosed": "The game has closed. Tell the group so they can see it.",
       "notify": "Tell the group",
       "see": "See the result"
     },
@@ -1347,12 +1362,15 @@
         "title": "This game has 18+ dilemmas",
         "text": "Only people over 18 can join."
       },
-      "failed": "The game couldn’t be opened.",
+      "failed": {
+        "title": "The game couldn’t be opened",
+        "text": "Check the connection and try again."
+      },
       "retry": "Try again"
     },
     "manage": {
-      "open": "Manage",
       "title": "Manage the game",
+      "close": "Close",
       "progress": "{{done}} of {{total}} done",
       "notOpened": "Hasn’t opened the link",
       "takeOut": "Take out",

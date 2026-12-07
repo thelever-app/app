@@ -53,6 +53,27 @@ describe('SendScreen', () => {
     );
   });
 
+  it('should say why a nickname already in the group cannot be added', async () => {
+    // Arrange
+    await renderSend();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+
+    // Act
+    fireEvent.change(screen.getByRole('textbox', { name: 'Apodo de otra persona' }), {
+      target: { value: ' luis ' },
+    });
+
+    // Assert
+    const add = screen.getByRole('button', { name: 'Añadir' }) as HTMLButtonElement;
+    const notice = screen.getByText('Ya está en el grupo');
+    expect(add.disabled).toBe(true);
+    expect(notice.getAttribute('role')).toBe('status');
+    expect(add.getAttribute('aria-describedby')).toBe(notice.id);
+  });
+
   it('should lock the anonymous ambience for two people', async () => {
     // Arrange
     await renderSend();
@@ -222,7 +243,7 @@ describe('SendScreen', () => {
       await toTheSettingsWith(others);
 
       // Assert
-      const group = screen.getByRole('group', { name: 'Predicciones que hace cada jugador' });
+      const group = screen.getByRole('group', { name: 'Predicciones de cada persona' });
       expect(screen.getByRole('radio', { name: chosen, checked: true })).toBeDefined();
       expect(group.textContent).toContain('En grupos grandes se recomienda 3 por dilema.');
     },
@@ -240,7 +261,7 @@ describe('SendScreen', () => {
     // Act
     fireEvent.click(screen.getByRole('radio', { name: '3 por dilema' }));
     fireEvent.click(screen.getByRole('radio', { name: /Anónimo/ }));
-    const hidden = screen.queryByRole('group', { name: 'Predicciones que hace cada jugador' });
+    const hidden = screen.queryByRole('group', { name: 'Predicciones de cada persona' });
     fireEvent.click(screen.getByRole('radio', { name: /Nominal/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
 

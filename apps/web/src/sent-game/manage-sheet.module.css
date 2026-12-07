@@ -5,11 +5,8 @@
 }
 
 .label {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  composes: signage from '../styles/typography.module.css';
+  margin: 0;
   color: var(--color-ink-muted);
 }
 
@@ -37,34 +34,46 @@
 }
 
 .nickname {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .detail {
-  font-size: 13px;
-  line-height: 18px;
+  composes: caption from '../styles/typography.module.css';
   color: var(--color-ink-muted);
 }
 
 .takeOut {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+  composes: secondary from '../styles/buttons.module.css';
+  flex: none;
+  padding: 0 var(--space-4);
 }
 
 .note {
+  composes: caption from '../styles/typography.module.css';
   margin: 0;
-  font-size: 13px;
-  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+/* Whom closing it now stops waiting for: their faces and their names. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.avatars {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.names {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
   color: var(--color-ink-muted);
 }
