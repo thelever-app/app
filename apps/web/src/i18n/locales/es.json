@@ -206,7 +206,7 @@
     "voterRight": "{{name}}, acertaste",
     "voterMissed": "{{name}}, fallaste. Dijiste {{letter}}",
     "optionCount": "{{count, number}} · {{percent}}",
-    "optionCountPredicted": "{{count, number}} · {{percent}} · tú, {{predicted}}",
+    "predictedShare": "tú, {{percent}}",
     "didNotVote_one": "No votó · {{names}}",
     "didNotVote_many": "No votaron · {{names}}",
     "didNotVote_other": "No votaron · {{names}}",
@@ -265,7 +265,9 @@
     "text": "Puntos por acercarse al reparto de cada dilema.",
     "position": "{{position, number}}.º",
     "mentalist": "El Mentalista",
-    "points": "{{points, number}}",
+    "points_one": "{{count}} punto",
+    "points_many": "{{count, number}} puntos",
+    "points_other": "{{count, number}} puntos",
     "pointsUnit": "puntos",
     "note": "Los empates comparten puesto.",
     "next": "Continuar",
@@ -1227,7 +1229,8 @@
   },
   "badges": {
     "players": "{{minimum}}+ jugadores",
-    "anonymous": "Anónimo"
+    "anonymous": "Anónimo",
+    "adults": "+18"
   },
   "sentGame": {
     "anonymousNote": "En esta partida nadie ve quién votó qué.",

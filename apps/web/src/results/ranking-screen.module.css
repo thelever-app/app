@@ -2,18 +2,6 @@
   composes: screen from '../reveal/reveal-screen.module.css';
 }
 
-.header {
-  composes: header from '../reveal/reveal-screen.module.css';
-}
-
-.top {
-  composes: top from '../reveal/reveal-screen.module.css';
-}
-
-.label {
-  composes: position from '../reveal/reveal-screen.module.css';
-}
-
 .main {
   flex-grow: 1;
   display: flex;
@@ -51,95 +39,6 @@
   margin: 0;
   font-size: 14px;
   line-height: 20px;
-}
-
-.ranking {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-}
-
-/* The player, on the surface. */
-.row[data-self] {
-  background: var(--color-surface);
-}
-
-.row[data-self] .name {
-  font-weight: 600;
-}
-
-.position {
-  width: 28px;
-  flex: none;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.name {
-  flex-grow: 1;
-  min-width: 0;
-  font-size: 16px;
-  line-height: 24px;
-}
-
-/* El Mentalista: the inverted sign. */
-.mentalist {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.badges {
-  display: inline-flex;
-  gap: 4px;
-}
-
-/* Any other title: the sign on the surface. */
-.titleBadge {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-}
-
-.points {
-  width: 56px;
-  flex: none;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.hidden {
-  composes: hidden from '../reveal/reveal-screen.module.css';
 }
 
 .note {

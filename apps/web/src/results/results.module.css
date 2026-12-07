@@ -232,21 +232,6 @@
   color: var(--color-ink-muted);
 }
 
-.groupTrack {
-  display: block;
-  height: 14px;
-  border-radius: 7px;
-  background: var(--color-border);
-  overflow: hidden;
-}
-
-.groupBar {
-  display: block;
-  width: var(--share);
-  height: 100%;
-  background: var(--option);
-}
-
 .groupNote {
   margin: 0;
   font-size: 14px;

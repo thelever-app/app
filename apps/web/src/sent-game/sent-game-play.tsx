@@ -5,6 +5,7 @@ import doubtingAtTrackEnd from '../assets/brand/doubting-at-track-end.svg?inline
 import { Avatar } from '../avatar/avatar.tsx';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { Icon } from '../components/icon.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import type { Shared } from '../game/game-menu.tsx';
 import { AMBIENCE_ICONS } from '../lobby/ambiences.ts';
@@ -251,24 +252,19 @@ function CloseHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <header className={sendStyles.header}>
-      <div className={sendStyles.top}>
-        <button
-          type="button"
-          className={sendStyles.iconButton}
-          aria-label={t('sentGame.home')}
-          onClick={onHome}
-        >
-          <Icon name="close" />
-        </button>
-        {onManage && (
+    <ScreenHeader
+      back={onHome}
+      backLabel={t('sentGame.home')}
+      icon="close"
+      end={
+        onManage && (
           <button type="button" className={styles.manage} onClick={onManage}>
             <Icon name="tune" size={22} />
             {t('sentGame.manage.open')}
           </button>
-        )}
-      </div>
-    </header>
+        )
+      }
+    />
   );
 }
 

@@ -2,6 +2,7 @@ import { Dialog } from 'radix-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
+import { Switch } from '../components/switch.tsx';
 import { shareInvitation } from '../lobby/invitation.ts';
 import { useMuted } from '../sound/sound-context.tsx';
 import styles from './game-menu.module.css';
@@ -271,14 +272,11 @@ export function SoundRow() {
           {t('sound.hint')}
         </span>
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={!muted}
+      <Switch
+        checked={!muted}
         aria-labelledby={labelId}
         aria-describedby={hintId}
-        className={styles.switch}
-        onClick={() => setMuted(!muted)}
+        onChange={(event) => setMuted(!event.target.checked)}
       />
     </li>
   );

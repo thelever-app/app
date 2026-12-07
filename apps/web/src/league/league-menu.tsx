@@ -2,10 +2,10 @@ import type { LeagueDto } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
+import { ConfirmDialog as SharedConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon } from '../components/icon.tsx';
 import { MenuItem, type Shared, ShareRow, SoundRow } from '../game/game-menu.tsx';
 import menu from '../game/game-menu.module.css';
-import confirm from '../game/reveal-early-dialog.module.css';
 import styles from '../daily/daily.module.css';
 
 interface LeagueMenuProps {
@@ -122,41 +122,18 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={confirm.overlay} />
-        <Dialog.Content className={confirm.dialog}>
-          <div aria-hidden="true" className={confirm.hazard} />
-          <Dialog.Title className={confirm.title}>{title}</Dialog.Title>
-          <Dialog.Description asChild>
-            <div>
-              {body.map((paragraph) => (
-                <p key={paragraph} className={confirm.body}>
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </Dialog.Description>
-          <div className={confirm.actions}>
-            <button
-              type="button"
-              className={confirm.launch}
-              onClick={() => {
-                onConfirm();
-                onOpenChange(false);
-              }}
-            >
-              {confirmLabel}
-            </button>
-            <Dialog.Close asChild>
-              <button type="button" className={confirm.wait}>
-                {cancelLabel}
-              </button>
-            </Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <SharedConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      text={body}
+      confirm={confirmLabel}
+      onConfirm={() => {
+        onConfirm();
+        onOpenChange(false);
+      }}
+      cancel={cancelLabel}
+    />
   );
 }
 

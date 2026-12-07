@@ -8,6 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { MoveOnButton } from '../components/move-on-button.tsx';
+import {
+  DistributionBar,
+  DistributionBars,
+  FewVotes,
+  optionColorOf,
+  sharesOf,
+} from '../components/distribution-bars.tsx';
 import { Icon } from '../components/icon.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
 import { DilemmaText, personInTheGapOf } from '../game/dilemma-text.tsx';
@@ -16,6 +23,7 @@ import { inRoom, type PlayState } from '../game/play-state.ts';
 import { PlayerMenuSheet } from '../game/player-menu-sheet.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { ReportThanks } from '../game/report-thanks.tsx';
+import { percentOf } from '../i18n/format.ts';
 import { missedOf } from './missed.ts';
 import {
   type ReactionTarget,
@@ -545,55 +553,21 @@ function optionsOf(
   order: 'player' | 'catalog',
 ) {
   const counts = reveal.distribution ?? [];
-  const total = counts.reduce((sum, { count }) => sum + count, 0);
   const ids =
     order === 'player'
       ? dilemma.options.map(({ optionId }) => optionId)
       : counts.map(({ optionId }) => optionId);
-  const layout = ids.length === 2 ? 'pair' : 'list';
-  return ids.map((optionId, index) => {
-    const count = counts.find((option) => option.optionId === optionId)?.count ?? 0;
-    return {
-      optionId,
-      count,
-      letter: String.fromCharCode(65 + index),
-      text: dilemma.options.find((option) => option.optionId === optionId)?.text ?? '',
-      percent: `${total === 0 ? 0 : Math.round((count / total) * 100)}%`,
-      color:
-        layout === 'pair'
-          ? `var(--color-option-${'ab'[index]})`
-          : `var(--color-option-${index + 1})`,
-    };
-  });
-}
-
-/** The share of an option and, in an anonymous room, a mark at the share the player predicted. */
-function Bar({
-  percent,
-  color,
-  predicted,
-}: {
-  readonly percent: string;
-  readonly color: string;
-  readonly predicted?: string | undefined;
-}) {
-  const style = { '--share': percent, '--option': color } as CSSProperties;
-  const bar = (
-    <div aria-hidden="true" className={styles.track}>
-      <div className={styles.bar} style={style} />
-    </div>
-  );
-  if (predicted === undefined) return bar;
-  return (
-    <div className={styles.marked}>
-      {bar}
-      <span
-        aria-hidden="true"
-        className={styles.mark}
-        style={{ '--predicted': predicted } as CSSProperties}
-      />
-    </div>
-  );
+  const countOf = (optionId: string) =>
+    counts.find((option) => option.optionId === optionId)?.count ?? 0;
+  const shares = sharesOf(ids.map(countOf));
+  return ids.map((optionId, index) => ({
+    optionId,
+    count: countOf(optionId),
+    letter: String.fromCharCode(65 + index),
+    text: dilemma.options.find((option) => option.optionId === optionId)?.text ?? '',
+    share: shares[index] ?? 0,
+    color: optionColorOf(index, ids.length),
+  }));
 }
 
 /** How the predictions of the player went on those who voted: right ones, and who they missed. */
@@ -738,10 +712,13 @@ function NominalResult({
                 <DilemmaText text={option.text} personInTheGap={person} />
               </h3>
               <span className={styles.optionCount}>
-                {t('reveal.optionCount', { count: option.count, percent: option.percent })}
+                {t('reveal.optionCount', {
+                  count: option.count,
+                  percent: percentOf(option.share, i18n.language),
+                })}
               </span>
             </div>
-            <Bar percent={option.percent} color={option.color} />
+            <DistributionBar share={option.share} color={option.color} />
             {voters.length === 0 ? (
               <p className={styles.nobody}>{t('reveal.nobodyChose')}</p>
             ) : (
@@ -876,52 +853,16 @@ function AnonymousResult({
   const didNot = reveal.didNotVoteCount;
 
   if (reveal.distribution === null) {
-    const voted = reveal.voteCount;
-    return (
-      <div role="status" className={styles.fewVotes}>
-        <Icon name="visibilityOff" size={24} />
-        <div className={styles.fewVotesText}>
-          <p className={styles.fewVotesTitle}>{t('reveal.fewVotesTitle')}</p>
-          <p className={styles.fewVotesBody}>
-            {voted === 0 ? t('reveal.fewVotesNobody') : t('reveal.fewVotesVoted', { count: voted })}
-            {voted > 0 && didNot > 0 && <> {t('reveal.fewVotesDidNot', { count: didNot })}</>}.{' '}
-            {t('reveal.fewVotesWhy')}
-          </p>
-        </div>
-      </div>
-    );
+    return <FewVotes voted={reveal.voteCount} didNotVote={didNot} />;
   }
   const predicted = reveal.yourDistributionPrediction;
-  const predictedOf = (optionId: string) =>
-    predicted?.find((share) => share.optionId === optionId)?.share;
+  const options = optionsOf({ reveal, dilemma }, 'catalog').map((option) => ({
+    ...option,
+    text: <DilemmaText text={option.text} personInTheGap={person} />,
+    predicted: predicted?.find((share) => share.optionId === option.optionId)?.share,
+  }));
   return (
-    <div className={styles.distribution}>
-      {optionsOf({ reveal, dilemma }, 'catalog').map((option) => {
-        const share = predictedOf(option.optionId);
-        return (
-          <section key={option.optionId} className={styles.anonymousOption}>
-            <div className={styles.optionHead}>
-              <h2 className={styles.optionText}>
-                <DilemmaText text={option.text} personInTheGap={person} />
-              </h2>
-              <span className={styles.optionCount}>
-                {share === undefined
-                  ? t('reveal.optionCount', { count: option.count, percent: option.percent })
-                  : t('reveal.optionCountPredicted', {
-                      count: option.count,
-                      percent: option.percent,
-                      predicted: `${share}%`,
-                    })}
-              </span>
-            </div>
-            <Bar
-              percent={option.percent}
-              color={option.color}
-              predicted={share === undefined ? undefined : `${share}%`}
-            />
-          </section>
-        );
-      })}
+    <DistributionBars options={options}>
       {reveal.yourPoints !== null && (
         <div role="status" className={styles.yourPrediction}>
           <span className={styles.yourPredictionText}>
@@ -937,6 +878,6 @@ function AnonymousResult({
         {didNot > 0 && <>{t('reveal.anonymousDidNotVote', { count: didNot })} </>}
         {note}
       </p>
-    </div>
+    </DistributionBars>
   );
 }

@@ -206,7 +206,7 @@
     "voterRight": "{{name}}, has encertat",
     "voterMissed": "{{name}}, has fallat. Has dit {{letter}}",
     "optionCount": "{{count, number}} · {{percent}}",
-    "optionCountPredicted": "{{count, number}} · {{percent}} · tu, {{predicted}}",
+    "predictedShare": "tu, {{percent}}",
     "didNotVote_one": "No ha votat · {{names}}",
     "didNotVote_many": "No han votat · {{names}}",
     "didNotVote_other": "No han votat · {{names}}",
@@ -265,7 +265,9 @@
     "text": "Punts per acostar-se al repartiment de cada dilema.",
     "position": "{{position, number}}.",
     "mentalist": "El Mentalista",
-    "points": "{{points, number}}",
+    "points_one": "{{count}} punt",
+    "points_many": "{{count, number}} punts",
+    "points_other": "{{count, number}} punts",
     "pointsUnit": "punts",
     "note": "Els empats comparteixen posició.",
     "next": "Continuar",
@@ -1227,7 +1229,8 @@
   },
   "badges": {
     "players": "{{minimum}}+ jugadors",
-    "anonymous": "Anònim"
+    "anonymous": "Anònim",
+    "adults": "+18"
   },
   "sentGame": {
     "anonymousNote": "En aquesta partida ningú veu qui ha votat què.",

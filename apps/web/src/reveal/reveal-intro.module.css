@@ -4,15 +4,15 @@
   flex-direction: column;
   justify-content: space-between;
   min-height: 100dvh;
-  background: #17140f;
-  color: #f5efe2;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
   /* Wider than the column, the dark of the intro reaches both edges of the window. */
-  border-image: linear-gradient(#17140f, #17140f) fill 0 / 0 / 0 100vmax;
+  border-image: linear-gradient(var(--color-ink), var(--color-ink)) fill 0 / 0 / 0 100vmax;
 }
 
 .hazard {
+  composes: hazard from '../styles/hazard.module.css';
   height: 24px;
-  background: repeating-linear-gradient(135deg, #ffd23f 0 16px, #17140f 16px 32px);
 }
 
 .content {
@@ -27,12 +27,12 @@
   display: inline-flex;
   margin-bottom: var(--space-2);
   border-radius: var(--radius-full);
-  background: #fbf6ec;
+  background: var(--color-bg);
 }
 
 .position {
   composes: signage from '../styles/typography.module.css';
-  color: #b8af9c;
+  color: var(--color-on-ink-muted);
 }
 
 .title {
@@ -40,7 +40,7 @@
   font-size: 54px;
   line-height: 53px;
   font-weight: 600;
-  color: #ffd23f;
+  color: var(--color-on-accent);
 }
 
 .body {

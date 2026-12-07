@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mascotWaiting from '../assets/brand/mascot-waiting.svg';
 import { Avatar } from '../avatar/avatar.tsx';
+import { AmbienceSummary } from '../components/ambience-summary.tsx';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { useLobby } from '../room/room-provider.tsx';
@@ -19,7 +20,6 @@ import { JoinAnotherRoomCard } from './join-another-room-card.tsx';
 import { shareInvitation, spelled } from './invitation.ts';
 import { RoomPickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
 import { QrScreen } from './qr-screen.tsx';
-import { AMBIENCE_ICONS } from './ambiences.ts';
 import { CompromisingNotice } from './compromising-notice.tsx';
 import { RoomSettingsSheet } from './room-settings-sheet.tsx';
 import { dilemmaOf, type RoundRow, roundNumbersByDilemma, roundRows } from './rounds.ts';
@@ -143,25 +143,25 @@ export function LobbyScreen() {
 
       <main className={styles.main}>
         <section className={styles.summary} aria-label={t('settings.title')}>
-          <div className={styles.ambienceRow}>
-            <span className={styles.ambienceName} data-testid="room-ambience">
-              <Icon name={AMBIENCE_ICONS[lobby.ambience]} size={22} />
-              {t(`ambience.${lobby.ambience}.name`)}
-              <VariantBadges variant={settings.variant} />
-            </span>
-            {isHost ? (
-              <button
-                type="button"
-                className={styles.configure}
-                onClick={() => setOpen({ sheet: 'settings' })}
-              >
-                <Icon name="tune" size={20} />
-                {t('lobby.configure')}
-              </button>
-            ) : (
-              <span className={styles.signage}>{t('lobby.ambience')}</span>
-            )}
-          </div>
+          <AmbienceSummary
+            ambience={lobby.ambience}
+            testId="room-ambience"
+            badges={<VariantBadges variant={settings.variant} />}
+            aside={
+              isHost ? (
+                <button
+                  type="button"
+                  className={styles.configure}
+                  onClick={() => setOpen({ sheet: 'settings' })}
+                >
+                  <Icon name="tune" size={20} />
+                  {t('lobby.configure')}
+                </button>
+              ) : (
+                t('lobby.ambience')
+              )
+            }
+          />
           <div className={styles.divider} />
           <div className={styles.variant}>
             <Icon

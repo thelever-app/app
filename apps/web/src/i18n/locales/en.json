@@ -195,7 +195,7 @@
     "voterRight": "{{name}}, you got it right",
     "voterMissed": "{{name}}, you missed. You said {{letter}}",
     "optionCount": "{{count, number}} · {{percent}}",
-    "optionCountPredicted": "{{count, number}} · {{percent}} · you, {{predicted}}",
+    "predictedShare": "you, {{percent}}",
     "didNotVote_one": "Didn't vote · {{names}}",
     "didNotVote_other": "Didn't vote · {{names}}",
     "next": "Next dilemma",
@@ -247,7 +247,8 @@
     "text": "Points for getting close to the split of each dilemma.",
     "position": "#{{position, number}}",
     "mentalist": "El Mentalista",
-    "points": "{{points, number}}",
+    "points_one": "{{count}} point",
+    "points_other": "{{count, number}} points",
     "pointsUnit": "points",
     "note": "Ties share the place.",
     "next": "Continue",
@@ -1189,7 +1190,8 @@
   },
   "badges": {
     "players": "{{minimum}}+ players",
-    "anonymous": "Anonymous"
+    "anonymous": "Anonymous",
+    "adults": "18+"
   },
   "sentGame": {
     "anonymousNote": "In this game nobody sees who voted what.",

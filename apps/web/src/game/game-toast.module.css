@@ -9,15 +9,15 @@
   width: calc(100% - 2 * var(--space-4));
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: #17140f;
-  color: #f5efe2;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
   font-size: var(--type-label-size);
   line-height: var(--type-label-line-height);
 }
 
 .hazard {
+  composes: hazard from '../styles/hazard.module.css';
   height: 6px;
-  background: repeating-linear-gradient(135deg, #ffd23f 0 12px, #17140f 12px 24px);
 }
 
 .content {

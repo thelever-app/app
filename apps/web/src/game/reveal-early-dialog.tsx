@@ -1,7 +1,7 @@
 import type { GameStateDto } from '@thelever-app/protocol';
-import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
+import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import styles from './reveal-early-dialog.module.css';
 
 interface RevealEarlyDialogProps {
@@ -28,42 +28,30 @@ export function RevealEarlyDialog({
   );
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.dialog}>
-          <div aria-hidden="true" className={styles.hazard} />
-          <Dialog.Title className={styles.title}>{t('revealEarly.title')}</Dialog.Title>
-          <Dialog.Description className={styles.body}>
-            {t('revealEarly.body', { count: pendingCount })}
-          </Dialog.Description>
-          {pending && pending.length > 0 && (
-            <div className={styles.who}>
-              <span className={styles.avatars}>
-                {pending.map((player) => (
-                  <Avatar
-                    key={player.playerId}
-                    avatar={player.avatar}
-                    size="xs"
-                    dimmed={!player.connected}
-                  />
-                ))}
-              </span>
-              <span className={styles.names}>{names}</span>
-            </div>
-          )}
-          <div className={styles.actions}>
-            <button type="button" className={styles.launch} onClick={onReveal}>
-              {t('revealEarly.reveal')}
-            </button>
-            <Dialog.Close asChild>
-              <button type="button" className={styles.wait}>
-                {t('revealEarly.wait')}
-              </button>
-            </Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('revealEarly.title')}
+      text={t('revealEarly.body', { count: pendingCount })}
+      confirm={t('revealEarly.reveal')}
+      onConfirm={onReveal}
+      cancel={t('revealEarly.wait')}
+    >
+      {pending && pending.length > 0 && (
+        <div className={styles.who}>
+          <span className={styles.avatars}>
+            {pending.map((player) => (
+              <Avatar
+                key={player.playerId}
+                avatar={player.avatar}
+                size="xs"
+                dimmed={!player.connected}
+              />
+            ))}
+          </span>
+          <span className={styles.names}>{names}</span>
+        </div>
+      )}
+    </ConfirmDialog>
   );
 }

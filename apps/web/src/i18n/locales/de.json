@@ -195,7 +195,7 @@
     "voterRight": "{{name}}, richtig getippt",
     "voterMissed": "{{name}}, daneben. Dein Tipp war {{letter}}",
     "optionCount": "{{count, number}} · {{percent}}",
-    "optionCountPredicted": "{{count, number}} · {{percent}} · du: {{predicted}}",
+    "predictedShare": "du, {{percent}}",
     "didNotVote_one": "Nicht abgestimmt · {{names}}",
     "didNotVote_other": "Nicht abgestimmt · {{names}}",
     "next": "Nächstes Dilemma",
@@ -247,7 +247,8 @@
     "text": "Punkte dafür, der Verteilung jedes Dilemmas nahezukommen.",
     "position": "{{position, number}}.",
     "mentalist": "El Mentalista",
-    "points": "{{points, number}}",
+    "points_one": "{{count}} Punkt",
+    "points_other": "{{count, number}} Punkte",
     "pointsUnit": "Punkte",
     "note": "Bei Gleichstand teilt man sich den Platz.",
     "next": "Weiter",
@@ -1189,7 +1190,8 @@
   },
   "badges": {
     "players": "{{minimum}}+ Spielende",
-    "anonymous": "Anonym"
+    "anonymous": "Anonym",
+    "adults": "18+"
   },
   "sentGame": {
     "anonymousNote": "In diesem Spiel sieht niemand, wer was gewählt hat.",

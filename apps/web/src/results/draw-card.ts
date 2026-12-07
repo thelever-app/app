@@ -10,14 +10,15 @@ const WIDTH = CARD_WIDTH - 2 * PADDING;
 const STRIPES = 56;
 const FOOTER = 160;
 
-/** The colours of the card on ink that the tokens do not have. */
-const PAPER = '#F5EFE2';
-const MUTED = '#B8AF9C';
-const RULE = '#3A352C';
-
 interface Palette {
   readonly ink: string;
   readonly signal: string;
+  /** Text on the ink of the card. */
+  readonly paper: string;
+  /** Secondary text on the ink of the card. */
+  readonly muted: string;
+  /** The lines between the rows of the card. */
+  readonly rule: string;
   readonly display: string;
   readonly text: string;
   /** The colour of a token, as the page has it. */
@@ -31,6 +32,9 @@ function paletteOf(): Palette {
   return {
     ink: token('--color-ink', '#17140F'),
     signal: token('--color-primary', '#FFD23F'),
+    paper: token('--color-on-ink', '#F5EFE2'),
+    muted: token('--color-on-ink-muted', '#B8AF9C'),
+    rule: token('--color-ink-soft', '#3A352C'),
     display: token('--font-display', "'Barlow Condensed', sans-serif"),
     text: token('--font-text', 'Barlow, sans-serif'),
     token,
@@ -106,7 +110,7 @@ export async function drawCard(
   const blocks: Block[] = [pen.label(content.eyebrow)];
   const group = content.sections.some(({ kind }) => kind === 'dilemma');
   blocks.push(pen.headline(content.headline, group ? 136 : 180));
-  if (content.subline) blocks.push(pen.paragraph(content.subline, 52, 72, PAPER));
+  if (content.subline) blocks.push(pen.paragraph(content.subline, 52, 72, palette.paper));
   for (const section of content.sections) {
     blocks.push(pen.rule(), pen.label(section.label));
     if (section.kind === 'people') blocks.push(pen.people(section.people, section.someone));
@@ -126,9 +130,15 @@ export async function drawCard(
     top += block.height + gap;
   }
 
-  context.fillStyle = RULE;
+  context.fillStyle = palette.rule;
   context.fillRect(0, CARD_HEIGHT - FOOTER, CARD_WIDTH, 4);
-  pen.write(content.footer, `400 44px ${palette.text}`, MUTED, PADDING, CARD_HEIGHT - FOOTER / 2);
+  pen.write(
+    content.footer,
+    `400 44px ${palette.text}`,
+    palette.muted,
+    PADDING,
+    CARD_HEIGHT - FOOTER / 2,
+  );
 }
 
 /** What draws each kind of part of the card, with the sizes of the design times four. */
@@ -180,7 +190,7 @@ class Pen {
         this.write(
           text.toUpperCase(),
           `600 40px ${this.#palette.text}`,
-          MUTED,
+          this.#palette.muted,
           PADDING,
           top + 28,
           4,
@@ -218,7 +228,7 @@ class Pen {
     return {
       height: 4,
       draw: (top) => {
-        this.#context.fillStyle = RULE;
+        this.#context.fillStyle = this.#palette.rule;
         this.#context.fillRect(PADDING, top, WIDTH, 4);
       },
     };
@@ -242,7 +252,7 @@ class Pen {
           const rowTop = top + index * (size + 32);
           for (const { item, x } of row) {
             this.#face(item.person, x, rowTop, size);
-            const color = item.person.name ? PAPER : MUTED;
+            const color = item.person.name ? this.#palette.paper : this.#palette.muted;
             this.write(item.text, item.font, color, x + size + 40, rowTop + size / 2);
           }
         }),
@@ -275,7 +285,7 @@ class Pen {
       height: lines.length * 84,
       draw: (top) =>
         lines.forEach((line, index) =>
-          this.write(line, font, PAPER, PADDING, top + 84 * (index + 0.5)),
+          this.write(line, font, this.#palette.paper, PADDING, top + 84 * (index + 0.5)),
         ),
     };
   }
@@ -290,8 +300,8 @@ class Pen {
       draw: (top) =>
         shown.forEach(({ position, name, points }, index) => {
           const middle = top + lineHeight * (index + 0.5);
-          const color = index === 0 ? this.#palette.signal : PAPER;
-          this.write(String(position), font, MUTED, PADDING, middle);
+          const color = index === 0 ? this.#palette.signal : this.#palette.paper;
+          this.write(String(position), font, this.#palette.muted, PADDING, middle);
           const [first = ''] = this.#linesOf(name, font, WIDTH - 360);
           this.write(first, font, color, PADDING + 96, middle);
           this.#context.textAlign = 'right';
@@ -310,12 +320,12 @@ class Pen {
       height: 56 + 24 + 32,
       draw: (top) => {
         const context = this.#context;
-        this.write(first, font, PAPER, PADDING, top + 28);
+        this.write(first, font, this.#palette.paper, PADDING, top + 28);
         context.textAlign = 'right';
-        this.write(shown, font, PAPER, PADDING + WIDTH, top + 28);
+        this.write(shown, font, this.#palette.paper, PADDING + WIDTH, top + 28);
         context.textAlign = 'left';
         const barTop = top + 56 + 24;
-        context.fillStyle = RULE;
+        context.fillStyle = this.#palette.rule;
         context.beginPath();
         context.roundRect(PADDING, barTop, WIDTH, 32, 16);
         context.fill();

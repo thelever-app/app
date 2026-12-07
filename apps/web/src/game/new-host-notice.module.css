@@ -12,7 +12,7 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-full);
-  background: #fbf6ec;
+  background: var(--color-bg);
 }
 
 .newHostText {
@@ -22,6 +22,6 @@
 }
 
 .signal {
-  color: #ffd23f;
+  color: var(--color-on-accent);
   font-weight: 600;
 }

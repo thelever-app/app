@@ -8,6 +8,10 @@ import { fakeConnection } from '../support/fake-connection.ts';
 import { goInTheStrip } from '../support/results-strip.ts';
 import { aGame } from '../support/game.ts';
 import { providersFor } from '../support/render.tsx';
+import { percentOf } from '../../src/i18n/format.ts';
+
+/** A text as Testing Library reads it from the page: every run of white space, a single space. */
+const asShown = (text: string) => text.replace(/\s+/g, ' ');
 
 /** Ana uses the screen; Luis and Marta play with her in an anonymous room, and Pablo left. */
 const PLAYERS: GameStateDto['players'] = ['Ana', 'Luis', 'Marta', 'Pablo'].map((nickname) => ({
@@ -158,7 +162,7 @@ describe('ResultsPhase', () => {
       expect(rows[0]?.textContent).toContain(t('ranking.position', { position: 1 }));
       expect(rows[1]?.textContent).toContain(t('ranking.position', { position: 1 }));
       expect(rows[2]?.textContent).toContain(t('ranking.position', { position: 3 }));
-      expect(rows[2]?.textContent).toContain(t('ranking.points', { points: 180 }));
+      expect(rows[2]?.textContent).toContain(t('ranking.points', { count: 180 }));
     });
 
     it('should mark El Mentalista, all of them on a tie', async () => {
@@ -247,7 +251,11 @@ describe('ResultsPhase', () => {
       expect(screen.getByText(t('results.group.count', { position: 1, total: 2 }))).toBeDefined();
       expect(screen.getByRole('heading', { name: t('results.group.divided') })).toBeDefined();
       expect(screen.getByText('Texto del dilema 1')).toBeDefined();
-      expect(screen.getByText(t('reveal.optionCount', { count: 2, percent: '67%' }))).toBeDefined();
+      expect(
+        screen.getByText(
+          asShown(t('reveal.optionCount', { count: 2, percent: percentOf(67, 'es') })),
+        ),
+      ).toBeDefined();
       expect(screen.getByText(t('results.group.dividedNote'))).toBeDefined();
       expect(screen.queryByTestId('title-winner')).toBeNull();
     });

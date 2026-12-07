@@ -33,12 +33,8 @@
 
 /* The level-crossing stripe of the brand. */
 .stripe {
+  composes: hazard from '../styles/hazard.module.css';
   height: 8px;
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-primary) 0 12px,
-    var(--color-ink) 12px 24px
-  );
 }
 
 .main {

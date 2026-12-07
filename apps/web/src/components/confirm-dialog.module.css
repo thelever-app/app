@@ -1,0 +1,60 @@
+.overlay {
+  composes: overlay from './sheet.module.css';
+}
+
+/* In the middle of the screen, above the sheets it may come from, with the danger stripe on top. */
+.dialog {
+  composes: pop from '../styles/motion.module.css';
+  position: fixed;
+  inset-inline: 0;
+  top: 200px;
+  z-index: 31;
+  width: calc(100% - 2 * var(--space-4));
+  max-width: calc(480px - 2 * var(--space-4));
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow: hidden;
+  padding: var(--space-6) 20px 20px;
+  border-radius: 20px;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+}
+
+.hazard {
+  composes: hazard from '../styles/hazard.module.css';
+  margin: calc(-1 * var(--space-6)) -20px 0;
+  height: 8px;
+}
+
+/* The face of the person it is about, next to the title. */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title {
+  composes: titleSheet from '../styles/typography.module.css';
+}
+
+.text {
+  margin: 0;
+}
+
+/* The two answers together, a little apart from the text. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.confirm {
+  composes: primary from '../styles/buttons.module.css';
+}
+
+.cancel {
+  composes: secondary from '../styles/buttons.module.css';
+}

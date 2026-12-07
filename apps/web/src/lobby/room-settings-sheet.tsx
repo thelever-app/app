@@ -15,6 +15,7 @@ import { Dialog } from 'radix-ui';
 import { type ReactNode, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
+import { Switch } from '../components/switch.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from './ambiences.ts';
@@ -461,9 +462,7 @@ export function SettingsEditor<S extends PlaySettings>({
               {adultsLocked && !draft.adultsOnly ? adultsLocked : t('settings.adultsOnly.hint')}
             </span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={draft.adultsOnly}
             disabled={adultsLocked !== undefined && !draft.adultsOnly}
             onChange={(event) => change({ adultsOnly: event.target.checked } as Partial<S>)}
@@ -479,9 +478,7 @@ export function SettingsEditor<S extends PlaySettings>({
                 : (texts.compromisingOnlyAnonymous ?? t('settings.compromising.onlyAnonymous'))}
             </span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={draft.compromisingDilemmas}
             disabled={draft.variant !== 'anonymous'}
             onChange={(event) =>
@@ -550,9 +547,7 @@ export function SettingsEditor<S extends PlaySettings>({
             <span className={styles.switchLabel}>{t('settings.newDilemmas.label')}</span>
             <span className={sheet.hint}>{t('settings.newDilemmas.hint')}</span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={draft.newDilemmas}
             onChange={(event) => change({ newDilemmas: event.target.checked } as Partial<S>)}
           />

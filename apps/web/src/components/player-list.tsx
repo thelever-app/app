@@ -1,4 +1,4 @@
-import type { GameStateDto } from '@thelever-app/protocol';
+import type { AvatarDto, GameStateDto } from '@thelever-app/protocol';
 import { type CSSProperties, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
@@ -21,7 +21,6 @@ export function PlayerList({ game, anonymous }: PlayerListProps) {
 
 function WhoAnswered({ players }: { readonly players: readonly Player[] }) {
   const { t } = useTranslation();
-  const pendingId = useId();
   const doneId = useId();
   const nameOf = usePlayerName();
   const pending = players.filter((player) => !player.left && !hasAnswered(player));
@@ -30,16 +29,15 @@ function WhoAnswered({ players }: { readonly players: readonly Player[] }) {
   return (
     <div className={styles.list}>
       {pending.length > 0 && (
-        <section className={styles.section} aria-labelledby={pendingId}>
-          <h2 id={pendingId} className={styles.heading}>
-            {t('playerList.pending', { count: pending.length })}
-          </h2>
-          <ul className={styles.players}>
-            {pending.map((player) => (
-              <PlayerRow key={player.playerId} player={player} name={nameOf(player)} />
-            ))}
-          </ul>
-        </section>
+        <PeopleSection
+          heading={t('playerList.pending', { count: pending.length })}
+          people={pending.map((player) => ({
+            key: player.playerId,
+            avatar: player.avatar,
+            name: nameOf(player),
+            disconnected: !player.connected,
+          }))}
+        />
       )}
       <section className={styles.section} aria-labelledby={doneId}>
         <h2 id={doneId} className={styles.heading}>
@@ -120,20 +118,48 @@ function AnsweredCount({
   );
 }
 
-function PlayerRow({ player, name }: { readonly player: Player; readonly name: string }) {
+/** Someone in a list of people: their face, their name and whether their connection is lost. */
+export interface ListedPerson {
+  readonly key: string;
+  readonly avatar: AvatarDto;
+  /** As the screen writes it: «Luis (tú)». */
+  readonly name: string;
+  /** Dimmed, with « · desconectado» after the name. */
+  readonly disconnected?: boolean;
+}
+
+/** People under a sign, one row each with their face: «Faltan por responder · 2». */
+export function PeopleSection({
+  heading,
+  people,
+}: {
+  /** The sign, with how many there are. */
+  readonly heading: string;
+  readonly people: readonly ListedPerson[];
+}) {
   const { t } = useTranslation();
+  const headingId = useId();
   return (
-    <li className={styles.player}>
-      <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
-      <span className={styles.name}>
-        {name}
-        {!player.connected && (
-          <span className={styles.disconnected}>
-            {' · '}
-            {t('playerList.disconnected')}
-          </span>
-        )}
-      </span>
-    </li>
+    <section className={styles.section} aria-labelledby={headingId}>
+      <h2 id={headingId} className={styles.heading}>
+        {heading}
+      </h2>
+      <ul className={styles.players}>
+        {people.map((person) => (
+          <li key={person.key} className={styles.player}>
+            <Avatar avatar={person.avatar} size="s" dimmed={person.disconnected ?? false} />
+            <span className={styles.name}>
+              {person.name}
+              {person.disconnected && (
+                <span className={styles.disconnected}>
+                  {' · '}
+                  {t('playerList.disconnected')}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

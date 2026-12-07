@@ -183,12 +183,6 @@
   color: var(--color-ink-muted);
 }
 
-.anonymousOption {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 /* How the predictions of the player went: on the surface, or the inverted sign when all are right. */
 .summary {
   display: flex;
@@ -339,23 +333,12 @@
   color: var(--color-ink-muted);
 }
 
-.distribution {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .optionHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  composes: head from '../components/distribution-bars.module.css';
 }
 
 .optionText {
-  flex-grow: 1;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 600;
+  composes: text from '../components/distribution-bars.module.css';
 }
 
 .option .optionText,
@@ -364,35 +347,7 @@
 }
 
 .optionCount {
-  flex: none;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink-muted);
-}
-
-.track {
-  height: 14px;
-  border-radius: 7px;
-  background: var(--color-border);
-  overflow: hidden;
-}
-
-.bar {
-  width: var(--share);
-  height: 100%;
-  background: var(--option);
-  transform-origin: left;
-  animation: grow var(--duration-slow) var(--ease-enter) backwards;
-}
-
-/* The share of each option grows as the dilemma is revealed; with reduced motion it fades in. */
-@keyframes grow {
-  from {
-    opacity: 0;
-    transform: scaleX(calc(1 - var(--motion)));
-  }
+  composes: count from '../components/distribution-bars.module.css';
 }
 
 .absent {
@@ -408,23 +363,6 @@
   display: inline-flex;
   gap: 4px;
   opacity: 0.4;
-}
-
-/* The bar with the mark of what the player predicted, a thin line over it. */
-.marked {
-  position: relative;
-}
-
-.mark {
-  position: absolute;
-  top: -4px;
-  left: var(--predicted);
-  width: 3px;
-  height: 22px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--color-ink);
-  box-shadow: 0 0 0 1.5px var(--color-bg);
 }
 
 /* The prediction and its points, only for the player: the inverted sign. */
@@ -473,33 +411,6 @@
   color: var(--color-ink-muted);
 }
 
-.fewVotes {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.fewVotesText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.fewVotesTitle {
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 600;
-}
-
-.fewVotesBody {
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--color-ink-muted);
-}
-
 .footer {
   display: flex;
   gap: var(--space-3);
@@ -509,18 +420,9 @@
 
 /* To the screen before: a reveal of a sent game being reviewed, or a screen of the results. */
 .back {
-  composes: press from '../styles/motion.module.css';
+  composes: secondary from '../styles/buttons.module.css';
   flex-shrink: 0;
-  min-height: 48px;
   padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
 }
 
 .next {

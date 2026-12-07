@@ -1,23 +1,5 @@
 /* The settings: a list of blocks of rows, as the artboards Settings, Credits and HowFunded draw them. */
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 12px var(--space-4) var(--space-1);
-}
-
-.back {
-  width: 44px;
-  height: 44px;
-  margin-left: -12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  color: var(--color-ink);
-}
-
 .heading {
   composes: title from '../styles/typography.module.css';
   margin: 0;

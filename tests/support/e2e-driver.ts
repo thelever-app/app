@@ -5286,7 +5286,7 @@ export class E2eDriver implements GameDriver {
     await page.getByRole('button', { name: SCREEN.moreOptions }).click();
     const sound = page.getByRole('switch', { name: SCREEN.sound });
     await sound.click();
-    await waitUntilAsync(async () => (await sound.getAttribute('aria-checked')) === 'false');
+    await waitUntilAsync(async () => !(await sound.isChecked()));
     await page.keyboard.press('Escape');
   }
 
@@ -5297,11 +5297,9 @@ export class E2eDriver implements GameDriver {
       return (await mute.getAttribute('aria-pressed')) === 'true';
     }
     await page.getByRole('button', { name: SCREEN.moreOptions }).click();
-    const checked = await page
-      .getByRole('switch', { name: SCREEN.sound })
-      .getAttribute('aria-checked');
+    const checked = await page.getByRole('switch', { name: SCREEN.sound }).isChecked();
     await page.keyboard.press('Escape');
-    return checked === 'false';
+    return !checked;
   }
 
   async muteInTheSettings(player: string): Promise<void> {

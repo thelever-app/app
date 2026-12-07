@@ -46,5 +46,4 @@
 
 .action {
   composes: primary from '../styles/buttons.module.css';
-  min-height: 52px;
 }

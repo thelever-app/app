@@ -386,14 +386,6 @@ button.player {
 
 .start {
   composes: primary from '../styles/buttons.module.css';
-  min-height: 52px;
-}
-
-.start:disabled {
-  background: var(--color-surface);
-  color: var(--color-ink-muted);
-  box-shadow: none;
-  cursor: default;
 }
 
 .guestWait {
@@ -415,13 +407,6 @@ button.player {
 }
 
 /* The ambience of the room, by name, with its sign on the right. */
-.ambienceRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
 /* Only the host opens the settings, from the top of the card. */
 .configure {
   flex: none;
@@ -439,15 +424,4 @@ button.player {
   font-weight: 600;
   color: var(--color-primary);
   cursor: pointer;
-}
-
-.ambienceName {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px var(--space-2);
-  font-family: var(--font-display);
-  font-size: 21px;
-  line-height: 24px;
-  font-weight: 600;
 }

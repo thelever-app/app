@@ -130,11 +130,3 @@
   composes: primary from '../styles/buttons.module.css';
   flex-grow: 1;
 }
-
-/* Disabled: no ring, the surface and muted ink. */
-.continue:disabled {
-  background: var(--color-surface);
-  color: var(--color-ink-muted);
-  box-shadow: none;
-  cursor: default;
-}

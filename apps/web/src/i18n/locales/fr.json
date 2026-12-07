@@ -206,7 +206,7 @@
     "voterRight": "{{name}}, bien vu",
     "voterMissed": "{{name}}, raté. Tu as dit {{letter}}",
     "optionCount": "{{count, number}} · {{percent}}",
-    "optionCountPredicted": "{{count, number}} · {{percent}} · toi, {{predicted}}",
+    "predictedShare": "toi, {{percent}}",
     "didNotVote_one": "N’a pas voté · {{names}}",
     "didNotVote_many": "N’ont pas voté · {{names}}",
     "didNotVote_other": "N’ont pas voté · {{names}}",
@@ -265,7 +265,9 @@
     "text": "Des points pour s’approcher de la répartition de chaque dilemme.",
     "position": "{{position, number}}e",
     "mentalist": "El Mentalista",
-    "points": "{{points, number}}",
+    "points_one": "{{count}} point",
+    "points_many": "{{count, number}} points",
+    "points_other": "{{count, number}} points",
     "pointsUnit": "points",
     "note": "Les ex æquo partagent la place.",
     "next": "Continuer",
@@ -1227,7 +1229,8 @@
   },
   "badges": {
     "players": "{{minimum}}+ joueurs",
-    "anonymous": "Anonyme"
+    "anonymous": "Anonyme",
+    "adults": "18+"
   },
   "sentGame": {
     "anonymousNote": "Dans cette partie, personne ne voit qui a voté quoi.",

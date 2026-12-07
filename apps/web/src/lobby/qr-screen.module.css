@@ -39,9 +39,9 @@
 .frame {
   padding: 20px;
   border-radius: var(--radius-xl);
-  background: #ffffff;
-  color: #17140f;
-  box-shadow: 0 0 0 3px #17140f;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 3px var(--color-ink);
 }
 
 .frame svg {
