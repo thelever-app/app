@@ -430,7 +430,7 @@ describe('RevealPhase', () => {
       ).toBeDefined();
       const prediction = screen.getByRole('status');
       expect(prediction.textContent).toContain(t('reveal.yourPrediction'));
-      expect(prediction.textContent).toContain(t('reveal.points', { points: 88 }));
+      expect(prediction.textContent).toContain(t('ranking.points', { count: 88 }));
     });
 
     it('should take everyone from the last round to the game results', async () => {

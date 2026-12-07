@@ -2,6 +2,8 @@ import type { NicknameReportReasonDto, ReportReasonDto } from '@thelever-app/pro
 import { Dialog, RadioGroup } from 'radix-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../components/icon.tsx';
+import sheet from '../components/sheet.module.css';
 import { legalPathsIn } from '../first-access/legal-links.ts';
 import styles from './report-sheet.module.css';
 
@@ -72,11 +74,16 @@ export function ReportSheet<T extends ReportTarget>({
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
           <div aria-hidden="true" className={styles.handle} />
-          <Dialog.Title id={titleId} className={styles.title}>
-            {target.kind === 'dilemma'
-              ? t('report.title')
-              : t('report.nicknameTitle', { name: target.nickname })}
-          </Dialog.Title>
+          <div className={sheet.top}>
+            <Dialog.Title id={titleId} className={sheet.title}>
+              {target.kind === 'dilemma'
+                ? t('report.title')
+                : t('report.nicknameTitle', { name: target.nickname })}
+            </Dialog.Title>
+            <Dialog.Close className={sheet.close} aria-label={t('report.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
+          </div>
           <RadioGroup.Root
             className={styles.reasons}
             aria-labelledby={titleId}

@@ -1,0 +1,85 @@
+import type { GameStateDto } from '@thelever-app/protocol';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Avatar } from '../avatar/avatar.tsx';
+import { usePlayerName } from './players.ts';
+import styles from './game-header.module.css';
+
+type Player = GameStateDto['players'][number];
+
+/** How many players fit in the head of a game at 320 px; the rest are shown as +N. */
+export const VISIBLE_PLAYERS = 4;
+
+interface GameHeaderProps {
+  /** Where the player is: «Dilema 2 de 6», «Resultados · 3 de 8». One line, cut if it does not fit. */
+  readonly label: ReactNode;
+  /** What goes right of the label: the time of the round, or «Buen dilema». */
+  readonly action?: ReactNode;
+  /** «Más opciones», at the end of the first row. */
+  readonly menu?: ReactNode;
+  /** What follows the first row: the line of the game, the players. */
+  readonly children?: ReactNode;
+}
+
+/** The head of every screen of a game, on the surface from edge to edge. */
+export function GameHeader({ label, action, menu, children }: GameHeaderProps) {
+  return (
+    <header className={styles.header}>
+      <div className={styles.top}>
+        <p className={styles.position}>{label}</p>
+        {action}
+        {menu}
+      </div>
+      {children}
+    </header>
+  );
+}
+
+/** Who is in the game, the player first, as in the head of the decision. */
+export function GamePlayers({
+  players,
+  selfId,
+  onOpen,
+}: {
+  readonly players: readonly Player[];
+  readonly selfId: string;
+  /** Opens the menu of another player, to report their nickname; none where it cannot be done. */
+  readonly onOpen?: (player: Player) => void;
+}) {
+  const { t } = useTranslation();
+  const nameOf = usePlayerName();
+  const inGame = [
+    ...players.filter(({ left, playerId }) => !left && playerId === selfId),
+    ...players.filter(({ left, playerId }) => !left && playerId !== selfId),
+  ];
+  const visible = inGame.slice(0, VISIBLE_PLAYERS);
+  const hidden = inGame.length - visible.length;
+  return (
+    <div className={styles.players}>
+      <ul className={styles.avatars}>
+        {visible.map((player) => (
+          <li key={player.playerId} className={styles.player} title={nameOf(player)}>
+            {onOpen && player.playerId !== selfId ? (
+              <button
+                type="button"
+                className={styles.avatarButton}
+                aria-label={t('playerMenu.open', { name: nameOf(player) })}
+                onClick={() => onOpen(player)}
+              >
+                <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
+              </button>
+            ) : (
+              <>
+                <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
+                <span className={styles.hidden}>{nameOf(player)}</span>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <span className={styles.more}>{t('progressStrip.more', { count: hidden })}</span>
+      )}
+    </div>
+  );
+}

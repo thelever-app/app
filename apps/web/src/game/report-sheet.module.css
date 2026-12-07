@@ -11,10 +11,6 @@
   composes: handle from './sheet.module.css';
 }
 
-.title {
-  composes: titleSheet from '../styles/typography.module.css';
-}
-
 .reasons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

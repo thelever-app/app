@@ -19,66 +19,6 @@
   flex-shrink: 0;
 }
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  /* Wider than the column, the region paints its background to both edges of the window. */
-  border-image: linear-gradient(var(--color-surface), var(--color-surface)) fill 0 / 0 / 0 100vmax;
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.position {
-  composes: signage from '../styles/typography.module.css';
-  flex-grow: 1;
-  margin: 0;
-  color: var(--color-ink-muted);
-}
-
-.players {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-}
-
-.avatars {
-  display: flex;
-  gap: 6px;
-}
-
-.more {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink);
-}
-
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .main {
   flex-grow: 1;
   display: flex;
@@ -126,6 +66,27 @@
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
 
+/* To the person in the gap it is their own result: the same inverted sign as the card of the others. */
+.about[data-own] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: none;
+}
+
+.about[data-own] .aboutText,
+.about[data-own] .aboutHitsLabel {
+  color: var(--color-on-ink-muted);
+}
+
+.aboutPoints {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .aboutIcon {
   width: 40px;
   height: 40px;
@@ -183,7 +144,10 @@
   color: var(--color-ink-muted);
 }
 
-/* How the predictions of the player went: on the surface, or the inverted sign when all are right. */
+/*
+ * The card of the result of the player, theirs alone: how their predictions went and their points.
+ * On the surface, or the inverted sign when all are right and for the prediction of the distribution.
+ */
 .summary {
   display: flex;
   flex-direction: column;
@@ -194,7 +158,7 @@
   color: var(--color-ink);
 }
 
-.summary[data-all='true'] {
+.summary[data-tone='ink'] {
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
@@ -206,6 +170,8 @@
 }
 
 .summaryText {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -221,8 +187,8 @@
   color: var(--color-ink-muted);
 }
 
-.summary[data-all='true'] .summaryLine {
-  color: var(--color-bg);
+.summary[data-tone='ink'] .summaryLine {
+  color: var(--color-on-ink-muted);
 }
 
 .segments {
@@ -365,46 +331,6 @@
   opacity: 0.4;
 }
 
-/* The prediction and its points, only for the player: the inverted sign. */
-.yourPrediction {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-bg);
-}
-
-.yourPredictionText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.yourPredictionTitle {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-}
-
-.yourPredictionHint {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--color-border);
-}
-
-.yourPoints {
-  flex: none;
-  font-family: var(--font-display);
-  font-size: 26px;
-  line-height: 30px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-on-accent);
-}
-
 .anonymousHint {
   font-size: 14px;
   line-height: 20px;
@@ -414,15 +340,8 @@
 .footer {
   display: flex;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-6);
   border-top: 1px solid var(--color-border);
-}
-
-/* To the screen before: a reveal of a sent game being reviewed, or a screen of the results. */
-.back {
-  composes: secondary from '../styles/buttons.module.css';
-  flex-shrink: 0;
-  padding: 0 var(--space-4);
 }
 
 .next {
@@ -432,6 +351,7 @@
 
 /* «Buen dilema», in the head: once given, it stays. */
 .like {
+  flex: none;
   min-height: 36px;
   display: inline-flex;
   align-items: center;
@@ -446,6 +366,7 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -569,7 +490,8 @@
   color: var(--color-ink-muted);
 }
 
-.summaryPoints {
+/* The points of the player: «N puntos», on one line, and what they are for now under them. */
+.ownPoints {
   margin-left: auto;
   flex: none;
   display: flex;
@@ -577,39 +499,21 @@
   align-items: flex-end;
 }
 
-.summaryPointsValue {
+.ownPointsValue {
   font-family: var(--font-display);
-  font-size: 28px;
-  line-height: 30px;
+  font-size: 22px;
+  line-height: 28px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.summaryPointsUnit {
+.ownPointsNote {
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
 }
 
-.dilemmaPoints {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-}
-
-/* The avatar of another player opens their menu: the touch reaches 44 px without moving the row. */
-.avatarButton {
-  position: relative;
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  cursor: pointer;
-}
-
-.avatarButton::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
+.summary[data-tone='ink'] .ownPointsNote {
+  color: var(--color-on-ink-muted);
 }

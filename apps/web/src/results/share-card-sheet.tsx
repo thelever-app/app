@@ -5,6 +5,7 @@ import { Icon } from '../components/icon.tsx';
 import { describeCard, peopleOn, type CardContent } from './card-content.ts';
 import { CARD_HEIGHT, CARD_WIDTH, drawCard } from './draw-card.ts';
 import { shareImage } from './share-image.ts';
+import sheet from '../components/sheet.module.css';
 import styles from './share-card-sheet.module.css';
 
 interface ShareCardSheetProps {
@@ -58,14 +59,18 @@ export function ShareCardSheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
-          <div className={styles.head}>
-            <Dialog.Title id={titleId} className={styles.title}>
+        <Dialog.Overlay className={sheet.overlay} />
+        <Dialog.Content
+          className={`${sheet.sheet} ${sheet.roomy} ${styles.sheet}`}
+          aria-describedby={undefined}
+        >
+          <div aria-hidden="true" className={sheet.handle} />
+          <div className={sheet.top}>
+            <Dialog.Title id={titleId} className={sheet.title}>
               {title}
             </Dialog.Title>
-            <Dialog.Close className={styles.close} aria-label={t('card.close')}>
-              <Icon name="close" size={24} />
+            <Dialog.Close className={sheet.close} aria-label={t('card.close')}>
+              <Icon name="close" />
             </Dialog.Close>
           </div>
           <canvas
@@ -83,7 +88,7 @@ export function ShareCardSheet({
           {children}
           <button
             type="button"
-            className={styles.share}
+            className={`${sheet.primary} ${styles.share}`}
             disabled={drawn !== content}
             onClick={share}
           >

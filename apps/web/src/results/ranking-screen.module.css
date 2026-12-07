@@ -51,7 +51,3 @@
 .footer {
   composes: footer from './results.module.css';
 }
-
-.back {
-  composes: back from './results.module.css';
-}

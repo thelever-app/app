@@ -232,7 +232,7 @@ describe('DilemmaScreen', () => {
       };
     }
 
-    it('should tell them it is about them, without a vote, with the menu and who has answered', async () => {
+    it('should tell them it is about them, without a vote nor steps, with the menu and who has answered', async () => {
       // Act
       const { t } = await renderScreen(aboutAna());
 
@@ -245,8 +245,12 @@ describe('DilemmaScreen', () => {
       expect(screen.getByRole('button', { name: t('gameMenu.open') })).toBeDefined();
       expect(screen.getByRole('button', { name: t('progressStrip.showAll') })).toBeDefined();
       expect(
-        screen.getByText(t('progressStrip.aboutYou', { position: 1, total: 3 })),
+        screen.getByText(t('progressStrip.position', { position: 1, total: 3 })),
       ).toBeDefined();
+      expect(screen.queryByRole('list', { name: t('answerSteps.label') })).toBeNull();
+      expect(screen.getAllByText(t('aboutYou.title'))).toHaveLength(1);
+      const { category } = aboutAna().dilemmas[0]!;
+      expect(screen.getByText(t(`categories.${category}`))).toBeDefined();
     });
 
     it('should answer with every prediction and no vote', async () => {

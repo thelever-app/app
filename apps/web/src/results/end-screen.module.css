@@ -2,14 +2,6 @@
   composes: screen from '../reveal/reveal-screen.module.css';
 }
 
-.header {
-  composes: header from '../reveal/reveal-screen.module.css';
-}
-
-.label {
-  composes: position from '../reveal/reveal-screen.module.css';
-}
-
 .main {
   flex-grow: 1;
   display: flex;

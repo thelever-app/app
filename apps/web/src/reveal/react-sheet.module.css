@@ -1,31 +1,20 @@
-.overlay {
-  composes: overlay from '../game/sheet.module.css';
-}
-
 .sheet {
-  composes: sheet from '../game/sheet.module.css';
   gap: var(--space-4);
 }
 
-.handle {
-  composes: handle from '../game/sheet.module.css';
-}
-
+/* Who voted, if it is a vote, next to what the reaction is to. */
 .head {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
 .headText {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.title {
-  composes: title from '../styles/typography.module.css';
-  margin: 0;
 }
 
 .subtitle {

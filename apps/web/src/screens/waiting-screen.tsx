@@ -2,6 +2,7 @@ import type { GameStateDto } from '@thelever-app/protocol';
 import { useTranslation } from 'react-i18next';
 import { PlayerList } from '../components/player-list.tsx';
 import { isAnonymous, pendingCountOf } from '../components/players.ts';
+import { GameHeader } from '../components/game-header.tsx';
 import { StationLine } from '../components/station-line.tsx';
 import { StatusScreen } from '../components/status-screen.tsx';
 import { GameMenu } from '../game/game-menu.tsx';
@@ -37,12 +38,10 @@ export function WaitingScreen({
   return (
     <StatusScreen
       header={
-        <header className={styles.header}>
-          <div className={styles.top}>
-            <p className={styles.position}>
-              {t('waiting.position', { position: position + 1, total })}
-            </p>
-            <GameTimer game={game} />
+        <GameHeader
+          label={t('waiting.position', { position: position + 1, total })}
+          action={<GameTimer game={game} />}
+          menu={
             <GameMenu
               code={game.code}
               onShowQr={onShowQr}
@@ -50,9 +49,10 @@ export function WaitingScreen({
               onRestart={onRestart}
               onLeave={onLeave}
             />
-          </div>
+          }
+        >
           <StationLine stations={total} passed={position} />
-        </header>
+        </GameHeader>
       }
       title={t('waiting.title')}
       text={t('waiting.subtitle')}

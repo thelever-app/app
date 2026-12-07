@@ -3,6 +3,7 @@ import { RadioGroup } from 'radix-ui';
 import { type CSSProperties, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
+import { FooterBack } from '../components/footer-back.tsx';
 import { Icon } from '../components/icon.tsx';
 import { AboutYou } from './about-you.tsx';
 import { DilemmaText } from './dilemma-text.tsx';
@@ -144,16 +145,7 @@ export function PredictCard({
         </section>
       </main>
       <footer className={styles.footer}>
-        {onBack && (
-          <button
-            type="button"
-            className={styles.back}
-            aria-label={t('predict.back')}
-            onClick={onBack}
-          >
-            <Icon name="arrowBack" size={22} />
-          </button>
-        )}
+        {onBack && <FooterBack label={t('predict.back')} onClick={onBack} />}
         <button
           type="button"
           className={styles.next}
@@ -194,15 +186,8 @@ function VotePredictionCard({
     <li className={styles.player}>
       <p className={styles.playerName}>
         <Avatar avatar={player.avatar} size="xs" dimmed={!player.connected} />
-        {player.connected
-          ? player.nickname
-          : `${player.nickname} · ${t('playerList.disconnected')}`}
-        {!player.connected && (
-          <span className={styles.optional}>
-            <Icon name="wifiOff" size={16} />
-            {t('predict.optional')}
-          </span>
-        )}
+        {player.nickname}
+        {!player.connected && <span className={styles.optional}>{t('predict.optional')}</span>}
       </p>
       {!player.connected && <p className={styles.awayNote}>{t('predict.awayNote')}</p>}
       <RadioGroup.Root

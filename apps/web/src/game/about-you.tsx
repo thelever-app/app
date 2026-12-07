@@ -2,6 +2,7 @@ import type { GameStateDto } from '@thelever-app/protocol';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
+import { CATEGORY_ICONS } from './category-icon.ts';
 import { DilemmaText } from './dilemma-text.tsx';
 import styles from './about-you.module.css';
 
@@ -15,7 +16,8 @@ interface AboutYouProps {
 
 /**
  * «Va sobre ti»: the person in the gap does not vote the dilemma about them, so they read it here,
- * on the only screen they have, before predicting what the group will do with them.
+ * with its category as the vote shows it, on the only screen they have, before predicting what the
+ * group will do with them.
  */
 export function AboutYou({ dilemma, personInTheGap, text }: AboutYouProps) {
   const { t } = useTranslation();
@@ -31,6 +33,12 @@ export function AboutYou({ dilemma, personInTheGap, text }: AboutYouProps) {
         </div>
         <p className={styles.text}>{text}</p>
       </section>
+      <p className={styles.category}>
+        <span className={styles.categoryIcon}>
+          <Icon name={CATEGORY_ICONS[dilemma.category]} size={16} />
+        </span>
+        {t(`categories.${dilemma.category}`)}
+      </p>
       <p className={styles.dilemma} data-testid="dilemma-text">
         <DilemmaText text={dilemma.text} personInTheGap={personInTheGap} />
       </p>

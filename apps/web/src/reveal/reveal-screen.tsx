@@ -6,6 +6,8 @@ import type {
 import { type CSSProperties, type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
+import { GameHeader, GamePlayers } from '../components/game-header.tsx';
+import { FooterBack } from '../components/footer-back.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { MoveOnButton } from '../components/move-on-button.tsx';
 import {
@@ -38,9 +40,6 @@ import styles from './reveal-screen.module.css';
 type Game = PlayState;
 type Reveal = NonNullable<GameStateDto['reveal']>;
 type Player = Game['players'][number];
-
-/** How many players fit in the head of the reveal at 360 px; the rest are shown as +N. */
-const VISIBLE_PLAYERS = 6;
 
 interface RevealScreenProps {
   readonly game: Game;
@@ -94,7 +93,7 @@ interface RevealScreenProps {
   readonly before?: ReactNode;
   /** In a league: what follows the votes, who is still to predict and who guessed whom. */
   readonly after?: ReactNode;
-  /** What the points of the player are said in: «por ahora» while the day of a league is open. */
+  /** What is said under the points of the player: «por ahora» while the day of a league is open. */
   readonly pointsUnit?: string | undefined;
 }
 
@@ -163,21 +162,23 @@ export function RevealScreen({
 
   return (
     <div className={styles.screen}>
-      <header className={styles.header}>
-        <div className={styles.top}>
-          <p className={styles.position}>
-            {label ??
-              (!strip &&
-                t('reveal.position', {
-                  position: reveal.position + 1,
-                  total: game.dilemmas.length,
-                }))}
-          </p>
+      <GameHeader
+        label={
+          label ??
+          (!strip &&
+            t('reveal.position', {
+              position: reveal.position + 1,
+              total: game.dilemmas.length,
+            }))
+        }
+        action={
           <button type="button" className={styles.like} aria-pressed={liked} onClick={toggleLike}>
             <Icon name={liked ? 'thumbUpFilled' : 'thumbUp'} size={20} />
             {t('reveal.like')}
           </button>
-          {menu ?? (
+        }
+        menu={
+          menu ?? (
             <GameMenu
               code={room?.code}
               onShowQr={onShowQr}
@@ -189,17 +190,18 @@ export function RevealScreen({
               onLeave={onLeave}
               onHome={onHome}
             />
-          )}
-        </div>
+          )
+        }
+      >
         {room && (
-          <Players
+          <GamePlayers
             players={room.players}
             selfId={room.playerId}
             onOpen={(player) => setReporting({ step: 'menu', player })}
           />
         )}
         {tabs}
-      </header>
+      </GameHeader>
       <main
         className={styles.main}
         data-variant={anonymous ? 'anonymous' : 'nominal'}
@@ -266,11 +268,7 @@ export function RevealScreen({
       </main>
       {onReady && (
         <footer className={styles.footer}>
-          {onBack && (
-            <button type="button" className={styles.back} onClick={onBack}>
-              {t('results.back')}
-            </button>
-          )}
+          {onBack && <FooterBack label={t('results.back')} onClick={onBack} />}
           <MoveOnButton
             game={game}
             label={nextLabel ?? (isLast ? t('reveal.toResults') : t('reveal.next'))}
@@ -333,11 +331,7 @@ export function RevealScreen({
   function sheetTextsOf(target: ReactionTarget) {
     const privacy = anonymous ? t('react.anonymousPrivacy') : t('react.nominalPrivacy');
     if (target.kind === 'dilemma') {
-      return {
-        title: t('react.dilemmaTitle'),
-        prompt: t('react.toDilemma'),
-        notes: [privacy],
-      };
+      return { title: t('react.dilemmaTitle'), notes: [privacy] };
     }
     const voter = playerOf(target.playerId);
     const vote = reveal.votes.find(({ playerId }) => playerId === target.playerId)?.vote;
@@ -423,55 +417,6 @@ function DilemmaReactions({
   );
 }
 
-/** Who is in the game, the player first, as on the strip of the decision. */
-export function Players({
-  players,
-  selfId,
-  onOpen,
-}: {
-  readonly players: readonly Player[];
-  readonly selfId: string;
-  /** Opens the menu of another player, to report their nickname; none where it cannot be done. */
-  readonly onOpen?: (player: Player) => void;
-}) {
-  const { t } = useTranslation();
-  const nameOf = usePlayerName();
-  const inGame = [
-    ...players.filter(({ left, playerId }) => !left && playerId === selfId),
-    ...players.filter(({ left, playerId }) => !left && playerId !== selfId),
-  ];
-  const visible = inGame.slice(0, VISIBLE_PLAYERS);
-  const hidden = inGame.length - visible.length;
-  return (
-    <div className={styles.players}>
-      <ul className={styles.avatars}>
-        {visible.map((player) => (
-          <li key={player.playerId} title={nameOf(player)}>
-            {onOpen && player.playerId !== selfId ? (
-              <button
-                type="button"
-                className={styles.avatarButton}
-                aria-label={t('playerMenu.open', { name: nameOf(player) })}
-                onClick={() => onOpen(player)}
-              >
-                <Avatar avatar={player.avatar} size="xs" dimmed={!player.connected} />
-              </button>
-            ) : (
-              <>
-                <Avatar avatar={player.avatar} size="xs" dimmed={!player.connected} />
-                <span className={styles.hidden}>{nameOf(player)}</span>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-      {hidden > 0 && (
-        <span className={styles.more}>{t('progressStrip.more', { count: hidden })}</span>
-      )}
-    </div>
-  );
-}
-
 interface ResultProps {
   readonly game: Game;
   readonly reveal: Reveal;
@@ -509,8 +454,10 @@ function AboutCard({
     : aboutYou
       ? t('reveal.aboutYouNominal')
       : t('reveal.aboutNominal');
+  // The person in the gap of a nominal room reads their own result here: the card of their result.
+  const own = aboutYou && !anonymous;
   return (
-    <section className={styles.about} aria-label={title}>
+    <section className={styles.about} aria-label={title} data-own={own || undefined}>
       {anonymous ? (
         <span className={styles.aboutIcon}>
           <Icon name="personPin" size={24} />
@@ -531,8 +478,8 @@ function AboutCard({
             {aboutYou ? t('reveal.aboutYouHitsLabel') : t('reveal.aboutHitsLabel')}
           </span>
           {points !== null && (
-            <span className={styles.dilemmaPoints} data-testid="your-points">
-              {t('reveal.dilemmaPoints', { count: points })}
+            <span className={styles.aboutPoints} data-testid="your-points">
+              {t('ranking.points', { count: points })}
             </span>
           )}
         </p>
@@ -581,6 +528,7 @@ function HitsSummary({
   readonly missed: readonly string[];
   /** What the right ones scored in this dilemma, for the player alone. */
   readonly points: number | null;
+  /** Said under the points: «por ahora» while the day of a league is open. */
   readonly unit: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
@@ -602,7 +550,12 @@ function HitsSummary({
             : '';
   const share = { '--share': `${count === 0 ? 0 : (right / count) * 100}%` } as CSSProperties;
   return (
-    <section className={styles.summary} aria-label={t('reveal.yourHitsRegion')} data-all={all}>
+    <section
+      className={styles.summary}
+      aria-label={t('reveal.yourHitsRegion')}
+      data-all={all}
+      data-tone={all ? 'ink' : 'surface'}
+    >
       <div className={styles.summaryHead}>
         <Icon name={all ? 'checkCircle' : 'target'} size={32} />
         <div className={styles.summaryText}>
@@ -611,12 +564,7 @@ function HitsSummary({
           </p>
           <p className={styles.summaryLine}>{text}</p>
         </div>
-        {points !== null && (
-          <span className={styles.summaryPoints} data-testid="your-points">
-            <span className={styles.summaryPointsValue}>{points}</span>
-            <span className={styles.summaryPointsUnit}>{unit ?? t('ranking.pointsUnit')}</span>
-          </span>
-        )}
+        {points !== null && <OwnPoints points={points} note={unit} />}
       </div>
       {count <= MAX_SEGMENTS ? (
         <div aria-hidden="true" className={styles.segments}>
@@ -630,6 +578,26 @@ function HitsSummary({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * What the player scored in the dilemma, theirs alone: «N puntos», on the card of their own result,
+ * with what the points are for now under them, if anything.
+ */
+function OwnPoints({
+  points,
+  note,
+}: {
+  readonly points: number;
+  readonly note: string | undefined;
+}) {
+  const { t } = useTranslation();
+  return (
+    <span className={styles.ownPoints} data-testid="your-points">
+      <span className={styles.ownPointsValue}>{t('ranking.points', { count: points })}</span>
+      {note && <span className={styles.ownPointsNote}>{note}</span>}
+    </span>
   );
 }
 
@@ -864,14 +832,14 @@ function AnonymousResult({
   return (
     <DistributionBars options={options}>
       {reveal.yourPoints !== null && (
-        <div role="status" className={styles.yourPrediction}>
-          <span className={styles.yourPredictionText}>
-            <span className={styles.yourPredictionTitle}>{t('reveal.yourPrediction')}</span>
-            <span className={styles.yourPredictionHint}>{t('reveal.yourPredictionHint')}</span>
-          </span>
-          <span className={styles.yourPoints}>
-            {t('reveal.points', { points: reveal.yourPoints })}
-          </span>
+        <div role="status" className={styles.summary} data-tone="ink">
+          <div className={styles.summaryHead}>
+            <span className={styles.summaryText}>
+              <span className={styles.summaryTitle}>{t('reveal.yourPrediction')}</span>
+              <span className={styles.summaryLine}>{t('reveal.yourPredictionHint')}</span>
+            </span>
+            <OwnPoints points={reveal.yourPoints} note={undefined} />
+          </div>
         </div>
       )}
       <p className={styles.anonymousHint}>

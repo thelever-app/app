@@ -2,18 +2,6 @@
   composes: screen from '../reveal/reveal-screen.module.css';
 }
 
-.header {
-  composes: header from '../reveal/reveal-screen.module.css';
-}
-
-.top {
-  composes: top from '../reveal/reveal-screen.module.css';
-}
-
-.label {
-  composes: position from '../reveal/reveal-screen.module.css';
-}
-
 /* The players, and for a while who moved everyone on, on the same line: it covers nothing below. */
 .strip {
   display: flex;
@@ -49,10 +37,14 @@
   text-align: center;
 }
 
-.titleCount {
-  composes: signage from '../styles/typography.module.css';
-  margin: 0;
-  color: var(--color-ink-muted);
+/* A heading only for assistive technology: what the screen shows is already on the chip of the strip. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The sign of the title: its symbol and name, signal yellow on ink, like a badge of the ranking. */
@@ -168,11 +160,6 @@
   gap: var(--space-3);
 }
 
-/* Looking back at the screen before, on the player's own device: beside «Siguiente», quieter. */
-.back {
-  composes: back from '../reveal/reveal-screen.module.css';
-}
-
 .next {
   composes: next from '../reveal/reveal-screen.module.css';
 }
@@ -186,7 +173,6 @@
   gap: 16px;
 }
 
-.groupScreen > .titleCount,
 .groupScreen > .titleName {
   align-self: center;
 }

@@ -30,7 +30,6 @@
     "more": "+{{count, number}}",
     "showAll": "Veure’ls tots",
     "predicting": "Dilema {{position, number}} de {{total, number}} · Prediu",
-    "predictingDistribution": "Dilema {{position, number}} de {{total, number}} · Prediu el repartiment",
     "anonymousGroup": "Quants han respost",
     "anonymousCount_one": "Ha respost {{count}} · en falten {{pending, number}}",
     "anonymousCount_many": "Han respost {{count, number}} · en falten {{pending, number}}",
@@ -39,8 +38,7 @@
     "playerPending": "{{name}} · encara no ha respost",
     "playerDisconnected": "{{name}} (desconnectat)",
     "movedOn": "{{name}} ha passat tothom",
-    "playerMovedOn": "{{label}} · ha passat al següent",
-    "aboutYou": "Dilema {{position, number}} de {{total, number}} · Va sobre tu"
+    "playerMovedOn": "{{label}} · ha passat al següent"
   },
   "groupSheet": {
     "title": "El grup",
@@ -59,7 +57,7 @@
     "privacyAnonymous": "Ningú veurà el teu vot, tampoc a la revelació."
   },
   "waiting": {
-    "position": "Dilema {{position, number}} de {{total, number}} · Has respost",
+    "position": "Dilema {{position, number}} de {{total, number}} · Respost",
     "title": "Esperant els altres",
     "subtitle": "Es revela quan respongueu tots o s’acabi el temps.",
     "change": "Canviar la meva resposta",
@@ -103,7 +101,6 @@
     "hintTwo": "Prediu els vots del grup comptant-te a tu.",
     "yourVote": "el teu vot",
     "shareOf": "Percentatge que predius per a {{option}}",
-    "percent": "{{value, number}} %",
     "aboutYouQuestion": "Com es repartiran els altres?",
     "aboutYouHint": "Sense comptar-te a tu. Sempre sumen 100 %.",
     "aboutYouHintTwo": "Sense comptar-te a tu. Sempre sumen 100 %."
@@ -160,7 +157,8 @@
     "send": "Enviar la denúncia",
     "note": "Ningú del grup ho sabrà.",
     "nicknameTitle": "Què li passa a el sobrenom de {{name}}?",
-    "privacy": "Política de privacitat"
+    "privacy": "Política de privacitat",
+    "close": "Tancar"
   },
   "reportSent": {
     "thanks": "Gràcies, ho revisarem.",
@@ -218,7 +216,6 @@
     "anonymousNote": "En aquesta sala ningú no veu qui ha votat què.",
     "yourPrediction": "La teva predicció del repartiment",
     "yourPredictionHint": "La marca negra de cada barra és el que vas predir.",
-    "points": "+{{points, number}}",
     "fewVotesTitle": "Massa pocs vots per mostrar el repartiment",
     "fewVotesVoted_one": "Només ha votat {{count}} persona",
     "fewVotesVoted_many": "Només han votat {{count, number}} persones",
@@ -249,9 +246,6 @@
     "reactToVoteOf": "Reaccionar al vot de {{name}}",
     "reactionsToVote": "Reaccions al vot de {{name}}",
     "reactToVoteHint": "Toca algú per reaccionar al seu vot.",
-    "dilemmaPoints_one": "{{count}} punt per a tu",
-    "dilemmaPoints_many": "{{count, number}} punts per a tu",
-    "dilemmaPoints_other": "{{count, number}} punts per a tu",
     "introAnswered_one": "Ha respost {{count}} de {{total, number}}.",
     "introAnswered_many": "Heu respost {{count, number}} de {{total, number}}.",
     "introAnswered_other": "Heu respost {{count, number}} de {{total, number}}.",
@@ -268,7 +262,6 @@
     "points_one": "{{count}} punt",
     "points_many": "{{count, number}} punts",
     "points_other": "{{count, number}} punts",
-    "pointsUnit": "punts",
     "note": "Els empats comparteixen posició.",
     "next": "Continuar",
     "nominalTitle": "Classificació",
@@ -287,11 +280,12 @@
     "gone_many": "{{names}} se n’han anat.",
     "gone_other": "{{names}} se n’han anat.",
     "closes": "La sala es tanca als 15 minuts sense ningú connectat.",
-    "leave": "Sortir",
     "placeNominal_one": "Has quedat {{position, number}}. de {{players, number}}, amb {{count}} punt.",
     "placeNominal_many": "Has quedat {{position, number}}. de {{players, number}}, amb {{count, number}} punts.",
     "placeNominal_other": "Has quedat {{position, number}}. de {{players, number}}, amb {{count, number}} punts.",
-    "knownBest": "Qui et coneix millor és {{names}}.",
+    "knownBest_one": "Qui et coneix millor és {{names}}.",
+    "knownBest_many": "Les persones que et coneixen millor són {{names}}.",
+    "knownBest_other": "Les persones que et coneixen millor són {{names}}.",
     "notInGame": "Aquesta partida ja ha acabat. Si hi ha revenja, hi jugaràs.",
     "rematch": "Revenja amb el mateix grup",
     "rematchGuest": "{{host}} pot llançar la revenja.",
@@ -302,7 +296,7 @@
     "reviewDilemmas": "Repassar els dilemes"
   },
   "notices": {
-    "reconnecting": "Tornant a connectar… les teves respostes estan desades",
+    "reconnecting": "Reconnectant… respostes desades",
     "paused": "En pausa. Toca per tornar",
     "answerNotSaved": "No s’ha desat la teva última resposta. Torna-la a triar.",
     "dismiss": "Tancar l’avís"
@@ -422,12 +416,12 @@
   },
   "variant": {
     "nominal": {
-      "name": "Sala nominal:",
-      "text": "a la revelació tothom veurà què ha votat cadascú."
+      "name": "Sala nominal.",
+      "text": "A la revelació tothom veurà què ha votat cadascú."
     },
     "anonymous": {
-      "name": "Sala anònima:",
-      "text": "ningú no veurà qui ha votat què."
+      "name": "Sala anònima.",
+      "text": "Ningú no veurà qui ha votat què."
     }
   },
   "comeBack": {
@@ -524,12 +518,12 @@
     "gapWarning": "Necessita almenys {{minimum, number}} jugadors; amb menys, la ronda serà aleatòria.",
     "ambience": "Ambient",
     "compromising": {
-      "name": "Amb dilemes compromesos:",
-      "text": "alguns et poden deixar en evidència davant d’algú de la sala."
+      "name": "Amb dilemes compromesos.",
+      "text": "Alguns et poden deixar en evidència davant d’algú de la sala."
     },
     "adults": {
-      "name": "Amb dilemes +18:",
-      "text": "només hi poden entrar majors de 18."
+      "name": "Amb dilemes +18.",
+      "text": "Només hi poden entrar majors de 18."
     },
     "joinOther": {
       "title": "Una altra persona del grup ja ha creat una sala?",
@@ -604,7 +598,7 @@
     },
     "save": "Desar",
     "ambience": {
-      "label": "Ambient:",
+      "label": "Ambient",
       "change": "Canviar",
       "hint": "Torna a 8 rondes aleatòries; l’idioma, el temps i els dilemes nous es queden."
     },
@@ -698,7 +692,6 @@
     "code": "Codi {{code}}"
   },
   "sound": {
-    "mute": "Silenciar el joc",
     "label": "So",
     "hint": "També la vibració"
   },
@@ -745,7 +738,6 @@
     "dilemmaTitle": "Reaccionar al dilema",
     "voteTitle": "{{name}} ha votat «{{option}}»",
     "ownVoteTitle": "Has votat «{{option}}»",
-    "toDilemma": "Reacciona al dilema",
     "toVote": "Reacciona al seu vot",
     "toOwnVote": "Reacciona al teu vot",
     "nominalPrivacy": "En aquesta sala tothom veurà qui ha reaccionat.",
@@ -765,7 +757,8 @@
       "travel": "Viatges i llocs",
       "objects": "Objectes",
       "symbols": "Símbols"
-    }
+    },
+    "close": "Tancar"
   },
   "results": {
     "label": "Resultats · {{step, number}} de {{total, number}}",
@@ -776,7 +769,7 @@
     "knowsFact_one": "{{count}} punt endevinant els teus vots",
     "knowsFact_many": "{{count, number}} punts endevinant els teus vots",
     "knowsFact_other": "{{count, number}} punts endevinant els teus vots",
-    "runnerUp": "{{position}}: {{names}} · {{fact}}",
+    "runnerUp": "{{position}} {{names}} · {{fact}}",
     "titles": {
       "almas-gemelas": "Almas gemelas",
       "verso-suelto": "Verso suelto",
@@ -819,12 +812,10 @@
       "el-rayo_other": "{{count, number}} segons de mitjana"
     },
     "introTitle": "Resultats",
-    "titleCount": "Títol {{position, number}} de {{total, number}}",
     "back": "Anterior",
     "runnerUpOf": "{{count, number}} de {{of, number}}",
     "introNominal": "Títols, qui et coneix millor i classificació.",
     "group": {
-      "count": "El grup · {{position, number}} de {{total, number}}",
       "divided": "El que més us ha dividit",
       "united": "En el que més d’acord heu estat",
       "dividedNote": "El repartiment més igualat de la partida.",
@@ -866,7 +857,9 @@
     "withPartner": "{{title}}, amb {{name}}",
     "mostDivisive": "El que més ens ha dividit",
     "footer": "Juga a thelever.app",
-    "showNames": "Mostrar els sobrenoms de {{names}}",
+    "showNames_one": "Mostrar el sobrenom de {{names}}",
+    "showNames_many": "Mostrar els sobrenoms de {{names}}",
+    "showNames_other": "Mostrar els sobrenoms de {{names}}",
     "groupNote": "Sense noms ni vots."
   },
   "firstAccess": {
@@ -1019,7 +1012,8 @@
     "text": "Són dilemes la resposta sincera dels quals et podria deixar en evidència davant d’algú de la sala, com la teva parella, la teva família o els teus amics.",
     "anonymous": "Per això la sala és anònima. Ningú no veurà què votes, només quants trien cada opció. En grups petits, el repartiment pot deixar endevinar algun vot.",
     "understood": "Entesos",
-    "leave": "Sortir de la sala"
+    "leave": "Sortir de la sala",
+    "close": "Tancar"
   },
   "appSettings": {
     "open": "Configuració",
@@ -1106,7 +1100,8 @@
     "open": "{{name}}. Toca per veure opcions",
     "report": "Reportar el seu sobrenom",
     "expel": "Expulsar de la sala",
-    "note": "Ningú del grup sabrà que l’has reportat."
+    "note": "Ningú del grup sabrà que l’has reportat.",
+    "close": "Tancar"
   },
   "moderationNotice": {
     "reportTitle": "Hem revisat el teu report",

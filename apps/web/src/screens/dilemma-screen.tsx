@@ -172,16 +172,10 @@ export function DilemmaScreen({
         game={game}
         label={
           label ??
-          t(
-            aboutYou
-              ? 'progressStrip.aboutYou'
-              : step === 'vote'
-                ? 'progressStrip.position'
-                : anonymous
-                  ? 'progressStrip.predictingDistribution'
-                  : 'progressStrip.predicting',
-            { position: position + 1, total },
-          )
+          t(aboutYou || step === 'vote' ? 'progressStrip.position' : 'progressStrip.predicting', {
+            position: position + 1,
+            total,
+          })
         }
         menu={menu}
         showGroup

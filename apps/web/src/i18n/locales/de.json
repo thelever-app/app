@@ -25,7 +25,6 @@
     "more": "+{{count, number}}",
     "showAll": "Alle ansehen",
     "predicting": "Dilemma {{position, number}} von {{total, number}} · Vorhersage",
-    "predictingDistribution": "Dilemma {{position, number}} von {{total, number}} · Verteilung vorhersagen",
     "anonymousGroup": "Wie viele geantwortet haben",
     "anonymousCount_one": "{{count}} hat geantwortet · noch {{pending, number}} offen",
     "anonymousCount_other": "{{count, number}} haben geantwortet · noch {{pending, number}} offen",
@@ -33,8 +32,7 @@
     "playerPending": "{{name}} · hat noch nicht geantwortet",
     "playerDisconnected": "{{name}} (offline)",
     "movedOn": "{{name}} hat alle weitergebracht",
-    "playerMovedOn": "{{label}} · ist schon beim nächsten",
-    "aboutYou": "Dilemma {{position, number}} von {{total, number}} · Es geht um dich"
+    "playerMovedOn": "{{label}} · ist schon beim nächsten"
   },
   "groupSheet": {
     "title": "Die Gruppe",
@@ -93,7 +91,6 @@
     "hintTwo": "Sag die Stimmen der Gruppe voraus, dich mitgezählt.",
     "yourVote": "deine Stimme",
     "shareOf": "Anteil, den du für {{option}} vorhersagst",
-    "percent": "{{value, number}} %",
     "aboutYouQuestion": "Wie teilen sich die anderen auf?",
     "aboutYouHint": "Ohne dich. Ergibt immer 100 %.",
     "aboutYouHintTwo": "Ohne dich. Ergibt immer 100 %."
@@ -150,7 +147,8 @@
     "send": "Meldung senden",
     "note": "Niemand aus der Gruppe erfährt es.",
     "nicknameTitle": "Was stimmt mit dem Spitznamen von {{name}} nicht?",
-    "privacy": "Datenschutzerklärung"
+    "privacy": "Datenschutzerklärung",
+    "close": "Schließen"
   },
   "reportSent": {
     "thanks": "Danke, wir prüfen es.",
@@ -205,7 +203,6 @@
     "anonymousNote": "In diesem Raum sieht niemand, wer was gewählt hat.",
     "yourPrediction": "Deine Vorhersage der Verteilung",
     "yourPredictionHint": "Die schwarze Markierung auf jedem Balken ist deine Vorhersage.",
-    "points": "+{{points, number}}",
     "fewVotesTitle": "Zu wenige Stimmen, um die Verteilung zu zeigen",
     "fewVotesVoted_one": "Nur {{count}} Person hat abgestimmt",
     "fewVotesVoted_other": "Nur {{count, number}} Personen haben abgestimmt",
@@ -233,8 +230,6 @@
     "reactToVoteOf": "Auf die Stimme von {{name}} reagieren",
     "reactionsToVote": "Reaktionen auf die Stimme von {{name}}",
     "reactToVoteHint": "Tippe auf jemanden, um auf die Stimme zu reagieren.",
-    "dilemmaPoints_one": "{{count}} Punkt für dich",
-    "dilemmaPoints_other": "{{count, number}} Punkte für dich",
     "introAnswered_one": "{{count}} von {{total, number}} hat geantwortet.",
     "introAnswered_other": "{{count, number}} von {{total, number}} haben geantwortet.",
     "introNominal": "Ihr seht gleich, wer was gewählt hat.",
@@ -249,7 +244,6 @@
     "mentalist": "El Mentalista",
     "points_one": "{{count}} Punkt",
     "points_other": "{{count, number}} Punkte",
-    "pointsUnit": "Punkte",
     "note": "Bei Gleichstand teilt man sich den Platz.",
     "next": "Weiter",
     "nominalTitle": "Rangliste",
@@ -266,10 +260,10 @@
     "gone_one": "{{names}} ist gegangen.",
     "gone_other": "{{names}} sind gegangen.",
     "closes": "Der Raum schließt nach 15 Minuten ohne verbundene Person.",
-    "leave": "Verlassen",
     "placeNominal_one": "Du bist {{position, number}}. von {{players, number}}, mit {{count}} Punkt.",
     "placeNominal_other": "Du bist {{position, number}}. von {{players, number}}, mit {{count, number}} Punkten.",
-    "knownBest": "Am besten kennt dich: {{names}}.",
+    "knownBest_one": "{{names}} kennt dich am besten.",
+    "knownBest_other": "{{names}} kennen dich am besten.",
     "notInGame": "Diese Partie ist schon vorbei. Gibt es eine Revanche, spielst du mit.",
     "rematch": "Revanche mit derselben Gruppe",
     "rematchGuest": "{{host}} kann die Revanche starten.",
@@ -280,7 +274,7 @@
     "reviewDilemmas": "Dilemmas noch mal ansehen"
   },
   "notices": {
-    "reconnecting": "Verbinde neu… deine Antworten sind gespeichert",
+    "reconnecting": "Verbinde neu… Antworten gespeichert",
     "paused": "Pausiert. Tippe, um weiterzumachen",
     "answerNotSaved": "Deine letzte Antwort wurde nicht gespeichert. Wähle sie noch einmal.",
     "dismiss": "Hinweis schließen"
@@ -397,11 +391,11 @@
   },
   "variant": {
     "nominal": {
-      "name": "Namentlicher Raum:",
+      "name": "Namentlicher Raum.",
       "text": "Bei der Auflösung sehen alle, wer was gewählt hat."
     },
     "anonymous": {
-      "name": "Anonymer Raum:",
+      "name": "Anonymer Raum.",
       "text": "Niemand sieht, wer was gewählt hat."
     }
   },
@@ -496,12 +490,12 @@
     "gapWarning": "Es braucht mindestens {{minimum, number}} Personen; mit weniger wird die Runde zufällig.",
     "ambience": "Stimmung",
     "compromising": {
-      "name": "Mit heiklen Dilemmas:",
-      "text": "manche können dich vor jemandem im Raum bloßstellen."
+      "name": "Mit heiklen Dilemmas.",
+      "text": "Manche können dich vor jemandem im Raum bloßstellen."
     },
     "adults": {
-      "name": "Mit Dilemmas ab 18:",
-      "text": "nur Personen ab 18 können beitreten."
+      "name": "Mit Dilemmas ab 18.",
+      "text": "Nur Personen ab 18 können beitreten."
     },
     "joinOther": {
       "title": "Hat schon jemand anderes aus der Gruppe einen Raum erstellt?",
@@ -576,7 +570,7 @@
     },
     "save": "Speichern",
     "ambience": {
-      "label": "Stimmung:",
+      "label": "Stimmung",
       "change": "Ändern",
       "hint": "Zurück zu 8 zufälligen Runden; Sprache, Zeit und neue Dilemmas bleiben."
     },
@@ -669,7 +663,6 @@
     "code": "Code {{code}}"
   },
   "sound": {
-    "mute": "Spiel stummschalten",
     "label": "Ton",
     "hint": "Auch die Vibration"
   },
@@ -713,7 +706,6 @@
     "dilemmaTitle": "Auf das Dilemma reagieren",
     "voteTitle": "{{name}} hat „{{option}}“ gewählt",
     "ownVoteTitle": "Du hast „{{option}}“ gewählt",
-    "toDilemma": "Reagiere auf das Dilemma",
     "toVote": "Reagiere auf diese Stimme",
     "toOwnVote": "Reagiere auf deine Stimme",
     "nominalPrivacy": "In diesem Raum sehen alle, wer reagiert hat.",
@@ -733,7 +725,8 @@
       "travel": "Reisen und Orte",
       "objects": "Objekte",
       "symbols": "Symbole"
-    }
+    },
+    "close": "Schließen"
   },
   "results": {
     "label": "Ergebnisse · {{step, number}} von {{total, number}}",
@@ -743,7 +736,7 @@
     "knowsNobody": "Niemand hat deine Stimmen erraten.",
     "knowsFact_one": "{{count}} Punkt beim Erraten deiner Stimmen",
     "knowsFact_other": "{{count, number}} Punkte beim Erraten deiner Stimmen",
-    "runnerUp": "{{position}}: {{names}} · {{fact}}",
+    "runnerUp": "{{position}} {{names}} · {{fact}}",
     "titles": {
       "almas-gemelas": "Almas gemelas",
       "verso-suelto": "Verso suelto",
@@ -782,12 +775,10 @@
       "el-rayo_other": "{{count, number}} Sekunden im Schnitt"
     },
     "introTitle": "Ergebnisse",
-    "titleCount": "Titel {{position, number}} von {{total, number}}",
     "back": "Zurück",
     "runnerUpOf": "{{count, number}} von {{of, number}}",
     "introNominal": "Titel, wer dich am besten kennt, und Rangliste.",
     "group": {
-      "count": "Die Gruppe · {{position, number}} von {{total, number}}",
       "divided": "Das, das euch am meisten gespalten hat",
       "united": "Das, bei dem ihr euch am einigsten wart",
       "dividedNote": "Die ausgeglichenste Verteilung des Spiels.",
@@ -827,7 +818,8 @@
     "withPartner": "{{title}}, mit {{name}}",
     "mostDivisive": "Was uns am meisten gespalten hat",
     "footer": "Spiel auf thelever.app",
-    "showNames": "Spitznamen von {{names}} zeigen",
+    "showNames_one": "Spitzname von {{names}} zeigen",
+    "showNames_other": "Spitznamen von {{names}} zeigen",
     "groupNote": "Ohne Namen und Stimmen."
   },
   "firstAccess": {
@@ -980,7 +972,8 @@
     "text": "Das sind Dilemmas, deren ehrliche Antwort dich vor jemandem im Raum bloßstellen könnte, etwa vor deiner Partnerin oder deinem Partner, deiner Familie oder deinen Freunden.",
     "anonymous": "Deshalb ist der Raum anonym. Niemand sieht, was du wählst, nur wie viele welche Option wählen. In kleinen Gruppen kann die Verteilung eine Stimme verraten.",
     "understood": "Verstanden",
-    "leave": "Raum verlassen"
+    "leave": "Raum verlassen",
+    "close": "Schließen"
   },
   "appSettings": {
     "open": "Einstellungen",
@@ -1067,7 +1060,8 @@
     "open": "{{name}}. Tippe für Optionen",
     "report": "Spitznamen melden",
     "expel": "Aus dem Raum entfernen",
-    "note": "Niemand aus der Gruppe erfährt, dass du ihn gemeldet hast."
+    "note": "Niemand aus der Gruppe erfährt, dass du ihn gemeldet hast.",
+    "close": "Schließen"
   },
   "moderationNotice": {
     "reportTitle": "Wir haben deine Meldung geprüft",

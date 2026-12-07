@@ -1,6 +1,7 @@
 import { inRoom, type PlayState } from '../game/play-state.ts';
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FooterBack } from '../components/footer-back.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { Icon } from '../components/icon.tsx';
 import { RankingRow, RankingRows } from '../components/ranking-row.tsx';
@@ -76,11 +77,7 @@ export function RankingScreen({
         <p className={styles.note}>{nominal ? t('ranking.nominalNote') : t('ranking.note')}</p>
       </main>
       <footer className={styles.footer}>
-        {onBack && (
-          <button type="button" className={styles.back} onClick={onBack}>
-            {t('results.back')}
-          </button>
-        )}
+        {onBack && <FooterBack label={t('results.back')} onClick={onBack} />}
         {next}
       </footer>
       {room && <GroupProgressSheet game={room} open={isGroupOpen} onOpenChange={setIsGroupOpen} />}

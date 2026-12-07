@@ -138,19 +138,32 @@ describe('LobbyScreen', () => {
       expect(document.querySelector('[data-leaving]')).toBeNull();
     });
 
-    it('should let any player mute the game from the lobby, and remember it on the device', async () => {
+    it('should let any player mute the game from the menu of the lobby, and remember it on the device', async () => {
       // Arrange
       const { t } = await renderLobby();
-      const mute = screen.getByRole('button', { name: t('sound.mute') });
-      const before = mute.getAttribute('aria-pressed');
+      fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
+      const sound = screen.getByRole<HTMLInputElement>('switch', { name: t('sound.label') });
+      const before = sound.checked;
 
       // Act
-      fireEvent.click(mute);
+      fireEvent.click(sound);
 
       // Assert
-      expect(before).toBe('false');
-      expect(mute.getAttribute('aria-pressed')).toBe('true');
+      expect(before).toBe(true);
+      expect(sound.checked).toBe(false);
       expect(soundPreference().isMuted()).toBe(true);
+    });
+
+    it('should let any player leave the room from the menu of the lobby', async () => {
+      // Arrange
+      const { t, send } = await renderLobby();
+      fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('lobby.leave') }));
+
+      // Assert
+      expect(send).toHaveBeenCalledWith({ type: 'leave-room' });
     });
 
     it('should show the code to invite with and who is in the room, the host marked', async () => {

@@ -394,7 +394,6 @@ const SCREEN = {
   voteOf: (nickname: string) => `El voto de ${nickname}`,
   next: 'Siguiente dilema',
   moreOptions: 'Más opciones',
-  mute: 'Silenciar el juego',
   sound: /^Sonido/,
   report: 'Reportar este dilema',
   reasons: {
@@ -437,7 +436,6 @@ const SCREEN = {
   shareGroupCard: spanish('end.shareGroupCard'),
   cardShare: spanish('card.share'),
   endTitle: spanish('end.title'),
-  endLeave: spanish('end.leave'),
 } as const;
 
 /**
@@ -4651,7 +4649,10 @@ export class E2eDriver implements GameDriver {
       assert.equal(await shown.count(), 0, 'the reveal shows a prediction it should not');
       return null;
     }
-    await page.getByText(spanish('reveal.points', { points }), { exact: true }).waitFor();
+    await page
+      .getByTestId('your-points')
+      .getByText(spanish('ranking.points', { count: points }), { exact: true })
+      .waitFor();
     return points;
   }
 
@@ -4892,13 +4893,15 @@ export class E2eDriver implements GameDriver {
     if (done && !wasAnswered) await this.#untilOthersHearAnswer(predictor, heard);
   }
 
-  /** On the card of each player to predict: their name as disconnected, and that it is optional. */
+  /** On the card of each player to predict: their face dimmed, and that it is optional. */
   async optionalToPredictFor(viewer: string, player: string): Promise<boolean> {
     const predictor = this.#playerCalled(viewer);
     await this.#toPredictions(predictor);
     const { page } = screenOf(predictor);
-    const name = `${this.#playerCalled(player).name} · ${spanish('playerList.disconnected')}`;
-    const card = page.getByRole('listitem').filter({ hasText: name });
+    const name = this.#playerCalled(player).name;
+    const card = page.getByRole('listitem').filter({
+      has: page.getByRole('radiogroup', { name: spanish('predict.voteOf', { name }) }),
+    });
     await card.waitFor();
     return (await card.getByText(spanish('predict.optional')).count()) === 1;
   }
@@ -5274,15 +5277,9 @@ export class E2eDriver implements GameDriver {
     return (await this.#deviceOf(player)).vibrations;
   }
 
-  /** In the lobby, the speaker of its header; in the game, the switch of the menu. */
+  /** In the lobby as in the game, the switch of the menu. */
   async mute(player: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(player));
-    if (await this.isInTheLobby(player)) {
-      const mute = page.getByRole('button', { name: SCREEN.mute });
-      await mute.click();
-      await waitUntilAsync(async () => (await mute.getAttribute('aria-pressed')) === 'true');
-      return;
-    }
     await page.getByRole('button', { name: SCREEN.moreOptions }).click();
     const sound = page.getByRole('switch', { name: SCREEN.sound });
     await sound.click();
@@ -5292,10 +5289,6 @@ export class E2eDriver implements GameDriver {
 
   async isMuted(player: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(player));
-    if (await this.isInTheLobby(player)) {
-      const mute = page.getByRole('button', { name: SCREEN.mute });
-      return (await mute.getAttribute('aria-pressed')) === 'true';
-    }
     await page.getByRole('button', { name: SCREEN.moreOptions }).click();
     const checked = await page.getByRole('switch', { name: SCREEN.sound }).isChecked();
     await page.keyboard.press('Escape');
@@ -5387,7 +5380,8 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(leaver);
     const playerId = this.#playerIdOf(leaver);
     if (!lastGameOf(leaver)) {
-      // From the lobby: out of the room.
+      // From the menu of the lobby: out of the room.
+      await page.getByRole('button', { name: SCREEN.moreOptions }).click();
       await page.getByRole('button', { name: spanish('lobby.leave'), exact: true }).click();
       await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
       await this.#untilEveryoneSees(`${player} out of the room`, (lobby) =>
@@ -5395,12 +5389,8 @@ export class E2eDriver implements GameDriver {
       );
       return;
     }
-    if (lastGameOf(leaver)?.stage.kind === 'ended') {
-      await page.getByRole('button', { name: SCREEN.endLeave }).click();
-    } else {
-      await page.getByRole('button', { name: SCREEN.moreOptions }).click();
-      await page.getByRole('button', { name: SCREEN.leave }).click();
-    }
+    await page.getByRole('button', { name: SCREEN.moreOptions }).click();
+    await page.getByRole('button', { name: SCREEN.leave }).click();
     await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
     await waitUntil(
       () =>

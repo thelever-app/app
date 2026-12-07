@@ -7,6 +7,7 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
+import { Icon } from '../components/icon.tsx';
 import { namesakesOf } from '../avatar/namesakes.ts';
 import { sameAvatar } from '../avatar/random-avatar.ts';
 import form from '../screens/form.module.css';
@@ -45,9 +46,14 @@ export function ProfileSheet({ current, others, onSave, onClose }: ProfileSheetP
         <Dialog.Overlay className={sheet.overlay} />
         <Dialog.Content className={`${sheet.sheet} ${sheet.roomy}`}>
           <div aria-hidden="true" className={sheet.handle} />
-          <div className={styles.heading}>
-            <Avatar avatar={avatar} size="xl" />
-            <Dialog.Title className={sheet.title}>{t('profile.title')}</Dialog.Title>
+          <div className={sheet.top}>
+            <div className={styles.heading}>
+              <Avatar avatar={avatar} size="xl" />
+              <Dialog.Title className={sheet.title}>{t('profile.title')}</Dialog.Title>
+            </div>
+            <Dialog.Close className={sheet.close} aria-label={t('avatarPicker.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
           </div>
           <label className={form.field}>
             {t('profile.nickname')}

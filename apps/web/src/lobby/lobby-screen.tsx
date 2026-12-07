@@ -4,18 +4,18 @@ import { useTranslation } from 'react-i18next';
 import mascotWaiting from '../assets/brand/mascot-waiting.svg';
 import { Avatar } from '../avatar/avatar.tsx';
 import { AmbienceSummary } from '../components/ambience-summary.tsx';
+import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { useLobby } from '../room/room-provider.tsx';
-import { useMuted } from '../sound/sound-context.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
+import { GameMenu } from '../game/game-menu.tsx';
 import { PlayerMenuSheet } from '../game/player-menu-sheet.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { ReportThanks } from '../game/report-thanks.tsx';
 import { useLeavingPlayers } from './leaving-players.ts';
 import { ProfileSheet } from './profile-sheet.tsx';
 import type { Category } from './categories.ts';
-import { ExpelSheet } from './expel-sheet.tsx';
 import { JoinAnotherRoomCard } from './join-another-room-card.tsx';
 import { shareInvitation, spelled } from './invitation.ts';
 import { RoomPickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
@@ -45,7 +45,6 @@ export function LobbyScreen() {
   const { lobby, send, rejection } = useLobby();
   const [open, setOpen] = useState<Open>({ sheet: 'none' });
   const [copied, setCopied] = useState(false);
-  const [muted, setMuted] = useMuted();
   const { rows, gone } = useLeavingPlayers(lobby.players);
   const close = () => setOpen({ sheet: 'none' });
   const [thanked, setThanked] = useState(false);
@@ -106,25 +105,7 @@ export function LobbyScreen() {
       <header className={styles.header}>
         <div className={styles.headerTop}>
           <span className={styles.signage}>{t('lobby.codeLabel')}</span>
-          <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label={t('sound.mute')}
-              aria-pressed={muted}
-              onClick={() => setMuted(!muted)}
-            >
-              <Icon name={muted ? 'volumeOff' : 'volumeUp'} />
-            </button>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label={t('lobby.leave')}
-              onClick={leave}
-            >
-              <Icon name="close" />
-            </button>
-          </div>
+          <GameMenu onLeave={leave} leaveLabel={t('lobby.leave')} />
         </div>
         <p className={styles.code} aria-label={spelled(lobby.code)} data-testid="room-code">
           {lobby.code}
@@ -420,10 +401,18 @@ export function LobbyScreen() {
       )}
       {thanked && <ReportThanks onDone={hideThanks} />}
       {expelled && (
-        <ExpelSheet
-          player={expelled}
-          onExpel={() => send({ type: 'expel-player', playerId: expelled.playerId })}
-          onClose={close}
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => !next && close()}
+          title={t('expel.title', { name: expelled.nickname })}
+          text={t('expel.text')}
+          avatar={expelled.avatar}
+          confirm={t('expel.confirm')}
+          onConfirm={() => {
+            send({ type: 'expel-player', playerId: expelled.playerId });
+            close();
+          }}
+          cancel={t('expel.cancel')}
         />
       )}
       {open.sheet === 'qr' && <QrScreen code={lobby.code} onClose={close} />}

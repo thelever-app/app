@@ -21,14 +21,9 @@ const SIGNS: Readonly<Record<GroupScreenContent['which'], IconName>> = {
 export function GroupScreen({
   game,
   screen,
-  position,
-  total,
 }: {
   readonly game: PlayState;
   readonly screen: GroupScreenContent;
-  /** Where the screen is among the screens of the group, from 0. */
-  readonly position: number;
-  readonly total: number;
 }) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
@@ -40,9 +35,6 @@ export function GroupScreen({
 
   return (
     <section className={styles.groupScreen} aria-labelledby={titleId} data-group={screen.which}>
-      <p className={styles.titleCount}>
-        {t('results.group.count', { position: position + 1, total })}
-      </p>
       <h1 id={titleId} className={styles.titleName}>
         <Icon name={SIGNS[screen.which]} size={18} />
         {t(`results.group.${screen.which}`)}
