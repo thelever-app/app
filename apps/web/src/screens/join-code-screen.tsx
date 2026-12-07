@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
-import { Icon } from '../components/icon.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
 import { SubmitButton } from '../components/submit-button.tsx';
 import { CODE_LENGTH, CodeField } from './code-field.tsx';
 import screen from './screen.module.css';
@@ -32,16 +32,8 @@ export function JoinCodeScreen() {
 
   return (
     <div className={screen.screen}>
+      <ScreenHeader back={() => goHome()} backLabel={t('home.back')} title={t('joinCode.title')} />
       <form className={styles.step} onSubmit={onSubmit}>
-        <button
-          type="button"
-          className={styles.back}
-          aria-label={t('home.back')}
-          onClick={() => goHome()}
-        >
-          <Icon name="arrowBack" />
-        </button>
-        <h1 className={styles.stepTitle}>{t('joinCode.title')}</h1>
         <p className={styles.lead}>{t('joinCode.text')}</p>
         <CodeField code={code} onChange={setCode} />
         <div className={styles.submit}>

@@ -1,0 +1,107 @@
+/* The rows of the home, the same for the sent games and the leagues: what each one is, and where it stands. */
+
+/* What a list of rows is, over it: «Partidas enviadas», «Tus ligas». */
+.label {
+  composes: signage from '../styles/typography.module.css';
+  margin: 6px 0 0;
+  color: var(--color-ink-muted);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A row that asks the player for something stands out with a thicker ring. */
+.row {
+  composes: press from '../styles/motion.module.css';
+  min-height: 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.row[data-asks='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+/* Who the row is about, or what it is, in a circle of 40 px. */
+.picture {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-primary);
+  overflow: hidden;
+}
+
+/* An avatar takes the circle, whatever size it comes in. */
+.picture.picture > * {
+  width: 100%;
+  height: 100%;
+}
+
+.text {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The name and, beside it, a badge, which goes below when it does not fit. */
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.title {
+  min-width: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* What the row asks for in yellow; what is ready to see in ink. */
+.badge {
+  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge[data-tone='ink'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.line {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}

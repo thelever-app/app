@@ -57,12 +57,12 @@ describe('YourSentGames', () => {
     ]);
 
     // Act
-    const section = await screen.findByRole('region', { name: 'Tus partidas' });
+    const section = await screen.findByRole('region', { name: 'Partidas enviadas' });
     const games = within(section).getAllByRole('link');
 
     // Assert
     expect(games.map(({ textContent }) => textContent)).toEqual([
-      'Partida de AnaTe toca votarTe faltan 3 de 5 dilemas · cierra hoy a las 22:00',
+      'Partida de AnaTe toca responderTe faltan 3 de 5 dilemas · cierra hoy a las 22:00',
       'Partida de MartaYa está el resultadoHabéis votado 4 de 4',
       'Partida de PabloEsperando a Luis y Sara · cierra mañana a las 9:00',
     ]);
@@ -75,9 +75,9 @@ describe('YourSentGames', () => {
     await renderWith([game('test-ana', 'Ana', { name: 'Cena del viernes', dilemmasLeft: 3 })]);
 
     // Assert
-    const section = await screen.findByRole('region', { name: 'Tus partidas' });
+    const section = await screen.findByRole('region', { name: 'Partidas enviadas' });
     expect(within(section).getByRole('link').textContent).toMatch(
-      /^Cena del viernesTe toca votarDe Ana · Te faltan 3 de 5 dilemas · cierra /,
+      /^Cena del viernesTe toca responderDe Ana · Te faltan 3 de 5 dilemas · cierra /,
     );
   });
 
@@ -92,7 +92,7 @@ describe('YourSentGames', () => {
     ]);
 
     // Assert
-    const section = await screen.findByRole('region', { name: 'Tus partidas' });
+    const section = await screen.findByRole('region', { name: 'Partidas enviadas' });
     expect(within(section).getAllByRole('link')).toHaveLength(1);
   });
 
@@ -103,7 +103,7 @@ describe('YourSentGames', () => {
 
       // Assert
       await waitFor(() => expect(api.yourSentGames).toHaveBeenCalled());
-      expect(screen.queryByRole('region', { name: 'Tus partidas' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Partidas enviadas' })).toBeNull();
       unmount();
     }
   });

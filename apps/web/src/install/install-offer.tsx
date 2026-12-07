@@ -1,9 +1,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/icon.tsx';
+import { HomeNotice, homeNoticeAction } from '../screens/home-notice.tsx';
 import { closeOffer, mayOffer } from './install-offer-state.ts';
 import { installPrompt, type InstallPromptEvent } from './install-prompt.ts';
-import styles from './install-offer.module.css';
 
 /** Whether the app already runs from the home screen of the device. */
 function isInstalled(): boolean {
@@ -53,15 +52,16 @@ export function InstallOffer({ offer }: { readonly offer: InstallOfferState }) {
   const { offered } = offer;
   if (!offer.shown) return null;
   return (
-    <aside className={styles.offer} aria-label={t('installOffer.title')}>
-      <Icon name="mobileArrowDown" />
-      <div className={styles.text}>
-        <strong>{t('installOffer.title')}</strong>
-        <span>{offered ? t('installOffer.android') : t('installOffer.ios')}</span>
-        {offered && (
+    <HomeNotice
+      label={t('installOffer.title')}
+      icon="mobileArrowDown"
+      title={t('installOffer.title')}
+      text={offered ? t('installOffer.android') : t('installOffer.ios')}
+      action={
+        offered && (
           <button
             type="button"
-            className={styles.install}
+            className={homeNoticeAction}
             onClick={() => {
               installPrompt.use();
               void offered.prompt();
@@ -69,16 +69,10 @@ export function InstallOffer({ offer }: { readonly offer: InstallOfferState }) {
           >
             {t('installOffer.install')}
           </button>
-        )}
-      </div>
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={t('installOffer.close')}
-        onClick={offer.close}
-      >
-        <Icon name="close" size={20} />
-      </button>
-    </aside>
+        )
+      }
+      closeLabel={t('installOffer.close')}
+      onClose={offer.close}
+    />
   );
 }

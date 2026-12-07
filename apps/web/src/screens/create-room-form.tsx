@@ -167,7 +167,7 @@ export function CreateRoomForm({ firstDilemma }: CreateRoomFormProps = {}) {
             {t(`roomErrors.${error}`, { defaultValue: t('roomErrors.unknown') })}
           </p>
         )}
-        <div className={styles.submit}>
+        <div className={styles.footer}>
           <SubmitButton
             pending={isPending}
             disabled={missing !== undefined}

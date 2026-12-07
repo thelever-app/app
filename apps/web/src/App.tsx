@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { FirstAccessGate } from './first-access/first-access-gate.tsx';
-import { HOME_PATH } from './home-path.ts';
+import { HOME_PATH, NEW_ROOM_PATH } from './home-path.ts';
 import { HomeScreen } from './screens/home-screen.tsx';
+import { NewRoomScreen } from './screens/new-room-screen.tsx';
 import { JoinCodeScreen } from './screens/join-code-screen.tsx';
 import { JoinScreen } from './screens/join-screen.tsx';
 import { PlayDilemmaScreen } from './screens/play-dilemma-screen.tsx';
@@ -58,6 +59,7 @@ function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefin
     <FirstAccessGate adsenseClient={adsenseClient}>
       <Routes>
         <Route path={HOME_PATH} element={<HomeScreen />} />
+        <Route path={NEW_ROOM_PATH} element={<NewRoomScreen />} />
         <Route path="/join" element={<JoinCodeScreen />} />
         <Route path="/join/:code" element={<JoinScreen />} />
         <Route path="/new/:publicId" element={<PlayDilemmaScreen />} />

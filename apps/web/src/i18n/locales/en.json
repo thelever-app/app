@@ -322,9 +322,8 @@
       "nickname": "Type your nickname",
       "ambience": "Choose an ambience"
     },
-    "ambience": "What ambience do you want?",
-    "joinQuestion": "Has someone already created the game?",
-    "joinLink": "Join with the code"
+    "ambience": "Ambience",
+    "joinLink": "Join with a code"
   },
   "joinRoom": {
     "roomOf": "{{host}}'s room · {{code}}",
@@ -357,26 +356,26 @@
     "minor-in-room": "Someone in the room is under 18."
   },
   "home": {
-    "title": "Shall we play?",
     "back": "Back",
-    "waysToPlay": "Ways to play",
     "playLive": "Play live",
-    "playLiveHint": "Everyone at once, each on their phone",
+    "playLiveHint": "At the same time, each on their own phone",
     "sendToGroup": "Send to the group",
-    "sendToGroupHint": "Everyone votes separately. The result arrives once you have all voted",
+    "sendToGroupHint": "Through the chat, each whenever they can",
     "yourGames": {
-      "title": "Your games",
+      "title": "Sent games",
       "gameOf": "{{sender}}'s game",
       "from": "From {{sender}}",
       "badges": {
-        "your-turn": "Your turn to vote",
+        "your-turn": "Your turn to answer",
         "result": "The result is out"
       },
       "left_one": "{{count}} of {{total}} dilemmas left · closes {{when}}",
       "left_other": "{{count}} of {{total}} dilemmas left · closes {{when}}",
       "finished": "{{finished}} of {{total}} of you voted",
       "waiting": "Waiting for {{names}} · closes {{when}}"
-    }
+    },
+    "withYourGroup": "With your group",
+    "explore": "Explore the dilemmas"
   },
   "joinCode": {
     "title": "Type the room code",
@@ -688,24 +687,12 @@
     "loading": "Finding the dilemma…",
     "notFound": "This dilemma is no longer on TheLever.",
     "someoneInYourGroup": "someone in your group",
-    "yourVote": "Your vote, in private",
-    "prediction": "What share of the world voted the same as you?",
-    "percent": "{{value}}%",
     "private": "Your vote counts towards the world result of this dilemma. Nobody will know what you voted.",
     "see": "See how the world voted",
     "sending": "Sending your vote…",
     "loadingResult": "Finding how the world voted…",
-    "sameAsYou": "{{percentage}}%",
-    "thoughtLikeYou": "voted the same as you.",
-    "predictionOff_one": "You said {{prediction}}% and were {{count}} point off.",
-    "predictionOff_other": "You said {{prediction}}% and were {{count, number}} points off.",
-    "predictionRight": "You said {{prediction}}% and got it.",
-    "yours": "{{option}} · your vote",
     "answers_one": "{{count, number}} answer around the world. Updated once a day.",
     "answers_other": "{{count, number}} answers around the world. Updated once a day.",
-    "fewTitle": "There are still few answers",
-    "fewBody_one": "There are {{count, number}} of the {{needed}} needed. Come back later.",
-    "fewBody_other": "There are {{count, number}} of the {{needed}} needed. Come back later.",
     "play": "Play it with my group",
     "arguments": "Read the arguments for each option"
   },
@@ -1056,10 +1043,10 @@
   },
   "donations": {
     "card": {
-      "title": "Having a good time?",
+      "title": "Support TheLever",
       "text": "TheLever is free and run by one person. If you like, support it with a donation. It gives no advantage in the game.",
-      "link": "Support TheLever",
-      "close": "No, thanks"
+      "link": "Make a donation",
+      "close": "Close notice"
     },
     "line": "Did you enjoy it? Support TheLever"
   },
@@ -1392,45 +1379,32 @@
   },
   "daily": {
     "title": "Daily dilemma",
-    "labels": {
-      "classic": "Daily dilemma · Classic",
-      "spicy": "Daily dilemma · Spicy"
-    },
     "adults": "18+",
-    "vote": "Vote and see what the world did",
-    "thoughtLikeYou": "{{percentage}} % voted the same as you",
-    "thoughtLikeYouAnswers_one": "<strong>{{percentage}} %</strong> voted the same as you · {{count}} answer",
-    "thoughtLikeYouAnswers_other": "<strong>{{percentage}} %</strong> voted the same as you · {{count, number}} answers",
-    "fewTitle": "Still few answers",
-    "firstTitle": "You are among the first to vote today",
-    "fewBody": "The world result shows as soon as there are {{needed}} answers, and it updates every hour.",
-    "seeResult": "See the result or share it",
+    "vote": "Vote",
     "playWithMyLeague": "Play it with my league",
     "leagues": {
       "revealReady": "The reveal is ready",
       "yourTurn": "Your turn to answer",
-      "missing_one": "{{count}} missing · closes at midnight",
-      "missing_other": "{{count, number}} missing · closes at midnight",
-      "week_one": "#{{position, number}} this week · {{count}} point",
-      "week_other": "#{{position, number}} this week · {{count, number}} points",
-      "lastWeek_one": "#{{position, number}} last week · {{count}} point",
-      "lastWeek_other": "#{{position, number}} last week · {{count, number}} points",
+      "toPredict": "Predict {{names}}",
+      "plays": {
+        "classic": "Plays the Classic",
+        "spicy": "Plays the Spicy",
+        "both": "Plays the Classic and the Spicy"
+      },
+      "missing_one": "{{count}} missing",
+      "missing_other": "{{count, number}} missing",
       "inProgress_one": "{{count}} missing · reveal in progress",
       "inProgress_other": "{{count, number}} missing · reveal in progress",
-      "toPredict": "Predict {{names}}"
+      "week": "#{{position, number}} this week",
+      "lastWeek": "#{{position, number}} last week",
+      "joined_one": "{{names}} joined",
+      "joined_other": "{{names}} joined"
     },
     "loading": "Loading…",
     "none": "There is no daily dilemma today.",
-    "yourVote": "Your vote, in private",
-    "prediction": "What share of the world will vote the same as you?",
-    "percent": "{{value}} %",
     "private": "Nobody sees your vote, except your league in the reveal of the day if you play with it.",
     "sending": "Sending…",
     "see": "See how the world voted",
-    "predictionRight": "You said {{prediction}} % and got it right.",
-    "predictionOff_one": "You said {{prediction}} % and were {{count}} point off.",
-    "predictionOff_other": "You said {{prediction}} % and were {{count, number}} points off.",
-    "yours": "{{option}} · your vote",
     "share": "Share the result",
     "worldAnswers_one": "{{count}} answer around the world. It updates every hour.",
     "worldAnswers_other": "{{count, number}} answers around the world. It updates every hour.",
@@ -1443,11 +1417,15 @@
       "showVote": "Show my vote on the card",
       "warning": "Whoever sees the card will know what you voted."
     },
-    "result": {
-      "percent": "{{percentage}} %",
-      "thoughtLike": "thought like you."
+    "dated": "Daily dilemma · {{date}}",
+    "tabs": {
+      "label": "Today's dilemmas",
+      "classic": "Classic",
+      "spicy": "Spicy"
     },
-    "dated": "Daily dilemma · {{date}}"
+    "worldLikeYou": "<strong>{{percent}}</strong> of the world voted like you",
+    "yourLeagues": "Your leagues",
+    "createLeague": "Create a league"
   },
   "league": {
     "you": "{{nickname}} (you)",
@@ -1613,6 +1591,11 @@
   "world": {
     "question": "How do you think the world will split?",
     "hint": "Predict the votes of the whole world, counting yourself.",
-    "points": "{{points, number}} points out of 100"
+    "percent": "{{percent}}",
+    "thoughtLike": "thought like you.",
+    "yours": "{{option}} · your vote",
+    "fewTitle": "There are still few answers",
+    "fewBody_one": "{{count}} of the {{needed}} answers needed to show the world result.",
+    "fewBody_other": "{{count, number}} of the {{needed}} answers needed to show the world result."
   }
 }

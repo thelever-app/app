@@ -70,7 +70,7 @@ async function renderVote({
 /** Votes the first option with the prediction the screen starts with, with the button that says `see`. */
 /** The visitor votes the first option, goes on to predict the world, maybe moves it, and sees the result. */
 async function voteTheFirstOption(see: string, firstShare?: number) {
-  fireEvent.click(await screen.findByRole('button', { name: 'La bajo' }));
+  fireEvent.click(await screen.findByRole('radio', { name: 'La bajo' }));
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
   if (firstShare !== undefined) {
     fireEvent.change(screen.getByRole('slider'), { target: { value: String(firstShare) } });
@@ -89,11 +89,13 @@ describe('VoteAloneScreen', () => {
     const { t } = await renderVote();
 
     // Assert
-    expect(await screen.findByRole('heading', { name: 'La palanca' })).toBeDefined();
+    expect((await screen.findByTestId('vote-alone-name')).textContent).toBe('La palanca');
     expect(screen.getAllByText(new RegExp(t('voteAlone.someoneInYourGroup'))).length).toBe(2);
-    expect(screen.getByRole('button', { name: 'La bajo' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Continuar' }).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'La bajo' }));
+    expect(screen.getByRole('radio', { name: 'La bajo' })).toBeDefined();
+    expect(screen.getByRole('button', { name: t('dilemma.choose') }).hasAttribute('disabled')).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'La bajo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(
       screen.getByRole('heading', { name: '¿Cómo crees que se repartirá el mundo?' }),
@@ -110,7 +112,7 @@ describe('VoteAloneScreen', () => {
     await voteTheFirstOption(t('voteAlone.see'), 70);
 
     // Assert
-    expect(await screen.findByText(t('voteAlone.fewTitle'))).toBeDefined();
+    expect(await screen.findByText(t('world.fewTitle'))).toBeDefined();
     expect(api.voteAlone).toHaveBeenCalledWith('TestPublicId', 'TestOptionA');
     expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionA', SEVENTY);
     expect(votes.voteOf('TestPublicId')).toEqual({
@@ -127,7 +129,7 @@ describe('VoteAloneScreen', () => {
 
     // Assert
     const result = await screen.findByTestId('world-result');
-    expect(result.textContent).toContain(t('voteAlone.fewBody', { count: 12, needed: 20 }));
+    expect(result.textContent).toContain(t('world.fewBody', { count: 12, needed: 20 }));
     expect(result.textContent).not.toContain('%');
   });
 
@@ -138,11 +140,13 @@ describe('VoteAloneScreen', () => {
 
     // Assert
     const result = await screen.findByTestId('world-result');
-    expect(result.textContent).toContain(t('voteAlone.sameAsYou', { percentage: 81 }));
+    expect(within(result).getByTestId('world-same').textContent?.replace(/\s+/g, ' ')).toBe(
+      'El 81 %pensó como tú.',
+    );
     expect(within(result).getByTestId('world-prediction-points').dataset.points).toBe('89');
-    expect(result.textContent).toContain('89 puntos de 100');
-    expect(within(result).getByText(t('voteAlone.yours', { option: 'La bajo' }))).toBeDefined();
-    expect(result.textContent).toContain('19 %');
+    expect(result.textContent).toContain('89 puntos');
+    expect(within(result).getByText(t('world.yours', { option: 'La bajo' }))).toBeDefined();
+    expect(result.textContent?.replace(/\s+/g, ' ')).toContain('19 %');
     expect(result.textContent).toContain(`Salvo a ${t('voteAlone.someoneInYourGroup')}`);
     expect(result.textContent).not.toContain(GAP_MARKER);
   });
@@ -156,7 +160,7 @@ describe('VoteAloneScreen', () => {
     const { t, api } = await renderVote({ votes });
 
     // Assert
-    expect(await screen.findByText(t('voteAlone.fewTitle'))).toBeDefined();
+    expect(await screen.findByText(t('world.fewTitle'))).toBeDefined();
     expect(screen.queryByRole('button', { name: t('voteAlone.see') })).toBeNull();
     expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionB', SEVENTY);
   });
@@ -170,7 +174,7 @@ describe('VoteAloneScreen', () => {
     const { api } = await renderVote({ votes });
 
     // Assert
-    expect(await screen.findByRole('button', { name: 'Continuar' })).toBeDefined();
+    expect(await screen.findByRole('radio', { name: 'La bajo' })).toBeDefined();
     expect(api.worldResult).not.toHaveBeenCalled();
   });
 
@@ -181,7 +185,7 @@ describe('VoteAloneScreen', () => {
 
     // Assert
     const result = await screen.findByTestId('world-result');
-    expect(within(result).getByRole('status').textContent).toContain(t('voteAlone.fewTitle'));
+    expect(within(result).getByRole('status').textContent).toContain(t('world.fewTitle'));
   });
 
   it('should show the world result when the server had already counted a vote of the visitor', async () => {
@@ -194,7 +198,7 @@ describe('VoteAloneScreen', () => {
     await voteTheFirstOption(t('voteAlone.see'));
 
     // Assert
-    expect(await screen.findByText(t('voteAlone.fewTitle'))).toBeDefined();
+    expect(await screen.findByText(t('world.fewTitle'))).toBeDefined();
     expect(votes.voteOf('TestPublicId')).toEqual({
       optionId: 'TestOptionA',
       prediction: [

@@ -1,35 +1,54 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import type { YourLeaguesResponseDto } from '@thelever-app/protocol';
+import { describe, expect, it, vi } from 'vitest';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import { HomeScreen } from '../../src/screens/home-screen.tsx';
-import { renderAtRoute } from '../support/routing.tsx';
+import { dailyDilemma } from '../league/league-fixtures.ts';
+import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
+
+type YourLeague = YourLeaguesResponseDto['leagues'][number];
+
+/** «Los del insti» plays the classic dilemma, and the device has not answered it today. */
+function yourLeague(overrides: Partial<YourLeague> = {}): YourLeague {
+  return {
+    leagueId: 'league-1',
+    name: 'Los del insti',
+    dailyDilemmas: ['classic'],
+    today: [{ ambience: 'classic', answered: false, missing: 3, toPredict: [] }],
+    endsAt: null,
+    revealReady: false,
+    week: { position: 1, points: 0, closed: false },
+    ...overrides,
+  };
+}
+
+/** «Familia» plays both: the classic one is answered, and Pablo came in to predict in the spicy one. */
+const FAMILY = yourLeague({
+  leagueId: 'league-2',
+  name: 'Familia',
+  dailyDilemmas: ['classic', 'spicy'],
+  today: [
+    { ambience: 'classic', answered: true, missing: 2, toPredict: [] },
+    { ambience: 'spicy', answered: true, missing: 1, toPredict: ['Pablo'] },
+  ],
+});
+
+const SPICY = dailyDilemma({
+  ambience: 'spicy',
+  dilemmaId: 'daily-spicy',
+  text: '¿Más años de vida o mejor sexo?',
+});
 
 describe('HomeScreen', () => {
-  it('should create a room as a step of the start, and come back from it', async () => {
+  it('should open «Nueva partida» on an address of its own', async () => {
     // Arrange
     const { t, location } = await renderAtRoute(<HomeScreen />);
 
     // Act
     fireEvent.click(screen.getByRole('button', { name: t('home.playLive') }));
-    const creating = screen.getByRole('heading', { name: t('createRoom.title') });
-    fireEvent.click(screen.getByRole('button', { name: t('home.back') }));
 
     // Assert
-    expect(creating).toBeDefined();
-    expect(screen.getByRole('heading', { name: t('home.title') })).toBeDefined();
-    expect(location()).toBe('/');
-  });
-
-  it('should take the player to the screen of the code from the step to create a room', async () => {
-    // Arrange
-    const { t, location } = await renderAtRoute(<HomeScreen />);
-    fireEvent.click(screen.getByRole('button', { name: t('home.playLive') }));
-
-    // Act
-    fireEvent.click(screen.getByRole('link', { name: /Únete con el código/ }));
-
-    // Assert
-    expect(location()).toBe('/join');
+    expect(location()).toBe('/app/new');
   });
 
   it('should take the player to send a game to the group', async () => {
@@ -43,15 +62,149 @@ describe('HomeScreen', () => {
     expect(location()).toBe('/send');
   });
 
-  it('should offer the two ways to play together, under «¿Jugamos?»', async () => {
+  it('should offer the two ways to play under «Con tu grupo», each saying how it is played', async () => {
     // Act
     const { t } = await renderAtRoute(<HomeScreen />);
 
     // Assert
-    const ways = screen.getByRole('group', { name: t('home.waysToPlay') });
+    const group = screen.getByRole('region', { name: t('home.withYourGroup') });
+    const describedBy = (button: HTMLElement) =>
+      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent;
+    const [live, send] = within(group).getAllByRole('button');
+    expect(live!.textContent).toContain(t('home.playLive'));
+    expect(describedBy(live!)).toBe(t('home.playLiveHint'));
+    expect(send!.textContent).toContain(t('home.sendToGroup'));
+    expect(describedBy(send!)).toBe(t('home.sendToGroupHint'));
+  });
+
+  it('should show a new player the two blocks, without sent games nor leagues, and a way to create one', async () => {
+    // Act
+    const { t } = await renderAtRoute(<HomeScreen />, {
+      api: fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] }),
+    });
+
+    // Assert
+    expect(await screen.findByTestId('daily-dilemma')).toBeDefined();
+    expect(screen.getByRole('heading', { name: t('daily.title') })).toBeDefined();
+    expect(screen.queryByRole('region', { name: t('home.yourGames.title') })).toBeNull();
+    expect(screen.getByRole('heading', { name: t('daily.yourLeagues') })).toBeDefined();
+    expect(screen.queryByTestId('your-league')).toBeNull();
+    expect(screen.getByRole('link', { name: t('daily.createLeague') }).getAttribute('href')).toBe(
+      '/leagues/new?ambience=classic',
+    );
+    expect(screen.getByRole('link', { name: t('daily.vote') }).getAttribute('href')).toBe(
+      '/daily/classic',
+    );
+  });
+
+  it('should show someone under 18 the classic dilemma alone, without tabs nor the support card', async () => {
+    // Act
+    const { t } = await renderAtRoute(
+      <UnderEighteenProvider underEighteen>
+        <HomeScreen />
+      </UnderEighteenProvider>,
+      {
+        api: fakeRoomApi({
+          dailyDilemmas: async () => [dailyDilemma()],
+          yourLeagues: async () => [yourLeague()],
+        }),
+      },
+    );
+
+    // Assert
+    const card = await screen.findByTestId('daily-dilemma');
+    expect(card.dataset.ambience).toBe('classic');
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect((await screen.findByTestId('your-league')).textContent).toContain(
+      'Juega el Clásico · faltan 3',
+    );
+    expect(screen.queryByRole('complementary', { name: t('donations.card.title') })).toBeNull();
+  });
+
+  it.each([
+    ['the daily dilemmas cannot be asked for', () => Promise.reject(new Error('offline')), 'Algo'],
+    ['there is no daily dilemma today', async () => [], 'Hoy no hay dilema del día.'],
+  ])('should still show the leagues when %s', async (_, dailyDilemmas, line) => {
+    // Act
+    const { t } = await renderAtRoute(<HomeScreen />, {
+      api: fakeRoomApi({ dailyDilemmas, yourLeagues: async () => [yourLeague()] }),
+    });
+
+    // Assert
+    const league = await screen.findByTestId('your-league');
+    expect(league.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+    expect(screen.getByRole('link', { name: t('daily.createLeague') })).toBeDefined();
+    expect(screen.queryByTestId('daily-dilemma')).toBeNull();
     expect(
-      [...ways.querySelectorAll('button')].map((button) => button.getAttribute('aria-describedby')),
-    ).toHaveLength(2);
+      screen.getByRole('heading', { name: t('daily.title') }).parentElement!.textContent,
+    ).toContain(line);
+  });
+
+  it('should switch the question and the rows of the leagues with the tab of the dilemma', async () => {
+    // Arrange
+    const { t } = await renderAtRoute(<HomeScreen />, {
+      api: fakeRoomApi({
+        dailyDilemmas: async () => [dailyDilemma(), SPICY],
+        yourLeagues: async () => [yourLeague(), FAMILY],
+      }),
+    });
+    const card = await screen.findByTestId('daily-dilemma');
+    await screen.findAllByTestId('your-league');
+    const before = screen.getAllByTestId('your-league').map((row) => row.getAttribute('href'));
+
+    // Act
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${t('daily.tabs.spicy')}`) }));
+
+    // Assert
+    expect(before).toEqual([
+      '/league/league-1?dilemma=classic',
+      '/league/league-2?dilemma=classic',
+    ]);
+    expect(card.dataset.ambience).toBe('spicy');
+    expect(within(card).getByText('¿Más años de vida o mejor sexo?')).toBeDefined();
+    expect(within(card).getByTestId('adults-badge')).toBeDefined();
+    const [insti, family] = screen.getAllByTestId('your-league');
+    expect(insti!.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+    expect(family!.getAttribute('href')).toBe('/league/league-2?dilemma=spicy');
+    expect(family!.textContent).toContain('Predice a Pablo');
+    expect(family!.textContent).toContain('Juega el Clásico y el Picante · Pablo ha entrado');
+    expect(screen.getByRole('link', { name: t('daily.createLeague') }).getAttribute('href')).toBe(
+      '/leagues/new?ambience=spicy',
+    );
+  });
+
+  it('should list the sent games under the ways to play', async () => {
+    // Act
+    const { t } = await renderAtRoute(<HomeScreen />, {
+      api: fakeRoomApi({
+        yourSentGames: vi.fn(async () => ({
+          sentGames: [
+            {
+              sentGameId: 'test-ana',
+              name: null,
+              sender: {
+                nickname: 'Ana',
+                avatar: { face: 'face-01' as const, color: 'teal' as const },
+              },
+              state: 'your-turn' as const,
+              dilemmaCount: 5,
+              dilemmasLeft: 3,
+              waitingFor: [],
+              finishedCount: 0,
+              memberCount: 4,
+              deadlineAt: new Date(Date.now() + 3_600_000).toISOString(),
+            },
+          ],
+          serverTime: new Date().toISOString(),
+        })),
+      }),
+    });
+
+    // Assert
+    const sent = await screen.findByRole('region', { name: t('home.yourGames.title') });
+    const group = screen.getByRole('region', { name: t('home.withYourGroup') });
+    expect(group.contains(sent)).toBe(true);
+    expect(within(sent).getByRole('link').textContent).toContain('Te toca responder');
   });
 
   it('should show one notice at most: the support card, where the app cannot be installed', async () => {
@@ -64,7 +217,15 @@ describe('HomeScreen', () => {
 
     // Assert
     expect(screen.getAllByRole('complementary')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: new RegExp(t('donations.card.link')) })).toBeDefined();
+    expect(screen.getByRole('complementary', { name: t('donations.card.title') })).toBeDefined();
+  });
+
+  it('should lead to the dilemmas of the public web in the language of the device', async () => {
+    // Act
+    const { t } = await renderAtRoute(<HomeScreen />);
+
+    // Assert
+    expect(screen.getByRole('link', { name: t('home.explore') }).getAttribute('href')).toBe('/es/');
   });
 
   it('should take the player to the settings from the header', async () => {
@@ -86,20 +247,5 @@ describe('HomeScreen', () => {
     const logo = screen.getByRole('link', { name: 'TheLever.app' });
     expect(logo.getAttribute('href')).toBe('/');
     expect(logo.querySelector('img')).not.toBeNull();
-  });
-
-  it('should say under each way to play how it is played', async () => {
-    // Act
-    const { t } = await renderAtRoute(<HomeScreen />);
-
-    // Assert
-    const describedBy = (button: HTMLElement) =>
-      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent;
-    expect(describedBy(screen.getByRole('button', { name: t('home.playLive') }))).toBe(
-      t('home.playLiveHint'),
-    );
-    expect(describedBy(screen.getByRole('button', { name: t('home.sendToGroup') }))).toBe(
-      t('home.sendToGroupHint'),
-    );
   });
 });
