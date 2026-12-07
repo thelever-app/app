@@ -1397,7 +1397,6 @@
   },
   "daily": {
     "title": "Daily dilemma",
-    "adults": "18+",
     "vote": "Vote",
     "playWithMyLeague": "Play it with my league",
     "leagues": {
@@ -1428,7 +1427,7 @@
     "worldAnswers_other": "{{count, number}} answers around the world. It updates every hour.",
     "card": {
       "eyebrow": "Daily dilemma",
-      "thoughtLike": "{{percentage}} % thought like me",
+      "thoughtLike": "{{percentage}} thought like me",
       "world": "How the world voted",
       "yourVote": "{{option}} · my vote",
       "title": "The result card",

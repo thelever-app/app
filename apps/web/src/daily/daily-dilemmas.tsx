@@ -33,7 +33,8 @@ export function DailyDilemmas() {
   const titleId = useId();
   const leaguesId = useId();
   const [dilemmas, setDilemmas] = useState<Dilemmas>({ status: 'loading' });
-  const [leagues, setLeagues] = useState<readonly YourLeague[]>([]);
+  // Undefined while they are asked for the first time.
+  const [leagues, setLeagues] = useState<readonly YourLeague[] | undefined>(undefined);
   const [tab, setTab] = useState<DailyAmbience>('classic');
 
   useEffect(() => {
@@ -49,7 +50,8 @@ export function DailyDilemmas() {
       );
       void api.yourLeagues().then(
         (loaded) => active && setLeagues(loaded),
-        () => undefined,
+        // What was shown stays when asking again fails; none, if it was the first time.
+        () => active && setLeagues((shown) => shown ?? []),
       );
     };
     load();
@@ -65,7 +67,7 @@ export function DailyDilemmas() {
   const ambience = shown?.ambience ?? tab;
 
   return (
-    <section aria-labelledby={titleId} className={styles.block}>
+    <section aria-labelledby={titleId} className={styles.block} aria-busy={leagues === undefined}>
       <h2 id={titleId} className={styles.title}>
         {t('daily.title')}
       </h2>
@@ -84,7 +86,7 @@ export function DailyDilemmas() {
       <h3 id={leaguesId} className={rows.label}>
         {t('daily.yourLeagues')}
       </h3>
-      {leagues.length > 0 && (
+      {leagues !== undefined && leagues.length > 0 && (
         <ul className={rows.rows} aria-labelledby={leaguesId}>
           {leagues.map((league) => (
             <li key={league.leagueId}>

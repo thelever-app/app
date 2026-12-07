@@ -89,7 +89,7 @@ export function EndScreen({
   // Each state of the game is a new object, also when nothing on the card changes, as someone
   // connects: the card stays the same object until what it says changes, so it is drawn only then.
   const said = JSON.stringify(
-    anonymous ? groupCardOf(game, t) : personalCardOf(game, t, showNames),
+    anonymous ? groupCardOf(game, t, i18n.language) : personalCardOf(game, t, showNames),
   );
   const card = useMemo(() => JSON.parse(said) as CardContent, [said]);
   const others = [

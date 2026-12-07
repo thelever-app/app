@@ -66,8 +66,11 @@
 
 /* What the player predicted: the label of the black mark on the bar. */
 .predicted {
-  composes: caption from '../styles/typography.module.css';
+  font-family: var(--type-caption-family);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--color-ink-muted);
   white-space: nowrap;
 }

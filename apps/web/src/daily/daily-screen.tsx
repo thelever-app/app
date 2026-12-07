@@ -12,6 +12,7 @@ import { Icon } from '../components/icon.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
 import { InlineAlert, ScreenNote } from '../components/screen-note.tsx';
 import { Switch } from '../components/switch.tsx';
+import { percentOf } from '../i18n/format.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useGoHome } from '../navigation/app-history.ts';
 import type { CardContent } from '../results/card-content.ts';
@@ -186,7 +187,7 @@ function DailyResult({
   readonly dilemma: DailyDilemmaDto;
   readonly league: YourLeaguesResponseDto['leagues'][number] | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [sharing, setSharing] = useState(false);
   const [showVote, setShowVote] = useState(false);
   const yours = dilemma.yours!;
@@ -200,7 +201,9 @@ function DailyResult({
         headline: dilemma.name ?? dilemma.text,
         subline:
           showVote && world.yours
-            ? t('daily.card.thoughtLike', { percentage: world.yours.percentage })
+            ? t('daily.card.thoughtLike', {
+                percentage: percentOf(world.yours.percentage, i18n.language),
+              })
             : null,
         sections: [
           {
@@ -213,6 +216,7 @@ function DailyResult({
                   ? t('daily.card.yourVote', { option: textOf(optionId) })
                   : textOf(optionId),
               percent: percentage,
+              shown: percentOf(percentage, i18n.language),
               color: optionColorOf(index, world.options.length),
             })),
           },

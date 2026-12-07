@@ -537,7 +537,7 @@ describe('the cards', () => {
     });
 
     // Act
-    const card = groupCardOf(game, t);
+    const card = groupCardOf(game, t, 'es');
 
     // Assert
     expect(card.sections).toEqual([
@@ -546,8 +546,13 @@ describe('the cards', () => {
         label: 'card.mostDivisive',
         text: 'Si pickDilemmas.someone miente, ¿qué haces?',
         bars: [
-          { text: 'Decírselo a pickDilemmas.someone', percent: 67, color: '--color-option-a' },
-          { text: 'Callar', percent: 33, color: '--color-option-b' },
+          {
+            text: 'Decírselo a pickDilemmas.someone',
+            percent: 67,
+            shown: '67\u00a0%',
+            color: '--color-option-a',
+          },
+          { text: 'Callar', percent: 33, shown: '33\u00a0%', color: '--color-option-b' },
         ],
       },
     ]);

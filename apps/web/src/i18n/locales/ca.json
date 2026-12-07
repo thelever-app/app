@@ -1441,7 +1441,6 @@
   },
   "daily": {
     "title": "Dilema del dia",
-    "adults": "+18",
     "vote": "Votar",
     "playWithMyLeague": "Jugar-lo amb la meva lliga",
     "leagues": {
@@ -1476,7 +1475,7 @@
     "worldAnswers_other": "{{count, number}} respostes a tot el món. S’actualitza cada hora.",
     "card": {
       "eyebrow": "Dilema del dia",
-      "thoughtLike": "El {{percentage}} % ha pensat com jo",
+      "thoughtLike": "El {{percentage}} ha pensat com jo",
       "world": "Així ha votat el món",
       "yourVote": "{{option}} · el meu vot",
       "title": "La targeta del resultat",

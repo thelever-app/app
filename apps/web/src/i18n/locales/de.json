@@ -1397,7 +1397,6 @@
   },
   "daily": {
     "title": "Dilemma des Tages",
-    "adults": "18+",
     "vote": "Abstimmen",
     "playWithMyLeague": "Mit meiner Liga spielen",
     "leagues": {
@@ -1428,7 +1427,7 @@
     "worldAnswers_other": "{{count, number}} Antworten weltweit. Wird jede Stunde aktualisiert.",
     "card": {
       "eyebrow": "Dilemma des Tages",
-      "thoughtLike": "{{percentage}} % dachten wie ich",
+      "thoughtLike": "{{percentage}} dachten wie ich",
       "world": "So hat die Welt abgestimmt",
       "yourVote": "{{option}} · meine Stimme",
       "title": "Die Ergebniskarte",

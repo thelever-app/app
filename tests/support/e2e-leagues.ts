@@ -326,7 +326,7 @@ export class E2eLeagues {
     if (!(await card.isVisible())) return undefined;
     const lines = ((await card.getAttribute('aria-label')) ?? '').split('. ');
     const bars = lines.flatMap((line) => {
-      const bar = /^(?<text>.+): (?<percent>\d+) %$/.exec(line)?.groups;
+      const bar = /^(?<text>.+), (?<percent>\d+)\s?%$/.exec(line)?.groups;
       return bar ? [{ text: bar.text ?? '', percent: Number(bar.percent) }] : [];
     });
     const yourVote = templateOf('daily.card.yourVote');
@@ -338,7 +338,7 @@ export class E2eLeagues {
       dilemmaId: [...DAILY_TEXTS].find(([, text]) => lines.includes(text))?.[0] ?? '',
       percentages: bars.map(({ percent }) => percent),
       markedOption: marked === -1 ? null : marked,
-      thoughtLike: thoughtLike === undefined ? null : Number(thoughtLike),
+      thoughtLike: thoughtLike === undefined ? null : percentageIn(thoughtLike),
       warnedOfTheVote: await page.getByTestId('daily-vote-warning').isVisible(),
     };
   }
@@ -408,8 +408,13 @@ export class E2eLeagues {
     await this.openTheHome(user);
     const { page } = await this.#parts.screenOf(user);
     await page.locator('[data-testid="daily-dilemma"][data-ambience="classic"]').waitFor();
+    // Your leagues arrive on their own, after the dilemma or before it.
+    await page
+      .getByRole('region', { name: spanish('daily.title') })
+      .and(page.locator('[aria-busy="false"]'))
+      .waitFor();
     const league = page.locator('[data-testid="your-league"][data-ambience="classic"]');
-    if (await steady(async () => (await league.count()) > 0)) {
+    if ((await league.count()) > 0) {
       await league.first().click();
       await untilTheLeagueShows(page);
       return;
@@ -1290,7 +1295,6 @@ function languageOf(dilemmaId: string): string {
   return TEST_DILEMMAS.find((dilemma) => dilemma.dilemmaId === dilemmaId)?.language ?? '';
 }
 
-/** The daily dilemma of the test data whose text the page, or a part of it, shows. */
 /**
  * What the card of the daily dilemmas of the home shows at each of its tabs, once steady: the
  * classic one and, from 18, the spicy one; the one of the day alone when there are no tabs.
@@ -1310,6 +1314,7 @@ async function atEachDailyTab<T>(page: Page, read: (card: Locator) => Promise<T>
   return seen;
 }
 
+/** The daily dilemma of the test data whose text the page, or a part of it, shows. */
 async function dilemmaShownIn(within: Page | Locator): Promise<string | undefined> {
   for (const [dilemmaId, text] of DAILY_TEXTS) {
     if (await within.getByText(text, { exact: true }).first().isVisible()) return dilemmaId;

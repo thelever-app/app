@@ -318,9 +318,18 @@ class Pen {
   }
 
   /** An option, with its share, and its bar in the colour of the option, lighter on the ink. */
-  bar({ text, percent, color }: { text: string; percent: number; color: string }): Block {
+  bar({
+    text,
+    percent,
+    shown,
+    color,
+  }: {
+    text: string;
+    percent: number;
+    shown: string;
+    color: string;
+  }): Block {
     const font = `400 44px ${this.#palette.text}`;
-    const shown = `${percent} %`;
     const [first = ''] = this.#linesOf(text, font, WIDTH - this.width(shown, font) - 32);
     return {
       height: 56 + 24 + 32,

@@ -1,6 +1,7 @@
 import { GAP_MARKER, type AvatarDto } from '@thelever-app/protocol';
 import type { PlayState } from '../game/play-state.ts';
 import type { TFunction } from 'i18next';
+import { percentOf } from '../i18n/format.ts';
 import type { IconName } from '../components/icon.tsx';
 import { TITLE_ICONS, soulmatesOf, titlesOf } from './titles.ts';
 
@@ -38,6 +39,8 @@ export type CardSection =
       readonly bars: readonly {
         readonly text: string;
         readonly percent: number;
+        /** The share as the language writes it: «67 %», «67%». */
+        readonly shown: string;
         readonly color: string;
       }[];
     }
@@ -116,7 +119,7 @@ export function personalCardOf(game: PlayState, t: Translate, showNames: boolean
  * The card of the group of an anonymous room: how many dilemmas it played and the one that divided
  * it the most, with how it split; nothing of any player, the gap written as «alguien del grupo».
  */
-export function groupCardOf(game: PlayState, t: Translate): CardContent {
+export function groupCardOf(game: PlayState, t: Translate, language: string): CardContent {
   const divisive = game.results?.mostDivisiveDilemma;
   const dilemma = game.dilemmas.find(({ dilemmaId }) => dilemmaId === divisive?.dilemmaId);
   const someone = t('pickDilemmas.someone');
@@ -135,9 +138,11 @@ export function groupCardOf(game: PlayState, t: Translate): CardContent {
               text: plain(dilemma.text),
               bars: divisive.distribution.map(({ optionId, count }) => {
                 const index = dilemma.options.findIndex((option) => option.optionId === optionId);
+                const percent = Math.round((count / total) * 100);
                 return {
                   text: plain(dilemma.options[index]?.text ?? ''),
-                  percent: Math.round((count / total) * 100),
+                  percent,
+                  shown: percentOf(percent, language),
                   color: optionColor(dilemma.options.length, index),
                 };
               }),
@@ -187,7 +192,7 @@ export function describeCard(content: CardContent, t: Translate): string {
         ...section.lines.map(({ position, name, points }) => `${position}. ${name}, ${points}`),
       );
     } else {
-      lines.push(section.text, ...section.bars.map(({ text, percent }) => `${text}: ${percent} %`));
+      lines.push(section.text, ...section.bars.map(({ text, shown }) => `${text}, ${shown}`));
     }
   }
   return lines.filter((line) => line !== '').join('. ');

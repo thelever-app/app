@@ -47,6 +47,30 @@ const PREDICTION = [
 ];
 
 describe('DailyDilemmas, on the home', () => {
+  it('should be busy until your leagues arrive, after the dilemmas', async () => {
+    // Arrange
+    let arrive: (leagues: YourLeague[]) => void = () => undefined;
+    const yourLeagues = vi.fn(
+      () =>
+        new Promise<YourLeague[]>((resolve) => {
+          arrive = resolve;
+        }),
+    );
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()], yourLeagues }),
+    });
+    const block = screen.getByRole('region', { name: 'Dilema del día' });
+    await screen.findByTestId('daily-dilemma');
+    expect(block.getAttribute('aria-busy')).toBe('true');
+
+    // Act
+    arrive([yourLeague()]);
+
+    // Assert
+    await waitFor(() => expect(block.getAttribute('aria-busy')).toBe('false'));
+    expect(screen.getAllByTestId('your-league')).toHaveLength(1);
+  });
+
   it('should show the classic dilemma with a tab for the spicy one, and each league at the classic one', async () => {
     // Arrange
     const dailyDilemmas = vi.fn(async () => [

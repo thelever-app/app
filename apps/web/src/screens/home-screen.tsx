@@ -46,6 +46,8 @@ export function HomeScreen() {
       </header>
       <div aria-hidden="true" className={styles.stripe} />
       <main className={styles.main} data-column>
+        {/* The blocks title what is seen; the name of the app heads the page for whoever reads it. */}
+        <h1 className={styles.hidden}>TheLever</h1>
         <section aria-labelledby={withYourGroupId} className={styles.block}>
           <h2 id={withYourGroupId} className={styles.blockTitle}>
             {t('home.withYourGroup')}
