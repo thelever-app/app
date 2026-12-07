@@ -73,7 +73,7 @@ export function ResultsHeader({
           {moverPlayer && (
             <span role="status" className={styles.movedOn}>
               <Icon name="arrowForward" size={16} />
-              {t('progressStrip.movedOn', { name: nameOf(moverPlayer) })}
+              {t('results.movedOn', { name: nameOf(moverPlayer) })}
             </span>
           )}
         </div>

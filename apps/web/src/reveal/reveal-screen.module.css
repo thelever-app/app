@@ -163,10 +163,11 @@
   color: var(--color-on-accent);
 }
 
+/* 8 px between its parts, so «Acertaste a todos» keeps to one line at 320 px beside the points. */
 .summaryHead {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .summaryText {
@@ -179,6 +180,13 @@
 
 .summaryTitle {
   composes: titleSheet from '../styles/typography.module.css';
+}
+
+/* The prediction of the distribution, a line on the ink under the bars. */
+.predictionTitle {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  font-weight: 600;
 }
 
 .summaryLine {
@@ -349,19 +357,18 @@
   flex-grow: 1;
 }
 
-/* «Buen dilema», in the head: once given, it stays. */
+/* «Buen dilema», in the head: plain until it is liked, then the yellow pill. */
 .like {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 12px 0 10px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-ink);
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
   font: inherit;
   font-size: 14px;
   line-height: 20px;
@@ -499,19 +506,27 @@
   align-items: flex-end;
 }
 
+/* The number big, and «puntos» small under it. */
 .ownPointsValue {
   font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 28px;
+  line-height: 30px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+.ownPointsUnit,
 .ownPointsNote {
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-ink-muted);
+}
+
+.summary[data-tone='ink'] .ownPointsUnit {
+  color: var(--color-on-ink);
 }
 
 .summary[data-tone='ink'] .ownPointsNote {

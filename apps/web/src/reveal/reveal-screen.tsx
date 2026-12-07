@@ -83,8 +83,10 @@ interface RevealScreenProps {
   readonly onBack?: (() => void) | undefined;
   /** What the way on says, where it is not that of a room. */
   readonly nextLabel?: string | undefined;
-  /** What the header says in place of the position of the dilemma: the reveal of a day of a league. */
+  /** What the header says in place of the position of the dilemma: the name of a league. */
   readonly label?: string | undefined;
+  /** What follows that label, never cut: «Revelación del día». */
+  readonly stage?: string | undefined;
   /** In a league: its own menu in place of that of a game. */
   readonly menu?: ReactNode;
   /** In a league: the daily dilemmas of the day, to go from one to the other. */
@@ -131,6 +133,7 @@ export function RevealScreen({
   onBack,
   nextLabel,
   label,
+  stage,
   menu,
   tabs,
   before,
@@ -171,6 +174,7 @@ export function RevealScreen({
               total: game.dilemmas.length,
             }))
         }
+        stage={stage}
         action={
           <button type="button" className={styles.like} aria-pressed={liked} onClick={toggleLike}>
             <Icon name={liked ? 'thumbUpFilled' : 'thumbUp'} size={20} />
@@ -582,8 +586,8 @@ function HitsSummary({
 }
 
 /**
- * What the player scored in the dilemma, theirs alone: «N puntos», on the card of their own result,
- * with what the points are for now under them, if anything.
+ * What the player scored in the dilemma, theirs alone: the number big and «puntos» under it, on the
+ * card of their own result, with what the points are for now under them, if anything.
  */
 function OwnPoints({
   points,
@@ -592,11 +596,19 @@ function OwnPoints({
   readonly points: number;
   readonly note: string | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <span className={styles.ownPoints} data-testid="your-points">
-      <span className={styles.ownPointsValue}>{t('ranking.points', { count: points })}</span>
-      {note && <span className={styles.ownPointsNote}>{note}</span>}
+      <span className={styles.ownPointsValue}>
+        {new Intl.NumberFormat(i18n.language).format(points)}
+      </span>{' '}
+      <span className={styles.ownPointsUnit}>{t('ranking.pointsUnit', { count: points })}</span>
+      {note && (
+        <>
+          {' '}
+          <span className={styles.ownPointsNote}>{note}</span>
+        </>
+      )}
     </span>
   );
 }
@@ -835,7 +847,7 @@ function AnonymousResult({
         <div role="status" className={styles.summary} data-tone="ink">
           <div className={styles.summaryHead}>
             <span className={styles.summaryText}>
-              <span className={styles.summaryTitle}>{t('reveal.yourPrediction')}</span>
+              <span className={styles.predictionTitle}>{t('reveal.yourPrediction')}</span>
               <span className={styles.summaryLine}>{t('reveal.yourPredictionHint')}</span>
             </span>
             <OwnPoints points={reveal.yourPoints} note={undefined} />

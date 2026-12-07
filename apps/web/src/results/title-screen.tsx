@@ -72,8 +72,14 @@ export function TitleScreen({
         <p className={styles.runnerUp} data-testid="title-runner-up">
           {t('results.runnerUp', {
             position: t('ranking.position', { position: title.winners.length + 1 }),
-            names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
-              title.runnersUp.map(namesOf),
+            names: runnersUpOf(
+              title.runnersUp.map(({ playerIds }) =>
+                playerIds.flatMap((playerId) => {
+                  const player = playerOf(playerId);
+                  return player ? nameOf(player) : [];
+                }),
+              ),
+              i18n.language,
             ),
             fact: figureOf(title.runnersUp[0]!),
           })}
@@ -81,6 +87,27 @@ export function TitleScreen({
       )}
     </section>
   );
+}
+
+/**
+ * Who came right after the winners, by their names: each group once, its names joined as the
+ * language joins them. People alone make one list, «Ana y Luis»; pairs are set apart from each
+ * other, «Ana y Marta / Luis y Marta».
+ */
+export function runnersUpOf(groups: readonly (readonly string[])[], language: string): string {
+  const list = new Intl.ListFormat(language, { type: 'conjunction' });
+  const seen = new Set<string>();
+  const distinct = groups
+    .map((names) => [...new Set(names)])
+    .filter((names) => {
+      const key = [...names].sort().join('\n');
+      if (names.length === 0 || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  return distinct.every((names) => names.length === 1)
+    ? list.format(distinct.flat())
+    : distinct.map((names) => list.format(names)).join(' / ');
 }
 
 /**

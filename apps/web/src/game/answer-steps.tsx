@@ -32,7 +32,7 @@ export function AnswerSteps({ current, withVote }: AnswerStepsProps) {
           <span aria-hidden="true" className={styles.mark}>
             {index < currentIndex ? <Icon name="check" size={16} /> : index + 1}
           </span>
-          {t(`answerSteps.${step}`)}
+          <span className={styles.name}>{t(`answerSteps.${step}`)}</span>
         </li>
       ))}
     </ol>

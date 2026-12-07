@@ -77,6 +77,12 @@ legend.legend {
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
 
+/* What cannot be chosen now reads muted, as the hint below it says why. */
+.segment:has(input:disabled) {
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
 .segment:has(input:focus-visible),
 .option:has(input:focus-visible) {
   outline: 2px solid var(--color-ink);
@@ -106,6 +112,14 @@ legend.legend {
   justify-content: space-between;
   gap: var(--space-3);
   cursor: pointer;
+}
+
+.switch:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.switch:has(input:disabled) .switchLabel {
+  color: var(--color-ink-muted);
 }
 
 .switchText {

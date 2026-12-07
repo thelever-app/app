@@ -195,8 +195,8 @@ export interface EditedSettings<S extends PlaySettings> {
   readonly rounds: readonly DraftRound[];
   /** The ambience whose configuration it is, or custom. */
   readonly ambience: AmbienceOrCustomDto;
-  /** Some specific round still has no dilemma: nothing can be saved yet. */
-  readonly unfilled: boolean;
+  /** The number of the first specific round still without a dilemma: nothing can be saved yet. */
+  readonly unfilled: number | undefined;
 }
 
 /** What only some of the ways to play say on the settings, in their own words. */
@@ -304,7 +304,10 @@ export function SettingsEditor<S extends PlaySettings>({
         ? chosenIn(round.id)?.dilemmaId
         : undefined;
 
-  const unfilled = draftRounds.some((round) => round.origin === 'specific' && !round.dilemma);
+  const unfilledIndex = draftRounds.findIndex(
+    (round) => round.origin === 'specific' && !round.dilemma,
+  );
+  const unfilled = unfilledIndex === -1 ? undefined : unfilledIndex + 1;
   const full = draftRounds.length >= maximumRounds;
 
   /** A key for a round being added, below every key on screen. */
@@ -667,10 +670,12 @@ export function RoomSettingsSheet({
                 <button
                   type="button"
                   className={sheet.primary}
-                  disabled={unfilled}
+                  disabled={unfilled !== undefined}
                   onClick={() => save(draft, draftRounds)}
                 >
-                  {t('settings.save')}
+                  {unfilled === undefined
+                    ? t('settings.save')
+                    : t('settings.rounds.unfilled', { number: unfilled })}
                 </button>
               </div>
             )}

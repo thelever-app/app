@@ -572,7 +572,7 @@ function SettingsStep({
           compromisingOnlyAnonymous: t('sentGame.send.settings.compromisingOnlyAnonymous'),
           pickHint: t('sentGame.send.settings.pickHint'),
         }}
-        contentClassName={`${styles.main} ${settingsStyles.content}`}
+        contentClassName={`${styles.main} ${styles.scrolls} ${settingsStyles.content}`}
         intro={<Intro title={t('settings.title')} lead={t('sentGame.send.settings.lead')} />}
         afterReveal={(settings, change) =>
           settings.variant === 'nominal' && (
@@ -638,11 +638,19 @@ function SettingsStep({
             <button
               type="button"
               className={styles.primary}
-              disabled={edited.unfilled || sending}
+              disabled={edited.unfilled !== undefined || sending}
               onClick={() => void send(edited)}
             >
-              <Icon name="forum" size={20} />
-              {sending ? t('sentGame.send.settings.sending') : t('sentGame.send.settings.submit')}
+              {sending ? (
+                t('sentGame.send.settings.sending')
+              ) : edited.unfilled !== undefined ? (
+                t('settings.rounds.unfilled', { number: edited.unfilled })
+              ) : (
+                <>
+                  <Icon name="forum" size={20} />
+                  {t('sentGame.send.settings.submit')}
+                </>
+              )}
             </button>
           </Footer>
         )}
