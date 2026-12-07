@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/icon.tsx';
+import { MessageScreen } from '../first-access/message-screen.tsx';
 import { HOME_PATH } from '../home-path.ts';
-import screen from '../screens/screen.module.css';
-import styles from './settings.module.css';
+import buttons from '../styles/buttons.module.css';
 
 /**
  * The deletion is asked for: the device already keeps nothing of the player. Going back opens the
@@ -11,21 +10,19 @@ import styles from './settings.module.css';
 export function DataDeletedScreen() {
   const { t } = useTranslation();
   return (
-    <div className={screen.screen}>
-      <main className={styles.done}>
-        <span className={styles.doneIcon}>
-          <Icon name="check" size={34} />
-        </span>
-        <h1 className={styles.heading}>{t('dataDeleted.title')}</h1>
-        <p className={styles.cardText}>{t('dataDeleted.text')}</p>
-        <button
-          type="button"
-          className={styles.primary}
-          onClick={() => window.location.assign(HOME_PATH)}
-        >
-          {t('dataDeleted.home')}
-        </button>
-      </main>
-    </div>
+    <MessageScreen
+      role="status"
+      icon="check"
+      title={t('dataDeleted.title')}
+      text={t('dataDeleted.text')}
+    >
+      <button
+        type="button"
+        className={`${buttons.primary} ${buttons.full}`}
+        onClick={() => window.location.assign(HOME_PATH)}
+      >
+        {t('dataDeleted.home')}
+      </button>
+    </MessageScreen>
   );
 }

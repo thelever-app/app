@@ -1,5 +1,8 @@
-import { startTransition, useActionState, useState } from 'react';
+import { startTransition, useActionState, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
+import mascotWaving from '../assets/brand/mascot-waving.svg';
+import { InlineAlert } from '../components/screen-note.tsx';
 import { SubmitButton } from '../components/submit-button.tsx';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
@@ -7,6 +10,8 @@ import { codeOf } from '../screens/room-error.ts';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
 import screen from '../screens/screen.module.css';
 import form from '../screens/form.module.css';
+import { SettingsHeader } from '../settings/settings-header.tsx';
+import { CONTACT_PATH, openedFromApp } from '../settings/settings-paths.ts';
 import styles from './illegal-content-screen.module.css';
 
 /** What the last send gave: nothing yet, the notice received, or why it was not. */
@@ -38,10 +43,49 @@ const NOTHING_WRITTEN: Written = {
  * /denunciar: anyone, without the app and without its first access, sends a notice of illegal
  * content: the link or the code of the dilemma, or the room and the nickname, why it is illegal and,
  * if they want, their name and email, declaring that they act in good faith. They get the
- * acknowledgement on the screen and, with an email, there too.
+ * acknowledgement on the screen and, with an email, there too. Opened from the contact of the
+ * settings, it leads back there; opened from outside, it has the header of the public web.
  */
 export function IllegalContentScreen() {
+  const fromApp = openedFromApp(useLocation().state);
+  // Each notice is a form of its own: another one starts empty.
+  const [notice, setNotice] = useState(0);
+  return (
+    <IllegalContentForm
+      key={notice}
+      fromApp={fromApp}
+      onAnother={() => setNotice((before) => before + 1)}
+    />
+  );
+}
+
+/** The header of the public web, for whoever opens the form from outside the app. */
+function WebHeader() {
+  return (
+    <>
+      <header className={styles.webHeader}>
+        <a className={styles.brand} href="/">
+          <img src={mascotWaving} alt="" width={32} height={32} />
+          TheLever.app
+        </a>
+      </header>
+      <div aria-hidden="true" className={styles.stripe} />
+    </>
+  );
+}
+
+/** One notice: what the person writes, and the acknowledgement once it is received. */
+function IllegalContentForm({
+  fromApp,
+  onAnother,
+}: {
+  readonly fromApp: boolean;
+  readonly onAnother: () => void;
+}) {
   const { t, i18n } = useTranslation();
+  const explanationHelp = useId();
+  const nameHelp = useId();
+  const emailHelp = useId();
   const api = useRoomApi();
   const { withAccess, accessCodeScreen } = useAccessGate();
   const [written, setWritten] = useState(NOTHING_WRITTEN);
@@ -88,19 +132,25 @@ export function IllegalContentScreen() {
     { step: 'writing' },
   );
 
+  // In the app the title goes in its header, next to the way back; outside, below the web's.
+  const top = (title: string) =>
+    fromApp ? <SettingsHeader title={title} back={CONTACT_PATH} /> : <WebHeader />;
+  const heading = (title: string) => !fromApp && <h1 className={styles.title}>{title}</h1>;
+
   if (sent.step === 'received') {
     return (
       <div className={screen.screen}>
+        {top(t('illegalNotice.receivedTitle'))}
         <main className={styles.main}>
-          <h1 className={styles.title}>{t('illegalNotice.receivedTitle')}</h1>
+          {heading(t('illegalNotice.receivedTitle'))}
           <p role="status" className={styles.text}>
             {t('illegalNotice.receivedText')}{' '}
             {sent.withEmail ? t('illegalNotice.receivedEmail') : t('illegalNotice.receivedNoEmail')}
           </p>
           <p className={styles.text}>{t('illegalNotice.authorities')}</p>
-          <a className={styles.another} href="">
+          <button type="button" className={styles.another} onClick={onAnother}>
             {t('illegalNotice.another')}
-          </a>
+          </button>
         </main>
       </div>
     );
@@ -108,8 +158,9 @@ export function IllegalContentScreen() {
 
   return (
     <div className={screen.screen}>
+      {top(t('illegalNotice.title'))}
       <main className={styles.main}>
-        <h1 className={styles.title}>{t('illegalNotice.title')}</h1>
+        {heading(t('illegalNotice.title'))}
         <p className={styles.text}>{t('illegalNotice.intro')}</p>
         <form
           className={form.form}
@@ -130,44 +181,59 @@ export function IllegalContentScreen() {
               placeholder={t('illegalNotice.referencePlaceholder')}
             />
           </label>
-          <label className={form.field}>
-            {t('illegalNotice.explanation')}
-            <textarea
-              className={`${form.input} ${styles.explanation}`}
-              name="explanation"
-              value={written.explanation}
-              onChange={write('explanation')}
-              required
-              rows={4}
-              maxLength={2000}
-              placeholder={t('illegalNotice.explanationPlaceholder')}
-            />
-          </label>
-          <label className={form.field}>
-            {t('illegalNotice.name')}
-            <input
-              className={form.input}
-              name="name"
-              value={written.name}
-              onChange={write('name')}
-              maxLength={100}
-              autoComplete="name"
-              placeholder={t('illegalNotice.namePlaceholder')}
-            />
-          </label>
-          <label className={form.field}>
-            {t('illegalNotice.email')}
-            <input
-              className={form.input}
-              name="email"
-              value={written.email}
-              onChange={write('email')}
-              type="email"
-              maxLength={254}
-              autoComplete="email"
-              placeholder={t('illegalNotice.emailPlaceholder')}
-            />
-          </label>
+          <div className={styles.withHelp}>
+            <label className={form.field}>
+              {t('illegalNotice.explanation')}
+              <textarea
+                className={`${form.input} ${styles.explanation}`}
+                name="explanation"
+                value={written.explanation}
+                onChange={write('explanation')}
+                required
+                rows={4}
+                maxLength={2000}
+                aria-describedby={explanationHelp}
+              />
+            </label>
+            <p id={explanationHelp} className={styles.help}>
+              {t('illegalNotice.explanationHelp')}
+            </p>
+          </div>
+          <div className={styles.withHelp}>
+            <label className={form.field}>
+              {t('illegalNotice.name')}
+              <input
+                className={form.input}
+                name="name"
+                value={written.name}
+                onChange={write('name')}
+                maxLength={100}
+                autoComplete="name"
+                aria-describedby={nameHelp}
+              />
+            </label>
+            <p id={nameHelp} className={styles.help}>
+              {t('illegalNotice.nameHelp')}
+            </p>
+          </div>
+          <div className={styles.withHelp}>
+            <label className={form.field}>
+              {t('illegalNotice.email')}
+              <input
+                className={form.input}
+                name="email"
+                value={written.email}
+                onChange={write('email')}
+                type="email"
+                maxLength={254}
+                autoComplete="email"
+                aria-describedby={emailHelp}
+              />
+            </label>
+            <p id={emailHelp} className={styles.help}>
+              {t('illegalNotice.emailHelp')}
+            </p>
+          </div>
           <label className={styles.goodFaith}>
             <input
               className={styles.check}
@@ -179,11 +245,7 @@ export function IllegalContentScreen() {
             />
             <span>{t('illegalNotice.goodFaith')}</span>
           </label>
-          {sent.error && (
-            <p role="alert" className={form.error}>
-              {t(`illegalNotice.${sent.error}`)}
-            </p>
-          )}
+          {sent.error && <InlineAlert>{t(`illegalNotice.${sent.error}`)}</InlineAlert>}
           <SubmitButton
             pending={isPending}
             text={isPending ? t('illegalNotice.sending') : t('illegalNotice.send')}

@@ -1,18 +1,17 @@
 .overlay {
-  composes: overlay from '../game/sheet.module.css';
+  composes: overlay from '../components/sheet.module.css';
 }
 
 .sheet {
-  composes: sheet from '../game/sheet.module.css';
-  gap: var(--space-3);
+  composes: sheet roomy from '../components/sheet.module.css';
 }
 
 .handle {
-  composes: handle from '../game/sheet.module.css';
+  composes: handle from '../components/sheet.module.css';
 }
 
 .title {
-  composes: titleSheet from '../styles/typography.module.css';
+  composes: title from '../components/sheet.module.css';
 }
 
 .text {
@@ -50,8 +49,7 @@
 
 .reasons div {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-direction: column;
 }
 
 .reasons dt {
@@ -70,5 +68,5 @@
 }
 
 .understood {
-  composes: primary from '../styles/buttons.module.css';
+  composes: primary full from '../styles/buttons.module.css';
 }

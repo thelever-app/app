@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/icon.tsx';
-import screen from '../screens/screen.module.css';
 import {
   askCookieManager,
   rememberCookieAnswer,
   sendsGlobalPrivacyControl,
 } from './cookie-consent.ts';
+import { MessageScreen } from './message-screen.tsx';
 import styles from './first-access.module.css';
 
 interface CookieStepProps {
@@ -42,25 +41,21 @@ export function CookieStep({ adsenseClient, underEighteen, onDone }: CookieStepP
   }, [adsenseClient, gpc, underEighteen, onDone]);
 
   return (
-    <div className={screen.screen}>
-      <main className={styles.step}>
-        <span className={styles.stopIcon}>
-          <Icon name="cookie" size={30} />
-        </span>
-        <h1 className={styles.title}>{t('firstAccess.cookies.title')}</h1>
-        <p className={styles.muted}>{t('firstAccess.cookies.text')}</p>
-        {answered && (
-          <>
-            <p className={styles.note} role="status">
-              {t('firstAccess.cookies.globalPrivacyControl')}
-            </p>
-            <div className={styles.grow} />
-            <button type="button" className={styles.primary} onClick={onDone}>
-              {t('firstAccess.continue')}
-            </button>
-          </>
-        )}
-      </main>
-    </div>
+    <MessageScreen
+      icon="cookie"
+      title={t('firstAccess.cookies.title')}
+      text={t('firstAccess.cookies.text')}
+    >
+      {answered && (
+        <>
+          <p className={styles.note} role="status">
+            {t('firstAccess.cookies.globalPrivacyControl')}
+          </p>
+          <button type="button" className={styles.primary} onClick={onDone}>
+            {t('firstAccess.continue')}
+          </button>
+        </>
+      )}
+    </MessageScreen>
   );
 }

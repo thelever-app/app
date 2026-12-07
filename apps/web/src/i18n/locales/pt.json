@@ -150,7 +150,7 @@
       "impersonation": "Faz-se passar por alguém"
     },
     "comment": "Comentário (opcional)",
-    "placeholder": "O que viste?",
+    "placeholder": "Descreve o problema",
     "noPersonalData": "Não incluas dados pessoais.",
     "counter": "{{count, number}}/{{max, number}}",
     "chooseReason": "Escolhe um motivo",
@@ -162,7 +162,7 @@
   },
   "reportSent": {
     "thanks": "Obrigado, vamos rever.",
-    "canSkip": "Preferes saltá-lo?",
+    "canSkip": "Este dilema pode ser saltado.",
     "skip": "Saltar dilema"
   },
   "revealEarly": {
@@ -693,7 +693,7 @@
   },
   "sound": {
     "label": "Som",
-    "hint": "Também a vibração"
+    "hint": "Efeitos sonoros e vibração"
   },
   "playDilemma": {
     "title": "Nova sala",
@@ -882,7 +882,7 @@
       "lead": "Serve para te mostrar dilemas, salas e anúncios adequados à tua idade.",
       "year": "Ano de nascimento",
       "chooseYear": "Escolhe um ano",
-      "month": "E em que mês?",
+      "month": "Mês de nascimento",
       "chooseMonth": "Escolhe um mês"
     },
     "underage": {
@@ -892,10 +892,10 @@
     "country": {
       "title": "O TheLever ainda não está disponível no teu país",
       "text": "As regras sobre dados e jogos mudam de um país para outro, e ainda não o podemos oferecer onde estás.",
-      "contact": "Achas que é um erro? Escreve-nos"
+      "contact": "Comunicar um erro"
     },
     "consent": {
-      "title": "Antes de jogar: o que acontece aos teus votos",
+      "title": "O que acontece aos teus votos",
       "points": {
         "play": {
           "title": "Só para jogar.",
@@ -920,12 +920,12 @@
       },
       "privacy": "Ler a política de privacidade",
       "funding": "Como o TheLever é financiado",
-      "why": "<strong>Porque te pedimos isto à parte:</strong> um voto num dilema pode mostrar o que pensas ou algo da tua vida privada, e a lei de proteção de dados (RGPD) exige uma autorização expressa para isso.",
+      "why": "<strong>Porque te pedimos isto à parte.</strong> Um voto num dilema pode mostrar o que pensas ou algo da tua vida privada, e a lei de proteção de dados (RGPD) exige uma autorização expressa para isso.",
       "terms": "Li e aceito as <terms>condições de utilização</terms>.",
       "statement": "Dou o meu consentimento explícito para que o TheLever trate os meus votos, previsões e reações, e o que outros preveem ou reagem sobre mim, só para jogar e como explicado acima. Sei que podem mostrar as minhas convicções ou algo da minha vida privada e que posso retirar este consentimento quando quiser.",
-      "checkBoth": "Marca as duas caixas para continuar.",
-      "checkOne": "Marca a caixa para continuar.",
-      "declined": "<strong>Sem isto não se pode jogar:</strong> os teus votos e previsões são o jogo.",
+      "checkBoth": "Marca as duas caixas",
+      "checkOne": "Marca a caixa",
+      "declined": "<strong>Sem isto não se pode jogar.</strong> Os teus votos e previsões são o jogo.",
       "changed": "<strong>Mudámos a autorização do jogo.</strong> Lê-a e dá-a de novo para continuares a jogar."
     },
     "newTerms": {
@@ -939,7 +939,7 @@
     "funding": {
       "title": "Como é financiado",
       "close": "Fechar",
-      "lead": "O TheLever é grátis. É pago assim:",
+      "lead": "O TheLever é grátis e é pago destas formas.",
       "ads": {
         "title": "Anúncios.",
         "text": "Nunca enquanto votas, e nunca recebem nada do que votas."
@@ -1026,8 +1026,6 @@
     },
     "game": "Jogo",
     "language": "Idioma da app",
-    "sound": "Som",
-    "soundText": "Efeitos sonoros e vibração",
     "privacy": "Privacidade e dados",
     "privacyPolicy": "Política de privacidade",
     "terms": "Condições de utilização",
@@ -1084,7 +1082,8 @@
       "loading": "A carregar os avisos…",
       "failed": "Não foi possível carregar os avisos.",
       "retry": "Tentar de novo",
-      "licence": "Licença {{licence}}"
+      "licence": "Licença {{licence}}",
+      "text": "Texto da licença"
     }
   },
   "donations": {
@@ -1105,8 +1104,8 @@
   },
   "moderationNotice": {
     "reportTitle": "Analisámos a tua denúncia",
-    "aboutDilemma": "Sobre o dilema «{{text}}», que denunciaste a {{date}} como <strong>{{reason}}</strong>:",
-    "aboutNickname": "Sobre a alcunha «{{nickname}}», que denunciaste a {{date}} como <strong>{{reason}}</strong>:",
+    "aboutDilemma": "Denunciaste o dilema «{{text}}» a {{date}} como <strong>{{reason}}</strong>.",
+    "aboutNickname": "Denunciaste a alcunha «{{nickname}}» a {{date}} como <strong>{{reason}}</strong>.",
     "withdrawnDilemma": "Retirámo-lo do catálogo.",
     "withdrawnNickname": "Retirámo-la.",
     "kept": "Mantemo-lo porque não viola as condições de utilização nem a lei.",
@@ -1114,13 +1113,13 @@
     "appeal": "Se não concordares, podes reclamar em Definições → Contacto e denúncias.",
     "understood": "Entendido",
     "nicknameTitle": "Retirámos a tua alcunha",
-    "nicknameWhat": "A tua alcunha «{{nickname}}»:",
-    "reasonLabel": "Motivo:",
-    "factsLabel": "Factos:",
-    "ruleLabel": "Regra:",
-    "ruleValue": "secção {{rule}} das condições de utilização.",
-    "whoLabel": "Quem decidiu:",
-    "whoValue": "uma pessoa da equipa, após uma denúncia.",
+    "nicknameWhat": "A tua alcunha era «{{nickname}}».",
+    "reasonLabel": "Motivo",
+    "factsLabel": "Factos",
+    "ruleLabel": "Regra",
+    "ruleValue": "Secção {{rule}} das condições de utilização.",
+    "whoLabel": "Quem decidiu",
+    "whoValue": "Uma pessoa da equipa, após uma denúncia.",
     "nicknameEffect": "Nas salas abertas apareces agora com uma alcunha genérica e, ao entrar noutra sala, terás de escrever uma nova.",
     "reasons": {
       "offensive": "ofensivo",
@@ -1131,12 +1130,12 @@
       "other": "outro motivo"
     },
     "reasonSentences": {
-      "offensive": "é ofensiva.",
-      "confusing": "é confusa.",
-      "mistranslated": "está mal traduzida.",
-      "impersonation": "faz-se passar por outra pessoa.",
-      "illegal": "pode ser ilegal.",
-      "other": "viola as condições de utilização."
+      "offensive": "É ofensiva.",
+      "confusing": "É confusa.",
+      "mistranslated": "Está mal traduzida.",
+      "impersonation": "Faz-se passar por outra pessoa.",
+      "illegal": "Pode ser ilegal.",
+      "other": "Viola as condições de utilização."
     }
   },
   "contact": {
@@ -1157,11 +1156,11 @@
     "reference": "Link ou código do dilema, ou a sala e a alcunha",
     "referencePlaceholder": "thelever.app/pt/…",
     "explanation": "Porque achas que é ilegal",
-    "explanationPlaceholder": "Explica que norma achas que viola e porquê",
+    "explanationHelp": "Explica que norma achas que viola e porquê.",
     "name": "O teu nome (opcional)",
-    "namePlaceholder": "Podes denunciar de forma anónima",
+    "nameHelp": "Podes denunciar de forma anónima.",
     "email": "O teu email (opcional)",
-    "emailPlaceholder": "Para te contarmos o que decidimos",
+    "emailHelp": "Para te contarmos o que decidimos.",
     "goodFaith": "Declaro de boa-fé que a informação é exata e completa.",
     "send": "Enviar denúncia",
     "sending": "A enviar…",

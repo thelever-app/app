@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Icon, type IconName } from '../components/icon.tsx';
+import { Switch } from '../components/switch.tsx';
 import { useDonationUrl } from '../config/donation-url.tsx';
 import { legalPathsIn } from '../first-access/legal-links.ts';
 import { HOME_PATH } from '../home-path.ts';
@@ -25,11 +26,25 @@ import {
 import styles from './settings.module.css';
 
 /** What a row of the settings says: its name and, below, what it is about. */
-function RowText({ title, detail }: { readonly title: string; readonly detail?: string }) {
+function RowText({
+  title,
+  detail,
+  titleId,
+  detailId,
+}: {
+  readonly title: string;
+  readonly detail?: string;
+  readonly titleId?: string;
+  readonly detailId?: string;
+}) {
   return (
     <span className={styles.rowText}>
-      <span>{title}</span>
-      {detail && <span className={styles.rowDetail}>{detail}</span>}
+      <span id={titleId}>{title}</span>
+      {detail && (
+        <span id={detailId} className={styles.rowDetail}>
+          {detail}
+        </span>
+      )}
     </span>
   );
 }
@@ -60,6 +75,8 @@ export function SettingsScreen({
   const [muted, setMuted] = useMuted();
   const [choosingLanguage, setChoosingLanguage] = useState(false);
   const supportText = useId();
+  const soundTitle = useId();
+  const soundText = useId();
   const legal = legalPathsIn(i18n.resolvedLanguage ?? 'es');
   const language = LANGUAGE_NAMES[(i18n.resolvedLanguage ?? 'es') as LanguageDto];
   const page = (icon: IconName, title: string, href: string) => (
@@ -115,17 +132,21 @@ export function SettingsScreen({
             <RowText title={t('appSettings.language')} detail={language} />
             <Icon name="chevronRight" size={20} />
           </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!muted}
-            className={styles.row}
-            onClick={() => setMuted(!muted)}
-          >
+          <label className={styles.row}>
             <Icon name={muted ? 'volumeOff' : 'volumeUp'} size={22} />
-            <RowText title={t('appSettings.sound')} detail={t('appSettings.soundText')} />
-            <span className={styles.toggle} data-on={!muted} aria-hidden="true" />
-          </button>
+            <RowText
+              title={t('sound.label')}
+              detail={t('sound.hint')}
+              titleId={soundTitle}
+              detailId={soundText}
+            />
+            <Switch
+              checked={!muted}
+              aria-labelledby={soundTitle}
+              aria-describedby={soundText}
+              onChange={(event) => setMuted(!event.target.checked)}
+            />
+          </label>
         </Block>
         <Block title={t('appSettings.privacy')}>
           {screenOf(

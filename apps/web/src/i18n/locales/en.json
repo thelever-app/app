@@ -140,7 +140,7 @@
       "impersonation": "Impersonates someone"
     },
     "comment": "Comment (optional)",
-    "placeholder": "What did you notice?",
+    "placeholder": "Describe the problem",
     "noPersonalData": "Don't include personal details.",
     "counter": "{{count, number}}/{{max, number}}",
     "chooseReason": "Pick a reason",
@@ -152,7 +152,7 @@
   },
   "reportSent": {
     "thanks": "Thanks, we’ll review it.",
-    "canSkip": "Rather skip it?",
+    "canSkip": "This dilemma can be skipped.",
     "skip": "Skip dilemma"
   },
   "revealEarly": {
@@ -664,7 +664,7 @@
   },
   "sound": {
     "label": "Sound",
-    "hint": "Vibration too"
+    "hint": "Sound effects and vibration"
   },
   "playDilemma": {
     "title": "New room",
@@ -842,7 +842,7 @@
       "lead": "It is used to show you dilemmas, rooms and ads suited to your age.",
       "year": "Year of birth",
       "chooseYear": "Choose a year",
-      "month": "And in which month?",
+      "month": "Month of birth",
       "chooseMonth": "Choose a month"
     },
     "underage": {
@@ -852,10 +852,10 @@
     "country": {
       "title": "TheLever is not available in your country yet",
       "text": "Rules on data and games change from one country to another, and we cannot offer it where you are yet.",
-      "contact": "Think this is a mistake? Write to us"
+      "contact": "Report a mistake"
     },
     "consent": {
-      "title": "Before you play: what happens to your votes",
+      "title": "What happens to your votes",
       "points": {
         "play": {
           "title": "Only to play.",
@@ -880,12 +880,12 @@
       },
       "privacy": "Read the privacy policy",
       "funding": "How TheLever is funded",
-      "why": "<strong>Why we ask for it separately:</strong> a vote on a dilemma can show what you think or something about your private life, and data protection law (GDPR) requires express consent for that.",
+      "why": "<strong>Why we ask for it separately.</strong> A vote on a dilemma can show what you think or something about your private life, and data protection law (GDPR) requires express consent for that.",
       "terms": "I have read and accept the <terms>terms of use</terms>.",
       "statement": "I give my explicit consent for TheLever to process my votes, predictions and reactions, and what others predict or react about me, only to play and as explained above. I know they can show my beliefs or something about my private life and that I can withdraw this consent at any time.",
-      "checkBoth": "Tick both boxes to continue.",
-      "checkOne": "Tick the box to continue.",
-      "declined": "<strong>Without this you cannot play:</strong> your votes and predictions are the game.",
+      "checkBoth": "Tick both boxes",
+      "checkOne": "Tick the box",
+      "declined": "<strong>Without this you cannot play.</strong> Your votes and predictions are the game.",
       "changed": "<strong>We have changed the game consent.</strong> Read it and give it again to keep playing."
     },
     "newTerms": {
@@ -899,7 +899,7 @@
     "funding": {
       "title": "How it is funded",
       "close": "Close",
-      "lead": "TheLever is free. This is how it is paid for:",
+      "lead": "TheLever is free and is paid for in these ways.",
       "ads": {
         "title": "Ads.",
         "text": "Never while you vote, and they never get anything of what you vote."
@@ -986,8 +986,6 @@
     },
     "game": "Game",
     "language": "App language",
-    "sound": "Sound",
-    "soundText": "Sound effects and vibration",
     "privacy": "Privacy and data",
     "privacyPolicy": "Privacy policy",
     "terms": "Terms of use",
@@ -1044,7 +1042,8 @@
       "loading": "Loading the notices…",
       "failed": "The notices could not be loaded.",
       "retry": "Try again",
-      "licence": "{{licence}} licence"
+      "licence": "{{licence}} licence",
+      "text": "Licence text"
     }
   },
   "donations": {
@@ -1065,8 +1064,8 @@
   },
   "moderationNotice": {
     "reportTitle": "We have reviewed your report",
-    "aboutDilemma": "About the dilemma “{{text}}”, which you reported on {{date}} as <strong>{{reason}}</strong>:",
-    "aboutNickname": "About the nickname “{{nickname}}”, which you reported on {{date}} as <strong>{{reason}}</strong>:",
+    "aboutDilemma": "You reported the dilemma “{{text}}” on {{date}} as <strong>{{reason}}</strong>.",
+    "aboutNickname": "You reported the nickname “{{nickname}}” on {{date}} as <strong>{{reason}}</strong>.",
     "withdrawnDilemma": "We have withdrawn it from the catalogue.",
     "withdrawnNickname": "We have withdrawn it.",
     "kept": "We are keeping it because it breaks neither the terms of use nor the law.",
@@ -1074,13 +1073,13 @@
     "appeal": "If you disagree, you can appeal from Settings → Contact and reports.",
     "understood": "Got it",
     "nicknameTitle": "We have withdrawn your nickname",
-    "nicknameWhat": "Your nickname “{{nickname}}”:",
-    "reasonLabel": "Reason:",
-    "factsLabel": "Facts:",
-    "ruleLabel": "Rule:",
-    "ruleValue": "section {{rule}} of the terms of use.",
-    "whoLabel": "Who decided:",
-    "whoValue": "a person on the team, after a report.",
+    "nicknameWhat": "Your nickname was “{{nickname}}”.",
+    "reasonLabel": "Reason",
+    "factsLabel": "Facts",
+    "ruleLabel": "Rule",
+    "ruleValue": "Section {{rule}} of the terms of use.",
+    "whoLabel": "Who decided",
+    "whoValue": "A person on the team, after a report.",
     "nicknameEffect": "In open rooms you now appear with a generic nickname, and when you join another room you will have to write a new one.",
     "reasons": {
       "offensive": "offensive",
@@ -1091,12 +1090,12 @@
       "other": "another reason"
     },
     "reasonSentences": {
-      "offensive": "it is offensive.",
-      "confusing": "it is confusing.",
-      "mistranslated": "it is badly translated.",
-      "impersonation": "it impersonates someone else.",
-      "illegal": "it may be illegal.",
-      "other": "it breaks the terms of use."
+      "offensive": "It is offensive.",
+      "confusing": "It is confusing.",
+      "mistranslated": "It is badly translated.",
+      "impersonation": "It impersonates someone else.",
+      "illegal": "It may be illegal.",
+      "other": "It breaks the terms of use."
     }
   },
   "contact": {
@@ -1117,11 +1116,11 @@
     "reference": "Link or code of the dilemma, or the room and the nickname",
     "referencePlaceholder": "thelever.app/en/…",
     "explanation": "Why you think it is illegal",
-    "explanationPlaceholder": "Explain which law you think it breaks and why",
+    "explanationHelp": "Explain which law you think it breaks and why.",
     "name": "Your name (optional)",
-    "namePlaceholder": "You can report anonymously",
+    "nameHelp": "You can report anonymously.",
     "email": "Your email (optional)",
-    "emailPlaceholder": "To tell you what we decided",
+    "emailHelp": "To tell you what we decided.",
     "goodFaith": "I declare in good faith that this information is accurate and complete.",
     "send": "Send report",
     "sending": "Sending…",

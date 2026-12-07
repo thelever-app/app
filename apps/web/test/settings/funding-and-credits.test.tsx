@@ -98,6 +98,23 @@ describe('NoticesScreen', () => {
     expect(screen.getByText('TestApacheText')).toBeDefined();
   });
 
+  it('should keep the text of each licence folded under its library', async () => {
+    // Arrange
+    const notices = [
+      { name: 'test-library', version: '1.0.0', licence: 'MIT', author: null, text: 'TestText' },
+    ];
+    const fetchNotices = (async () => Response.json({ notices, licences: {} })) as typeof fetch;
+
+    // Act
+    await renderAtRoute(<NoticesScreen fetchNotices={fetchNotices} />);
+
+    // Assert
+    const heading = await screen.findByRole('heading', { name: 'test-library 1.0.0' });
+    const folded = heading.closest('section')?.querySelector('details');
+    expect(folded?.open).toBe(false);
+    expect(folded?.textContent).toContain('TestText');
+  });
+
   it('should offer to try again when the notices do not load', async () => {
     // Arrange
     let attempts = 0;

@@ -1,8 +1,40 @@
+/* The header of the public web, for whoever opens the form from outside the app. */
+.webHeader {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  box-sizing: border-box;
+}
+
+/* The logo of the public web: La Palanca waving before the name. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 32px;
+  font-weight: 700;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.stripe {
+  composes: hazard from '../styles/hazard.module.css';
+  flex: none;
+  height: 8px;
+}
+
 .main {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px 24px 24px;
+  padding: var(--space-2) var(--space-4) var(--space-6);
+}
+
+.webHeader ~ .main {
+  padding-top: 20px;
 }
 
 .title {
@@ -11,10 +43,22 @@
 }
 
 .text {
+  composes: label from '../styles/typography.module.css';
   margin: 0;
-  font-size: 14px;
-  line-height: 21px;
-  color: var(--color-ink);
+  color: var(--color-ink-soft);
+}
+
+/* A field with the help that stays below it while the person writes. */
+.withHelp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help {
+  composes: caption from '../styles/typography.module.css';
+  margin: 0;
+  color: var(--color-ink-muted);
 }
 
 .explanation {
@@ -47,12 +91,19 @@
   color: var(--color-ink-muted);
 }
 
+/* Another notice, from the start: a link, not an action that competes with sending. */
 .another {
   align-self: flex-start;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  color: var(--color-ink);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
 }

@@ -1,12 +1,4 @@
-/* The steps of the first access: a column with its content, and the actions at the bottom. */
-.step {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-6) var(--space-6) 28px;
-}
-
+/* The steps of the first access: what scrolls, and the actions fixed at the bottom below a line. */
 .scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -14,11 +6,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-6) var(--space-6) var(--space-4);
+  padding: var(--space-6) var(--space-4) var(--space-4);
 }
 
 .scroll > * {
   flex-shrink: 0;
+}
+
+/* Below a header, the step starts closer to it. */
+.underHeader {
+  padding-top: var(--space-2);
 }
 
 .stepOf {
@@ -32,17 +29,12 @@
 }
 
 .lead {
-  margin: calc(-1 * var(--space-3)) 0 0;
+  margin: calc(-1 * var(--space-1)) 0 0;
   color: var(--color-ink-muted);
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line-height);
-  font-weight: 500;
+  composes: field from '../screens/form.module.css';
 }
 
 /* A select drawn as the design draws it: the arrow of the app, clear of its right edge. */
@@ -52,19 +44,16 @@
 }
 
 .select {
+  composes: input from '../screens/form.module.css';
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 52px;
-  padding: 0 44px 0 14px;
   appearance: none;
   cursor: pointer;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
-  font: inherit;
-  font-size: var(--type-body-size);
-  color: var(--color-ink);
+}
+
+/* Room for the arrow, whatever order the bundle puts the field in. */
+.selectField .select {
+  padding-right: 44px;
 }
 
 .selectArrow {
@@ -76,42 +65,17 @@
   pointer-events: none;
 }
 
-.grow {
-  flex-grow: 1;
-}
-
-.error {
-  margin: 0;
-  color: var(--color-ink);
-  font-weight: 600;
-}
-
 .actions {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-6) var(--space-6);
+  padding: var(--space-3) var(--space-4) var(--space-6);
   border-top: 1px solid var(--color-border);
 }
 
 .primary {
-  composes: primary from '../styles/buttons.module.css';
-  width: 100%;
-  min-height: 52px;
-}
-
-.primary:disabled {
-  background: var(--color-surface);
-  color: var(--color-ink-muted);
-  box-shadow: none;
-  cursor: default;
-}
-
-.hint {
-  composes: caption from '../styles/typography.module.css';
-  color: var(--color-ink-muted);
-  text-align: center;
+  composes: primary full from '../styles/buttons.module.css';
 }
 
 .textButton {
@@ -132,11 +96,19 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: 500;
   color: var(--color-ink);
+  text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
 }
 
+/* Points of what something means, each with its icon in a circle: the consent, the funding, and
+   what deleting the data or withdrawing the consent does. */
 .points {
   margin: 0;
   padding: 0;
@@ -177,18 +149,20 @@
   gap: var(--space-3);
 }
 
+/* What the funding starts with, below its title. */
+.fundingLead {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
 /* The way to the donation page, outside the app. */
 .donate {
+  composes: secondary from '../styles/buttons.module.css';
   align-self: flex-start;
-  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
-  color: var(--color-ink);
-  font-weight: 600;
   text-decoration: none;
 }
 
@@ -197,19 +171,6 @@
   padding: var(--space-3) 14px;
   border-radius: var(--radius-md);
   background: var(--color-surface);
-}
-
-/* What stops the person: the declined documents, in ink, as the design system's alerts. */
-.alert {
-  margin: 0;
-  padding: var(--space-3) 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-ink);
-  color: var(--color-bg);
-}
-
-.alert strong {
-  color: var(--color-primary);
 }
 
 .checks {
@@ -244,17 +205,18 @@
   text-underline-offset: 3px;
 }
 
-/* Where the person stops for good: in the middle of the screen, with its icon. */
-.stop {
+/* A screen that says where the person stands, in the middle of it: its icon, its title, what it
+   means and the way on. */
+.message {
   flex-grow: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--space-4);
-  padding: 0 var(--space-6);
+  padding: var(--space-6) var(--space-4);
 }
 
-.stopIcon {
+.messageIcon {
   width: 56px;
   height: 56px;
   display: inline-flex;
@@ -274,7 +236,7 @@
   flex-grow: 1;
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-6) 28px;
+  padding: 0 var(--space-4) 28px;
 }
 
 /* The level-crossing stripe of the brand, thicker on the welcome. */
@@ -297,10 +259,10 @@
 /* The scene runs from edge to edge of the column. */
 .welcomeArt {
   display: block;
-  width: calc(100% + 2 * var(--space-6));
+  width: calc(100% + 2 * var(--space-4));
   max-width: none;
   height: auto;
-  margin-inline: calc(-1 * var(--space-6));
+  margin-inline: calc(-1 * var(--space-4));
 }
 
 .welcomeBrand {
@@ -344,51 +306,6 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-}
-
-/* The sheet of how TheLever is funded. */
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgb(23 20 15 / 50%);
-}
-
-.sheet {
-  position: fixed;
-  inset: auto 0 0;
-  max-height: 85dvh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-6) var(--space-6);
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: var(--color-bg);
-  color: var(--color-ink);
-}
-
-.sheetHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sheetTitle {
-  composes: titleSheet from '../styles/typography.module.css';
-  margin: 0;
-}
-
-.close {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-ink);
-  cursor: pointer;
 }
 
 /* The link back to DB-IP that its licence asks for, discreet, where its countries are used. */
