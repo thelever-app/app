@@ -1,4 +1,5 @@
 import type { LeagueDayRepository } from '../../application/ports/league-day-repository.port.ts';
+import { LEAGUE_AMBIENCES, type LeagueAmbience } from '../../domain/entities/league.ts';
 import { LeagueDay, type LeagueDaySnapshot } from '../../domain/entities/league-day.ts';
 
 /** Stores snapshots, not the days themselves, so changes that were not saved are lost like in a database. */
@@ -6,11 +7,15 @@ export class InMemoryLeagueDayRepository implements LeagueDayRepository {
   readonly #snapshots = new Map<string, LeagueDaySnapshot>();
 
   async save(day: LeagueDay): Promise<void> {
-    this.#snapshots.set(keyOf(day.leagueId, day.day), day.toSnapshot());
+    this.#snapshots.set(keyOf(day.leagueId, day.day, day.ambience), day.toSnapshot());
   }
 
-  async find(leagueId: string, day: string): Promise<LeagueDay | undefined> {
-    const snapshot = this.#snapshots.get(keyOf(leagueId, day));
+  async find(
+    leagueId: string,
+    day: string,
+    ambience: LeagueAmbience,
+  ): Promise<LeagueDay | undefined> {
+    const snapshot = this.#snapshots.get(keyOf(leagueId, day, ambience));
     return snapshot && LeagueDay.fromSnapshot(snapshot);
   }
 
@@ -19,7 +24,11 @@ export class InMemoryLeagueDayRepository implements LeagueDayRepository {
       .filter(
         (snapshot) => snapshot.leagueId === leagueId && snapshot.day >= from && snapshot.day <= to,
       )
-      .sort((a, b) => a.day.localeCompare(b.day))
+      .sort(
+        (a, b) =>
+          a.day.localeCompare(b.day) ||
+          LEAGUE_AMBIENCES.indexOf(a.ambience) - LEAGUE_AMBIENCES.indexOf(b.ambience),
+      )
       .map((snapshot) => LeagueDay.fromSnapshot(snapshot));
   }
 
@@ -37,6 +46,6 @@ export class InMemoryLeagueDayRepository implements LeagueDayRepository {
   }
 }
 
-function keyOf(leagueId: string, day: string): string {
-  return JSON.stringify([leagueId, day]);
+function keyOf(leagueId: string, day: string, ambience: LeagueAmbience): string {
+  return JSON.stringify([leagueId, day, ambience]);
 }

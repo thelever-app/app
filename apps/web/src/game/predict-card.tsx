@@ -25,6 +25,8 @@ interface PredictCardProps {
   readonly voteNote?: string | undefined;
   /** Said under the question, to who votes: whom of how many they predict in a sent game. */
   readonly note?: string | undefined;
+  /** What it asks in place of «¿Qué crees que votó cada uno?». */
+  readonly question?: string | undefined;
   readonly predictions: Predictions;
   /** The ones whose vote the player predicts, as the room says. */
   readonly playersToPredict: readonly string[];
@@ -66,6 +68,7 @@ export function PredictCard({
   vote,
   voteNote,
   note,
+  question,
   predictions,
   playersToPredict,
   players,
@@ -120,7 +123,7 @@ export function PredictCard({
         )}
         <section className={styles.section} aria-labelledby={headingId}>
           <h1 id={headingId} className={styles.heading}>
-            {voted ? t('predict.voteQuestion') : t('predict.aboutYouQuestion')}
+            {voted ? (question ?? t('predict.voteQuestion')) : t('predict.aboutYouQuestion')}
           </h1>
           {voted && note && <p className={styles.note}>{note}</p>}
           <ul className={styles.players}>

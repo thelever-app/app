@@ -422,7 +422,8 @@ export interface Database {
   leagues: {
     id: string;
     name: string;
-    ambience: 'classic' | 'spicy';
+    /** The daily dilemmas it plays, classic first. */
+    daily_dilemmas: ('classic' | 'spicy')[];
     time_zone: string;
     founder_member_id: string;
     founded_at: Date;
@@ -443,6 +444,8 @@ export interface Database {
   league_days: {
     league_id: string;
     day: string;
+    /** The one of its daily dilemma. */
+    ambience: 'classic' | 'spicy';
     time_zone: string;
     dilemma_id: string;
     dilemma_version: number;
@@ -453,6 +456,7 @@ export interface Database {
   league_day_answers: {
     league_id: string;
     day: string;
+    ambience: 'classic' | 'spicy';
     member_id: string;
     position: number;
     vote: string;
@@ -461,6 +465,7 @@ export interface Database {
   league_day_predictions: {
     league_id: string;
     day: string;
+    ambience: 'classic' | 'spicy';
     member_id: string;
     position: number;
     player_id: string;
@@ -469,6 +474,7 @@ export interface Database {
   league_day_points: {
     league_id: string;
     day: string;
+    ambience: 'classic' | 'spicy';
     member_id: string;
     points: number;
   };
@@ -476,6 +482,7 @@ export interface Database {
   league_day_reports: {
     league_id: string;
     day: string;
+    ambience: 'classic' | 'spicy';
     member_id: string;
     position: number;
   };

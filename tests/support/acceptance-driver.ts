@@ -5565,12 +5565,13 @@ export class AcceptanceDriver implements GameDriver {
         ...each: unknown[]
       ) => ReturnType<GameDriver['spicyLeagueLockedFor']>
     )(...args);
-  readonly canChangeTheLeagueAmbience: GameDriver['canChangeTheLeagueAmbience'] = (...args) =>
-    (
-      this.#daily.canChangeTheLeagueAmbience as (
-        ...each: unknown[]
-      ) => ReturnType<GameDriver['canChangeTheLeagueAmbience']>
-    )(...args);
+  readonly canChangeTheDailyDilemmasOfTheLeague: GameDriver['canChangeTheDailyDilemmasOfTheLeague'] =
+    (...args) =>
+      (
+        this.#daily.canChangeTheDailyDilemmasOfTheLeague as (
+          ...each: unknown[]
+        ) => ReturnType<GameDriver['canChangeTheDailyDilemmasOfTheLeague']>
+      )(...args);
   readonly leagueInvitationSharedBy: GameDriver['leagueInvitationSharedBy'] = (...args) =>
     (
       this.#daily.leagueInvitationSharedBy as (
@@ -5616,6 +5617,46 @@ export class AcceptanceDriver implements GameDriver {
       this.#daily.leagueRefusalSeenBy as (
         ...each: unknown[]
       ) => ReturnType<GameDriver['leagueRefusalSeenBy']>
+    )(...args);
+  readonly dailyDilemmasOfTheLeagueSeenBy: GameDriver['dailyDilemmasOfTheLeagueSeenBy'] = (
+    ...args
+  ) =>
+    (
+      this.#daily.dailyDilemmasOfTheLeagueSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyDilemmasOfTheLeagueSeenBy']>
+    )(...args);
+  readonly memberJoinsTheLeague: GameDriver['memberJoinsTheLeague'] = (...args) =>
+    (
+      this.#daily.memberJoinsTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['memberJoinsTheLeague']>
+    )(...args);
+  readonly toPredictInTheLeagueBy: GameDriver['toPredictInTheLeagueBy'] = (...args) =>
+    (
+      this.#daily.toPredictInTheLeagueBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['toPredictInTheLeagueBy']>
+    )(...args);
+  readonly predictWhoJoinedTheLeague: GameDriver['predictWhoJoinedTheLeague'] = (...args) =>
+    (
+      this.#daily.predictWhoJoinedTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['predictWhoJoinedTheLeague']>
+    )(...args);
+  readonly untilTheLeagueDayCloses: GameDriver['untilTheLeagueDayCloses'] = (...args) =>
+    (
+      this.#daily.untilTheLeagueDayCloses as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['untilTheLeagueDayCloses']>
+    )(...args);
+  readonly answerCountsInTheClosedLeagueDay: GameDriver['answerCountsInTheClosedLeagueDay'] = (
+    ...args
+  ) =>
+    (
+      this.#daily.answerCountsInTheClosedLeagueDay as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['answerCountsInTheClosedLeagueDay']>
     )(...args);
   readonly joinTheLeagueOn: GameDriver['joinTheLeagueOn'] = (...args) =>
     (

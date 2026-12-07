@@ -16,8 +16,8 @@ import screen from '../screens/screen.module.css';
 export type LeagueRefusal = 'gone' | 'full' | 'adults' | 'taken-out';
 
 /**
- * What the link of a league shows whoever is not in it: its name, its ambience and its members,
- * and their own nickname and avatar to join. A nickname already in the league cannot be taken.
+ * What the link of a league shows whoever is not in it: its name, the daily dilemmas it plays and
+ * its members, and their own nickname and avatar to join. A nickname already in the league cannot be taken.
  */
 export function JoinLeague({
   preview,
@@ -88,21 +88,28 @@ export function JoinLeague({
           <span className={styles.leagueLine}>{names}</span>
         </div>
         <section className={styles.card}>
-          <p className={styles.label}>
-            {t('league.join.ambience')}
-            {preview.ambience === 'spicy' && (
-              <span className={styles.adults}>
-                <Icon name="localFireDepartment" size={14} />
-                {t('daily.adults')}
+          <p className={styles.label}>{t('league.join.dailyDilemmas')}</p>
+          <p className={styles.text} data-testid="league-daily-dilemmas">
+            {preview.dailyDilemmas.map((each) => (
+              <span key={each} className={styles.leagueName} data-ambience={each}>
+                {t(`league.dailyDilemmas.${each}.name`)}
+                {each === 'spicy' && (
+                  <span className={styles.adults}>
+                    <Icon name="localFireDepartment" size={14} />
+                    {t('daily.adults')}
+                  </span>
+                )}{' '}
               </span>
-            )}
+            ))}
           </p>
-          <p className={styles.text}>
-            {t(preview.ambience === 'spicy' ? 'league.join.spicyLine' : 'league.join.classicLine')}
+          <p className={styles.note}>
+            {t('league.join.perDay', { count: preview.dailyDilemmas.length })}{' '}
+            {t('league.join.reveal')}
           </p>
-          <p className={styles.note}>{t('league.join.reveal')}</p>
-          {preview.ambience === 'spicy' && (
-            <p className={styles.note}>{t('league.join.adultsOnly')}</p>
+          {preview.dailyDilemmas.includes('spicy') && (
+            <p className={styles.note}>
+              {t('league.join.withAdults')} {t('league.join.adultsOnly')}
+            </p>
           )}
         </section>
         <div className={styles.field}>

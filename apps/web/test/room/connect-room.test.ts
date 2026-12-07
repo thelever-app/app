@@ -56,6 +56,7 @@ function unusedApi(): RoomApi {
     league: vi.fn(),
     joinLeague: vi.fn(),
     answerLeagueDay: vi.fn(),
+    predictLeagueDay: vi.fn(),
     leaveLeague: vi.fn(),
     takeOutOfLeague: vi.fn(),
     bringBackToLeague: vi.fn(),

@@ -8,7 +8,11 @@ export function newLeaguePath(ambience: 'classic' | 'spicy'): string {
   return `/leagues/new?ambience=${ambience}`;
 }
 
-/** The link of a league: the only key to it, as the link of a sent game. */
-export function leaguePath(leagueId: string): string {
-  return `/league/${encodeURIComponent(leagueId)}`;
+/**
+ * The link of a league: the only key to it, as the link of a sent game. From the home, with the
+ * daily dilemma of the league to open.
+ */
+export function leaguePath(leagueId: string, dilemma?: 'classic' | 'spicy'): string {
+  const path = `/league/${encodeURIComponent(leagueId)}`;
+  return dilemma ? `${path}?dilemma=${dilemma}` : path;
 }

@@ -143,6 +143,7 @@ export {
   FoundLeagueResponseDto,
   JoinLeagueRequestDto,
   LeagueAmbienceDto,
+  LeagueDailyDilemmasDto,
   LeagueDto,
   LeaguePreviewDto,
   LeagueQueryDto,
@@ -150,7 +151,9 @@ export {
   TakeOutOfLeagueRequestDto,
   ReportLeagueDilemmaRequestDto,
   LikeLeagueDilemmaRequestDto,
+  PredictLeagueDayRequestDto,
   YourLeaguesResponseDto,
   type LeagueRankingDto,
   type LeagueRevealDto,
+  type LeagueTodayDto,
 } from './http/league.ts';

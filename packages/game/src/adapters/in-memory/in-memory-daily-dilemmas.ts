@@ -37,7 +37,6 @@ export class InMemoryDailyDilemmas implements DailyDilemmas {
       language,
       text: `${language}:${dilemma.dilemmaId}`,
       options: dilemma.optionIds.map((optionId) => ({ optionId, text: `${language}:${optionId}` })),
-      world: { shown: false, answers: 0, needed: 20 },
     };
   }
 

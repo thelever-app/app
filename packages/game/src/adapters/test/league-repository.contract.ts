@@ -11,14 +11,14 @@ const FOUNDED_AT = new Date('2026-12-07T09:00:00.123Z');
 const JOINED_AT = new Date('2026-12-08T10:00:00.456Z');
 
 /**
- * «Los del insti», Spicy, in Mexico City, founded by Ana, with Luis, who answered once, and Marta,
+ * «Los del insti», playing only the spicy dilemma, in Mexico City, founded by Ana, with Luis, who answered once, and Marta,
  * taken out: not the defaults, so a repository that loses them fails.
  */
 export function league(id = 'TestLeagueId'): League {
   const founded = League.found({
     id,
     name: 'Los del insti',
-    ambience: 'spicy',
+    dailyDilemmas: ['spicy'],
     timeZone: 'America/Mexico_City',
     founder: {
       memberId: `${id}-ana`,
@@ -45,10 +45,15 @@ export function league(id = 'TestLeagueId'): League {
 }
 
 /** A closed day of the league with two answers and their points. */
-export function leagueDay(leagueId = 'TestLeagueId', day = '2026-12-08'): LeagueDay {
+export function leagueDay(
+  leagueId = 'TestLeagueId',
+  day = '2026-12-08',
+  ambience: 'classic' | 'spicy' = 'spicy',
+): LeagueDay {
   const opened = LeagueDay.open({
     leagueId,
     day,
+    ambience,
     timeZone: 'America/Mexico_City',
     dilemma: { dilemmaId: 'TestDilemmaId', version: 2, optionIds: ['a', 'b', 'c'] },
   });
@@ -116,7 +121,7 @@ export function describeLeagueRepositoryContract(
       await leagues.delete('TestLeagueId');
 
       expect(await leagues.findById('TestLeagueId')).toBeUndefined();
-      expect(await days.find('TestLeagueId', '2026-12-08')).toBeUndefined();
+      expect(await days.find('TestLeagueId', '2026-12-08', 'spicy')).toBeUndefined();
     });
 
     it('should give back a day as it was saved, with who reported it, and again once its answers are forgotten', async () => {
@@ -125,28 +130,36 @@ export function describeLeagueRepositoryContract(
       const saved = leagueDay();
       saved.report(saved.answeredMemberIds[0]!);
       await days.save(saved);
-      expect((await days.find('TestLeagueId', '2026-12-08'))?.toSnapshot()).toEqual(
+      expect((await days.find('TestLeagueId', '2026-12-08', 'spicy'))?.toSnapshot()).toEqual(
         saved.toSnapshot(),
       );
+      expect(await days.find('TestLeagueId', '2026-12-08', 'classic')).toBeUndefined();
 
       saved.forgetAnswers();
       await days.save(saved);
 
-      expect((await days.find('TestLeagueId', '2026-12-08'))?.toSnapshot()).toEqual(
+      expect((await days.find('TestLeagueId', '2026-12-08', 'spicy'))?.toSnapshot()).toEqual(
         saved.toSnapshot(),
       );
     });
 
-    it('should give the days between two days in order, and delete those before a day', async () => {
+    it('should give the days between two days in order, classic first, and delete those before a day', async () => {
       const { leagues, days } = await create();
       await leagues.save(league());
       for (const day of ['2026-12-09', '2026-12-07', '2026-12-08']) {
         await days.save(leagueDay('TestLeagueId', day));
       }
+      await days.save(leagueDay('TestLeagueId', '2026-12-08', 'classic'));
 
       expect(
-        (await days.findBetween('TestLeagueId', '2026-12-08', '2026-12-09')).map(({ day }) => day),
-      ).toEqual(['2026-12-08', '2026-12-09']);
+        (await days.findBetween('TestLeagueId', '2026-12-08', '2026-12-09')).map(
+          ({ day, ambience }) => [day, ambience],
+        ),
+      ).toEqual([
+        ['2026-12-08', 'classic'],
+        ['2026-12-08', 'spicy'],
+        ['2026-12-09', 'spicy'],
+      ]);
 
       await days.deleteBefore('TestLeagueId', '2026-12-09');
 

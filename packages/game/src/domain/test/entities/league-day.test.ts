@@ -3,6 +3,7 @@ import { LeagueDay } from '../../entities/league-day.ts';
 import { AlreadyAnsweredTheDayError } from '../../errors/already-answered-the-day.error.ts';
 import { DilemmaAlreadyReportedError } from '../../errors/dilemma-already-reported.error.ts';
 import { LeagueDayClosedError } from '../../errors/league-day-closed.error.ts';
+import { LeagueDayNotAnsweredError } from '../../errors/league-day-not-answered.error.ts';
 import { OptionNotInDilemmaError } from '../../errors/option-not-in-dilemma.error.ts';
 import { PlayerNotPredictableError } from '../../errors/player-not-predictable.error.ts';
 import { PredictionsMissingError } from '../../errors/predictions-missing.error.ts';
@@ -18,7 +19,26 @@ function opened(): LeagueDay {
     leagueId: 'league-1',
     day: '2026-12-10',
     timeZone: 'Europe/Madrid',
+    ambience: 'classic',
     dilemma: { dilemmaId: 'truth', version: 1, optionIds: ['a', 'b'] },
+  });
+}
+
+function predict(
+  day: LeagueDay,
+  memberId: string,
+  predictions: Record<string, string>,
+  playing: readonly string[],
+  at = EVENING,
+): void {
+  day.predict({
+    memberId,
+    votePredictions: Object.entries(predictions).map(([playerId, predicted]) => ({
+      playerId,
+      vote: predicted,
+    })),
+    playingMemberIds: playing,
+    at,
   });
 }
 
@@ -87,28 +107,26 @@ describe('the day of a league', () => {
     });
   });
 
+  it('is the one of the ambience of its dilemma', () => {
+    expect(opened().ambience).toBe('classic');
+  });
+
   describe('closing', () => {
-    it('closes when every member who plays has answered', () => {
+    it('stays open when every member who plays has answered, as the league may grow', () => {
       const day = opened();
       answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
       answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
-      expect(day.isClosedAt(EVENING, PLAYING)).toBe(false);
-
       answer(day, 'marta', 'a', { ana: 'a', luis: 'a' });
 
-      expect(day.isClosedAt(EVENING, PLAYING)).toBe(true);
+      expect(day.isClosedAt(EVENING)).toBe(false);
     });
 
     it('closes at the midnight of its time zone', () => {
       const day = opened();
       answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
 
-      expect(day.isClosedAt(new Date(MIDNIGHT.getTime() - 1), PLAYING)).toBe(false);
-      expect(day.isClosedAt(MIDNIGHT, PLAYING)).toBe(true);
-    });
-
-    it('does not close early when nobody has answered', () => {
-      expect(opened().isClosedAt(EVENING, [])).toBe(false);
+      expect(day.isClosedAt(new Date(MIDNIGHT.getTime() - 1))).toBe(false);
+      expect(day.isClosedAt(MIDNIGHT)).toBe(true);
     });
 
     it('gives each member the points of the predictions they got right', () => {
@@ -147,6 +165,132 @@ describe('the day of a league', () => {
 
       expect(day.points).toEqual(new Map([['ana', 0]]));
       expect(day.answeredMemberIds).toEqual(['ana', 'luis']);
+    });
+  });
+
+  describe('predicting who joins later', () => {
+    const WITH_PABLO = [...PLAYING, 'pablo'];
+
+    it('lets a member who answered predict who joined after', () => {
+      const day = opened();
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+      predict(day, 'luis', { pablo: 'b' }, WITH_PABLO);
+
+      expect(day.answerOf('luis')?.votePredictions).toEqual([
+        { playerId: 'ana', vote: 'b' },
+        { playerId: 'marta', vote: 'a' },
+        { playerId: 'pablo', vote: 'b' },
+      ]);
+    });
+
+    it('says who each member still has to predict', () => {
+      const day = opened();
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+      expect(day.stillToPredictBy('luis', WITH_PABLO)).toEqual(['pablo']);
+      expect(day.stillToPredictBy('ana', WITH_PABLO)).toEqual([]);
+      predict(day, 'luis', { pablo: 'b' }, WITH_PABLO);
+      expect(day.stillToPredictBy('luis', WITH_PABLO)).toEqual([]);
+    });
+
+    it('needs the member to have answered first', () => {
+      expect(() => predict(opened(), 'luis', { pablo: 'b' }, WITH_PABLO)).toThrow(
+        LeagueDayNotAnsweredError,
+      );
+    });
+
+    it('never changes a prediction already made', () => {
+      const day = opened();
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+      expect(() => predict(day, 'luis', { ana: 'a' }, WITH_PABLO)).toThrow(
+        PlayerNotPredictableError,
+      );
+    });
+
+    it('takes only members who play and options of the dilemma', () => {
+      const day = opened();
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+      expect(() => predict(day, 'luis', { sara: 'a' }, WITH_PABLO)).toThrow(
+        PlayerNotPredictableError,
+      );
+      expect(() => predict(day, 'luis', { pablo: 'c' }, WITH_PABLO)).toThrow(
+        OptionNotInDilemmaError,
+      );
+    });
+
+    it('cannot be done once its midnight has come', () => {
+      const day = opened();
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'a' });
+
+      expect(() => predict(day, 'luis', { pablo: 'b' }, WITH_PABLO, MIDNIGHT)).toThrow(
+        LeagueDayClosedError,
+      );
+    });
+  });
+
+  describe('its reveal for a member', () => {
+    const WITH_PABLO = [...PLAYING, 'pablo'];
+
+    function played(): LeagueDay {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
+      answer(day, 'pablo', 'a', { ana: 'b', luis: 'a', marta: 'a' }, EVENING, WITH_PABLO);
+      return day;
+    }
+
+    it('is nothing before the member answers, while it is open', () => {
+      expect(played().revealFor('marta')).toBeNull();
+    });
+
+    it('shows only the votes of the member and of those they predicted, with the points so far', () => {
+      expect(played().revealFor('luis')).toEqual({
+        final: false,
+        votes: [
+          { memberId: 'ana', vote: 'b' },
+          { memberId: 'luis', vote: 'a' },
+        ],
+        votePredictions: [
+          { memberId: 'ana', playerId: 'luis', vote: 'a' },
+          { memberId: 'luis', playerId: 'ana', vote: 'b' },
+        ],
+        // One of two voted each option: each right prediction is worth 55.
+        points: [
+          { memberId: 'ana', points: 55 },
+          { memberId: 'luis', points: 55 },
+        ],
+      });
+    });
+
+    it('fills in once the member predicts who joined later', () => {
+      const day = played();
+
+      predict(day, 'luis', { pablo: 'a' }, WITH_PABLO);
+
+      // Two of three voted a and one b: right about a voter of a is 40, about the one of b, 70.
+      expect(day.revealFor('luis')?.points).toEqual([
+        { memberId: 'ana', points: 40 },
+        { memberId: 'luis', points: 110 },
+        { memberId: 'pablo', points: 110 },
+      ]);
+    });
+
+    it('shows everything with the final points once it closes, also to who did not answer', () => {
+      const day = played();
+      day.close(MIDNIGHT, WITH_PABLO);
+
+      const reveal = day.revealFor('marta');
+
+      expect(reveal?.final).toBe(true);
+      expect(reveal?.votes.map(({ memberId }) => memberId)).toEqual(['ana', 'luis', 'pablo']);
+      expect(reveal?.points).toEqual([
+        { memberId: 'ana', points: 40 },
+        { memberId: 'luis', points: 70 },
+        { memberId: 'pablo', points: 110 },
+      ]);
     });
   });
 

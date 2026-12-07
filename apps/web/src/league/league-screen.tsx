@@ -1,8 +1,12 @@
-import type { LeagueDto, LeaguePreviewDto, ReportReasonDto } from '@thelever-app/protocol';
+import type {
+  LeagueAmbienceDto,
+  LeagueDto,
+  LeaguePreviewDto,
+  ReportReasonDto,
+} from '@thelever-app/protocol';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
-import { Avatar } from '../avatar/avatar.tsx';
+import { useParams, useSearchParams } from 'react-router';
 import { Icon } from '../components/icon.tsx';
 import { SelfPlayerIdProvider } from '../components/self-player.tsx';
 import { leaguePath } from '../daily/daily-paths.ts';
@@ -22,7 +26,7 @@ import { shareWithLink } from '../sent-game/share-sent-game.ts';
 import { JoinLeague, type LeagueRefusal, LeagueRefused } from './join-league.tsx';
 import { ConfirmDialog, LeagueMenu, MembersSheet } from './league-menu.tsx';
 import { LeagueReveal } from './league-reveal.tsx';
-import { leaguePlayOf, stepOf, type Today } from './league-view.ts';
+import { leaguePlayOf, stepOf, tabsOf } from './league-view.ts';
 import { LeagueWeek } from './league-week.tsx';
 
 type Loaded =
@@ -74,6 +78,8 @@ async function loadedOf(api: RoomApi, leagueId: string, language: string): Promi
  */
 export function LeagueScreen() {
   const { leagueId = '' } = useParams();
+  const [search] = useSearchParams();
+  const dilemma = chosenOf(search.get('dilemma'));
   const api = useRoomApi();
   const { i18n } = useTranslation();
   const language = deviceLanguage(i18n);
@@ -88,8 +94,19 @@ export function LeagueScreen() {
   useEffect(() => {
     let active = true;
     void loadedOf(api, leagueId, language).then((next) => active && setLoaded(next));
+    // Read again while on screen, but for a failure: the reveal of the day fills in meanwhile.
+    const again = () => {
+      if (document.visibilityState !== 'visible') return;
+      void loadedOf(api, leagueId, language).then(
+        (next) => active && next.status !== 'failed' && setLoaded(next),
+      );
+    };
+    document.addEventListener('visibilitychange', again);
+    const every = setInterval(again, REFRESH_MS);
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', again);
+      clearInterval(every);
     };
   }, [api, leagueId, language]);
 
@@ -123,8 +140,9 @@ export function LeagueScreen() {
       return (
         <SelfPlayerIdProvider playerId={loaded.league.youId}>
           <MemberLeague
-            key={loaded.league.today?.day ?? 'none'}
+            key={loaded.league.today[0]?.day ?? 'none'}
             league={loaded.league}
+            dilemma={dilemma}
             onChange={() => load()}
             onHome={goHome}
           />
@@ -138,13 +156,24 @@ function FailedLine() {
   return <>{t('roomErrors.unknown')}</>;
 }
 
-/** What a member sees of the league, from the day of the league to its week. */
+/** How often an open league is read again, while it is on screen: the reveal fills in meanwhile. */
+const REFRESH_MS = 30_000;
+
+/** The daily dilemma the home opens the league on, if any. */
+function chosenOf(dilemma: string | null): LeagueAmbienceDto | undefined {
+  return dilemma === 'classic' || dilemma === 'spicy' ? dilemma : undefined;
+}
+
+/** What a member sees of the league, from the days of the league to its week. */
 function MemberLeague({
   league,
+  dilemma,
   onChange,
   onHome,
 }: {
   readonly league: LeagueDto;
+  /** The daily dilemma the home opened it on. */
+  readonly dilemma: LeagueAmbienceDto | undefined;
   readonly onChange: () => Promise<void>;
   readonly onHome: () => void;
 }) {
@@ -152,20 +181,24 @@ function MemberLeague({
   const api = useRoomApi();
   const [view, setView] = useState<'day' | 'week'>('day');
   const [previousSeen, setPreviousSeen] = useState(false);
+  const [chosen, setChosen] = useState(dilemma);
+  const [predicting, setPredicting] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [takingOut, setTakingOut] = useState<LeagueDto['members'][number]>();
   const [attempt, setAttempt] = useState(0);
   const [reporting, setReporting] = useState(false);
-  const [reportedHere, setReportedHere] = useState(false);
+  const [reportedHere, setReportedHere] = useState<readonly LeagueAmbienceDto[]>([]);
   const held = useRef<AnswerDraft>(undefined);
   const founder = league.founderId === league.youId;
-  const step = stepOf(league, previousSeen);
+  const step = stepOf(league, previousSeen, chosen);
+  // The daily dilemma of today on screen: to play, or in its reveal.
+  const shown = step.kind === 'none' ? undefined : step.today;
   const link = new URL(leaguePath(league.leagueId), window.location.origin).toString();
-  const missingNames = (league.today?.missing ?? []).flatMap(
+  const missingNames = (shown?.missing ?? []).flatMap(
     (memberId) => league.members.find((member) => member.memberId === memberId)?.nickname ?? [],
   );
-  const closed = league.today === null || league.today.reveal !== null;
+  const open = shown !== undefined && !shown.reveal?.final;
 
   const tell = async (): Promise<Shared> => {
     const shared = await shareWithLink(
@@ -182,23 +215,17 @@ function MemberLeague({
   const shareLink = (): Promise<Shared> =>
     shareWithLink(t('league.share', { name: league.name }), link);
   const successor = league.members.find(({ memberId }) => memberId !== league.youId);
-  const { today } = league;
-  // The dilemma on screen is today’s: to play, answered, or in its own reveal.
-  const todayOnScreen =
-    today !== null &&
-    view === 'day' &&
-    (step.kind === 'play' ||
-      step.kind === 'answered' ||
-      (step.kind === 'reveal' && step.reveal === today.reveal));
+  const todayOnScreen = shown !== undefined && view === 'day';
   const report = (reason: ReportReasonDto, comment: string) => {
-    if (!today) return;
+    if (!shown) return;
     setReporting(false);
-    setReportedHere(true);
+    setReportedHere((ambiences) => [...ambiences, shown.ambience]);
     void api
       .reportLeagueDilemma(league.leagueId, {
+        ambience: shown.ambience,
         reason,
         ...(comment.trim() && { comment: comment.trim() }),
-        language: today.reading.language,
+        language: shown.reading.language,
       })
       .catch(() => undefined)
       .finally(() => onChange());
@@ -208,11 +235,14 @@ function MemberLeague({
     <LeagueMenu
       league={league}
       onMembers={founder ? () => setMembersOpen(true) : undefined}
-      onTell={!closed && missingNames.length > 0 ? tell : undefined}
+      onTell={open && missingNames.length > 0 ? tell : undefined}
       onShareLink={shareLink}
       report={
         todayOnScreen
-          ? { reported: today.reported || reportedHere, onReport: () => setReporting(true) }
+          ? {
+              reported: shown.reported || reportedHere.includes(shown.ambience),
+              onReport: () => setReporting(true),
+            }
           : undefined
       }
       onWeek={() => setView('week')}
@@ -230,7 +260,7 @@ function MemberLeague({
         onSend={report}
         note={t('league.reportNote')}
       />
-      {reportedHere && (
+      {shown && reportedHere.includes(shown.ambience) && (
         <GameToast>
           <p className={toast.thanks}>
             <span className={toast.thanksIcon}>
@@ -308,7 +338,7 @@ function MemberLeague({
     return (
       <>
         <DilemmaScreen
-          key={attempt}
+          key={`${attempt}-${today.ambience}`}
           game={leaguePlayOf(league, today)}
           label={t('league.play.label', { name: league.name })}
           menu={menu}
@@ -320,8 +350,10 @@ function MemberLeague({
           onDone={() => {
             const answer = held.current;
             if (!answer) return;
+            setChosen(today.ambience);
             void api
               .answerLeagueDay(league.leagueId, {
+                ambience: today.ambience,
                 optionId: given ? null : (answer.vote ?? null),
                 votePredictions: [...(answer.votePredictions ?? [])],
               })
@@ -334,23 +366,95 @@ function MemberLeague({
     );
   }
 
+  // Predicting who came in after the member answered, while the day is open.
+  const predictingToday =
+    step.kind === 'reveal' && predicting && !step.reveal.final && step.today?.toPredict.length
+      ? step.today
+      : undefined;
+  const yourAnswer = predictingToday?.yourAnswer;
+  if (predictingToday && yourAnswer) {
+    const today = predictingToday;
+    const { vote } = yourAnswer;
+    const newcomers = today.toPredict.flatMap(
+      (memberId) => league.members.find((member) => member.memberId === memberId) ?? [],
+    );
+    const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+      newcomers.map(({ nickname }) => nickname),
+    );
+    const count = newcomers.length;
+    return (
+      <>
+        <DilemmaScreen
+          key={`${attempt}-${today.ambience}-predict`}
+          game={leaguePlayOf(league, today, today.toPredict)}
+          label={t('league.play.label', { name: league.name })}
+          menu={menu}
+          givenVote={{ vote }}
+          predictNote={t('league.newcomers.note', { names, count })}
+          predictQuestion={t('league.newcomers.question', { names, count })}
+          nextLabel={t('league.newcomers.see', { count })}
+          onAnswer={(answer) => {
+            held.current = answer;
+          }}
+          onDone={() => {
+            const answer = held.current;
+            if (!answer?.votePredictions?.length) {
+              setPredicting(false);
+              return;
+            }
+            void api
+              .predictLeagueDay(league.leagueId, {
+                day: today.day,
+                ambience: today.ambience,
+                votePredictions: [...answer.votePredictions],
+              })
+              .then(
+                () => setPredicting(false),
+                () => setAttempt((count) => count + 1),
+              )
+              .finally(() => onChange());
+          }}
+        />
+        {sheets}
+      </>
+    );
+  }
+
   if (step.kind === 'reveal') {
-    const toToday =
-      step.reveal === league.previous && league.today !== null && !league.today.yourAnswer;
+    const toToday = step.today === undefined && league.today.some(({ yourAnswer }) => !yourAnswer);
+    const { reveal } = step;
     return (
       <>
         <LeagueReveal
           league={league}
-          reveal={step.reveal}
+          reveal={reveal}
+          today={step.today}
+          tabs={tabsOf(league, step)}
+          onTab={setChosen}
           menu={menu}
           nextLabel={toToday ? t('league.reveal.playToday') : t('league.week.see')}
-          onNext={() => (toToday ? setPreviousSeen(true) : setView('week'))}
+          onNext={() => {
+            if (!toToday) {
+              setView('week');
+              return;
+            }
+            setPreviousSeen(true);
+            setChosen(undefined);
+          }}
           onLike={(liked) =>
             // The league is read again either way, so the like it shows is the one kept.
-            api.likeLeagueDilemma(league.leagueId, { day: step.reveal.day, liked }).finally(() => {
-              onChange();
-            })
+            api
+              .likeLeagueDilemma(league.leagueId, {
+                day: reveal.day,
+                ambience: reveal.ambience,
+                liked,
+              })
+              .finally(() => {
+                void onChange();
+              })
           }
+          onPredict={() => setPredicting(true)}
+          onTell={tell}
         />
         {sheets}
       </>
@@ -360,18 +464,12 @@ function MemberLeague({
   return (
     <div className={screen.screen}>
       <LeagueHeader league={league} label={league.name} menu={menu} onClose={onHome} />
-      {step.kind === 'answered' && <Answered league={league} today={step.today} />}
-      {step.kind === 'none' && (
-        <main className={styles.main}>
-          <p className={styles.note} role="status">
-            {t('daily.none')}
-          </p>
-        </main>
-      )}
+      <main className={styles.main}>
+        <p className={styles.note} role="status">
+          {t('daily.none')}
+        </p>
+      </main>
       <footer className={styles.footer}>
-        {step.kind === 'answered' && !closed && missingNames.length > 0 && (
-          <TellButton tell={tell} />
-        )}
         <button type="button" className={styles.secondary} onClick={() => setView('week')}>
           <Icon name="leaderboard" size={20} />
           {t('league.week.see')}
@@ -407,51 +505,5 @@ function LeagueHeader({
       <span className={styles.headerTitle}>{label}</span>
       {menu}
     </header>
-  );
-}
-
-/** «Has respondido»: when the reveal comes, and who is still missing today. */
-function Answered({ league, today }: { readonly league: LeagueDto; readonly today: Today }) {
-  const { t } = useTranslation();
-  const missing = today.missing.flatMap(
-    (memberId) => league.members.find((member) => member.memberId === memberId) ?? [],
-  );
-  return (
-    <main className={styles.main} data-testid="league-answered" data-day={today.day}>
-      <h1 className={styles.heading}>
-        <Icon name="check" /> {t('league.answered.title')}
-      </h1>
-      <p className={styles.note}>{t('league.answered.when')}</p>
-      {missing.length > 0 && (
-        <section className={styles.card}>
-          <p className={styles.label}>{t('league.answered.missing')}</p>
-          <ul className={styles.members} data-testid="league-missing">
-            {missing.map((member) => (
-              <li key={member.memberId} className={styles.member} data-member={member.nickname}>
-                <Avatar avatar={member.avatar} size="xs" />
-                <span className={styles.memberName}>{member.nickname}</span>
-              </li>
-            ))}
-          </ul>
-          <p className={styles.note}>{t('league.answered.inactive')}</p>
-        </section>
-      )}
-    </main>
-  );
-}
-
-/** «Avisar a la liga»: the share sheet with who is missing and the link. */
-function TellButton({ tell }: { readonly tell: () => Promise<Shared> }) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className={styles.primary}
-      onClick={() => void tell().then((shared) => setCopied(shared === 'copied'))}
-    >
-      <Icon name="iosShare" size={20} />
-      {copied ? t('gameMenu.copied') : t('league.menu.tell')}
-    </button>
   );
 }

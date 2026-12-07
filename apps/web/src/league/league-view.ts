@@ -1,32 +1,61 @@
 import type {
   GameStateDto,
+  LeagueAmbienceDto,
   LeagueDto,
   LeagueRankingDto,
   LeagueRevealDto,
+  LeagueTodayDto,
 } from '@thelever-app/protocol';
 import type { SentPlay } from '../game/play-state.ts';
 
-export type Today = NonNullable<LeagueDto['today']>;
+export type Today = LeagueTodayDto;
 type Member = LeagueDto['members'][number];
 
-/** What the league shows on opening it: the reveal of a day, today's dilemma or the week. */
+/** What the league shows: the reveal of a daily dilemma, one to play, or nothing today. */
 export type LeagueStep =
-  | { readonly kind: 'reveal'; readonly reveal: LeagueRevealDto }
+  | {
+      readonly kind: 'reveal';
+      readonly reveal: LeagueRevealDto;
+      /** Today’s, still open or closed; none for the reveal of the day before. */
+      readonly today: Today | undefined;
+    }
   | { readonly kind: 'play'; readonly today: Today }
-  | { readonly kind: 'answered'; readonly today: Today }
   | { readonly kind: 'none' };
 
 /**
- * Where the league opens: the reveal of today once it has closed; otherwise today's dilemma, the
- * reveal of the day before first while the member has not answered today and has not seen it yet;
- * and once answered, who is missing.
+ * Where the league opens: the reveals of the day before while the member has answered nothing today
+ * and has not seen them; otherwise the daily dilemma chosen, or the first one still to answer, to
+ * play it or, once answered, in its reveal.
  */
-export function stepOf(league: LeagueDto, previousSeen: boolean): LeagueStep {
+export function stepOf(
+  league: LeagueDto,
+  previousSeen: boolean,
+  chosen: LeagueAmbienceDto | undefined,
+): LeagueStep {
   const { today, previous } = league;
-  if (today?.reveal) return { kind: 'reveal', reveal: today.reveal };
-  if (previous && !previousSeen && !today?.yourAnswer) return { kind: 'reveal', reveal: previous };
-  if (!today) return { kind: 'none' };
-  return today.yourAnswer ? { kind: 'answered', today } : { kind: 'play', today };
+  if (!previousSeen && previous.length > 0 && today.every(({ yourAnswer }) => !yourAnswer)) {
+    const reveal = previous.find(({ ambience }) => ambience === chosen) ?? previous[0]!;
+    return { kind: 'reveal', reveal, today: undefined };
+  }
+  const shown =
+    today.find(({ ambience }) => ambience === chosen) ??
+    today.find(({ yourAnswer }) => !yourAnswer) ??
+    today[0];
+  if (!shown) return { kind: 'none' };
+  return shown.reveal
+    ? { kind: 'reveal', reveal: shown.reveal, today: shown }
+    : { kind: 'play', today: shown };
+}
+
+/** The daily dilemmas between which the step goes, each one still to answer or not. */
+export function tabsOf(
+  league: LeagueDto,
+  step: LeagueStep,
+): readonly { readonly ambience: LeagueAmbienceDto; readonly toAnswer: boolean }[] {
+  if (step.kind !== 'reveal') return [];
+  return step.today
+    ? league.today.map(({ ambience, yourAnswer }) => ({ ambience, toAnswer: !yourAnswer }))
+    : league.previous.map(({ ambience }) => ({ ambience, toAnswer: false }));
 }
 
 /** The members whose vote the member predicts today: the others who play, inactive ones aside. */
@@ -36,11 +65,17 @@ export function toPredictOf(league: LeagueDto): readonly string[] {
     .map(({ memberId }) => memberId);
 }
 
+/** The members still to predict who already answered: their vote shows once predicted. */
+export function lockedOf(today: Today): readonly string[] {
+  return today.toPredict.filter((memberId) => today.answered.includes(memberId));
+}
+
 /**
- * Today's dilemma as the screens of a game read it, as a sent game of one dilemma: the members are
- * its players, all of them there, and who has answered shows, never what.
+ * A daily dilemma of the day as the screens of a game read it, as a sent game of one dilemma: the
+ * members are its players, all of them there, and who has answered shows, never what. Predicting
+ * those who came after, only they are to predict.
  */
-export function leaguePlayOf(league: LeagueDto, today: Today): SentPlay {
+export function leaguePlayOf(league: LeagueDto, today: Today, only?: readonly string[]): SentPlay {
   const { reading } = today;
   return {
     type: 'sent-game',
@@ -65,7 +100,7 @@ export function leaguePlayOf(league: LeagueDto, today: Today): SentPlay {
       connected: true,
       left: false,
     })),
-    playersToPredict: [...toPredictOf(league)],
+    playersToPredict: [...(only ?? toPredictOf(league))],
     reports: [],
     didNotVote: [],
     ranking: null,
@@ -113,8 +148,9 @@ export function guessesOf(league: LeagueDto, reveal: LeagueRevealDto): readonly 
     .sort((a, b) => b.points - a.points || order.indexOf(a.memberId) - order.indexOf(b.memberId));
 }
 
-/** The members still in the league who did not answer the day of the reveal. */
+/** The members still in the league who did not answer the day of the reveal, once it closed. */
 export function didNotAnswerOf(league: LeagueDto, reveal: LeagueRevealDto): readonly string[] {
+  if (!reveal.final) return [];
   const voted = new Set(reveal.votes.map(({ memberId }) => memberId));
   return league.members
     .filter(({ memberId, inactive }) => !inactive && !voted.has(memberId))
@@ -177,7 +213,10 @@ export function leagueRevealPlayOf(league: LeagueDto, reveal: LeagueRevealDto): 
   };
 }
 
-/** The reveal of a day as that of a round of a room: what each one voted and predicted, no reactions. */
+/**
+ * The reveal of a day as that of a round of a room: what each one voted and predicted, so far while
+ * the day is open, with no reactions.
+ */
 export function leagueRevealOf(league: LeagueDto, reveal: LeagueRevealDto): LeagueGameReveal {
   // Who left the league still counts, as the points of the day count them, though nobody draws them.
   const { votes } = reveal;

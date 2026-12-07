@@ -14,12 +14,13 @@ export interface FoundLeagueInput {
   readonly nickname: string;
   readonly avatar: { readonly face: string; readonly color: string };
   readonly name: string;
-  readonly ambience: LeagueAmbience;
+  /** The daily dilemmas it plays: the classic one, the spicy one or both. */
+  readonly dailyDilemmas: readonly LeagueAmbience[];
   /** The time zone of the device of whoever founds it, whose midnight closes each day of the league. */
   readonly timeZone: string;
 }
 
-/** A player founds a league, its first member; a Spicy one only from 18. */
+/** A player founds a league, its first member; one that plays the spicy dilemma only from 18. */
 export class FoundLeagueUseCase {
   readonly #leagues: LeagueRepository;
   readonly #linkIds: LinkIdGenerator;
@@ -49,7 +50,7 @@ export class FoundLeagueUseCase {
     const league = League.found({
       id: this.#linkIds.generate(),
       name: input.name,
-      ambience: input.ambience,
+      dailyDilemmas: input.dailyDilemmas,
       timeZone: input.timeZone,
       founder: {
         memberId: this.#ids.generate(),
@@ -65,7 +66,7 @@ export class FoundLeagueUseCase {
       kind: 'league-founded',
       identity: input.identity,
       leagueId: league.id,
-      ambience: league.ambience,
+      dailyDilemmas: league.dailyDilemmas,
     });
     return { leagueId: league.id };
   }

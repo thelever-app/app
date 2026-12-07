@@ -327,21 +327,22 @@ describe('the daily dilemma as a league plays it', () => {
     const original = curated('classic', 16);
     await dilemmas.save(original);
     await dilemmas.save(inEnglish(original));
-    const results = new InMemoryWorldResultRepository(async () => 1);
 
-    const reading = await new ReadDailyDilemmaUseCase(dilemmas, results).execute({
+    const reading = await new ReadDailyDilemmaUseCase(dilemmas).execute({
       dilemmaId: 'classic',
       version: 1,
       language: 'en',
     });
 
-    expect(reading).toMatchObject({
+    expect(reading).toEqual({
+      name: 'TestNameEn',
+      category: original.category,
+      language: 'en',
       text: 'TestTextEn',
       options: [
         { optionId: 'classic-a', text: 'TestOptionAEn' },
         { optionId: 'classic-b', text: 'TestOptionBEn' },
       ],
-      world: { shown: false, answers: 0, needed: 5 },
     });
   });
 });

@@ -32,6 +32,7 @@ import {
   type FoundLeagueRequestDto,
   FoundLeagueResponseDto,
   type AnswerLeagueDayRequestDto,
+  type PredictLeagueDayRequestDto,
   type ReportLeagueDilemmaRequestDto,
   type LikeLeagueDilemmaRequestDto,
   LeagueDto,
@@ -103,6 +104,8 @@ export interface RoomApi {
   league(leagueId: string, language: string): Promise<LeagueDto>;
   joinLeague(leagueId: string, nickname: string, avatar: AvatarDto): Promise<void>;
   answerLeagueDay(leagueId: string, answer: AnswerLeagueDayRequestDto): Promise<void>;
+  /** A member who answered a daily dilemma of the day predicts who came in after. */
+  predictLeagueDay(leagueId: string, prediction: PredictLeagueDayRequestDto): Promise<void>;
   leaveLeague(leagueId: string): Promise<void>;
   takeOutOfLeague(leagueId: string, memberId: string): Promise<void>;
   bringBackToLeague(leagueId: string, memberId: string): Promise<void>;
@@ -437,6 +440,8 @@ export function httpRoomApi({
       }),
     answerLeagueDay: (leagueId, answer) =>
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/answers`, NO_CONTENT, answer),
+    predictLeagueDay: (leagueId, prediction) =>
+      call('POST', `/leagues/${encodeURIComponent(leagueId)}/predictions`, NO_CONTENT, prediction),
     reportLeagueDilemma: (leagueId, report) =>
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/reports`, NO_CONTENT, report),
     likeLeagueDilemma: (leagueId, like) =>

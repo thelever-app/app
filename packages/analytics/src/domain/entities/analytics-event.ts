@@ -44,8 +44,12 @@ export type AnalyticsFact =
       readonly members: number;
       readonly msToClose: number;
     }
-  /** It founded a league, of that ambience; it joined one, or was brought back to it. */
-  | { readonly kind: 'league-founded'; readonly leagueId: string; readonly ambience: string }
+  /** It founded a league that plays those daily dilemmas; it joined one, or was brought back to it. */
+  | {
+      readonly kind: 'league-founded';
+      readonly leagueId: string;
+      readonly dailyDilemmas: readonly string[];
+    }
   | { readonly kind: 'league-joined'; readonly leagueId: string }
   /** It left a league, or its founder took it out. */
   | { readonly kind: 'league-left'; readonly leagueId: string; readonly by: 'member' | 'founder' }

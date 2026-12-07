@@ -9,14 +9,21 @@ import type { DailyDilemmaReading, DailyDilemmas } from '../ports/daily-dilemmas
 import type { LeagueDayRepository } from '../ports/league-day-repository.port.ts';
 import type { DilemmaLikes } from '../ports/dilemma-likes.port.ts';
 import type { LeagueRepository } from '../ports/league-repository.port.ts';
-import { closeIfDue, dayOfLeague, leagueOf, weeklyRankingOf } from './league-days.ts';
+import { closeIfDue, daysOfLeague, leagueOf, weeklyRankingOf } from './league-days.ts';
 
-/** What every member sees of a closed day: who voted what, who predicted what and the points. */
-export interface LeagueDayReveal {
+/**
+ * What a member sees of the reveal of a day of the league: while open and once they answered, the
+ * votes of whom they predicted, who guessed whom among them and the points so far; once closed,
+ * everything with the final points.
+ */
+export interface LeagueDayRevealView {
   readonly day: string;
+  readonly ambience: LeagueAmbience;
   readonly dilemma: LeagueDayDilemma;
-  /** In the language of the device, with how the world voted it. */
+  /** In the language of the device. */
   readonly reading: DailyDilemmaReading;
+  /** Closed at its midnight: the points count for the week and everyone sees everything. */
+  readonly final: boolean;
   readonly votes: readonly { readonly memberId: string; readonly vote: string }[];
   readonly votePredictions: readonly ({ readonly memberId: string } & VotePrediction)[];
   readonly points: readonly { readonly memberId: string; readonly points: number }[];
@@ -24,10 +31,38 @@ export interface LeagueDayReveal {
   readonly youLiked: boolean;
 }
 
+/** A daily dilemma of the day of the league, as a member sees it. */
+export interface LeagueTodayView {
+  readonly ambience: LeagueAmbience;
+  readonly day: string;
+  /** Its midnight in the time zone of the league. */
+  readonly endsAt: Date;
+  readonly dilemma: LeagueDayDilemma;
+  /** In the language of the device. */
+  readonly reading: DailyDilemmaReading;
+  /** Who answered, never what. */
+  readonly answered: readonly string[];
+  /** Who plays it and has not answered. */
+  readonly missing: readonly string[];
+  /** What the device answered, once it did. */
+  readonly yourAnswer: {
+    readonly vote: string;
+    readonly votePredictions: readonly VotePrediction[];
+  } | null;
+  /** The vote of the day the device gave alone or in another league, which it plays here. */
+  readonly yourVoteOfTheDay: string | null;
+  /** Who plays and the device has not predicted since it answered, as those who joined after. */
+  readonly toPredict: readonly string[];
+  /** Whether the device reported its dilemma; nobody else knows. */
+  readonly reported: boolean;
+  /** Once the device answered, so far. */
+  readonly reveal: LeagueDayRevealView | null;
+}
+
 export interface LeagueView {
   readonly leagueId: string;
   readonly name: string;
-  readonly ambience: LeagueAmbience;
+  readonly dailyDilemmas: readonly LeagueAmbience[];
   readonly timeZone: string;
   readonly founderId: string;
   /** The member of the device that asks. */
@@ -45,32 +80,10 @@ export interface LeagueView {
     readonly nickname: string;
     readonly avatar: { readonly face: string; readonly color: string };
   }[];
-  /** The day of the league now; null if the curation team scheduled no daily dilemma for it. */
-  readonly today: {
-    readonly day: string;
-    /** Its midnight in the time zone of the league. */
-    readonly endsAt: Date;
-    readonly dilemma: LeagueDayDilemma;
-    /** In the language of the device. */
-    readonly reading: DailyDilemmaReading;
-    /** Who answered, never what. */
-    readonly answered: readonly string[];
-    /** Who plays it and has not answered. */
-    readonly missing: readonly string[];
-    /** What the device answered, once it did. */
-    readonly yourAnswer: {
-      readonly vote: string;
-      readonly votePredictions: readonly VotePrediction[];
-    } | null;
-    /** The vote of the day the device gave alone or in another league, which it plays here. */
-    readonly yourVoteOfTheDay: string | null;
-    /** Whether the device reported its dilemma; nobody else knows. */
-    readonly reported: boolean;
-    /** Once it closed. */
-    readonly reveal: LeagueDayReveal | null;
-  } | null;
-  /** The day before, once closed, while its answers are kept. */
-  readonly previous: LeagueDayReveal | null;
+  /** Each daily dilemma the league plays now, classic first, if the curation team scheduled it. */
+  readonly today: readonly LeagueTodayView[];
+  /** Those of the day before, closed, while their answers are kept. */
+  readonly previous: readonly LeagueDayRevealView[];
   readonly week: {
     readonly monday: string;
     readonly sunday: string;
@@ -85,9 +98,9 @@ export interface LeagueView {
 }
 
 /**
- * What a member of a league sees of it: its members, the day of the league with who answered, its
- * reveal once it closed, the day before and the rankings of this week and the one before. It
- * closes the days that are due, which keep their points.
+ * What a member of a league sees of it: its members, each daily dilemma of the day of the league
+ * with who answered and its reveal so far, those of the day before and the rankings of this week and
+ * the one before. It closes the days that are due, which keep their points.
  */
 export class GetLeagueUseCase {
   readonly #leagues: LeagueRepository;
@@ -127,10 +140,14 @@ export class GetLeagueUseCase {
     const todayIs = dayOf(now, league.timeZone);
     const playing = league.playingMemberIds(todayIs);
 
-    const today = await dayOfLeague(league, todayIs, this.#days, this.#daily);
-    const yesterday = await this.#days.find(league.id, addDays(todayIs, -1));
-    for (const day of [today, yesterday]) {
-      if (day && closeIfDue(day, league, now)) await this.#days.save(day);
+    const today = await daysOfLeague(league, todayIs, this.#days, this.#daily);
+    const yesterday = await this.#days.findBetween(
+      league.id,
+      addDays(todayIs, -1),
+      addDays(todayIs, -1),
+    );
+    for (const day of [...today, ...yesterday]) {
+      if (closeIfDue(day, league, now)) await this.#days.save(day);
     }
 
     const week = weekOf(todayIs);
@@ -142,11 +159,36 @@ export class GetLeagueUseCase {
       ranking: await weeklyRankingOf(league, { monday, sunday }, this.#days),
     });
 
-    const yourAnswer = today?.answerOf(you.id) ?? null;
+    const todayViews: LeagueTodayView[] = [];
+    for (const day of today) {
+      const yourAnswer = day.answerOf(you.id);
+      todayViews.push({
+        ambience: day.ambience,
+        day: day.day,
+        endsAt: day.endsAt,
+        dilemma: day.dilemma,
+        reading: await this.#daily.read(day.dilemma, language),
+        answered: day.answeredMemberIds.filter((memberId) => memberIds.includes(memberId)),
+        missing: playing.filter((memberId) => !day.answeredMemberIds.includes(memberId)),
+        yourAnswer: yourAnswer && {
+          vote: yourAnswer.vote,
+          votePredictions: yourAnswer.votePredictions,
+        },
+        yourVoteOfTheDay: yourAnswer?.vote ?? (await this.#daily.voteOf(identity, day.dilemma)),
+        toPredict: day.stillToPredictBy(you.id, playing),
+        reported: day.reportedBy(you.id),
+        reveal: await this.#revealOf(day, league, you.id, language, identity),
+      });
+    }
+    const previous: LeagueDayRevealView[] = [];
+    for (const day of yesterday) {
+      const reveal = await this.#revealOf(day, league, you.id, language, identity);
+      if (reveal) previous.push(reveal);
+    }
     return {
       leagueId: league.id,
       name: league.name,
-      ambience: league.ambience,
+      dailyDilemmas: league.dailyDilemmas,
       timeZone: league.timeZone,
       founderId: league.founderId,
       youId: you.id,
@@ -160,69 +202,42 @@ export class GetLeagueUseCase {
         you.id === league.founderId
           ? league.takenOut.map(({ id, nickname, avatar }) => ({ memberId: id, nickname, avatar }))
           : [],
-      today: today && {
-        day: today.day,
-        endsAt: today.endsAt,
-        dilemma: today.dilemma,
-        reading: await this.#daily.read(today.dilemma, language),
-        answered: today.answeredMemberIds.filter((memberId) => memberIds.includes(memberId)),
-        missing: playing.filter((memberId) => !today.answeredMemberIds.includes(memberId)),
-        yourAnswer: yourAnswer && {
-          vote: yourAnswer.vote,
-          votePredictions: yourAnswer.votePredictions,
-        },
-        yourVoteOfTheDay: yourAnswer?.vote ?? (await this.#daily.voteOf(identity, today.dilemma)),
-        reported: today.reportedBy(you.id),
-        reveal: await this.#revealOf(today, league, language, identity),
-      },
-      previous: yesterday ? await this.#revealOf(yesterday, league, language, identity) : null,
+      today: todayViews,
+      previous,
       week: await rankingOf(week),
       lastWeek: await rankingOf(lastWeek),
     };
   }
 
+  /**
+   * What the member sees of the reveal of a day: null before they answer it while open, or once
+   * closed if nobody answered; only the members in the league count.
+   */
   async #revealOf(
     day: LeagueDay,
     league: League,
+    memberId: string,
     language: string,
     identity: string,
-  ): Promise<LeagueDayReveal | null> {
-    if (day.closedAt === null || day.answeredMemberIds.length === 0) return null;
-    return revealOf(
-      day,
-      league,
-      await this.#daily.read(day.dilemma, language),
-      await this.#likes.hasLiked(identity, day.dilemma.dilemmaId),
-    );
+  ): Promise<LeagueDayRevealView | null> {
+    if (day.answeredMemberIds.length === 0) return null;
+    const reveal = day.revealFor(memberId);
+    if (!reveal) return null;
+    const order = league.members.map(({ id }) => id);
+    const inTheLeague = <T extends { readonly memberId: string }>(entries: readonly T[]) =>
+      order.flatMap((id) => entries.filter((entry) => entry.memberId === id));
+    return {
+      day: day.day,
+      ambience: day.ambience,
+      dilemma: day.dilemma,
+      reading: await this.#daily.read(day.dilemma, language),
+      final: reveal.final,
+      votes: inTheLeague(reveal.votes),
+      votePredictions: inTheLeague(reveal.votePredictions).filter(({ playerId }) =>
+        order.includes(playerId),
+      ),
+      points: inTheLeague(reveal.points),
+      youLiked: await this.#likes.hasLiked(identity, day.dilemma.dilemmaId),
+    };
   }
-}
-
-/** The reveal of a closed day whose answers are kept, for the members in the league. */
-function revealOf(
-  day: LeagueDay,
-  league: League,
-  reading: DailyDilemmaReading,
-  youLiked: boolean,
-): LeagueDayReveal | null {
-  const points = day.points;
-  if (day.closedAt === null || points === null || day.answeredMemberIds.length === 0) return null;
-  const order = league.members.map(({ id }) => id);
-  const answers = order.flatMap((memberId) => {
-    const answer = day.answerOf(memberId);
-    return answer ? [answer] : [];
-  });
-  return {
-    day: day.day,
-    dilemma: day.dilemma,
-    reading,
-    votes: answers.map(({ memberId, vote }) => ({ memberId, vote })),
-    votePredictions: answers.flatMap(({ memberId, votePredictions }) =>
-      votePredictions.map((prediction) => ({ memberId, ...prediction })),
-    ),
-    points: order.flatMap((memberId) => {
-      const got = points.get(memberId);
-      return got === undefined ? [] : [{ memberId, points: got }];
-    }),
-    youLiked,
-  };
 }

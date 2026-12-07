@@ -1495,15 +1495,21 @@ export interface GameDriver {
   leagueTimeZone(timeZone: string): Promise<void>;
   /** `user`, from today's dilemma, chooses to play it with the league. */
   playTheDailyDilemmaWithTheLeague(user: string): Promise<void>;
-  /** `user` creates the league from the screen to create it. */
+  /** `user` creates the league from the screen to create it, with those daily dilemmas; whether it could. */
   createTheLeague(
     user: string,
-    league: { readonly name: string; readonly nickname: string; readonly ambience: DailyAmbience },
-  ): Promise<void>;
-  /** Whether Spicy is locked for `user` on the screen to create a league. */
+    league: {
+      readonly name: string;
+      readonly nickname: string;
+      readonly dailyDilemmas: readonly DailyAmbience[];
+    },
+  ): Promise<boolean>;
+  /** Whether the spicy dilemma is locked for `user` on the screen to create a league. */
   spicyLeagueLockedFor(user: string): Promise<boolean>;
-  /** Whether `user` can change the ambience of their league. */
-  canChangeTheLeagueAmbience(user: string): Promise<boolean>;
+  /** Whether `user` can change the daily dilemmas of their league. */
+  canChangeTheDailyDilemmasOfTheLeague(user: string): Promise<boolean>;
+  /** The daily dilemmas of today the league of `member` plays, classic first. */
+  dailyDilemmasOfTheLeagueSeenBy(member: string): Promise<readonly LeagueDailyDilemmaView[]>;
   /** What the share sheet that opened on creating the league had. */
   leagueInvitationSharedBy(user: string): Promise<SharedLink | undefined>;
   /** The nicknames of the members of the league with that name, in the order they joined. */
@@ -1522,6 +1528,8 @@ export interface GameDriver {
   leagueRefusalSeenBy(user: string): Promise<LeagueRefusal | undefined>;
   /** `member` joins the league of the scenario on that day of the week of the clock (0 Monday). */
   joinTheLeagueOn(member: string, weekday: number): Promise<void>;
+  /** `member` joins the league of the scenario now, from its link. */
+  memberJoinsTheLeague(member: string): Promise<void>;
   /** `member` opens their league, the one of the scenario unless named. */
   openTheLeague(member: string, name?: string): Promise<void>;
   /** `member` starts answering today's dilemma of their league. */
@@ -1530,8 +1538,15 @@ export interface GameDriver {
   predictedInTheLeagueBy(member: string): Promise<readonly string[]>;
   /** Whether `member` is asked for their vote, or only predicts. */
   votesInTheLeague(member: string): Promise<boolean>;
-  /** `member` answers today's dilemma of their league: the second option unless they voted, and the first for everyone else. */
-  answerTheLeagueDay(member: string, name?: string): Promise<void>;
+  /**
+   * `member` answers today's dilemma of their league, the classic one unless said: the second
+   * option unless they voted, and the second predicted of everyone else, as everyone votes it.
+   */
+  answerTheLeagueDay(member: string, name?: string, ambience?: DailyAmbience): Promise<void>;
+  /** Who `member` still has to predict today, having answered: who joined after. */
+  toPredictInTheLeagueBy(member: string): Promise<readonly string[]>;
+  /** `member` predicts those still to predict today: the second option, as they vote it. */
+  predictWhoJoinedTheLeague(member: string): Promise<void>;
   /** The position (from 0) of the vote of `member` in the league day. */
   leagueVoteOf(member: string): Promise<number | undefined>;
   /** Whether `member` can still change their answer. */
@@ -1552,12 +1567,27 @@ export interface GameDriver {
   leagueReminderSharedBy(member: string): Promise<SharedLink | undefined>;
   /** Whether the day of the league of the scenario has closed. */
   leagueDayClosed(): Promise<boolean>;
-  /** The reveal of the day of the league `member` sees (the founder's if none). */
-  revealOfTheLeagueDay(member?: string): Promise<LeagueRevealView | undefined>;
+  /** The day of the league of the scenario closes, as it does at midnight. */
+  untilTheLeagueDayCloses(): Promise<void>;
+  /** Whether the answer `member` gives now counts in the day of the league that closed. */
+  answerCountsInTheClosedLeagueDay(member: string): Promise<boolean>;
+  /**
+   * The reveal of the league `member` sees (the founder's if none): of today's dilemma of that
+   * ambience once answered, so far; with none said, the day before's while today's is unanswered.
+   */
+  revealOfTheLeagueDay(
+    member?: string,
+    ambience?: DailyAmbience,
+  ): Promise<LeagueRevealView | undefined>;
   /** `member` has not answered for that many days. */
   inactiveInTheLeague(member: string, days: number): Promise<void>;
-  /** `member` got those points that day of the week (0 Monday) in the league. */
-  pointsInTheLeague(member: string, weekday: number, points: number): Promise<void>;
+  /** `member` got those points that day of the week (0 Monday) in the league, with its first daily dilemma unless said. */
+  pointsInTheLeague(
+    member: string,
+    weekday: number,
+    points: number,
+    ambience?: DailyAmbience,
+  ): Promise<void>;
   /** The ranking of this week `member` sees. */
   weeklyRankingSeenBy(member: string): Promise<readonly RankingLineView[]>;
   /** The ranking of last week `member` sees. */
@@ -1618,7 +1648,8 @@ export interface LeagueSetup {
   readonly name: string;
   readonly founder: string;
   readonly members: readonly string[];
-  readonly ambience?: DailyAmbience;
+  /** The classic one unless said. */
+  readonly dailyDilemmas?: readonly DailyAmbience[];
 }
 
 export interface SharedLink {
@@ -1635,16 +1666,29 @@ export interface LeagueDayView {
   readonly missing: readonly string[];
 }
 
+/** A daily dilemma of today a league plays, as its member sees it. */
+export interface LeagueDailyDilemmaView {
+  readonly ambience: DailyAmbience;
+  readonly dilemmaId: string;
+  /** Whether the member still has to answer it. */
+  readonly yourTurn: boolean;
+}
+
 export interface LeagueRevealView {
-  /** Who voted, in the order they joined. */
+  /** Closed at midnight; so far while the day is open. */
+  readonly final: boolean;
+  /** Who voted, as far as the member sees, in the order they joined. */
   readonly voted: readonly string[];
+  /** Who answered and the member still has to predict to see their vote. */
+  readonly locked: readonly string[];
   readonly guesses: readonly {
     readonly by: string;
     readonly about: string;
     readonly right: boolean;
   }[];
   readonly yourPoints: number | null;
-  readonly worldShown: boolean;
+  /** Whether it shows how the world voted. */
+  readonly showsTheWorld: boolean;
 }
 
 export interface RankingLineView {

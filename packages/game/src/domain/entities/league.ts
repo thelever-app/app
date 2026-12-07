@@ -15,7 +15,7 @@ import { IdVO } from '../vos/id.vo.ts';
 import { NicknameVO } from '../vos/nickname.vo.ts';
 import { MAXIMUM_PLAYERS } from './room.ts';
 
-/** Which daily dilemma a league plays, chosen when it is founded (glossary, «Liga»). */
+/** The ambience of a daily dilemma a league may play (glossary, «Liga»). */
 export type LeagueAmbience = 'classic' | 'spicy';
 
 export const LEAGUE_AMBIENCES: readonly LeagueAmbience[] = ['classic', 'spicy'];
@@ -43,7 +43,8 @@ export interface LeagueMember {
 export interface LeagueSnapshot {
   readonly id: string;
   readonly name: string;
-  readonly ambience: LeagueAmbience;
+  /** The daily dilemmas it plays, by their ambience: at least one, classic first. */
+  readonly dailyDilemmas: readonly LeagueAmbience[];
   /** Where its days change, at midnight, for every member: IANA names it. */
   readonly timeZone: string;
   readonly founderId: string;
@@ -72,14 +73,14 @@ interface Joining {
 }
 
 /**
- * A group of friends that lasts and plays the daily dilemma of its ambience together every day
- * (glossary, «Liga»). Anyone with its link joins with a nickname of their own; the founder may take
+ * A group of friends that lasts and plays together every day the daily dilemmas chosen when it was
+ * founded, the classic one, the spicy one or both (glossary, «Liga»). Anyone with its link joins with a nickname of their own; the founder may take
  * a member out and bring them back, and the role passes on when the founder leaves.
  */
 export class League {
   readonly #id: IdVO;
   readonly #name: string;
-  readonly #ambience: LeagueAmbience;
+  readonly #dailyDilemmas: readonly LeagueAmbience[];
   readonly #timeZone: string;
   readonly #foundedAt: Date;
   #founderId: string;
@@ -91,30 +92,30 @@ export class League {
   private constructor(
     id: string,
     name: string,
-    ambience: LeagueAmbience,
+    dailyDilemmas: readonly LeagueAmbience[],
     timeZone: string,
     founderId: string,
     foundedAt: Date,
     version: number,
   ) {
-    if (!LEAGUE_AMBIENCES.includes(ambience)) {
-      throw new InvalidRoomSettingError('ambience', ambience);
-    }
     this.#id = new IdVO(id);
     this.#name = leagueNameOf(name);
     if (!isTimeZone(timeZone)) throw new InvalidTimeZoneError(timeZone);
-    this.#ambience = ambience;
+    this.#dailyDilemmas = dailyDilemmasOf(dailyDilemmas);
     this.#timeZone = timeZone;
     this.#founderId = founderId;
     this.#foundedAt = new Date(foundedAt);
     this.#version = version;
   }
 
-  /** Whoever founds it is its first member and its founder. A Spicy league is for 18 or over. */
+  /**
+   * Whoever founds it is its first member and its founder. A league that plays the spicy dilemma is
+   * for 18 or over.
+   */
   static found({
     id,
     name,
-    ambience,
+    dailyDilemmas,
     timeZone,
     founder,
     at,
@@ -122,13 +123,13 @@ export class League {
     /** The id of the link: secret, as anyone who has it can join. */
     readonly id: string;
     readonly name: string;
-    readonly ambience: LeagueAmbience;
+    readonly dailyDilemmas: readonly LeagueAmbience[];
     /** The one of the device of whoever founds it. */
     readonly timeZone: string;
     readonly founder: Joining;
     readonly at: Date;
   }): League {
-    const league = new League(id, name, ambience, timeZone, founder.memberId, at, 0);
+    const league = new League(id, name, dailyDilemmas, timeZone, founder.memberId, at, 0);
     league.#add(founder, at);
     league.#version = 1;
     return league;
@@ -138,7 +139,7 @@ export class League {
     const league = new League(
       snapshot.id,
       snapshot.name,
-      snapshot.ambience,
+      snapshot.dailyDilemmas,
       snapshot.timeZone,
       snapshot.founderId,
       snapshot.foundedAt,
@@ -166,8 +167,13 @@ export class League {
     return this.#name;
   }
 
-  get ambience(): LeagueAmbience {
-    return this.#ambience;
+  get dailyDilemmas(): readonly LeagueAmbience[] {
+    return [...this.#dailyDilemmas];
+  }
+
+  /** Whether it plays the daily dilemma of that ambience. */
+  plays(ambience: LeagueAmbience): boolean {
+    return this.#dailyDilemmas.includes(ambience);
   }
 
   get timeZone(): string {
@@ -204,8 +210,8 @@ export class League {
   }
 
   /**
-   * Anyone with the link joins with a nickname nobody in the league has, up to 50 members; a Spicy
-   * league only from 18. Whoever the founder took out does not come back this way.
+   * Anyone with the link joins with a nickname nobody in the league has, up to 50 members; from 18
+   * if it plays the spicy dilemma. Whoever the founder took out does not come back this way.
    */
   join({ at, ...joining }: Joining & { readonly at: Date }): void {
     this.#add(joining, at);
@@ -290,7 +296,7 @@ export class League {
     return {
       id: this.id,
       name: this.#name,
-      ambience: this.#ambience,
+      dailyDilemmas: [...this.#dailyDilemmas],
       timeZone: this.#timeZone,
       founderId: this.#founderId,
       foundedAt: new Date(this.#foundedAt),
@@ -303,7 +309,7 @@ export class League {
   }
 
   #add({ memberId, identity, nickname, avatar, underEighteen }: Joining, at: Date): void {
-    if (this.#ambience === 'spicy' && underEighteen) throw new AdultsOnlyLeagueError(this.id);
+    if (this.plays('spicy') && underEighteen) throw new AdultsOnlyLeagueError(this.id);
     const existing = this.#byIdentity(identity);
     if (existing?.takenOut) throw new TakenOutOfTheLeagueError(this.id);
     if (existing) throw new AlreadyInTheLeagueError(this.id);
@@ -353,6 +359,16 @@ function memberOf(member: MemberState): LeagueMember {
 function isInactive(member: MemberState, day: string, timeZone: string): boolean {
   const lastActive = member.lastAnsweredOn ?? dayOf(member.joinedAt, timeZone);
   return addDays(lastActive, INACTIVE_AFTER_DAYS) <= day;
+}
+
+/** Each daily dilemma once, classic first; at least one. */
+function dailyDilemmasOf(chosen: readonly LeagueAmbience[]): readonly LeagueAmbience[] {
+  if (chosen.some((ambience) => !LEAGUE_AMBIENCES.includes(ambience))) {
+    throw new InvalidRoomSettingError('dailyDilemmas', chosen.join(','));
+  }
+  const dailyDilemmas = LEAGUE_AMBIENCES.filter((ambience) => chosen.includes(ambience));
+  if (dailyDilemmas.length === 0) throw new InvalidRoomSettingError('dailyDilemmas', '');
+  return dailyDilemmas;
 }
 
 /** The name of a league, without the spaces around it: 1 to 40 characters. */

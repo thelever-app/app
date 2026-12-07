@@ -1457,7 +1457,11 @@
       "week_other": "{{position, number}}e cette semaine · {{count, number}} points",
       "lastWeek_one": "{{position, number}}e la semaine dernière · {{count}} point",
       "lastWeek_many": "{{position, number}}e la semaine dernière · {{count, number}} points",
-      "lastWeek_other": "{{position, number}}e la semaine dernière · {{count, number}} points"
+      "lastWeek_other": "{{position, number}}e la semaine dernière · {{count, number}} points",
+      "inProgress_one": "Il en manque {{count}} · révélation en cours",
+      "inProgress_other": "Il en manque {{count, number}} · révélation en cours",
+      "inProgress_many": "Il en manque {{count, number}} · révélation en cours",
+      "toPredict": "Prédis {{names}}"
     },
     "loading": "Chargement…",
     "none": "Pas de dilemme du jour aujourd’hui.",
@@ -1498,37 +1502,31 @@
     "tell_many": "Il manque {{names}} pour le dilemme d’aujourd’hui dans « {{name}} ».",
     "tell_other": "Il manque {{names}} pour le dilemme d’aujourd’hui dans « {{name}} ».",
     "share": "« {{name}} » sur TheLever. Un dilemme par jour, pour voir qui vous connaît le mieux.",
-    "ambiences": {
-      "classic": {
-        "name": "Classique",
-        "line": "Des dilemmes pour tout groupe."
-      },
-      "spicy": {
-        "name": "Épicée",
-        "line": "Comme Classique, avec des thèmes pour adultes.",
-        "locked": "Réservé aux 18 ans et plus."
-      }
-    },
     "create": {
       "title": "Nouvelle ligue",
       "intro": "Un dilemme par jour. Chaque membre prédit ce que votent les autres. On entre avec le lien.",
-      "ambience": "Ambiance de la ligue",
-      "fixed": "L’ambiance ne peut plus changer une fois la ligue créée.",
+      "fixed": "Choisis-en un ou les deux. Impossible de changer une fois la ligue créée.",
       "name": "Nom de la ligue",
       "nickname": "Ton pseudo",
       "missingName": "Écris le nom de la ligue",
       "missingNickname": "Écris ton pseudo",
-      "submit": "Créer et inviter"
+      "submit": "Créer et inviter",
+      "dailyDilemmas": "Dilemmes du jour",
+      "fixedMinor": "L’Épicé est réservé aux 18 ans et plus. Impossible de changer une fois la ligue créée.",
+      "namePlaceholder": "Les potes du lycée",
+      "missingDailyDilemma": "Choisis au moins un dilemme"
     },
     "join": {
-      "ambience": "Ambiance",
-      "classicLine": "Un dilemme par jour.",
-      "spicyLine": "Un dilemme par jour, avec des dilemmes 18+.",
       "reveal": "Dans la révélation, tout le monde voit ce que chacun a voté.",
       "adultsOnly": "Réservée aux 18 ans et plus.",
       "nicknameTaken": "{{nickname}} est déjà dans la ligue.",
       "chooseAnother": "Choisis un autre pseudo",
-      "submit": "Entrer dans la ligue"
+      "submit": "Entrer dans la ligue",
+      "dailyDilemmas": "Dilemmes du jour",
+      "perDay_one": "Un dilemme par jour.",
+      "perDay_other": "Deux dilemmes par jour.",
+      "perDay_many": "Deux dilemmes par jour.",
+      "withAdults": "Avec des dilemmes 18+."
     },
     "refused": {
       "goneTitle": "Cette ligue n’existe plus",
@@ -1580,12 +1578,6 @@
       "privacy": "Ton vote est privé jusqu’à la révélation du jour. Il compte aussi dans le résultat du monde.",
       "voteOfTheDay": "C’est ton vote du jour, dans la ligue aussi. Il ne reste que les prédictions."
     },
-    "answered": {
-      "title": "Réponse envoyée",
-      "when": "La révélation du jour arrive quand tout le monde a répondu ou à minuit.",
-      "missing": "Doivent encore répondre",
-      "inactive": "Qui n’a pas répondu depuis 7 jours ne compte pas."
-    },
     "reveal": {
       "label": "{{name}} · Révélation du jour",
       "yours": "Ton résultat",
@@ -1608,10 +1600,16 @@
       "whoGuessedWhom": "Qui a deviné qui",
       "guessedOf": "A deviné {{names}}",
       "guessedNobodyOf": "N’a deviné personne",
-      "world": "Comment le monde a voté",
       "playToday": "Jouer le dilemme d’aujourd’hui",
       "plus": "+{{count, number}}",
-      "yourVote": "{{option}} · ton vote"
+      "labelOpen": "{{name}} · Révélation en cours",
+      "soFar": "pour l’instant",
+      "tabs": "Dilemmes du jour",
+      "toAnswer": "{{name}} · À répondre",
+      "missing": "Doivent encore répondre",
+      "missingRegion": "Qui doit encore répondre",
+      "inProgress": "La révélation se complète au fur et à mesure de vos réponses. Elle ferme à minuit, et les points sont alors définitifs.",
+      "locked": "· prédis son vote pour le voir"
     },
     "week": {
       "title": "Classement de la semaine",
@@ -1635,7 +1633,40 @@
       "footer": "Un dilemme par jour sur thelever.app",
       "title": "La carte de la semaine"
     },
-    "reportNote": "Personne de la ligue ne le saura."
+    "reportNote": "Personne de la ligue ne le saura.",
+    "dailyDilemmas": {
+      "classic": {
+        "name": "Classique",
+        "line": "Pour tout groupe"
+      },
+      "spicy": {
+        "name": "Épicé",
+        "line": "Thèmes pour adultes",
+        "locked": "Réservé aux 18 ans et plus"
+      },
+      "everyDay": "Un nouveau chaque jour"
+    },
+    "newcomers": {
+      "title_one": "{{names}} a rejoint la ligue",
+      "title_other": "{{names}} ont rejoint la ligue",
+      "title_many": "{{names}} ont rejoint la ligue",
+      "answered_one": "Déjà répondu. Prédis son vote pour le voir et marquer des points.",
+      "answered_other": "Déjà répondu. Prédis leurs votes pour les voir et marquer des points.",
+      "answered_many": "Déjà répondu. Prédis leurs votes pour les voir et marquer des points.",
+      "toAnswer_one": "Pas encore répondu. Prédis son vote pour marquer des points quand la réponse arrivera.",
+      "toAnswer_other": "Prédis leurs votes pour marquer des points quand les réponses arriveront.",
+      "toAnswer_many": "Prédis leurs votes pour marquer des points quand les réponses arriveront.",
+      "predict": "Prédire {{names}}",
+      "note_one": "{{names}} a rejoint la ligue après ta réponse. Prédis son vote pour le voir et marquer des points.",
+      "note_other": "{{names}} ont rejoint la ligue après ta réponse. Prédis leurs votes pour les voir et marquer des points.",
+      "note_many": "{{names}} ont rejoint la ligue après ta réponse. Prédis leurs votes pour les voir et marquer des points.",
+      "question_one": "Qu’a voté {{names}}, à ton avis ?",
+      "question_other": "Qu’ont voté {{names}}, à ton avis ?",
+      "question_many": "Qu’ont voté {{names}}, à ton avis ?",
+      "see_one": "Voir son vote",
+      "see_other": "Voir leurs votes",
+      "see_many": "Voir leurs votes"
+    }
   },
   "world": {
     "question": "Comment crois-tu que le monde va se répartir ?",

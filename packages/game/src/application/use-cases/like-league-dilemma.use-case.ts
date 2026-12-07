@@ -1,3 +1,5 @@
+import type { LeagueAmbience } from '../../domain/entities/league.ts';
+import type { LeagueDay } from '../../domain/entities/league-day.ts';
 import { LeagueDayNotRevealedError } from '../../domain/errors/league-day-not-revealed.error.ts';
 import { NotInTheLeagueError } from '../../domain/errors/not-in-the-league.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
@@ -12,8 +14,16 @@ export interface LikeLeagueDilemmaInput {
   readonly leagueId: string;
   /** The day whose reveal the member sees. */
   readonly day: string;
+  /** The ambience of its daily dilemma. */
+  readonly ambience: LeagueAmbience;
   /** Whether they like it, or take the like back. */
   readonly liked: boolean;
+}
+
+/** Whether the member sees the reveal of the day: once they answered it, or once it closed with answers. */
+function revealedTo(day: LeagueDay, memberId: string): boolean {
+  if (day.answerOf(memberId)) return true;
+  return day.closedAt !== null && day.answeredMemberIds.length > 0;
 }
 
 /** In the reveal of a day of their league, a member likes its dilemma, or takes it back. */
@@ -38,15 +48,20 @@ export class LikeLeagueDilemmaUseCase {
     this.#clock = clock;
   }
 
-  async execute({ identity, leagueId, day, liked }: LikeLeagueDilemmaInput): Promise<void> {
+  async execute({
+    identity,
+    leagueId,
+    day,
+    ambience,
+    liked,
+  }: LikeLeagueDilemmaInput): Promise<void> {
     const league = await leagueOf(this.#leagues, leagueId);
-    if (!league.memberOf(identity)) throw new NotInTheLeagueError(identity);
+    const member = league.memberOf(identity);
+    if (!member) throw new NotInTheLeagueError(identity);
     const at = this.#clock.now();
-    const kept = await this.#days.find(league.id, day);
+    const kept = await this.#days.find(league.id, day, ambience);
     if (kept && closeIfDue(kept, league, at)) await this.#days.save(kept);
-    if (!kept || kept.closedAt === null || kept.answeredMemberIds.length === 0) {
-      throw new LeagueDayNotRevealedError(day);
-    }
+    if (!kept || !revealedTo(kept, member.id)) throw new LeagueDayNotRevealedError(day);
     const { dilemmaId } = kept.dilemma;
     if (!liked) {
       await this.#likes.unlike(identity, dilemmaId);

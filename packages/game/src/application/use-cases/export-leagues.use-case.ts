@@ -5,6 +5,8 @@ import type { LeagueRepository } from '../ports/league-repository.port.ts';
 export interface LeaguesData {
   readonly leagues: readonly {
     readonly name: string;
+    /** The daily dilemmas it plays. */
+    readonly dailyDilemmas: readonly ('classic' | 'spicy')[];
     readonly nickname: string;
     readonly avatar: { readonly face: string; readonly color: string };
     readonly founder: boolean;
@@ -12,6 +14,8 @@ export interface LeaguesData {
     readonly joinedAt: string;
     readonly days: readonly {
       readonly day: string;
+      /** The ambience of the daily dilemma of that day it was. */
+      readonly ambience: 'classic' | 'spicy';
       readonly vote: string | null;
       readonly votePredictions: readonly { readonly nickname: string; readonly vote: string }[];
       readonly points: number | null;
@@ -40,6 +44,7 @@ export class ExportLeaguesUseCase {
       const days = await this.#days.findBetween(league.id, '0000-01-01', '9999-12-31');
       exported.push({
         name: league.name,
+        dailyDilemmas: league.dailyDilemmas,
         nickname: member.nickname,
         avatar: member.avatar,
         founder: league.founderId === member.id,
@@ -52,6 +57,7 @@ export class ExportLeaguesUseCase {
           return [
             {
               day: day.day,
+              ambience: day.ambience,
               vote: answer?.vote ?? null,
               votePredictions: (answer?.votePredictions ?? []).map(({ playerId, vote }) => ({
                 nickname: nicknames.get(playerId) ?? playerId,

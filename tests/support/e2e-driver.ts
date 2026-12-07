@@ -7635,8 +7635,8 @@ export class E2eDriver implements GameDriver {
     this.#daily.createTheLeague(...args);
   readonly spicyLeagueLockedFor: GameDriver['spicyLeagueLockedFor'] = (...args) =>
     this.#daily.spicyLeagueLockedFor(...args);
-  readonly canChangeTheLeagueAmbience: GameDriver['canChangeTheLeagueAmbience'] = (...args) =>
-    this.#daily.canChangeTheLeagueAmbience(...args);
+  readonly canChangeTheDailyDilemmasOfTheLeague: GameDriver['canChangeTheDailyDilemmasOfTheLeague'] =
+    (...args) => this.#daily.canChangeTheDailyDilemmasOfTheLeague(...args);
   readonly leagueInvitationSharedBy: GameDriver['leagueInvitationSharedBy'] = (...args) =>
     this.#daily.leagueInvitationSharedBy(...args);
   readonly membersOfTheLeague: GameDriver['membersOfTheLeague'] = (...args) =>
@@ -7653,6 +7653,19 @@ export class E2eDriver implements GameDriver {
     this.#daily.joinTheLeague(...args);
   readonly leagueRefusalSeenBy: GameDriver['leagueRefusalSeenBy'] = (...args) =>
     this.#daily.leagueRefusalSeenBy(...args);
+  readonly dailyDilemmasOfTheLeagueSeenBy: GameDriver['dailyDilemmasOfTheLeagueSeenBy'] = (
+    ...args
+  ) => this.#daily.dailyDilemmasOfTheLeagueSeenBy(...args);
+  readonly memberJoinsTheLeague: GameDriver['memberJoinsTheLeague'] = (...args) =>
+    this.#daily.memberJoinsTheLeague(...args);
+  readonly toPredictInTheLeagueBy: GameDriver['toPredictInTheLeagueBy'] = (...args) =>
+    this.#daily.toPredictInTheLeagueBy(...args);
+  readonly predictWhoJoinedTheLeague: GameDriver['predictWhoJoinedTheLeague'] = (...args) =>
+    this.#daily.predictWhoJoinedTheLeague(...args);
+  readonly untilTheLeagueDayCloses: GameDriver['untilTheLeagueDayCloses'] = (...args) =>
+    this.#daily.untilTheLeagueDayCloses(...args);
+  readonly answerCountsInTheClosedLeagueDay: GameDriver['answerCountsInTheClosedLeagueDay'] = () =>
+    this.#daily.answerCountsInTheClosedLeagueDay();
   readonly joinTheLeagueOn: GameDriver['joinTheLeagueOn'] = (...args) =>
     this.#daily.joinTheLeagueOn(...args);
   readonly openTheLeague: GameDriver['openTheLeague'] = (...args) =>

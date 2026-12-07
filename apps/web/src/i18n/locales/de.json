@@ -1412,7 +1412,10 @@
       "week_one": "{{position, number}}. diese Woche · {{count}} Punkt",
       "week_other": "{{position, number}}. diese Woche · {{count, number}} Punkte",
       "lastWeek_one": "{{position, number}}. letzte Woche · {{count}} Punkt",
-      "lastWeek_other": "{{position, number}}. letzte Woche · {{count, number}} Punkte"
+      "lastWeek_other": "{{position, number}}. letzte Woche · {{count, number}} Punkte",
+      "inProgress_one": "{{count}} fehlt · Auflösung läuft",
+      "inProgress_other": "{{count, number}} fehlen · Auflösung läuft",
+      "toPredict": "{{names}} vorhersagen"
     },
     "loading": "Lädt…",
     "none": "Heute gibt es kein Dilemma des Tages.",
@@ -1450,37 +1453,30 @@
     "tell_one": "{{names}} fehlt noch beim heutigen Dilemma in „{{name}}“.",
     "tell_other": "{{names}} fehlen noch beim heutigen Dilemma in „{{name}}“.",
     "share": "„{{name}}“ auf TheLever. Ein Dilemma am Tag, um zu sehen, wer euch am besten kennt.",
-    "ambiences": {
-      "classic": {
-        "name": "Klassisch",
-        "line": "Dilemmas für jede Gruppe."
-      },
-      "spicy": {
-        "name": "Pikant",
-        "line": "Wie Klassisch, mit Themen für Erwachsene.",
-        "locked": "Nur ab 18."
-      }
-    },
     "create": {
       "title": "Neue Liga",
       "intro": "Ein Dilemma am Tag. Jedes Mitglied sagt voraus, wie die anderen abstimmen. Beitritt über den Link.",
-      "ambience": "Stimmung der Liga",
-      "fixed": "Die Stimmung lässt sich nach dem Erstellen der Liga nicht mehr ändern.",
+      "fixed": "Wähle eins oder beide. Nach dem Erstellen der Liga nicht mehr änderbar.",
       "name": "Name der Liga",
       "nickname": "Dein Spitzname",
       "missingName": "Schreib den Namen der Liga",
       "missingNickname": "Schreib deinen Spitznamen",
-      "submit": "Erstellen und einladen"
+      "submit": "Erstellen und einladen",
+      "dailyDilemmas": "Dilemmas des Tages",
+      "fixedMinor": "Pikant ist nur ab 18. Nach dem Erstellen der Liga nicht mehr änderbar.",
+      "namePlaceholder": "Die aus der Schule",
+      "missingDailyDilemma": "Wähle mindestens ein Dilemma"
     },
     "join": {
-      "ambience": "Stimmung",
-      "classicLine": "Ein Dilemma am Tag.",
-      "spicyLine": "Ein Dilemma am Tag, mit 18+-Dilemmas.",
       "reveal": "In der Auflösung sehen alle, wie jede Person abgestimmt hat.",
       "adultsOnly": "Nur ab 18.",
       "nicknameTaken": "{{nickname}} ist schon in der Liga.",
       "chooseAnother": "Anderen Spitznamen wählen",
-      "submit": "Der Liga beitreten"
+      "submit": "Der Liga beitreten",
+      "dailyDilemmas": "Dilemmas des Tages",
+      "perDay_one": "Ein Dilemma am Tag.",
+      "perDay_other": "Zwei Dilemmas am Tag.",
+      "withAdults": "Mit Dilemmas ab 18."
     },
     "refused": {
       "goneTitle": "Diese Liga gibt es nicht mehr",
@@ -1532,12 +1528,6 @@
       "privacy": "Deine Stimme bleibt bis zur Auflösung des Tages privat. Sie zählt auch im Ergebnis der Welt.",
       "voteOfTheDay": "Das ist deine Stimme des Tages, auch in der Liga. Es fehlen nur die Vorhersagen."
     },
-    "answered": {
-      "title": "Geantwortet",
-      "when": "Die Auflösung des Tages kommt, wenn alle geantwortet haben, oder um Mitternacht.",
-      "missing": "Fehlen noch",
-      "inactive": "Wer seit 7 Tagen nicht geantwortet hat, zählt nicht."
-    },
     "reveal": {
       "label": "{{name}} · Auflösung des Tages",
       "yours": "Dein Ergebnis",
@@ -1558,10 +1548,16 @@
       "whoGuessedWhom": "Wer wen erraten hat",
       "guessedOf": "Richtig bei {{names}}",
       "guessedNobodyOf": "Bei niemandem richtig",
-      "world": "So hat die Welt abgestimmt",
       "playToday": "Heutiges Dilemma spielen",
       "plus": "+{{count, number}}",
-      "yourVote": "{{option}} · deine Stimme"
+      "labelOpen": "{{name}} · Auflösung läuft",
+      "soFar": "bisher",
+      "tabs": "Dilemmas von heute",
+      "toAnswer": "{{name}} · Noch offen",
+      "missing": "Fehlen noch",
+      "missingRegion": "Wer noch antworten muss",
+      "inProgress": "Die Auflösung füllt sich, während ihr antwortet. Sie schließt um Mitternacht, dann sind die Punkte endgültig.",
+      "locked": "· sag die Stimme voraus, um sie zu sehen"
     },
     "week": {
       "title": "Wochenwertung",
@@ -1583,7 +1579,34 @@
       "footer": "Ein Dilemma am Tag auf thelever.app",
       "title": "Die Karte der Woche"
     },
-    "reportNote": "Niemand in der Liga erfährt es."
+    "reportNote": "Niemand in der Liga erfährt es.",
+    "dailyDilemmas": {
+      "classic": {
+        "name": "Klassisch",
+        "line": "Für jede Gruppe"
+      },
+      "spicy": {
+        "name": "Pikant",
+        "line": "Themen für Erwachsene",
+        "locked": "Nur ab 18"
+      },
+      "everyDay": "Jeden Tag ein neues"
+    },
+    "newcomers": {
+      "title_one": "{{names}} ist der Liga beigetreten",
+      "title_other": "{{names}} sind der Liga beigetreten",
+      "answered_one": "Hat schon geantwortet. Sag die Stimme voraus, um sie zu sehen und Punkte zu holen.",
+      "answered_other": "Haben schon geantwortet. Sag ihre Stimmen voraus, um sie zu sehen und Punkte zu holen.",
+      "toAnswer_one": "Hat noch nicht geantwortet. Sag die Stimme voraus, um nach der Antwort Punkte zu holen.",
+      "toAnswer_other": "Sag ihre Stimmen voraus, um nach den Antworten Punkte zu holen.",
+      "predict": "{{names}} vorhersagen",
+      "note_one": "{{names}} ist der Liga beigetreten, nachdem du geantwortet hast. Sag die Stimme voraus, um sie zu sehen und Punkte zu holen.",
+      "note_other": "{{names}} sind der Liga beigetreten, nachdem du geantwortet hast. Sag ihre Stimmen voraus, um sie zu sehen und Punkte zu holen.",
+      "question_one": "Was hat {{names}} wohl gewählt?",
+      "question_other": "Was haben {{names}} wohl gewählt?",
+      "see_one": "Stimme ansehen",
+      "see_other": "Stimmen ansehen"
+    }
   },
   "world": {
     "question": "Wie wird sich die Welt deiner Meinung nach aufteilen?",

@@ -57,6 +57,7 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     league: unexpected('league'),
     joinLeague: unexpected('joinLeague'),
     answerLeagueDay: unexpected('answerLeagueDay'),
+    predictLeagueDay: unexpected('predictLeagueDay'),
     leaveLeague: unexpected('leaveLeague'),
     takeOutOfLeague: unexpected('takeOutOfLeague'),
     bringBackToLeague: unexpected('bringBackToLeague'),

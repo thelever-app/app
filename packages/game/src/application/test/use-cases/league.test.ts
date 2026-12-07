@@ -8,7 +8,9 @@ import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id
 import { SequentialLinkIdGenerator } from '../../../adapters/in-memory/sequential-link-id-generator.ts';
 import { AdultsOnlyLeagueError } from '../../../domain/errors/adults-only-league.error.ts';
 import { AlreadyAnsweredTheDayError } from '../../../domain/errors/already-answered-the-day.error.ts';
+import { LeagueDayClosedError } from '../../../domain/errors/league-day-closed.error.ts';
 import { LeagueNotFoundError } from '../../../domain/errors/league-not-found.error.ts';
+import { NoDailyDilemmaTodayError } from '../../../domain/errors/no-daily-dilemma-today.error.ts';
 import { NotInTheLeagueError } from '../../../domain/errors/not-in-the-league.error.ts';
 import type { Seal } from '../../../domain/vos/answer.vo.ts';
 import { AnswerLeagueDayUseCase } from '../../use-cases/answer-league-day.use-case.ts';
@@ -32,6 +34,7 @@ import { DilemmaAlreadyReportedError } from '../../../domain/errors/dilemma-alre
 import { GetLeagueUseCase } from '../../use-cases/get-league.use-case.ts';
 import { JoinLeagueUseCase } from '../../use-cases/join-league.use-case.ts';
 import { LeaveLeagueUseCase } from '../../use-cases/leave-league.use-case.ts';
+import { PredictLeagueDayUseCase } from '../../use-cases/predict-league-day.use-case.ts';
 import { ListYourLeaguesUseCase } from '../../use-cases/list-your-leagues.use-case.ts';
 import { SweepLeaguesUseCase } from '../../use-cases/sweep-leagues.use-case.ts';
 import { TakeOutOfLeagueUseCase } from '../../use-cases/take-out-of-league.use-case.ts';
@@ -66,6 +69,7 @@ function arrange() {
       ['ana-device', ADULT],
       ['luis-device', ADULT],
       ['marta-device', ADULT],
+      ['pablo-device', ADULT],
       ['minor-device', MINOR],
     ]),
   );
@@ -95,6 +99,7 @@ function arrange() {
     days,
     get,
     answer,
+    predict: new PredictLeagueDayUseCase(leagues, days, clock),
     join,
     leave: new LeaveLeagueUseCase(leagues, days, clock, usage),
     takeOut: new TakeOutOfLeagueUseCase(leagues, usage),
@@ -102,13 +107,13 @@ function arrange() {
     list: new ListYourLeaguesUseCase(leagues, days, daily, clock),
     sweep: new SweepLeaguesUseCase(leagues, days, clock),
     /** «Los del insti» of Ana, with Luis and Marta, in Madrid. */
-    async losDelInsti(ambience: 'classic' | 'spicy' = 'classic') {
+    async losDelInsti(dailyDilemmas: readonly ('classic' | 'spicy')[] = ['classic']) {
       const { leagueId } = await found.execute({
         identity: 'ana-device',
         nickname: 'Ana',
         avatar: AVATAR,
         name: 'Los del insti',
-        ambience,
+        dailyDilemmas,
         timeZone: 'Europe/Madrid',
       });
       await join.execute({ leagueId, identity: 'luis-device', nickname: 'Luis', avatar: AVATAR });
@@ -127,7 +132,7 @@ async function membersOf(get: GetLeagueUseCase, leagueId: string): Promise<Recor
 }
 
 describe('a league', () => {
-  it('is founded by an adult or, if Classic, by anyone', async () => {
+  it('is founded by an adult or, if it plays only the classic dilemma, by anyone', async () => {
     const { found } = arrange();
     const minor = {
       identity: 'minor-device',
@@ -137,13 +142,13 @@ describe('a league', () => {
       timeZone: 'Europe/Madrid',
     };
 
-    await expect(found.execute({ ...minor, ambience: 'spicy' })).rejects.toThrow(
+    await expect(found.execute({ ...minor, dailyDilemmas: ['classic', 'spicy'] })).rejects.toThrow(
       AdultsOnlyLeagueError,
     );
-    await expect(found.execute({ ...minor, ambience: 'classic' })).resolves.toBeDefined();
+    await expect(found.execute({ ...minor, dailyDilemmas: ['classic'] })).resolves.toBeDefined();
   });
 
-  it('shows its members and today’s dilemma of its ambience to its members only', async () => {
+  it('shows its members and today’s dilemma it plays to its members only', async () => {
     const { get, losDelInsti } = arrange();
     const leagueId = await losDelInsti();
 
@@ -151,14 +156,19 @@ describe('a league', () => {
 
     expect(league.name).toBe('Los del insti');
     expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana', 'Luis', 'Marta']);
-    expect(league.today).toMatchObject({
-      day: '2026-12-10',
-      endsAt: new Date('2026-12-10T23:00:00Z'),
-      dilemma: { dilemmaId: 'classic-2026-12-10' },
-      answered: [],
-      yourVoteOfTheDay: null,
-      reveal: null,
-    });
+    expect(league.dailyDilemmas).toEqual(['classic']);
+    expect(league.today).toMatchObject([
+      {
+        ambience: 'classic',
+        day: '2026-12-10',
+        endsAt: new Date('2026-12-10T23:00:00Z'),
+        dilemma: { dilemmaId: 'classic-2026-12-10' },
+        answered: [],
+        yourVoteOfTheDay: null,
+        toPredict: [],
+        reveal: null,
+      },
+    ]);
     await expect(
       get.execute({ leagueId, identity: 'stranger-device', language: 'es' }),
     ).rejects.toThrow(NotInTheLeagueError);
@@ -176,6 +186,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'luis-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'b' },
@@ -187,8 +198,8 @@ describe('a league', () => {
         await daily.voteOf('luis-device', { ...DILEMMA, dilemmaId: 'classic-2026-12-10' }),
       ).toBe('a');
       const league = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
-      expect(league.today?.answered).toHaveLength(1);
-      expect(league.today?.yourAnswer).toBeNull();
+      expect(league.today[0]?.answered).toHaveLength(1);
+      expect(league.today[0]?.yourAnswer).toBeNull();
     });
 
     it('takes the vote given alone, so the member only predicts', async () => {
@@ -198,12 +209,13 @@ describe('a league', () => {
       daily.voteAlone('luis-device', { ...DILEMMA, dilemmaId: 'classic-2026-12-10' }, 'b');
 
       expect(
-        (await get.execute({ leagueId, identity: 'luis-device', language: 'es' })).today
+        (await get.execute({ leagueId, identity: 'luis-device', language: 'es' })).today[0]
           ?.yourVoteOfTheDay,
       ).toBe('b');
       await answer.execute({
         leagueId,
         identity: 'luis-device',
+        ambience: 'classic',
         optionId: null,
         votePredictions: [
           { playerId: Ana!, vote: 'b' },
@@ -212,7 +224,7 @@ describe('a league', () => {
       });
 
       const league = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
-      expect(league.today?.yourAnswer).toEqual({
+      expect(league.today[0]?.yourAnswer).toEqual({
         vote: 'b',
         votePredictions: [
           { playerId: Ana, vote: 'b' },
@@ -230,6 +242,7 @@ describe('a league', () => {
         answer.execute({
           leagueId,
           identity: 'luis-device',
+          ambience: 'classic',
           optionId: 'a',
           votePredictions: [
             { playerId: Ana!, vote: 'b' },
@@ -241,13 +254,14 @@ describe('a league', () => {
       await expect(luisAnswers()).rejects.toThrow(AlreadyAnsweredTheDayError);
     });
 
-    it('closes when everyone has answered and shows the reveal with the points of the day', async () => {
-      const { answer, get, losDelInsti } = arrange();
+    it('stays open when everyone has answered, with the reveal so far, final at midnight', async () => {
+      const { answer, clock, get, losDelInsti } = arrange();
       const leagueId = await losDelInsti();
       const { Ana, Luis, Marta } = await membersOf(get, leagueId);
       await answer.execute({
         leagueId,
         identity: 'ana-device',
+        ambience: 'classic',
         optionId: 'b',
         votePredictions: [
           { playerId: Luis!, vote: 'a' },
@@ -257,6 +271,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'luis-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'b' },
@@ -266,6 +281,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'marta-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'a' },
@@ -273,18 +289,30 @@ describe('a league', () => {
         ],
       });
 
-      const { today, week } = await get.execute({
+      const open = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+      clock.advance(14 * HOUR_MS);
+      const { previous, week } = await get.execute({
         leagueId,
         identity: 'luis-device',
         language: 'es',
       });
 
-      expect(today?.reveal?.points).toEqual([
+      expect(open.today[0]?.reveal).toMatchObject({
+        final: false,
+        points: [
+          { memberId: Ana, points: 80 },
+          { memberId: Luis, points: 70 },
+          { memberId: Marta, points: 40 },
+        ],
+      });
+      expect(open.week.ranking.every(({ points }) => points === 0)).toBe(true);
+      expect(previous[0]?.final).toBe(true);
+      expect(previous[0]?.points).toEqual([
         { memberId: Ana, points: 80 },
         { memberId: Luis, points: 70 },
         { memberId: Marta, points: 40 },
       ]);
-      expect(today?.reveal?.votes).toEqual([
+      expect(previous[0]?.votes).toEqual([
         { memberId: Ana, vote: 'b' },
         { memberId: Luis, vote: 'a' },
         { memberId: Marta, vote: 'a' },
@@ -296,34 +324,75 @@ describe('a league', () => {
       ]);
     });
 
-    it('lets a member like the dilemma of a reveal, and take it back, once the day closed', async () => {
+    it('lets a member like the dilemma of a reveal, and take it back, once they answered it', async () => {
       const { answer, get, like, losDelInsti } = arrange();
       const leagueId = await losDelInsti();
-      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      const { Ana, Marta } = await membersOf(get, leagueId);
       const day = '2026-12-10';
-      await expect(
-        like.execute({ leagueId, identity: 'luis-device', day, liked: true }),
-      ).rejects.toThrow(LeagueDayNotRevealedError);
-      for (const [identity, others] of [
-        ['ana-device', [Luis!, Marta!]],
-        ['luis-device', [Ana!, Marta!]],
-        ['marta-device', [Ana!, Luis!]],
-      ] as const) {
-        await answer.execute({
-          leagueId,
-          identity,
-          optionId: 'a',
-          votePredictions: others.map((playerId) => ({ playerId, vote: 'a' })),
-        });
-      }
 
-      await like.execute({ leagueId, identity: 'luis-device', day, liked: true });
+      await expect(
+        like.execute({ leagueId, identity: 'luis-device', day, ambience: 'classic', liked: true }),
+      ).rejects.toThrow(LeagueDayNotRevealedError);
+      await answer.execute({
+        leagueId,
+        identity: 'luis-device',
+        ambience: 'classic',
+        optionId: 'a',
+        votePredictions: [Ana!, Marta!].map((playerId) => ({ playerId, vote: 'a' })),
+      });
+      await like.execute({
+        leagueId,
+        identity: 'luis-device',
+        day,
+        ambience: 'classic',
+        liked: true,
+      });
       const liked = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
-      await like.execute({ leagueId, identity: 'luis-device', day, liked: false });
+      await like.execute({
+        leagueId,
+        identity: 'luis-device',
+        day,
+        ambience: 'classic',
+        liked: false,
+      });
       const unliked = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
 
-      expect(liked.today?.reveal?.youLiked).toBe(true);
-      expect(unliked.today?.reveal?.youLiked).toBe(false);
+      expect(liked.today[0]?.reveal?.youLiked).toBe(true);
+      expect(unliked.today[0]?.reveal?.youLiked).toBe(false);
+    });
+
+    it('lets a member like the dilemma of a closed day they did not answer', async () => {
+      const { answer, clock, get, like, losDelInsti } = arrange();
+      const leagueId = await losDelInsti();
+      const { Luis, Marta } = await membersOf(get, leagueId);
+      await answer.execute({
+        leagueId,
+        identity: 'ana-device',
+        ambience: 'classic',
+        optionId: 'a',
+        votePredictions: [Luis!, Marta!].map((playerId) => ({ playerId, vote: 'a' })),
+      });
+
+      await expect(
+        like.execute({
+          leagueId,
+          identity: 'luis-device',
+          day: '2026-12-10',
+          ambience: 'classic',
+          liked: true,
+        }),
+      ).rejects.toThrow(LeagueDayNotRevealedError);
+      clock.advance(14 * HOUR_MS);
+      await like.execute({
+        leagueId,
+        identity: 'luis-device',
+        day: '2026-12-10',
+        ambience: 'classic',
+        liked: true,
+      });
+      const seen = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+
+      expect(seen.previous[0]?.youLiked).toBe(true);
     });
 
     it('closes at the midnight of the league, and the next day shows its reveal', async () => {
@@ -333,6 +402,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'ana-device',
+        ambience: 'classic',
         optionId: 'b',
         votePredictions: [
           { playerId: Luis!, vote: 'a' },
@@ -343,35 +413,197 @@ describe('a league', () => {
       clock.advance(14 * HOUR_MS);
       const league = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
 
-      expect(league.today?.day).toBe('2026-12-11');
-      expect(league.today?.dilemma?.dilemmaId).toBe('classic-2026-12-11');
-      expect(league.previous?.day).toBe('2026-12-10');
-      expect(league.previous?.votes.map(({ vote }) => vote)).toEqual(['b']);
+      expect(league.today[0]?.day).toBe('2026-12-11');
+      expect(league.today[0]?.dilemma?.dilemmaId).toBe('classic-2026-12-11');
+      expect(league.previous[0]?.day).toBe('2026-12-10');
+      expect(league.previous[0]?.votes.map(({ vote }) => vote)).toEqual(['b']);
     });
   });
 
-  it('plays the spicy dilemma when it is Spicy, and takes nobody under 18', async () => {
-    const { get, join, losDelInsti } = arrange();
-    const leagueId = await losDelInsti('spicy');
+  it('plays only the daily dilemmas chosen, and takes nobody under 18 if it plays the spicy one', async () => {
+    const { answer, get, join, losDelInsti } = arrange();
+    const leagueId = await losDelInsti(['spicy']);
 
-    expect(
-      (await get.execute({ leagueId, identity: 'ana-device', language: 'es' })).today?.dilemma
-        ?.dilemmaId,
-    ).toBe('spicy-2026-12-10');
+    const league = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+
+    expect(league.today.map(({ dilemma }) => dilemma.dilemmaId)).toEqual(['spicy-2026-12-10']);
+    await expect(
+      answer.execute({
+        leagueId,
+        identity: 'ana-device',
+        ambience: 'classic',
+        optionId: 'a',
+        votePredictions: [],
+      }),
+    ).rejects.toThrow(NoDailyDilemmaTodayError);
     await expect(
       join.execute({ leagueId, identity: 'minor-device', nickname: 'Menor', avatar: AVATAR }),
     ).rejects.toThrow(AdultsOnlyLeagueError);
   });
 
-  it('shows whoever opens its link its name, its founder and its members, but not to someone under 18 when Spicy', async () => {
+  it('plays each daily dilemma on its own, and the week adds up both', async () => {
+    const { answer, clock, daily, get, list, losDelInsti } = arrange();
+    const leagueId = await losDelInsti(['classic', 'spicy']);
+    const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+    const everyoneAnswers = async (ambience: 'classic' | 'spicy') => {
+      for (const [identity, others] of [
+        ['ana-device', [Luis!, Marta!]],
+        ['luis-device', [Ana!, Marta!]],
+        ['marta-device', [Ana!, Luis!]],
+      ] as const) {
+        await answer.execute({
+          leagueId,
+          identity,
+          ambience,
+          optionId: 'a',
+          votePredictions: others.map((playerId) => ({ playerId, vote: 'a' })),
+        });
+      }
+    };
+
+    await answer.execute({
+      leagueId,
+      identity: 'luis-device',
+      ambience: 'classic',
+      optionId: 'b',
+      votePredictions: [
+        { playerId: Ana!, vote: 'a' },
+        { playerId: Marta!, vote: 'a' },
+      ],
+    });
+    const { today } = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+    const [ofLuis] = await list.execute({ identity: 'luis-device' });
+
+    expect(today.map(({ ambience, yourAnswer }) => [ambience, yourAnswer?.vote ?? null])).toEqual([
+      ['classic', 'b'],
+      ['spicy', null],
+    ]);
+    expect(today[0]?.reveal?.final).toBe(false);
+    expect(today[1]?.reveal).toBeNull();
+    expect(await daily.voteOf('luis-device', { ...DILEMMA, dilemmaId: 'classic-2026-12-10' })).toBe(
+      'b',
+    );
+    expect(ofLuis?.today).toEqual([
+      { ambience: 'classic', answered: true, missing: 2, toPredict: [] },
+      { ambience: 'spicy', answered: false, missing: 3, toPredict: [] },
+    ]);
+
+    clock.advance(14 * HOUR_MS);
+    await everyoneAnswers('classic');
+    await everyoneAnswers('spicy');
+    clock.advance(DAY_MS);
+    const { week } = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+
+    expect(week.ranking.map(({ points }) => points)).toEqual([40, 40, 40]);
+  });
+
+  describe('who joins during the day', () => {
+    async function pabloJoinsAfterAnaAnswered() {
+      const arranged = arrange();
+      const { answer, get, join, losDelInsti } = arranged;
+      const leagueId = await losDelInsti();
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      await answer.execute({
+        leagueId,
+        identity: 'ana-device',
+        ambience: 'classic',
+        optionId: 'a',
+        votePredictions: [
+          { playerId: Luis!, vote: 'a' },
+          { playerId: Marta!, vote: 'b' },
+        ],
+      });
+      await join.execute({ leagueId, identity: 'pablo-device', nickname: 'Pablo', avatar: AVATAR });
+      const { Pablo } = await membersOf(get, leagueId);
+      return { ...arranged, leagueId, Ana: Ana!, Luis: Luis!, Marta: Marta!, Pablo: Pablo! };
+    }
+
+    it('plays it, predicting every other member', async () => {
+      const { answer, get, leagueId, Ana, Luis, Marta } = await pabloJoinsAfterAnaAnswered();
+
+      await answer.execute({
+        leagueId,
+        identity: 'pablo-device',
+        ambience: 'classic',
+        optionId: 'b',
+        votePredictions: [
+          { playerId: Ana, vote: 'a' },
+          { playerId: Luis, vote: 'a' },
+          { playerId: Marta, vote: 'a' },
+        ],
+      });
+
+      const league = await get.execute({ leagueId, identity: 'pablo-device', language: 'es' });
+      expect(league.today[0]?.yourAnswer?.vote).toBe('b');
+    });
+
+    it('is predicted later by whoever had answered, whose reveal hides their vote until then', async () => {
+      const { answer, get, leagueId, list, predict, Ana, Luis, Marta, Pablo } =
+        await pabloJoinsAfterAnaAnswered();
+      await answer.execute({
+        leagueId,
+        identity: 'pablo-device',
+        ambience: 'classic',
+        optionId: 'b',
+        votePredictions: [
+          { playerId: Ana, vote: 'a' },
+          { playerId: Luis, vote: 'a' },
+          { playerId: Marta, vote: 'a' },
+        ],
+      });
+
+      const before = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+      const [ofAna] = await list.execute({ identity: 'ana-device' });
+      await predict.execute({
+        leagueId,
+        identity: 'ana-device',
+        day: '2026-12-10',
+        ambience: 'classic',
+        votePredictions: [{ playerId: Pablo, vote: 'b' }],
+      });
+      const after = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+
+      expect(before.today[0]?.toPredict).toEqual([Pablo]);
+      expect(before.today[0]?.answered).toEqual([Ana, Pablo]);
+      expect(before.today[0]?.reveal?.votes).toEqual([{ memberId: Ana, vote: 'a' }]);
+      expect(ofAna?.today[0]?.toPredict).toEqual(['Pablo']);
+      expect(after.today[0]?.toPredict).toEqual([]);
+      expect(after.today[0]?.reveal?.votes).toEqual([
+        { memberId: Ana, vote: 'a' },
+        { memberId: Pablo, vote: 'b' },
+      ]);
+      expect(after.today[0]?.yourAnswer?.votePredictions).toEqual([
+        { playerId: Luis, vote: 'a' },
+        { playerId: Marta, vote: 'b' },
+        { playerId: Pablo, vote: 'b' },
+      ]);
+    });
+
+    it('is not predicted once the day closed', async () => {
+      const { clock, leagueId, predict, Pablo } = await pabloJoinsAfterAnaAnswered();
+      clock.advance(14 * HOUR_MS);
+
+      await expect(
+        predict.execute({
+          leagueId,
+          identity: 'ana-device',
+          day: '2026-12-10',
+          ambience: 'classic',
+          votePredictions: [{ playerId: Pablo, vote: 'b' }],
+        }),
+      ).rejects.toThrow(LeagueDayClosedError);
+    });
+  });
+
+  it('shows whoever opens its link its name, its founder and its members, but not to someone under 18 when it plays the spicy dilemma', async () => {
     const { losDelInsti, preview } = arrange();
     const classic = await losDelInsti();
-    const spicy = await losDelInsti('spicy');
+    const spicy = await losDelInsti(['spicy']);
 
     expect(await preview.execute({ leagueId: classic, identity: 'stranger-device' })).toMatchObject(
       {
         name: 'Los del insti',
-        ambience: 'classic',
+        dailyDilemmas: ['classic'],
         founder: 'Ana',
         members: [{ nickname: 'Ana' }, { nickname: 'Luis' }, { nickname: 'Marta' }],
         full: false,
@@ -395,6 +627,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'luis-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'b' },
@@ -406,7 +639,7 @@ describe('a league', () => {
 
       const league = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
       expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana', 'Marta']);
-      expect(league.today?.answered).toEqual([]);
+      expect(league.today[0]?.answered).toEqual([]);
     });
 
     it('leave it, and once nobody is left but those taken out, it is deleted', async () => {
@@ -450,8 +683,8 @@ describe('a league', () => {
       expect(leagues).toEqual([
         expect.objectContaining({
           name: 'Los del insti',
-          answered: false,
-          missing: 3,
+          dailyDilemmas: ['classic'],
+          today: [{ ambience: 'classic', answered: false, missing: 3, toPredict: [] }],
           revealReady: false,
           week: { position: 1, points: 0, closed: false },
         }),
@@ -459,12 +692,13 @@ describe('a league', () => {
     });
 
     it('find their place in the ranking of the week once a day closed', async () => {
-      const { answer, get, list, losDelInsti } = arrange();
+      const { answer, clock, get, list, losDelInsti } = arrange();
       const leagueId = await losDelInsti();
       const { Ana, Luis, Marta } = await membersOf(get, leagueId);
       await answer.execute({
         leagueId,
         identity: 'ana-device',
+        ambience: 'classic',
         optionId: 'b',
         votePredictions: [
           { playerId: Luis!, vote: 'a' },
@@ -474,6 +708,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'luis-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'b' },
@@ -483,6 +718,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'marta-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'a' },
@@ -490,6 +726,7 @@ describe('a league', () => {
         ],
       });
 
+      clock.advance(14 * HOUR_MS);
       const [losDelInstiOfLuis] = await list.execute({ identity: 'luis-device' });
 
       expect(losDelInstiOfLuis).toEqual(
@@ -508,6 +745,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'ana-device',
+        ambience: 'classic',
         optionId: 'b',
         votePredictions: [
           { playerId: Luis!, vote: 'a' },
@@ -517,6 +755,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'luis-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'a' },
@@ -543,6 +782,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'ana-device',
+        ambience: 'classic',
         optionId: 'b',
         votePredictions: [
           { playerId: Luis!, vote: 'a' },
@@ -552,6 +792,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'luis-device',
+        ambience: 'classic',
         optionId: 'a',
         votePredictions: [
           { playerId: Ana!, vote: 'a' },
@@ -579,6 +820,7 @@ describe('a league', () => {
       await answer.execute({
         leagueId,
         identity: 'ana-device',
+        ambience: 'classic',
         optionId: 'b',
         votePredictions: [
           { playerId: Luis!, vote: 'a' },
@@ -589,7 +831,7 @@ describe('a league', () => {
 
       await sweep.execute();
 
-      const day = await days.find(leagueId, '2026-12-10');
+      const day = await days.find(leagueId, '2026-12-10', 'classic');
       expect(day?.answeredMemberIds).toEqual([]);
       expect([...(day?.points?.values() ?? [])]).toEqual([0]);
     });
@@ -634,7 +876,7 @@ describe('the personal data in the leagues', () => {
       nickname: 'Ana',
       avatar: AVATAR,
       name: 'Los del insti',
-      ambience: 'classic',
+      dailyDilemmas: ['classic'],
       timeZone: 'Europe/Madrid',
     });
     await new JoinLeagueUseCase(leagues, ids, clock, seals, new InMemoryUsage()).execute({
@@ -656,15 +898,20 @@ describe('the personal data in the leagues', () => {
     await answer.execute({
       leagueId,
       identity: 'ana-device',
+      ambience: 'classic',
       optionId: 'a',
       votePredictions: [{ playerId: luis, vote: 'b' }],
     });
     await answer.execute({
       leagueId,
       identity: 'luis-device',
+      ambience: 'classic',
       optionId: 'b',
       votePredictions: [{ playerId: ana, vote: 'a' }],
     });
+
+    clock.advance(14 * HOUR_MS);
+    await new SweepLeaguesUseCase(leagues, days, clock).execute();
 
     const exported = await new ExportLeaguesUseCase(leagues, days).execute('luis-device');
     await new EraseGameDataUseCase(
@@ -681,11 +928,18 @@ describe('the personal data in the leagues', () => {
       name: 'Los del insti',
       nickname: 'Luis',
       founder: false,
-      days: [{ day: '2026-12-10', vote: 'b', votePredictions: [{ nickname: 'Ana', vote: 'a' }] }],
+      days: [
+        {
+          day: '2026-12-10',
+          ambience: 'classic',
+          vote: 'b',
+          votePredictions: [{ nickname: 'Ana', vote: 'a' }],
+        },
+      ],
     });
     const after = (await leagues.findById(leagueId))!;
     expect(after.members.map(({ nickname }) => nickname)).toEqual(['Ana']);
-    const day = (await days.find(leagueId, '2026-12-10'))!;
+    const day = (await days.find(leagueId, '2026-12-10', 'classic'))!;
     expect(day.answeredMemberIds).toEqual([ana]);
     expect(day.answerOf(ana)?.votePredictions).toEqual([]);
     expect([...(day.points?.keys() ?? [])]).toEqual([ana]);
@@ -700,6 +954,7 @@ describe('the personal data in the leagues', () => {
     await answer.execute({
       leagueId,
       identity: 'luis-device',
+      ambience: 'classic',
       optionId: 'a',
       votePredictions: [
         { playerId: Ana!, vote: 'b' },
@@ -712,7 +967,12 @@ describe('the personal data in the leagues', () => {
     await leave.execute({ leagueId, identity: 'luis-device' });
 
     expect(usage.facts).toEqual([
-      { kind: 'league-founded', identity: 'ana-device', leagueId, ambience: 'classic' },
+      {
+        kind: 'league-founded',
+        identity: 'ana-device',
+        leagueId,
+        dailyDilemmas: ['classic'],
+      },
       { kind: 'league-joined', identity: 'luis-device', leagueId },
       { kind: 'league-joined', identity: 'marta-device', leagueId },
       { kind: 'league-answered', identity: 'luis-device', leagueId, playing: 3 },
@@ -727,7 +987,13 @@ describe('the personal data in the leagues', () => {
   it('takes a report of today’s dilemma to Moderation, once per member, without telling the others', async () => {
     const { get, losDelInsti, report, reports } = arrange();
     const leagueId = await losDelInsti();
-    const input = { leagueId, identity: 'luis-device', reason: 'offensive', language: 'es' };
+    const input = {
+      leagueId,
+      identity: 'luis-device',
+      ambience: 'classic' as const,
+      reason: 'offensive',
+      language: 'es',
+    };
 
     await report.execute({ ...input, comment: '  Muy duro  ' });
 
@@ -744,8 +1010,8 @@ describe('the personal data in the leagues', () => {
     await expect(report.execute(input)).rejects.toThrow(DilemmaAlreadyReportedError);
     const luis = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
     const ana = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
-    expect(luis.today?.reported).toBe(true);
-    expect(ana.today?.reported).toBe(false);
+    expect(luis.today[0]?.reported).toBe(true);
+    expect(ana.today[0]?.reported).toBe(false);
     await expect(report.execute({ ...input, identity: 'stranger-device' })).rejects.toThrow(
       NotInTheLeagueError,
     );

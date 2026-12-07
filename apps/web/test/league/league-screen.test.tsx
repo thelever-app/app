@@ -6,18 +6,25 @@ import { CreateLeagueScreen } from '../../src/league/create-league-screen.tsx';
 import { LeagueScreen } from '../../src/league/league-screen.tsx';
 import { RoomApiError } from '../../src/room/room-api.ts';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
-import { league, preview, reveal, today } from './league-fixtures.ts';
+import { AVATAR, league, preview, reveal, today } from './league-fixtures.ts';
 
 afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
 });
 
-function renderLeague(api = fakeRoomApi()) {
-  return renderAtRoute(<LeagueScreen />, {
-    api,
-    at: '/league/league-1',
-    path: '/league/:leagueId',
+function renderLeague(api = fakeRoomApi(), at = '/league/league-1') {
+  return renderAtRoute(<LeagueScreen />, { api, at, path: '/league/:leagueId' });
+}
+
+/** Luis answered today: so far, his vote and that of Ana, whom he guessed. */
+function answeredToday(overrides: Parameters<typeof today>[0] = {}) {
+  return today({
+    answered: ['ana', 'luis'],
+    missing: ['marta'],
+    yourAnswer: { vote: 'lie', votePredictions: [] },
+    reveal: reveal({ day: '2026-12-03', final: false, points: [{ memberId: 'luis', points: 55 }] }),
+    ...overrides,
   });
 }
 
@@ -64,7 +71,7 @@ describe('CreateLeagueScreen', () => {
       expect.objectContaining({
         name: 'Los del insti',
         nickname: 'Ana',
-        ambience: 'classic',
+        dailyDilemmas: ['classic'],
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
     );
@@ -76,17 +83,47 @@ describe('CreateLeagueScreen', () => {
     );
   });
 
+  it('should play both daily dilemmas when both are checked, and at least one', async () => {
+    // Arrange
+    const foundLeague = vi.fn(async () => ({ leagueId: 'league-1' }));
+    await renderCreate(fakeRoomApi({ foundLeague }), false, '/leagues/new?ambience=spicy');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre de la liga' }), {
+      target: { value: 'Familia' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    const classic = screen.getByRole('checkbox', { name: /Clásico/ }) as HTMLInputElement;
+    const spicy = screen.getByRole('checkbox', { name: /Picante/ }) as HTMLInputElement;
+
+    // Act
+    fireEvent.click(spicy);
+    const none = screen.getByRole('button', { name: 'Elige al menos un dilema' });
+    fireEvent.click(classic);
+    fireEvent.click(spicy);
+    fireEvent.click(screen.getByRole('button', { name: 'Crear e invitar' }));
+
+    // Assert
+    expect((none as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() =>
+      expect(foundLeague).toHaveBeenCalledWith(
+        expect.objectContaining({ dailyDilemmas: ['classic', 'spicy'] }),
+      ),
+    );
+  });
+
   it('should lock Spicy for whoever is under 18', async () => {
     // Act
     await renderCreate(fakeRoomApi(), true, '/leagues/new?ambience=spicy');
 
     // Assert
-    const spicy = screen.getByRole('button', { name: /Picante/ }) as HTMLButtonElement;
+    const spicy = screen.getByRole('checkbox', { name: /Picante/ }) as HTMLInputElement;
     expect(spicy.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: /Clásica/ }).getAttribute('aria-pressed')).toBe(
-      'true',
+    expect(spicy.checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: /Clásico/ }) as HTMLInputElement).checked).toBe(
+      true,
     );
-    expect(screen.getByText('Solo para mayores de 18.')).toBeDefined();
+    expect(screen.getByText('Solo para mayores de 18')).toBeDefined();
   });
 });
 
@@ -189,6 +226,7 @@ describe('LeagueScreen, for a member', () => {
     // Assert
     await waitFor(() =>
       expect(answerLeagueDay).toHaveBeenCalledWith('league-1', {
+        ambience: 'classic',
         optionId: 'lie',
         votePredictions: [
           { playerId: 'ana', vote: 'truth' },
@@ -203,7 +241,7 @@ describe('LeagueScreen, for a member', () => {
     const answerLeagueDay = vi.fn(async () => {});
     await renderLeague(
       fakeRoomApi({
-        ...asMember({ today: today({ yourVoteOfTheDay: 'truth' }) }),
+        ...asMember({ today: [today({ yourVoteOfTheDay: 'truth' })] }),
         answerLeagueDay,
       }),
     );
@@ -225,6 +263,7 @@ describe('LeagueScreen, for a member', () => {
     expect(screen.queryByRole('button', { name: 'Volver a tu voto' })).toBeNull();
     await waitFor(() =>
       expect(answerLeagueDay).toHaveBeenCalledWith('league-1', {
+        ambience: 'classic',
         optionId: null,
         votePredictions: [
           { playerId: 'ana', vote: 'lie' },
@@ -234,7 +273,7 @@ describe('LeagueScreen, for a member', () => {
     );
   });
 
-  it('should say who is still missing once answered, and tell the league', async () => {
+  it('should show the reveal so far once answered, with who is missing, and tell the league', async () => {
     // Arrange
     const share = vi.fn(async () => {});
     vi.stubGlobal('navigator', { ...navigator, share });
@@ -242,13 +281,7 @@ describe('LeagueScreen, for a member', () => {
     await renderLeague(
       fakeRoomApi({
         remindLeague,
-        ...asMember({
-          today: today({
-            answered: ['luis'],
-            missing: ['ana', 'marta'],
-            yourAnswer: { vote: 'lie', votePredictions: [] },
-          }),
-        }),
+        ...asMember({ today: [answeredToday({ answered: ['luis'], missing: ['ana', 'marta'] })] }),
       }),
     );
 
@@ -256,6 +289,9 @@ describe('LeagueScreen, for a member', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Avisar a la liga' }));
 
     // Assert
+    expect(screen.getByText('Los del insti · Revelación en curso')).toBeDefined();
+    expect(screen.getByText('por ahora')).toBeDefined();
+    expect(screen.queryByTestId('reveal-did-not-vote')).toBeNull();
     const missing = screen.getByTestId('league-missing');
     expect(within(missing).getByText('Ana')).toBeDefined();
     expect(within(missing).getByText('Marta')).toBeDefined();
@@ -269,9 +305,83 @@ describe('LeagueScreen, for a member', () => {
     await waitFor(() => expect(remindLeague).toHaveBeenCalledWith('league-1'));
   });
 
-  it('should show the reveal of the day as that of a game: votes, who guessed whom, the points and the world', async () => {
+  it('should predict who came in after answering, to see their vote', async () => {
+    // Arrange
+    const predictLeagueDay = vi.fn(async () => {});
+    const pablo = { memberId: 'pablo', nickname: 'Pablo', avatar: AVATAR, inactive: false };
+    await renderLeague(
+      fakeRoomApi({
+        predictLeagueDay,
+        ...asMember({
+          members: [...league().members, pablo],
+          today: [answeredToday({ answered: ['ana', 'luis', 'pablo'], toPredict: ['pablo'] })],
+        }),
+      }),
+    );
+    expect(await screen.findByText('Pablo ha entrado en la liga')).toBeDefined();
+    expect(screen.getByTestId('league-locked').dataset.member).toBe('Pablo');
+
     // Act
-    await renderLeague(fakeRoomApi(asMember({ previous: reveal() })));
+    fireEvent.click(screen.getByRole('button', { name: 'Predecir a Pablo' }));
+    fireEvent.click(
+      within(await screen.findByRole('radiogroup', { name: 'El voto de Pablo' })).getByRole(
+        'radio',
+        { name: 'Decir la verdad' },
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ver su voto' }));
+
+    // Assert
+    expect(screen.getByRole('heading', { name: '¿Qué crees que votó Pablo?' })).toBeDefined();
+    await waitFor(() =>
+      expect(predictLeagueDay).toHaveBeenCalledWith('league-1', {
+        day: '2026-12-03',
+        ambience: 'classic',
+        votePredictions: [{ playerId: 'pablo', vote: 'truth' }],
+      }),
+    );
+  });
+
+  it('should go from the reveal of one daily dilemma to the other still to answer', async () => {
+    // Arrange
+    const answerLeagueDay = vi.fn(async () => {});
+    await renderLeague(
+      fakeRoomApi({
+        answerLeagueDay,
+        ...asMember({
+          dailyDilemmas: ['classic', 'spicy'],
+          today: [answeredToday(), today({ ambience: 'spicy' })],
+        }),
+      }),
+      '/league/league-1?dilemma=classic',
+    );
+    expect(await screen.findByText('Los del insti · Revelación en curso')).toBeDefined();
+
+    // Act
+    fireEvent.click(screen.getByRole('tab', { name: 'Picante · Por responder' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    for (const name of ['Ana', 'Marta']) {
+      fireEvent.click(
+        within(screen.getByRole('radiogroup', { name: `El voto de ${name}` })).getByRole('radio', {
+          name: 'Mentir por él',
+        }),
+      );
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+
+    // Assert
+    await waitFor(() =>
+      expect(answerLeagueDay).toHaveBeenCalledWith(
+        'league-1',
+        expect.objectContaining({ ambience: 'spicy', optionId: 'lie' }),
+      ),
+    );
+  });
+
+  it('should show the reveal of the day before as that of a game: votes, who guessed whom and the points', async () => {
+    // Act
+    await renderLeague(fakeRoomApi(asMember({ previous: [reveal()] })));
 
     // Assert
     expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
@@ -290,7 +400,20 @@ describe('LeagueScreen, for a member', () => {
       ['Luis', 'Ana'],
       ['Ana', ''],
     ]);
-    expect(screen.getByText('Aún hay pocas respuestas')).toBeDefined();
+    expect(screen.queryByText('Aún hay pocas respuestas')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Jugar el dilema de hoy' }));
+    expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
+  });
+
+  it('should show the reveal of the day before also when the home opens it on a daily dilemma', async () => {
+    // Act
+    await renderLeague(
+      fakeRoomApi(asMember({ previous: [reveal()] })),
+      '/league/league-1?dilemma=classic',
+    );
+
+    // Assert
+    expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Jugar el dilema de hoy' }));
     expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
   });
@@ -298,7 +421,7 @@ describe('LeagueScreen, for a member', () => {
   it('should like the dilemma of the reveal of the day', async () => {
     // Arrange
     const likeLeagueDilemma = vi.fn(async () => {});
-    const member = asMember({ previous: reveal() });
+    const member = asMember({ previous: [reveal()] });
     await renderLeague(fakeRoomApi({ ...member, likeLeagueDilemma }));
     const readsBefore = member.league.mock.calls.length;
 
@@ -309,6 +432,7 @@ describe('LeagueScreen, for a member', () => {
     await waitFor(() =>
       expect(likeLeagueDilemma).toHaveBeenCalledWith('league-1', {
         day: '2026-12-02',
+        ambience: 'classic',
         liked: true,
       }),
     );
@@ -320,7 +444,7 @@ describe('LeagueScreen, for a member', () => {
     await renderLeague(
       fakeRoomApi(
         asMember({
-          today: today({ yourAnswer: { vote: 'lie', votePredictions: [] } }),
+          today: [answeredToday()],
           lastWeek: {
             monday: '2026-11-23',
             sunday: '2026-11-29',
@@ -357,7 +481,7 @@ describe('LeagueScreen, for a member', () => {
     const getLeague = vi
       .fn()
       .mockResolvedValueOnce(league())
-      .mockResolvedValue(league({ today: today({ reported: true }) }));
+      .mockResolvedValue(league({ today: [today({ reported: true })] }));
     await renderLeague(fakeRoomApi({ ...asMember(), league: getLeague, reportLeagueDilemma }));
     fireEvent.click(await screen.findByRole('button', { name: 'Más opciones' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reportar este dilema' }));
@@ -370,6 +494,7 @@ describe('LeagueScreen, for a member', () => {
     // Assert
     await waitFor(() =>
       expect(reportLeagueDilemma).toHaveBeenCalledWith('league-1', {
+        ambience: 'classic',
         reason: 'offensive',
         language: 'es',
       }),

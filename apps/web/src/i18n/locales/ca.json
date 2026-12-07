@@ -1457,7 +1457,11 @@
       "week_other": "{{position, number}}. aquesta setmana · {{count, number}} punts",
       "lastWeek_one": "{{position, number}}. la setmana passada · {{count}} punt",
       "lastWeek_many": "{{position, number}}. la setmana passada · {{count, number}} punts",
-      "lastWeek_other": "{{position, number}}. la setmana passada · {{count, number}} punts"
+      "lastWeek_other": "{{position, number}}. la setmana passada · {{count, number}} punts",
+      "inProgress_one": "En falta {{count}} · revelació en curs",
+      "inProgress_other": "En falten {{count, number}} · revelació en curs",
+      "inProgress_many": "En falten {{count, number}} · revelació en curs",
+      "toPredict": "Prediu {{names}}"
     },
     "loading": "Carregant…",
     "none": "Avui no hi ha dilema del dia.",
@@ -1498,37 +1502,31 @@
     "tell_many": "Falten {{names}} pel dilema d’avui a «{{name}}».",
     "tell_other": "Falten {{names}} pel dilema d’avui a «{{name}}».",
     "share": "«{{name}}» a TheLever. Un dilema al dia, a veure qui us coneix millor.",
-    "ambiences": {
-      "classic": {
-        "name": "Clàssica",
-        "line": "Dilemes per a qualsevol grup."
-      },
-      "spicy": {
-        "name": "Picant",
-        "line": "El de la Clàssica, més temes d’adults.",
-        "locked": "Només per a majors de 18."
-      }
-    },
     "create": {
       "title": "Nova lliga",
       "intro": "Un dilema al dia. Cada membre prediu què vota la resta. S’hi entra amb l’enllaç.",
-      "ambience": "Ambient de la lliga",
-      "fixed": "L’ambient no es pot canviar després de crear la lliga.",
+      "fixed": "Tria’n un o tots dos. No es pot canviar després de crear la lliga.",
       "name": "Nom de la lliga",
       "nickname": "El teu sobrenom",
       "missingName": "Escriu el nom de la lliga",
       "missingNickname": "Escriu el teu sobrenom",
-      "submit": "Crear i convidar"
+      "submit": "Crear i convidar",
+      "dailyDilemmas": "Dilemes del dia",
+      "fixedMinor": "El Picant és només per a majors de 18. No es pot canviar després de crear la lliga.",
+      "namePlaceholder": "Els de l’institut",
+      "missingDailyDilemma": "Tria almenys un dilema"
     },
     "join": {
-      "ambience": "Ambient",
-      "classicLine": "Un dilema al dia.",
-      "spicyLine": "Un dilema al dia, amb dilemes +18.",
       "reveal": "A la revelació tothom veu què ha votat cadascú.",
       "adultsOnly": "Només hi poden entrar majors de 18.",
       "nicknameTaken": "{{nickname}} ja és a la lliga.",
       "chooseAnother": "Tria un altre sobrenom",
-      "submit": "Entrar a la lliga"
+      "submit": "Entrar a la lliga",
+      "dailyDilemmas": "Dilemes del dia",
+      "perDay_one": "Un dilema al dia.",
+      "perDay_other": "Dos dilemes al dia.",
+      "perDay_many": "Dos dilemes al dia.",
+      "withAdults": "Amb dilemes +18."
     },
     "refused": {
       "goneTitle": "Aquesta lliga ja no hi és",
@@ -1580,12 +1578,6 @@
       "privacy": "El teu vot és privat fins a la revelació del dia. També compta al resultat del món.",
       "voteOfTheDay": "És el teu vot del dia, també a la lliga. Només falten les prediccions."
     },
-    "answered": {
-      "title": "Resposta enviada",
-      "when": "La revelació del dia surt quan tothom ha respost o a mitjanit.",
-      "missing": "Falten per respondre",
-      "inactive": "No compta qui fa 7 dies que no respon."
-    },
     "reveal": {
       "label": "{{name}} · Revelació del dia",
       "yours": "El teu resultat",
@@ -1608,10 +1600,16 @@
       "whoGuessedWhom": "Qui ha encertat qui",
       "guessedOf": "Ha encertat {{names}}",
       "guessedNobodyOf": "No ha encertat ningú",
-      "world": "Així ha votat el món",
       "playToday": "Jugar el dilema d’avui",
       "plus": "+{{count, number}}",
-      "yourVote": "{{option}} · el teu vot"
+      "labelOpen": "{{name}} · Revelació en curs",
+      "soFar": "de moment",
+      "tabs": "Dilemes d’avui",
+      "toAnswer": "{{name}} · Per respondre",
+      "missing": "Falten per respondre",
+      "missingRegion": "Qui falta per respondre",
+      "inProgress": "La revelació es completa a mesura que respongueu. Tanca a mitjanit i aleshores els punts són definitius.",
+      "locked": "· prediu el seu vot per veure’l"
     },
     "week": {
       "title": "Classificació de la setmana",
@@ -1635,7 +1633,40 @@
       "footer": "Un dilema al dia a thelever.app",
       "title": "La targeta de la setmana"
     },
-    "reportNote": "Ningú de la lliga no ho sabrà."
+    "reportNote": "Ningú de la lliga no ho sabrà.",
+    "dailyDilemmas": {
+      "classic": {
+        "name": "Clàssic",
+        "line": "Per a qualsevol grup"
+      },
+      "spicy": {
+        "name": "Picant",
+        "line": "Temes d’adults",
+        "locked": "Només per a majors de 18"
+      },
+      "everyDay": "Un de nou cada dia"
+    },
+    "newcomers": {
+      "title_one": "{{names}} ha entrat a la lliga",
+      "title_other": "{{names}} han entrat a la lliga",
+      "title_many": "{{names}} han entrat a la lliga",
+      "answered_one": "Ja ha respost. Prediu el seu vot per veure’l i sumar punts.",
+      "answered_other": "Ja han respost. Prediu els seus vots per veure’ls i sumar punts.",
+      "answered_many": "Ja han respost. Prediu els seus vots per veure’ls i sumar punts.",
+      "toAnswer_one": "Encara no ha respost. Prediu el seu vot per sumar punts quan respongui.",
+      "toAnswer_other": "Prediu els seus vots per sumar punts quan responguin.",
+      "toAnswer_many": "Prediu els seus vots per sumar punts quan responguin.",
+      "predict": "Predir {{names}}",
+      "note_one": "{{names}} ha entrat a la lliga després que responguessis. Prediu el seu vot per veure’l i sumar punts.",
+      "note_other": "{{names}} han entrat a la lliga després que responguessis. Prediu els seus vots per veure’ls i sumar punts.",
+      "note_many": "{{names}} han entrat a la lliga després que responguessis. Prediu els seus vots per veure’ls i sumar punts.",
+      "question_one": "Què creus que ha votat {{names}}?",
+      "question_other": "Què creus que han votat {{names}}?",
+      "question_many": "Què creus que han votat {{names}}?",
+      "see_one": "Veure el seu vot",
+      "see_other": "Veure els seus vots",
+      "see_many": "Veure els seus vots"
+    }
   },
   "world": {
     "question": "Com creus que es repartirà el món?",

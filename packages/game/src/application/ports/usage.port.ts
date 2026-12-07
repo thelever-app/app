@@ -47,7 +47,7 @@ export type UsageFact =
       readonly kind: 'league-founded';
       readonly identity: string;
       readonly leagueId: string;
-      readonly ambience: 'classic' | 'spicy';
+      readonly dailyDilemmas: readonly ('classic' | 'spicy')[];
     }
   | { readonly kind: 'league-joined'; readonly identity: string; readonly leagueId: string }
   /** A member left the league, or its founder took them out. */

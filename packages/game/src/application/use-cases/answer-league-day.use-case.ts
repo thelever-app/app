@@ -2,6 +2,7 @@ import { NoDailyDilemmaTodayError } from '../../domain/errors/no-daily-dilemma-t
 import { NotInTheLeagueError } from '../../domain/errors/not-in-the-league.error.ts';
 import { OptionNotInDilemmaError } from '../../domain/errors/option-not-in-dilemma.error.ts';
 import { VoteMissingError } from '../../domain/errors/vote-missing.error.ts';
+import type { LeagueAmbience } from '../../domain/entities/league.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import { dayOf } from '../../domain/services/calendar.ts';
 import type { VotePrediction } from '../../domain/vos/answer.vo.ts';
@@ -16,15 +17,17 @@ import { recordUsage } from './record-usage.ts';
 export interface AnswerLeagueDayInput {
   readonly leagueId: string;
   readonly identity: string;
+  /** The ambience of the daily dilemma answered, one the league plays. */
+  readonly ambience: LeagueAmbience;
   /** The option of the original voted; null when the device already gave its vote of the day. */
   readonly optionId: string | null;
   readonly votePredictions: readonly VotePrediction[];
 }
 
 /**
- * A member answers the day of the league, once: their vote of the day, which they cast here if
- * they had not given it alone or in another league, and a prediction of the vote of each other
- * member who plays. The day closes once everyone who plays has answered.
+ * A member answers a daily dilemma of the day of the league, once: their vote of the day, which
+ * they cast here if they had not given it alone or in another league, and a prediction of the vote
+ * of each other member who plays. The day stays open until its midnight.
  */
 export class AnswerLeagueDayUseCase {
   readonly #leagues: LeagueRepository;
@@ -53,6 +56,7 @@ export class AnswerLeagueDayUseCase {
   async execute({
     leagueId,
     identity,
+    ambience,
     optionId,
     votePredictions,
   }: AnswerLeagueDayInput): Promise<void> {
@@ -61,7 +65,7 @@ export class AnswerLeagueDayUseCase {
     if (!member) throw new NotInTheLeagueError(identity);
     const now = this.#clock.now();
     const todayIs = dayOf(now, league.timeZone);
-    const day = await dayOfLeague(league, todayIs, this.#days, this.#daily);
+    const day = await dayOfLeague(league, todayIs, ambience, this.#days, this.#daily);
     if (!day) throw new NoDailyDilemmaTodayError(todayIs);
     closeIfDue(day, league, now);
 
@@ -78,7 +82,7 @@ export class AnswerLeagueDayUseCase {
       await this.#daily.cast({
         identity,
         day: todayIs,
-        ambience: league.ambience,
+        ambience,
         dilemma: day.dilemma,
         optionId: vote,
         underEighteen,
