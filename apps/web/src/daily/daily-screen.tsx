@@ -217,7 +217,7 @@ function DailyResult({
             })),
           },
         ],
-        footer: 'thelever.app',
+        footer: t('daily.card.footer'),
       }
     : undefined;
 
@@ -278,10 +278,12 @@ function DailyResult({
               data-testid="daily-show-vote"
             />
           </label>
-          {showVote && (
+          {showVote ? (
             <p className={styles.warning} data-testid="daily-vote-warning">
               {t('daily.card.warning')}
             </p>
+          ) : (
+            <p className={styles.warning}>{t('daily.card.voteHidden')}</p>
           )}
         </ShareCardSheet>
       )}

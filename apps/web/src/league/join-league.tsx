@@ -213,6 +213,7 @@ export function LeagueRefused({
           ) : undefined
         }
         action={takenOut ? undefined : { label: t('gameMenu.home'), onClick: onHome }}
+        atTop={takenOut}
       />
     </div>
   );

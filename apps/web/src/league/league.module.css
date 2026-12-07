@@ -245,7 +245,7 @@
   padding: 6px 0;
 }
 
-/* The nickname above how the member is doing, each on one line. */
+/* The nickname on one line, and below it how the member is doing, whole. */
 .memberText {
   flex-grow: 1;
   min-width: 0;
@@ -253,14 +253,10 @@
   flex-direction: column;
 }
 
-.nickname,
-.detail {
+.nickname {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.nickname {
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;

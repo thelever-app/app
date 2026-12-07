@@ -65,10 +65,10 @@ export function DeleteDataSheet({ onClose, onDeleted }: DeleteDataSheetProps) {
                   ))}
                 </ul>
               </Dialog.Description>
-              <p className={styles.sheetNote}>{t('deleteData.undo')}</p>
             </div>
             <div className={sheet.footer}>
               {failed && <InlineAlert>{t('deleteData.failed')}</InlineAlert>}
+              <p className={styles.sheetNote}>{t('deleteData.undo')}</p>
               <button type="submit" className={styles.dark} disabled={pending}>
                 {t('deleteData.confirm')}
               </button>

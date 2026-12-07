@@ -352,7 +352,7 @@ const SCREEN = {
     'Esa sala ya no existe': 'room-does-not-exist',
     'Esta sala está completa': 'room-full',
     'No puedes volver a entrar en esta partida': 'expelled',
-    'Esta sala tiene dilemas +18': 'adults-only',
+    [spanish('joinRefusal.adults-only-room.title')]: 'adults-only',
   } as Readonly<Record<string, JoinRefusal>>,
   roomOf: /^Sala de (.+) · [A-Z0-9]{5}$/,
   inTheRoom: /^(\d+) en la sala$/,
@@ -376,7 +376,7 @@ const SCREEN = {
   changeAnswer: 'Cambiar mi respuesta',
   revealEarly: 'Revelar ya',
   revealEarlyTitle: '¿Revelar el dilema ya?',
-  movedOn: /(.+) pasó a todos/,
+  movedOn: /(.+) pasó (?:al siguiente|de pantalla)/,
   moveEveryoneOn: spanish('moveOn.everyone'),
   waitingForTheRest: spanish('moveOn.waiting'),
   readyToMoveOn: /(\d+) de (\d+) listos para seguir/,
@@ -3822,7 +3822,7 @@ export class E2eDriver implements GameDriver {
       .getByRole('alert')
       .filter({
         hasText: new RegExp(
-          `${escaped(textIn('es', 'voteAlone.notFound'))}|${escaped(textIn('es', 'playDilemma.notFound'))}`,
+          `${escaped(textIn('es', 'voteAlone.unavailable.title'))}|${escaped(textIn('es', 'playDilemma.notFound'))}`,
         ),
       })
       .isVisible();
@@ -4651,9 +4651,14 @@ export class E2eDriver implements GameDriver {
       assert.equal(await shown.count(), 0, 'the reveal shows a prediction it should not');
       return null;
     }
+    // The number and «puntos» under it, one text for whoever reads it.
+    const said = spanish('ranking.points', { count: points }).replace(
+      /[.*+?^${}()|[\]\\]/g,
+      '\\$&',
+    );
     await page
       .getByTestId('your-points')
-      .getByText(spanish('ranking.points', { count: points }), { exact: true })
+      .filter({ hasText: new RegExp(`^${said}(?:\\s|$)`) })
       .waitFor();
     return points;
   }

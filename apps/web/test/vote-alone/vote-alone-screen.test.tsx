@@ -233,7 +233,7 @@ describe('VoteAloneScreen', () => {
     expect(screen.queryByRole('link', { name: t('voteAlone.arguments') })).toBeNull();
   });
 
-  it('should say the dilemma is no longer there when the link leads to none', async () => {
+  it('should say the dilemma is not available when the link leads to none it can show', async () => {
     // Arrange
     const api = fakeRoomApi({
       previewDilemma: vi.fn(async () => {
@@ -249,6 +249,11 @@ describe('VoteAloneScreen', () => {
     });
 
     // Assert
-    expect((await screen.findByRole('alert')).textContent).toBe(t('voteAlone.notFound'));
+    const alert = await screen.findByRole('alert');
+    expect(
+      within(alert).getByRole('heading', { name: t('voteAlone.unavailable.title') }),
+    ).toBeDefined();
+    expect(alert.textContent).toContain(t('voteAlone.unavailable.text'));
+    expect(screen.getByRole('button', { name: t('gameMenu.home') })).toBeDefined();
   });
 });

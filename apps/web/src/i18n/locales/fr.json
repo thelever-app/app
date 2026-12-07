@@ -37,7 +37,7 @@
     "playerAnswered": "{{name}} · a répondu",
     "playerPending": "{{name}} · n’a pas encore répondu",
     "playerDisconnected": "{{name}} (hors ligne)",
-    "movedOn": "{{name}} a fait passer tout le monde",
+    "movedOn": "{{name}} a fait passer au suivant",
     "playerMovedOn": "{{label}} · a passé ce dilemme"
   },
   "groupSheet": {
@@ -264,6 +264,9 @@
     "points_one": "{{count}} point",
     "points_many": "{{count, number}} points",
     "points_other": "{{count, number}} points",
+    "pointsUnit_one": "point",
+    "pointsUnit_many": "points",
+    "pointsUnit_other": "points",
     "note": "Les ex æquo partagent la place.",
     "next": "Continuer",
     "nominalTitle": "Classement",
@@ -454,7 +457,7 @@
       "action": "Retour à l’accueil"
     },
     "adults-only-room": {
-      "title": "Cette salle a des dilemmes +18",
+      "title": "Cette salle a des dilemmes +18",
       "text": "Seules les personnes de 18 ans ou plus peuvent entrer.",
       "action": "Retour à l’accueil"
     },
@@ -579,6 +582,7 @@
       "changeLabel": "Modifier le dilemme de la manche {{number}}",
       "choose": "Choisir un dilemme",
       "chooseLabel": "Choisir un dilemme pour la manche {{number}}",
+      "unfilled": "Choisis le dilemme de la manche {{number}}",
       "playersHint": "Un joueur la choisit depuis la salle d’attente. Si personne ne la choisit, elle sera au hasard.",
       "playersChosen": "Un joueur a déjà choisi « {{title}} ».",
       "add": "Ajouter une manche",
@@ -709,7 +713,6 @@
   },
   "voteAlone": {
     "loading": "Recherche du dilemme…",
-    "notFound": "Ce dilemme n’est plus sur TheLever.",
     "someoneInYourGroup": "quelqu’un de ton groupe",
     "private": "Ton vote compte pour le résultat mondial de ce dilemme. Personne ne saura ce que tu as voté.",
     "see": "Voir comment le monde a voté",
@@ -719,7 +722,11 @@
     "answers_many": "{{count, number}} réponses dans le monde entier. Mis à jour une fois par jour.",
     "answers_other": "{{count, number}} réponses dans le monde entier. Mis à jour une fois par jour.",
     "play": "Le jouer avec mon groupe",
-    "arguments": "Lire les arguments de chaque option"
+    "arguments": "Lire les arguments de chaque option",
+    "unavailable": {
+      "title": "Ce dilemme n’est pas disponible",
+      "text": "Il n’est peut-être plus sur TheLever, ou il ne se vote pas en solo."
+    }
   },
   "react": {
     "dilemmaTitle": "Réagir au dilemme",
@@ -822,7 +829,8 @@
       "title": "Le classement s’affiche quand vous serez tous là",
       "text": "En attendant, tu peux revenir à n’importe quel titre.",
       "missing": "Pas encore arrivés"
-    }
+    },
+    "movedOn": "{{name}} a fait passer à l’écran suivant"
   },
   "card": {
     "personalTitle": "Ta carte",
@@ -1389,7 +1397,7 @@
         "text": "Si tu as choisi ton pseudo sur un autre téléphone ou navigateur, ouvre-le là-bas."
       },
       "adults": {
-        "title": "Cette partie contient des dilemmes 18+",
+        "title": "Cette partie contient des dilemmes 18+",
         "text": "Seules les personnes majeures peuvent entrer."
       },
       "failed": {
@@ -1472,8 +1480,10 @@
       "world": "Comment le monde a voté",
       "yourVote": "{{option}} · mon vote",
       "title": "La carte du résultat",
+      "footer": "Joue le dilemme du jour sur thelever.app",
       "showVote": "Afficher mon vote sur la carte",
-      "warning": "Qui verra la carte saura ce que tu as voté."
+      "warning": "Qui verra la carte saura ce que tu as voté.",
+      "voteHidden": "Désactivé, la carte ne dit pas ce que tu as voté."
     },
     "dated": "Dilemme du jour · {{date}}",
     "tabs": {
@@ -1524,7 +1534,7 @@
       "goneBody": "Une ligue est supprimée après 30 jours sans réponse.",
       "fullTitle": "Cette ligue est complète",
       "fullBody": "Elle a déjà 50 membres, le maximum.",
-      "adultsTitle": "Cette ligue a des dilemmes 18+",
+      "adultsTitle": "Cette ligue a des dilemmes 18+",
       "adultsBody": "Réservée aux 18 ans et plus.",
       "taken-outTitle": "{{founder}} t’a sorti de « {{name}} »",
       "taken-outBody": "Tu ne peux pas revenir par le lien."
@@ -1571,7 +1581,8 @@
       "voteOfTheDay": "C’est ton vote du jour, dans la ligue aussi. Il ne reste que les prédictions."
     },
     "reveal": {
-      "label": "{{name}} · Révélation du jour",
+      "stage": "Révélation du jour",
+      "stageOpen": "Révélation en cours",
       "yours": "Ton résultat",
       "points_one": "{{count}} point",
       "points_many": "{{count, number}} points",
@@ -1594,10 +1605,10 @@
       "guessedNobodyOf": "N’a deviné personne",
       "playToday": "Jouer le dilemme d’aujourd’hui",
       "plus": "+{{count, number}}",
-      "labelOpen": "{{name}} · Révélation en cours",
       "soFar": "pour l’instant",
       "tabs": "Dilemmes du jour",
       "toAnswer": "{{name}} · À répondre",
+      "stillToAnswer": "À répondre",
       "missing": "Doivent encore répondre",
       "missingRegion": "Qui doit encore répondre",
       "inProgress": "La révélation se complète au fur et à mesure de vos réponses. Elle ferme à minuit, et les points sont alors définitifs.",

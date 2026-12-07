@@ -37,7 +37,7 @@
     "playerAnswered": "{{name}} · ha respost",
     "playerPending": "{{name}} · encara no ha respost",
     "playerDisconnected": "{{name}} (desconnectat)",
-    "movedOn": "{{name}} ha passat tothom",
+    "movedOn": "{{name}} ha passat al següent",
     "playerMovedOn": "{{label}} · ha passat al següent"
   },
   "groupSheet": {
@@ -264,6 +264,9 @@
     "points_one": "{{count}} punt",
     "points_many": "{{count, number}} punts",
     "points_other": "{{count, number}} punts",
+    "pointsUnit_one": "punt",
+    "pointsUnit_many": "punts",
+    "pointsUnit_other": "punts",
     "note": "Els empats comparteixen posició.",
     "next": "Continuar",
     "nominalTitle": "Classificació",
@@ -454,7 +457,7 @@
       "action": "Tornar a l’inici"
     },
     "adults-only-room": {
-      "title": "Aquesta sala té dilemes +18",
+      "title": "Aquesta sala té dilemes +18",
       "text": "Només hi poden entrar majors de 18 anys.",
       "action": "Torna a l’inici"
     },
@@ -579,6 +582,7 @@
       "changeLabel": "Canviar el dilema de la ronda {{number}}",
       "choose": "Triar un dilema",
       "chooseLabel": "Triar un dilema per a la ronda {{number}}",
+      "unfilled": "Tria el dilema de la ronda {{number}}",
       "playersHint": "La tria un jugador des de la sala d’espera. Si ningú no la tria, en surt una d’aleatòria.",
       "playersChosen": "Un jugador ja ha triat «{{title}}».",
       "add": "Afegir una ronda",
@@ -709,7 +713,6 @@
   },
   "voteAlone": {
     "loading": "Cercant el dilema…",
-    "notFound": "Aquest dilema ja no és a TheLever.",
     "someoneInYourGroup": "algú del teu grup",
     "private": "El teu vot compta per al resultat mundial d’aquest dilema. Ningú no sabrà què has votat.",
     "see": "Veure com ha votat el món",
@@ -719,7 +722,11 @@
     "answers_many": "{{count, number}} respostes a tot el món. S’actualitza un cop al dia.",
     "answers_other": "{{count, number}} respostes a tot el món. S’actualitza un cop al dia.",
     "play": "Jugar-lo amb el meu grup",
-    "arguments": "Llegir els arguments de cada opció"
+    "arguments": "Llegir els arguments de cada opció",
+    "unavailable": {
+      "title": "Aquest dilema no està disponible",
+      "text": "Potser ja no és a TheLever o no es pot votar sense grup."
+    }
   },
   "react": {
     "dilemmaTitle": "Reaccionar al dilema",
@@ -822,7 +829,8 @@
       "title": "La classificació surt quan hi arribeu tots",
       "text": "Mentrestant, pots tornar a qualsevol títol.",
       "missing": "Falta per arribar"
-    }
+    },
+    "movedOn": "{{name}} ha passat a la pantalla següent"
   },
   "card": {
     "personalTitle": "La teva targeta",
@@ -1389,7 +1397,7 @@
         "text": "Si vas triar el sobrenom en un altre mòbil o navegador, obre-ho allà."
       },
       "adults": {
-        "title": "Aquesta partida té dilemes +18",
+        "title": "Aquesta partida té dilemes +18",
         "text": "Només hi poden entrar majors de 18 anys."
       },
       "failed": {
@@ -1472,8 +1480,10 @@
       "world": "Així ha votat el món",
       "yourVote": "{{option}} · el meu vot",
       "title": "La targeta del resultat",
+      "footer": "Juga el dilema d’avui a thelever.app",
       "showVote": "Mostrar el meu vot a la targeta",
-      "warning": "Qui vegi la targeta sabrà què has votat."
+      "warning": "Qui vegi la targeta sabrà què has votat.",
+      "voteHidden": "Desactivat, la targeta no diu què has votat."
     },
     "dated": "Dilema del dia · {{date}}",
     "tabs": {
@@ -1524,7 +1534,7 @@
       "goneBody": "Una lliga s’esborra quan passen 30 dies sense que ningú respongui.",
       "fullTitle": "Aquesta lliga és plena",
       "fullBody": "Ja té 50 membres, el màxim.",
-      "adultsTitle": "Aquesta lliga té dilemes +18",
+      "adultsTitle": "Aquesta lliga té dilemes +18",
       "adultsBody": "Només hi poden entrar majors de 18.",
       "taken-outTitle": "{{founder}} t’ha tret de «{{name}}»",
       "taken-outBody": "No hi pots tornar a entrar per l’enllaç."
@@ -1571,7 +1581,8 @@
       "voteOfTheDay": "És el teu vot del dia, també a la lliga. Només falten les prediccions."
     },
     "reveal": {
-      "label": "{{name}} · Revelació del dia",
+      "stage": "Revelació del dia",
+      "stageOpen": "Revelació en curs",
       "yours": "El teu resultat",
       "points_one": "{{count}} punt",
       "points_many": "{{count, number}} punts",
@@ -1594,10 +1605,10 @@
       "guessedNobodyOf": "No ha encertat ningú",
       "playToday": "Jugar el dilema d’avui",
       "plus": "+{{count, number}}",
-      "labelOpen": "{{name}} · Revelació en curs",
       "soFar": "de moment",
       "tabs": "Dilemes d’avui",
       "toAnswer": "{{name}} · Per respondre",
+      "stillToAnswer": "Per respondre",
       "missing": "Falten per respondre",
       "missingRegion": "Qui falta per respondre",
       "inProgress": "La revelació es completa a mesura que respongueu. Tanca a mitjanit i aleshores els punts són definitius.",

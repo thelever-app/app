@@ -37,7 +37,7 @@
     "playerAnswered": "{{name}} · já respondeu",
     "playerPending": "{{name}} · ainda não respondeu",
     "playerDisconnected": "{{name}} (sem ligação)",
-    "movedOn": "{{name}} passou todos",
+    "movedOn": "{{name}} passou ao seguinte",
     "playerMovedOn": "{{label}} · passou ao seguinte"
   },
   "groupSheet": {
@@ -264,6 +264,9 @@
     "points_one": "{{count}} ponto",
     "points_many": "{{count, number}} pontos",
     "points_other": "{{count, number}} pontos",
+    "pointsUnit_one": "ponto",
+    "pointsUnit_many": "pontos",
+    "pointsUnit_other": "pontos",
     "note": "Os empates partilham o lugar.",
     "next": "Continuar",
     "nominalTitle": "Classificação",
@@ -454,7 +457,7 @@
       "action": "Voltar ao início"
     },
     "adults-only-room": {
-      "title": "Esta sala tem dilemas +18",
+      "title": "Esta sala tem dilemas +18",
       "text": "Só podem entrar maiores de 18 anos.",
       "action": "Voltar ao início"
     },
@@ -579,6 +582,7 @@
       "changeLabel": "Mudar o dilema da ronda {{number}}",
       "choose": "Escolher um dilema",
       "chooseLabel": "Escolher um dilema para a ronda {{number}}",
+      "unfilled": "Escolhe o dilema da ronda {{number}}",
       "playersHint": "Escolhe-o um jogador na sala de espera. Se ninguém o escolher, sai um aleatório.",
       "playersChosen": "Um jogador já escolheu «{{title}}».",
       "add": "Adicionar ronda",
@@ -709,7 +713,6 @@
   },
   "voteAlone": {
     "loading": "A procurar o dilema…",
-    "notFound": "Este dilema já não está no TheLever.",
     "someoneInYourGroup": "alguém do teu grupo",
     "private": "O teu voto conta para o resultado mundial deste dilema. Ninguém saberá o que votaste.",
     "see": "Ver como votou o mundo",
@@ -719,7 +722,11 @@
     "answers_many": "{{count, number}} respostas em todo o mundo. Atualiza-se uma vez por dia.",
     "answers_other": "{{count, number}} respostas em todo o mundo. Atualiza-se uma vez por dia.",
     "play": "Jogá-lo com o meu grupo",
-    "arguments": "Ler os argumentos de cada opção"
+    "arguments": "Ler os argumentos de cada opção",
+    "unavailable": {
+      "title": "Este dilema não está disponível",
+      "text": "Pode já não estar no TheLever ou não se poder votar sem grupo."
+    }
   },
   "react": {
     "dilemmaTitle": "Reagir ao dilema",
@@ -822,7 +829,8 @@
       "title": "A classificação aparece quando chegarem todos",
       "text": "Entretanto, podes voltar a qualquer título.",
       "missing": "Ainda por chegar"
-    }
+    },
+    "movedOn": "{{name}} passou ao ecrã seguinte"
   },
   "card": {
     "personalTitle": "O teu cartão",
@@ -1389,7 +1397,7 @@
         "text": "Se escolheste a tua alcunha noutro telemóvel ou browser, abre-o lá."
       },
       "adults": {
-        "title": "Este jogo tem dilemas +18",
+        "title": "Este jogo tem dilemas +18",
         "text": "Só podem entrar maiores de 18."
       },
       "failed": {
@@ -1472,8 +1480,10 @@
       "world": "Como votou o mundo",
       "yourVote": "{{option}} · o meu voto",
       "title": "O cartão do resultado",
+      "footer": "Joga o dilema de hoje em thelever.app",
       "showVote": "Mostrar o meu voto no cartão",
-      "warning": "Quem vir o cartão vai saber o que votaste."
+      "warning": "Quem vir o cartão vai saber o que votaste.",
+      "voteHidden": "Desligado, o cartão não diz o que votaste."
     },
     "dated": "Dilema do dia · {{date}}",
     "tabs": {
@@ -1524,7 +1534,7 @@
       "goneBody": "Uma liga é apagada quando passam 30 dias sem ninguém responder.",
       "fullTitle": "Esta liga está completa",
       "fullBody": "Já tem 50 membros, o máximo.",
-      "adultsTitle": "Esta liga tem dilemas 18+",
+      "adultsTitle": "Esta liga tem dilemas 18+",
       "adultsBody": "Só podem entrar maiores de 18.",
       "taken-outTitle": "{{founder}} tirou-te de «{{name}}»",
       "taken-outBody": "Não podes voltar a entrar pelo link."
@@ -1571,7 +1581,8 @@
       "voteOfTheDay": "É o teu voto do dia, também na liga. Só faltam as previsões."
     },
     "reveal": {
-      "label": "{{name}} · Revelação do dia",
+      "stage": "Revelação do dia",
+      "stageOpen": "Revelação em curso",
       "yours": "O teu resultado",
       "points_one": "{{count}} ponto",
       "points_many": "{{count, number}} pontos",
@@ -1594,10 +1605,10 @@
       "guessedNobodyOf": "Não acertou em ninguém",
       "playToday": "Jogar o dilema de hoje",
       "plus": "+{{count, number}}",
-      "labelOpen": "{{name}} · Revelação em curso",
       "soFar": "por agora",
       "tabs": "Dilemas de hoje",
       "toAnswer": "{{name}} · Por responder",
+      "stillToAnswer": "Por responder",
       "missing": "Falta responder",
       "missingRegion": "Quem falta responder",
       "inProgress": "A revelação completa-se à medida que respondem. Fecha à meia-noite e aí os pontos são definitivos.",

@@ -1430,10 +1430,11 @@ async function answerOn(page: Page, member: string): Promise<void> {
   await page.getByTestId('league-reveal').waitFor();
 }
 
-/** The name of the league the label of its reveal says: «Revelación en curso · …» or of the day. */
+/** The name of the league the label of its reveal says: «… · Revelación en curso» or of the day. */
 async function revealedLeagueNameOn(page: Page): Promise<string> {
-  for (const key of ['league.reveal.labelOpen', 'league.reveal.label']) {
-    const label = templateOf(key);
+  for (const key of ['league.reveal.stageOpen', 'league.reveal.stage']) {
+    const stage = spanish(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const label = new RegExp(`^(?<name>.+?) · ${stage}$`);
     const shown = page.getByTestId('league-reveal').getByText(label);
     if ((await shown.count()) > 0) {
       return label.exec((await shown.first().textContent()) ?? '')?.groups?.name ?? '';

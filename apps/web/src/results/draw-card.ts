@@ -183,18 +183,24 @@ class Pen {
     }
   }
 
+  /** A sign on one line: smaller if it does not fit the width, and cut if it still does not. */
   label(text: string): Block {
+    const spacing = 4;
+    const shown = text.toUpperCase();
+    const fontOf = (size: number) => `600 ${size}px ${this.#palette.text}`;
+    const widthOf = (line: string, size: number) =>
+      this.width(line, fontOf(size)) + spacing * line.length;
+    let size = 40;
+    while (size > 28 && widthOf(shown, size) > WIDTH) size -= 2;
+    let line = shown;
+    if (widthOf(line, size) > WIDTH) {
+      while (line.length > 1 && widthOf(`${line}…`, size) > WIDTH) line = line.slice(0, -1);
+      line = `${line.trimEnd()}…`;
+    }
     return {
       height: 56,
       draw: (top) =>
-        this.write(
-          text.toUpperCase(),
-          `600 40px ${this.#palette.text}`,
-          this.#palette.muted,
-          PADDING,
-          top + 28,
-          4,
-        ),
+        this.write(line, fontOf(size), this.#palette.muted, PADDING, top + 28, spacing),
     };
   }
 
@@ -333,7 +339,7 @@ class Pen {
         context.beginPath();
         context.roundRect(PADDING, barTop, WIDTH, 32, 16);
         context.clip();
-        context.fillStyle = lighter(this.#palette.token(color, '#1358DE'));
+        context.fillStyle = lighter(this.#palette.token(tokenOf(color), '#1358DE'));
         context.fillRect(PADDING, barTop, (WIDTH * percent) / 100, 32);
         context.restore();
       },
@@ -432,6 +438,14 @@ function tinted(image: HTMLImageElement, size: number, color: string): HTMLCanva
   context.fillStyle = color;
   context.fillRect(0, 0, size, size);
   return canvas;
+}
+
+/**
+ * The name of the token of a colour, as a card section gives it: «--color-option-a» or the same as
+ * a CSS value, «var(--color-option-a)».
+ */
+export function tokenOf(color: string): string {
+  return /^var\(\s*(--[\w-]+)\s*\)$/.exec(color)?.[1] ?? color;
 }
 
 /** Halfway to white: the colour of an option reads on the ink of the card. */

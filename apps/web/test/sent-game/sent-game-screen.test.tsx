@@ -152,7 +152,7 @@ describe('SentGameScreen', () => {
     // Assert
     expect(goneTitle).toBeDefined();
     expect(
-      await screen.findByRole('heading', { name: 'Esta partida tiene dilemas +18' }),
+      await screen.findByRole('heading', { name: 'Esta partida tiene dilemas\u00a0+18' }),
     ).toBeDefined();
   });
 

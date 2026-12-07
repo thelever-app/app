@@ -31,7 +31,7 @@
     "playerAnswered": "{{name}} · answered",
     "playerPending": "{{name}} · hasn't answered yet",
     "playerDisconnected": "{{name}} (disconnected)",
-    "movedOn": "{{name}} moved everyone on",
+    "movedOn": "{{name}} moved on to the next one",
     "playerMovedOn": "{{label}} · moved on"
   },
   "groupSheet": {
@@ -246,6 +246,8 @@
     "mentalist": "El Mentalista",
     "points_one": "{{count}} point",
     "points_other": "{{count, number}} points",
+    "pointsUnit_one": "point",
+    "pointsUnit_other": "points",
     "note": "Ties share the place.",
     "next": "Continue",
     "nominalTitle": "Leaderboard",
@@ -429,7 +431,7 @@
       "action": "Back to home"
     },
     "adults-only-room": {
-      "title": "This room has 18+ dilemmas",
+      "title": "This room has 18+ dilemmas",
       "text": "Only people 18 or over can join.",
       "action": "Back to the start"
     },
@@ -551,6 +553,7 @@
       "changeLabel": "Change the dilemma of round {{number}}",
       "choose": "Choose a dilemma",
       "chooseLabel": "Choose a dilemma for round {{number}}",
+      "unfilled": "Choose the dilemma of round {{number}}",
       "playersHint": "A player chooses it from the lobby. If nobody does, a random one comes up.",
       "playersChosen": "A player has already chosen “{{title}}”.",
       "add": "Add round",
@@ -680,7 +683,6 @@
   },
   "voteAlone": {
     "loading": "Finding the dilemma…",
-    "notFound": "This dilemma is no longer on TheLever.",
     "someoneInYourGroup": "someone in your group",
     "private": "Your vote counts towards the world result of this dilemma. Nobody will know what you voted.",
     "see": "See how the world voted",
@@ -689,7 +691,11 @@
     "answers_one": "{{count, number}} answer around the world. Updated once a day.",
     "answers_other": "{{count, number}} answers around the world. Updated once a day.",
     "play": "Play it with my group",
-    "arguments": "Read the arguments for each option"
+    "arguments": "Read the arguments for each option",
+    "unavailable": {
+      "title": "This dilemma is not available",
+      "text": "It may no longer be on TheLever, or it may not be one to vote on alone."
+    }
   },
   "react": {
     "dilemmaTitle": "React to the dilemma",
@@ -787,7 +793,8 @@
       "title": "The ranking shows once you all get here",
       "text": "Meanwhile, you can go back to any title.",
       "missing": "Still to arrive"
-    }
+    },
+    "movedOn": "{{name}} moved to the next screen"
   },
   "card": {
     "personalTitle": "Your card",
@@ -1346,7 +1353,7 @@
         "text": "If you chose your nickname on another phone or browser, open it there."
       },
       "adults": {
-        "title": "This game has 18+ dilemmas",
+        "title": "This game has 18+ dilemmas",
         "text": "Only people over 18 can join."
       },
       "failed": {
@@ -1425,8 +1432,10 @@
       "world": "How the world voted",
       "yourVote": "{{option}} · my vote",
       "title": "The result card",
+      "footer": "Play today’s dilemma at thelever.app",
       "showVote": "Show my vote on the card",
-      "warning": "Whoever sees the card will know what you voted."
+      "warning": "Whoever sees the card will know what you voted.",
+      "voteHidden": "Off, the card does not say what you voted."
     },
     "dated": "Daily dilemma · {{date}}",
     "tabs": {
@@ -1475,7 +1484,7 @@
       "goneBody": "A league is deleted after 30 days without anyone answering.",
       "fullTitle": "This league is full",
       "fullBody": "It already has 50 members, the most it takes.",
-      "adultsTitle": "This league has 18+ dilemmas",
+      "adultsTitle": "This league has 18+ dilemmas",
       "adultsBody": "Only people 18 or over can join.",
       "taken-outTitle": "{{founder}} took you out of “{{name}}”",
       "taken-outBody": "You cannot join again from the link."
@@ -1522,7 +1531,8 @@
       "voteOfTheDay": "It is your vote of the day, in the league too. Only the predictions are left."
     },
     "reveal": {
-      "label": "{{name}} · Reveal of the day",
+      "stage": "Reveal of the day",
+      "stageOpen": "Reveal in progress",
       "yours": "Your result",
       "points_one": "{{count}} point",
       "points_other": "{{count, number}} points",
@@ -1543,10 +1553,10 @@
       "guessedNobodyOf": "Guessed nobody",
       "playToday": "Play today’s dilemma",
       "plus": "+{{count, number}}",
-      "labelOpen": "{{name}} · Reveal in progress",
       "soFar": "so far",
       "tabs": "Today’s dilemmas",
       "toAnswer": "{{name}} · To answer",
+      "stillToAnswer": "To answer",
       "missing": "Still to answer",
       "missingRegion": "Who is still to answer",
       "inProgress": "The reveal fills in as you all answer. It closes at midnight, and then the points are final.",

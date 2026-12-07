@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { TrackEndIllustration } from '../components/refusal-screen.tsx';
 import { IpGeolocationCredit } from './ip-geolocation-credit.tsx';
 import { MessageScreen } from './message-screen.tsx';
 import styles from './first-access.module.css';
@@ -15,7 +16,8 @@ export function StopScreen({ reason }: StopScreenProps) {
   return (
     <MessageScreen
       role="alert"
-      icon={reason === 'blocked-country' ? 'publicOff' : 'lock'}
+      icon="publicOff"
+      illustration={reason === 'under-minimum-age' ? <TrackEndIllustration /> : undefined}
       title={t(`${key}.title`)}
       text={t(`${key}.text`)}
     >

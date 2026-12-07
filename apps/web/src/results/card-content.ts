@@ -34,7 +34,7 @@ export type CardSection =
       readonly kind: 'dilemma';
       readonly label: string;
       readonly text: string;
-      /** Each option, with the token of its colour, as on the dilemma. */
+      /** Each option, with the token of its colour as on the dilemma: its name, or its `var()`. */
       readonly bars: readonly {
         readonly text: string;
         readonly percent: number;

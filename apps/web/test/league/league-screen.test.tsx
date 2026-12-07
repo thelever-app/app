@@ -14,6 +14,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The label of the head of a reveal, whose name and stage are parts of one line. */
+function headLabel(text: string) {
+  return (_: string, element: Element | null) =>
+    element?.tagName === 'P' && element.textContent === text;
+}
+
 function renderLeague(api = fakeRoomApi(), at = '/league/league-1') {
   return renderAtRoute(<LeagueScreen />, { api, at, path: '/league/:leagueId' });
 }
@@ -205,7 +211,7 @@ describe('LeagueScreen, from its link', () => {
 
   it.each([
     ['league-not-found' as const, 'Esta liga ya no está'],
-    ['adults-only-league' as const, 'Esta liga tiene dilemas +18'],
+    ['adults-only-league' as const, 'Esta liga tiene dilemas\u00a0+18'],
   ])('should say why it cannot come in when the server says %s', async (code, title) => {
     // Act
     await renderLeague(
@@ -317,7 +323,7 @@ describe('LeagueScreen, for a member', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Avisar a la liga' }));
 
     // Assert
-    expect(screen.getByText('Los del insti · Revelación en curso')).toBeDefined();
+    expect(screen.getByText(headLabel('Los del insti · Revelación en curso'))).toBeDefined();
     expect(screen.getByText('por ahora')).toBeDefined();
     expect(screen.queryByTestId('reveal-did-not-vote')).toBeNull();
     const missing = screen.getByTestId('league-missing');
@@ -383,7 +389,7 @@ describe('LeagueScreen, for a member', () => {
       }),
       '/league/league-1?dilemma=classic',
     );
-    expect(await screen.findByText('Los del insti · Revelación en curso')).toBeDefined();
+    expect(await screen.findByText(headLabel('Los del insti · Revelación en curso'))).toBeDefined();
 
     // Act
     fireEvent.click(screen.getByRole('tab', { name: 'Picante · Por responder' }));
@@ -412,7 +418,7 @@ describe('LeagueScreen, for a member', () => {
     await renderLeague(fakeRoomApi(asMember({ previous: [reveal()] })));
 
     // Assert
-    expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
+    expect(await screen.findByText(headLabel('Los del insti · Revelación del día'))).toBeDefined();
     expect(screen.getByTestId('league-your-points').dataset.points).toBe('100');
     expect(screen.getByText('Acertaste a todos')).toBeDefined();
     expect(
@@ -441,7 +447,7 @@ describe('LeagueScreen, for a member', () => {
     );
 
     // Assert
-    expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
+    expect(await screen.findByText(headLabel('Los del insti · Revelación del día'))).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Jugar el dilema de hoy' }));
     expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
   });

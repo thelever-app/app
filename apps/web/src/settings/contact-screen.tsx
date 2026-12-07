@@ -47,6 +47,7 @@ export function ContactScreen() {
           {/* The form is of the public web too: from here it knows to lead back. */}
           <Link className={styles.cardLink} to={ILLEGAL_CONTENT_PATH} state={FROM_APP}>
             {t('contact.openForm')}
+            <Icon name="openInNew" size={18} />
           </Link>
         </section>
         <section className={styles.card}>

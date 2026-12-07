@@ -12,6 +12,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Icon } from '../components/icon.tsx';
+import { RefusalScreen } from '../components/refusal-screen.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
 import { InlineAlert, ScreenNote } from '../components/screen-note.tsx';
 import styles from '../daily/alone.module.css';
@@ -93,6 +94,19 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
   const vote =
     preview.status === 'found' && kept?.version === preview.dilemma.version ? kept : undefined;
 
+  // Gone from the catalog, or for adults, which is never voted alone: the same for the visitor.
+  if (preview.status === 'not-found') {
+    return (
+      <RefusalScreen
+        onBack={leave}
+        backLabel={t('home.back')}
+        title={t('voteAlone.unavailable.title')}
+        text={t('voteAlone.unavailable.text')}
+        action={{ label: t('gameMenu.home'), onClick: () => goHome() }}
+      />
+    );
+  }
+
   return (
     <div className={styles.screen}>
       <div className={styles.top}>
@@ -105,9 +119,6 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
       </div>
       {preview.status === 'loading' && (
         <ScreenNote role="status">{t('voteAlone.loading')}</ScreenNote>
-      )}
-      {preview.status === 'not-found' && (
-        <ScreenNote role="alert">{t('voteAlone.notFound')}</ScreenNote>
       )}
       {preview.status === 'failed' && (
         <ScreenNote role="alert">{t('roomErrors.unknown')}</ScreenNote>
