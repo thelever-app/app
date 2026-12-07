@@ -101,7 +101,7 @@ describe('AnalyticsUsage with the leagues', () => {
       kind: 'league-founded',
       identity: 'ana',
       leagueId: 'league-1',
-      ambience: 'spicy',
+      dailyDilemmas: ['classic', 'spicy'],
     });
     await usage.record({ kind: 'league-joined', identity: 'luis', leagueId: 'league-1' });
     await usage.record({
@@ -120,7 +120,14 @@ describe('AnalyticsUsage with the leagues', () => {
 
     const leagueId = 'TestDigestOfleague-1';
     expect(recorded).toEqual([
-      { identity: 'ana', fact: { kind: 'league-founded', leagueId, ambience: 'spicy' } },
+      {
+        identity: 'ana',
+        fact: {
+          kind: 'league-founded',
+          leagueId,
+          dailyDilemmas: ['classic', 'spicy'],
+        },
+      },
       { identity: 'luis', fact: { kind: 'league-joined', leagueId } },
       { identity: 'luis', fact: { kind: 'league-answered', leagueId, playing: 2 } },
       { identity: 'luis', fact: { kind: 'league-reminded', leagueId } },

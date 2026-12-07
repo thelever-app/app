@@ -68,6 +68,7 @@ import {
 } from '../daily-dilemmas/daily-dilemma.endpoints.ts';
 import {
   AnswerLeagueDayEndpoint,
+  PredictLeagueDayEndpoint,
   BringBackToLeagueEndpoint,
   RemindLeagueEndpoint,
   ReportLeagueDilemmaEndpoint,
@@ -508,6 +509,7 @@ function leagueEndpoints(
     new GetLeagueEndpoint(leagues.getLeague, runCommand),
     new JoinLeagueEndpoint(leagues.joinLeague, runCommand),
     new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, runCommand),
+    new PredictLeagueDayEndpoint(leagues.predictLeagueDay, runCommand),
     new LeaveLeagueEndpoint(leagues.leaveLeague, runCommand),
     new TakeOutOfLeagueEndpoint(leagues.takeOutOfLeague, runCommand),
     new BringBackToLeagueEndpoint(leagues.bringBackToLeague, runCommand),

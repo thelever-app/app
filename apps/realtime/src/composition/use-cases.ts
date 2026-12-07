@@ -80,6 +80,7 @@ import {
   type LinkIdGenerator,
   type SentGameRepository,
   AnswerLeagueDayUseCase,
+  PredictLeagueDayUseCase,
   BringBackToLeagueUseCase,
   FoundLeagueUseCase,
   GetLeaguePreviewUseCase,
@@ -480,7 +481,7 @@ export function leagueUseCases({
   const dailyDilemmas = new DilemmasDailyDilemmas({
     findScheduled: new FindScheduledDailyDilemmaUseCase(dilemmaRepository, dailySchedule),
     findVote: new FindDailyVoteUseCase(dailyVotes),
-    read: new ReadDailyDilemmaUseCase(dilemmaRepository, worldResults),
+    read: new ReadDailyDilemmaUseCase(dilemmaRepository),
     cast: castDailyVote,
   });
   return {
@@ -515,6 +516,7 @@ export function leagueUseCases({
         sealProvider,
         usage,
       ),
+      predictLeagueDay: new PredictLeagueDayUseCase(leagues, days, clock),
       leaveLeague: new LeaveLeagueUseCase(leagues, days, clock, usage),
       takeOutOfLeague: new TakeOutOfLeagueUseCase(leagues, usage),
       bringBackToLeague: new BringBackToLeagueUseCase(leagues, usage),

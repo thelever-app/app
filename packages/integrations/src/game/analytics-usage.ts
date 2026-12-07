@@ -80,7 +80,7 @@ export class AnalyticsUsage implements Usage {
           fact: {
             kind: fact.kind,
             leagueId: this.#digestOfLink(fact.leagueId),
-            ambience: fact.ambience,
+            dailyDilemmas: fact.dailyDilemmas,
           },
         });
         return;

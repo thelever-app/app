@@ -7,6 +7,7 @@ import type {
   JoinLeagueUseCase,
   LeaveLeagueUseCase,
   ListYourLeaguesUseCase,
+  PredictLeagueDayUseCase,
   RecordLeagueReminderUseCase,
   ReportLeagueDilemmaUseCase,
   LikeLeagueDilemmaUseCase,
@@ -22,6 +23,7 @@ import {
   LeagueQueryDto,
   ReportLeagueDilemmaRequestDto,
   LikeLeagueDilemmaRequestDto,
+  PredictLeagueDayRequestDto,
   TakeOutOfLeagueRequestDto,
   YourLeaguesResponseDto,
 } from '@thelever-app/protocol';
@@ -38,6 +40,7 @@ export interface LeagueUseCases {
   readonly getLeague: GetLeagueUseCase;
   readonly getLeaguePreview: GetLeaguePreviewUseCase;
   readonly answerLeagueDay: AnswerLeagueDayUseCase;
+  readonly predictLeagueDay: PredictLeagueDayUseCase;
   readonly leaveLeague: LeaveLeagueUseCase;
   readonly takeOutOfLeague: TakeOutOfLeagueUseCase;
   readonly bringBackToLeague: BringBackToLeagueUseCase;
@@ -148,12 +151,7 @@ export class GetLeagueEndpoint implements HttpEndpoint {
     res.status(200).json(
       LeagueDto.parse({
         ...view,
-        today: view.today && {
-          ...view.today,
-          endsAt: view.today.endsAt.toISOString(),
-          reveal: view.today.reveal,
-        },
-        previous: view.previous,
+        today: view.today.map((today) => ({ ...today, endsAt: today.endsAt.toISOString() })),
         serverTime: new Date().toISOString(),
       }),
     );
@@ -186,7 +184,7 @@ export class JoinLeagueEndpoint implements HttpEndpoint {
   }
 }
 
-/** POST /leagues/:leagueId/answers: a member answers the day of the league, once. */
+/** POST /leagues/:leagueId/answers: a member answers a daily dilemma of the league, once. */
 export class AnswerLeagueDayEndpoint implements HttpEndpoint {
   readonly method = 'post';
   readonly path = '/leagues/:leagueId/answers';
@@ -203,6 +201,35 @@ export class AnswerLeagueDayEndpoint implements HttpEndpoint {
     const body = parseBody(AnswerLeagueDayRequestDto, req.body);
     await this.#runCommand(() =>
       this.#answerLeagueDay.execute({
+        leagueId: String(req.params.leagueId),
+        identity: identityOf(res),
+        ...body,
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/**
+ * POST /leagues/:leagueId/predictions: a member who answered a daily dilemma of the day predicts
+ * those who play and they had not predicted, as who joined after.
+ */
+export class PredictLeagueDayEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/leagues/:leagueId/predictions';
+  readonly authenticated = true;
+  readonly #predictLeagueDay: PredictLeagueDayUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(predictLeagueDay: PredictLeagueDayUseCase, runCommand: RunCommand) {
+    this.#predictLeagueDay = predictLeagueDay;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const body = parseBody(PredictLeagueDayRequestDto, req.body);
+    await this.#runCommand(() =>
+      this.#predictLeagueDay.execute({
         leagueId: String(req.params.leagueId),
         identity: identityOf(res),
         ...body,
@@ -271,11 +298,15 @@ export class ReportLeagueDilemmaEndpoint implements HttpEndpoint {
   }
 
   async handle(req: Request, res: Response): Promise<void> {
-    const { reason, comment, language } = parseBody(ReportLeagueDilemmaRequestDto, req.body);
+    const { ambience, reason, comment, language } = parseBody(
+      ReportLeagueDilemmaRequestDto,
+      req.body,
+    );
     await this.#runCommand(() =>
       this.#reportLeagueDilemma.execute({
         leagueId: String(req.params.leagueId),
         identity: identityOf(res),
+        ambience,
         reason,
         comment: comment ?? null,
         language,
@@ -299,12 +330,13 @@ export class LikeLeagueDilemmaEndpoint implements HttpEndpoint {
   }
 
   async handle(req: Request, res: Response): Promise<void> {
-    const { day, liked } = parseBody(LikeLeagueDilemmaRequestDto, req.body);
+    const { day, ambience, liked } = parseBody(LikeLeagueDilemmaRequestDto, req.body);
     await this.#runCommand(() =>
       this.#likeLeagueDilemma.execute({
         leagueId: String(req.params.leagueId),
         identity: identityOf(res),
         day,
+        ambience,
         liked,
       }),
     );

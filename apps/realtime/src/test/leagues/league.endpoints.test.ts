@@ -9,13 +9,16 @@ const AVATAR = { face: 'face-01', color: 'khaki' };
 const TODAY = new Date().toISOString().slice(0, 10);
 
 async function anaFounds(server: Server): Promise<string> {
-  const founded = await request(server).post('/leagues').set('Authorization', bearer('ana')).send({
-    nickname: 'Ana',
-    avatar: AVATAR,
-    name: 'Los del insti',
-    ambience: 'classic',
-    timeZone: 'UTC',
-  });
+  const founded = await request(server)
+    .post('/leagues')
+    .set('Authorization', bearer('ana'))
+    .send({
+      nickname: 'Ana',
+      avatar: AVATAR,
+      name: 'Los del insti',
+      dailyDilemmas: ['classic'],
+      timeZone: 'UTC',
+    });
   expect(founded.status).toBe(201);
   return founded.body.leagueId as string;
 }
@@ -114,8 +117,8 @@ describe('The routes of the leagues', () => {
       expect.objectContaining({
         leagueId,
         name: 'Los del insti',
-        answered: false,
-        missing: 2,
+        dailyDilemmas: ['classic'],
+        today: [{ ambience: 'classic', answered: false, missing: 2, toPredict: [] }],
         week: { position: 1, points: 0, closed: false },
       }),
     ]);
@@ -127,16 +130,21 @@ describe('The routes of the leagues', () => {
     await joins(server, leagueId, 'luis', 'Luis');
     const { body: league } = await leagueOf(server, leagueId, 'luis');
     const ana = league.members.find(({ nickname }: { nickname: string }) => nickname === 'Ana');
-    const [first] = league.today.dilemma.optionIds;
+    const [first] = league.today[0].dilemma.optionIds;
+    const answer = {
+      ambience: 'classic',
+      optionId: first,
+      votePredictions: [{ playerId: ana.memberId, vote: first }],
+    };
 
     const answered = await request(server)
       .post(`/leagues/${leagueId}/answers`)
       .set('Authorization', bearer('luis'))
-      .send({ optionId: first, votePredictions: [{ playerId: ana.memberId, vote: first }] });
+      .send(answer);
     const again = await request(server)
       .post(`/leagues/${leagueId}/answers`)
       .set('Authorization', bearer('luis'))
-      .send({ optionId: first, votePredictions: [{ playerId: ana.memberId, vote: first }] });
+      .send(answer);
     const seenByAna = await leagueOf(server, leagueId, 'ana');
     const reminded = await request(server)
       .post(`/leagues/${leagueId}/reminders`)
@@ -144,52 +152,93 @@ describe('The routes of the leagues', () => {
 
     expect(answered.status).toBe(204);
     expect(again.body.code).toBe('already-answered-the-day');
-    expect(seenByAna.body.today.answered).toEqual([league.youId]);
-    expect(seenByAna.body.today.yourAnswer).toBeNull();
+    expect(seenByAna.body.today[0].answered).toEqual([league.youId]);
+    expect(seenByAna.body.today[0].yourAnswer).toBeNull();
+    expect(seenByAna.body.today[0].reveal).toBeNull();
     expect(JSON.stringify(seenByAna.body)).not.toContain('votePredictions":[{');
     expect(reminded.status).toBe(204);
   });
 
-  it('should let a member like the dilemma of the reveal of the day once it closed', async () => {
+  it('should let a member who answered predict who joined after, and see their vote then', async () => {
     const server = await composedHttpServer();
     const leagueId = await anaFounds(server);
     await joins(server, leagueId, 'luis', 'Luis');
     const { body: league } = await leagueOf(server, leagueId, 'luis');
-    const memberOf = (nickname: string) =>
-      league.members.find((member: { nickname: string }) => member.nickname === nickname).memberId;
-    const [first] = league.today.dilemma.optionIds;
-    const like = { day: league.today.day, liked: true };
-    const early = await request(server)
-      .put(`/leagues/${leagueId}/likes`)
+    const memberOf = (body: typeof league, nickname: string) =>
+      body.members.find((member: { nickname: string }) => member.nickname === nickname).memberId;
+    const { day, dilemma } = league.today[0];
+    const [first] = dilemma.optionIds;
+    await request(server)
+      .post(`/leagues/${leagueId}/answers`)
       .set('Authorization', bearer('luis'))
-      .send(like);
-    for (const [user, other] of [
-      ['luis', 'Ana'],
-      ['ana', 'Luis'],
-    ] as const) {
-      await request(server)
-        .post(`/leagues/${leagueId}/answers`)
-        .set('Authorization', bearer(user))
-        .send({ optionId: first, votePredictions: [{ playerId: memberOf(other), vote: first }] });
-    }
+      .send({
+        ambience: 'classic',
+        optionId: first,
+        votePredictions: [{ playerId: memberOf(league, 'Ana'), vote: first }],
+      });
+    await joins(server, leagueId, 'marta', 'Marta');
+    const withMarta = (await leagueOf(server, leagueId, 'luis')).body;
+    const marta = memberOf(withMarta, 'Marta');
+    await request(server)
+      .post(`/leagues/${leagueId}/answers`)
+      .set('Authorization', bearer('marta'))
+      .send({
+        ambience: 'classic',
+        optionId: first,
+        votePredictions: [
+          { playerId: memberOf(withMarta, 'Ana'), vote: first },
+          { playerId: memberOf(withMarta, 'Luis'), vote: first },
+        ],
+      });
+    const before = (await leagueOf(server, leagueId, 'luis')).body;
+    const prediction = {
+      day,
+      ambience: 'classic',
+      votePredictions: [{ playerId: marta, vote: first }],
+    };
 
+    const predicted = await request(server)
+      .post(`/leagues/${leagueId}/predictions`)
+      .set('Authorization', bearer('luis'))
+      .send(prediction);
+    const byAna = await request(server)
+      .post(`/leagues/${leagueId}/predictions`)
+      .set('Authorization', bearer('ana'))
+      .send(prediction);
+    const after = (await leagueOf(server, leagueId, 'luis')).body;
     const liked = await request(server)
       .put(`/leagues/${leagueId}/likes`)
       .set('Authorization', bearer('luis'))
-      .send(like);
-    const seen = await leagueOf(server, leagueId, 'luis');
+      .send({ day, ambience: 'classic', liked: true });
+    const likedByAna = await request(server)
+      .put(`/leagues/${leagueId}/likes`)
+      .set('Authorization', bearer('ana'))
+      .send({ day, ambience: 'classic', liked: true });
 
-    expect(early.status).toBe(409);
-    expect(early.body.code).toBe('league-day-not-revealed');
+    expect(before.today[0].toPredict).toEqual([marta]);
+    expect(before.today[0].reveal.final).toBe(false);
+    expect(before.today[0].reveal.votes).toEqual([{ memberId: league.youId, vote: first }]);
+    expect(predicted.status).toBe(204);
+    expect(byAna.body.code).toBe('league-day-not-answered');
+    expect(after.today[0].toPredict).toEqual([]);
+    expect(after.today[0].reveal.votes).toEqual([
+      { memberId: league.youId, vote: first },
+      { memberId: marta, vote: first },
+    ]);
     expect(liked.status).toBe(204);
-    expect(seen.body.today.reveal.youLiked).toBe(true);
+    expect(likedByAna.body.code).toBe('league-day-not-revealed');
   });
 
   it('should take a report of today’s dilemma once, and tell nobody else in the league', async () => {
     const server = await composedHttpServer();
     const leagueId = await anaFounds(server);
     await joins(server, leagueId, 'luis', 'Luis');
-    const report = { reason: 'offensive', comment: 'Muy duro', language: 'es' };
+    const report = {
+      ambience: 'classic',
+      reason: 'offensive',
+      comment: 'Muy duro',
+      language: 'es',
+    };
 
     const reported = await request(server)
       .post(`/leagues/${leagueId}/reports`)
@@ -204,8 +253,8 @@ describe('The routes of the leagues', () => {
 
     expect(reported.status).toBe(204);
     expect(again.body.code).toBe('dilemma-already-reported');
-    expect(seenByLuis.body.today.reported).toBe(true);
-    expect(seenByAna.body.today.reported).toBe(false);
+    expect(seenByLuis.body.today[0].reported).toBe(true);
+    expect(seenByAna.body.today[0].reported).toBe(false);
   });
 
   it('should let only the founder take a member out and bring them back, and anyone leave', async () => {
