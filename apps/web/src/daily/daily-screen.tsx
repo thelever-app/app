@@ -97,7 +97,9 @@ export function DailyScreen() {
         ) : (
           <DailyResult
             dilemma={loaded.dilemma}
-            league={leagues.find((league) => league.ambience === loaded.dilemma.ambience)}
+            league={leagues.find((league) =>
+              league.dailyDilemmas.includes(loaded.dilemma.ambience),
+            )}
           />
         ))}
     </div>
@@ -342,7 +344,9 @@ function DailyResult({
       <div className={result.actions}>
         <Link
           className={result.primary}
-          to={league ? leaguePath(league.leagueId) : newLeaguePath(dilemma.ambience)}
+          to={
+            league ? leaguePath(league.leagueId, dilemma.ambience) : newLeaguePath(dilemma.ambience)
+          }
         >
           <Icon name="groups" size={20} />
           {t('daily.playWithMyLeague')}

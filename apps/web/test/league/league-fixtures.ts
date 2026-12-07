@@ -3,6 +3,7 @@ import type {
   LeagueDto,
   LeaguePreviewDto,
   LeagueRevealDto,
+  LeagueTodayDto,
 } from '@thelever-app/protocol';
 
 export const AVATAR = { face: 'face-01', color: 'teal' } as const;
@@ -15,7 +16,6 @@ const READING: LeagueRevealDto['reading'] = {
     { optionId: 'lie', text: 'Mentir por él' },
     { optionId: 'truth', text: 'Decir la verdad' },
   ],
-  world: { shown: false, answers: 3, needed: 5 },
 };
 
 const DILEMMA = { dilemmaId: 'daily-classic-2026-12-03', version: 1, optionIds: ['lie', 'truth'] };
@@ -25,7 +25,7 @@ export function league(overrides: Partial<LeagueDto> = {}): LeagueDto {
   return {
     leagueId: 'league-1',
     name: 'Los del insti',
-    ambience: 'classic',
+    dailyDilemmas: ['classic'],
     timeZone: 'Europe/Madrid',
     founderId: 'ana',
     youId: 'luis',
@@ -35,8 +35,8 @@ export function league(overrides: Partial<LeagueDto> = {}): LeagueDto {
       { memberId: 'marta', nickname: 'Marta', avatar: AVATAR, inactive: false },
     ],
     takenOut: [],
-    today: today(),
-    previous: null,
+    today: [today()],
+    previous: [],
     week: { monday: '2026-11-30', sunday: '2026-12-06', ranking: [] },
     lastWeek: { monday: '2026-11-23', sunday: '2026-11-29', ranking: [] },
     serverTime: '2026-12-03T10:00:00.000Z',
@@ -44,8 +44,9 @@ export function league(overrides: Partial<LeagueDto> = {}): LeagueDto {
   };
 }
 
-export function today(overrides: Partial<NonNullable<LeagueDto['today']>> = {}) {
+export function today(overrides: Partial<LeagueTodayDto> = {}): LeagueTodayDto {
   return {
+    ambience: 'classic',
     day: '2026-12-03',
     endsAt: '2026-12-03T23:00:00.000Z',
     dilemma: DILEMMA,
@@ -54,16 +55,19 @@ export function today(overrides: Partial<NonNullable<LeagueDto['today']>> = {}) 
     missing: ['ana', 'luis', 'marta'],
     yourAnswer: null,
     yourVoteOfTheDay: null,
+    toPredict: [],
     reported: false,
     reveal: null,
     ...overrides,
-  } satisfies NonNullable<LeagueDto['today']>;
+  };
 }
 
 /** The day closed: Ana and Luis voted the lie, Marta did not answer. */
 export function reveal(overrides: Partial<LeagueRevealDto> = {}): LeagueRevealDto {
   return {
     day: '2026-12-02',
+    ambience: 'classic',
+    final: true,
     dilemma: DILEMMA,
     reading: READING,
     votes: [
@@ -87,7 +91,7 @@ export function preview(overrides: Partial<LeaguePreviewDto> = {}): LeaguePrevie
   return {
     leagueId: 'league-1',
     name: 'Los del insti',
-    ambience: 'classic',
+    dailyDilemmas: ['classic'],
     founder: 'Ana',
     members: [
       { nickname: 'Ana', avatar: AVATAR },

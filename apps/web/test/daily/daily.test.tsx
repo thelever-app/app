@@ -21,13 +21,18 @@ const WORLD_SHOWN = {
   yours: { percentage: 63, points: 77 },
 };
 
-function yourLeague(overrides: Partial<YourLeaguesResponseDto['leagues'][number]> = {}) {
+type YourLeague = YourLeaguesResponseDto['leagues'][number];
+
+/** «Los del insti» plays the classic dilemma: today, what is waiting in it. */
+function yourLeague(
+  overrides: Partial<YourLeague> = {},
+  waiting: Partial<YourLeague['today'][number]> = {},
+): YourLeague {
   return {
     leagueId: 'league-1',
     name: 'Los del insti',
-    ambience: 'classic' as const,
-    answered: false,
-    missing: 3,
+    dailyDilemmas: ['classic'],
+    today: [{ ambience: 'classic', answered: false, missing: 3, toPredict: [], ...waiting }],
     endsAt: null,
     revealReady: false,
     week: { position: 1, points: 0, closed: false },
@@ -48,7 +53,18 @@ describe('DailyDilemmas, on the home', () => {
       dailyDilemma(),
       dailyDilemma({ ambience: 'spicy', dilemmaId: 'daily-spicy' }),
     ]);
-    const yourLeagues = vi.fn(async () => [yourLeague()]);
+    const yourLeagues = vi.fn(async () => [
+      yourLeague(),
+      yourLeague({
+        leagueId: 'league-2',
+        name: 'Familia',
+        dailyDilemmas: ['classic', 'spicy'],
+        today: [
+          { ambience: 'classic', answered: true, missing: 2, toPredict: [] },
+          { ambience: 'spicy', answered: true, missing: 1, toPredict: ['Pablo'] },
+        ],
+      }),
+    ]);
 
     // Act
     await renderAtRoute(<DailyDilemmas />, { api: fakeRoomApi({ dailyDilemmas, yourLeagues }) });
@@ -57,11 +73,15 @@ describe('DailyDilemmas, on the home', () => {
     const cards = await screen.findAllByTestId('daily-dilemma');
     expect(cards.map(({ dataset }) => dataset.ambience)).toEqual(['classic', 'spicy']);
     expect(within(cards[0]!).getByText('Dilema del día · Clásico')).toBeDefined();
-    const league = within(cards[0]!).getByTestId('your-league');
-    expect(league.textContent).toContain('Te toca responder');
-    expect(league.textContent).toContain('Faltan 3 · cierra a medianoche');
+    const [league, family] = within(cards[0]!).getAllByTestId('your-league');
+    expect(league!.textContent).toContain('Te toca responder');
+    expect(league!.textContent).toContain('Faltan 3 · cierra a medianoche');
+    expect(league!.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+    expect(family!.textContent).toContain('Faltan 2 · revelación en curso');
     expect(within(cards[1]!).getByText('+18')).toBeDefined();
-    expect(within(cards[1]!).getByRole('link', { name: 'Jugarlo con mi liga' })).toBeDefined();
+    const spicy = within(cards[1]!).getByTestId('your-league');
+    expect(spicy.textContent).toContain('Predice a Pablo');
+    expect(spicy.getAttribute('href')).toBe('/league/league-2?dilemma=spicy');
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');
   });
 
@@ -89,18 +109,17 @@ describe('DailyDilemmas, on the home', () => {
     [false, '2.º esta semana · 365 puntos'],
     [true, '2.º la semana pasada · 365 puntos'],
   ])(
-    'should show the place in the week of the reveal once answered, with the week closed %s',
+    'should show the place in the week once everyone answered, with the week closed %s',
     async (closed, line) => {
       // Act
       await renderAtRoute(<DailyDilemmas />, {
         api: fakeRoomApi({
           dailyDilemmas: async () => [dailyDilemma()],
           yourLeagues: async () => [
-            yourLeague({
-              answered: true,
-              revealReady: true,
-              week: { position: 2, points: 365, closed },
-            }),
+            yourLeague(
+              { revealReady: true, week: { position: 2, points: 365, closed } },
+              { answered: true, missing: 0 },
+            ),
           ],
         }),
       });
@@ -118,7 +137,7 @@ describe('DailyDilemmas, on the home', () => {
     await renderAtRoute(<DailyDilemmas />, {
       api: fakeRoomApi({
         dailyDilemmas: async () => [dailyDilemma()],
-        yourLeagues: async () => [yourLeague({ answered: false, missing: 2, revealReady: true })],
+        yourLeagues: async () => [yourLeague({ revealReady: true }, { missing: 2 })],
       }),
     });
 

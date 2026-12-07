@@ -1412,7 +1412,10 @@
       "week_one": "#{{position, number}} this week · {{count}} point",
       "week_other": "#{{position, number}} this week · {{count, number}} points",
       "lastWeek_one": "#{{position, number}} last week · {{count}} point",
-      "lastWeek_other": "#{{position, number}} last week · {{count, number}} points"
+      "lastWeek_other": "#{{position, number}} last week · {{count, number}} points",
+      "inProgress_one": "{{count}} missing · reveal in progress",
+      "inProgress_other": "{{count, number}} missing · reveal in progress",
+      "toPredict": "Predict {{names}}"
     },
     "loading": "Loading…",
     "none": "There is no daily dilemma today.",
@@ -1450,37 +1453,30 @@
     "tell_one": "{{names}} is still missing today’s dilemma in “{{name}}”.",
     "tell_other": "{{names}} are still missing today’s dilemma in “{{name}}”.",
     "share": "“{{name}}” on TheLever. One dilemma a day, to see who knows you best.",
-    "ambiences": {
-      "classic": {
-        "name": "Classic",
-        "line": "Dilemmas for any group."
-      },
-      "spicy": {
-        "name": "Spicy",
-        "line": "Classic, plus adult topics.",
-        "locked": "Only for 18 or over."
-      }
-    },
     "create": {
       "title": "New league",
       "intro": "One dilemma a day. Each member predicts what the rest vote. People join with the link.",
-      "ambience": "Ambience of the league",
-      "fixed": "The ambience cannot be changed once the league is created.",
+      "fixed": "Choose one or both. This cannot be changed once the league is created.",
       "name": "Name of the league",
       "nickname": "Your nickname",
       "missingName": "Write the name of the league",
       "missingNickname": "Write your nickname",
-      "submit": "Create and invite"
+      "submit": "Create and invite",
+      "dailyDilemmas": "Daily dilemmas",
+      "fixedMinor": "Spicy is only for 18 or over. This cannot be changed once the league is created.",
+      "namePlaceholder": "School friends",
+      "missingDailyDilemma": "Choose at least one dilemma"
     },
     "join": {
-      "ambience": "Ambience",
-      "classicLine": "One dilemma a day.",
-      "spicyLine": "One dilemma a day, with 18+ dilemmas.",
       "reveal": "In the reveal everyone sees what each one voted.",
       "adultsOnly": "Only people 18 or over can join.",
       "nicknameTaken": "{{nickname}} is already in the league.",
       "chooseAnother": "Choose another nickname",
-      "submit": "Join the league"
+      "submit": "Join the league",
+      "dailyDilemmas": "Daily dilemmas",
+      "perDay_one": "One dilemma a day.",
+      "perDay_other": "Two dilemmas a day.",
+      "withAdults": "With 18+ dilemmas."
     },
     "refused": {
       "goneTitle": "This league is no longer here",
@@ -1532,12 +1528,6 @@
       "privacy": "Your vote is private until the reveal of the day. It also counts in the world result.",
       "voteOfTheDay": "It is your vote of the day, in the league too. Only the predictions are left."
     },
-    "answered": {
-      "title": "Answered",
-      "when": "The reveal of the day comes when everyone has answered or at midnight.",
-      "missing": "Still to answer",
-      "inactive": "Whoever has not answered for 7 days does not count."
-    },
     "reveal": {
       "label": "{{name}} · Reveal of the day",
       "yours": "Your result",
@@ -1558,10 +1548,16 @@
       "whoGuessedWhom": "Who guessed whom",
       "guessedOf": "Guessed {{names}}",
       "guessedNobodyOf": "Guessed nobody",
-      "world": "How the world voted",
       "playToday": "Play today’s dilemma",
       "plus": "+{{count, number}}",
-      "yourVote": "{{option}} · your vote"
+      "labelOpen": "{{name}} · Reveal in progress",
+      "soFar": "so far",
+      "tabs": "Today’s dilemmas",
+      "toAnswer": "{{name}} · To answer",
+      "missing": "Still to answer",
+      "missingRegion": "Who is still to answer",
+      "inProgress": "The reveal fills in as you all answer. It closes at midnight, and then the points are final.",
+      "locked": "· predict their vote to see it"
     },
     "week": {
       "title": "Ranking of the week",
@@ -1583,7 +1579,34 @@
       "footer": "One dilemma a day on thelever.app",
       "title": "The card of the week"
     },
-    "reportNote": "Nobody in the league will know."
+    "reportNote": "Nobody in the league will know.",
+    "dailyDilemmas": {
+      "classic": {
+        "name": "Classic",
+        "line": "For any group"
+      },
+      "spicy": {
+        "name": "Spicy",
+        "line": "Adult topics",
+        "locked": "Only for 18 or over"
+      },
+      "everyDay": "A new one every day"
+    },
+    "newcomers": {
+      "title_one": "{{names}} joined the league",
+      "title_other": "{{names}} joined the league",
+      "answered_one": "They have already answered. Predict their vote to see it and score points.",
+      "answered_other": "They have already answered. Predict their votes to see them and score points.",
+      "toAnswer_one": "They have not answered yet. Predict their vote to score points once they do.",
+      "toAnswer_other": "Predict their votes to score points once they answer.",
+      "predict": "Predict {{names}}",
+      "note_one": "{{names}} joined the league after you answered. Predict their vote to see it and score points.",
+      "note_other": "{{names}} joined the league after you answered. Predict their votes to see them and score points.",
+      "question_one": "What do you think {{names}} voted?",
+      "question_other": "What do you think {{names}} voted?",
+      "see_one": "See their vote",
+      "see_other": "See their votes"
+    }
   },
   "world": {
     "question": "How do you think the world will split?",

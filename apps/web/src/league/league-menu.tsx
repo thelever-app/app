@@ -180,7 +180,7 @@ export function MembersSheet({
   onBringBack,
 }: MembersSheetProps) {
   const { t } = useTranslation();
-  const answered = new Set(league.today?.answered ?? []);
+  const answered = new Set(league.today.flatMap((today) => today.answered));
   const lineOf = ({ memberId, inactive }: LeagueDto['members'][number]) =>
     inactive
       ? t('league.members.inactive')

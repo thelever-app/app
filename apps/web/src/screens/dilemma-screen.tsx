@@ -57,11 +57,13 @@ interface DilemmaScreenProps {
   /** In a league: its own menu in place of that of a game. */
   readonly menu?: ReactNode;
   /** In a league: the vote of the day, given elsewhere, so the player only predicts. */
-  readonly givenVote?: { readonly vote: string; readonly note: string } | undefined;
+  readonly givenVote?: { readonly vote: string; readonly note?: string } | undefined;
   /** What is said of the privacy of the vote, where it is not that of a room. */
   readonly privacy?: string | undefined;
   /** Said under the question of the predictions: whom of how many, with «3 por dilema». */
   readonly predictNote?: string | undefined;
+  /** What predicting asks in place of «¿Qué crees que votó cada uno?»: whom, when it is one or two. */
+  readonly predictQuestion?: string | undefined;
 }
 
 const NO_PREDICTIONS: Predictions = { votePredictions: [] };
@@ -104,6 +106,7 @@ export function DilemmaScreen({
   menu: ownMenu,
   givenVote,
   predictNote,
+  predictQuestion,
   privacy,
 }: DilemmaScreenProps) {
   const { t } = useTranslation();
@@ -236,6 +239,7 @@ export function DilemmaScreen({
           vote={answerVote}
           voteNote={givenVote?.note}
           note={predictNote}
+          question={predictQuestion}
           predictions={predictions}
           playersToPredict={game.playersToPredict}
           players={game.players}

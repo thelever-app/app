@@ -56,7 +56,9 @@ export function DailyDilemmas() {
           key={dilemma.ambience}
           dilemma={dilemma}
           label={both ? t(`daily.labels.${dilemma.ambience}`) : t('daily.title')}
-          leagues={loaded.leagues.filter(({ ambience }) => ambience === dilemma.ambience)}
+          leagues={loaded.leagues.filter(({ dailyDilemmas }) =>
+            dailyDilemmas.includes(dilemma.ambience),
+          )}
         />
       ))}
     </section>
@@ -131,7 +133,7 @@ function DailyCard({
         <ul className={styles.leagues}>
           {leagues.map((league) => (
             <li key={league.leagueId}>
-              <YourLeagueRow league={league} />
+              <YourLeagueRow league={league} ambience={dilemma.ambience} />
             </li>
           ))}
         </ul>
@@ -141,18 +143,26 @@ function DailyCard({
 }
 
 /**
- * A league of the ambience: «Te toca responder», with a thicker ring, while the device has not
- * answered the day, which closes at midnight; if it has, «Ya está la revelación» with its place in
- * the week of that reveal once a day closed.
+ * A league that plays the daily dilemma: «Te toca responder», with a thicker ring, while the device
+ * has not answered it, which closes at midnight; once answered, who is still to predict, or how many
+ * are still to answer while the reveal fills in, or its place in the week once everyone answered.
  */
-function YourLeagueRow({ league }: { readonly league: YourLeague }) {
-  const { t } = useTranslation();
-  const yourTurn = !league.answered;
-  const revealed = !yourTurn && league.revealReady;
+function YourLeagueRow({
+  league,
+  ambience,
+}: {
+  readonly league: YourLeague;
+  readonly ambience: DailyDilemmaDto['ambience'];
+}) {
+  const { t, i18n } = useTranslation();
+  const today = league.today.find((each) => each.ambience === ambience);
+  const yourTurn = today !== undefined && !today.answered;
+  const toPredict = today?.answered ? today.toPredict : [];
+  const complete = today?.answered === true && today.missing === 0;
   return (
     <Link
       className={styles.league}
-      to={leaguePath(league.leagueId)}
+      to={leaguePath(league.leagueId, ambience)}
       data-testid="your-league"
       data-your-turn={yourTurn}
     >
@@ -163,15 +173,28 @@ function YourLeagueRow({ league }: { readonly league: YourLeague }) {
         <span className={styles.leagueTitle}>
           <span className={styles.leagueName}>{league.name}</span>
           {yourTurn && <span className={styles.turnBadge}>{t('daily.leagues.yourTurn')}</span>}
-          {revealed && <span className={styles.revealBadge}>{t('daily.leagues.revealReady')}</span>}
+          {toPredict.length > 0 && (
+            <span className={styles.turnBadge}>
+              {t('daily.leagues.toPredict', {
+                names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+                  toPredict,
+                ),
+              })}
+            </span>
+          )}
+          {complete && toPredict.length === 0 && (
+            <span className={styles.revealBadge}>{t('daily.leagues.revealReady')}</span>
+          )}
         </span>
         <span className={styles.leagueLine}>
-          {revealed
+          {complete
             ? t(league.week.closed ? 'daily.leagues.lastWeek' : 'daily.leagues.week', {
                 position: league.week.position,
                 count: league.week.points,
               })
-            : t('daily.leagues.missing', { count: league.missing })}
+            : today?.answered
+              ? t('daily.leagues.inProgress', { count: today.missing })
+              : t('daily.leagues.missing', { count: today?.missing ?? 0 })}
         </span>
       </span>
       <Icon name="chevronRight" size={22} />

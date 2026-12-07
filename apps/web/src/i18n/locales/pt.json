@@ -1457,7 +1457,11 @@
       "week_other": "{{position, number}}.º esta semana · {{count, number}} pontos",
       "lastWeek_one": "{{position, number}}.º na semana passada · {{count}} ponto",
       "lastWeek_many": "{{position, number}}.º na semana passada · {{count, number}} pontos",
-      "lastWeek_other": "{{position, number}}.º na semana passada · {{count, number}} pontos"
+      "lastWeek_other": "{{position, number}}.º na semana passada · {{count, number}} pontos",
+      "inProgress_one": "Falta {{count}} · revelação em curso",
+      "inProgress_other": "Faltam {{count, number}} · revelação em curso",
+      "inProgress_many": "Faltam {{count, number}} · revelação em curso",
+      "toPredict": "Prevê {{names}}"
     },
     "loading": "A carregar…",
     "none": "Hoje não há dilema do dia.",
@@ -1498,37 +1502,31 @@
     "tell_many": "Faltam {{names}} no dilema de hoje em «{{name}}».",
     "tell_other": "Faltam {{names}} no dilema de hoje em «{{name}}».",
     "share": "«{{name}}» no TheLever. Um dilema por dia, para ver quem vos conhece melhor.",
-    "ambiences": {
-      "classic": {
-        "name": "Clássica",
-        "line": "Dilemas para qualquer grupo."
-      },
-      "spicy": {
-        "name": "Picante",
-        "line": "O da Clássica, mais temas de adultos.",
-        "locked": "Só para maiores de 18."
-      }
-    },
     "create": {
       "title": "Nova liga",
       "intro": "Um dilema por dia. Cada membro prevê o que votam os outros. Entra-se com o link.",
-      "ambience": "Ambiente da liga",
-      "fixed": "O ambiente não pode ser mudado depois de criar a liga.",
+      "fixed": "Escolhe um ou os dois. Não se pode mudar depois de criar a liga.",
       "name": "Nome da liga",
       "nickname": "A tua alcunha",
       "missingName": "Escreve o nome da liga",
       "missingNickname": "Escreve a tua alcunha",
-      "submit": "Criar e convidar"
+      "submit": "Criar e convidar",
+      "dailyDilemmas": "Dilemas do dia",
+      "fixedMinor": "O Picante é só para maiores de 18. Não se pode mudar depois de criar a liga.",
+      "namePlaceholder": "Os da escola",
+      "missingDailyDilemma": "Escolhe pelo menos um dilema"
     },
     "join": {
-      "ambience": "Ambiente",
-      "classicLine": "Um dilema por dia.",
-      "spicyLine": "Um dilema por dia, com dilemas 18+.",
       "reveal": "Na revelação todos veem o que cada um votou.",
       "adultsOnly": "Só podem entrar maiores de 18.",
       "nicknameTaken": "{{nickname}} já está na liga.",
       "chooseAnother": "Escolhe outra alcunha",
-      "submit": "Entrar na liga"
+      "submit": "Entrar na liga",
+      "dailyDilemmas": "Dilemas do dia",
+      "perDay_one": "Um dilema por dia.",
+      "perDay_other": "Dois dilemas por dia.",
+      "perDay_many": "Dois dilemas por dia.",
+      "withAdults": "Com dilemas +18."
     },
     "refused": {
       "goneTitle": "Esta liga já não existe",
@@ -1580,12 +1578,6 @@
       "privacy": "O teu voto é privado até à revelação do dia. Também conta no resultado do mundo.",
       "voteOfTheDay": "É o teu voto do dia, também na liga. Só faltam as previsões."
     },
-    "answered": {
-      "title": "Resposta enviada",
-      "when": "A revelação do dia sai quando todos responderem ou à meia-noite.",
-      "missing": "Falta responder",
-      "inactive": "Quem está há 7 dias sem responder não conta."
-    },
     "reveal": {
       "label": "{{name}} · Revelação do dia",
       "yours": "O teu resultado",
@@ -1608,10 +1600,16 @@
       "whoGuessedWhom": "Quem acertou em quem",
       "guessedOf": "Acertou em {{names}}",
       "guessedNobodyOf": "Não acertou em ninguém",
-      "world": "Como votou o mundo",
       "playToday": "Jogar o dilema de hoje",
       "plus": "+{{count, number}}",
-      "yourVote": "{{option}} · o teu voto"
+      "labelOpen": "{{name}} · Revelação em curso",
+      "soFar": "por agora",
+      "tabs": "Dilemas de hoje",
+      "toAnswer": "{{name}} · Por responder",
+      "missing": "Falta responder",
+      "missingRegion": "Quem falta responder",
+      "inProgress": "A revelação completa-se à medida que respondem. Fecha à meia-noite e aí os pontos são definitivos.",
+      "locked": "· prevê o voto para o ver"
     },
     "week": {
       "title": "Classificação da semana",
@@ -1635,7 +1633,40 @@
       "footer": "Um dilema por dia em thelever.app",
       "title": "O cartão da semana"
     },
-    "reportNote": "Ninguém da liga vai saber."
+    "reportNote": "Ninguém da liga vai saber.",
+    "dailyDilemmas": {
+      "classic": {
+        "name": "Clássico",
+        "line": "Para qualquer grupo"
+      },
+      "spicy": {
+        "name": "Picante",
+        "line": "Temas de adultos",
+        "locked": "Só para maiores de 18"
+      },
+      "everyDay": "Um novo cada dia"
+    },
+    "newcomers": {
+      "title_one": "{{names}} entrou na liga",
+      "title_other": "{{names}} entraram na liga",
+      "title_many": "{{names}} entraram na liga",
+      "answered_one": "Já respondeu. Prevê o voto para o ver e somar pontos.",
+      "answered_other": "Já responderam. Prevê os votos para os ver e somar pontos.",
+      "answered_many": "Já responderam. Prevê os votos para os ver e somar pontos.",
+      "toAnswer_one": "Ainda não respondeu. Prevê o voto para somar pontos quando responder.",
+      "toAnswer_other": "Prevê os votos para somar pontos quando responderem.",
+      "toAnswer_many": "Prevê os votos para somar pontos quando responderem.",
+      "predict": "Prever {{names}}",
+      "note_one": "{{names}} entrou na liga depois de responderes. Prevê o voto para o ver e somar pontos.",
+      "note_other": "{{names}} entraram na liga depois de responderes. Prevê os votos para os ver e somar pontos.",
+      "note_many": "{{names}} entraram na liga depois de responderes. Prevê os votos para os ver e somar pontos.",
+      "question_one": "O que achas que {{names}} votou?",
+      "question_other": "O que achas que {{names}} votaram?",
+      "question_many": "O que achas que {{names}} votaram?",
+      "see_one": "Ver o voto",
+      "see_other": "Ver os votos",
+      "see_many": "Ver os votos"
+    }
   },
   "world": {
     "question": "Como achas que o mundo se vai repartir?",

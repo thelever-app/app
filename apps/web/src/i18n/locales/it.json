@@ -1457,7 +1457,11 @@
       "week_other": "{{position, number}}º questa settimana · {{count, number}} punti",
       "lastWeek_one": "{{position, number}}º la settimana scorsa · {{count}} punto",
       "lastWeek_many": "{{position, number}}º la settimana scorsa · {{count, number}} punti",
-      "lastWeek_other": "{{position, number}}º la settimana scorsa · {{count, number}} punti"
+      "lastWeek_other": "{{position, number}}º la settimana scorsa · {{count, number}} punti",
+      "inProgress_one": "Ne manca {{count}} · rivelazione in corso",
+      "inProgress_other": "Ne mancano {{count, number}} · rivelazione in corso",
+      "inProgress_many": "Ne mancano {{count, number}} · rivelazione in corso",
+      "toPredict": "Prevedi {{names}}"
     },
     "loading": "Caricamento…",
     "none": "Oggi non c’è il dilemma del giorno.",
@@ -1498,37 +1502,31 @@
     "tell_many": "Mancano {{names}} per il dilemma di oggi in «{{name}}».",
     "tell_other": "Mancano {{names}} per il dilemma di oggi in «{{name}}».",
     "share": "«{{name}}» su TheLever. Un dilemma al giorno, per vedere chi vi conosce meglio.",
-    "ambiences": {
-      "classic": {
-        "name": "Classica",
-        "line": "Dilemmi per qualsiasi gruppo."
-      },
-      "spicy": {
-        "name": "Piccante",
-        "line": "Come Classica, più temi per adulti.",
-        "locked": "Solo per maggiori di 18 anni."
-      }
-    },
     "create": {
       "title": "Nuova lega",
       "intro": "Un dilemma al giorno. Ogni membro prevede cosa votano gli altri. Si entra con il link.",
-      "ambience": "Atmosfera della lega",
-      "fixed": "L’atmosfera non si può cambiare dopo aver creato la lega.",
+      "fixed": "Scegline uno o tutti e due. Non si può cambiare dopo aver creato la lega.",
       "name": "Nome della lega",
       "nickname": "Il tuo nickname",
       "missingName": "Scrivi il nome della lega",
       "missingNickname": "Scrivi il tuo nickname",
-      "submit": "Crea e invita"
+      "submit": "Crea e invita",
+      "dailyDilemmas": "Dilemmi del giorno",
+      "fixedMinor": "Il Piccante è solo per maggiori di 18 anni. Non si può cambiare dopo aver creato la lega.",
+      "namePlaceholder": "Quelli del liceo",
+      "missingDailyDilemma": "Scegli almeno un dilemma"
     },
     "join": {
-      "ambience": "Atmosfera",
-      "classicLine": "Un dilemma al giorno.",
-      "spicyLine": "Un dilemma al giorno, con dilemmi 18+.",
       "reveal": "Nella rivelazione tutti vedono cosa ha votato ciascuno.",
       "adultsOnly": "Possono entrare solo i maggiori di 18 anni.",
       "nicknameTaken": "{{nickname}} è già nella lega.",
       "chooseAnother": "Scegli un altro nickname",
-      "submit": "Entra nella lega"
+      "submit": "Entra nella lega",
+      "dailyDilemmas": "Dilemmi del giorno",
+      "perDay_one": "Un dilemma al giorno.",
+      "perDay_other": "Due dilemmi al giorno.",
+      "perDay_many": "Due dilemmi al giorno.",
+      "withAdults": "Con dilemmi 18+."
     },
     "refused": {
       "goneTitle": "Questa lega non c’è più",
@@ -1580,12 +1578,6 @@
       "privacy": "Il tuo voto è privato fino alla rivelazione del giorno. Conta anche nel risultato del mondo.",
       "voteOfTheDay": "È il tuo voto del giorno, anche nella lega. Mancano solo le previsioni."
     },
-    "answered": {
-      "title": "Risposta inviata",
-      "when": "La rivelazione del giorno arriva quando avete risposto tutti o a mezzanotte.",
-      "missing": "Devono ancora rispondere",
-      "inactive": "Chi non risponde da 7 giorni non conta."
-    },
     "reveal": {
       "label": "{{name}} · Rivelazione del giorno",
       "yours": "Il tuo risultato",
@@ -1608,10 +1600,16 @@
       "whoGuessedWhom": "Chi ha indovinato chi",
       "guessedOf": "Ha indovinato {{names}}",
       "guessedNobodyOf": "Non ha indovinato nessuno",
-      "world": "Come ha votato il mondo",
       "playToday": "Gioca il dilemma di oggi",
       "plus": "+{{count, number}}",
-      "yourVote": "{{option}} · il tuo voto"
+      "labelOpen": "{{name}} · Rivelazione in corso",
+      "soFar": "per ora",
+      "tabs": "Dilemmi di oggi",
+      "toAnswer": "{{name}} · Da rispondere",
+      "missing": "Devono ancora rispondere",
+      "missingRegion": "Chi deve ancora rispondere",
+      "inProgress": "La rivelazione si completa man mano che rispondete. Chiude a mezzanotte e allora i punti sono definitivi.",
+      "locked": "· prevedi il suo voto per vederlo"
     },
     "week": {
       "title": "Classifica della settimana",
@@ -1635,7 +1633,40 @@
       "footer": "Un dilemma al giorno su thelever.app",
       "title": "La carta della settimana"
     },
-    "reportNote": "Nessuno della lega lo saprà."
+    "reportNote": "Nessuno della lega lo saprà.",
+    "dailyDilemmas": {
+      "classic": {
+        "name": "Classico",
+        "line": "Per qualsiasi gruppo"
+      },
+      "spicy": {
+        "name": "Piccante",
+        "line": "Temi per adulti",
+        "locked": "Solo per maggiori di 18 anni"
+      },
+      "everyDay": "Uno nuovo ogni giorno"
+    },
+    "newcomers": {
+      "title_one": "{{names}} è entrato nella lega",
+      "title_other": "{{names}} sono entrati nella lega",
+      "title_many": "{{names}} sono entrati nella lega",
+      "answered_one": "Ha già risposto. Prevedi il suo voto per vederlo e fare punti.",
+      "answered_other": "Hanno già risposto. Prevedi i loro voti per vederli e fare punti.",
+      "answered_many": "Hanno già risposto. Prevedi i loro voti per vederli e fare punti.",
+      "toAnswer_one": "Non ha ancora risposto. Prevedi il suo voto per fare punti quando risponderà.",
+      "toAnswer_other": "Prevedi i loro voti per fare punti quando risponderanno.",
+      "toAnswer_many": "Prevedi i loro voti per fare punti quando risponderanno.",
+      "predict": "Prevedi {{names}}",
+      "note_one": "{{names}} è entrato nella lega dopo la tua risposta. Prevedi il suo voto per vederlo e fare punti.",
+      "note_other": "{{names}} sono entrati nella lega dopo la tua risposta. Prevedi i loro voti per vederli e fare punti.",
+      "note_many": "{{names}} sono entrati nella lega dopo la tua risposta. Prevedi i loro voti per vederli e fare punti.",
+      "question_one": "Cosa pensi abbia votato {{names}}?",
+      "question_other": "Cosa pensi abbiano votato {{names}}?",
+      "question_many": "Cosa pensi abbiano votato {{names}}?",
+      "see_one": "Vedi il suo voto",
+      "see_other": "Vedi i loro voti",
+      "see_many": "Vedi i loro voti"
+    }
   },
   "world": {
     "question": "Come pensi che si dividerà il mondo?",

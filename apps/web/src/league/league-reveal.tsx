@@ -1,59 +1,266 @@
-import type { LeagueDto, LeagueRevealDto } from '@thelever-app/protocol';
-import type { ReactNode } from 'react';
+import type { LeagueAmbienceDto, LeagueDto, LeagueRevealDto } from '@thelever-app/protocol';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Icon } from '../components/icon.tsx';
+import type { Shared } from '../game/game-menu.tsx';
 import { RevealScreen } from '../reveal/reveal-screen.tsx';
 import styles from './league-reveal.module.css';
-import { guessesOf, leagueRevealOf, leagueRevealPlayOf, nicknameOf } from './league-view.ts';
+import {
+  guessesOf,
+  leagueRevealOf,
+  leagueRevealPlayOf,
+  lockedOf,
+  nicknameOf,
+  type Today,
+} from './league-view.ts';
+
+type Member = LeagueDto['members'][number];
 
 interface LeagueRevealProps {
   readonly league: LeagueDto;
   readonly reveal: LeagueRevealDto;
+  /** Today’s daily dilemma whose reveal it is, still open or closed; none for the day before. */
+  readonly today: Today | undefined;
+  /** The daily dilemmas between which it goes, when the league plays both. */
+  readonly tabs: readonly { readonly ambience: LeagueAmbienceDto; readonly toAnswer: boolean }[];
+  readonly onTab: (ambience: LeagueAmbienceDto) => void;
   /** The menu of the league, in the header. */
   readonly menu: ReactNode;
   /** What the way on says and where it goes: today's dilemma, or the ranking of the week. */
   readonly nextLabel: string;
   readonly onNext: () => void;
   readonly onLike: (liked: boolean) => Promise<void>;
+  /** Predicts who came in after the member answered, while the day is open. */
+  readonly onPredict: () => void;
+  /** «Avisar a la liga», while someone is still to answer. */
+  readonly onTell: () => Promise<Shared>;
 }
 
 /**
  * «Revelación del día»: the reveal of a round of a game, as the group sees it in a room, with what
  * each member voted and how the predictions of whoever sees it went; then who guessed whom, with
- * the points of each, and how the world voted, once it has enough answers.
+ * the points of each. While the day is open it is «Revelación en curso»: it fills in as the others
+ * answer, with who is still to answer and who came in after, whose vote shows once predicted.
  */
 export function LeagueReveal({
   league,
   reveal,
+  today,
+  tabs,
+  onTab,
   menu,
   nextLabel,
   onNext,
   onLike,
+  onPredict,
+  onTell,
 }: LeagueRevealProps) {
   const { t } = useTranslation();
+  const open = today !== undefined && !reveal.final;
+  const membersOf = (memberIds: readonly string[]) =>
+    memberIds.flatMap((memberId) => league.members.find((m) => m.memberId === memberId) ?? []);
+  const toPredict = open ? membersOf(today.toPredict) : [];
+  const missing = open ? membersOf(today.missing) : [];
+  const locked = open ? membersOf(lockedOf(today)) : [];
   return (
-    <div className={styles.reveal} data-testid="league-reveal" data-day={reveal.day}>
+    <div
+      className={styles.reveal}
+      data-testid="league-reveal"
+      data-day={reveal.day}
+      data-ambience={reveal.ambience}
+      data-final={reveal.final}
+    >
       <RevealScreen
-        key={reveal.day}
+        key={`${reveal.day}-${reveal.ambience}`}
         game={leagueRevealPlayOf(league, reveal)}
         reveal={leagueRevealOf(league, reveal)}
         isLast
         onReady={onNext}
         onMoveEveryoneOn={undefined}
         nextLabel={nextLabel}
-        label={t('league.reveal.label', { name: league.name })}
+        label={
+          open
+            ? t('league.reveal.labelOpen', { name: league.name })
+            : t('league.reveal.label', { name: league.name })
+        }
         menu={menu}
+        tabs={
+          tabs.length > 1 && (
+            <DailyDilemmaTabs
+              tabs={tabs}
+              shown={reveal.ambience}
+              answering={today !== undefined}
+              onTab={onTab}
+            />
+          )
+        }
+        before={
+          <>
+            {toPredict.length > 0 && today && (
+              <Newcomers members={toPredict} today={today} onPredict={onPredict} />
+            )}
+            {missing.length > 0 && <Missing members={missing} onTell={onTell} />}
+          </>
+        }
+        pointsUnit={open ? t('league.reveal.soFar') : undefined}
         onLike={() => onLike(true)}
         onUnlike={() => onLike(false)}
         onReport={() => undefined}
-        after={<WhoGuessedWhom league={league} reveal={reveal} />}
+        after={
+          <>
+            {locked.map((member) => (
+              <p
+                key={member.memberId}
+                className={styles.locked}
+                data-testid="league-locked"
+                data-member={member.nickname}
+              >
+                <Avatar avatar={member.avatar} size="xs" />
+                <span>
+                  <span className={styles.lockedName}>{member.nickname}</span>{' '}
+                  {t('league.reveal.locked')}
+                </span>
+                <span className={styles.lockedIcon}>
+                  <Icon name="lock" size={18} />
+                </span>
+              </p>
+            ))}
+            <WhoGuessedWhom league={league} reveal={reveal} />
+          </>
+        }
       />
     </div>
   );
 }
 
-/** «Quién acertó a quién», the most points first, and «Así votó el mundo». */
+/** «Clásico» and «Picante»: the one on screen, and whether the other is still to answer. */
+function DailyDilemmaTabs({
+  tabs,
+  shown,
+  answering,
+  onTab,
+}: {
+  readonly tabs: LeagueRevealProps['tabs'];
+  readonly shown: LeagueAmbienceDto;
+  /** Today’s, where each one is answered or still to answer. */
+  readonly answering: boolean;
+  readonly onTab: (ambience: LeagueAmbienceDto) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.tabs} role="tablist" aria-label={t('league.reveal.tabs')}>
+      {tabs.map(({ ambience, toAnswer }) => (
+        <button
+          key={ambience}
+          type="button"
+          role="tab"
+          className={styles.tab}
+          aria-selected={ambience === shown}
+          data-to-answer={toAnswer}
+          data-ambience={ambience}
+          onClick={() => ambience !== shown && onTab(ambience)}
+        >
+          <Icon
+            name={
+              answering && !toAnswer
+                ? 'checkCircle'
+                : ambience === 'spicy'
+                  ? 'localFireDepartment'
+                  : 'diversity'
+            }
+            size={18}
+          />
+          {toAnswer
+            ? t('league.reveal.toAnswer', { name: t(`league.dailyDilemmas.${ambience}.name`) })
+            : t(`league.dailyDilemmas.${ambience}.name`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** «Pablo ha entrado en la liga»: who came in after the member answered, to predict them. */
+function Newcomers({
+  members,
+  today,
+  onPredict,
+}: {
+  readonly members: readonly Member[];
+  readonly today: Today;
+  readonly onPredict: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+    members.map(({ nickname }) => nickname),
+  );
+  const count = members.length;
+  const answered = members.every(({ memberId }) => today.answered.includes(memberId));
+  const title = t('league.newcomers.title', { names, count });
+  return (
+    <section
+      className={styles.newcomer}
+      aria-label={title}
+      data-testid="league-newcomers"
+      data-members={members.map(({ nickname }) => nickname).join(',')}
+    >
+      <div className={styles.newcomerHead}>
+        <span className={styles.newcomerAvatars}>
+          {members.slice(0, 3).map((member) => (
+            <Avatar key={member.memberId} avatar={member.avatar} size="sm" />
+          ))}
+        </span>
+        <div className={styles.newcomerText}>
+          <p className={styles.newcomerTitle}>{title}</p>
+          <p className={styles.newcomerBody}>
+            {answered
+              ? t('league.newcomers.answered', { count })
+              : t('league.newcomers.toAnswer', { count })}
+          </p>
+        </div>
+      </div>
+      <button type="button" className={styles.newcomerButton} onClick={onPredict}>
+        {t('league.newcomers.predict', { names })}
+      </button>
+    </section>
+  );
+}
+
+/** «Falta por responder»: who is still to answer, with when the reveal completes. */
+function Missing({
+  members,
+  onTell,
+}: {
+  readonly members: readonly Member[];
+  readonly onTell: () => Promise<Shared>;
+}) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  return (
+    <section className={styles.pending} aria-label={t('league.reveal.missingRegion')}>
+      <span className={styles.pendingLabel}>{t('league.reveal.missing')}</span>
+      <ul className={styles.pendingList} data-testid="league-missing">
+        {members.map((member) => (
+          <li key={member.memberId} className={styles.pendingMember} data-member={member.nickname}>
+            <Avatar avatar={member.avatar} size="xs" />
+            {member.nickname}
+          </li>
+        ))}
+      </ul>
+      <span className={styles.pendingNote}>{t('league.reveal.inProgress')}</span>
+      <button
+        type="button"
+        className={styles.tell}
+        onClick={() => void onTell().then((shared) => setCopied(shared === 'copied'))}
+      >
+        <Icon name="iosShare" size={20} />
+        {copied ? t('gameMenu.copied') : t('league.menu.tell')}
+      </button>
+    </section>
+  );
+}
+
+/** «Quién acertó a quién», the most points first. */
 function WhoGuessedWhom({
   league,
   reveal,
@@ -70,10 +277,6 @@ function WhoGuessedWhom({
     );
   const memberOf = (memberId: string) =>
     league.members.find((member) => member.memberId === memberId);
-  const { reading } = reveal;
-  const textOf = (optionId: string) =>
-    reading.options.find((option) => option.optionId === optionId)?.text ?? '';
-  const yourVote = reveal.votes.find(({ memberId }) => memberId === league.youId)?.vote;
 
   return (
     <>
@@ -110,47 +313,6 @@ function WhoGuessedWhom({
           );
         })}
       </ul>
-
-      <h2 className={styles.heading}>{t('league.reveal.world')}</h2>
-      <div data-testid="league-world" data-shown={reading.world.shown}>
-        {reading.world.shown ? (
-          <div className={styles.world}>
-            {reading.world.options.map(({ optionId, percentage }) => {
-              const mine = optionId === yourVote;
-              return (
-                <div key={optionId} className={styles.worldOption} data-yours={mine}>
-                  <span className={styles.worldLabel}>
-                    <span className={styles.worldText}>
-                      {mine
-                        ? t('league.reveal.yourVote', { option: textOf(optionId) })
-                        : textOf(optionId)}
-                    </span>
-                    <span className={styles.worldPercent}>
-                      {t('daily.percent', { value: percentage })}
-                    </span>
-                  </span>
-                  <span className={styles.track} aria-hidden="true">
-                    <span className={styles.fill} style={{ width: `${percentage}%` }} />
-                  </span>
-                </div>
-              );
-            })}
-            <p className={styles.note}>
-              {t('daily.worldAnswers', { count: reading.world.answers })}
-            </p>
-          </div>
-        ) : (
-          <div className={styles.few}>
-            <Icon name="hourglass" size={24} />
-            <span className={styles.fewText}>
-              <span className={styles.fewTitle}>{t('daily.fewTitle')}</span>
-              <span className={styles.fewBody}>
-                {t('daily.fewBody', { needed: reading.world.needed })}
-              </span>
-            </span>
-          </div>
-        )}
-      </div>
     </>
   );
 }

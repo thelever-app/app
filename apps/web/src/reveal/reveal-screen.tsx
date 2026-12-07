@@ -80,8 +80,14 @@ interface RevealScreenProps {
   readonly label?: string | undefined;
   /** In a league: its own menu in place of that of a game. */
   readonly menu?: ReactNode;
-  /** In a league: what follows the votes, who guessed whom and how the world voted. */
+  /** In a league: the daily dilemmas of the day, to go from one to the other. */
+  readonly tabs?: ReactNode;
+  /** In a league: what comes before the result, who came in and who is still to answer. */
+  readonly before?: ReactNode;
+  /** In a league: what follows the votes, who is still to predict and who guessed whom. */
   readonly after?: ReactNode;
+  /** What the points of the player are said in: «por ahora» while the day of a league is open. */
+  readonly pointsUnit?: string | undefined;
 }
 
 /** What reacting does where there are no reactions: nothing, which nothing on screen asks for. */
@@ -119,7 +125,10 @@ export function RevealScreen({
   nextLabel,
   label,
   menu,
+  tabs,
+  before,
   after,
+  pointsUnit,
 }: RevealScreenProps) {
   const { t } = useTranslation();
   const nameOf = usePlayerName();
@@ -181,6 +190,7 @@ export function RevealScreen({
             onOpen={(player) => setReporting({ step: 'menu', player })}
           />
         )}
+        {tabs}
       </header>
       <main
         className={styles.main}
@@ -224,6 +234,7 @@ export function RevealScreen({
             points={aboutYou && !anonymous ? reveal.yourPoints : null}
           />
         )}
+        {before}
         {anonymous ? (
           <AnonymousResult
             reveal={reveal}
@@ -240,6 +251,7 @@ export function RevealScreen({
             aboutYou={aboutYou}
             yours={yours}
             onReactTo={onReact && ((playerId) => setReacting({ kind: 'vote', playerId }))}
+            pointsUnit={pointsUnit}
           />
         )}
         {after}
@@ -589,11 +601,13 @@ function HitsSummary({
   right,
   missed,
   points,
+  unit,
 }: {
   readonly right: number;
   readonly missed: readonly string[];
   /** What the right ones scored in this dilemma, for the player alone. */
   readonly points: number | null;
+  readonly unit: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const count = right + missed.length;
@@ -626,7 +640,7 @@ function HitsSummary({
         {points !== null && (
           <span className={styles.summaryPoints} data-testid="your-points">
             <span className={styles.summaryPointsValue}>{points}</span>
-            <span className={styles.summaryPointsUnit}>{t('ranking.pointsUnit')}</span>
+            <span className={styles.summaryPointsUnit}>{unit ?? t('ranking.pointsUnit')}</span>
           </span>
         )}
       </div>
@@ -654,8 +668,10 @@ function NominalResult({
   aboutYou,
   yours,
   onReactTo,
+  pointsUnit,
 }: ResultProps & {
   readonly aboutYou: boolean;
+  readonly pointsUnit: string | undefined;
   /** The reactions of the player, as they see them now. */
   readonly yours: YourReactions;
   /** None where there are no reactions: the votes are only shown. */
@@ -699,7 +715,12 @@ function NominalResult({
   return (
     <>
       {said.size > 0 && !aboutYou && (
-        <HitsSummary right={said.size - missed.length} missed={missed} points={reveal.yourPoints} />
+        <HitsSummary
+          right={said.size - missed.length}
+          missed={missed}
+          points={reveal.yourPoints}
+          unit={pointsUnit}
+        />
       )}
       <h2 className={styles.whoVoted}>{t('reveal.whoVoted')}</h2>
       {options.map((option) => {
