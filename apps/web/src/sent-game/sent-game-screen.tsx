@@ -8,12 +8,14 @@ import type { AnswerDraft } from '../room/room-provider.tsx';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
+import { ScreenNote } from '../components/screen-note.tsx';
+import { GameMenu } from '../game/game-menu.tsx';
 import screen from '../screens/screen.module.css';
-import refusal from '../screens/join-refusal.module.css';
 import type { SendAnother } from './send-screen.tsx';
 import {
   FinishedScreen,
   LastScreen,
+  SentGameFailed,
   SentGameRefusal,
   SentPlayScreen,
   SittingOutScreen,
@@ -21,16 +23,20 @@ import {
 } from './sent-game-play.tsx';
 import { SEND_PATH, sentGameLink } from './sent-game-paths.ts';
 import { SentGameResult } from './sent-game-result.tsx';
-import { type Leaving, LeaveSheet } from './leave-sheet.tsx';
-import { ManageSheet } from './manage-sheet.tsx';
+import { CloseNowDialog, ManageSheet, TakeOutDialog } from './manage-sheet.tsx';
+import { closingOf, eyebrowOf, SentStatusHeader } from './sent-status.tsx';
 import { type ClaimedSentGame, isClaimed } from './sent-game-view.ts';
 import { shareWithLink } from './share-sent-game.ts';
 import { serverClock, whenOf } from './when.ts';
-import styles from './sent-game-screens.module.css';
 import { useGoHome } from '../navigation/app-history.ts';
 
 /** How often the screen asks again while it waits for the others. */
 const REFRESH_MS = 30_000;
+
+/** What the sender is about to confirm from «Gestionar la partida». */
+type Managing =
+  | { readonly kind: 'take-out'; readonly member: SentGameDto['members'][number] }
+  | { readonly kind: 'close-now' };
 
 type Load =
   | { readonly status: 'loading' }
@@ -59,7 +65,7 @@ export function SentGameScreen() {
   const [failedAnswer, setFailedAnswer] = useState(0);
   // The sender manages the game: the sheet, and then what they confirm on it.
   const [managing, setManaging] = useState(false);
-  const [confirming, setConfirming] = useState<Leaving>();
+  const [confirming, setConfirming] = useState<Managing>();
 
   // What the server says of the game now, as the screen shows it; nothing while it asks the access code.
   const fetchLoad = useCallback(
@@ -107,9 +113,7 @@ export function SentGameScreen() {
   if (load.status === 'loading') {
     return (
       <div className={screen.screen}>
-        <p role="status" className={styles.status}>
-          {t('sentGame.loading')}
-        </p>
+        <ScreenNote role="status">{t('sentGame.loading')}</ScreenNote>
       </div>
     );
   }
@@ -118,20 +122,7 @@ export function SentGameScreen() {
     if (load.code === 'adults-only-sent-game') {
       return <SentGameRefusal reason="adults" onHome={home} />;
     }
-    return (
-      <div className={screen.screen}>
-        <div className={refusal.body}>
-          <div className={refusal.message}>
-            <p role="alert" className={refusal.text}>
-              {t('sentGame.errors.failed')}
-            </p>
-          </div>
-          <button type="button" className={refusal.action} onClick={() => void refresh()}>
-            {t('sentGame.errors.retry')}
-          </button>
-        </div>
-      </div>
-    );
+    return <SentGameFailed onHome={home} onRetry={() => void refresh()} />;
   }
 
   const { game, now } = load;
@@ -191,23 +182,33 @@ export function SentGameScreen() {
         ...(comment.trim() && { comment: comment.trim() }),
       })
       .catch(() => undefined);
-  const plays = t('sentGame.sent.summary', {
-    ambience: t(`ambience.${game.settings.ambience}.name`),
-    count: game.dilemmaCount,
-  });
-  // A game with a name says it before what it plays.
-  const summary = game.name === null ? plays : `${game.name} · ${plays}`;
   const isSender = game.you.memberId === game.sender.memberId;
   const manage = isSender && !game.closed ? () => setManaging(true) : undefined;
+  const statusHeader = (
+    <SentStatusHeader
+      eyebrow={eyebrowOf(
+        {
+          name: game.name,
+          sender: game.sender.nickname,
+          ambience: game.settings.ambience,
+          dilemmaCount: game.dilemmaCount,
+        },
+        t,
+      )}
+      closing={
+        game.closed ? undefined : closingOf(new Date(game.deadlineAt), now(), t, i18n.language)
+      }
+      onHome={home}
+      menu={<GameMenu onShareLink={shareLink} onManage={manage} onHome={home} />}
+    />
+  );
   const afterClosing = (after: SentGameDto | undefined) => {
     if (after?.closed) setClosedIt(true);
   };
-  const confirm = (confirmed: Leaving) => {
+  const confirm = (confirmed: Managing) => {
     if (confirmed.kind === 'take-out') {
-      const member = game.members.find(({ nickname }) => nickname === confirmed.nickname);
-      if (!member) return;
       void api
-        .takeOut(sentGameId, member.memberId)
+        .takeOut(sentGameId, confirmed.member.memberId)
         .catch(() => undefined)
         .then(refresh)
         .then(afterClosing);
@@ -224,7 +225,8 @@ export function SentGameScreen() {
   if (game.closed && closedIt) {
     content = (
       <LastScreen
-        onHome={home}
+        header={statusHeader}
+        game={game}
         onSee={() => setClosedIt(false)}
         onNotify={() =>
           void share(t('sentGame.share.result', { sender: game.sender.nickname }), 'result')
@@ -255,13 +257,11 @@ export function SentGameScreen() {
     if (game.you.sittingOut) {
       content = (
         <SittingOutScreen
+          header={statusHeader}
           game={game}
           text={t(game.you.takenOut ? 'sentGame.takenOut.text' : 'sentGame.sittingOut.text', {
             when: when(game.deadlineAt),
           })}
-          summary={summary}
-          takenOut={game.you.takenOut}
-          onManage={manage}
           onRemind={invite}
           onPlayAgain={() =>
             void api
@@ -275,13 +275,11 @@ export function SentGameScreen() {
     } else if (position === null || position === undefined) {
       content = (
         <FinishedScreen
+          header={statusHeader}
           game={game}
           text={t('sentGame.sent.text', { when: when(game.deadlineAt) })}
-          summary={summary}
           onRemind={invite}
           onChange={answered.length > 0 ? () => setChanging(answered[0]) : undefined}
-          onHome={home}
-          onManage={manage}
         />
       );
     } else {
@@ -339,6 +337,7 @@ export function SentGameScreen() {
                     .then(afterClosing)
               : undefined
           }
+          onStopChanging={changing === undefined ? undefined : () => setChanging(undefined)}
           onManage={manage}
           onHome={home}
         />
@@ -351,9 +350,9 @@ export function SentGameScreen() {
       {managing && (
         <ManageSheet
           game={game}
-          onTakeOut={({ nickname }) => {
+          onTakeOut={(member) => {
             setManaging(false);
-            setConfirming({ kind: 'take-out', nickname });
+            setConfirming({ kind: 'take-out', member });
           }}
           onCloseNow={() => {
             setManaging(false);
@@ -362,9 +361,16 @@ export function SentGameScreen() {
           onClose={() => setManaging(false)}
         />
       )}
-      {confirming && (
-        <LeaveSheet
-          leaving={confirming}
+      {confirming?.kind === 'take-out' && (
+        <TakeOutDialog
+          member={confirming.member}
+          onConfirm={() => confirm(confirming)}
+          onClose={() => setConfirming(undefined)}
+        />
+      )}
+      {confirming?.kind === 'close-now' && (
+        <CloseNowDialog
+          game={game}
           onConfirm={() => confirm(confirming)}
           onClose={() => setConfirming(undefined)}
         />

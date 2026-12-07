@@ -6803,7 +6803,8 @@ export class E2eDriver implements GameDriver {
     return question.getByRole('radio').evaluateAll((radios, takenSource) => {
       const takenPattern = new RegExp(takenSource);
       return radios.map((radio) => {
-        const text = (radio.textContent ?? '').trim();
+        // A nickname already chosen says so in its name, not in its text, which also has «Elegido».
+        const text = (radio.getAttribute('aria-label') ?? radio.textContent ?? '').trim();
         const avatar = radio.querySelector('[data-face]');
         return {
           nickname: takenPattern.exec(text)?.groups?.name ?? text,
@@ -7215,7 +7216,9 @@ export class E2eDriver implements GameDriver {
 
   async missingSeenBy(user: string): Promise<readonly string[]> {
     const { page } = screenOf(this.#playerCalled(user));
-    const missing = page.getByRole('region', { name: SENT_SCREEN.missing });
+    const missing = page
+      .getByRole('region', { name: templateOf('sentGame.sent.missing_one') })
+      .or(page.getByRole('region', { name: templateOf('sentGame.sent.missing_other') }));
     await missing.waitFor();
     return (await missing.getByRole('listitem').allTextContents()).map((name) => name.trim());
   }
@@ -8264,7 +8267,6 @@ const SENT_SCREEN = {
   sent: spanish('sentGame.sent.title'),
   question: spanish('sentGame.who.question'),
   claimedMeanwhile: spanish('sentGame.who.claimedMeanwhile'),
-  missing: spanish('sentGame.sent.missing'),
 } as const;
 
 /** Where the web keeps that the device went through the result of a sent game (sent-game-result.tsx). */
@@ -8346,7 +8348,7 @@ async function untilTheSentGameShows(page: Page): Promise<void> {
     page.getByRole('main', { name: SCREEN.reveal }),
     page.getByText(unanchored(templateOf('sentGame.reveal.voted_one'))),
     page.getByText(unanchored(templateOf('sentGame.reveal.voted_other'))),
-    page.getByText(spanish('sentGame.errors.failed')),
+    page.getByRole('heading', { name: spanish('sentGame.errors.failed.title') }),
     page.getByRole('heading', { name: templateOf('sentGame.takenOut.title') }),
     ...headings,
   ]

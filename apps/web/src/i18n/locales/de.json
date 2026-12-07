@@ -120,6 +120,8 @@
     "letGoSubtitle": "Gib den Spitznamen für die richtige Person frei",
     "sitOut": "Ich spiele nicht mit",
     "sitOutSubtitle": "Die Gruppe wartet nicht mehr auf dich",
+    "stopChanging": "Ändern beenden",
+    "stopChangingSubtitle": "Was du geändert hast, ist gespeichert",
     "reported": "Du hast dieses Dilemma schon gemeldet",
     "leave": "Spiel verlassen",
     "manage": "Spiel verwalten",
@@ -1201,7 +1203,7 @@
       "deletion": "Das Ergebnis wird {{when}} gelöscht.",
       "live": {
         "title": "Wenn ihr zusammen seid, spielt live",
-        "text": "Alle gleichzeitig, jede Person am eigenen Handy. Jedes Dilemma wird für alle gleichzeitig aufgedeckt und direkt besprochen. Ihr findet es auf der Startseite."
+        "text": "Alle gleichzeitig, jede Person am eigenen Handy. Jedes Dilemma wird für alle gleichzeitig aufgedeckt und direkt besprochen. Es beginnt auf der Startseite."
       }
     },
     "loading": "Das Spiel wird geöffnet …",
@@ -1226,6 +1228,8 @@
         "others": "Die anderen",
         "other": "Spitzname einer anderen Person",
         "add": "Hinzufügen",
+        "repeated": "Schon in der Gruppe",
+        "full": "Höchstens {{count, number}} Personen",
         "remove": "{{name}} entfernen",
         "fixed": "Nach dem Senden lässt es sich nicht mehr ändern.",
         "missingNickname": "Schreib deinen Spitznamen",
@@ -1239,7 +1243,7 @@
         "missing": "Wähl eine Stimmung"
       },
       "settings": {
-        "lead": "Dieselben wie in einem Raum. Änderst du nichts, wird die Stimmung so gespielt, wie sie ist.",
+        "lead": "Dieselben Einstellungen wie in einem Raum. Ohne Änderungen folgt das Spiel der Stimmung.",
         "fewPeople": "Braucht 3 Personen, und ihr seid {{people, number}}.",
         "ambienceHint": "Setzt auf 8 zufällige Runden zurück; die Frist und neue Dilemmata bleiben.",
         "roundsHint": "Jede Runde spielt ein zufälliges Dilemma oder eines, das du wählst.",
@@ -1247,7 +1251,7 @@
         "compromisingOnlyAnonymous": "Nur in einem anonymen Spiel",
         "pickHint": "Es erscheinen nur Dilemmata, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
         "predictions": {
-          "label": "Vorhersagen pro Spieler",
+          "label": "Vorhersagen pro Person",
           "everyone": "Alle",
           "three-per-dilemma": "3 pro Dilemma",
           "hint": "In großen Gruppen empfiehlt sich 3 pro Dilemma."
@@ -1280,15 +1284,21 @@
     "sent": {
       "title": "Jetzt stimmst du ab",
       "text": "Das Ergebnis kommt, sobald alle abgestimmt haben, spätestens {{when}}, unter demselben Link.",
-      "missing": "Noch nicht abgestimmt",
+      "missing_one": "Noch nicht abgestimmt · {{count}}",
+      "missing_other": "Noch nicht abgestimmt · {{count, number}}",
+      "done_one": "Abgestimmt · {{count}}",
+      "done_other": "Abgestimmt · {{count, number}}",
+      "voted": "hat abgestimmt",
       "summary_one": "{{ambience}} · {{count}} Dilemma",
       "summary_other": "{{ambience}} · {{count, number}} Dilemmata",
       "vote": "Jetzt abstimmen"
     },
+    "status": {
+      "closes": "Schließt {{when}}"
+    },
     "who": {
       "gameOf": "Spiel von {{sender}}",
       "gameOfClosed": "Spiel von {{sender}} · Beendet",
-      "ambience": "Stimmung",
       "nominalLead": "Offenes Spiel.",
       "nominalText": "Bei der Auflösung sehen alle, wer was gewählt hat.",
       "anonymousLead": "Anonymes Spiel.",
@@ -1299,7 +1309,8 @@
       "compromisingText": "Manche können dich vor jemandem im Spiel bloßstellen.",
       "question": "Wer bist du?",
       "yourAvatar": "Dein Avatar in diesem Spiel",
-      "taken": "{{name}}, schon gewählt",
+      "taken": "{{name}}, Spitzname schon gewählt",
+      "takenBadge": "Gewählt",
       "start": "Abstimmen beginnen",
       "seeResult": "Ergebnis ansehen",
       "missing": "Wähl deinen Spitznamen",
@@ -1308,12 +1319,14 @@
     "play": {
       "next": "Nächstes Dilemma",
       "finish": "Fertig",
+      "changing": "Dilemma {{position, number}} von {{total, number}} · Änderung",
       "predictsSome": "{{count, number}} von {{total, number}} bei diesem Dilemma. Sie wechseln bei jedem Dilemma."
     },
     "finished": {
       "title": "Du bist fertig",
       "remind": "Die Gruppe erinnern",
-      "change": "Meine Antworten ändern"
+      "change": "Meine Antworten ändern",
+      "changeCaption": "Du kannst sie ändern, bis das Ergebnis kommt."
     },
     "letGo": {
       "title": "Du bist nicht {{nickname}}?",
@@ -1334,6 +1347,8 @@
     },
     "last": {
       "title": "Das Ergebnis ist da",
+      "text": "Alle haben abgestimmt. Gib der Gruppe Bescheid, damit sie es sehen.",
+      "textClosed": "Das Spiel ist geschlossen. Gib der Gruppe Bescheid, damit sie es sehen.",
       "notify": "Der Gruppe Bescheid geben",
       "see": "Ergebnis ansehen"
     },
@@ -1354,12 +1369,15 @@
         "title": "Dieses Spiel hat Dilemmata ab 18",
         "text": "Nur Volljährige können mitspielen."
       },
-      "failed": "Das Spiel konnte nicht geöffnet werden.",
+      "failed": {
+        "title": "Das Spiel konnte nicht geöffnet werden",
+        "text": "Prüfe die Verbindung und versuche es erneut."
+      },
       "retry": "Erneut versuchen"
     },
     "manage": {
-      "open": "Verwalten",
       "title": "Spiel verwalten",
+      "close": "Schließen",
       "progress": "{{done}} von {{total}}",
       "notOpened": "Hat den Link nicht geöffnet",
       "takeOut": "Entfernen",

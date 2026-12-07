@@ -1,22 +1,20 @@
 import type { AvatarDto, ReportReasonDto, SentGameDto } from '@thelever-app/protocol';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import doubtingAtTrackEnd from '../assets/brand/doubting-at-track-end.svg?inline';
 import { Avatar } from '../avatar/avatar.tsx';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
+import { AmbienceSummary } from '../components/ambience-summary.tsx';
 import { Icon } from '../components/icon.tsx';
+import { RefusalScreen } from '../components/refusal-screen.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
-import { VariantBadges } from '../components/variant-badges.tsx';
+import { StatusScreen } from '../components/status-screen.tsx';
 import type { Shared } from '../game/game-menu.tsx';
-import { AMBIENCE_ICONS } from '../lobby/ambiences.ts';
 import { AvatarPickerSheet } from '../lobby/avatar-picker-sheet.tsx';
 import type { AnswerDraft } from '../room/room-provider.tsx';
 import { DilemmaScreen } from '../screens/dilemma-screen.tsx';
-import refusal from '../screens/join-refusal.module.css';
 import screen from '../screens/screen.module.css';
 import { type Leaving, LeaveSheet } from './leave-sheet.tsx';
-import { SentSummary } from './send-screen.tsx';
-import sendStyles from './send-screen.module.css';
+import { SentPeople, StatusAction, StatusCaption } from './sent-status.tsx';
 import { type ClaimedSentGame, predictedOutOf, sentPlayOf } from './sent-game-view.ts';
 import styles from './sent-game-screens.module.css';
 
@@ -60,31 +58,21 @@ export function WhoAreYouScreen({
     sender: game.sender.nickname,
   });
   return (
-    <div className={screen.screen}>
-      <div className={styles.screen}>
-        <button
-          type="button"
-          className={styles.back}
-          aria-label={t('sentGame.home')}
-          onClick={onHome}
-        >
-          <Icon name="arrowBack" />
-        </button>
+    <div className={`${screen.screen} ${screen.fixed}`}>
+      <ScreenHeader back={onHome} backLabel={t('sentGame.home')} />
+      <main className={styles.main} tabIndex={0}>
         <div className={styles.game}>
           {game.name === null ? (
             <h1 className={styles.eyebrow}>{gameOf}</h1>
           ) : (
             <>
-              <span className={styles.eyebrow}>{gameOf}</span>
+              <p className={styles.eyebrow}>{gameOf}</p>
               <h1 className={styles.gameName}>{game.name}</h1>
             </>
           )}
-          <p className={styles.ambience}>
-            <Icon name={AMBIENCE_ICONS[settings.ambience]} size={22} />
-            <span className={styles.ambienceName}>{t(`ambience.${settings.ambience}.name`)}</span>
-            <VariantBadges variant={settings.variant} withAnonymous />
-            <span className={styles.ambienceLabel}>{t('sentGame.who.ambience')}</span>
-          </p>
+          <div className={styles.ambience}>
+            <AmbienceSummary ambience={settings.ambience} />
+          </div>
           {notes.map(([icon, lead, text]) => (
             <p key={lead} className={styles.note}>
               <Icon name={icon} size={20} />
@@ -108,6 +96,9 @@ export function WhoAreYouScreen({
                 type="button"
                 role="radio"
                 aria-checked={chosen === member.memberId}
+                aria-label={
+                  member.claimed ? t('sentGame.who.taken', { name: member.nickname }) : undefined
+                }
                 disabled={member.claimed}
                 className={styles.member}
                 onClick={() => {
@@ -120,9 +111,12 @@ export function WhoAreYouScreen({
                   size="s"
                   dimmed={member.claimed}
                 />
-                {member.claimed
-                  ? t('sentGame.who.taken', { name: member.nickname })
-                  : member.nickname}
+                {member.nickname}
+                {member.claimed && (
+                  <span aria-hidden="true" className={styles.takenBadge}>
+                    {t('sentGame.who.takenBadge')}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -133,10 +127,11 @@ export function WhoAreYouScreen({
             <p className={styles.yourAvatarText}>{t('sentGame.who.yourAvatar')}</p>
           </div>
         )}
-        <div className={styles.spacer} />
+      </main>
+      <footer className={styles.footer}>
         <button
           type="button"
-          className={sendStyles.primary}
+          className={styles.primary}
           disabled={!available}
           onClick={() => {
             if (chosen === undefined || !avatar) return;
@@ -152,15 +147,15 @@ export function WhoAreYouScreen({
             ? t('sentGame.who.missing')
             : t(game.closed ? 'sentGame.who.seeResult' : 'sentGame.who.start')}
         </button>
-        {pickingAvatar && avatar && (
-          <AvatarPickerSheet
-            current={avatar}
-            taken={[]}
-            onChoose={setAvatar}
-            onClose={() => setPickingAvatar(false)}
-          />
-        )}
-      </div>
+      </footer>
+      {pickingAvatar && avatar && (
+        <AvatarPickerSheet
+          current={avatar}
+          taken={[]}
+          onChoose={setAvatar}
+          onClose={() => setPickingAvatar(false)}
+        />
+      )}
     </div>
   );
 }
@@ -169,7 +164,8 @@ export function WhoAreYouScreen({
  * The dilemma of a sent game at that position, as in a room without its time, its group nor its
  * code: each member answers at their own pace. The answer goes complete, once the member confirms
  * it: a sent game keeps no half answers. From the menu, the member lets go of a nickname they have
- * not played with, or sits out, each once confirmed.
+ * not played with, or sits out, each once confirmed. While changing the answers, the strip says so
+ * and the menu goes back to «Has terminado».
  */
 export function SentPlayScreen({
   game,
@@ -180,6 +176,7 @@ export function SentPlayScreen({
   onShareLink,
   onLetGoOfNickname,
   onSitOut,
+  onStopChanging,
   onManage,
   onHome,
 }: {
@@ -192,6 +189,8 @@ export function SentPlayScreen({
   readonly onLetGoOfNickname: () => void;
   /** None while the member changes the answers: they have nothing left to sit out of. */
   readonly onSitOut: (() => void) | undefined;
+  /** Only while the member changes the answers: back to «Has terminado», with what they changed. */
+  readonly onStopChanging: (() => void) | undefined;
   /** Only for the sender. */
   readonly onManage: (() => void) | undefined;
   readonly onHome: () => void;
@@ -233,179 +232,159 @@ export function SentPlayScreen({
             : undefined
         }
         onSitOut={onSitOut && (() => setLeaving({ kind: 'sit-out' }))}
+        onStopChanging={onStopChanging}
         onManage={onManage}
         onHome={onHome}
+        label={
+          onStopChanging &&
+          t('sentGame.play.changing', { position: position + 1, total: game.dilemmaCount })
+        }
         predictNote={outOf && t('sentGame.play.predictsSome', outOf)}
       />
     </>
   );
 }
 
-/** The bar at the top of a screen out of the dilemmas: back to the start of the app. */
-function CloseHeader({
-  onHome,
-  onManage,
-}: {
-  readonly onHome: () => void;
-  /** Only for the sender of a game still open: who is missing, taking out, closing it now. */
-  readonly onManage?: (() => void) | undefined;
-}) {
-  const { t } = useTranslation();
-  return (
-    <ScreenHeader
-      back={onHome}
-      backLabel={t('sentGame.home')}
-      icon="close"
-      end={
-        onManage && (
-          <button type="button" className={styles.manage} onClick={onManage}>
-            <Icon name="tune" size={22} />
-            {t('sentGame.manage.open')}
-          </button>
-        )
-      }
-    />
-  );
-}
-
 /** «Has terminado»: who is still missing, a reminder to the group, and changing the answers. */
 export function FinishedScreen({
+  header,
   game,
   text,
-  summary,
   onRemind,
   onChange,
-  onHome,
-  onManage,
 }: {
-  readonly game: SentGameDto;
+  readonly header: ReactNode;
+  readonly game: ClaimedSentGame;
   /** When the result comes out. */
   readonly text: string;
-  /** What it plays: «Clásica · 5 dilemas». */
-  readonly summary: string;
   readonly onRemind: () => void;
   readonly onChange: (() => void) | undefined;
-  readonly onHome: () => void;
-  readonly onManage?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   return (
-    <div className={`${screen.screen} ${screen.fixed}`}>
-      <CloseHeader onHome={onHome} onManage={onManage} />
-      <main className={sendStyles.main} tabIndex={0}>
-        <SentSummary
-          icon="check"
-          title={t('sentGame.finished.title')}
-          text={text}
-          missing={game.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname)}
-          summary={summary}
-          you={game.members.find(({ memberId }) => memberId === game.you?.memberId)?.nickname}
-        />
-      </main>
-      <footer className={sendStyles.footer}>
-        <button type="button" className={sendStyles.primary} onClick={onRemind}>
-          <Icon name="iosShare" size={20} />
-          {t('sentGame.finished.remind')}
-        </button>
-        {onChange && (
-          <button type="button" className={sendStyles.secondary} onClick={onChange}>
-            {t('sentGame.finished.change')}
-          </button>
-        )}
-      </footer>
-    </div>
+    <StatusScreen
+      header={header}
+      title={t('sentGame.finished.title')}
+      text={text}
+      footer={
+        <>
+          <StatusAction
+            kind="primary"
+            icon="iosShare"
+            label={t('sentGame.finished.remind')}
+            onClick={onRemind}
+          />
+          {onChange && (
+            <>
+              <StatusAction
+                kind="secondary"
+                label={t('sentGame.finished.change')}
+                onClick={onChange}
+              />
+              <StatusCaption>{t('sentGame.finished.changeCaption')}</StatusCaption>
+            </>
+          )}
+        </>
+      }
+    >
+      <SentPeople members={game.members} youId={game.you.memberId} />
+    </StatusScreen>
   );
 }
 
 /**
  * «No juegas esta partida»: who is still missing, a reminder to the group, and playing again; or,
- * for whoever the sender took out, «Ana te ha sacado de la partida», who cannot play again.
+ * for whoever the sender took out, «Ana te ha sacado de la partida», who cannot play again and
+ * only goes back to the home.
  */
 export function SittingOutScreen({
+  header,
   game,
   text,
-  summary,
-  takenOut,
   onRemind,
   onPlayAgain,
   onHome,
-  onManage,
 }: {
-  readonly game: SentGameDto;
+  readonly header: ReactNode;
+  readonly game: ClaimedSentGame;
   /** When the result comes out. */
   readonly text: string;
-  /** What it plays: «Clásica · 5 dilemas». */
-  readonly summary: string;
-  /** Whether the sender took them out. */
-  readonly takenOut: boolean;
   readonly onRemind: () => void;
   readonly onPlayAgain: () => void;
   readonly onHome: () => void;
-  readonly onManage?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
+  const { takenOut } = game.you;
   return (
-    <div className={`${screen.screen} ${screen.fixed}`}>
-      <CloseHeader onHome={onHome} onManage={onManage} />
-      <main className={sendStyles.main} tabIndex={0}>
-        <SentSummary
-          icon="doNotDisturbOn"
-          title={
-            takenOut
-              ? t('sentGame.takenOut.title', { sender: game.sender.nickname })
-              : t('sentGame.sittingOut.title')
-          }
-          text={text}
-          missing={game.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname)}
-          summary={summary}
-          you={game.members.find(({ memberId }) => memberId === game.you?.memberId)?.nickname}
-        />
-      </main>
-      {!takenOut && (
-        <footer className={sendStyles.footer}>
-          <button type="button" className={sendStyles.primary} onClick={onRemind}>
-            <Icon name="iosShare" size={20} />
-            {t('sentGame.finished.remind')}
-          </button>
-          <button type="button" className={sendStyles.secondary} onClick={onPlayAgain}>
-            {t('sentGame.sittingOut.playAgain')}
-          </button>
-        </footer>
-      )}
-    </div>
+    <StatusScreen
+      header={header}
+      title={
+        takenOut
+          ? t('sentGame.takenOut.title', { sender: game.sender.nickname })
+          : t('sentGame.sittingOut.title')
+      }
+      text={text}
+      footer={
+        takenOut ? (
+          <StatusAction kind="primary" label={t('sentGame.home')} onClick={onHome} />
+        ) : (
+          <>
+            <StatusAction
+              kind="primary"
+              icon="iosShare"
+              label={t('sentGame.finished.remind')}
+              onClick={onRemind}
+            />
+            <StatusAction
+              kind="secondary"
+              label={t('sentGame.sittingOut.playAgain')}
+              onClick={onPlayAgain}
+            />
+          </>
+        )
+      }
+    >
+      <SentPeople members={game.members} youId={game.you.memberId} />
+    </StatusScreen>
   );
 }
 
-/** «Ya está el resultado»: the member's answer closed the game; they tell the group, then see it. */
+/** «Ya está el resultado»: the game closed on the member; they tell the group, then see it. */
 export function LastScreen({
+  header,
+  game,
   onNotify,
   onSee,
-  onHome,
 }: {
+  readonly header: ReactNode;
+  readonly game: ClaimedSentGame;
   readonly onNotify: () => void;
   readonly onSee: () => void;
-  readonly onHome: () => void;
 }) {
   const { t } = useTranslation();
+  const everyone = game.members.every(({ finished }) => finished);
   return (
-    <div className={`${screen.screen} ${screen.fixed}`}>
-      <CloseHeader onHome={onHome} />
-      <main className={sendStyles.main} tabIndex={0}>
-        <span aria-hidden="true" className={sendStyles.badge}>
-          <Icon name="check" size={28} />
-        </span>
-        <h1 className={sendStyles.statusTitle}>{t('sentGame.last.title')}</h1>
-      </main>
-      <footer className={sendStyles.footer}>
-        <button type="button" className={sendStyles.primary} onClick={onNotify}>
-          <Icon name="iosShare" size={20} />
-          {t('sentGame.last.notify')}
-        </button>
-        <button type="button" className={sendStyles.secondary} onClick={onSee}>
-          {t('sentGame.last.see')}
-        </button>
-      </footer>
-    </div>
+    <StatusScreen
+      header={header}
+      title={t('sentGame.last.title')}
+      text={everyone ? t('sentGame.last.text') : t('sentGame.last.textClosed')}
+      footer={
+        <>
+          <StatusAction
+            kind="primary"
+            icon="iosShare"
+            label={t('sentGame.last.notify')}
+            onClick={onNotify}
+          />
+          <StatusAction kind="secondary" label={t('sentGame.last.see')} onClick={onSee} />
+        </>
+      }
+    >
+      <SentPeople
+        members={game.members.filter(({ finished }) => finished)}
+        youId={game.you.memberId}
+      />
+    </StatusScreen>
   );
 }
 
@@ -419,27 +398,32 @@ export function SentGameRefusal({
 }) {
   const { t } = useTranslation();
   return (
-    <div className={screen.screen}>
-      <div className={refusal.body}>
-        <button type="button" className={refusal.back} aria-label={t('home.back')} onClick={onHome}>
-          <Icon name="arrowBack" />
-        </button>
-        <div className={refusal.message}>
-          <div className={refusal.illustration}>
-            <img
-              src={doubtingAtTrackEnd}
-              alt={t('joinRefusal.illustration')}
-              width={360}
-              height={170}
-            />
-          </div>
-          <h1 className={refusal.title}>{t(`sentGame.errors.${reason}.title`)}</h1>
-          <p className={refusal.text}>{t(`sentGame.errors.${reason}.text`)}</p>
-        </div>
-        <button type="button" className={refusal.action} onClick={onHome}>
-          {t('sentGame.home')}
-        </button>
-      </div>
-    </div>
+    <RefusalScreen
+      onBack={onHome}
+      backLabel={t('sentGame.home')}
+      title={t(`sentGame.errors.${reason}.title`)}
+      text={t(`sentGame.errors.${reason}.text`)}
+      action={{ label: t('sentGame.home'), onClick: onHome }}
+    />
+  );
+}
+
+/** The sent game could not be asked for: the way back, and trying again. */
+export function SentGameFailed({
+  onHome,
+  onRetry,
+}: {
+  readonly onHome: () => void;
+  readonly onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <RefusalScreen
+      onBack={onHome}
+      backLabel={t('sentGame.home')}
+      title={t('sentGame.errors.failed.title')}
+      text={t('sentGame.errors.failed.text')}
+      action={{ label: t('sentGame.errors.retry'), onClick: onRetry }}
+    />
   );
 }

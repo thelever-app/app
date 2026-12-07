@@ -35,6 +35,8 @@ interface GameMenuProps {
     { readonly nickname: string; readonly onSelect: () => void } | undefined;
   /** In a sent game, while the member has dilemmas left: they will not play. */
   readonly onSitOut?: (() => void) | undefined;
+  /** In a sent game, while the member changes the answers: back to where they had finished. */
+  readonly onStopChanging?: (() => void) | undefined;
   /** In a sent game, only for its sender: who is missing, taking them out, closing it now. */
   readonly onManage?: (() => void) | undefined;
   /** In a sent game, which goes on where it was left: back to the home, without asking. */
@@ -54,6 +56,7 @@ export function GameMenu({
   onLeave,
   letGoOfNickname,
   onSitOut,
+  onStopChanging,
   onManage,
   onHome,
 }: GameMenuProps) {
@@ -141,6 +144,14 @@ export function GameMenu({
                   title={t('gameMenu.sitOut')}
                   subtitle={t('gameMenu.sitOutSubtitle')}
                   onSelect={onSitOut}
+                />
+              )}
+              {onStopChanging && (
+                <MenuItem
+                  icon="check"
+                  title={t('gameMenu.stopChanging')}
+                  subtitle={t('gameMenu.stopChangingSubtitle')}
+                  onSelect={onStopChanging}
                 />
               )}
               <SoundRow />

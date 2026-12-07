@@ -11,6 +11,8 @@
 }
 
 .main {
+  /* What is hidden for assistive technology stays inside it, never below the screen. */
+  position: relative;
   flex-grow: 1;
   display: flex;
   flex-direction: column;
@@ -179,7 +181,9 @@
 }
 
 .leave {
+  flex: none;
   min-height: 44px;
+  white-space: nowrap;
   padding: 0 var(--space-1);
   border: 0;
   background: transparent;

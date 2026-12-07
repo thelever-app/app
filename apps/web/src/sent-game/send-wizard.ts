@@ -55,15 +55,26 @@ function sameNickname(one: string, other: string): boolean {
   return one.trim().toLocaleLowerCase() === other.trim().toLocaleLowerCase();
 }
 
-/** Whether the nickname written can be added: new, not the sender's, and with room for it. */
-export function canAdd({ nickname, members, draft }: SendWizard): boolean {
+/**
+ * Why the nickname written cannot be added, to say it under the field: it is in the group already,
+ * the sender's or another's, or the group has no room left. None while nothing is written.
+ */
+export function cannotAdd({
+  nickname,
+  members,
+  draft,
+}: SendWizard): 'repeated' | 'full' | undefined {
   const written = draft.trim();
-  return (
-    written !== '' &&
-    !sameNickname(written, nickname) &&
-    !members.some((member) => sameNickname(member, written)) &&
-    members.length < MAXIMUM_MEMBERS - 1
-  );
+  if (written === '') return undefined;
+  if (sameNickname(written, nickname) || members.some((member) => sameNickname(member, written))) {
+    return 'repeated';
+  }
+  return members.length < MAXIMUM_MEMBERS - 1 ? undefined : 'full';
+}
+
+/** Whether the nickname written can be added: new, not the sender's, and with room for it. */
+export function canAdd(wizard: SendWizard): boolean {
+  return wizard.draft.trim() !== '' && cannotAdd(wizard) === undefined;
 }
 
 /** How many play: the sender and the others. */

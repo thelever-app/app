@@ -130,6 +130,8 @@
     "letGoSubtitle": "Deja libre el apodo para quien lo sea",
     "sitOut": "No voy a jugar",
     "sitOutSubtitle": "El grupo dejará de esperarte",
+    "stopChanging": "Dejar de cambiar",
+    "stopChangingSubtitle": "Lo cambiado ya está guardado",
     "reported": "Ya reportaste este dilema",
     "leave": "Salir de la partida",
     "manage": "Gestionar la partida",
@@ -1240,7 +1242,7 @@
       "deletion": "El resultado se borra {{when}}.",
       "live": {
         "title": "Cuando estéis juntos, jugad en vivo",
-        "text": "Todos a la vez, cada uno con su móvil. Cada dilema se descubre a la vez y se discute en el momento. Lo tenéis en el inicio."
+        "text": "Todos a la vez, cada uno con su móvil. Cada dilema se descubre a la vez y se discute en el momento. Se empieza desde el inicio."
       }
     },
     "loading": "Abriendo la partida…",
@@ -1265,6 +1267,8 @@
         "others": "Los demás",
         "other": "Apodo de otra persona",
         "add": "Añadir",
+        "repeated": "Ya está en el grupo",
+        "full": "Máximo {{count, number}} personas",
         "remove": "Quitar a {{name}}",
         "fixed": "Después de enviar no se puede cambiar.",
         "missingNickname": "Escribe tu apodo",
@@ -1278,7 +1282,7 @@
         "missing": "Elige un ambiente"
       },
       "settings": {
-        "lead": "Los mismos que en una sala. Si no tocas nada, se juega tal cual el ambiente.",
+        "lead": "Los mismos ajustes que una sala. Sin cambios, la partida sigue el ambiente.",
         "fewPeople": "Necesita 3 personas y sois {{people, number}}.",
         "ambienceHint": "Vuelve a 8 rondas aleatorias; el plazo y los dilemas nuevos se quedan.",
         "roundsHint": "Cada ronda juega un dilema aleatorio o uno que eliges tú.",
@@ -1286,7 +1290,7 @@
         "compromisingOnlyAnonymous": "Solo en partida anónima",
         "pickHint": "Solo aparecen dilemas aptos para esta partida. Un dilema que ya está en otra ronda no se puede repetir.",
         "predictions": {
-          "label": "Predicciones que hace cada jugador",
+          "label": "Predicciones de cada persona",
           "everyone": "Todos",
           "three-per-dilemma": "3 por dilema",
           "hint": "En grupos grandes se recomienda 3 por dilema."
@@ -1320,16 +1324,24 @@
     "sent": {
       "title": "Ahora vota tú",
       "text": "El resultado sale cuando votéis todos o {{when}}, en el mismo enlace.",
-      "missing": "Falta por votar",
+      "missing_one": "Falta por votar · {{count}}",
+      "missing_other": "Faltan por votar · {{count, number}}",
+      "missing_many": "Faltan por votar · {{count, number}}",
+      "done_one": "Ha votado · {{count}}",
+      "done_other": "Han votado · {{count, number}}",
+      "done_many": "Han votado · {{count, number}}",
+      "voted": "ha votado",
       "summary_one": "{{ambience}} · {{count}} dilema",
       "summary_other": "{{ambience}} · {{count, number}} dilemas",
       "vote": "Votar ahora",
       "summary_many": "{{ambience}} · {{count, number}} dilemas"
     },
+    "status": {
+      "closes": "Cierra {{when}}"
+    },
     "who": {
       "gameOf": "Partida de {{sender}}",
       "gameOfClosed": "Partida de {{sender}} · Cerrada",
-      "ambience": "Ambiente",
       "nominalLead": "Partida nominal.",
       "nominalText": "En la revelación todos verán qué votó cada uno.",
       "anonymousLead": "Partida anónima.",
@@ -1340,7 +1352,8 @@
       "compromisingText": "Algunos pueden dejarte en evidencia ante alguien de la partida.",
       "question": "¿Quién eres?",
       "yourAvatar": "Tu avatar en esta partida",
-      "taken": "{{name}}, ya elegido",
+      "taken": "{{name}}, apodo ya elegido",
+      "takenBadge": "Elegido",
       "start": "Empezar a votar",
       "seeResult": "Ver el resultado",
       "missing": "Elige tu apodo",
@@ -1349,12 +1362,14 @@
     "play": {
       "next": "Siguiente dilema",
       "finish": "Terminar",
+      "changing": "Dilema {{position, number}} de {{total, number}} · Cambiando",
       "predictsSome": "{{count, number}} de los {{total, number}} en este dilema. Cambian en cada dilema."
     },
     "finished": {
       "title": "Has terminado",
       "remind": "Recordar al grupo",
-      "change": "Cambiar mis respuestas"
+      "change": "Cambiar mis respuestas",
+      "changeCaption": "Puedes cambiarlas hasta que salga el resultado."
     },
     "letGo": {
       "title": "¿No eres {{nickname}}?",
@@ -1375,6 +1390,8 @@
     },
     "last": {
       "title": "Ya está el resultado",
+      "text": "Ya habéis votado todos. Avisa al grupo para que lo vean.",
+      "textClosed": "La partida se ha cerrado. Avisa al grupo para que lo vean.",
       "notify": "Avisar al grupo",
       "see": "Ver el resultado"
     },
@@ -1396,12 +1413,15 @@
         "title": "Esta partida tiene dilemas +18",
         "text": "Solo pueden entrar mayores de 18."
       },
-      "failed": "No se ha podido abrir la partida.",
+      "failed": {
+        "title": "No se ha podido abrir la partida",
+        "text": "Comprueba la conexión y vuelve a intentarlo."
+      },
       "retry": "Volver a intentarlo"
     },
     "manage": {
-      "open": "Gestionar",
       "title": "Gestionar la partida",
+      "close": "Cerrar",
       "progress": "Lleva {{done}} de {{total}}",
       "notOpened": "No ha abierto el enlace",
       "takeOut": "Sacar",

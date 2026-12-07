@@ -60,10 +60,23 @@ export function ProgressStrip({ game, label, menu, showGroup = true }: ProgressS
         {inRoom(game) && <GameTimer game={game} />}
         {menu}
       </div>
-      <StationLine stations={game.dilemmas.length} passed={position} />
+      <StationLine
+        stations={game.dilemmas.length}
+        passed={position}
+        alsoPassed={inRoom(game) ? undefined : answeredAfter(game, position)}
+      />
       {showGroup && inRoom(game) && <Group game={game} mover={mover} />}
       {showGroup && !inRoom(game) && game.whoAnswered && <WhoAnsweredToday game={game} />}
     </header>
+  );
+}
+
+/** In a sent game, the dilemmas after the one on screen the member has answered: they are changing them. */
+function answeredAfter(game: PlayState, position: number): number[] {
+  return game.dilemmas.flatMap(({ dilemmaId }, index) =>
+    index > position && game.answers.some((answer) => answer.dilemmaId === dilemmaId)
+      ? [index]
+      : [],
   );
 }
 

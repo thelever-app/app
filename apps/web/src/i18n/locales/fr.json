@@ -130,6 +130,8 @@
     "letGoSubtitle": "Libère le pseudo pour la bonne personne",
     "sitOut": "Je ne joue pas",
     "sitOutSubtitle": "Le groupe ne t’attendra plus",
+    "stopChanging": "Arrêter de modifier",
+    "stopChangingSubtitle": "Ce que tu as modifié est enregistré",
     "reported": "Tu as déjà signalé ce dilemme",
     "leave": "Quitter la partie",
     "manage": "Gérer la partie",
@@ -1240,7 +1242,7 @@
       "deletion": "Le résultat est supprimé {{when}}.",
       "live": {
         "title": "Quand vous êtes ensemble, jouez en direct",
-        "text": "Tous en même temps, chacun sur son téléphone. Chaque dilemme se dévoile pour tout le monde en même temps et se discute sur le moment. Vous le trouverez sur l’accueil."
+        "text": "Tous en même temps, chacun sur son téléphone. Chaque dilemme se dévoile pour tout le monde en même temps et se discute sur le moment. Ça commence depuis l’accueil."
       }
     },
     "loading": "Ouverture de la partie…",
@@ -1265,6 +1267,8 @@
         "others": "Les autres",
         "other": "Pseudo d’une autre personne",
         "add": "Ajouter",
+        "repeated": "Déjà dans le groupe",
+        "full": "{{count, number}} personnes au maximum",
         "remove": "Retirer {{name}}",
         "fixed": "Une fois envoyée, elle ne peut plus être modifiée.",
         "missingNickname": "Écris ton pseudo",
@@ -1278,7 +1282,7 @@
         "missing": "Choisis une ambiance"
       },
       "settings": {
-        "lead": "Les mêmes que dans un salon. Si tu ne touches à rien, l’ambiance se joue telle quelle.",
+        "lead": "Les mêmes réglages qu’un salon. Sans changement, la partie suit l’ambiance.",
         "fewPeople": "Il faut 3 personnes et vous êtes {{people, number}}.",
         "ambienceHint": "Revient à 8 manches aléatoires ; le délai et les nouveaux dilemmes restent.",
         "roundsHint": "Chaque manche joue un dilemme aléatoire ou un que tu choisis.",
@@ -1286,7 +1290,7 @@
         "compromisingOnlyAnonymous": "Seulement dans une partie anonyme",
         "pickHint": "Seuls les dilemmes adaptés à cette partie apparaissent. Un dilemme déjà dans une autre manche ne peut pas être répété.",
         "predictions": {
-          "label": "Prédictions de chaque joueur",
+          "label": "Prédictions de chaque personne",
           "everyone": "Tout le monde",
           "three-per-dilemma": "3 par dilemme",
           "hint": "Dans les grands groupes, 3 par dilemme est conseillé."
@@ -1320,16 +1324,24 @@
     "sent": {
       "title": "À toi de voter",
       "text": "Le résultat sort quand vous avez tous voté ou {{when}}, sur le même lien.",
-      "missing": "Doivent encore voter",
+      "missing_one": "Doit encore voter · {{count}}",
+      "missing_other": "Doivent encore voter · {{count, number}}",
+      "missing_many": "Doivent encore voter · {{count, number}}",
+      "done_one": "A voté · {{count}}",
+      "done_other": "Ont voté · {{count, number}}",
+      "done_many": "Ont voté · {{count, number}}",
+      "voted": "a voté",
       "summary_one": "{{ambience}} · {{count}} dilemme",
       "summary_other": "{{ambience}} · {{count, number}} dilemmes",
       "vote": "Voter maintenant",
       "summary_many": "{{ambience}} · {{count, number}} dilemmes"
     },
+    "status": {
+      "closes": "Ferme {{when}}"
+    },
     "who": {
       "gameOf": "Partie de {{sender}}",
       "gameOfClosed": "Partie de {{sender}} · Terminée",
-      "ambience": "Ambiance",
       "nominalLead": "Partie nominative.",
       "nominalText": "À la révélation, tout le monde verra ce que chacun a voté.",
       "anonymousLead": "Partie anonyme.",
@@ -1340,7 +1352,8 @@
       "compromisingText": "Certains peuvent te mettre dans l’embarras devant quelqu’un de la partie.",
       "question": "Qui es-tu ?",
       "yourAvatar": "Ton avatar dans cette partie",
-      "taken": "{{name}}, déjà choisi",
+      "taken": "{{name}}, pseudo déjà choisi",
+      "takenBadge": "Choisi",
       "start": "Commencer à voter",
       "seeResult": "Voir le résultat",
       "missing": "Choisis ton pseudo",
@@ -1349,12 +1362,14 @@
     "play": {
       "next": "Dilemme suivant",
       "finish": "Terminer",
+      "changing": "Dilemme {{position, number}} sur {{total, number}} · Modification",
       "predictsSome": "{{count, number}} sur les {{total, number}} pour ce dilemme. Ils changent à chaque dilemme."
     },
     "finished": {
       "title": "Tu as terminé",
       "remind": "Le rappeler au groupe",
-      "change": "Modifier mes réponses"
+      "change": "Modifier mes réponses",
+      "changeCaption": "Tu peux les modifier jusqu’à la sortie du résultat."
     },
     "letGo": {
       "title": "Tu n’es pas {{nickname}} ?",
@@ -1375,6 +1390,8 @@
     },
     "last": {
       "title": "Le résultat est prêt",
+      "text": "Tout le monde a voté. Préviens le groupe pour qu’il le voie.",
+      "textClosed": "La partie est fermée. Préviens le groupe pour qu’il le voie.",
       "notify": "Prévenir le groupe",
       "see": "Voir le résultat"
     },
@@ -1396,12 +1413,15 @@
         "title": "Cette partie contient des dilemmes 18+",
         "text": "Seules les personnes majeures peuvent entrer."
       },
-      "failed": "La partie n’a pas pu s’ouvrir.",
+      "failed": {
+        "title": "La partie n’a pas pu s’ouvrir",
+        "text": "Vérifie la connexion et réessaie."
+      },
       "retry": "Réessayer"
     },
     "manage": {
-      "open": "Gérer",
       "title": "Gérer la partie",
+      "close": "Fermer",
       "progress": "{{done}} sur {{total}}",
       "notOpened": "N’a pas ouvert le lien",
       "takeOut": "Retirer",

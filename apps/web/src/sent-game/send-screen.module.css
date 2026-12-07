@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: var(--space-3) 20px 0 var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 .top {
@@ -12,34 +12,22 @@
   gap: var(--space-1);
 }
 
-.iconButton {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-ink);
-  cursor: pointer;
+/* The X that closes the steps on the first one, the arrow back to the previous one on the others. */
+.back {
+  composes: back from '../components/screen-header.module.css';
 }
 
 .what {
+  composes: label from '../styles/typography.module.css';
   flex-grow: 1;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
 }
 
 .stepOf {
-  font-size: 13px;
-  line-height: 18px;
+  composes: caption from '../styles/typography.module.css';
   color: var(--color-ink-muted);
 }
 
 .progress {
-  margin-left: 12px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
@@ -59,7 +47,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-6) 20px var(--space-4);
+  padding: var(--space-6) var(--space-4) var(--space-4);
 }
 
 .intro {
@@ -75,25 +63,8 @@
 
 .lead {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--color-ink-soft);
-}
-
-/* The title of a screen once sent, finished or out of the game: bigger than that of a step. */
-.statusTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 34px;
-  line-height: 38px;
-  font-weight: 600;
-}
-
-/* What the screen once sent or finished says under its title. */
-.statusLead {
-  margin: 0;
-  font-size: 15px;
-  line-height: 22px;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
   color: var(--color-ink-soft);
 }
 
@@ -118,6 +89,7 @@
   gap: var(--space-2);
 }
 
+/* The one chip of a nickname, as on «¿Quién eres?». */
 .chip {
   min-height: 40px;
   display: inline-flex;
@@ -156,161 +128,44 @@
 }
 
 .add {
-  min-height: 48px;
+  composes: secondary from '../styles/buttons.module.css';
+  flex: none;
   padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.add:disabled {
-  color: var(--color-ink-muted);
-  box-shadow: inset 0 0 0 1.5px var(--color-border);
-  cursor: not-allowed;
+/* Why the nickname written cannot be added, right under it. */
+.refused {
+  composes: caption from '../styles/typography.module.css';
+  margin: -2px 0 0;
+  color: var(--color-ink);
 }
 
 .note {
+  composes: caption from '../styles/typography.module.css';
   margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-muted);
 }
 
 .footer {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) 20px var(--space-6);
-  box-shadow: 0 -1px 0 var(--color-border);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
 }
 
 .primary {
-  composes: primary from '../styles/buttons.module.css';
-  width: 100%;
-  min-height: 56px;
+  composes: primary full from '../styles/buttons.module.css';
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  font-weight: 600;
-}
-
-.primary:disabled {
-  background: var(--color-surface);
-  color: var(--color-ink-muted);
-  box-shadow: none;
-  cursor: default;
-}
-
-.secondary {
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
-  color: var(--color-ink);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-/* «Compartir enlace» once sent: smaller, in the ink of the brand. */
-.share {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .error {
   margin: 0;
   color: var(--color-ink);
   font-weight: 600;
-}
-
-.settings {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 0 20px var(--space-4);
-}
-
-/* The mark of the screen once sent or finished, in the colour of the brand. */
-.badge {
-  width: 56px;
-  height: 56px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.missing {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-}
-
-.missingLabel {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
-}
-
-.names {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.names > li {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 14px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-}
-
-/* Who looks at the screen, among those missing. */
-.names > li[data-you] {
-  background: var(--color-primary);
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
 
 /* The three deadlines fill the width. */

@@ -139,19 +139,6 @@ export function EndScreen({
             </p>
           )}
         </div>
-        {!room && (
-          <section className={styles.liveNotice} aria-labelledby={liveId}>
-            <span className={styles.liveSign}>
-              <Icon name="groups" size={22} />
-            </span>
-            <div className={styles.liveText}>
-              <h2 id={liveId} className={styles.liveTitle}>
-                {t('sentGame.end.live.title')}
-              </h2>
-              <p className={styles.liveBody}>{t('sentGame.end.live.text')}</p>
-            </div>
-          </section>
-        )}
         <div className={styles.actions}>
           {isHost && onRematch && (
             <button type="button" className={styles.rematch} onClick={onRematch}>
@@ -161,7 +148,7 @@ export function EndScreen({
           )}
           {onSendAnother && (
             <button type="button" className={styles.rematch} onClick={onSendAnother}>
-              <Icon name="send" size={20} />
+              <Icon name="forum" size={20} />
               {t('sentGame.end.sendAnother')}
             </button>
           )}
@@ -188,6 +175,19 @@ export function EndScreen({
           )}
           <SupportLine />
         </div>
+        {!room && (
+          <section className={styles.liveNotice} aria-labelledby={liveId}>
+            <span className={styles.liveSign}>
+              <Icon name="groups" size={22} />
+            </span>
+            <div className={styles.liveText}>
+              <h2 id={liveId} className={styles.liveTitle}>
+                {t('sentGame.end.live.title')}
+              </h2>
+              <p className={styles.liveBody}>{t('sentGame.end.live.text')}</p>
+            </div>
+          </section>
+        )}
         {game.ranking && (
           <section className={styles.room} aria-labelledby={rankingId}>
             <h2 id={rankingId} className={styles.roomTitle}>
