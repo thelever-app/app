@@ -98,6 +98,23 @@ describe('ProgressStrip', () => {
     expect(screen.getByRole('button', { name: t('progressStrip.showAll') })).toBeDefined();
   });
 
+  it('should draw the line of the game only when it has more than one dilemma', async () => {
+    // Arrange
+    const [first] = aGame().dilemmas;
+    const game = aGame({ dilemmas: [first!] });
+
+    // Act
+    const { container } = await renderWithProviders(
+      <ProgressStrip game={game} label="TestLabel" />,
+      { game },
+    );
+    const { container: several } = await renderStrip();
+
+    // Assert
+    expect(container.querySelector('[data-complete]')).toBeNull();
+    expect(several.querySelector('[data-complete]')).not.toBeNull();
+  });
+
   it('should leave out the group when told to', async () => {
     // Arrange
     const game = aGame();
