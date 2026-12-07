@@ -1,4 +1,4 @@
-import type { League } from '../../domain/entities/league.ts';
+import type { League, LeagueAmbience } from '../../domain/entities/league.ts';
 import { LeagueDay } from '../../domain/entities/league-day.ts';
 import { LeagueNotFoundError } from '../../domain/errors/league-not-found.error.ts';
 import type { RankedPlayer } from '../../domain/services/rank-by-points.ts';
@@ -15,21 +15,39 @@ export async function leagueOf(leagues: LeagueRepository, leagueId: string): Pro
 }
 
 /**
- * That day of the league: the one kept, or a new one with the daily dilemma of its ambience if the
- * curation team scheduled one; null if not.
+ * That day of the league with the daily dilemma of that ambience: the one kept, or a new one if the
+ * league plays it and the curation team scheduled one; null if not.
  */
 export async function dayOfLeague(
   league: League,
   day: string,
+  ambience: LeagueAmbience,
   days: LeagueDayRepository,
   daily: DailyDilemmas,
 ): Promise<LeagueDay | null> {
-  const kept = await days.find(league.id, day);
+  if (!league.plays(ambience)) return null;
+  const kept = await days.find(league.id, day, ambience);
   if (kept) return kept;
-  const dilemma = await daily.dilemmaOf(day, league.ambience);
+  const dilemma = await daily.dilemmaOf(day, ambience);
   return (
-    dilemma && LeagueDay.open({ leagueId: league.id, day, timeZone: league.timeZone, dilemma })
+    dilemma &&
+    LeagueDay.open({ leagueId: league.id, day, ambience, timeZone: league.timeZone, dilemma })
   );
+}
+
+/** The days of the league that day, one per daily dilemma it plays and was scheduled, classic first. */
+export async function daysOfLeague(
+  league: League,
+  day: string,
+  days: LeagueDayRepository,
+  daily: DailyDilemmas,
+): Promise<LeagueDay[]> {
+  const found: LeagueDay[] = [];
+  for (const ambience of league.dailyDilemmas) {
+    const opened = await dayOfLeague(league, day, ambience, days, daily);
+    if (opened) found.push(opened);
+  }
+  return found;
 }
 
 /** The weekly ranking of the league with the points of the closed days from monday to sunday. */
@@ -48,11 +66,11 @@ export async function weeklyRankingOf(
 }
 
 /**
- * Closes the day if it is due at that instant, with the members in the league then: at its
- * midnight, or once every member who plays it has answered. Whether it closed it now.
+ * Closes the day if it is due at that instant, its midnight, with the members in the league then.
+ * Whether it closed it now.
  */
 export function closeIfDue(day: LeagueDay, league: League, at: Date): boolean {
-  if (day.closedAt !== null || !day.isClosedAt(at, league.playingMemberIds(day.day))) return false;
+  if (day.closedAt !== null || !day.isClosedAt(at)) return false;
   day.close(
     at,
     league.members.map(({ id }) => id),

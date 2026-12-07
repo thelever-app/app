@@ -1,6 +1,7 @@
 import { AlreadyAnsweredTheDayError } from '../errors/already-answered-the-day.error.ts';
 import { DilemmaAlreadyReportedError } from '../errors/dilemma-already-reported.error.ts';
 import { LeagueDayClosedError } from '../errors/league-day-closed.error.ts';
+import { LeagueDayNotAnsweredError } from '../errors/league-day-not-answered.error.ts';
 import { PredictionsMissingError } from '../errors/predictions-missing.error.ts';
 import { addDays, startOfDay } from '../services/calendar.ts';
 import { checkedVote, ensurePredictionsFit } from '../services/dilemma-rules.ts';
@@ -8,6 +9,7 @@ import { pointsOfVotePrediction } from '../services/score-vote-predictions.ts';
 import type { VotePrediction } from '../vos/answer.vo.ts';
 import { DilemmaVO } from '../vos/dilemma.vo.ts';
 import { IdVO } from '../vos/id.vo.ts';
+import type { LeagueAmbience } from './league.ts';
 
 /** The daily dilemma a league plays that day, as the game knows it. */
 export interface LeagueDayDilemma {
@@ -24,9 +26,21 @@ export interface LeagueDayAnswer {
   readonly answeredAt: Date;
 }
 
+/** What a member sees of the day of the league: theirs and that of whom they predicted, or all once closed. */
+export interface LeagueDayReveal {
+  /** Closed: the points are final and everyone sees everything. */
+  readonly final: boolean;
+  readonly votes: readonly { readonly memberId: string; readonly vote: string }[];
+  readonly votePredictions: readonly ({ readonly memberId: string } & VotePrediction)[];
+  /** So far while open, with the votes the member sees; those it kept once closed. */
+  readonly points: readonly { readonly memberId: string; readonly points: number }[];
+}
+
 export interface LeagueDaySnapshot {
   readonly leagueId: string;
   readonly day: string;
+  /** The one of its daily dilemma: a league that plays both has two days each date. */
+  readonly ambience: LeagueAmbience;
   readonly timeZone: string;
   readonly dilemma: LeagueDayDilemma;
   readonly answers: readonly LeagueDayAnswer[];
@@ -39,14 +53,16 @@ export interface LeagueDaySnapshot {
 }
 
 /**
- * The daily dilemma played in a league (glossary, «Día de la liga»): each member answers with their
- * vote of the day and a prediction of the vote of each other member who plays, until it closes at
- * the midnight of the league or once everyone who plays has answered. Then it keeps the points of
- * each member; its answers are forgotten a day later.
+ * A daily dilemma played in a league (glossary, «Día de la liga»): each member answers with their
+ * vote of the day and a prediction of the vote of each other member who plays, and predicts later
+ * whoever joins after, until it closes at the midnight of the league, even if everyone answered, as
+ * the league may grow. Then it keeps the points of each member; its answers are forgotten a day
+ * later.
  */
 export class LeagueDay {
   readonly #leagueId: IdVO;
   readonly #day: string;
+  readonly #ambience: LeagueAmbience;
   readonly #timeZone: string;
   readonly #dilemma: DilemmaVO;
   /** In the order they answered. */
@@ -57,9 +73,16 @@ export class LeagueDay {
   /** Goes up with every change, so two devices that answer at once do not overwrite each other. */
   #version = 0;
 
-  private constructor(leagueId: string, day: string, timeZone: string, dilemma: LeagueDayDilemma) {
+  private constructor(
+    leagueId: string,
+    day: string,
+    ambience: LeagueAmbience,
+    timeZone: string,
+    dilemma: LeagueDayDilemma,
+  ) {
     this.#leagueId = new IdVO(leagueId);
     this.#day = day;
+    this.#ambience = ambience;
     this.#timeZone = timeZone;
     this.#dilemma = new DilemmaVO(dilemma.dilemmaId, dilemma.version, dilemma.optionIds);
   }
@@ -67,22 +90,30 @@ export class LeagueDay {
   static open({
     leagueId,
     day,
+    ambience,
     timeZone,
     dilemma,
   }: {
     readonly leagueId: string;
     readonly day: string;
+    readonly ambience: LeagueAmbience;
     /** The one of the league, whose midnight closes the day. */
     readonly timeZone: string;
     readonly dilemma: LeagueDayDilemma;
   }): LeagueDay {
-    const opened = new LeagueDay(leagueId, day, timeZone, dilemma);
+    const opened = new LeagueDay(leagueId, day, ambience, timeZone, dilemma);
     opened.#version = 1;
     return opened;
   }
 
   static fromSnapshot(snapshot: LeagueDaySnapshot): LeagueDay {
-    const day = new LeagueDay(snapshot.leagueId, snapshot.day, snapshot.timeZone, snapshot.dilemma);
+    const day = new LeagueDay(
+      snapshot.leagueId,
+      snapshot.day,
+      snapshot.ambience,
+      snapshot.timeZone,
+      snapshot.dilemma,
+    );
     for (const answer of snapshot.answers) day.#answers.set(answer.memberId, copyOf(answer));
     day.#closedAt = snapshot.closedAt && new Date(snapshot.closedAt);
     day.#points =
@@ -98,6 +129,10 @@ export class LeagueDay {
 
   get day(): string {
     return this.#day;
+  }
+
+  get ambience(): LeagueAmbience {
+    return this.#ambience;
   }
 
   get dilemma(): LeagueDayDilemma {
@@ -151,7 +186,7 @@ export class LeagueDay {
     readonly playingMemberIds: readonly string[];
     readonly at: Date;
   }): void {
-    if (this.isClosedAt(at, playingMemberIds)) throw new LeagueDayClosedError(this.#day);
+    if (this.isClosedAt(at)) throw new LeagueDayClosedError(this.#day);
     if (this.#answers.has(memberId)) throw new AlreadyAnsweredTheDayError(memberId, this.#day);
     const checked = checkedVote(this.#dilemma, false, vote) as string;
     const playersToPredict = playingMemberIds.filter((other) => other !== memberId);
@@ -177,15 +212,91 @@ export class LeagueDay {
   }
 
   /**
-   * Whether it is closed at that instant: once closed, at the midnight of the league, or once every
-   * member who plays has answered, if anyone does.
+   * A member who answered predicts the vote of members who play and they had not predicted, as
+   * those who joined after; never again those they already predicted.
    */
-  isClosedAt(at: Date, playingMemberIds: readonly string[]): boolean {
-    if (this.#closedAt !== null || at.getTime() >= this.endsAt.getTime()) return true;
-    return (
-      playingMemberIds.length > 0 &&
-      playingMemberIds.every((memberId) => this.#answers.has(memberId))
-    );
+  predict({
+    memberId,
+    votePredictions,
+    playingMemberIds,
+    at,
+  }: {
+    readonly memberId: string;
+    readonly votePredictions: readonly VotePrediction[];
+    readonly playingMemberIds: readonly string[];
+    readonly at: Date;
+  }): void {
+    if (this.isClosedAt(at)) throw new LeagueDayClosedError(this.#day);
+    const answer = this.#answers.get(memberId);
+    if (!answer) throw new LeagueDayNotAnsweredError(memberId, this.#day);
+    ensurePredictionsFit({
+      variant: 'nominal',
+      dilemma: this.#dilemma,
+      playersToPredict: this.stillToPredictBy(memberId, playingMemberIds),
+      votePredictions,
+    });
+    this.#answers.set(memberId, {
+      ...answer,
+      votePredictions: [
+        ...answer.votePredictions,
+        ...votePredictions.map(({ playerId, vote }) => ({ playerId, vote: vote.trim() })),
+      ],
+    });
+    this.#version++;
+  }
+
+  /** The members who play and a member who answered has not predicted yet, while it is open. */
+  stillToPredictBy(memberId: string, playingMemberIds: readonly string[]): readonly string[] {
+    const answer = this.#answers.get(memberId);
+    if (this.#closedAt !== null || !answer) return [];
+    const predicted = new Set(answer.votePredictions.map(({ playerId }) => playerId));
+    return playingMemberIds.filter((other) => other !== memberId && !predicted.has(other));
+  }
+
+  /**
+   * What the member sees of it: while open and once they answered, their vote and that of whom
+   * they predicted who answered, who predicted what about them, and the points so far with those
+   * votes alone, so nothing gives away a vote they have not predicted; once closed, everything with
+   * the final points.
+   */
+  revealFor(memberId: string): LeagueDayReveal | null {
+    const answers = [...this.#answers.values()];
+    if (this.#closedAt !== null) {
+      return {
+        final: true,
+        votes: answers.map(({ memberId: id, vote }) => ({ memberId: id, vote })),
+        votePredictions: answers.flatMap(({ memberId: id, votePredictions }) =>
+          votePredictions.map((prediction) => ({ memberId: id, ...prediction })),
+        ),
+        points: [...(this.#points ?? [])].map(([id, points]) => ({ memberId: id, points })),
+      };
+    }
+    const own = this.#answers.get(memberId);
+    if (!own) return null;
+    const predicted = new Set(own.votePredictions.map(({ playerId }) => playerId));
+    const seen = answers.filter(({ memberId: id }) => id === memberId || predicted.has(id));
+    const votes = new Map(seen.map(({ memberId: id, vote }) => [id, vote]));
+    const aboutSeen = (predictions: readonly VotePrediction[]) =>
+      predictions.filter(({ playerId }) => votes.has(playerId));
+    return {
+      final: false,
+      votes: seen.map(({ memberId: id, vote }) => ({ memberId: id, vote })),
+      votePredictions: seen.flatMap(({ memberId: id, votePredictions }) =>
+        aboutSeen(votePredictions).map((prediction) => ({ memberId: id, ...prediction })),
+      ),
+      points: seen.map(({ memberId: id, votePredictions }) => ({
+        memberId: id,
+        points: aboutSeen(votePredictions).reduce(
+          (total, prediction) => total + pointsOfVotePrediction(votes, prediction),
+          0,
+        ),
+      })),
+    };
+  }
+
+  /** Whether it is closed at that instant: once closed, or from the midnight of the league. */
+  isClosedAt(at: Date): boolean {
+    return this.#closedAt !== null || at.getTime() >= this.endsAt.getTime();
   }
 
   /**
@@ -261,6 +372,7 @@ export class LeagueDay {
     return {
       leagueId: this.leagueId,
       day: this.#day,
+      ambience: this.#ambience,
       timeZone: this.#timeZone,
       dilemma: this.dilemma,
       answers: [...this.#answers.values()].map(copyOf),

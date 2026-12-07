@@ -4,19 +4,25 @@ import { addDays, dayOf, weekOf } from '../../domain/services/calendar.ts';
 import type { DailyDilemmas } from '../ports/daily-dilemmas.port.ts';
 import type { LeagueDayRepository } from '../ports/league-day-repository.port.ts';
 import type { LeagueRepository } from '../ports/league-repository.port.ts';
-import { closeIfDue, dayOfLeague, weeklyRankingOf } from './league-days.ts';
+import { closeIfDue, daysOfLeague, weeklyRankingOf } from './league-days.ts';
 
 export interface YourLeague {
   readonly leagueId: string;
   readonly name: string;
-  readonly ambience: LeagueAmbience;
-  /** Whether the device answered the day of the league. */
-  readonly answered: boolean;
-  /** How many who play the day of the league have not answered it. */
-  readonly missing: number;
-  /** The midnight of the league, when its day closes if not everyone answers before. */
+  readonly dailyDilemmas: readonly LeagueAmbience[];
+  /** What is waiting in each daily dilemma the league plays now, if scheduled, classic first. */
+  readonly today: readonly {
+    readonly ambience: LeagueAmbience;
+    /** Whether the device answered it. */
+    readonly answered: boolean;
+    /** How many who play it have not answered it. */
+    readonly missing: number;
+    /** The nicknames of who plays it and the device has not predicted since it answered. */
+    readonly toPredict: readonly string[];
+  }[];
+  /** The midnight of the league, when its day closes. */
   readonly endsAt: Date | null;
-  /** Whether the reveal of a day is ready: today's, once closed, or yesterday's. */
+  /** Whether the reveal of the day before is ready, closed with answers. */
   readonly revealReady: boolean;
   /**
    * Where the device stands in the ranking of the week of the last day revealed, with its points;
@@ -56,30 +62,38 @@ export class ListYourLeaguesUseCase {
       if (!league || !member) continue;
       const todayIs = dayOf(now, league.timeZone);
       const playing = league.playingMemberIds(todayIs);
-      const today = await dayOfLeague(league, todayIs, this.#days, this.#daily);
-      const yesterday = await this.#days.find(league.id, addDays(todayIs, -1));
-      for (const day of [today, yesterday]) {
-        if (day && closeIfDue(day, league, now)) await this.#days.save(day);
+      const today = await daysOfLeague(league, todayIs, this.#days, this.#daily);
+      const yesterday = await this.#days.findBetween(
+        league.id,
+        addDays(todayIs, -1),
+        addDays(todayIs, -1),
+      );
+      for (const day of [...today, ...yesterday]) {
+        if (closeIfDue(day, league, now)) await this.#days.save(day);
       }
-      const answered = today?.answeredMemberIds ?? [];
-      const closedWithAnswers = (day: typeof today | undefined) =>
-        !!day &&
-        day.answeredMemberIds.length > 0 &&
-        day.isClosedAt(now, league.playingMemberIds(day.day));
+      const revealReady = yesterday.some(
+        (day) => day.closedAt !== null && day.answeredMemberIds.length > 0,
+      );
       yours.push({
         leagueId: league.id,
         name: league.name,
-        ambience: league.ambience,
-        answered: answered.includes(member.id),
-        missing: playing.filter((memberId) => !answered.includes(memberId)).length,
-        endsAt: today?.endsAt ?? null,
-        revealReady: closedWithAnswers(today) || closedWithAnswers(yesterday),
+        dailyDilemmas: league.dailyDilemmas,
+        today: today.map((day) => ({
+          ambience: day.ambience,
+          answered: day.answeredMemberIds.includes(member.id),
+          missing: playing.filter((memberId) => !day.answeredMemberIds.includes(memberId)).length,
+          toPredict: day
+            .stillToPredictBy(member.id, playing)
+            .flatMap(
+              (memberId) => league.members.find(({ id }) => id === memberId)?.nickname ?? [],
+            ),
+        })),
+        endsAt: today[0]?.endsAt ?? null,
+        revealReady,
         week: await placeOf(
           member.id,
           league,
-          !closedWithAnswers(today) && yesterday && closedWithAnswers(yesterday)
-            ? yesterday.day
-            : todayIs,
+          revealReady ? addDays(todayIs, -1) : todayIs,
           todayIs,
           this.#days,
         ),

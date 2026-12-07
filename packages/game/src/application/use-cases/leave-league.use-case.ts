@@ -38,8 +38,8 @@ export class LeaveLeagueUseCase {
       await recordUsage(this.#usage, left);
       return;
     }
-    const today = await this.#days.find(league.id, dayOf(this.#clock.now(), league.timeZone));
-    if (today) {
+    const todayIs = dayOf(this.#clock.now(), league.timeZone);
+    for (const today of await this.#days.findBetween(league.id, todayIs, todayIs)) {
       today.forget(member.id);
       await this.#days.save(today);
     }

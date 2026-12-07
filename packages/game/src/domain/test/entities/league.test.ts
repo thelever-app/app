@@ -3,6 +3,7 @@ import { League, MAXIMUM_LEAGUE_MEMBERS } from '../../entities/league.ts';
 import { AdultsOnlyLeagueError } from '../../errors/adults-only-league.error.ts';
 import { AlreadyInTheLeagueError } from '../../errors/already-in-the-league.error.ts';
 import { InvalidLeagueNameError } from '../../errors/invalid-league-name.error.ts';
+import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error.ts';
 import { LeagueFullError } from '../../errors/league-full.error.ts';
 import { NicknameInTheLeagueError } from '../../errors/nickname-in-the-league.error.ts';
 import { NotInTheLeagueError } from '../../errors/not-in-the-league.error.ts';
@@ -14,11 +15,11 @@ const FOUNDED_AT = new Date('2026-12-07T09:00:00Z');
 const LATER = new Date('2026-12-08T09:00:00Z');
 const AVATAR = new AvatarVO('face-01', 'teal');
 
-function founded(ambience: 'classic' | 'spicy' = 'classic'): League {
+function founded(dailyDilemmas: readonly ('classic' | 'spicy')[] = ['classic']): League {
   return League.found({
     id: 'league-1',
     name: '  Los del insti ',
-    ambience,
+    dailyDilemmas,
     timeZone: 'Europe/Madrid',
     founder: {
       memberId: 'ana',
@@ -44,11 +45,11 @@ function join(league: League, nickname: string, at = LATER, underEighteen = fals
 
 describe('a league', () => {
   describe('being founded', () => {
-    it('has its founder as its only member, with its name and ambience', () => {
+    it('has its founder as its only member, with its name and daily dilemmas', () => {
       const league = founded();
 
       expect(league.name).toBe('Los del insti');
-      expect(league.ambience).toBe('classic');
+      expect(league.dailyDilemmas).toEqual(['classic']);
       expect(league.founderId).toBe('ana');
       expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana']);
       expect(league.memberOf('ana-device')?.id).toBe('ana');
@@ -60,7 +61,7 @@ describe('a league', () => {
           League.found({
             id: 'league-1',
             name,
-            ambience: 'classic',
+            dailyDilemmas: ['classic'],
             timeZone: 'Europe/Madrid',
             founder: {
               memberId: 'ana',
@@ -75,12 +76,24 @@ describe('a league', () => {
       }
     });
 
-    it('is Spicy only when whoever founds it is 18 or over', () => {
+    it('plays the daily dilemmas chosen, each once and classic first', () => {
+      const league = founded(['spicy', 'classic', 'spicy']);
+
+      expect(league.dailyDilemmas).toEqual(['classic', 'spicy']);
+      expect(league.plays('spicy')).toBe(true);
+      expect(founded(['spicy']).plays('classic')).toBe(false);
+    });
+
+    it('plays at least one daily dilemma', () => {
+      expect(() => founded([])).toThrow(InvalidRoomSettingError);
+    });
+
+    it('plays the spicy dilemma only when whoever founds it is 18 or over', () => {
       expect(() =>
         League.found({
           id: 'league-1',
           name: 'Los del insti',
-          ambience: 'spicy',
+          dailyDilemmas: ['classic', 'spicy'],
           timeZone: 'Europe/Madrid',
           founder: {
             memberId: 'ana',
@@ -156,8 +169,8 @@ describe('a league', () => {
       expect(() => league.bringBack('ana-device', 'luis')).toThrow(LeagueFullError);
     });
 
-    it('takes nobody under 18 when it is Spicy', () => {
-      const league = founded('spicy');
+    it('takes nobody under 18 when it plays the spicy dilemma', () => {
+      const league = founded(['classic', 'spicy']);
 
       expect(() => join(league, 'Luis', LATER, true)).toThrow(AdultsOnlyLeagueError);
     });

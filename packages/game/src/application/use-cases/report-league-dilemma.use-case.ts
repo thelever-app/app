@@ -1,3 +1,4 @@
+import type { LeagueAmbience } from '../../domain/entities/league.ts';
 import { NoDailyDilemmaTodayError } from '../../domain/errors/no-daily-dilemma-today.error.ts';
 import { NotInTheLeagueError } from '../../domain/errors/not-in-the-league.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
@@ -18,6 +19,8 @@ import { dayOfLeague, leagueOf } from './league-days.ts';
 export interface ReportLeagueDilemmaInput {
   readonly leagueId: string;
   readonly identity: string;
+  /** The ambience of today’s dilemma reported, one the league plays. */
+  readonly ambience: LeagueAmbience;
   readonly reason: string;
   readonly comment?: string | null;
   /** The language the member read the dilemma in. */
@@ -52,6 +55,7 @@ export class ReportLeagueDilemmaUseCase {
   async execute({
     leagueId,
     identity,
+    ambience,
     reason,
     comment,
     language,
@@ -67,7 +71,7 @@ export class ReportLeagueDilemmaUseCase {
     if (!member) throw new NotInTheLeagueError(identity);
     const at = this.#clock.now();
     const todayIs = dayOf(at, league.timeZone);
-    const day = await dayOfLeague(league, todayIs, this.#days, this.#daily);
+    const day = await dayOfLeague(league, todayIs, ambience, this.#days, this.#daily);
     if (!day) throw new NoDailyDilemmaTodayError(todayIs);
     day.report(member.id);
     await this.#days.save(day);
