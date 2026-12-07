@@ -48,6 +48,9 @@ export class GameWorld extends World {
   /** Who the scenario calls "the player" right now. */
   player: string = SOMEONE.player;
 
+  /** Whether the screen to create a league let the player create it. */
+  leagueCreated: boolean | undefined;
+
   /** The daily dilemma the players had before a step moved the clock. */
   dailyDilemmaBefore: string | undefined;
 

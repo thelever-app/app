@@ -31,25 +31,38 @@ Feature: Play the daily dilemma with the league
       Then the player cannot join with that nickname
 
     @ui
-    Scenario: The founder chooses the ambience of the league
+    Scenario: The founder chooses the daily dilemmas of the league
       Given the player is in no league
-      When the player creates a Spicy league
-      Then the league plays today's spicy dilemma every day
-      And its ambience cannot be changed
+      When the player creates a league that plays the classic and the spicy dilemma
+      Then the league plays today's classic and spicy dilemmas every day
+      And its daily dilemmas cannot be changed
 
     @ui
-    Scenario: A player under 18 cannot join a Spicy league
-      Given the Spicy league "Los del insti" of "Ana"
+    Scenario: A league plays only the daily dilemmas chosen
+      Given the player is in no league
+      When the player creates a league that plays only the spicy dilemma
+      Then the league plays today's spicy dilemma every day
+      And does not play today's classic dilemma
+
+    @ui
+    Scenario: A league plays at least one daily dilemma
+      Given the player is in no league
+      When the player creates a league without choosing any daily dilemma
+      Then the player cannot create the league
+
+    @ui
+    Scenario: A player under 18 cannot join a league with the spicy dilemma
+      Given the league "Los del insti" of "Ana" that plays the spicy dilemma
       And the player declared being 17
       When the player opens the link of the league
       Then the player is told that the league has dilemmas for adults
       And does not see the members of the league
 
     @ui
-    Scenario: A player under 18 can only create a Classic league
+    Scenario: A player under 18 can only create a league with the classic dilemma
       Given the player declared being 17
       When the player creates a league
-      Then Spicy is locked for being only for adults
+      Then the spicy dilemma is locked for being only for adults
 
     Scenario: A league has at most 50 members
       Given a league with 50 members
@@ -118,15 +131,57 @@ Feature: Play the daily dilemma with the league
       And the other members of the league do not know about the report
       And "Luis" cannot report today's dilemma in the league again
 
-  Rule: The day closes
+    @ui
+    Scenario: Each dilemma of the day is played on its own
+      Given the league "Familia" of "Ana" with "Luis" that plays the classic and the spicy dilemma
+      When "Luis" answers today's classic dilemma in the league
+      Then "Luis" sees the reveal of today's classic dilemma in the league
+      And "Luis" still has to answer today's spicy dilemma in the league
+
+    @ui
+    Scenario: A player who joins during the day plays it
+      Given "Ana" and "Luis" have answered today's dilemma in the league
+      When "Pablo" joins the league
+      Then "Pablo" votes today's dilemma in the league
+      And "Pablo" predicts the votes of "Ana", "Luis" and "Marta"
+
+    @ui
+    Scenario: A member who has answered predicts who joins later
+      Given "Luis" has answered today's dilemma in the league
+      And "Pablo" joined the league after that
+      When "Luis" opens the league
+      Then "Luis" predicts the vote of "Pablo"
+
+    @ui
+    Scenario: The vote of a member is not seen before predicting them
+      Given "Luis" has answered today's dilemma in the league
+      And "Pablo" joined the league and answered today's dilemma
+      When "Luis" opens the league
+      Then "Luis" sees nothing of what "Pablo" answered until predicting the vote of "Pablo"
+
+  Rule: The reveal of the day
 
     Background:
       Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
 
-    Scenario: The day closes when every member has answered
+    @ui
+    Scenario: The member sees the reveal once they answer
+      Given "Ana" has answered today's dilemma in the league
+      When "Luis" answers today's dilemma in the league
+      Then "Luis" sees what "Ana" and "Luis" voted and who guessed whom
+      And the points "Luis" has so far that day
+
+    @ui
+    Scenario: The reveal fills in as the others answer
       Given "Ana" and "Luis" have answered today's dilemma in the league
       When "Marta" answers today's dilemma in the league
-      Then the day of the league closes
+      Then "Luis" sees what "Marta" voted and who guessed whom
+      And the points "Luis" has so far that day count the prediction about "Marta"
+
+    Scenario: The day stays open when every member has answered
+      Given "Ana" and "Luis" have answered today's dilemma in the league
+      When "Marta" answers today's dilemma in the league
+      Then the day of the league is still open
 
     Scenario: The day closes at midnight in the time zone of the league
       Given the league was founded in Madrid
@@ -134,6 +189,7 @@ Feature: Play the daily dilemma with the league
       When it is midnight in Madrid
       Then the day of the league closes
       And "Marta" did not answer that day
+      And nobody can answer that day any more
 
     Scenario: A member in another time zone plays the day of the league
       Given the league was founded in Madrid
@@ -147,12 +203,6 @@ Feature: Play the daily dilemma with the league
       When "Luis" opens the league
       Then "Luis" sees what each member voted and who guessed whom
       And the points "Luis" got that day
-      And how the world voted
-
-    Scenario: The day does not wait for a member who has not answered for 7 days
-      Given "Marta" has not answered in the league for 7 days
-      When "Ana" and "Luis" answer today's dilemma in the league
-      Then the day of the league closes
 
     @ui
     Scenario: A member who has not answered for 7 days is not shown as missing
@@ -169,16 +219,16 @@ Feature: Play the daily dilemma with the league
 
     @ui @screen @todo
     Scenario: The reveal of the day shows a banner ad
-      Given the day of the league has closed
+      Given "Luis" has answered today's dilemma in the league
       When "Luis" sees the reveal of the day
       Then a 320 x 100 banner ad appears below the reveal
 
     @ui
-    Scenario: The reveal of the day hides the world result with few answers
-      Given the day of the league has closed
-      And today's dilemma has fewer than 5 answers in the world
-      When "Luis" opens the league
-      Then "Luis" sees that the world still has few answers
+    Scenario: The world result is seen apart from the league
+      Given "Luis" has answered today's dilemma in the league
+      When "Luis" opens today's dilemma from the home
+      Then "Luis" sees how the world voted
+      And the reveal of the day in the league does not show it
 
   Rule: The weekly ranking
 
@@ -188,6 +238,12 @@ Feature: Play the daily dilemma with the league
     @ui
     Scenario: The weekly ranking adds up the points of each day
       Given "Luis" got 60 points on Monday and 40 points on Tuesday in the league
+      When "Luis" sees the ranking of the week
+      Then "Luis" has 100 points
+
+    Scenario: The weekly ranking adds up both dilemmas of each day
+      Given the league "Familia" of "Ana" with "Luis" that plays the classic and the spicy dilemma
+      And "Luis" got 60 points with today's classic dilemma and 40 points with today's spicy dilemma in the league
       When "Luis" sees the ranking of the week
       Then "Luis" has 100 points
 

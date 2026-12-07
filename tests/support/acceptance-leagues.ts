@@ -23,13 +23,16 @@ import {
   FoundLeagueUseCase,
   GetLeaguePreviewUseCase,
   GetLeagueUseCase,
+  InvalidRoomSettingError,
   JoinLeagueUseCase,
   League,
   LeagueDay,
+  LeagueDayClosedError,
   LeagueFullError,
   LeagueNotFoundError,
   LeaveLeagueUseCase,
   NicknameInTheLeagueError,
+  PredictLeagueDayUseCase,
   ReportLeagueDilemmaUseCase,
   SweepLeaguesUseCase,
   TakeOutOfLeagueUseCase,
@@ -39,6 +42,7 @@ import {
   startOfDay,
   weekOf,
   type DilemmaReports,
+  type LeagueTodayView,
   type LeagueView,
   type SealProvider,
 } from '@thelever-app/game';
@@ -58,6 +62,7 @@ import type {
   DailyCardView,
   DailyDilemmaView,
   DailyResultView,
+  LeagueDailyDilemmaView,
   LeagueDayView,
   LeagueRefusal,
   LeagueRevealView,
@@ -353,18 +358,24 @@ export class AcceptanceLeagues {
 
   // The leagues
 
-  async leagueOf({ name, founder, members, ambience = 'classic' }: LeagueSetup): Promise<void> {
+  /** The league given last is the one the scenario speaks of. */
+  async leagueOf({
+    name,
+    founder,
+    members,
+    dailyDilemmas = ['classic'],
+  }: LeagueSetup): Promise<void> {
     await this.#parts.ensureDevice(founder);
     const { leagueId } = await this.#found().execute({
       identity: this.#parts.identityOf(founder),
       nickname: founder,
       avatar: AVATAR,
       name,
-      ambience,
+      dailyDilemmas,
       timeZone: MADRID,
     });
     this.#leagueIds.set(name, leagueId);
-    this.#scenarioLeague ??= leagueId;
+    this.#scenarioLeague = leagueId;
     this.#devices.set(founder, founder);
     for (const member of members) {
       await this.#parts.ensureDevice(member);
@@ -394,34 +405,54 @@ export class AcceptanceLeagues {
     {
       name,
       nickname,
-      ambience,
-    }: { readonly name: string; readonly nickname: string; readonly ambience: DailyAmbience },
-  ): Promise<void> {
+      dailyDilemmas,
+    }: {
+      readonly name: string;
+      readonly nickname: string;
+      readonly dailyDilemmas: readonly DailyAmbience[];
+    },
+  ): Promise<boolean> {
     await this.#parts.ensureFirstAccess(user);
-    const { leagueId } = await this.#found().execute({
-      identity: this.#parts.identityOf(user),
-      nickname,
-      avatar: AVATAR,
-      name,
-      ambience,
-      timeZone: this.#timeZones.get(user) ?? MADRID,
-    });
+    let leagueId: string;
+    try {
+      ({ leagueId } = await this.#found().execute({
+        identity: this.#parts.identityOf(user),
+        nickname,
+        avatar: AVATAR,
+        name,
+        dailyDilemmas,
+        timeZone: this.#timeZones.get(user) ?? MADRID,
+      }));
+    } catch (error) {
+      if (error instanceof InvalidRoomSettingError) return false;
+      throw error;
+    }
     this.#leagueIds.set(name, leagueId);
-    this.#scenarioLeague ??= leagueId;
+    this.#scenarioLeague = leagueId;
     this.#devices.set(nickname, user);
     this.#invitations.set(user, {
       message: `${nickname} te invita a «${name}» en TheLever. Un dilema al día, a ver quién os conoce mejor`,
       link: `https://thelever.app/league/${leagueId}`,
     });
+    return true;
   }
 
   async spicyLeagueLockedFor(user: string): Promise<boolean> {
     return this.#underEighteen(user);
   }
 
-  async canChangeTheLeagueAmbience(): Promise<boolean> {
-    // Nothing changes the ambience of a league once founded.
+  async canChangeTheDailyDilemmasOfTheLeague(): Promise<boolean> {
+    // Nothing changes the daily dilemmas of a league once founded.
     return false;
+  }
+
+  async dailyDilemmasOfTheLeagueSeenBy(member: string): Promise<readonly LeagueDailyDilemmaView[]> {
+    const view = await this.#viewOf(member);
+    return view.today.map(({ ambience, dilemma, yourAnswer }) => ({
+      ambience,
+      dilemmaId: dilemma.dilemmaId,
+      yourTurn: yourAnswer === null,
+    }));
   }
 
   async leagueInvitationSharedBy(user: string): Promise<SharedLink | undefined> {
@@ -498,6 +529,17 @@ export class AcceptanceLeagues {
     );
   }
 
+  async memberJoinsTheLeague(member: string): Promise<void> {
+    await this.#parts.ensureDevice(member);
+    await this.#join().execute({
+      leagueId: this.#scenarioLeague!,
+      identity: this.#parts.identityOf(member),
+      nickname: member,
+      avatar: AVATAR,
+    });
+    this.#devices.set(member, member);
+  }
+
   async openTheLeague(member: string, name?: string): Promise<void> {
     await this.#viewOf(member, name);
   }
@@ -514,20 +556,24 @@ export class AcceptanceLeagues {
   }
 
   async votesInTheLeague(member: string): Promise<boolean> {
-    return (await this.#viewOf(member)).today?.yourVoteOfTheDay === null;
+    return (await this.#viewOf(member)).today[0]?.yourVoteOfTheDay === null;
   }
 
-  async answerTheLeagueDay(member: string, name?: string): Promise<void> {
+  async answerTheLeagueDay(
+    member: string,
+    name?: string,
+    ambience: DailyAmbience = 'classic',
+  ): Promise<void> {
     const view = await this.#viewOf(member, name);
-    const today = view.today;
-    if (!today) throw new Error('No daily dilemma in the league today');
+    const today = todayOf(view, ambience);
     await this.#answer().execute({
       leagueId: view.leagueId,
       identity: this.#deviceIdentityOf(member),
+      ambience: today.ambience,
       optionId: today.yourVoteOfTheDay === null ? today.dilemma.optionIds[1]! : null,
       votePredictions: view.members
         .filter(({ memberId, inactive }) => memberId !== view.youId && !inactive)
-        .map(({ memberId }) => ({ playerId: memberId, vote: today.dilemma.optionIds[0]! })),
+        .map(({ memberId }) => ({ playerId: memberId, vote: today.dilemma.optionIds[1]! })),
     });
     this.#memberIds.set(member, view.youId);
     if (view.leagueId === this.#scenarioLeague) {
@@ -536,8 +582,28 @@ export class AcceptanceLeagues {
     }
   }
 
+  async toPredictInTheLeagueBy(member: string): Promise<readonly string[]> {
+    const view = await this.#viewOf(member);
+    return todayOf(view).toPredict.map(nicknamesOf(view));
+  }
+
+  async predictWhoJoinedTheLeague(member: string): Promise<void> {
+    const view = await this.#viewOf(member);
+    const today = todayOf(view);
+    await new PredictLeagueDayUseCase(this.#leagues, this.#days, this.#parts.clock).execute({
+      leagueId: view.leagueId,
+      identity: this.#deviceIdentityOf(member),
+      day: today.day,
+      ambience: today.ambience,
+      votePredictions: today.toPredict.map((playerId) => ({
+        playerId,
+        vote: today.dilemma.optionIds[1]!,
+      })),
+    });
+  }
+
   async leagueVoteOf(member: string): Promise<number | undefined> {
-    const today = (await this.#viewOf(member)).today;
+    const today = (await this.#viewOf(member)).today[0];
     const vote = today?.yourAnswer?.vote;
     return vote === undefined ? undefined : today!.dilemma.optionIds.indexOf(vote);
   }
@@ -555,27 +621,27 @@ export class AcceptanceLeagues {
   async leagueDaySeenBy(member: string): Promise<LeagueDayView | undefined> {
     const view = await this.#viewOf(member);
     this.#lastViewer = member;
-    if (!view.today) return undefined;
+    const [today] = view.today;
+    if (!today) return undefined;
     const nicknameOf = nicknamesOf(view);
     return {
       leagueName: view.name,
-      dilemmaId: view.today.dilemma.dilemmaId,
-      answered: view.today.answered.map(nicknameOf),
-      missing: view.today.missing.map(nicknameOf),
+      dilemmaId: today.dilemma.dilemmaId,
+      answered: today.answered.map(nicknameOf),
+      missing: today.missing.map(nicknameOf),
     };
   }
 
   async answerOfTheLeagueSeen(other: string): Promise<string | null> {
     const view = await this.#viewOf(this.#lastViewer ?? other);
     const memberId = view.members.find(({ nickname }) => nickname === other)?.memberId;
-    if (memberId === view.youId) return view.today?.yourAnswer?.vote ?? null;
-    return view.today?.reveal?.votes.find((vote) => vote.memberId === memberId)?.vote ?? null;
+    if (memberId === view.youId) return view.today[0]?.yourAnswer?.vote ?? null;
+    return view.today[0]?.reveal?.votes.find((vote) => vote.memberId === memberId)?.vote ?? null;
   }
 
   async reportTheLeagueDilemma(member: string, reason: ReportReason): Promise<ReportedDilemma> {
     const view = await this.#viewOf(member);
-    const today = view.today;
-    if (!today) throw new Error('No daily dilemma in the league today');
+    const today = todayOf(view);
     this.#parts.teachModeration(today.dilemma.dilemmaId, today.reading.text);
     await new ReportLeagueDilemmaUseCase(
       this.#leagues,
@@ -586,6 +652,7 @@ export class AcceptanceLeagues {
     ).execute({
       leagueId: view.leagueId,
       identity: this.#deviceIdentityOf(member),
+      ambience: today.ambience,
       reason,
       language: 'es',
     });
@@ -593,7 +660,7 @@ export class AcceptanceLeagues {
   }
 
   async canReportTheLeagueDilemma(member: string): Promise<boolean> {
-    return (await this.#viewOf(member)).today?.reported === false;
+    return (await this.#viewOf(member)).today[0]?.reported === false;
   }
 
   async othersKnowingOfTheLeagueReport(reporter: string): Promise<readonly string[]> {
@@ -601,14 +668,14 @@ export class AcceptanceLeagues {
     const knowing: string[] = [];
     for (const { nickname } of league.members) {
       if (nickname === reporter) continue;
-      if ((await this.#viewOf(nickname)).today?.reported) knowing.push(nickname);
+      if ((await this.#viewOf(nickname)).today[0]?.reported) knowing.push(nickname);
     }
     return knowing;
   }
 
   async tellTheLeague(member: string): Promise<void> {
     const view = await this.#viewOf(member);
-    const missing = (view.today?.missing ?? []).map(nicknamesOf(view));
+    const missing = (view.today[0]?.missing ?? []).map(nicknamesOf(view));
     const names =
       missing.length > 1
         ? `${missing.slice(0, -1).join(', ')} y ${missing.at(-1)}`
@@ -629,18 +696,50 @@ export class AcceptanceLeagues {
     const day = await this.#days.find(
       league.id,
       this.#lastAnsweredDay ?? dayOf(this.#parts.clock.now(), league.timeZone),
+      league.dailyDilemmas[0]!,
     );
     return day?.closedAt !== null && day?.closedAt !== undefined;
   }
 
-  async revealOfTheLeagueDay(member?: string): Promise<LeagueRevealView | undefined> {
+  async untilTheLeagueDayCloses(): Promise<void> {
+    const league = await this.#leagueOfTheScenario();
+    await this.untilMidnightIn(league.timeZone);
+  }
+
+  async answerCountsInTheClosedLeagueDay(member: string): Promise<boolean> {
+    const league = await this.#leagueOfTheScenario();
+    const closed = this.#lastAnsweredDay;
+    if (!closed) throw new Error('Nobody answered in the league of the scenario');
+    try {
+      await this.answerTheLeagueDay(member);
+    } catch (error) {
+      if (!(error instanceof LeagueDayClosedError)) throw error;
+    }
+    const day = await this.#days.find(league.id, closed, league.dailyDilemmas[0]!);
+    const memberId = league.members.find(({ nickname }) => nickname === member)?.id;
+    return memberId !== undefined && day?.answerOf(memberId) != null;
+  }
+
+  async revealOfTheLeagueDay(
+    member?: string,
+    ambience?: DailyAmbience,
+  ): Promise<LeagueRevealView | undefined> {
     const league = await this.#leagueOfTheScenario();
     const view = await this.#viewOf(member ?? this.#founderNicknameOf(league));
-    const reveal = view.today?.reveal ?? view.previous;
+    const today = view.today.find((each) => each.ambience === (ambience ?? each.ambience));
+    const reveal =
+      today?.reveal ??
+      (ambience === undefined && !today?.yourAnswer ? view.previous[0] : undefined);
     if (!reveal) return undefined;
     const nicknameOf = nicknamesOf(view);
     const votes = new Map(reveal.votes.map(({ memberId, vote }) => [memberId, vote]));
+    const locked =
+      today?.reveal === reveal && !reveal.final
+        ? today.toPredict.filter((memberId) => today.answered.includes(memberId))
+        : [];
     return {
+      final: reveal.final,
+      locked: locked.map(nicknameOf),
       voted: reveal.votes.map(({ memberId }) => nicknameOf(memberId)),
       guesses: reveal.votePredictions.map(({ memberId, playerId, vote }) => ({
         by: nicknameOf(memberId),
@@ -648,7 +747,7 @@ export class AcceptanceLeagues {
         right: votes.get(playerId) === vote,
       })),
       yourPoints: reveal.points.find(({ memberId }) => memberId === view.youId)?.points ?? null,
-      worldShown: reveal.reading.world.shown,
+      showsTheWorld: 'world' in reveal.reading,
     };
   }
 
@@ -666,24 +765,28 @@ export class AcceptanceLeagues {
     );
   }
 
-  async pointsInTheLeague(member: string, weekday: number, points: number): Promise<void> {
+  async pointsInTheLeague(
+    member: string,
+    weekday: number,
+    points: number,
+    ambience?: DailyAmbience,
+  ): Promise<void> {
     const league = await this.#leagueOfTheScenario();
     const memberId = league.members.find(({ nickname }) => nickname === member)?.id;
     if (!memberId) throw new Error(`${member} is not in the league`);
     const day = this.#weekdayOf(league.timeZone, weekday);
-    const kept = (await this.#days.find(league.id, day))?.toSnapshot();
+    const played = ambience ?? league.dailyDilemmas[0]!;
+    const kept = (await this.#days.find(league.id, day, played))?.toSnapshot();
     await this.#days.save(
       LeagueDay.fromSnapshot({
         leagueId: league.id,
         day,
+        ambience: played,
         timeZone: league.timeZone,
         dilemma: kept?.dilemma ?? {
-          dilemmaId: dailyIdOf(league.ambience, day),
+          dilemmaId: dailyIdOf(played, day),
           version: 1,
-          optionIds: [
-            `${dailyIdOf(league.ambience, day)}-a`,
-            `${dailyIdOf(league.ambience, day)}-b`,
-          ],
+          optionIds: [`${dailyIdOf(played, day)}-a`, `${dailyIdOf(played, day)}-b`],
         },
         answers: [],
         closedAt: startOfDay(addDays(day, 1), league.timeZone),
@@ -748,7 +851,11 @@ export class AcceptanceLeagues {
     if (!memberId || !leagueId) return false;
     const league = await this.#leagues.findById(leagueId);
     if (!league) return false;
-    const day = await this.#days.find(leagueId, dayOf(this.#parts.clock.now(), league.timeZone));
+    const day = await this.#days.find(
+      leagueId,
+      dayOf(this.#parts.clock.now(), league.timeZone),
+      league.dailyDilemmas[0]!,
+    );
     return day?.answerOf(memberId) != null;
   }
 
@@ -790,8 +897,10 @@ export class AcceptanceLeagues {
   async keptOfTheLeagueDay(): Promise<
     { readonly answers: number; readonly points: number } | undefined
   > {
-    const leagueId = this.#scenarioLeague!;
-    const day = this.#firstAnsweredDay && (await this.#days.find(leagueId, this.#firstAnsweredDay));
+    const league = await this.#leagueOfTheScenario();
+    const day =
+      this.#firstAnsweredDay &&
+      (await this.#days.find(league.id, this.#firstAnsweredDay, league.dailyDilemmas[0]!));
     if (!day) return undefined;
     return { answers: day.answeredMemberIds.length, points: day.points?.size ?? 0 };
   }
@@ -841,7 +950,7 @@ export class AcceptanceLeagues {
     return new DilemmasDailyDilemmas({
       findScheduled: new FindScheduledDailyDilemmaUseCase(this.#dilemmas, this.#schedule),
       findVote: new FindDailyVoteUseCase(this.#dailyVotes),
-      read: new ReadDailyDilemmaUseCase(this.#dilemmas, this.#world),
+      read: new ReadDailyDilemmaUseCase(this.#dilemmas),
       cast: this.#castDailyVote(),
     });
   }
@@ -953,6 +1062,13 @@ export class AcceptanceLeagues {
     if (this.#scenarioLeague && ids.includes(this.#scenarioLeague)) return this.#scenarioLeague;
     return ids[0];
   }
+}
+
+/** Today's daily dilemma of that ambience the league plays, the first one unless said. */
+function todayOf(view: LeagueView, ambience?: DailyAmbience): LeagueTodayView {
+  const today = view.today.find((each) => each.ambience === (ambience ?? each.ambience));
+  if (!today) throw new Error(`No ${ambience ?? ''} daily dilemma in the league today`);
+  return today;
 }
 
 function nicknamesOf(view: LeagueView): (memberId: string) => string {

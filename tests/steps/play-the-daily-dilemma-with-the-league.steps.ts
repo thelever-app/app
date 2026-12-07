@@ -1,5 +1,6 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
+import type { DailyAmbience } from '../support/driver.ts';
 import type { GameWorld } from '../support/world.ts';
 import { timeZoneOf } from './play-the-daily-dilemma.steps.ts';
 
@@ -41,7 +42,7 @@ When(
 When(
   'creates the league {string} as {string}',
   async function (this: GameWorld, name: string, nickname: string) {
-    await this.driver.createTheLeague(this.player, { name, nickname, ambience: 'classic' });
+    await this.driver.createTheLeague(this.player, { name, nickname, dailyDilemmas: ['classic'] });
   },
 );
 
@@ -84,9 +85,21 @@ Given(
 );
 
 Given(
-  'the Spicy league {string} of {string}',
+  'the league {string} of {string} that plays the spicy dilemma',
   async function (this: GameWorld, name: string, founder: string) {
-    await this.driver.leagueOf({ name, founder, members: [], ambience: 'spicy' });
+    await this.driver.leagueOf({ name, founder, members: [], dailyDilemmas: ['spicy'] });
+  },
+);
+
+Given(
+  'the league {string} of {string} with {string} that plays the classic and the spicy dilemma',
+  async function (this: GameWorld, name: string, founder: string, member: string) {
+    await this.driver.leagueOf({
+      name,
+      founder,
+      members: [member],
+      dailyDilemmas: ['classic', 'spicy'],
+    });
   },
 );
 
@@ -122,22 +135,71 @@ Then('the player cannot join with that nickname', async function (this: GameWorl
   assert.equal(await this.driver.leagueRefusalSeenBy(this.player), 'nickname-taken');
 });
 
-When('the player creates a Spicy league', async function (this: GameWorld) {
-  await this.driver.playTheDailyDilemmaWithTheLeague(this.player);
-  await this.driver.createTheLeague(this.player, {
+/** The player creates «Los del insti» as «Ana» from today's dilemma, with those daily dilemmas. */
+async function createsALeague(world: GameWorld, dailyDilemmas: readonly DailyAmbience[]) {
+  await world.driver.playTheDailyDilemmaWithTheLeague(world.player);
+  world.leagueCreated = await world.driver.createTheLeague(world.player, {
     name: 'Los del insti',
     nickname: 'Ana',
-    ambience: 'spicy',
+    dailyDilemmas,
   });
-});
+}
+
+/** The daily dilemmas of today the league of `member` plays, by their ambience. */
+async function dailyDilemmasPlayed(
+  world: GameWorld,
+  member: string,
+): Promise<Partial<Record<DailyAmbience, string>>> {
+  const seen = await world.driver.dailyDilemmasOfTheLeagueSeenBy(member);
+  return Object.fromEntries(seen.map(({ ambience, dilemmaId }) => [ambience, dilemmaId]));
+}
+
+When(
+  'the player creates a league that plays the classic and the spicy dilemma',
+  async function (this: GameWorld) {
+    await createsALeague(this, ['classic', 'spicy']);
+  },
+);
+
+When(
+  'the player creates a league that plays only the spicy dilemma',
+  async function (this: GameWorld) {
+    await createsALeague(this, ['spicy']);
+  },
+);
+
+When(
+  'the player creates a league without choosing any daily dilemma',
+  async function (this: GameWorld) {
+    await createsALeague(this, []);
+  },
+);
+
+Then(
+  "the league plays today's classic and spicy dilemmas every day",
+  async function (this: GameWorld) {
+    assert.deepEqual(await dailyDilemmasPlayed(this, this.player), {
+      classic: await this.driver.dailyDilemmaOfToday('classic'),
+      spicy: await this.driver.dailyDilemmaOfToday('spicy'),
+    });
+  },
+);
 
 Then("the league plays today's spicy dilemma every day", async function (this: GameWorld) {
-  const day = await this.driver.leagueDaySeenBy(this.player);
-  assert.equal(day?.dilemmaId, await this.driver.dailyDilemmaOfToday('spicy'));
+  const played = await dailyDilemmasPlayed(this, this.player);
+  assert.equal(played.spicy, await this.driver.dailyDilemmaOfToday('spicy'));
 });
 
-Then('its ambience cannot be changed', async function (this: GameWorld) {
-  assert.equal(await this.driver.canChangeTheLeagueAmbience(this.player), false);
+Then("does not play today's classic dilemma", async function (this: GameWorld) {
+  assert.equal((await dailyDilemmasPlayed(this, this.player)).classic, undefined);
+});
+
+Then('its daily dilemmas cannot be changed', async function (this: GameWorld) {
+  assert.equal(await this.driver.canChangeTheDailyDilemmasOfTheLeague(this.player), false);
+});
+
+Then('the player cannot create the league', async function (this: GameWorld) {
+  assert.equal(this.leagueCreated, false);
 });
 
 Then(
@@ -155,7 +217,7 @@ When('the player creates a league', async function (this: GameWorld) {
   await this.driver.playTheDailyDilemmaWithTheLeague(this.player);
 });
 
-Then('Spicy is locked for being only for adults', async function (this: GameWorld) {
+Then('the spicy dilemma is locked for being only for adults', async function (this: GameWorld) {
   assert.equal(await this.driver.spicyLeagueLockedFor(this.player), true);
 });
 
@@ -187,6 +249,84 @@ When(
   "{string} votes today's dilemma in the league",
   async function (this: GameWorld, member: string) {
     await this.driver.startTheLeagueDay(member);
+    assert.equal(await this.driver.votesInTheLeague(member), true);
+  },
+);
+
+Then(
+  '{string} predicts the votes of {string}, {string} and {string}',
+  async function (this: GameWorld, member: string, first: string, second: string, third: string) {
+    assert.deepEqual(await this.driver.predictedInTheLeagueBy(member), [first, second, third]);
+  },
+);
+
+When('{string} joins the league', async function (this: GameWorld, member: string) {
+  await this.driver.memberJoinsTheLeague(member);
+});
+
+Given('{string} joined the league after that', async function (this: GameWorld, member: string) {
+  await this.driver.memberJoinsTheLeague(member);
+});
+
+Given(
+  "{string} joined the league and answered today's dilemma",
+  async function (this: GameWorld, member: string) {
+    await this.driver.memberJoinsTheLeague(member);
+    await answers(this, member);
+  },
+);
+
+Then(
+  '{string} predicts the vote of {string}',
+  async function (this: GameWorld, member: string, other: string) {
+    assert.deepEqual(await this.driver.toPredictInTheLeagueBy(member), [other]);
+    await this.driver.predictWhoJoinedTheLeague(member);
+    assert.deepEqual(await this.driver.toPredictInTheLeagueBy(member), []);
+  },
+);
+
+Then(
+  '{string} sees nothing of what {string} answered until predicting the vote of {string}',
+  async function (this: GameWorld, member: string, other: string, predicted: string) {
+    const before = await this.driver.revealOfTheLeagueDay(member);
+    assert.ok(before);
+    assert.ok(before.locked.includes(other));
+    assert.ok(!before.voted.includes(other));
+    assert.deepEqual(await this.driver.toPredictInTheLeagueBy(member), [predicted]);
+    await this.driver.predictWhoJoinedTheLeague(member);
+    const after = await this.driver.revealOfTheLeagueDay(member);
+    assert.ok(after);
+    assert.ok(after.voted.includes(other));
+    assert.ok(!after.locked.includes(other));
+  },
+);
+
+When(
+  "{string} answers today's classic dilemma in the league",
+  async function (this: GameWorld, member: string) {
+    await this.driver.answerTheLeagueDay(member, undefined, 'classic');
+  },
+);
+
+Then(
+  "{string} sees the reveal of today's classic dilemma in the league",
+  async function (this: GameWorld, member: string) {
+    const reveal = await this.driver.revealOfTheLeagueDay(member, 'classic');
+    assert.ok(reveal?.voted.includes(member));
+  },
+);
+
+Then(
+  "{string} still has to answer today's spicy dilemma in the league",
+  async function (this: GameWorld, member: string) {
+    const seen = await this.driver.dailyDilemmasOfTheLeagueSeenBy(member);
+    assert.deepEqual(
+      seen.map(({ ambience, yourTurn }) => ({ ambience, yourTurn })),
+      [
+        { ambience: 'classic', yourTurn: false },
+        { ambience: 'spicy', yourTurn: true },
+      ],
+    );
   },
 );
 
@@ -343,6 +483,72 @@ Given('the day of the league has closed', async function (this: GameWorld) {
   await answers(this, 'Ana');
   await answers(this, 'Luis');
   await answers(this, 'Marta');
+  await this.driver.untilTheLeagueDayCloses();
+});
+
+Then('the day of the league is still open', async function (this: GameWorld) {
+  assert.equal(await this.driver.leagueDayClosed(), false);
+});
+
+Then('nobody can answer that day any more', async function (this: GameWorld) {
+  assert.equal(await this.driver.answerCountsInTheClosedLeagueDay('Marta'), false);
+});
+
+Then(
+  '{string} sees what {string} and {string} voted and who guessed whom',
+  async function (this: GameWorld, member: string, first: string, second: string) {
+    const reveal = await this.driver.revealOfTheLeagueDay(member);
+    assert.deepEqual(reveal?.voted, [first, second]);
+    assert.ok(reveal.guesses.some(({ by }) => by === member));
+  },
+);
+
+Then('the points {string} has so far that day', async function (this: GameWorld, member: string) {
+  const reveal = await this.driver.revealOfTheLeagueDay(member);
+  assert.ok(reveal);
+  assert.equal(reveal.final, false);
+  assert.equal(typeof reveal.yourPoints, 'number');
+});
+
+Then(
+  '{string} sees what {string} voted and who guessed whom',
+  async function (this: GameWorld, member: string, other: string) {
+    const reveal = await this.driver.revealOfTheLeagueDay(member);
+    assert.ok(reveal);
+    assert.ok(reveal.voted.includes(other));
+    assert.ok(reveal.guesses.some(({ by, about }) => by === member && about === other));
+  },
+);
+
+Then(
+  'the points {string} has so far that day count the prediction about {string}',
+  async function (this: GameWorld, member: string, other: string) {
+    const reveal = await this.driver.revealOfTheLeagueDay(member);
+    assert.ok(reveal);
+    assert.equal(reveal.final, false);
+    const right = reveal.guesses.filter((guess) => guess.by === member && guess.right);
+    // Everyone votes and is predicted the same option: each prediction is right, worth 10 at least.
+    assert.ok(right.some(({ about }) => about === other));
+    assert.ok((reveal.yourPoints ?? 0) >= 10 * right.length);
+  },
+);
+
+When(
+  "{string} opens today's dilemma from the home",
+  async function (this: GameWorld, member: string) {
+    await this.driver.openTheHome(member);
+  },
+);
+
+Then('{string} sees how the world voted', async function (this: GameWorld, member: string) {
+  const result = await this.driver.dailyResultSeenBy(member);
+  assert.equal(result?.shown, true);
+});
+
+Then('the reveal of the day in the league does not show it', async function (this: GameWorld) {
+  const reveal = await this.driver.revealOfTheLeagueDay('Luis');
+  assert.ok(reveal);
+  assert.equal(reveal.showsTheWorld, false);
 });
 
 Then(
@@ -357,11 +563,6 @@ Then(
 Then('the points {string} got that day', async function (this: GameWorld, member: string) {
   const reveal = await this.driver.revealOfTheLeagueDay(member);
   assert.equal(typeof reveal?.yourPoints, 'number');
-});
-
-Then('how the world voted', async function (this: GameWorld) {
-  const reveal = await this.driver.revealOfTheLeagueDay('Luis');
-  assert.equal(reveal?.worldShown, true);
 });
 
 Given(
@@ -397,21 +598,16 @@ Then('does not see {string} as missing', async function (this: GameWorld, other:
   assert.ok(!(await this.driver.leagueDaySeenBy('Luis'))?.missing.includes(other));
 });
 
-Given(
-  "today's dilemma has fewer than {int} answers in the world",
-  async function (this: GameWorld, answers: number) {
-    await this.driver.worldAnswersOfTheDailyDilemma({ answers: answers - 1 });
-  },
-);
-
-Then(
-  '{string} sees that the world still has few answers',
-  async function (this: GameWorld, member: string) {
-    assert.equal((await this.driver.revealOfTheLeagueDay(member))?.worldShown, false);
-  },
-);
-
 // The weekly ranking
+
+Given(
+  "{string} got {int} points with today's classic dilemma and {int} points with today's spicy dilemma in the league",
+  async function (this: GameWorld, member: string, classic: number, spicy: number) {
+    // Today is Monday, as the clock of the scenarios starts.
+    await this.driver.pointsInTheLeague(member, weekdayOf('Monday'), classic, 'classic');
+    await this.driver.pointsInTheLeague(member, weekdayOf('Monday'), spicy, 'spicy');
+  },
+);
 
 Given(
   '{string} got {int} points on {word} and {int} points on {word} in the league',
@@ -632,6 +828,7 @@ Given(
     await answers(this, 'Ana');
     await answers(this, 'Luis');
     await answers(this, 'Marta');
+    await this.driver.untilTheLeagueDayCloses();
     await this.driver.timePasses(hours * 60 * 60 * 1000);
     await this.driver.sweep();
   },
