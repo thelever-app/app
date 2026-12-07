@@ -242,7 +242,6 @@ function Missing({
       <ul className={styles.pendingList} data-testid="league-missing">
         {members.map((member) => (
           <li key={member.memberId} className={styles.pendingMember} data-member={member.nickname}>
-            <Avatar avatar={member.avatar} size="xs" />
             {member.nickname}
           </li>
         ))}

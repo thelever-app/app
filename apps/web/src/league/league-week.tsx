@@ -1,11 +1,14 @@
 import type { LeagueDto, LeagueRankingDto } from '@thelever-app/protocol';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Icon } from '../components/icon.tsx';
-import styles from '../daily/daily.module.css';
+import { RankingRow, RankingRows } from '../components/ranking-row.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
 import type { CardContent } from '../results/card-content.ts';
 import { ShareCardSheet } from '../results/share-card-sheet.tsx';
+import screen from '../screens/screen.module.css';
+import styles from './league.module.css';
 import { mentalistOf, nicknameOf } from './league-view.ts';
 
 /** «Del 7 al 13 de diciembre», as the language of the device says a range of days. */
@@ -19,21 +22,30 @@ export function datesOf(week: LeagueRankingDto, language: string): string {
 }
 
 /**
- * The week of the league: the Mentalist of the week that has just closed, with its final ranking
- * and its card to share, and the ranking of the week in progress.
+ * The week of the league: the Mentalist of the week that has just closed, as a title of a game,
+ * with its final ranking and its card to share, and the ranking of the week in progress.
  */
-export function LeagueWeek({ league }: { readonly league: LeagueDto }) {
+export function LeagueWeek({
+  league,
+  menu,
+  onClose,
+}: {
+  readonly league: LeagueDto;
+  /** The menu of the league, in the header. */
+  readonly menu: ReactNode;
+  /** Back to the day of the league. */
+  readonly onClose: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const [sharing, setSharing] = useState(false);
   const mentalist = mentalistOf(league.lastWeek);
+  const mentalistMember = league.members.find(({ memberId }) => memberId === mentalist?.playerId);
   const you = (nickname: string) => t('league.you', { nickname });
   const nameOf = (memberId: string) => nicknameOf(league, memberId, you);
+  const lastWeekDates = datesOf(league.lastWeek, i18n.language);
 
   const card: CardContent | undefined = mentalist && {
-    eyebrow: t('league.card.eyebrow', {
-      name: league.name,
-      dates: datesOf(league.lastWeek, i18n.language),
-    }),
+    eyebrow: t('league.card.eyebrow', { name: league.name, dates: lastWeekDates }),
     headline: nicknameOf(league, mentalist.playerId, (nickname) => nickname) ?? '',
     subline: t('league.week.mentalist'),
     sections: [
@@ -52,44 +64,84 @@ export function LeagueWeek({ league }: { readonly league: LeagueDto }) {
   };
 
   return (
-    <main className={styles.main} data-testid="league-week">
-      {mentalist && (
-        <section
-          className={styles.card}
-          data-testid="league-mentalist"
-          data-member={nicknameOf(league, mentalist.playerId, (nickname) => nickname)}
-        >
-          <p className={styles.label}>
-            <Icon name="psychology" size={16} />
-            {t('league.week.closed')}
-          </p>
-          <h1 className={styles.heading}>{t('league.week.mentalist')}</h1>
-          <p className={styles.name}>{nameOf(mentalist.playerId)}</p>
-          <p className={styles.note}>
-            {t('league.week.mentalistLine', {
-              count: mentalist.points,
-              dates: datesOf(league.lastWeek, i18n.language),
-            })}
-          </p>
-          <p className={styles.label}>{t('league.week.final')}</p>
-          <Ranking league={league} week={league.lastWeek} testId="league-last-week" />
-          {card && (
-            <button type="button" className={styles.secondary} onClick={() => setSharing(true)}>
-              <Icon name="iosShare" size={20} />
-              {t('league.week.share')}
-            </button>
+    <div
+      className={`${screen.screen} ${screen.fixed}`}
+      data-testid="league-week"
+      data-league={league.name}
+    >
+      <ScreenHeader back={onClose} backLabel={t('home.back')} end={menu} />
+      <main className={styles.main}>
+        {mentalist && (
+          <section
+            className={styles.mentalist}
+            aria-labelledby="league-mentalist"
+            data-testid="league-mentalist"
+            data-member={nicknameOf(league, mentalist.playerId, (nickname) => nickname)}
+          >
+            <p className={styles.signage}>
+              {t('league.card.eyebrow', { name: league.name, dates: lastWeekDates })}
+            </p>
+            <p className={styles.mentalistTitle}>
+              <Icon name="psychology" size={18} />
+              {t('league.week.mentalist')}
+            </p>
+            {mentalistMember && (
+              <span className={styles.podium}>
+                <span className={styles.ring}>
+                  <Avatar avatar={mentalistMember.avatar} size="xxl" />
+                </span>
+              </span>
+            )}
+            <h1 id="league-mentalist" className={styles.mentalistName}>
+              {nameOf(mentalist.playerId)}
+            </h1>
+            <p className={styles.fact}>
+              {t('league.week.mentalistLine', { count: mentalist.points, dates: lastWeekDates })}
+            </p>
+          </section>
+        )}
+        {mentalist && (
+          <section className={styles.ranking} aria-labelledby="league-final">
+            <h2 id="league-final" className={styles.rankingSubtitle}>
+              {t('league.week.final')}
+            </h2>
+            <Ranking
+              league={league}
+              week={league.lastWeek}
+              labelledBy="league-final"
+              testId="league-last-week"
+            />
+          </section>
+        )}
+        <section className={styles.ranking} aria-labelledby="league-this-week">
+          {mentalist ? (
+            <h2 id="league-this-week" className={styles.rankingSubtitle}>
+              {t('league.week.title')}
+            </h2>
+          ) : (
+            <h1 id="league-this-week" className={styles.rankingTitle}>
+              {t('league.week.title')}
+            </h1>
           )}
+          <p className={styles.dates}>
+            {t('league.week.dates', { dates: datesOf(league.week, i18n.language) })}
+          </p>
+          <Ranking
+            league={league}
+            week={league.week}
+            labelledBy="league-this-week"
+            testId="league-this-week-ranking"
+          />
         </section>
+      </main>
+      {card && (
+        <footer className={styles.footer}>
+          <button type="button" className={styles.primary} onClick={() => setSharing(true)}>
+            <Icon name="iosShare" size={20} />
+            {t('league.week.share')}
+          </button>
+        </footer>
       )}
-      <section className={styles.section} aria-labelledby="league-this-week">
-        <h2 id="league-this-week" className={styles.heading}>
-          {t('league.week.title')}
-        </h2>
-        <p className={styles.note}>
-          {t('league.week.dates', { dates: datesOf(league.week, i18n.language) })}
-        </p>
-        <Ranking league={league} week={league.week} testId="league-this-week-ranking" />
-      </section>
       {card && (
         <ShareCardSheet
           open={sharing}
@@ -99,17 +151,20 @@ export function LeagueWeek({ league }: { readonly league: LeagueDto }) {
           fileName="thelever-mentalist.png"
         />
       )}
-    </main>
+    </div>
   );
 }
 
+/** A ranking of a week, the Mentalist marked. */
 function Ranking({
   league,
   week,
+  labelledBy,
   testId,
 }: {
   readonly league: LeagueDto;
   readonly week: LeagueRankingDto;
+  readonly labelledBy: string;
   readonly testId: string;
 }) {
   const { t } = useTranslation();
@@ -118,24 +173,35 @@ function Ranking({
     return member ? [{ ...line, member }] : [];
   });
   return (
-    <ol className={styles.members} data-testid={testId}>
-      {lines.map(({ playerId, position, points, member }) => (
-        <li
-          key={playerId}
-          className={styles.member}
-          data-member={member.nickname}
-          data-points={points}
-        >
-          <span className={styles.points}>{position}</span>
-          <Avatar avatar={member.avatar} size="xs" />
-          <span className={styles.memberName}>
-            {playerId === league.youId
-              ? t('league.you', { nickname: member.nickname })
-              : member.nickname}
-          </span>
-          <span className={styles.points}>{t('league.week.points', { count: points })}</span>
-        </li>
-      ))}
-    </ol>
+    <div data-testid={testId}>
+      <RankingRows labelledBy={labelledBy}>
+        {lines.map(({ playerId, position, points, mentalist, member }) => (
+          <RankingRow
+            key={playerId}
+            position={position}
+            avatar={member.avatar}
+            name={
+              playerId === league.youId
+                ? t('league.you', { nickname: member.nickname })
+                : member.nickname
+            }
+            points={points}
+            self={playerId === league.youId}
+            badges={
+              mentalist
+                ? [
+                    {
+                      key: 'mentalist',
+                      icon: 'psychology',
+                      label: t('league.week.mentalist'),
+                      tone: 'ink',
+                    },
+                  ]
+                : []
+            }
+          />
+        ))}
+      </RankingRows>
+    </div>
   );
 }

@@ -721,7 +721,7 @@ export class E2eLeagues {
       ? (label.exec((await page.getByText(label).first().textContent()) ?? '')?.groups?.name ?? '')
       : step === 'reveal' || step === 'previous'
         ? await revealedLeagueNameOn(page)
-        : ((await page.locator('header[data-league]').getAttribute('data-league')) ?? '');
+        : ((await page.getByTestId('league-week').getAttribute('data-league')) ?? '');
     const strip = playing ? await stripOn(page) : { answered: [], pending: [] };
     return {
       leagueName,
@@ -1008,7 +1008,7 @@ export class E2eLeagues {
   async shareTheMentalistOfTheWeek(member: string): Promise<void> {
     const page = await this.#toTheWeek(member);
     await page
-      .getByTestId('league-mentalist')
+      .getByTestId('league-week')
       .getByRole('button', { name: spanish('league.week.share') })
       .click();
     await untilTheCardIsDrawn(page);
@@ -1454,10 +1454,15 @@ async function stripOn(
 /** The lines of a ranking of the week, from the first. */
 async function rankingOn(list: Locator): Promise<RankingLineView[]> {
   await list.waitFor();
-  return list.locator('li[data-member]').evaluateAll((items) =>
-    items.map((item) => ({
-      nickname: item.getAttribute('data-member') ?? '',
-      points: Number(item.getAttribute('data-points')),
-    })),
-  );
+  return (await list.getByRole('listitem').allTextContents()).map(rankingLineOf);
+}
+
+/** «1.ºAna (tú)100 puntos», as a row of a ranking reads: the nickname and the points. */
+function rankingLineOf(text: string): RankingLineView {
+  const row = /^\d+\.º(?<name>.+?)(?<points>[\d.]+) puntos?$/.exec(text)?.groups;
+  if (!row?.name || !row.points) throw new Error(`"${text}" is not a row of a ranking`);
+  return {
+    nickname: templateOf('league.you').exec(row.name)?.groups?.nickname ?? row.name,
+    points: Number(row.points.replaceAll('.', '')),
+  };
 }

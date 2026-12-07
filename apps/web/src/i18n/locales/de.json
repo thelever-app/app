@@ -1455,6 +1455,7 @@
     "tell_one": "{{names}} fehlt noch beim heutigen Dilemma in „{{name}}“.",
     "tell_other": "{{names}} fehlen noch beim heutigen Dilemma in „{{name}}“.",
     "share": "„{{name}}“ auf TheLever. Ein Dilemma am Tag, um zu sehen, wer euch am besten kennt.",
+    "loading": "Liga wird geladen …",
     "create": {
       "title": "Neue Liga",
       "intro": "Ein Dilemma am Tag. Jedes Mitglied sagt voraus, wie die anderen abstimmen. Beitritt über den Link.",
@@ -1510,7 +1511,8 @@
       "takenOut": "Herausgenommen",
       "cannotComeBack": "Kann nicht über den Link zurück",
       "bringBack": "Zurückholen",
-      "onlyYou": "Nur wer die Liga verwaltet, sieht das."
+      "onlyYou": "Nur wer die Liga verwaltet, sieht das.",
+      "close": "Schließen"
     },
     "takeOut": {
       "title": "{{nickname}} aus der Liga nehmen?",
@@ -1564,7 +1566,6 @@
     "week": {
       "title": "Wochenwertung",
       "dates": "{{dates}}. Schließt am Sonntag um Mitternacht.",
-      "closed": "Woche abgeschlossen",
       "mentalist": "Mentalist der Woche",
       "mentalistLine_one": "{{count}} Punkt · {{dates}}. Kennt die Liga am besten.",
       "mentalistLine_other": "{{count, number}} Punkte · {{dates}}. Kennt die Liga am besten.",
@@ -1572,8 +1573,7 @@
       "points_one": "{{count}} Punkt",
       "points_other": "{{count, number}} Punkte",
       "share": "Teilen",
-      "see": "Wochenwertung",
-      "close": "Schließen"
+      "see": "Wochenwertung"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",

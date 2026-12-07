@@ -1505,6 +1505,7 @@
     "tell_many": "Faltan {{names}} por el dilema de hoy en «{{name}}».",
     "tell_other": "Faltan {{names}} por el dilema de hoy en «{{name}}».",
     "share": "«{{name}}» en TheLever. Un dilema al día, a ver quién os conoce mejor.",
+    "loading": "Cargando la liga…",
     "create": {
       "title": "Nueva liga",
       "intro": "Un dilema al día. Cada miembro predice qué vota el resto. Se entra con el enlace.",
@@ -1561,7 +1562,8 @@
       "takenOut": "Sacados",
       "cannotComeBack": "No puede volver por el enlace",
       "bringBack": "Volver a meter",
-      "onlyYou": "Solo lo ve quien gestiona la liga."
+      "onlyYou": "Solo lo ve quien gestiona la liga.",
+      "close": "Cerrar"
     },
     "takeOut": {
       "title": "¿Sacar a {{nickname}} de la liga?",
@@ -1617,7 +1619,6 @@
     "week": {
       "title": "Clasificación de la semana",
       "dates": "{{dates}}. Se cierra el domingo a medianoche.",
-      "closed": "Semana cerrada",
       "mentalist": "Mentalista de la semana",
       "mentalistLine_one": "{{count}} punto · {{dates}}. Es quien mejor conoce a la liga.",
       "mentalistLine_many": "{{count, number}} puntos · {{dates}}. Es quien mejor conoce a la liga.",
@@ -1627,8 +1628,7 @@
       "points_many": "{{count, number}} puntos",
       "points_other": "{{count, number}} puntos",
       "share": "Compartir",
-      "see": "Clasificación de la semana",
-      "close": "Cerrar"
+      "see": "Clasificación de la semana"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",

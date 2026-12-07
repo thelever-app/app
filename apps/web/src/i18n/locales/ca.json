@@ -1505,6 +1505,7 @@
     "tell_many": "Falten {{names}} pel dilema d’avui a «{{name}}».",
     "tell_other": "Falten {{names}} pel dilema d’avui a «{{name}}».",
     "share": "«{{name}}» a TheLever. Un dilema al dia, a veure qui us coneix millor.",
+    "loading": "Carregant la lliga…",
     "create": {
       "title": "Nova lliga",
       "intro": "Un dilema al dia. Cada membre prediu què vota la resta. S’hi entra amb l’enllaç.",
@@ -1561,7 +1562,8 @@
       "takenOut": "Trets",
       "cannotComeBack": "No pot tornar per l’enllaç",
       "bringBack": "Tornar a ficar",
-      "onlyYou": "Només ho veu qui gestiona la lliga."
+      "onlyYou": "Només ho veu qui gestiona la lliga.",
+      "close": "Tancar"
     },
     "takeOut": {
       "title": "Treure {{nickname}} de la lliga?",
@@ -1617,7 +1619,6 @@
     "week": {
       "title": "Classificació de la setmana",
       "dates": "{{dates}}. Es tanca diumenge a mitjanit.",
-      "closed": "Setmana tancada",
       "mentalist": "Mentalista de la setmana",
       "mentalistLine_one": "{{count}} punt · {{dates}}. És qui coneix millor la lliga.",
       "mentalistLine_many": "{{count, number}} punts · {{dates}}. És qui coneix millor la lliga.",
@@ -1627,8 +1628,7 @@
       "points_many": "{{count, number}} punts",
       "points_other": "{{count, number}} punts",
       "share": "Compartir",
-      "see": "Classificació de la setmana",
-      "close": "Tancar"
+      "see": "Classificació de la setmana"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",

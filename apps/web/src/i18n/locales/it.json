@@ -1505,6 +1505,7 @@
     "tell_many": "Mancano {{names}} per il dilemma di oggi in «{{name}}».",
     "tell_other": "Mancano {{names}} per il dilemma di oggi in «{{name}}».",
     "share": "«{{name}}» su TheLever. Un dilemma al giorno, per vedere chi vi conosce meglio.",
+    "loading": "Caricamento della lega…",
     "create": {
       "title": "Nuova lega",
       "intro": "Un dilemma al giorno. Ogni membro prevede cosa votano gli altri. Si entra con il link.",
@@ -1561,7 +1562,8 @@
       "takenOut": "Tolti",
       "cannotComeBack": "Non può tornare dal link",
       "bringBack": "Fai rientrare",
-      "onlyYou": "Lo vede solo chi gestisce la lega."
+      "onlyYou": "Lo vede solo chi gestisce la lega.",
+      "close": "Chiudi"
     },
     "takeOut": {
       "title": "Togliere {{nickname}} dalla lega?",
@@ -1617,7 +1619,6 @@
     "week": {
       "title": "Classifica della settimana",
       "dates": "{{dates}}. Chiude domenica a mezzanotte.",
-      "closed": "Settimana chiusa",
       "mentalist": "Mentalista della settimana",
       "mentalistLine_one": "{{count}} punto · {{dates}}. Conosce meglio la lega.",
       "mentalistLine_many": "{{count, number}} punti · {{dates}}. Conosce meglio la lega.",
@@ -1627,8 +1628,7 @@
       "points_many": "{{count, number}} punti",
       "points_other": "{{count, number}} punti",
       "share": "Condividi",
-      "see": "Classifica della settimana",
-      "close": "Chiudi"
+      "see": "Classifica della settimana"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",

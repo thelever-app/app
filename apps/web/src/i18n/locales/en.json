@@ -1455,6 +1455,7 @@
     "tell_one": "{{names}} is still missing today’s dilemma in “{{name}}”.",
     "tell_other": "{{names}} are still missing today’s dilemma in “{{name}}”.",
     "share": "“{{name}}” on TheLever. One dilemma a day, to see who knows you best.",
+    "loading": "Loading the league…",
     "create": {
       "title": "New league",
       "intro": "One dilemma a day. Each member predicts what the rest vote. People join with the link.",
@@ -1510,7 +1511,8 @@
       "takenOut": "Taken out",
       "cannotComeBack": "Cannot come back from the link",
       "bringBack": "Bring back",
-      "onlyYou": "Only whoever manages the league sees this."
+      "onlyYou": "Only whoever manages the league sees this.",
+      "close": "Close"
     },
     "takeOut": {
       "title": "Take {{nickname}} out of the league?",
@@ -1564,7 +1566,6 @@
     "week": {
       "title": "Ranking of the week",
       "dates": "{{dates}}. It closes on Sunday at midnight.",
-      "closed": "Week closed",
       "mentalist": "Mentalist of the week",
       "mentalistLine_one": "{{count}} point · {{dates}}. Knows the league best.",
       "mentalistLine_other": "{{count, number}} points · {{dates}}. Knows the league best.",
@@ -1572,8 +1573,7 @@
       "points_one": "{{count}} point",
       "points_other": "{{count, number}} points",
       "share": "Share",
-      "see": "Ranking of the week",
-      "close": "Close"
+      "see": "Ranking of the week"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",

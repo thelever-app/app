@@ -1505,6 +1505,7 @@
     "tell_many": "Il manque {{names}} pour le dilemme d’aujourd’hui dans « {{name}} ».",
     "tell_other": "Il manque {{names}} pour le dilemme d’aujourd’hui dans « {{name}} ».",
     "share": "« {{name}} » sur TheLever. Un dilemme par jour, pour voir qui vous connaît le mieux.",
+    "loading": "Chargement de la ligue…",
     "create": {
       "title": "Nouvelle ligue",
       "intro": "Un dilemme par jour. Chaque membre prédit ce que votent les autres. On entre avec le lien.",
@@ -1561,7 +1562,8 @@
       "takenOut": "Sortis",
       "cannotComeBack": "Ne peut pas revenir par le lien",
       "bringBack": "Faire revenir",
-      "onlyYou": "Seule la personne qui gère la ligue voit ceci."
+      "onlyYou": "Seule la personne qui gère la ligue voit ceci.",
+      "close": "Fermer"
     },
     "takeOut": {
       "title": "Sortir {{nickname}} de la ligue ?",
@@ -1617,7 +1619,6 @@
     "week": {
       "title": "Classement de la semaine",
       "dates": "{{dates}}. Se ferme dimanche à minuit.",
-      "closed": "Semaine terminée",
       "mentalist": "Mentaliste de la semaine",
       "mentalistLine_one": "{{count}} point · {{dates}}. Connaît le mieux la ligue.",
       "mentalistLine_many": "{{count, number}} points · {{dates}}. Connaît le mieux la ligue.",
@@ -1627,8 +1628,7 @@
       "points_many": "{{count, number}} points",
       "points_other": "{{count, number}} points",
       "share": "Partager",
-      "see": "Classement de la semaine",
-      "close": "Fermer"
+      "see": "Classement de la semaine"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",

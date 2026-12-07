@@ -38,7 +38,11 @@
 .position {
   composes: signage from '../styles/typography.module.css';
   flex-grow: 1;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-ink-muted);
 }
 
@@ -432,6 +436,7 @@
 
 /* «Buen dilema», in the head: once given, it stays. */
 .like {
+  flex: none;
   min-height: 36px;
   display: inline-flex;
   align-items: center;
@@ -446,6 +451,7 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
