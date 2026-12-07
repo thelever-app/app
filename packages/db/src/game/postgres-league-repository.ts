@@ -42,7 +42,7 @@ export class PostgresLeagueRepository implements LeagueRepository {
     const snapshot: LeagueSnapshot = {
       id: league.id,
       name: league.name,
-      ambience: league.ambience,
+      dailyDilemmas: league.daily_dilemmas,
       timeZone: league.time_zone,
       founderId: league.founder_member_id,
       foundedAt: new Date(league.founded_at),
@@ -92,7 +92,7 @@ export class PostgresLeagueRepository implements LeagueRepository {
 async function save(db: Transaction<GameTables>, snapshot: LeagueSnapshot): Promise<void> {
   const row = {
     name: snapshot.name,
-    ambience: snapshot.ambience,
+    daily_dilemmas: [...snapshot.dailyDilemmas],
     time_zone: snapshot.timeZone,
     founder_member_id: snapshot.founderId,
     founded_at: snapshot.foundedAt,
