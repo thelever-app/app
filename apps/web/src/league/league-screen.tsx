@@ -180,7 +180,7 @@ function MemberLeague({
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const [view, setView] = useState<'day' | 'week'>('day');
-  const [previousSeen, setPreviousSeen] = useState(dilemma !== undefined);
+  const [previousSeen, setPreviousSeen] = useState(false);
   const [chosen, setChosen] = useState(dilemma);
   const [predicting, setPredicting] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
@@ -368,7 +368,9 @@ function MemberLeague({
 
   // Predicting who came in after the member answered, while the day is open.
   const predictingToday =
-    step.kind === 'reveal' && predicting && !step.reveal.final ? step.today : undefined;
+    step.kind === 'reveal' && predicting && !step.reveal.final && step.today?.toPredict.length
+      ? step.today
+      : undefined;
   const yourAnswer = predictingToday?.yourAnswer;
   if (predictingToday && yourAnswer) {
     const today = predictingToday;
@@ -396,7 +398,10 @@ function MemberLeague({
           }}
           onDone={() => {
             const answer = held.current;
-            if (!answer?.votePredictions?.length) return;
+            if (!answer?.votePredictions?.length) {
+              setPredicting(false);
+              return;
+            }
             void api
               .predictLeagueDay(league.leagueId, {
                 day: today.day,

@@ -405,6 +405,19 @@ describe('LeagueScreen, for a member', () => {
     expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
   });
 
+  it('should show the reveal of the day before also when the home opens it on a daily dilemma', async () => {
+    // Act
+    await renderLeague(
+      fakeRoomApi(asMember({ previous: [reveal()] })),
+      '/league/league-1?dilemma=classic',
+    );
+
+    // Assert
+    expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Jugar el dilema de hoy' }));
+    expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
+  });
+
   it('should like the dilemma of the reveal of the day', async () => {
     // Arrange
     const likeLeagueDilemma = vi.fn(async () => {});
