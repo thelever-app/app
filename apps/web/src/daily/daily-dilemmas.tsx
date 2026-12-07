@@ -1,40 +1,54 @@
 import type { DailyDilemmaDto, YourLeaguesResponseDto } from '@thelever-app/protocol';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { AdultsBadge } from '../components/adults-badge.tsx';
 import { Icon } from '../components/icon.tsx';
+import { percentOf } from '../i18n/format.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
+import rows from '../screens/home-rows.module.css';
 import { today } from './device-day.ts';
 import { dailyPath, leaguePath, newLeaguePath } from './daily-paths.ts';
 import styles from './daily-dilemmas.module.css';
 
 type YourLeague = YourLeaguesResponseDto['leagues'][number];
+type DailyAmbience = DailyDilemmaDto['ambience'];
 
-interface Loaded {
-  readonly dilemmas: readonly DailyDilemmaDto[];
-  readonly leagues: readonly YourLeague[];
-}
+type Dilemmas =
+  | { readonly status: 'loading' }
+  | { readonly status: 'loaded'; readonly dilemmas: readonly DailyDilemmaDto[] }
+  | { readonly status: 'failed' };
 
 /**
- * The daily dilemmas of the day of the device on the home: the classic one and, from 18, the spicy
- * one, each with its vote and «Jugarlo con mi liga», and the state of the leagues of its ambience.
- * It asks again each time the app comes back to the screen; if it cannot, it shows nothing.
+ * «Dilema del día» on the home: one card with today's daily dilemma of the device, the classic one
+ * and, from 18, the spicy one behind a tab; its vote, or how much of the world voted alike. Below
+ * it, «Tus ligas», which load on their own, so they show also without a daily dilemma or when it
+ * cannot be asked for: each row shows the daily dilemma of the tab, if the league plays it.
  */
 export function DailyDilemmas() {
   const api = useRoomApi();
   const { t, i18n } = useTranslation();
   const language = deviceLanguage(i18n);
-  const [loaded, setLoaded] = useState<Loaded>();
+  const titleId = useId();
+  const leaguesId = useId();
+  const [dilemmas, setDilemmas] = useState<Dilemmas>({ status: 'loading' });
+  const [leagues, setLeagues] = useState<readonly YourLeague[]>([]);
+  const [tab, setTab] = useState<DailyAmbience>('classic');
 
   useEffect(() => {
     let active = true;
     const load = () => {
       if (document.visibilityState !== 'visible') return;
-      void Promise.all([api.dailyDilemmas(today(), language), api.yourLeagues()]).then(
-        ([dilemmas, leagues]) => {
-          if (active) setLoaded({ dilemmas, leagues });
-        },
+      void api.dailyDilemmas(today(), language).then(
+        (loaded) => active && setDilemmas({ status: 'loaded', dilemmas: loaded }),
+        // What was shown stays when asking again fails.
+        () =>
+          active &&
+          setDilemmas((shown) => (shown.status === 'loaded' ? shown : { status: 'failed' })),
+      );
+      void api.yourLeagues().then(
+        (loaded) => active && setLeagues(loaded),
         () => undefined,
       );
     };
@@ -46,156 +60,180 @@ export function DailyDilemmas() {
     };
   }, [api, language]);
 
-  if (!loaded || loaded.dilemmas.length === 0) return null;
-  const both = loaded.dilemmas.length > 1;
+  const todays = dilemmas.status === 'loaded' ? dilemmas.dilemmas : [];
+  const shown = todays.find(({ ambience }) => ambience === tab) ?? todays[0];
+  const ambience = shown?.ambience ?? tab;
 
   return (
-    <section aria-label={t('daily.title')} className={styles.section}>
-      {loaded.dilemmas.map((dilemma) => (
-        <DailyCard
-          key={dilemma.ambience}
-          dilemma={dilemma}
-          label={both ? t(`daily.labels.${dilemma.ambience}`) : t('daily.title')}
-          leagues={loaded.leagues.filter(({ dailyDilemmas }) =>
-            dailyDilemmas.includes(dilemma.ambience),
+    <section aria-labelledby={titleId} className={styles.block}>
+      <h2 id={titleId} className={styles.title}>
+        {t('daily.title')}
+      </h2>
+      {shown ? (
+        <DailyCard dilemma={shown} tabs={todays.length > 1 ? todays : []} onTab={setTab} />
+      ) : (
+        <div className={styles.card} aria-busy={dilemmas.status === 'loading'}>
+          {dilemmas.status === 'loaded' && <p className={styles.note}>{t('daily.none')}</p>}
+          {dilemmas.status === 'failed' && (
+            <p className={styles.note} role="alert">
+              {t('roomErrors.unknown')}
+            </p>
           )}
-        />
-      ))}
+        </div>
+      )}
+      <h3 id={leaguesId} className={rows.label}>
+        {t('daily.yourLeagues')}
+      </h3>
+      {leagues.length > 0 && (
+        <ul className={rows.rows} aria-labelledby={leaguesId}>
+          {leagues.map((league) => (
+            <li key={league.leagueId}>
+              <YourLeagueRow
+                league={league}
+                ambience={
+                  league.dailyDilemmas.includes(ambience) ? ambience : league.dailyDilemmas[0]!
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link className={styles.createLeague} to={newLeaguePath(ambience)}>
+        <Icon name="add" size={20} />
+        {t('daily.createLeague')}
+      </Link>
     </section>
   );
 }
 
+/** The card of the daily dilemma of the tab: the tabs, if there are two, its question and its vote. */
 function DailyCard({
   dilemma,
-  label,
-  leagues,
+  tabs,
+  onTab,
 }: {
   readonly dilemma: DailyDilemmaDto;
-  readonly label: string;
-  readonly leagues: readonly YourLeague[];
+  /** Today's daily dilemmas, when there is more than one. */
+  readonly tabs: readonly DailyDilemmaDto[];
+  readonly onTab: (ambience: DailyAmbience) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const panelId = useId();
   const world = dilemma.yours?.world;
   return (
-    <article
+    <div
       className={styles.card}
       data-testid="daily-dilemma"
       data-ambience={dilemma.ambience}
       data-voted={dilemma.yours !== null}
     >
-      <h2 className={styles.label}>
-        <Icon name="today" size={16} />
-        {label}
-        {dilemma.ambience === 'spicy' && (
-          <span className={styles.adults}>
-            <Icon name="localFireDepartment" size={15} />
-            {t('daily.adults')}
-          </span>
-        )}
-      </h2>
-      <p className={styles.question}>{dilemma.text}</p>
-      {dilemma.yours === null ? (
-        <Link className={styles.outline} to={dailyPath(dilemma.ambience)}>
-          {t('daily.vote')}
-        </Link>
-      ) : (
-        <div className={styles.voted}>
-          {world?.shown && world.yours ? (
-            <>
-              <p className={styles.same} data-testid="daily-voted">
-                <Trans
-                  i18nKey="daily.thoughtLikeYouAnswers"
-                  values={{ percentage: world.yours.percentage }}
-                  count={world.answers}
-                  components={{ strong: <strong /> }}
-                />
-              </p>
-              <span aria-hidden="true" className={styles.meter}>
-                <span style={{ width: `${world.yours.percentage}%` }} />
-              </span>
-            </>
-          ) : (
-            <p className={styles.same} data-testid="daily-voted">
-              {t('daily.firstTitle')}
-            </p>
-          )}
-          <Link className={styles.textLink} to={dailyPath(dilemma.ambience)}>
-            {t('daily.seeResult')}
-          </Link>
+      {tabs.length > 0 && (
+        <div role="tablist" aria-label={t('daily.tabs.label')} className={styles.tabs}>
+          {tabs.map(({ ambience }) => (
+            <button
+              key={ambience}
+              type="button"
+              role="tab"
+              className={styles.tab}
+              aria-selected={ambience === dilemma.ambience}
+              aria-controls={panelId}
+              data-ambience={ambience}
+              onClick={() => onTab(ambience)}
+            >
+              {t(`daily.tabs.${ambience}`)}
+              {ambience === 'spicy' && <AdultsBadge />}
+            </button>
+          ))}
         </div>
       )}
-      {leagues.length === 0 ? (
-        <Link className={styles.outline} to={newLeaguePath(dilemma.ambience)}>
-          <Icon name="groups" size={20} />
-          {t('daily.playWithMyLeague')}
-        </Link>
-      ) : (
-        <ul className={styles.leagues}>
-          {leagues.map((league) => (
-            <li key={league.leagueId}>
-              <YourLeagueRow league={league} ambience={dilemma.ambience} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
+      <div id={panelId} role={tabs.length > 0 ? 'tabpanel' : undefined} className={styles.panel}>
+        <p className={styles.question}>{dilemma.text}</p>
+        {dilemma.yours === null ? (
+          <Link className={styles.vote} to={dailyPath(dilemma.ambience)}>
+            {t('daily.vote')}
+          </Link>
+        ) : (
+          <Link className={styles.voted} to={dailyPath(dilemma.ambience)} data-testid="daily-voted">
+            <Icon name="public" size={22} />
+            <span className={styles.votedText}>
+              {world?.shown && world.yours ? (
+                <Trans
+                  i18nKey="daily.worldLikeYou"
+                  values={{ percent: percentOf(world.yours.percentage, i18n.language) }}
+                  components={{ strong: <strong /> }}
+                />
+              ) : (
+                t('world.fewTitle')
+              )}
+            </span>
+            <Icon name="chevronRight" size={22} />
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }
 
 /**
- * A league that plays the daily dilemma: «Te toca responder», with a thicker ring, while the device
- * has not answered it, which closes at midnight; once answered, who is still to predict, or how many
- * are still to answer while the reveal fills in, or its place in the week once everyone answered.
+ * A league, at one of its daily dilemmas: «Te toca responder», with a thicker ring, while the device
+ * has not answered it, which closes at midnight; once answered, who came in and is still to
+ * predict, or how many are still to answer while the reveal fills in, or its place in the week once
+ * everyone answered. Its line starts with which daily dilemmas it plays.
  */
 function YourLeagueRow({
   league,
   ambience,
 }: {
   readonly league: YourLeague;
-  readonly ambience: DailyDilemmaDto['ambience'];
+  readonly ambience: DailyAmbience;
 }) {
   const { t, i18n } = useTranslation();
   const today = league.today.find((each) => each.ambience === ambience);
   const yourTurn = today !== undefined && !today.answered;
   const toPredict = today?.answered ? today.toPredict : [];
   const complete = today?.answered === true && today.missing === 0;
+  const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(toPredict);
+  const plays = t(
+    `daily.leagues.plays.${league.dailyDilemmas.length > 1 ? 'both' : league.dailyDilemmas[0]!}`,
+  );
+  const state =
+    toPredict.length > 0
+      ? t('daily.leagues.joined', { names, count: toPredict.length })
+      : complete
+        ? t(league.week.closed ? 'daily.leagues.lastWeek' : 'daily.leagues.week', {
+            position: league.week.position,
+          })
+        : today?.answered
+          ? t('daily.leagues.inProgress', { count: today.missing })
+          : t('daily.leagues.missing', { count: today?.missing ?? 0 });
   return (
     <Link
-      className={styles.league}
+      className={rows.row}
       to={leaguePath(league.leagueId, ambience)}
       data-testid="your-league"
+      data-ambience={ambience}
       data-your-turn={yourTurn}
+      data-asks={yourTurn || toPredict.length > 0}
     >
-      <span aria-hidden="true" className={styles.leagueIcon}>
-        <Icon name="groups" size={22} />
+      <span aria-hidden="true" className={rows.picture}>
+        <Icon name="trophy" size={22} />
       </span>
-      <span className={styles.leagueText}>
-        <span className={styles.leagueTitle}>
-          <span className={styles.leagueName}>{league.name}</span>
-          {yourTurn && <span className={styles.turnBadge}>{t('daily.leagues.yourTurn')}</span>}
-          {toPredict.length > 0 && (
-            <span className={styles.turnBadge}>
-              {t('daily.leagues.toPredict', {
-                names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
-                  toPredict,
-                ),
-              })}
-            </span>
-          )}
-          {complete && toPredict.length === 0 && (
-            <span className={styles.revealBadge}>{t('daily.leagues.revealReady')}</span>
+      <span className={rows.text}>
+        <span className={rows.top}>
+          <span className={rows.title}>{league.name}</span>
+          {yourTurn ? (
+            <span className={rows.badge}>{t('daily.leagues.yourTurn')}</span>
+          ) : toPredict.length > 0 ? (
+            <span className={rows.badge}>{t('daily.leagues.toPredict', { names })}</span>
+          ) : (
+            complete && (
+              <span className={rows.badge} data-tone="ink">
+                {t('daily.leagues.revealReady')}
+              </span>
+            )
           )}
         </span>
-        <span className={styles.leagueLine}>
-          {complete
-            ? t(league.week.closed ? 'daily.leagues.lastWeek' : 'daily.leagues.week', {
-                position: league.week.position,
-                count: league.week.points,
-              })
-            : today?.answered
-              ? t('daily.leagues.inProgress', { count: today.missing })
-              : t('daily.leagues.missing', { count: today?.missing ?? 0 })}
-        </span>
+        <span className={rows.line}>{`${plays} · ${state}`}</span>
       </span>
       <Icon name="chevronRight" size={22} />
     </Link>

@@ -340,9 +340,8 @@
       "nickname": "Escreve a tua alcunha",
       "ambience": "Escolhe um ambiente"
     },
-    "ambience": "Que ambiente querem?",
-    "joinQuestion": "Já criaram o jogo?",
-    "joinLink": "Entra com o código"
+    "ambience": "Ambiente",
+    "joinLink": "Entrar com um código"
   },
   "joinRoom": {
     "roomOf": "Sala de {{host}} · {{code}}",
@@ -376,19 +375,17 @@
     "minor-in-room": "Há alguém com menos de 18 anos na sala."
   },
   "home": {
-    "title": "Jogamos?",
     "back": "Voltar",
-    "waysToPlay": "Formas de jogar",
     "playLive": "Jogar ao vivo",
-    "playLiveHint": "Todos ao mesmo tempo, cada um no seu telemóvel",
+    "playLiveHint": "Ao mesmo tempo, cada pessoa no seu telemóvel",
     "sendToGroup": "Enviar ao grupo",
-    "sendToGroupHint": "Vota-se em separado. O resultado chega quando todos tiverem votado",
+    "sendToGroupHint": "Pelo chat, cada pessoa quando puder",
     "yourGames": {
-      "title": "Os teus jogos",
+      "title": "Jogos enviados",
       "gameOf": "Jogo de {{sender}}",
       "from": "De {{sender}}",
       "badges": {
-        "your-turn": "É a tua vez de votar",
+        "your-turn": "É a tua vez de responder",
         "result": "O resultado já saiu"
       },
       "left_one": "Falta-te {{count}} de {{total}} dilemas · fecha {{when}}",
@@ -396,7 +393,9 @@
       "left_many": "Faltam-te {{count}} de {{total}} dilemas · fecha {{when}}",
       "finished": "Votaram {{finished}} de {{total}}",
       "waiting": "À espera de {{names}} · fecha {{when}}"
-    }
+    },
+    "withYourGroup": "Com o teu grupo",
+    "explore": "Explorar os dilemas"
   },
   "joinCode": {
     "title": "Escreve o código da sala",
@@ -712,27 +711,13 @@
     "loading": "A procurar o dilema…",
     "notFound": "Este dilema já não está no TheLever.",
     "someoneInYourGroup": "alguém do teu grupo",
-    "yourVote": "O teu voto, em privado",
-    "prediction": "Que percentagem do mundo votou o mesmo que tu?",
-    "percent": "{{value}}%",
     "private": "O teu voto conta para o resultado mundial deste dilema. Ninguém saberá o que votaste.",
     "see": "Ver como votou o mundo",
     "sending": "A enviar o teu voto…",
     "loadingResult": "A procurar como votou o mundo…",
-    "sameAsYou": "{{percentage}}%",
-    "thoughtLikeYou": "votou o mesmo que tu.",
-    "predictionOff_one": "Disseste {{prediction}}% e ficaste a {{count}} ponto.",
-    "predictionOff_many": "Disseste {{prediction}}% e ficaste a {{count, number}} pontos.",
-    "predictionOff_other": "Disseste {{prediction}}% e ficaste a {{count, number}} pontos.",
-    "predictionRight": "Disseste {{prediction}}% e acertaste.",
-    "yours": "{{option}} · o teu voto",
     "answers_one": "{{count, number}} resposta em todo o mundo. Atualiza-se uma vez por dia.",
     "answers_many": "{{count, number}} respostas em todo o mundo. Atualiza-se uma vez por dia.",
     "answers_other": "{{count, number}} respostas em todo o mundo. Atualiza-se uma vez por dia.",
-    "fewTitle": "Ainda há poucas respostas",
-    "fewBody_one": "Há {{count, number}} das {{needed}} necessárias. Volta mais tarde.",
-    "fewBody_many": "Há {{count, number}} das {{needed}} necessárias. Volta mais tarde.",
-    "fewBody_other": "Há {{count, number}} das {{needed}} necessárias. Volta mais tarde.",
     "play": "Jogá-lo com o meu grupo",
     "arguments": "Ler os argumentos de cada opção"
   },
@@ -1090,10 +1075,10 @@
   },
   "donations": {
     "card": {
-      "title": "Estão a divertir-se?",
+      "title": "Apoia o TheLever",
       "text": "O TheLever é grátis e é mantido por uma só pessoa. Se quiseres, apoia-o com um donativo. Não dá nenhuma vantagem no jogo.",
-      "link": "Apoia o TheLever",
-      "close": "Não, obrigado"
+      "link": "Fazer um donativo",
+      "close": "Fechar aviso"
     },
     "line": "Gostaram? Apoia o TheLever"
   },
@@ -1448,51 +1433,35 @@
   },
   "daily": {
     "title": "Dilema do dia",
-    "labels": {
-      "classic": "Dilema do dia · Clássico",
-      "spicy": "Dilema do dia · Picante"
-    },
     "adults": "18+",
-    "vote": "Votar e ver o que o mundo fez",
-    "thoughtLikeYou": "{{percentage}} % votou o mesmo que tu",
-    "thoughtLikeYouAnswers_one": "<strong>{{percentage}} %</strong> votou o mesmo que tu · {{count}} resposta",
-    "thoughtLikeYouAnswers_many": "<strong>{{percentage}} %</strong> votou o mesmo que tu · {{count, number}} respostas",
-    "thoughtLikeYouAnswers_other": "<strong>{{percentage}} %</strong> votou o mesmo que tu · {{count, number}} respostas",
-    "fewTitle": "Ainda há poucas respostas",
-    "firstTitle": "És dos primeiros a votar hoje",
-    "fewBody": "O resultado do mundo aparece assim que houver {{needed}} respostas e atualiza-se de hora a hora.",
-    "seeResult": "Ver o resultado ou partilhar",
+    "vote": "Votar",
     "playWithMyLeague": "Jogá-lo com a minha liga",
     "leagues": {
       "revealReady": "A revelação está pronta",
       "yourTurn": "É a tua vez de responder",
-      "missing_one": "Falta {{count}} · fecha à meia-noite",
-      "missing_many": "Faltam {{count, number}} · fecha à meia-noite",
-      "missing_other": "Faltam {{count, number}} · fecha à meia-noite",
-      "week_one": "{{position, number}}.º esta semana · {{count}} ponto",
-      "week_many": "{{position, number}}.º esta semana · {{count, number}} pontos",
-      "week_other": "{{position, number}}.º esta semana · {{count, number}} pontos",
-      "lastWeek_one": "{{position, number}}.º na semana passada · {{count}} ponto",
-      "lastWeek_many": "{{position, number}}.º na semana passada · {{count, number}} pontos",
-      "lastWeek_other": "{{position, number}}.º na semana passada · {{count, number}} pontos",
-      "inProgress_one": "Falta {{count}} · revelação em curso",
-      "inProgress_other": "Faltam {{count, number}} · revelação em curso",
-      "inProgress_many": "Faltam {{count, number}} · revelação em curso",
-      "toPredict": "Prevê {{names}}"
+      "toPredict": "Prevê {{names}}",
+      "plays": {
+        "classic": "Joga o Clássico",
+        "spicy": "Joga o Picante",
+        "both": "Joga o Clássico e o Picante"
+      },
+      "missing_one": "falta {{count}}",
+      "missing_many": "faltam {{count, number}}",
+      "missing_other": "faltam {{count, number}}",
+      "inProgress_one": "falta {{count}} · revelação em curso",
+      "inProgress_many": "faltam {{count, number}} · revelação em curso",
+      "inProgress_other": "faltam {{count, number}} · revelação em curso",
+      "week": "{{position, number}}.º esta semana",
+      "lastWeek": "{{position, number}}.º na semana passada",
+      "joined_one": "{{names}} entrou",
+      "joined_many": "{{names}} entraram",
+      "joined_other": "{{names}} entraram"
     },
     "loading": "A carregar…",
     "none": "Hoje não há dilema do dia.",
-    "yourVote": "O teu voto, em privado",
-    "prediction": "Que percentagem do mundo vai votar o mesmo que tu?",
-    "percent": "{{value}} %",
     "private": "Ninguém vê o teu voto, exceto a tua liga na revelação do dia, se jogares com ela.",
     "sending": "A enviar…",
     "see": "Ver como votou o mundo",
-    "predictionRight": "Disseste {{prediction}} % e acertaste.",
-    "predictionOff_one": "Disseste {{prediction}} % e ficaste a {{count}} ponto.",
-    "predictionOff_many": "Disseste {{prediction}} % e ficaste a {{count, number}} pontos.",
-    "predictionOff_other": "Disseste {{prediction}} % e ficaste a {{count, number}} pontos.",
-    "yours": "{{option}} · o teu voto",
     "share": "Partilhar o resultado",
     "worldAnswers_one": "{{count}} resposta em todo o mundo. Atualiza-se de hora a hora.",
     "worldAnswers_many": "{{count, number}} respostas em todo o mundo. Atualiza-se de hora a hora.",
@@ -1506,11 +1475,15 @@
       "showVote": "Mostrar o meu voto no cartão",
       "warning": "Quem vir o cartão vai saber o que votaste."
     },
-    "result": {
-      "percent": "{{percentage}} %",
-      "thoughtLike": "pensou como tu."
+    "dated": "Dilema do dia · {{date}}",
+    "tabs": {
+      "label": "Dilemas de hoje",
+      "classic": "Clássico",
+      "spicy": "Picante"
     },
-    "dated": "Dilema do dia · {{date}}"
+    "worldLikeYou": "<strong>{{percent}}</strong> do mundo votou como tu",
+    "yourLeagues": "As tuas ligas",
+    "createLeague": "Criar uma liga"
   },
   "league": {
     "you": "{{nickname}} (tu)",
@@ -1688,6 +1661,12 @@
   "world": {
     "question": "Como achas que o mundo se vai repartir?",
     "hint": "Prevê os votos do mundo inteiro, contando contigo.",
-    "points": "{{points, number}} pontos em 100"
+    "percent": "{{percent}}",
+    "thoughtLike": "pensou como tu.",
+    "yours": "{{option}} · o teu voto",
+    "fewTitle": "Ainda há poucas respostas",
+    "fewBody_one": "{{count}} das {{needed}} respostas necessárias para mostrar o resultado do mundo.",
+    "fewBody_many": "{{count, number}} das {{needed}} respostas necessárias para mostrar o resultado do mundo.",
+    "fewBody_other": "{{count, number}} das {{needed}} respostas necessárias para mostrar o resultado do mundo."
   }
 }

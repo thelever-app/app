@@ -340,9 +340,8 @@
       "nickname": "Escriu el teu sobrenom",
       "ambience": "Tria un ambient"
     },
-    "ambience": "Quin ambient voleu?",
-    "joinQuestion": "Ja han creat la partida?",
-    "joinLink": "Uneix-t’hi amb el codi"
+    "ambience": "Ambient",
+    "joinLink": "Unir-se amb un codi"
   },
   "joinRoom": {
     "roomOf": "Sala de {{host}} · {{code}}",
@@ -376,19 +375,17 @@
     "minor-in-room": "Hi ha algú menor de 18 a la sala."
   },
   "home": {
-    "title": "Juguem?",
     "back": "Tornar",
-    "waysToPlay": "Maneres de jugar",
     "playLive": "Jugar en directe",
-    "playLiveHint": "Tots alhora, cadascú amb el seu mòbil",
+    "playLiveHint": "Alhora, cada persona amb el seu mòbil",
     "sendToGroup": "Enviar al grup",
-    "sendToGroupHint": "Es vota per separat. El resultat arriba quan hàgiu votat tots",
+    "sendToGroupHint": "Pel xat, cada persona quan pugui",
     "yourGames": {
-      "title": "Les teves partides",
+      "title": "Partides enviades",
       "gameOf": "Partida de {{sender}}",
       "from": "De {{sender}}",
       "badges": {
-        "your-turn": "Et toca votar",
+        "your-turn": "Et toca respondre",
         "result": "Ja hi ha el resultat"
       },
       "left_one": "Et falta {{count}} de {{total}} dilemes · tanca {{when}}",
@@ -396,7 +393,9 @@
       "left_many": "Et falten {{count}} de {{total}} dilemes · tanca {{when}}",
       "finished": "Heu votat {{finished}} de {{total}}",
       "waiting": "Esperant {{names}} · tanca {{when}}"
-    }
+    },
+    "withYourGroup": "Amb el teu grup",
+    "explore": "Explorar els dilemes"
   },
   "joinCode": {
     "title": "Escriu el codi de la sala",
@@ -712,27 +711,13 @@
     "loading": "Cercant el dilema…",
     "notFound": "Aquest dilema ja no és a TheLever.",
     "someoneInYourGroup": "algú del teu grup",
-    "yourVote": "El teu vot, en privat",
-    "prediction": "Quin percentatge del món ha votat el mateix que tu?",
-    "percent": "{{value}} %",
     "private": "El teu vot compta per al resultat mundial d’aquest dilema. Ningú no sabrà què has votat.",
     "see": "Veure com ha votat el món",
     "sending": "Enviant el teu vot…",
     "loadingResult": "Cercant com ha votat el món…",
-    "sameAsYou": "{{percentage}} %",
-    "thoughtLikeYou": "ha votat el mateix que tu.",
-    "predictionOff_one": "Has dit {{prediction}} % i t’has quedat a {{count}} punt.",
-    "predictionOff_many": "Has dit {{prediction}} % i t’has quedat a {{count, number}} punts.",
-    "predictionOff_other": "Has dit {{prediction}} % i t’has quedat a {{count, number}} punts.",
-    "predictionRight": "Vas dir el {{prediction}} % i l’has encertat.",
-    "yours": "{{option}} · el teu vot",
     "answers_one": "{{count, number}} resposta a tot el món. S’actualitza un cop al dia.",
     "answers_many": "{{count, number}} respostes a tot el món. S’actualitza un cop al dia.",
     "answers_other": "{{count, number}} respostes a tot el món. S’actualitza un cop al dia.",
-    "fewTitle": "Encara hi ha poques respostes",
-    "fewBody_one": "N’hi ha {{count, number}} de les {{needed}} necessàries. Torna més tard.",
-    "fewBody_many": "N’hi ha {{count, number}} de les {{needed}} necessàries. Torna més tard.",
-    "fewBody_other": "N’hi ha {{count, number}} de les {{needed}} necessàries. Torna més tard.",
     "play": "Jugar-lo amb el meu grup",
     "arguments": "Llegir els arguments de cada opció"
   },
@@ -1090,10 +1075,10 @@
   },
   "donations": {
     "card": {
-      "title": "Us ho esteu passant bé?",
+      "title": "Dona suport a TheLever",
       "text": "TheLever és gratis i el manté una sola persona. Si vols, dona-li suport amb una donació. No dona cap avantatge en el joc.",
-      "link": "Dona suport a TheLever",
-      "close": "No, gràcies"
+      "link": "Fer una donació",
+      "close": "Tanca l’avís"
     },
     "line": "Us ha agradat? Dona suport a TheLever"
   },
@@ -1448,51 +1433,35 @@
   },
   "daily": {
     "title": "Dilema del dia",
-    "labels": {
-      "classic": "Dilema del dia · Clàssic",
-      "spicy": "Dilema del dia · Picant"
-    },
     "adults": "+18",
-    "vote": "Votar i veure què ha fet el món",
-    "thoughtLikeYou": "El {{percentage}} % ha votat el mateix que tu",
-    "thoughtLikeYouAnswers_one": "<strong>El {{percentage}} %</strong> ha votat el mateix que tu · {{count}} resposta",
-    "thoughtLikeYouAnswers_many": "<strong>El {{percentage}} %</strong> ha votat el mateix que tu · {{count, number}} respostes",
-    "thoughtLikeYouAnswers_other": "<strong>El {{percentage}} %</strong> ha votat el mateix que tu · {{count, number}} respostes",
-    "fewTitle": "Encara hi ha poques respostes",
-    "firstTitle": "Ets dels primers a votar avui",
-    "fewBody": "El resultat del món surt tan bon punt hi hagi {{needed}} respostes i s’actualitza cada hora.",
-    "seeResult": "Veure el resultat o compartir-lo",
+    "vote": "Votar",
     "playWithMyLeague": "Jugar-lo amb la meva lliga",
     "leagues": {
       "revealReady": "Ja hi ha la revelació",
       "yourTurn": "Et toca respondre",
-      "missing_one": "En falta {{count}} · tanca a mitjanit",
-      "missing_many": "En falten {{count, number}} · tanca a mitjanit",
-      "missing_other": "En falten {{count, number}} · tanca a mitjanit",
-      "week_one": "{{position, number}}. aquesta setmana · {{count}} punt",
-      "week_many": "{{position, number}}. aquesta setmana · {{count, number}} punts",
-      "week_other": "{{position, number}}. aquesta setmana · {{count, number}} punts",
-      "lastWeek_one": "{{position, number}}. la setmana passada · {{count}} punt",
-      "lastWeek_many": "{{position, number}}. la setmana passada · {{count, number}} punts",
-      "lastWeek_other": "{{position, number}}. la setmana passada · {{count, number}} punts",
-      "inProgress_one": "En falta {{count}} · revelació en curs",
-      "inProgress_other": "En falten {{count, number}} · revelació en curs",
-      "inProgress_many": "En falten {{count, number}} · revelació en curs",
-      "toPredict": "Prediu {{names}}"
+      "toPredict": "Prediu {{names}}",
+      "plays": {
+        "classic": "Juga el Clàssic",
+        "spicy": "Juga el Picant",
+        "both": "Juga el Clàssic i el Picant"
+      },
+      "missing_one": "en falta {{count}}",
+      "missing_many": "en falten {{count, number}}",
+      "missing_other": "en falten {{count, number}}",
+      "inProgress_one": "en falta {{count}} · revelació en curs",
+      "inProgress_many": "en falten {{count, number}} · revelació en curs",
+      "inProgress_other": "en falten {{count, number}} · revelació en curs",
+      "week": "{{position, number}}. aquesta setmana",
+      "lastWeek": "{{position, number}}. la setmana passada",
+      "joined_one": "{{names}} hi ha entrat",
+      "joined_many": "{{names}} hi han entrat",
+      "joined_other": "{{names}} hi han entrat"
     },
     "loading": "Carregant…",
     "none": "Avui no hi ha dilema del dia.",
-    "yourVote": "El teu vot, en privat",
-    "prediction": "Quin percentatge del món votarà el mateix que tu?",
-    "percent": "{{value}} %",
     "private": "Ningú veu el teu vot, tret de la teva lliga a la revelació del dia si hi jugues.",
     "sending": "Enviant…",
     "see": "Veure com ha votat el món",
-    "predictionRight": "Vas dir el {{prediction}} % i ho vas encertar.",
-    "predictionOff_one": "Vas dir el {{prediction}} % i et vas quedar a {{count}} punt.",
-    "predictionOff_many": "Vas dir el {{prediction}} % i et vas quedar a {{count, number}} punts.",
-    "predictionOff_other": "Vas dir el {{prediction}} % i et vas quedar a {{count, number}} punts.",
-    "yours": "{{option}} · el teu vot",
     "share": "Compartir el resultat",
     "worldAnswers_one": "{{count}} resposta a tot el món. S’actualitza cada hora.",
     "worldAnswers_many": "{{count, number}} respostes a tot el món. S’actualitza cada hora.",
@@ -1506,11 +1475,15 @@
       "showVote": "Mostrar el meu vot a la targeta",
       "warning": "Qui vegi la targeta sabrà què has votat."
     },
-    "result": {
-      "percent": "El {{percentage}} %",
-      "thoughtLike": "va pensar com tu."
+    "dated": "Dilema del dia · {{date}}",
+    "tabs": {
+      "label": "Dilemes d'avui",
+      "classic": "Clàssic",
+      "spicy": "Picant"
     },
-    "dated": "Dilema del dia · {{date}}"
+    "worldLikeYou": "<strong>El {{percent}}</strong> del món ha votat com tu",
+    "yourLeagues": "Les teves lligues",
+    "createLeague": "Crear una lliga"
   },
   "league": {
     "you": "{{nickname}} (tu)",
@@ -1688,6 +1661,12 @@
   "world": {
     "question": "Com creus que es repartirà el món?",
     "hint": "Prediu els vots de tot el món, comptant-t'hi a tu.",
-    "points": "{{points, number}} punts de 100"
+    "percent": "El {{percent}}",
+    "thoughtLike": "va pensar com tu.",
+    "yours": "{{option}} · el teu vot",
+    "fewTitle": "Encara hi ha poques respostes",
+    "fewBody_one": "{{count}} de les {{needed}} respostes necessàries per mostrar el resultat del món.",
+    "fewBody_many": "{{count, number}} de les {{needed}} respostes necessàries per mostrar el resultat del món.",
+    "fewBody_other": "{{count, number}} de les {{needed}} respostes necessàries per mostrar el resultat del món."
   }
 }

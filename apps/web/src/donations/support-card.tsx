@@ -4,7 +4,7 @@ import { Icon } from '../components/icon.tsx';
 import { useDonationUrl } from '../config/donation-url.tsx';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
 import { closeSupportCard, supportCardClosed } from './support-card-state.ts';
-import styles from './donations.module.css';
+import { HomeNotice, homeNoticeAction } from '../screens/home-notice.tsx';
 
 /** Whether the card to support TheLever shows, with where it leads and how to close it. */
 export interface SupportCardState {
@@ -36,32 +36,27 @@ export function SupportCard({ card }: { readonly card: SupportCardState }) {
   const { t } = useTranslation();
   const { donationUrl } = card;
   if (!donationUrl) return null;
-  const link = t('donations.card.link');
+  const title = t('donations.card.title');
   return (
-    <aside className={styles.card} aria-label={link}>
-      <Icon name="favorite" />
-      <div className={styles.text}>
-        <strong>{t('donations.card.title')}</strong>
-        <span>{t('donations.card.text')}</span>
+    <HomeNotice
+      label={title}
+      icon="favorite"
+      title={title}
+      text={t('donations.card.text')}
+      action={
         <a
-          className={styles.support}
+          className={homeNoticeAction}
           href={donationUrl}
           target="_blank"
           rel="noopener"
-          aria-label={t('appSettings.outside', { name: link })}
+          aria-label={t('appSettings.outside', { name: t('donations.card.link') })}
         >
-          {link}
+          {t('donations.card.link')}
           <Icon name="openInNew" size={18} />
         </a>
-      </div>
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={t('donations.card.close')}
-        onClick={card.close}
-      >
-        <Icon name="close" size={20} />
-      </button>
-    </aside>
+      }
+      closeLabel={t('donations.card.close')}
+      onClose={card.close}
+    />
   );
 }

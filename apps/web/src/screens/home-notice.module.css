@@ -1,4 +1,5 @@
-.offer {
+/* A notice of the home: a raised card with its icon, its text and its way out. */
+.notice {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -10,6 +11,7 @@
 
 .text {
   flex-grow: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -18,33 +20,31 @@
   color: var(--color-ink-muted);
 }
 
-.text strong {
-  font-size: 14px;
-  line-height: 20px;
+.title {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
   font-weight: 600;
   color: var(--color-ink);
 }
 
-/* The way out of a notice of the home: outlined, as every one of them. */
-.install {
+/* Its way on, as every other way on: the secondary button, as wide as its text. */
+.action {
+  composes: secondary from '../styles/buttons.module.css';
   align-self: flex-start;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+  margin-top: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-4);
+  text-decoration: none;
 }
 
+/* 44 px to touch, its icon aligned with the corner of the card. */
 .close {
-  width: 36px;
-  height: 36px;
-  margin: -6px -6px 0 0;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin: -10px -10px -10px 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;

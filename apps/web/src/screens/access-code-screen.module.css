@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: var(--space-4) 20px 28px;
+  padding: var(--space-4) var(--space-4) 28px;
 }
 
 .back {
@@ -62,19 +62,11 @@
 }
 
 .input {
-  box-sizing: border-box;
-  width: 100%;
+  composes: input from './form.module.css';
   min-height: 56px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 2px var(--color-border-strong);
-  font: inherit;
   font-size: 20px;
   line-height: 28px;
   font-weight: 500;
-  color: var(--color-ink);
 }
 
 /* The ring darkens once there is a code, and stays dark on a refusal. */
@@ -83,24 +75,7 @@
   box-shadow: inset 0 0 0 2px var(--color-ink);
 }
 
-/* Always there, so a screen reader announces the refusal when it appears. */
+/* Where the refusal appears, as an alert the screen reader announces, described by the field. */
 .alert {
   margin-top: -8px;
-}
-
-.error {
-  margin: 0;
-  display: flex;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-ink);
-  color: var(--color-bg);
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line-height);
-}
-
-.error strong {
-  color: var(--color-on-accent);
-  font-weight: 600;
 }

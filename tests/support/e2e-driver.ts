@@ -970,7 +970,7 @@ export class E2eDriver implements GameDriver {
   async reachHome(user: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(user));
     await page.goto(`${this.#stack.webUrl}/app`);
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
     if (this.#installable.has(user)) await this.#offerToInstallOn(page);
   }
 
@@ -1067,7 +1067,7 @@ export class E2eDriver implements GameDriver {
 
   async supportCardSeenBy(user: string): Promise<SupportInvitationView | undefined> {
     const { page } = screenOf(this.#playerCalled(user));
-    const card = page.getByRole('complementary', { name: SCREEN_TEXT('donations.card.link') });
+    const card = page.getByRole('complementary', { name: SCREEN_TEXT('donations.card.title') });
     if (!(await steady(async () => (await card.count()) > 0))) return undefined;
     const link = card.getByRole('link');
     return { takesToTheDonationPage: (await link.getAttribute('href')) === DONATION_URL };
@@ -1077,7 +1077,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(this.#playerCalled(user));
     await page.getByRole('button', { name: SCREEN_TEXT('donations.card.close') }).click();
     await page
-      .getByRole('complementary', { name: SCREEN_TEXT('donations.card.link') })
+      .getByRole('complementary', { name: SCREEN_TEXT('donations.card.title') })
       .waitFor({ state: 'hidden' });
   }
 
@@ -1101,7 +1101,7 @@ export class E2eDriver implements GameDriver {
       ],
       ['cookies', page.getByRole('dialog', { name: TEST_COOKIE_MANAGER_NAME })],
       ['cookies', page.getByRole('heading', { name: SCREEN_TEXT('firstAccess.cookies.title') })],
-      ['home', page.getByRole('heading', { name: SCREEN_TEXT('home.title') })],
+      ['home', page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') })],
       ['join', page.getByRole('textbox', { name: SCREEN.nickname })],
       ['age', page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.start') })],
       ['age', page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.join') })],
@@ -2304,7 +2304,7 @@ export class E2eDriver implements GameDriver {
   async waysToPlaySeenBy(player: string): Promise<readonly WayToPlay[]> {
     const { page } = screenOf(await this.#withScreen(player));
     await page.goto(`${this.#stack.webUrl}/app`);
-    const ways = page.getByRole('group', { name: spanish('home.waysToPlay') });
+    const ways = page.getByRole('region', { name: spanish('home.withYourGroup') });
     await ways.waitFor();
     const offered: WayToPlay[] = [];
     for (const button of await ways.getByRole('button').all()) {
@@ -2515,7 +2515,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(leaver);
     const playerId = this.#playerIdOf(leaver);
     await page.getByRole('button', { name: spanish('compromisingNotice.leave') }).click();
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
     await this.#untilEveryoneSees(`${player} out of the room`, (lobby) =>
       lobby.players.every((seen) => seen.playerId !== playerId),
     );
@@ -3802,9 +3802,11 @@ export class E2eDriver implements GameDriver {
     await form.or(page.getByRole('alert')).first().waitFor();
     // Ready to vote: its options and the way on to predict the world, as in an anonymous room.
     const ready =
-      (await form.locator('button[aria-pressed]').first().isVisible()) &&
-      (await form.getByRole('button', { name: textIn('es', 'dilemma.continue') }).isVisible());
-    return ready ? ((await form.getByRole('heading').textContent()) ?? undefined) : undefined;
+      (await form.getByRole('radio').first().isVisible()) &&
+      (await form.getByRole('button', { name: textIn('es', 'dilemma.choose') }).isVisible());
+    return ready
+      ? ((await page.getByTestId('vote-alone-name').textContent()) ?? undefined)
+      : undefined;
   }
 
   async openTheAppToVoteAlone(name: string): Promise<void> {
@@ -3884,7 +3886,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(await this.#withScreen(VISITOR));
     await page.goto(`${this.#stack.webUrl}/vote/${await this.#publicIdOf(name)}?lang=es`);
     const form = page.getByTestId('vote-alone');
-    await form.locator('button[aria-pressed]').first().click();
+    await form.getByRole('radio').first().click();
     await form.getByRole('button', { name: textIn('es', 'dilemma.continue') }).click();
     // The prediction of the world as it starts, even, as in an anonymous room.
     await form.getByRole('button', { name: textIn('es', 'voteAlone.see') }).click();
@@ -3920,7 +3922,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(this.#playerCalled(VISITOR));
     const text = (await page.getByTestId('world-result').textContent()) ?? '';
     return {
-      tooFewAnswers: text.includes(textIn('es', 'voteAlone.fewTitle')),
+      tooFewAnswers: text.includes(textIn('es', 'world.fewTitle')),
       figures: text.match(/\d+\s?%/g) ?? [],
     };
   }
@@ -5371,7 +5373,7 @@ export class E2eDriver implements GameDriver {
   async goBackToTheStart(player: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(player));
     await page.getByRole('button', { name: spanish('noReturn.gone.action') }).click();
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
   }
 
   /** From the menu of the game: the screen goes back home, and the others hear it. */
@@ -5383,7 +5385,7 @@ export class E2eDriver implements GameDriver {
       // From the menu of the lobby: out of the room.
       await page.getByRole('button', { name: SCREEN.moreOptions }).click();
       await page.getByRole('button', { name: spanish('lobby.leave'), exact: true }).click();
-      await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+      await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
       await this.#untilEveryoneSees(`${player} out of the room`, (lobby) =>
         lobby.players.every((seen) => seen.playerId !== playerId),
       );
@@ -5391,7 +5393,7 @@ export class E2eDriver implements GameDriver {
     }
     await page.getByRole('button', { name: SCREEN.moreOptions }).click();
     await page.getByRole('button', { name: SCREEN.leave }).click();
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
     await waitUntil(
       () =>
         this.#othersThan(leaver).every((other) => {
@@ -6973,7 +6975,7 @@ export class E2eDriver implements GameDriver {
     );
     await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
     await page.getByRole('button', { name: spanish('gameMenu.home') }).click();
-    await page.getByRole('heading', { name: spanish('home.title') }).waitFor();
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
     await listed;
   }
 
@@ -6984,7 +6986,7 @@ export class E2eDriver implements GameDriver {
 
   async homeSeenBy(user: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(user));
-    const home = page.getByRole('heading', { name: spanish('home.title') });
+    const home = page.getByRole('heading', { name: spanish('home.withYourGroup') });
     return steady(() => home.isVisible());
   }
 
@@ -7013,7 +7015,7 @@ export class E2eDriver implements GameDriver {
         response.request().method() === 'GET' && new URL(response.url()).pathname === '/sent-games',
     );
     await page.goto(`${this.#stack.webUrl}/app`);
-    await page.getByRole('heading', { name: spanish('home.title') }).waitFor();
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
     await listed;
   }
 

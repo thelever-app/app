@@ -2,6 +2,7 @@ import { Dialog } from 'radix-ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
+import { InlineAlert } from '../components/screen-note.tsx';
 import { SubmitButton } from '../components/submit-button.tsx';
 import form from './form.module.css';
 import styles from './access-code-screen.module.css';
@@ -71,14 +72,11 @@ export function AccessCodeScreen({ refused, checking, onEnter, onBack }: AccessC
                 onChange={(event) => setCode(event.target.value)}
               />
             </label>
-            <div id="access-code-error" role="alert" className={styles.alert}>
+            <div id="access-code-error" className={styles.alert}>
               {invalid && (
-                <p className={styles.error}>
-                  <Icon name="block" size={20} />
-                  <span>
-                    <strong>{t('accessCode.invalid')}</strong> {t('accessCode.check')}
-                  </span>
-                </p>
+                <InlineAlert>
+                  <strong>{t('accessCode.invalid')}</strong> {t('accessCode.check')}
+                </InlineAlert>
               )}
             </div>
             <div className={form.submit}>
