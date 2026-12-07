@@ -143,7 +143,7 @@
       "impersonation": "Gibt sich als jemand aus"
     },
     "comment": "Kommentar (optional)",
-    "placeholder": "Was ist dir aufgefallen?",
+    "placeholder": "Beschreibe das Problem",
     "noPersonalData": "Gib keine persönlichen Daten an.",
     "counter": "{{count, number}}/{{max, number}}",
     "chooseReason": "Wähle einen Grund",
@@ -154,7 +154,7 @@
   },
   "reportSent": {
     "thanks": "Danke, wir prüfen es.",
-    "canSkip": "Lieber überspringen?",
+    "canSkip": "Dieses Dilemma kann übersprungen werden.",
     "skip": "Dilemma überspringen"
   },
   "revealEarly": {
@@ -671,7 +671,7 @@
   "sound": {
     "mute": "Spiel stummschalten",
     "label": "Ton",
-    "hint": "Auch die Vibration"
+    "hint": "Soundeffekte und Vibration"
   },
   "playDilemma": {
     "title": "Neuer Raum",
@@ -850,7 +850,7 @@
       "lead": "Damit zeigen wir dir Dilemmas, Räume und Werbung, die zu deinem Alter passen.",
       "year": "Geburtsjahr",
       "chooseYear": "Wähle ein Jahr",
-      "month": "Und in welchem Monat?",
+      "month": "Geburtsmonat",
       "chooseMonth": "Wähle einen Monat"
     },
     "underage": {
@@ -860,10 +860,10 @@
     "country": {
       "title": "TheLever ist in deinem Land noch nicht verfügbar",
       "text": "Die Regeln für Daten und Spiele sind von Land zu Land verschieden, und wo du bist, können wir es noch nicht anbieten.",
-      "contact": "Glaubst du, das ist ein Fehler? Schreib uns"
+      "contact": "Fehler melden"
     },
     "consent": {
-      "title": "Bevor du spielst: was mit deinen Stimmen passiert",
+      "title": "Was mit deinen Stimmen passiert",
       "points": {
         "play": {
           "title": "Nur zum Spielen.",
@@ -888,12 +888,12 @@
       },
       "privacy": "Datenschutzerklärung lesen",
       "funding": "Wie TheLever finanziert wird",
-      "why": "<strong>Warum wir dich gesondert fragen:</strong> Eine Stimme zu einem Dilemma kann zeigen, was du denkst, oder etwas aus deinem Privatleben, und das Datenschutzrecht (DSGVO) verlangt dafür eine ausdrückliche Einwilligung.",
+      "why": "<strong>Warum wir dich gesondert fragen.</strong> Eine Stimme zu einem Dilemma kann zeigen, was du denkst, oder etwas aus deinem Privatleben, und das Datenschutzrecht (DSGVO) verlangt dafür eine ausdrückliche Einwilligung.",
       "terms": "Ich habe die <terms>Nutzungsbedingungen</terms> gelesen und akzeptiere sie.",
       "statement": "Ich willige ausdrücklich ein, dass TheLever meine Stimmen, Vorhersagen und Reaktionen sowie das, was andere über mich vorhersagen oder darauf reagieren, nur zum Spielen und wie oben erklärt verarbeitet. Ich weiß, dass sie meine Überzeugungen oder etwas aus meinem Privatleben zeigen können und dass ich diese Einwilligung jederzeit widerrufen kann.",
-      "checkBoth": "Setze beide Häkchen, um weiterzumachen.",
-      "checkOne": "Setze das Häkchen, um weiterzumachen.",
-      "declined": "<strong>Ohne das kann man nicht spielen:</strong> Deine Stimmen und Vorhersagen sind das Spiel.",
+      "checkBoth": "Setze beide Häkchen",
+      "checkOne": "Setze das Häkchen",
+      "declined": "<strong>Ohne das kann man nicht spielen.</strong> Deine Stimmen und Vorhersagen sind das Spiel.",
       "changed": "<strong>Wir haben die Einwilligung zum Spiel geändert.</strong> Lies sie und erteile sie erneut, um weiterzuspielen."
     },
     "newTerms": {
@@ -907,7 +907,7 @@
     "funding": {
       "title": "Wie es finanziert wird",
       "close": "Schließen",
-      "lead": "TheLever ist kostenlos. So wird es bezahlt:",
+      "lead": "TheLever ist kostenlos und wird auf diese Weise bezahlt.",
       "ads": {
         "title": "Werbung.",
         "text": "Nie, während du abstimmst, und sie bekommt nie etwas von dem, was du wählst."
@@ -993,8 +993,6 @@
     },
     "game": "Spiel",
     "language": "Sprache der App",
-    "sound": "Ton",
-    "soundText": "Soundeffekte und Vibration",
     "privacy": "Datenschutz und Daten",
     "privacyPolicy": "Datenschutzerklärung",
     "terms": "Nutzungsbedingungen",
@@ -1051,7 +1049,8 @@
       "loading": "Hinweise werden geladen…",
       "failed": "Die Hinweise konnten nicht geladen werden.",
       "retry": "Erneut versuchen",
-      "licence": "Lizenz {{licence}}"
+      "licence": "Lizenz {{licence}}",
+      "text": "Lizenztext"
     }
   },
   "donations": {
@@ -1071,8 +1070,8 @@
   },
   "moderationNotice": {
     "reportTitle": "Wir haben deine Meldung geprüft",
-    "aboutDilemma": "Zum Dilemma „{{text}}“, das du am {{date}} als <strong>{{reason}}</strong> gemeldet hast:",
-    "aboutNickname": "Zum Spitznamen „{{nickname}}“, den du am {{date}} als <strong>{{reason}}</strong> gemeldet hast:",
+    "aboutDilemma": "Du hast das Dilemma „{{text}}“ am {{date}} als <strong>{{reason}}</strong> gemeldet.",
+    "aboutNickname": "Du hast den Spitznamen „{{nickname}}“ am {{date}} als <strong>{{reason}}</strong> gemeldet.",
     "withdrawnDilemma": "Wir haben es aus dem Katalog entfernt.",
     "withdrawnNickname": "Wir haben ihn entfernt.",
     "kept": "Wir behalten es, weil es weder gegen die Nutzungsbedingungen noch gegen das Gesetz verstößt.",
@@ -1080,13 +1079,13 @@
     "appeal": "Wenn du nicht einverstanden bist, kannst du unter Einstellungen → Kontakt und Meldungen widersprechen.",
     "understood": "Verstanden",
     "nicknameTitle": "Wir haben deinen Spitznamen entfernt",
-    "nicknameWhat": "Dein Spitzname „{{nickname}}“:",
-    "reasonLabel": "Grund:",
-    "factsLabel": "Sachverhalt:",
-    "ruleLabel": "Regel:",
+    "nicknameWhat": "Dein Spitzname war „{{nickname}}“.",
+    "reasonLabel": "Grund",
+    "factsLabel": "Sachverhalt",
+    "ruleLabel": "Regel",
     "ruleValue": "Abschnitt {{rule}} der Nutzungsbedingungen.",
-    "whoLabel": "Wer entschieden hat:",
-    "whoValue": "eine Person aus dem Team, nach einer Meldung.",
+    "whoLabel": "Wer entschieden hat",
+    "whoValue": "Eine Person aus dem Team, nach einer Meldung.",
     "nicknameEffect": "In offenen Räumen erscheinst du jetzt mit einem allgemeinen Spitznamen, und wenn du einem anderen Raum beitrittst, musst du einen neuen schreiben.",
     "reasons": {
       "offensive": "beleidigend",
@@ -1123,11 +1122,11 @@
     "reference": "Link oder Code des Dilemmas, oder der Raum und der Spitzname",
     "referencePlaceholder": "thelever.app/de/…",
     "explanation": "Warum du es für illegal hältst",
-    "explanationPlaceholder": "Erkläre, gegen welche Vorschrift es deiner Meinung nach verstößt und warum",
+    "explanationHelp": "Erkläre, gegen welche Vorschrift es deiner Meinung nach verstößt und warum.",
     "name": "Dein Name (optional)",
-    "namePlaceholder": "Du kannst anonym melden",
+    "nameHelp": "Du kannst anonym melden.",
     "email": "Deine E-Mail (optional)",
-    "emailPlaceholder": "Damit wir dir die Entscheidung mitteilen",
+    "emailHelp": "Damit wir dir die Entscheidung mitteilen.",
     "goodFaith": "Ich erkläre nach bestem Wissen und Gewissen, dass die Angaben richtig und vollständig sind.",
     "send": "Meldung senden",
     "sending": "Wird gesendet…",

@@ -82,14 +82,14 @@ describe('PermissionsScreen', () => {
     const analytics = await screen.findByRole('switch', {
       name: new RegExp(t('permissions.analytics')),
     });
-    await waitFor(() => expect(analytics.getAttribute('aria-checked')).toBe('true'));
+    await waitFor(() => expect((analytics as HTMLInputElement).checked).toBe(true));
 
     // Act
     fireEvent.click(analytics);
 
     // Assert
-    expect(analytics.getAttribute('aria-checked')).toBe('false');
-    expect(analytics.textContent).toContain(t('permissions.analyticsOff'));
+    expect((analytics as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText(t('permissions.analyticsOff'))).toBeDefined();
     expect(objectToAnalytics).toHaveBeenCalledWith(true);
   });
 
@@ -100,7 +100,7 @@ describe('PermissionsScreen', () => {
       api: fakeRoomApi({ myData: vi.fn(async () => MINE), withdrawGameConsent }),
     });
     const game = await screen.findByRole('switch', { name: new RegExp(t('permissions.game')) });
-    await waitFor(() => expect(game.getAttribute('aria-checked')).toBe('true'));
+    await waitFor(() => expect((game as HTMLInputElement).checked).toBe(true));
 
     // Act
     fireEvent.click(game);

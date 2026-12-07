@@ -153,7 +153,7 @@
       "impersonation": "Suplanta algú"
     },
     "comment": "Comentari (opcional)",
-    "placeholder": "Què hi has vist?",
+    "placeholder": "Descriu el problema",
     "noPersonalData": "No hi incloguis dades personals.",
     "counter": "{{count, number}}/{{max, number}}",
     "chooseReason": "Tria un motiu",
@@ -164,7 +164,7 @@
   },
   "reportSent": {
     "thanks": "Gràcies, ho revisarem.",
-    "canSkip": "Prefereixes saltar-lo?",
+    "canSkip": "Aquest dilema es pot saltar.",
     "skip": "Saltar el dilema"
   },
   "revealEarly": {
@@ -700,7 +700,7 @@
   "sound": {
     "mute": "Silenciar el joc",
     "label": "So",
-    "hint": "També la vibració"
+    "hint": "Efectes de so i vibració"
   },
   "playDilemma": {
     "title": "Sala nova",
@@ -889,7 +889,7 @@
       "lead": "Serveix per mostrar-te dilemes, sales i anuncis adequats a la teva edat.",
       "year": "Any de naixement",
       "chooseYear": "Tria un any",
-      "month": "I en quin mes?",
+      "month": "Mes de naixement",
       "chooseMonth": "Tria un mes"
     },
     "underage": {
@@ -899,10 +899,10 @@
     "country": {
       "title": "TheLever encara no està disponible al teu país",
       "text": "Les normes sobre dades i jocs canvien d’un país a un altre, i encara no el podem oferir on ets.",
-      "contact": "Creus que és un error? Escriu-nos"
+      "contact": "Informar d’un error"
     },
     "consent": {
-      "title": "Abans de jugar: què passa amb els teus vots",
+      "title": "Què passa amb els teus vots",
       "points": {
         "play": {
           "title": "Només per jugar.",
@@ -927,12 +927,12 @@
       },
       "privacy": "Llegeix la política de privadesa",
       "funding": "Com es finança TheLever",
-      "why": "<strong>Per què t’ho demanem a part:</strong> un vot sobre un dilema pot mostrar el que penses o alguna cosa de la teva vida privada, i la llei de protecció de dades (RGPD) exigeix un permís exprés per a això.",
+      "why": "<strong>Per què t’ho demanem a part.</strong> Un vot sobre un dilema pot mostrar el que penses o alguna cosa de la teva vida privada, i la llei de protecció de dades (RGPD) exigeix un permís exprés per a això.",
       "terms": "He llegit i accepto les <terms>condicions d’ús</terms>.",
       "statement": "Dono el meu consentiment explícit perquè TheLever tracti els meus vots, prediccions i reaccions, i el que altres prediuen o reaccionen sobre mi, només per jugar i com s’explica a dalt. Sé que poden mostrar les meves conviccions o alguna cosa de la meva vida privada i que puc retirar aquest consentiment quan vulgui.",
-      "checkBoth": "Marca les dues caselles per continuar.",
-      "checkOne": "Marca la casella per continuar.",
-      "declined": "<strong>Sense això no es pot jugar:</strong> els teus vots i prediccions són el joc.",
+      "checkBoth": "Marca les dues caselles",
+      "checkOne": "Marca la casella",
+      "declined": "<strong>Sense això no es pot jugar.</strong> Els teus vots i prediccions són el joc.",
       "changed": "<strong>Hem canviat el permís del joc.</strong> Llegeix-lo i torna’l a donar per continuar jugant."
     },
     "newTerms": {
@@ -946,7 +946,7 @@
     "funding": {
       "title": "Com es finança",
       "close": "Tanca",
-      "lead": "TheLever és gratis. Es paga així:",
+      "lead": "TheLever és gratis i es paga d’aquestes maneres.",
       "ads": {
         "title": "Anuncis.",
         "text": "Mai mentre votes, i mai reben res del que votes."
@@ -1032,8 +1032,6 @@
     },
     "game": "Joc",
     "language": "Idioma de l’app",
-    "sound": "So",
-    "soundText": "Efectes de so i vibració",
     "privacy": "Privadesa i dades",
     "privacyPolicy": "Política de privadesa",
     "terms": "Condicions d’ús",
@@ -1090,7 +1088,8 @@
       "loading": "Carregant els avisos…",
       "failed": "No s’han pogut carregar els avisos.",
       "retry": "Tornar-ho a provar",
-      "licence": "Llicència {{licence}}"
+      "licence": "Llicència {{licence}}",
+      "text": "Text de la llicència"
     }
   },
   "donations": {
@@ -1110,8 +1109,8 @@
   },
   "moderationNotice": {
     "reportTitle": "Hem revisat el teu report",
-    "aboutDilemma": "Sobre el dilema «{{text}}», que vas reportar el {{date}} com a <strong>{{reason}}</strong>:",
-    "aboutNickname": "Sobre el sobrenom «{{nickname}}», que vas reportar el {{date}} com a <strong>{{reason}}</strong>:",
+    "aboutDilemma": "Vas reportar el dilema «{{text}}» el {{date}} com a <strong>{{reason}}</strong>.",
+    "aboutNickname": "Vas reportar el sobrenom «{{nickname}}» el {{date}} com a <strong>{{reason}}</strong>.",
     "withdrawnDilemma": "L’hem retirat del catàleg.",
     "withdrawnNickname": "L’hem retirat.",
     "kept": "El mantenim perquè no incompleix les condicions d’ús ni la llei.",
@@ -1119,13 +1118,13 @@
     "appeal": "Si no hi estàs d’acord, pots reclamar des d’Ajustos → Contacte i denúncies.",
     "understood": "Entesos",
     "nicknameTitle": "Hem retirat el teu sobrenom",
-    "nicknameWhat": "El teu sobrenom «{{nickname}}»:",
-    "reasonLabel": "Motiu:",
-    "factsLabel": "Fets:",
-    "ruleLabel": "Regla:",
-    "ruleValue": "apartat {{rule}} de les condicions d’ús.",
-    "whoLabel": "Qui ho ha decidit:",
-    "whoValue": "una persona de l’equip, després d’un report.",
+    "nicknameWhat": "El teu sobrenom era «{{nickname}}».",
+    "reasonLabel": "Motiu",
+    "factsLabel": "Fets",
+    "ruleLabel": "Regla",
+    "ruleValue": "Apartat {{rule}} de les condicions d’ús.",
+    "whoLabel": "Qui ho ha decidit",
+    "whoValue": "Una persona de l’equip, després d’un report.",
     "nicknameEffect": "A les sales obertes ara apareixes amb un sobrenom genèric i, en entrar a una altra sala, n’hauràs d’escriure un de nou.",
     "reasons": {
       "offensive": "ofensiu",
@@ -1136,12 +1135,12 @@
       "other": "un altre motiu"
     },
     "reasonSentences": {
-      "offensive": "és ofensiu.",
-      "confusing": "és confús.",
-      "mistranslated": "està mal traduït.",
-      "impersonation": "suplanta una altra persona.",
-      "illegal": "pot ser il·legal.",
-      "other": "incompleix les condicions d’ús."
+      "offensive": "És ofensiu.",
+      "confusing": "És confús.",
+      "mistranslated": "Està mal traduït.",
+      "impersonation": "Suplanta una altra persona.",
+      "illegal": "Pot ser il·legal.",
+      "other": "Incompleix les condicions d’ús."
     }
   },
   "contact": {
@@ -1162,11 +1161,11 @@
     "reference": "Enllaç o codi del dilema, o la sala i el sobrenom",
     "referencePlaceholder": "thelever.app/ca/…",
     "explanation": "Per què creus que és il·legal",
-    "explanationPlaceholder": "Explica quina norma creus que incompleix i per què",
+    "explanationHelp": "Explica quina norma creus que incompleix i per què.",
     "name": "El teu nom (opcional)",
-    "namePlaceholder": "Pots denunciar de manera anònima",
+    "nameHelp": "Pots denunciar de manera anònima.",
     "email": "El teu correu (opcional)",
-    "emailPlaceholder": "Per explicar-te què hem decidit",
+    "emailHelp": "Per explicar-te què hem decidit.",
     "goodFaith": "Declaro de bona fe que la informació és exacta i completa.",
     "send": "Enviar la denúncia",
     "sending": "Enviant…",

@@ -5196,8 +5196,8 @@ export class E2eDriver implements GameDriver {
       seen.push({
         about: nickname ? 'nickname' : 'report',
         outcome: text.includes('retirado') ? 'withdrawn' : 'kept',
-        rule: /(?:apartado) (\S+?) de las condiciones/.exec(text)?.[1],
-        byAPerson: text.includes('una persona del equipo'),
+        rule: /apartado (\S+?) de las condiciones/i.exec(text)?.[1],
+        byAPerson: /una persona del equipo/i.test(text),
         howToAppeal: text.includes('reclamar'),
         facts: nickname
           ? new RegExp(
@@ -5305,9 +5305,9 @@ export class E2eDriver implements GameDriver {
   async muteInTheSettings(player: string): Promise<void> {
     await this.openSettings(player);
     const { page } = screenOf(this.#playerCalled(player));
-    const sound = page.getByRole('switch', { name: new RegExp(spanish('appSettings.sound')) });
+    const sound = page.getByRole('switch', { name: spanish('sound.label') });
     await sound.click();
-    await waitUntilAsync(async () => (await sound.getAttribute('aria-checked')) === 'false');
+    await waitUntilAsync(async () => !(await sound.isChecked()));
   }
 
   /** The same browser, so the same device: it opens the page again, as the app would. */
@@ -6236,7 +6236,7 @@ export class E2eDriver implements GameDriver {
     await page.getByRole('link', { name: new RegExp(spanish('appSettings.permissions')) }).click();
     const game = page.getByRole('switch', { name: new RegExp(spanish('permissions.game')) });
     // Clickable once the screen has read the permissions.
-    await page.locator('[role="switch"][aria-checked="true"]').first().waitFor();
+    await page.locator('[role="switch"]:checked').first().waitFor();
     await game.click();
     await page.getByRole('dialog', { name: spanish('permissions.withdraw.title') }).waitFor();
   }

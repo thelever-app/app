@@ -2,6 +2,7 @@ import type { FirstAccessResponseDto } from '@thelever-app/protocol';
 import { useActionState, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
+import { InlineAlert } from '../components/screen-note.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { FundingSheet } from './funding-sheet.tsx';
@@ -24,6 +25,8 @@ interface LegalScreenProps {
   readonly status: FirstAccessResponseDto;
   /** Where the first access is once what the person accepted is kept. */
   readonly onAccepted: (status: FirstAccessResponseDto) => void;
+  /** Whether the person comes from the age in this visit, so the consent is its second step. */
+  readonly afterTheAge: boolean;
 }
 
 /**
@@ -32,16 +35,23 @@ interface LegalScreenProps {
  * own; and a game consent that must be given again, with a notice that it changed. Without them,
  * nothing of the app is reachable.
  */
-export function LegalScreen({ status, onAccepted }: LegalScreenProps) {
+export function LegalScreen({ status, onAccepted, afterTheAge }: LegalScreenProps) {
   const termsPending = status.pending.includes('terms-of-use');
   if (termsPending && status.changed.includes('terms-of-use')) {
     return <NewTerms status={status} onAccepted={onAccepted} />;
   }
-  return <GameConsent status={status} onAccepted={onAccepted} withTerms={termsPending} />;
+  return (
+    <GameConsent
+      status={status}
+      onAccepted={onAccepted}
+      withTerms={termsPending}
+      afterTheAge={afterTheAge}
+    />
+  );
 }
 
 /** Terms accepted before in a version that is no longer enough. */
-function NewTerms({ status, onAccepted }: LegalScreenProps) {
+function NewTerms({ status, onAccepted }: Omit<LegalScreenProps, 'afterTheAge'>) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const [accepted, setAccepted] = useState(false);
@@ -69,15 +79,11 @@ function NewTerms({ status, onAccepted }: LegalScreenProps) {
           <Icon name="openInNew" size={18} />
         </a>
         {declined && (
-          <p className={styles.alert} role="status">
+          <InlineAlert role="status">
             <Trans i18nKey="firstAccess.newTerms.declined" components={{ strong: <strong /> }} />
-          </p>
+          </InlineAlert>
         )}
-        {failed && (
-          <p className={styles.error} role="alert">
-            {t('roomErrors.unknown')}
-          </p>
-        )}
+        {failed && <InlineAlert>{t('roomErrors.unknown')}</InlineAlert>}
       </main>
       <footer className={styles.actions}>
         <label className={styles.check}>
@@ -89,7 +95,7 @@ function NewTerms({ status, onAccepted }: LegalScreenProps) {
           <span>{t('firstAccess.newTerms.check')}</span>
         </label>
         <button type="submit" className={styles.primary} disabled={!accepted || pending}>
-          {t('firstAccess.newTerms.accept')}
+          {accepted ? t('firstAccess.newTerms.accept') : t('firstAccess.consent.checkOne')}
         </button>
         <button type="button" className={styles.textButton} onClick={() => setDeclined(true)}>
           {t('firstAccess.decline')}
@@ -104,6 +110,7 @@ function GameConsent({
   status,
   onAccepted,
   withTerms,
+  afterTheAge,
 }: LegalScreenProps & { readonly withTerms: boolean }) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
@@ -129,7 +136,7 @@ function GameConsent({
   return (
     <form className={`${screen.screen} ${screen.fixed}`} action={accept}>
       <main className={styles.scroll}>
-        {!changed && (
+        {afterTheAge && (
           <span className={styles.stepOf}>{t('firstAccess.stepOf', { step: 2, total: 2 })}</span>
         )}
         <h1 className={styles.title}>{t('firstAccess.consent.title')}</h1>
@@ -139,9 +146,9 @@ function GameConsent({
           </p>
         )}
         {declined && (
-          <p className={styles.alert} role="status">
+          <InlineAlert role="status">
             <Trans i18nKey="firstAccess.consent.declined" components={{ strong: <strong /> }} />
-          </p>
+          </InlineAlert>
         )}
         <ul className={styles.points}>
           {POINTS.map(([point, icon]) => (
@@ -192,21 +199,17 @@ function GameConsent({
             <span>{t('firstAccess.consent.statement')}</span>
           </label>
         </div>
-        {failed && (
-          <p className={styles.error} role="alert">
-            {t('roomErrors.unknown')}
-          </p>
-        )}
+        {failed && <InlineAlert>{t('roomErrors.unknown')}</InlineAlert>}
       </main>
       <footer className={styles.actions}>
+        {/* Disabled, the button says what is still missing. */}
         <button type="submit" className={styles.primary} disabled={!ready || pending}>
-          {t('firstAccess.continue')}
+          {ready
+            ? t('firstAccess.continue')
+            : withTerms && !terms && !consent
+              ? t('firstAccess.consent.checkBoth')
+              : t('firstAccess.consent.checkOne')}
         </button>
-        {!ready && (
-          <span className={styles.hint}>
-            {withTerms ? t('firstAccess.consent.checkBoth') : t('firstAccess.consent.checkOne')}
-          </span>
-        )}
         <button type="button" className={styles.textButton} onClick={() => setDeclined(true)}>
           {t('firstAccess.decline')}
         </button>

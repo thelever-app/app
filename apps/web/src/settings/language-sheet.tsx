@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { SUPPORTED_LANGUAGES } from '../i18n/i18n.ts';
 import { chooseLanguage } from '../i18n/language-preference.ts';
-import sheet from '../game/sheet.module.css';
+import sheet from '../components/sheet.module.css';
 import styles from './settings.module.css';
 
 /** Each language of the app by its own name, as whoever reads it would look for it. */
@@ -36,9 +36,9 @@ export function LanguageSheet({ open, onOpenChange }: LanguageSheetProps) {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={sheet.overlay} />
-        <Dialog.Content className={sheet.sheet} aria-describedby={undefined}>
+        <Dialog.Content className={`${sheet.sheet} ${sheet.roomy}`} aria-describedby={undefined}>
           <div aria-hidden="true" className={sheet.handle} />
-          <Dialog.Title className={styles.sheetTitle}>{t('appSettings.language')}</Dialog.Title>
+          <Dialog.Title className={sheet.title}>{t('appSettings.language')}</Dialog.Title>
           {/* Choosing a language shows it and closes the sheet: a list of buttons, not of options. */}
           <div role="group" aria-label={t('appSettings.language')} className={styles.choices}>
             {SUPPORTED_LANGUAGES.map((language) => (

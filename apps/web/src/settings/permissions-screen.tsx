@@ -1,13 +1,15 @@
 import type { MyDataResponseDto } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Icon } from '../components/icon.tsx';
+import { InlineAlert } from '../components/screen-note.tsx';
+import sheet from '../components/sheet.module.css';
+import { Switch } from '../components/switch.tsx';
 import { sendsGlobalPrivacyControl } from '../first-access/cookie-consent.ts';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
 import { HOME_PATH } from '../home-path.ts';
-import sheet from '../lobby/sheet.module.css';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { changeCookies } from './change-cookies.ts';
@@ -33,6 +35,10 @@ export function PermissionsScreen({ adsenseClient }: PermissionsScreenProps) {
   const [mine, setMine] = useState<MyDataResponseDto>();
   const [failed, setFailed] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const gameTitle = useId();
+  const gameText = useId();
+  const analyticsTitle = useId();
+  const analyticsText = useId();
 
   useEffect(() => {
     let active = true;
@@ -62,51 +68,44 @@ export function PermissionsScreen({ adsenseClient }: PermissionsScreenProps) {
       <SettingsHeader title={t('permissions.title')} back={SETTINGS_PATH} />
       <main className={styles.cards}>
         <p className={styles.cardText}>{t('permissions.lead')}</p>
-        {failed && (
-          <p className={styles.cardText} role="alert">
-            {t('permissions.failed')}
-          </p>
-        )}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={mine?.gameConsent === 'given'}
-          disabled={!mine}
-          className={styles.permission}
-          onClick={() => setWithdrawing(true)}
-        >
+        {failed && <InlineAlert>{t('permissions.failed')}</InlineAlert>}
+        {/* Withdrawing the game consent asks first: the switch only opens the warning. */}
+        <label className={styles.permission}>
           <span className={styles.permissionIcon}>
             <Icon name="sportsEsports" size={20} />
           </span>
           <span className={styles.rowText}>
-            <span>{t('permissions.game')}</span>
-            <span className={styles.rowDetail}>{t('permissions.gameOn')}</span>
+            <span id={gameTitle}>{t('permissions.game')}</span>
+            <span id={gameText} className={styles.rowDetail}>
+              {t('permissions.gameOn')}
+            </span>
           </span>
-          <span
-            className={styles.toggle}
-            data-on={mine?.gameConsent === 'given'}
-            aria-hidden="true"
+          <Switch
+            checked={mine?.gameConsent === 'given'}
+            disabled={!mine}
+            aria-labelledby={gameTitle}
+            aria-describedby={gameText}
+            onChange={() => setWithdrawing(true)}
           />
-        </button>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={analyticsOn}
-          disabled={!mine}
-          className={styles.permission}
-          onClick={toggleAnalytics}
-        >
+        </label>
+        <label className={styles.permission}>
           <span className={styles.permissionIcon}>
             <Icon name="monitoring" size={20} />
           </span>
           <span className={styles.rowText}>
-            <span>{t('permissions.analytics')}</span>
-            <span className={styles.rowDetail}>
+            <span id={analyticsTitle}>{t('permissions.analytics')}</span>
+            <span id={analyticsText} className={styles.rowDetail}>
               {analyticsOn ? t('permissions.analyticsOn') : t('permissions.analyticsOff')}
             </span>
           </span>
-          <span className={styles.toggle} data-on={analyticsOn} aria-hidden="true" />
-        </button>
+          <Switch
+            checked={analyticsOn}
+            disabled={!mine}
+            aria-labelledby={analyticsTitle}
+            aria-describedby={analyticsText}
+            onChange={toggleAnalytics}
+          />
+        </label>
         <button
           type="button"
           className={styles.permission}
@@ -158,29 +157,33 @@ function WithdrawSheet({ onClose }: { readonly onClose: () => void }) {
           <form action={withdraw} className={styles.sheetForm}>
             <div aria-hidden="true" className={sheet.handle} />
             <Dialog.Title className={sheet.title}>{t('permissions.withdraw.title')}</Dialog.Title>
-            <Dialog.Description asChild>
-              <ul className={styles.points}>
-                <li className={styles.point}>
-                  <Icon name="block" size={20} />
-                  <span>{t('permissions.withdraw.blocked')}</span>
-                </li>
-                <li className={styles.point}>
-                  <Icon name="delete" size={20} />
-                  <span>{t('permissions.withdraw.deleted')}</span>
-                </li>
-              </ul>
-            </Dialog.Description>
-            {failed && (
-              <p className={styles.cardText} role="alert">
-                {t('permissions.failed')}
-              </p>
-            )}
-            <button type="submit" className={sheet.dark} disabled={pending}>
-              {t('permissions.withdraw.confirm')}
-            </button>
-            <Dialog.Close className={sheet.secondary}>
-              {t('permissions.withdraw.cancel')}
-            </Dialog.Close>
+            <div className={sheet.content}>
+              <Dialog.Description asChild>
+                <ul className={styles.points}>
+                  <li className={styles.point}>
+                    <span className={styles.pointIcon}>
+                      <Icon name="block" size={20} />
+                    </span>
+                    <p className={styles.pointText}>{t('permissions.withdraw.blocked')}</p>
+                  </li>
+                  <li className={styles.point}>
+                    <span className={styles.pointIcon}>
+                      <Icon name="delete" size={20} />
+                    </span>
+                    <p className={styles.pointText}>{t('permissions.withdraw.deleted')}</p>
+                  </li>
+                </ul>
+              </Dialog.Description>
+            </div>
+            <div className={sheet.footer}>
+              {failed && <InlineAlert>{t('permissions.failed')}</InlineAlert>}
+              <button type="submit" className={styles.dark} disabled={pending}>
+                {t('permissions.withdraw.confirm')}
+              </button>
+              <Dialog.Close className={sheet.secondary}>
+                {t('permissions.withdraw.cancel')}
+              </Dialog.Close>
+            </div>
           </form>
         </Dialog.Content>
       </Dialog.Portal>

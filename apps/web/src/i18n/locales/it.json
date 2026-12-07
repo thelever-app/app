@@ -153,7 +153,7 @@
       "impersonation": "Si spaccia per qualcuno"
     },
     "comment": "Commento (facoltativo)",
-    "placeholder": "Cosa hai notato?",
+    "placeholder": "Descrivi il problema",
     "noPersonalData": "Non inserire dati personali.",
     "counter": "{{count, number}}/{{max, number}}",
     "chooseReason": "Scegli un motivo",
@@ -164,7 +164,7 @@
   },
   "reportSent": {
     "thanks": "Grazie, lo controlleremo.",
-    "canSkip": "Preferisci saltarlo?",
+    "canSkip": "Questo dilemma si può saltare.",
     "skip": "Salta il dilemma"
   },
   "revealEarly": {
@@ -700,7 +700,7 @@
   "sound": {
     "mute": "Disattiva l’audio del gioco",
     "label": "Suono",
-    "hint": "Anche la vibrazione"
+    "hint": "Effetti sonori e vibrazione"
   },
   "playDilemma": {
     "title": "Nuova stanza",
@@ -889,7 +889,7 @@
       "lead": "Serve a mostrarti dilemmi, stanze e pubblicità adatti alla tua età.",
       "year": "Anno di nascita",
       "chooseYear": "Scegli un anno",
-      "month": "E in che mese?",
+      "month": "Mese di nascita",
       "chooseMonth": "Scegli un mese"
     },
     "underage": {
@@ -899,10 +899,10 @@
     "country": {
       "title": "TheLever non è ancora disponibile nel tuo paese",
       "text": "Le regole su dati e giochi cambiano da un paese all’altro, e non possiamo ancora offrirlo dove ti trovi.",
-      "contact": "Pensi che sia un errore? Scrivici"
+      "contact": "Segnala un errore"
     },
     "consent": {
-      "title": "Prima di giocare: cosa succede ai tuoi voti",
+      "title": "Cosa succede ai tuoi voti",
       "points": {
         "play": {
           "title": "Solo per giocare.",
@@ -927,12 +927,12 @@
       },
       "privacy": "Leggi l’informativa sulla privacy",
       "funding": "Come si finanzia TheLever",
-      "why": "<strong>Perché te lo chiediamo a parte:</strong> un voto su un dilemma può mostrare cosa pensi o qualcosa della tua vita privata, e la legge sulla protezione dei dati (GDPR) richiede un consenso espresso per questo.",
+      "why": "<strong>Perché te lo chiediamo a parte.</strong> Un voto su un dilemma può mostrare cosa pensi o qualcosa della tua vita privata, e la legge sulla protezione dei dati (GDPR) richiede un consenso espresso per questo.",
       "terms": "Ho letto e accetto le <terms>condizioni d’uso</terms>.",
       "statement": "Do il mio consenso esplicito affinché TheLever tratti i miei voti, previsioni e reazioni, e ciò che altri prevedono o a cui reagiscono su di me, solo per giocare e come spiegato sopra. So che possono mostrare le mie convinzioni o qualcosa della mia vita privata e che posso revocare questo consenso quando voglio.",
-      "checkBoth": "Seleziona le due caselle per continuare.",
-      "checkOne": "Seleziona la casella per continuare.",
-      "declined": "<strong>Senza questo non si può giocare:</strong> i tuoi voti e le tue previsioni sono il gioco.",
+      "checkBoth": "Seleziona le due caselle",
+      "checkOne": "Seleziona la casella",
+      "declined": "<strong>Senza questo non si può giocare.</strong> I tuoi voti e le tue previsioni sono il gioco.",
       "changed": "<strong>Abbiamo cambiato il consenso del gioco.</strong> Leggilo e dallo di nuovo per continuare a giocare."
     },
     "newTerms": {
@@ -946,7 +946,7 @@
     "funding": {
       "title": "Come si finanzia",
       "close": "Chiudi",
-      "lead": "TheLever è gratis. Si paga così:",
+      "lead": "TheLever è gratis e si paga in questi modi.",
       "ads": {
         "title": "Pubblicità.",
         "text": "Mai mentre voti, e non riceve mai nulla di ciò che voti."
@@ -1032,8 +1032,6 @@
     },
     "game": "Gioco",
     "language": "Lingua dell’app",
-    "sound": "Suono",
-    "soundText": "Effetti sonori e vibrazione",
     "privacy": "Privacy e dati",
     "privacyPolicy": "Informativa sulla privacy",
     "terms": "Condizioni d’uso",
@@ -1090,7 +1088,8 @@
       "loading": "Caricamento degli avvisi…",
       "failed": "Non è stato possibile caricare gli avvisi.",
       "retry": "Riprova",
-      "licence": "Licenza {{licence}}"
+      "licence": "Licenza {{licence}}",
+      "text": "Testo della licenza"
     }
   },
   "donations": {
@@ -1110,8 +1109,8 @@
   },
   "moderationNotice": {
     "reportTitle": "Abbiamo esaminato la tua segnalazione",
-    "aboutDilemma": "Sul dilemma «{{text}}», che hai segnalato il {{date}} come <strong>{{reason}}</strong>:",
-    "aboutNickname": "Sul nickname «{{nickname}}», che hai segnalato il {{date}} come <strong>{{reason}}</strong>:",
+    "aboutDilemma": "Hai segnalato il dilemma «{{text}}» il {{date}} come <strong>{{reason}}</strong>.",
+    "aboutNickname": "Hai segnalato il nickname «{{nickname}}» il {{date}} come <strong>{{reason}}</strong>.",
     "withdrawnDilemma": "L’abbiamo rimosso dal catalogo.",
     "withdrawnNickname": "L’abbiamo rimosso.",
     "kept": "Lo manteniamo perché non viola né le condizioni d’uso né la legge.",
@@ -1119,13 +1118,13 @@
     "appeal": "Se non sei d’accordo, puoi presentare reclamo da Impostazioni → Contatti e segnalazioni.",
     "understood": "Capito",
     "nicknameTitle": "Abbiamo rimosso il tuo nickname",
-    "nicknameWhat": "Il tuo nickname «{{nickname}}»:",
-    "reasonLabel": "Motivo:",
-    "factsLabel": "Fatti:",
-    "ruleLabel": "Regola:",
-    "ruleValue": "sezione {{rule}} delle condizioni d’uso.",
-    "whoLabel": "Chi ha deciso:",
-    "whoValue": "una persona del team, dopo una segnalazione.",
+    "nicknameWhat": "Il tuo nickname era «{{nickname}}».",
+    "reasonLabel": "Motivo",
+    "factsLabel": "Fatti",
+    "ruleLabel": "Regola",
+    "ruleValue": "Sezione {{rule}} delle condizioni d’uso.",
+    "whoLabel": "Chi ha deciso",
+    "whoValue": "Una persona del team, dopo una segnalazione.",
     "nicknameEffect": "Nelle stanze aperte ora appari con un nickname generico, e per entrare in un’altra stanza dovrai scriverne uno nuovo.",
     "reasons": {
       "offensive": "offensivo",
@@ -1136,12 +1135,12 @@
       "other": "altro motivo"
     },
     "reasonSentences": {
-      "offensive": "è offensivo.",
-      "confusing": "è confuso.",
-      "mistranslated": "è tradotto male.",
-      "impersonation": "si spaccia per un’altra persona.",
-      "illegal": "potrebbe essere illegale.",
-      "other": "viola le condizioni d’uso."
+      "offensive": "È offensivo.",
+      "confusing": "È confuso.",
+      "mistranslated": "È tradotto male.",
+      "impersonation": "Si spaccia per un’altra persona.",
+      "illegal": "Potrebbe essere illegale.",
+      "other": "Viola le condizioni d’uso."
     }
   },
   "contact": {
@@ -1162,11 +1161,11 @@
     "reference": "Link o codice del dilemma, oppure la stanza e il nickname",
     "referencePlaceholder": "thelever.app/it/…",
     "explanation": "Perché pensi che sia illegale",
-    "explanationPlaceholder": "Spiega quale norma pensi che violi e perché",
+    "explanationHelp": "Spiega quale norma pensi che violi e perché.",
     "name": "Il tuo nome (facoltativo)",
-    "namePlaceholder": "Puoi segnalare in forma anonima",
+    "nameHelp": "Puoi segnalare in forma anonima.",
     "email": "La tua email (facoltativa)",
-    "emailPlaceholder": "Per dirti cosa abbiamo deciso",
+    "emailHelp": "Per dirti cosa abbiamo deciso.",
     "goodFaith": "Dichiaro in buona fede che le informazioni sono esatte e complete.",
     "send": "Invia segnalazione",
     "sending": "Invio…",

@@ -2,6 +2,8 @@ import type { FirstAccessResponseDto } from '@thelever-app/protocol';
 import { useActionState, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
+import { InlineAlert } from '../components/screen-note.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { RoomApiError } from '../room/room-api.ts';
 import screen from '../screens/screen.module.css';
@@ -16,6 +18,8 @@ interface AgeScreenProps {
   readonly monthOfBirthAskedFrom: number;
   /** Where the first access is once the age is declared. */
   readonly onDeclared: (status: FirstAccessResponseDto) => void;
+  /** Back to the welcome. */
+  readonly onBack: () => void;
 }
 
 /** What the form says after it is sent: nothing, the month the room server still asks for, or a fault. */
@@ -26,7 +30,7 @@ type Outcome = 'none' | 'month-needed' | 'failed';
  * year chosen is of who may be under 18, or when the room server still asks for it. Once sent, it
  * never changes.
  */
-export function AgeScreen({ monthOfBirthAskedFrom, onDeclared }: AgeScreenProps) {
+export function AgeScreen({ monthOfBirthAskedFrom, onDeclared, onBack }: AgeScreenProps) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const yearId = useId();
@@ -63,10 +67,13 @@ export function AgeScreen({ monthOfBirthAskedFrom, onDeclared }: AgeScreenProps)
   const asksMonth =
     (year !== '' && Number(year) >= monthOfBirthAskedFrom) || outcome === 'month-needed';
   const ready = year !== '' && (!asksMonth || month !== '');
+  // The disabled button says what is still missing.
+  const missing = year === '' ? t('firstAccess.age.chooseYear') : t('firstAccess.age.chooseMonth');
 
   return (
-    <div className={`${screen.screen} ${screen.fixed}`}>
-      <form className={styles.step} action={declare}>
+    <form className={`${screen.screen} ${screen.fixed}`} action={declare}>
+      <ScreenHeader back={onBack} backLabel={t('appSettings.back')} />
+      <main className={`${styles.scroll} ${styles.underHeader}`}>
         <span className={styles.stepOf}>{t('firstAccess.stepOf', { step: 1, total: 2 })}</span>
         <h1 className={styles.title}>{t('firstAccess.age.title')}</h1>
         <p className={styles.lead}>{t('firstAccess.age.lead')}</p>
@@ -118,17 +125,14 @@ export function AgeScreen({ monthOfBirthAskedFrom, onDeclared }: AgeScreenProps)
             </span>
           </label>
         )}
-        {outcome === 'failed' && (
-          <p className={styles.error} role="alert">
-            {t('roomErrors.unknown')}
-          </p>
-        )}
-        <div className={styles.grow} />
+        {outcome === 'failed' && <InlineAlert>{t('roomErrors.unknown')}</InlineAlert>}
+      </main>
+      <footer className={styles.actions}>
         <IpGeolocationCredit className={styles.attribution} />
         <button type="submit" className={styles.primary} disabled={!ready || pending}>
-          {t('firstAccess.continue')}
+          {ready ? t('firstAccess.continue') : missing}
         </button>
-      </form>
-    </div>
+      </footer>
+    </form>
   );
 }
