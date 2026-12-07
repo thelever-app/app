@@ -3,10 +3,10 @@ import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Icon } from '../components/icon.tsx';
+import sheet from '../components/sheet.module.css';
 import { MenuItem, type Shared, ShareRow, SoundRow } from '../game/game-menu.tsx';
 import menu from '../game/game-menu.module.css';
-import confirm from '../game/reveal-early-dialog.module.css';
-import styles from '../daily/daily.module.css';
+import styles from './league.module.css';
 
 interface LeagueMenuProps {
   readonly league: LeagueDto;
@@ -101,65 +101,6 @@ export function LeagueMenu({
   );
 }
 
-interface ConfirmDialogProps {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-  readonly title: string;
-  readonly body: readonly string[];
-  readonly confirmLabel: string;
-  readonly cancelLabel: string;
-  readonly onConfirm: () => void;
-}
-
-/** A choice that cannot be taken back without asking: leaving the league, taking someone out. */
-export function ConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  body,
-  confirmLabel,
-  cancelLabel,
-  onConfirm,
-}: ConfirmDialogProps) {
-  return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={confirm.overlay} />
-        <Dialog.Content className={confirm.dialog}>
-          <div aria-hidden="true" className={confirm.hazard} />
-          <Dialog.Title className={confirm.title}>{title}</Dialog.Title>
-          <Dialog.Description asChild>
-            <div>
-              {body.map((paragraph) => (
-                <p key={paragraph} className={confirm.body}>
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </Dialog.Description>
-          <div className={confirm.actions}>
-            <button
-              type="button"
-              className={confirm.launch}
-              onClick={() => {
-                onConfirm();
-                onOpenChange(false);
-              }}
-            >
-              {confirmLabel}
-            </button>
-            <Dialog.Close asChild>
-              <button type="button" className={confirm.wait}>
-                {cancelLabel}
-              </button>
-            </Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
 interface MembersSheetProps {
   readonly league: LeagueDto;
   readonly open: boolean;
@@ -191,54 +132,68 @@ export function MembersSheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className={menu.overlay} />
+        <Dialog.Overlay className={sheet.overlay} />
         <Dialog.Content
-          className={menu.sheet}
+          className={`${sheet.sheet} ${sheet.roomy}`}
           aria-describedby={undefined}
           data-testid="league-members"
         >
-          <div aria-hidden="true" className={menu.handle} />
-          <Dialog.Title className={styles.heading}>{t('league.members.title')}</Dialog.Title>
-          <p className={styles.label}>{t('league.members.in')}</p>
-          <ul className={styles.members}>
-            {league.members.map((member) => (
-              <li key={member.memberId} className={styles.member} data-member={member.nickname}>
-                <Avatar avatar={member.avatar} size="sm" />
-                <span className={styles.memberName}>
-                  {member.memberId === league.youId
-                    ? t('league.you', { nickname: member.nickname })
-                    : member.nickname}
-                  <span className={styles.leagueLine}> · {lineOf(member)}</span>
-                </span>
-                {member.memberId !== league.youId && (
-                  <button type="button" className={styles.small} onClick={() => onTakeOut(member)}>
-                    {t('league.members.takeOut')}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div aria-hidden="true" className={sheet.handle} />
+          <div className={sheet.top}>
+            <Dialog.Title className={sheet.title}>{t('league.members.title')}</Dialog.Title>
+            <Dialog.Close className={sheet.close} aria-label={t('league.members.close')}>
+              <Icon name="close" />
+            </Dialog.Close>
+          </div>
+          <section className={styles.members} aria-labelledby="league-members-in">
+            <span id="league-members-in" className={styles.signage}>
+              {t('league.members.in')}
+            </span>
+            <ul className={styles.memberList}>
+              {league.members.map((member) => (
+                <li key={member.memberId} className={styles.member} data-member={member.nickname}>
+                  <Avatar avatar={member.avatar} size="md" />
+                  <span className={styles.memberText}>
+                    <span className={styles.nickname}>
+                      {member.memberId === league.youId
+                        ? t('league.you', { nickname: member.nickname })
+                        : member.nickname}
+                    </span>
+                    <span className={styles.detail}>{lineOf(member)}</span>
+                  </span>
+                  {member.memberId !== league.youId && (
+                    <button
+                      type="button"
+                      className={styles.memberAction}
+                      onClick={() => onTakeOut(member)}
+                    >
+                      {t('league.members.takeOut')}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
           {league.takenOut.length > 0 && (
-            <>
-              <p className={styles.label}>{t('league.members.takenOut')}</p>
-              <ul className={styles.members}>
+            <section className={styles.members} aria-labelledby="league-members-taken-out">
+              <span id="league-members-taken-out" className={styles.signage}>
+                {t('league.members.takenOut')}
+              </span>
+              <ul className={styles.memberList}>
                 {league.takenOut.map((member) => (
                   <li
                     key={member.memberId}
                     className={styles.member}
                     data-taken-out={member.nickname}
                   >
-                    <Avatar avatar={member.avatar} size="sm" dimmed />
-                    <span className={styles.memberName}>
-                      {member.nickname}
-                      <span className={styles.leagueLine}>
-                        {' '}
-                        · {t('league.members.cannotComeBack')}
-                      </span>
+                    <Avatar avatar={member.avatar} size="md" dimmed />
+                    <span className={styles.memberText}>
+                      <span className={styles.nickname}>{member.nickname}</span>
+                      <span className={styles.detail}>{t('league.members.cannotComeBack')}</span>
                     </span>
                     <button
                       type="button"
-                      className={styles.small}
+                      className={styles.memberAction}
                       onClick={() => onBringBack(member.memberId)}
                     >
                       {t('league.members.bringBack')}
@@ -246,9 +201,9 @@ export function MembersSheet({
                   </li>
                 ))}
               </ul>
-            </>
+            </section>
           )}
-          <p className={styles.note}>{t('league.members.onlyYou')}</p>
+          <p className={styles.sheetNote}>{t('league.members.onlyYou')}</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

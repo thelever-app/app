@@ -352,7 +352,7 @@ const SCREEN = {
     'Esa sala ya no existe': 'room-does-not-exist',
     'Esta sala está completa': 'room-full',
     'No puedes volver a entrar en esta partida': 'expelled',
-    'Esta sala tiene dilemas +18': 'adults-only',
+    [spanish('joinRefusal.adults-only-room.title')]: 'adults-only',
   } as Readonly<Record<string, JoinRefusal>>,
   roomOf: /^Sala de (.+) · [A-Z0-9]{5}$/,
   inTheRoom: /^(\d+) en la sala$/,
@@ -376,7 +376,7 @@ const SCREEN = {
   changeAnswer: 'Cambiar mi respuesta',
   revealEarly: 'Revelar ya',
   revealEarlyTitle: '¿Revelar el dilema ya?',
-  movedOn: /(.+) pasó a todos/,
+  movedOn: /(.+) pasó (?:al siguiente|de pantalla)/,
   moveEveryoneOn: spanish('moveOn.everyone'),
   waitingForTheRest: spanish('moveOn.waiting'),
   readyToMoveOn: /(\d+) de (\d+) listos para seguir/,
@@ -394,7 +394,6 @@ const SCREEN = {
   voteOf: (nickname: string) => `El voto de ${nickname}`,
   next: 'Siguiente dilema',
   moreOptions: 'Más opciones',
-  mute: 'Silenciar el juego',
   sound: /^Sonido/,
   report: 'Reportar este dilema',
   reasons: {
@@ -437,7 +436,6 @@ const SCREEN = {
   shareGroupCard: spanish('end.shareGroupCard'),
   cardShare: spanish('card.share'),
   endTitle: spanish('end.title'),
-  endLeave: spanish('end.leave'),
 } as const;
 
 /**
@@ -972,7 +970,7 @@ export class E2eDriver implements GameDriver {
   async reachHome(user: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(user));
     await page.goto(`${this.#stack.webUrl}/app`);
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
     if (this.#installable.has(user)) await this.#offerToInstallOn(page);
   }
 
@@ -1069,7 +1067,7 @@ export class E2eDriver implements GameDriver {
 
   async supportCardSeenBy(user: string): Promise<SupportInvitationView | undefined> {
     const { page } = screenOf(this.#playerCalled(user));
-    const card = page.getByRole('complementary', { name: SCREEN_TEXT('donations.card.link') });
+    const card = page.getByRole('complementary', { name: SCREEN_TEXT('donations.card.title') });
     if (!(await steady(async () => (await card.count()) > 0))) return undefined;
     const link = card.getByRole('link');
     return { takesToTheDonationPage: (await link.getAttribute('href')) === DONATION_URL };
@@ -1079,7 +1077,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(this.#playerCalled(user));
     await page.getByRole('button', { name: SCREEN_TEXT('donations.card.close') }).click();
     await page
-      .getByRole('complementary', { name: SCREEN_TEXT('donations.card.link') })
+      .getByRole('complementary', { name: SCREEN_TEXT('donations.card.title') })
       .waitFor({ state: 'hidden' });
   }
 
@@ -1103,7 +1101,7 @@ export class E2eDriver implements GameDriver {
       ],
       ['cookies', page.getByRole('dialog', { name: TEST_COOKIE_MANAGER_NAME })],
       ['cookies', page.getByRole('heading', { name: SCREEN_TEXT('firstAccess.cookies.title') })],
-      ['home', page.getByRole('heading', { name: SCREEN_TEXT('home.title') })],
+      ['home', page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') })],
       ['join', page.getByRole('textbox', { name: SCREEN.nickname })],
       ['age', page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.start') })],
       ['age', page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.join') })],
@@ -2306,7 +2304,7 @@ export class E2eDriver implements GameDriver {
   async waysToPlaySeenBy(player: string): Promise<readonly WayToPlay[]> {
     const { page } = screenOf(await this.#withScreen(player));
     await page.goto(`${this.#stack.webUrl}/app`);
-    const ways = page.getByRole('group', { name: spanish('home.waysToPlay') });
+    const ways = page.getByRole('region', { name: spanish('home.withYourGroup') });
     await ways.waitFor();
     const offered: WayToPlay[] = [];
     for (const button of await ways.getByRole('button').all()) {
@@ -2517,7 +2515,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(leaver);
     const playerId = this.#playerIdOf(leaver);
     await page.getByRole('button', { name: spanish('compromisingNotice.leave') }).click();
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
     await this.#untilEveryoneSees(`${player} out of the room`, (lobby) =>
       lobby.players.every((seen) => seen.playerId !== playerId),
     );
@@ -3804,9 +3802,11 @@ export class E2eDriver implements GameDriver {
     await form.or(page.getByRole('alert')).first().waitFor();
     // Ready to vote: its options and the way on to predict the world, as in an anonymous room.
     const ready =
-      (await form.locator('button[aria-pressed]').first().isVisible()) &&
-      (await form.getByRole('button', { name: textIn('es', 'dilemma.continue') }).isVisible());
-    return ready ? ((await form.getByRole('heading').textContent()) ?? undefined) : undefined;
+      (await form.getByRole('radio').first().isVisible()) &&
+      (await form.getByRole('button', { name: textIn('es', 'dilemma.choose') }).isVisible());
+    return ready
+      ? ((await page.getByTestId('vote-alone-name').textContent()) ?? undefined)
+      : undefined;
   }
 
   async openTheAppToVoteAlone(name: string): Promise<void> {
@@ -3822,7 +3822,7 @@ export class E2eDriver implements GameDriver {
       .getByRole('alert')
       .filter({
         hasText: new RegExp(
-          `${escaped(textIn('es', 'voteAlone.notFound'))}|${escaped(textIn('es', 'playDilemma.notFound'))}`,
+          `${escaped(textIn('es', 'voteAlone.unavailable.title'))}|${escaped(textIn('es', 'playDilemma.notFound'))}`,
         ),
       })
       .isVisible();
@@ -3886,7 +3886,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(await this.#withScreen(VISITOR));
     await page.goto(`${this.#stack.webUrl}/vote/${await this.#publicIdOf(name)}?lang=es`);
     const form = page.getByTestId('vote-alone');
-    await form.locator('button[aria-pressed]').first().click();
+    await form.getByRole('radio').first().click();
     await form.getByRole('button', { name: textIn('es', 'dilemma.continue') }).click();
     // The prediction of the world as it starts, even, as in an anonymous room.
     await form.getByRole('button', { name: textIn('es', 'voteAlone.see') }).click();
@@ -3922,7 +3922,7 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(this.#playerCalled(VISITOR));
     const text = (await page.getByTestId('world-result').textContent()) ?? '';
     return {
-      tooFewAnswers: text.includes(textIn('es', 'voteAlone.fewTitle')),
+      tooFewAnswers: text.includes(textIn('es', 'world.fewTitle')),
       figures: text.match(/\d+\s?%/g) ?? [],
     };
   }
@@ -4651,7 +4651,15 @@ export class E2eDriver implements GameDriver {
       assert.equal(await shown.count(), 0, 'the reveal shows a prediction it should not');
       return null;
     }
-    await page.getByText(spanish('reveal.points', { points }), { exact: true }).waitFor();
+    // The number and «puntos» under it, one text for whoever reads it.
+    const said = spanish('ranking.points', { count: points }).replace(
+      /[.*+?^${}()|[\]\\]/g,
+      '\\$&',
+    );
+    await page
+      .getByTestId('your-points')
+      .filter({ hasText: new RegExp(`^${said}(?:\\s|$)`) })
+      .waitFor();
     return points;
   }
 
@@ -4892,13 +4900,15 @@ export class E2eDriver implements GameDriver {
     if (done && !wasAnswered) await this.#untilOthersHearAnswer(predictor, heard);
   }
 
-  /** On the card of each player to predict: their name as disconnected, and that it is optional. */
+  /** On the card of each player to predict: their face dimmed, and that it is optional. */
   async optionalToPredictFor(viewer: string, player: string): Promise<boolean> {
     const predictor = this.#playerCalled(viewer);
     await this.#toPredictions(predictor);
     const { page } = screenOf(predictor);
-    const name = `${this.#playerCalled(player).name} · ${spanish('playerList.disconnected')}`;
-    const card = page.getByRole('listitem').filter({ hasText: name });
+    const name = this.#playerCalled(player).name;
+    const card = page.getByRole('listitem').filter({
+      has: page.getByRole('radiogroup', { name: spanish('predict.voteOf', { name }) }),
+    });
     await card.waitFor();
     return (await card.getByText(spanish('predict.optional')).count()) === 1;
   }
@@ -5196,8 +5206,8 @@ export class E2eDriver implements GameDriver {
       seen.push({
         about: nickname ? 'nickname' : 'report',
         outcome: text.includes('retirado') ? 'withdrawn' : 'kept',
-        rule: /(?:apartado) (\S+?) de las condiciones/.exec(text)?.[1],
-        byAPerson: text.includes('una persona del equipo'),
+        rule: /apartado (\S+?) de las condiciones/i.exec(text)?.[1],
+        byAPerson: /una persona del equipo/i.test(text),
         howToAppeal: text.includes('reclamar'),
         facts: nickname
           ? new RegExp(
@@ -5274,42 +5284,30 @@ export class E2eDriver implements GameDriver {
     return (await this.#deviceOf(player)).vibrations;
   }
 
-  /** In the lobby, the speaker of its header; in the game, the switch of the menu. */
+  /** In the lobby as in the game, the switch of the menu. */
   async mute(player: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(player));
-    if (await this.isInTheLobby(player)) {
-      const mute = page.getByRole('button', { name: SCREEN.mute });
-      await mute.click();
-      await waitUntilAsync(async () => (await mute.getAttribute('aria-pressed')) === 'true');
-      return;
-    }
     await page.getByRole('button', { name: SCREEN.moreOptions }).click();
     const sound = page.getByRole('switch', { name: SCREEN.sound });
     await sound.click();
-    await waitUntilAsync(async () => (await sound.getAttribute('aria-checked')) === 'false');
+    await waitUntilAsync(async () => !(await sound.isChecked()));
     await page.keyboard.press('Escape');
   }
 
   async isMuted(player: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(player));
-    if (await this.isInTheLobby(player)) {
-      const mute = page.getByRole('button', { name: SCREEN.mute });
-      return (await mute.getAttribute('aria-pressed')) === 'true';
-    }
     await page.getByRole('button', { name: SCREEN.moreOptions }).click();
-    const checked = await page
-      .getByRole('switch', { name: SCREEN.sound })
-      .getAttribute('aria-checked');
+    const checked = await page.getByRole('switch', { name: SCREEN.sound }).isChecked();
     await page.keyboard.press('Escape');
-    return checked === 'false';
+    return !checked;
   }
 
   async muteInTheSettings(player: string): Promise<void> {
     await this.openSettings(player);
     const { page } = screenOf(this.#playerCalled(player));
-    const sound = page.getByRole('switch', { name: new RegExp(spanish('appSettings.sound')) });
+    const sound = page.getByRole('switch', { name: spanish('sound.label') });
     await sound.click();
-    await waitUntilAsync(async () => (await sound.getAttribute('aria-checked')) === 'false');
+    await waitUntilAsync(async () => !(await sound.isChecked()));
   }
 
   /** The same browser, so the same device: it opens the page again, as the app would. */
@@ -5380,7 +5378,7 @@ export class E2eDriver implements GameDriver {
   async goBackToTheStart(player: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(player));
     await page.getByRole('button', { name: spanish('noReturn.gone.action') }).click();
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
   }
 
   /** From the menu of the game: the screen goes back home, and the others hear it. */
@@ -5389,21 +5387,18 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(leaver);
     const playerId = this.#playerIdOf(leaver);
     if (!lastGameOf(leaver)) {
-      // From the lobby: out of the room.
+      // From the menu of the lobby: out of the room.
+      await page.getByRole('button', { name: SCREEN.moreOptions }).click();
       await page.getByRole('button', { name: spanish('lobby.leave'), exact: true }).click();
-      await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+      await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
       await this.#untilEveryoneSees(`${player} out of the room`, (lobby) =>
         lobby.players.every((seen) => seen.playerId !== playerId),
       );
       return;
     }
-    if (lastGameOf(leaver)?.stage.kind === 'ended') {
-      await page.getByRole('button', { name: SCREEN.endLeave }).click();
-    } else {
-      await page.getByRole('button', { name: SCREEN.moreOptions }).click();
-      await page.getByRole('button', { name: SCREEN.leave }).click();
-    }
-    await page.getByRole('heading', { name: SCREEN_TEXT('home.title') }).waitFor();
+    await page.getByRole('button', { name: SCREEN.moreOptions }).click();
+    await page.getByRole('button', { name: SCREEN.leave }).click();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
     await waitUntil(
       () =>
         this.#othersThan(leaver).every((other) => {
@@ -6238,7 +6233,7 @@ export class E2eDriver implements GameDriver {
     await page.getByRole('link', { name: new RegExp(spanish('appSettings.permissions')) }).click();
     const game = page.getByRole('switch', { name: new RegExp(spanish('permissions.game')) });
     // Clickable once the screen has read the permissions.
-    await page.locator('[role="switch"][aria-checked="true"]').first().waitFor();
+    await page.locator('[role="switch"]:checked').first().waitFor();
     await game.click();
     await page.getByRole('dialog', { name: spanish('permissions.withdraw.title') }).waitFor();
   }
@@ -6805,7 +6800,8 @@ export class E2eDriver implements GameDriver {
     return question.getByRole('radio').evaluateAll((radios, takenSource) => {
       const takenPattern = new RegExp(takenSource);
       return radios.map((radio) => {
-        const text = (radio.textContent ?? '').trim();
+        // A nickname already chosen says so in its name, not in its text, which also has «Elegido».
+        const text = (radio.getAttribute('aria-label') ?? radio.textContent ?? '').trim();
         const avatar = radio.querySelector('[data-face]');
         return {
           nickname: takenPattern.exec(text)?.groups?.name ?? text,
@@ -6984,7 +6980,7 @@ export class E2eDriver implements GameDriver {
     );
     await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
     await page.getByRole('button', { name: spanish('gameMenu.home') }).click();
-    await page.getByRole('heading', { name: spanish('home.title') }).waitFor();
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
     await listed;
   }
 
@@ -6995,7 +6991,7 @@ export class E2eDriver implements GameDriver {
 
   async homeSeenBy(user: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(user));
-    const home = page.getByRole('heading', { name: spanish('home.title') });
+    const home = page.getByRole('heading', { name: spanish('home.withYourGroup') });
     return steady(() => home.isVisible());
   }
 
@@ -7024,7 +7020,7 @@ export class E2eDriver implements GameDriver {
         response.request().method() === 'GET' && new URL(response.url()).pathname === '/sent-games',
     );
     await page.goto(`${this.#stack.webUrl}/app`);
-    await page.getByRole('heading', { name: spanish('home.title') }).waitFor();
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
     await listed;
   }
 
@@ -7217,7 +7213,9 @@ export class E2eDriver implements GameDriver {
 
   async missingSeenBy(user: string): Promise<readonly string[]> {
     const { page } = screenOf(this.#playerCalled(user));
-    const missing = page.getByRole('region', { name: SENT_SCREEN.missing });
+    const missing = page
+      .getByRole('region', { name: templateOf('sentGame.sent.missing_one') })
+      .or(page.getByRole('region', { name: templateOf('sentGame.sent.missing_other') }));
     await missing.waitFor();
     return (await missing.getByRole('listitem').allTextContents()).map((name) => name.trim());
   }
@@ -8266,7 +8264,6 @@ const SENT_SCREEN = {
   sent: spanish('sentGame.sent.title'),
   question: spanish('sentGame.who.question'),
   claimedMeanwhile: spanish('sentGame.who.claimedMeanwhile'),
-  missing: spanish('sentGame.sent.missing'),
 } as const;
 
 /** Where the web keeps that the device went through the result of a sent game (sent-game-result.tsx). */
@@ -8348,7 +8345,7 @@ async function untilTheSentGameShows(page: Page): Promise<void> {
     page.getByRole('main', { name: SCREEN.reveal }),
     page.getByText(unanchored(templateOf('sentGame.reveal.voted_one'))),
     page.getByText(unanchored(templateOf('sentGame.reveal.voted_other'))),
-    page.getByText(spanish('sentGame.errors.failed')),
+    page.getByRole('heading', { name: spanish('sentGame.errors.failed.title') }),
     page.getByRole('heading', { name: templateOf('sentGame.takenOut.title') }),
     ...headings,
   ]

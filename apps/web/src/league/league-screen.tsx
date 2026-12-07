@@ -4,13 +4,15 @@ import type {
   LeaguePreviewDto,
   ReportReasonDto,
 } from '@thelever-app/protocol';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
+import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon } from '../components/icon.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
+import { ScreenNote } from '../components/screen-note.tsx';
 import { SelfPlayerIdProvider } from '../components/self-player.tsx';
 import { leaguePath } from '../daily/daily-paths.ts';
-import styles from '../daily/daily.module.css';
 import type { Shared } from '../game/game-menu.tsx';
 import { GameToast } from '../game/game-toast.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
@@ -24,7 +26,8 @@ import { DilemmaScreen } from '../screens/dilemma-screen.tsx';
 import screen from '../screens/screen.module.css';
 import { shareWithLink } from '../sent-game/share-sent-game.ts';
 import { JoinLeague, type LeagueRefusal, LeagueRefused } from './join-league.tsx';
-import { ConfirmDialog, LeagueMenu, MembersSheet } from './league-menu.tsx';
+import styles from './league.module.css';
+import { LeagueMenu, MembersSheet } from './league-menu.tsx';
 import { LeagueReveal } from './league-reveal.tsx';
 import { leaguePlayOf, stepOf, tabsOf } from './league-view.ts';
 import { LeagueWeek } from './league-week.tsx';
@@ -81,7 +84,7 @@ export function LeagueScreen() {
   const [search] = useSearchParams();
   const dilemma = chosenOf(search.get('dilemma'));
   const api = useRoomApi();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = deviceLanguage(i18n);
   const goHome = useGoHome();
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
@@ -112,15 +115,17 @@ export function LeagueScreen() {
 
   switch (loaded.status) {
     case 'loading':
-      return <div className={screen.screen} aria-busy="true" />;
+      return (
+        <div className={screen.screen} aria-busy="true">
+          <ScreenHeader back={goHome} backLabel={t('home.back')} />
+          <ScreenNote role="status">{t('league.loading')}</ScreenNote>
+        </div>
+      );
     case 'failed':
       return (
         <div className={screen.screen}>
-          <main className={styles.main}>
-            <p className={styles.alert} role="alert">
-              <FailedLine />
-            </p>
-          </main>
+          <ScreenHeader back={goHome} backLabel={t('home.back')} />
+          <ScreenNote role="alert">{t('roomErrors.unknown')}</ScreenNote>
         </div>
       );
     case 'refused':
@@ -149,11 +154,6 @@ export function LeagueScreen() {
         </SelfPlayerIdProvider>
       );
   }
-}
-
-function FailedLine() {
-  const { t } = useTranslation();
-  return <>{t('roomErrors.unknown')}</>;
 }
 
 /** How often an open league is read again, while it is on screen: the reveal fills in meanwhile. */
@@ -287,11 +287,13 @@ function MemberLeague({
         open={takingOut !== undefined}
         onOpenChange={(open) => !open && setTakingOut(undefined)}
         title={t('league.takeOut.title', { nickname: takingOut?.nickname })}
-        body={[t('league.takeOut.body')]}
-        confirmLabel={t('league.takeOut.confirm', { nickname: takingOut?.nickname })}
-        cancelLabel={t('league.takeOut.cancel')}
+        text={t('league.takeOut.body')}
+        avatar={takingOut?.avatar}
+        confirm={t('league.takeOut.confirm', { nickname: takingOut?.nickname })}
+        cancel={t('league.takeOut.cancel')}
         onConfirm={() => {
           if (!takingOut) return;
+          setTakingOut(undefined);
           void api.takeOutOfLeague(league.leagueId, takingOut.memberId).finally(() => onChange());
         }}
       />
@@ -299,36 +301,28 @@ function MemberLeague({
         open={leaving}
         onOpenChange={setLeaving}
         title={t('league.leave.title', { name: league.name })}
-        body={[
+        text={[
           t('league.leave.body'),
           ...(founder && successor
             ? [t('league.leave.successor', { nickname: successor.nickname })]
             : []),
         ]}
-        confirmLabel={t('league.leave.confirm')}
-        cancelLabel={t('league.leave.cancel')}
-        onConfirm={() => void api.leaveLeague(league.leagueId).then(onHome, () => onChange())}
+        confirm={t('league.leave.confirm')}
+        cancel={t('league.leave.cancel')}
+        onConfirm={() => {
+          setLeaving(false);
+          void api.leaveLeague(league.leagueId).then(onHome, () => onChange());
+        }}
       />
     </>
   );
 
   if (view === 'week') {
     return (
-      <div className={screen.screen}>
-        <LeagueHeader
-          league={league}
-          label={t('league.week.title')}
-          menu={menu}
-          onClose={() => setView('day')}
-        />
-        <LeagueWeek league={league} />
-        <footer className={styles.footer}>
-          <button type="button" className={styles.secondary} onClick={() => setView('day')}>
-            {t('league.week.close')}
-          </button>
-        </footer>
+      <>
+        <LeagueWeek league={league} menu={menu} onClose={() => setView('day')} />
         {sheets}
-      </div>
+      </>
     );
   }
 
@@ -462,12 +456,10 @@ function MemberLeague({
   }
 
   return (
-    <div className={screen.screen}>
-      <LeagueHeader league={league} label={league.name} menu={menu} onClose={onHome} />
-      <main className={styles.main}>
-        <p className={styles.note} role="status">
-          {t('daily.none')}
-        </p>
+    <div className={`${screen.screen} ${screen.fixed}`}>
+      <ScreenHeader back={onHome} backLabel={t('home.back')} title={league.name} end={menu} />
+      <main tabIndex={0}>
+        <ScreenNote role="status">{t('daily.none')}</ScreenNote>
       </main>
       <footer className={styles.footer}>
         <button type="button" className={styles.secondary} onClick={() => setView('week')}>
@@ -477,33 +469,5 @@ function MemberLeague({
       </footer>
       {sheets}
     </div>
-  );
-}
-
-function LeagueHeader({
-  league,
-  label,
-  menu,
-  onClose,
-}: {
-  readonly league: LeagueDto;
-  readonly label: string;
-  readonly menu: ReactNode;
-  readonly onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <header className={styles.header} data-league={league.name}>
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label={t('home.back')}
-        onClick={onClose}
-      >
-        <Icon name="close" />
-      </button>
-      <span className={styles.headerTitle}>{label}</span>
-      {menu}
-    </header>
   );
 }

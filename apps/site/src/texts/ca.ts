@@ -4,6 +4,12 @@ import type { SiteTexts } from './site-texts.ts';
 const UPDATED = '23 de novembre de 2026';
 const GUIDES_UPDATED = '26 de novembre de 2026';
 
+/** «de vida i mort», «d’honestedat»: the name of a category after «de», elided before a vowel. */
+function ofCategory(name: string): string {
+  const lower = name.toLowerCase();
+  return /^h?[aeiouàâèéêíîòóôúû]/.test(lower) ? `d’${lower}` : `de ${lower}`;
+}
+
 export const ca: SiteTexts = {
   languageName: 'Català',
   languageMenu: 'Idioma',
@@ -133,13 +139,13 @@ export const ca: SiteTexts = {
     against: 'En contra:',
     byTheTeam: 'Text de l’equip de TheLever.',
     ad: 'Anunci',
-    moreOf: (name) => `Més dilemes: ${name.toLowerCase()}`,
+    moreOf: (name) => `Més dilemes ${ofCategory(name)}`,
   },
   gone: {
     title: 'Aquest dilema ja no és a TheLever',
     heading: 'Aquest dilema ja no és a TheLever',
     body: 'L’hem retirat del catàleg.',
-    moreOf: (name) => `Veure dilemes: ${name.toLowerCase()}`,
+    moreOf: (name) => `Veure dilemes ${ofCategory(name)}`,
   },
   notFound: {
     title: 'Aquesta pàgina no existeix',

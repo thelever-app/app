@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../components/icon.tsx';
+import { InlineAlert, ScreenNote } from '../components/screen-note.tsx';
 import screen from '../screens/screen.module.css';
 import { SettingsHeader } from './settings-header.tsx';
 import { CREDITS_PATH } from './settings-paths.ts';
@@ -58,13 +60,11 @@ export function NoticesScreen({ fetchNotices = fetch }: { readonly fetchNotices?
       <SettingsHeader title={t('credits.notices.title')} back={CREDITS_PATH} />
       <main className={styles.cards}>
         {notices.state === 'loading' && (
-          <p role="status" className={styles.cardText}>
-            {t('credits.notices.loading')}
-          </p>
+          <ScreenNote role="status">{t('credits.notices.loading')}</ScreenNote>
         )}
         {notices.state === 'failed' && (
-          <div role="alert" className={styles.card}>
-            <p className={styles.cardText}>{t('credits.notices.failed')}</p>
+          <>
+            <InlineAlert>{t('credits.notices.failed')}</InlineAlert>
             <button
               type="button"
               className={styles.cardLink}
@@ -75,18 +75,27 @@ export function NoticesScreen({ fetchNotices = fetch }: { readonly fetchNotices?
             >
               {t('credits.notices.retry')}
             </button>
-          </div>
+          </>
         )}
+        {/* Each text folded under its library: all of them open would make a screen too long. */}
         {notices.state === 'loaded' &&
           notices.notices.map(({ name, version, licence, author, text }) => (
             <section key={`${name}@${version}`} className={styles.card}>
               <h2 className={styles.cardTitle}>
                 {name} {version}
               </h2>
-              <p className={styles.cardText}>{t('credits.notices.licence', { licence })}</p>
-              {/* A package without a text of its own: its author and the licence as published. */}
-              {!text && author && <p className={styles.cardText}>Copyright (c) {author}</p>}
-              <pre className={styles.licence}>{text ?? notices.licences[licence]}</pre>
+              <p className={styles.noticeLicence}>{t('credits.notices.licence', { licence })}</p>
+              <details className={styles.notice}>
+                <summary className={styles.noticeSummary}>
+                  {t('credits.notices.text')}
+                  <span className={styles.noticeToggle}>
+                    <Icon name="expandMore" size={20} />
+                  </span>
+                </summary>
+                {/* A package without a text of its own: its author and the licence as published. */}
+                {!text && author && <p className={styles.licence}>Copyright (c) {author}</p>}
+                <pre className={styles.licence}>{text ?? notices.licences[licence]}</pre>
+              </details>
             </section>
           ))}
       </main>

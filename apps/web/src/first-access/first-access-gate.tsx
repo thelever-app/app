@@ -86,7 +86,7 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
   if (!status) {
     return (
       <div className={screen.screen}>
-        <main className={styles.stop} role={failed ? 'alert' : 'status'}>
+        <main className={styles.message} role={failed ? 'alert' : 'status'}>
           {failed ? (
             <>
               <p className={styles.muted}>{t('roomErrors.unknown')}</p>
@@ -114,12 +114,16 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
       return <StopScreen reason={status.step} />;
     case 'age':
       return started ? (
-        <AgeScreen monthOfBirthAskedFrom={status.monthOfBirthAskedFrom} onDeclared={setStatus} />
+        <AgeScreen
+          monthOfBirthAskedFrom={status.monthOfBirthAskedFrom}
+          onDeclared={setStatus}
+          onBack={() => setStarted(false)}
+        />
       ) : (
         <WelcomeScreen inviter={inviter} onStart={() => setStarted(true)} />
       );
     case 'documents':
-      return <LegalScreen status={status} onAccepted={setStatus} />;
+      return <LegalScreen status={status} onAccepted={setStatus} afterTheAge={started} />;
     case 'done':
       return cookies ? (
         <UnderEighteenProvider underEighteen={status.underEighteen}>

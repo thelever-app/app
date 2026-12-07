@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Icon } from '../components/icon.tsx';
 import screen from '../screens/screen.module.css';
 import { SettingsHeader } from './settings-header.tsx';
-import { CONTACT_EMAIL, ILLEGAL_CONTENT_PATH, SETTINGS_PATH } from './settings-paths.ts';
+import { CONTACT_EMAIL, FROM_APP, ILLEGAL_CONTENT_PATH, SETTINGS_PATH } from './settings-paths.ts';
 import styles from './settings.module.css';
 
 /**
@@ -44,8 +44,10 @@ export function ContactScreen() {
         <section className={styles.card}>
           <h2 className={styles.cardTitle}>{t('contact.reportTitle')}</h2>
           <p className={styles.cardText}>{t('contact.reportText')}</p>
-          <Link className={styles.cardLink} to={ILLEGAL_CONTENT_PATH}>
+          {/* The form is of the public web too: from here it knows to lead back. */}
+          <Link className={styles.cardLink} to={ILLEGAL_CONTENT_PATH} state={FROM_APP}>
             {t('contact.openForm')}
+            <Icon name="openInNew" size={18} />
           </Link>
         </section>
         <section className={styles.card}>

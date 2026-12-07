@@ -35,6 +35,15 @@
   color: color-mix(in srgb, var(--color-bg) 88%, var(--color-ink));
 }
 
+/* The category of the dilemma, as the vote shows it. */
+.category {
+  composes: category from '../screens/dilemma-card.module.css';
+}
+
+.categoryIcon {
+  composes: categoryIcon from '../screens/dilemma-card.module.css';
+}
+
 .dilemma {
   composes: dilemmaReveal from '../styles/typography.module.css';
   margin: 0;

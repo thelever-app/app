@@ -29,7 +29,7 @@ describe('SupportCard', () => {
     const { t } = await renderFor(false);
 
     // Assert
-    const card = screen.getByRole('complementary', { name: t('donations.card.link') });
+    const card = screen.getByRole('complementary', { name: t('donations.card.title') });
     expect(card.textContent).toContain(t('donations.card.title'));
     expect(card.textContent).toContain(t('donations.card.text'));
     const link = screen.getByRole('link', {
@@ -44,7 +44,7 @@ describe('SupportCard', () => {
     const { t } = await renderFor(true);
 
     // Assert
-    expect(screen.queryByRole('complementary', { name: t('donations.card.link') })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: t('donations.card.title') })).toBeNull();
   });
 
   it('should not invite to donate inside the app of Google Play', async () => {
@@ -52,7 +52,7 @@ describe('SupportCard', () => {
     const { t } = await renderFor(false, true);
 
     // Assert
-    expect(screen.queryByRole('complementary', { name: t('donations.card.link') })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: t('donations.card.title') })).toBeNull();
   });
 
   it('should go once closed, and not come back on the device', async () => {
@@ -61,12 +61,12 @@ describe('SupportCard', () => {
 
     // Act
     fireEvent.click(screen.getByRole('button', { name: t('donations.card.close') }));
-    const closed = screen.queryByRole('complementary', { name: t('donations.card.link') });
+    const closed = screen.queryByRole('complementary', { name: t('donations.card.title') });
     unmount();
     await renderFor(false);
 
     // Assert
     expect(closed).toBeNull();
-    expect(screen.queryByRole('complementary', { name: t('donations.card.link') })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: t('donations.card.title') })).toBeNull();
   });
 });

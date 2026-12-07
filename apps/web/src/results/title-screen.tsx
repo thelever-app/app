@@ -3,29 +3,23 @@ import type { PlayState } from '../game/play-state.ts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
-import { Icon } from '../components/icon.tsx';
 import { usePlayerName } from '../components/players.ts';
-import { TITLE_ICONS, type GameTitle, type TitleHolder } from './titles.ts';
+import type { GameTitle, TitleHolder } from './titles.ts';
 import styles from './results.module.css';
 
 type Player = GameStateDto['players'][number];
 
 /**
- * One title of the game on a screen of its own, as on a podium: which of the titles it is, its sign
- * and name, who won it, with their avatars and the fact that earned it, and who came right after.
- * On a tie, every winner.
+ * One title of the game on a screen of its own, as on a podium: what it means, who won it, with
+ * their avatars and the fact that earned it, and who came right after. On a tie, every winner. Its
+ * sign and name are the chip on show in the strip of the results.
  */
 export function TitleScreen({
   game,
   title,
-  position,
-  total,
 }: {
   readonly game: PlayState;
   readonly title: GameTitle;
-  /** Where the title is among the titles with a screen, from 0. */
-  readonly position: number;
-  readonly total: number;
 }) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
@@ -49,11 +43,8 @@ export function TitleScreen({
 
   return (
     <section className={styles.titleScreen} aria-labelledby={titleId} data-title={title.title}>
-      <p className={styles.titleCount}>
-        {t('results.titleCount', { position: position + 1, total })}
-      </p>
-      <h1 id={titleId} className={styles.titleName}>
-        <Icon name={TITLE_ICONS[title.title]} size={18} />
+      {/* Its sign is already the chip on show in the strip above, as its place is in the header. */}
+      <h1 id={titleId} className={styles.hidden}>
         {t(`results.titles.${title.title}`)}
       </h1>
       <p className={styles.titleMeaning}>{t(`results.meanings.${title.title}`)}</p>
@@ -81,8 +72,14 @@ export function TitleScreen({
         <p className={styles.runnerUp} data-testid="title-runner-up">
           {t('results.runnerUp', {
             position: t('ranking.position', { position: title.winners.length + 1 }),
-            names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
-              title.runnersUp.map(namesOf),
+            names: runnersUpOf(
+              title.runnersUp.map(({ playerIds }) =>
+                playerIds.flatMap((playerId) => {
+                  const player = playerOf(playerId);
+                  return player ? nameOf(player) : [];
+                }),
+              ),
+              i18n.language,
             ),
             fact: figureOf(title.runnersUp[0]!),
           })}
@@ -90,6 +87,27 @@ export function TitleScreen({
       )}
     </section>
   );
+}
+
+/**
+ * Who came right after the winners, by their names: each group once, its names joined as the
+ * language joins them. People alone make one list, «Ana y Luis»; pairs are set apart from each
+ * other, «Ana y Marta / Luis y Marta».
+ */
+export function runnersUpOf(groups: readonly (readonly string[])[], language: string): string {
+  const list = new Intl.ListFormat(language, { type: 'conjunction' });
+  const seen = new Set<string>();
+  const distinct = groups
+    .map((names) => [...new Set(names)])
+    .filter((names) => {
+      const key = [...names].sort().join('\n');
+      if (names.length === 0 || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  return distinct.every((names) => names.length === 1)
+    ? list.format(distinct.flat())
+    : distinct.map((names) => list.format(names)).join(' / ');
 }
 
 /**

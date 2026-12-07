@@ -1,13 +1,12 @@
 import type { GameStateDto } from '@thelever-app/protocol';
 import { useTranslation } from 'react-i18next';
-import mascotWaiting from '../assets/brand/mascot-waiting.svg';
-import { Icon } from '../components/icon.tsx';
 import { PlayerList } from '../components/player-list.tsx';
 import { isAnonymous, pendingCountOf } from '../components/players.ts';
+import { GameHeader } from '../components/game-header.tsx';
 import { StationLine } from '../components/station-line.tsx';
+import { StatusScreen } from '../components/status-screen.tsx';
 import { GameMenu } from '../game/game-menu.tsx';
 import { GameTimer } from '../game/game-timer.tsx';
-import screen from './screen.module.css';
 import styles from './waiting-screen.module.css';
 
 interface WaitingScreenProps {
@@ -37,43 +36,29 @@ export function WaitingScreen({
   const host = game.players.find(({ playerId }) => playerId === game.hostId)?.nickname ?? '';
 
   return (
-    <div className={`${screen.screen} ${screen.fixed}`}>
-      <header className={styles.header}>
-        <div className={styles.top}>
-          <p className={styles.position}>
-            {t('waiting.position', { position: position + 1, total })}
-          </p>
-          <GameTimer game={game} />
-          <GameMenu
-            code={game.code}
-            onShowQr={onShowQr}
-            onRevealEarly={isHost ? onRevealEarly : undefined}
-            onRestart={onRestart}
-            onLeave={onLeave}
-          />
-        </div>
-        <StationLine stations={total} passed={position} />
-      </header>
-      <main className={styles.main} tabIndex={0}>
-        <div className={styles.intro}>
-          <div className={styles.titleRow}>
-            <h1 className={styles.title}>{t('waiting.title')}</h1>
-            <span className={styles.mascot}>
-              <img src={mascotWaiting} alt={t('waiting.mascotWaiting')} width={72} height={72} />
-            </span>
-          </div>
-          <p className={styles.subtitle}>{t('waiting.subtitle')}</p>
-          {onChange && (
-            <button type="button" className={styles.review} onClick={onChange}>
-              <Icon name="edit" size={18} />
-              {t('waiting.change')}
-            </button>
-          )}
-        </div>
-        <PlayerList game={game} anonymous={isAnonymous(game)} />
-      </main>
-      <footer className={styles.footer}>
-        {isHost ? (
+    <StatusScreen
+      header={
+        <GameHeader
+          label={t('waiting.position', { position: position + 1, total })}
+          action={<GameTimer game={game} />}
+          menu={
+            <GameMenu
+              code={game.code}
+              onShowQr={onShowQr}
+              onRevealEarly={isHost ? onRevealEarly : undefined}
+              onRestart={onRestart}
+              onLeave={onLeave}
+            />
+          }
+        >
+          <StationLine stations={total} passed={position} />
+        </GameHeader>
+      }
+      title={t('waiting.title')}
+      text={t('waiting.subtitle')}
+      change={onChange && { label: t('waiting.change'), onClick: onChange }}
+      footer={
+        isHost ? (
           <>
             <button type="button" className={styles.launch} onClick={onRevealEarly}>
               {t('waiting.revealEarly')}
@@ -84,8 +69,10 @@ export function WaitingScreen({
           </>
         ) : (
           <p className={styles.guest}>{t('waiting.guest', { host })}</p>
-        )}
-      </footer>
-    </div>
+        )
+      }
+    >
+      <PlayerList game={game} anonymous={isAnonymous(game)} />
+    </StatusScreen>
   );
 }

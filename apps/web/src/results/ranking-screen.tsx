@@ -1,9 +1,10 @@
 import { inRoom, type PlayState } from '../game/play-state.ts';
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Avatar } from '../avatar/avatar.tsx';
+import { FooterBack } from '../components/footer-back.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { Icon } from '../components/icon.tsx';
+import { RankingRow, RankingRows } from '../components/ranking-row.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
 import type { Shared } from '../game/game-menu.tsx';
 import { ResultsHeader } from './results-header.tsx';
@@ -76,11 +77,7 @@ export function RankingScreen({
         <p className={styles.note}>{nominal ? t('ranking.nominalNote') : t('ranking.note')}</p>
       </main>
       <footer className={styles.footer}>
-        {onBack && (
-          <button type="button" className={styles.back} onClick={onBack}>
-            {t('results.back')}
-          </button>
-        )}
+        {onBack && <FooterBack label={t('results.back')} onClick={onBack} />}
         {next}
       </footer>
       {room && <GroupProgressSheet game={room} open={isGroupOpen} onOpenChange={setIsGroupOpen} />}
@@ -104,34 +101,22 @@ export function RankingList({
     return player ? [{ ...ranked, player }] : [];
   });
   return (
-    <ol className={styles.ranking} aria-labelledby={labelledBy}>
+    <RankingRows labelledBy={labelledBy}>
       {rows.map(({ playerId, points, position, player }) => (
-        <li
+        <RankingRow
           key={playerId}
-          className={styles.row}
-          data-self={playerId === game.playerId ? '' : undefined}
-        >
-          <span className={styles.position}>{t('ranking.position', { position })}</span>
-          <Avatar avatar={player.avatar} size="s" />
-          <span className={styles.name}>{nameOf(player)}</span>
-          <span className={styles.badges}>
-            {titlesOf(game.results, playerId).map(({ title }) => (
-              <span
-                key={title}
-                className={title === 'el-mentalista' ? styles.mentalist : styles.titleBadge}
-                role="img"
-                aria-label={t(`results.titles.${title}`)}
-              >
-                <Icon name={TITLE_ICONS[title]} size={18} />
-              </span>
-            ))}
-          </span>
-          <span className={styles.points}>
-            {t('ranking.points', { points })}
-            <span className={styles.hidden}> {t('ranking.pointsUnit')}</span>
-          </span>
-        </li>
+          position={position}
+          avatar={player.avatar}
+          name={nameOf(player)}
+          points={points}
+          self={playerId === game.playerId}
+          badges={titlesOf(game.results, playerId).map(({ title }) => ({
+            key: title,
+            icon: TITLE_ICONS[title],
+            label: t(`results.titles.${title}`),
+          }))}
+        />
       ))}
-    </ol>
+    </RankingRows>
   );
 }

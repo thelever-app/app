@@ -9,7 +9,7 @@ describe('App', () => {
     const { t } = await renderAtRoute(<App />, { at: '/app' });
 
     // Assert
-    expect(await screen.findByRole('heading', { name: t('home.title') })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: t('home.withYourGroup') })).toBeDefined();
   });
 
   it('should show the room of the code in the address before joining', async () => {

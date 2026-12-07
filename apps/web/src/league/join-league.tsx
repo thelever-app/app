@@ -1,16 +1,27 @@
-import type { AvatarDto, LeaguePreviewDto } from '@thelever-app/protocol';
+import {
+  type AvatarDto,
+  type LeaguePreviewDto,
+  NICKNAME_MAX_LENGTH,
+  withoutHiddenCharacters,
+} from '@thelever-app/protocol';
 import { useActionState, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { randomAvatar } from '../avatar/random-avatar.ts';
+import { AdultsBadge } from '../components/adults-badge.tsx';
 import { Icon } from '../components/icon.tsx';
-import styles from '../daily/daily.module.css';
+import { RefusalScreen } from '../components/refusal-screen.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
+import { SubmitButton } from '../components/submit-button.tsx';
 import { lastNickname, rememberNickname } from '../identity/last-nickname.ts';
+import { AMBIENCE_ICONS } from '../lobby/ambiences.ts';
 import { AvatarPickerSheet } from '../lobby/avatar-picker-sheet.tsx';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
+import form from '../screens/form.module.css';
 import screen from '../screens/screen.module.css';
+import styles from './league.module.css';
 
 /** Why the link of a league does not let the player in. */
 export type LeagueRefusal = 'gone' | 'full' | 'adults' | 'taken-out';
@@ -66,87 +77,96 @@ export function JoinLeague({
   const sameAsTaken = taken !== undefined && nickname.trim() === taken;
 
   return (
-    <div className={screen.screen}>
-      <header className={styles.header}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={t('home.back')}
-          onClick={onHome}
-        >
-          <Icon name="arrowBack" />
-        </button>
-      </header>
-      <form action={join} className={styles.main} data-testid="join-league">
-        <h1 className={styles.heading}>{preview.name}</h1>
-        <div className={styles.faces} data-testid="league-preview-members">
-          {preview.members.map((member) => (
-            <span key={member.nickname} data-member={member.nickname}>
-              <Avatar avatar={member.avatar} size="xs" />
-            </span>
-          ))}
-          <span className={styles.leagueLine}>{names}</span>
-        </div>
-        <section className={styles.card}>
-          <p className={styles.label}>{t('league.join.dailyDilemmas')}</p>
-          <p className={styles.text} data-testid="league-daily-dilemmas">
-            {preview.dailyDilemmas.map((each) => (
-              <span key={each} className={styles.leagueName} data-ambience={each}>
-                {t(`league.dailyDilemmas.${each}.name`)}
-                {each === 'spicy' && (
-                  <span className={styles.adults}>
-                    <Icon name="localFireDepartment" size={14} />
-                    {t('daily.adults')}
-                  </span>
-                )}{' '}
+    <>
+      <form action={join} className={`${screen.screen} ${screen.fixed}`} data-testid="join-league">
+        <ScreenHeader back={onHome} backLabel={t('home.back')} />
+        <main className={styles.main}>
+          <section className={styles.preview} aria-labelledby="league-name">
+            <h1 id="league-name" className={styles.name}>
+              {preview.name}
+            </h1>
+            <div className={styles.inside}>
+              <ul className={styles.faces} data-testid="league-preview-members">
+                {preview.members.map((member) => (
+                  <li key={member.nickname} data-member={member.nickname}>
+                    <Avatar avatar={member.avatar} size="xs" />
+                  </li>
+                ))}
+              </ul>
+              <span className={styles.names}>{names}</span>
+            </div>
+            <div className={styles.dailyDilemmas}>
+              <span className={styles.signage}>{t('league.join.dailyDilemmas')}</span>
+              <ul className={styles.chips} data-testid="league-daily-dilemmas">
+                {preview.dailyDilemmas.map((each) => (
+                  <li key={each} className={styles.chip} data-ambience={each}>
+                    <span className={styles.chipIcon}>
+                      <Icon name={AMBIENCE_ICONS[each]} size={18} />
+                    </span>
+                    <span className={styles.chipName}>
+                      {t(`league.dailyDilemmas.${each}.name`)}
+                    </span>
+                    {each === 'spicy' && <AdultsBadge />}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className={styles.line}>
+              <Icon name="visibility" size={20} />
+              <span>
+                <strong>{t('league.join.perDay', { count: preview.dailyDilemmas.length })}</strong>{' '}
+                {t('league.join.reveal')}
               </span>
-            ))}
-          </p>
-          <p className={styles.note}>
-            {t('league.join.perDay', { count: preview.dailyDilemmas.length })}{' '}
-            {t('league.join.reveal')}
-          </p>
-          {preview.dailyDilemmas.includes('spicy') && (
-            <p className={styles.note}>
-              {t('league.join.withAdults')} {t('league.join.adultsOnly')}
             </p>
-          )}
-        </section>
-        <div className={styles.field}>
-          <label htmlFor="league-join-nickname">{t('league.create.nickname')}</label>
-          <div className={styles.member}>
+            {preview.dailyDilemmas.includes('spicy') && (
+              <p className={styles.line}>
+                <Icon name="adultsOnly" size={20} />
+                <span>
+                  <strong>{t('league.join.withAdults')}</strong> {t('league.join.adultsOnly')}
+                </span>
+              </p>
+            )}
+          </section>
+          <div className={form.identity}>
             <AvatarButton avatar={avatar} onClick={() => setPickingAvatar(true)} />
-            <input
-              id="league-join-nickname"
-              value={nickname}
-              maxLength={24}
-              onChange={(event) => setNickname(event.target.value)}
-              autoComplete="nickname"
-              aria-invalid={sameAsTaken}
-            />
+            <label className={form.field}>
+              {t('league.create.nickname')}
+              <input
+                className={styles.input}
+                id="league-join-nickname"
+                value={nickname}
+                maxLength={NICKNAME_MAX_LENGTH}
+                onChange={(event) => setNickname(withoutHiddenCharacters(event.target.value))}
+                autoComplete="nickname"
+                aria-invalid={sameAsTaken}
+              />
+            </label>
           </div>
           {sameAsTaken && (
-            <p className={styles.alert} role="alert" data-testid="league-nickname-taken">
+            <p className={styles.taken} role="alert" data-testid="league-nickname-taken">
+              <Icon name="error" size={20} />
               {t('league.join.nicknameTaken', { nickname: taken })}
             </p>
           )}
-        </div>
-        {failed && (
-          <p className={styles.alert} role="alert">
-            {t('roomErrors.unknown')}
-          </p>
-        )}
-        <button
-          type="submit"
-          className={styles.primary}
-          disabled={nickname.trim() === '' || sameAsTaken || joining}
-        >
-          {nickname.trim() === ''
-            ? t('league.create.missingNickname')
-            : sameAsTaken
-              ? t('league.join.chooseAnother')
-              : t('league.join.submit')}
-        </button>
+          {failed && (
+            <p className={form.error} role="alert">
+              {t('roomErrors.unknown')}
+            </p>
+          )}
+        </main>
+        <footer className={styles.footer}>
+          <SubmitButton
+            pending={joining}
+            disabled={nickname.trim() === '' || sameAsTaken}
+            text={
+              nickname.trim() === ''
+                ? t('league.create.missingNickname')
+                : sameAsTaken
+                  ? t('league.join.chooseAnother')
+                  : t('league.join.submit')
+            }
+          />
+        </footer>
       </form>
       {pickingAvatar && (
         <AvatarPickerSheet
@@ -156,7 +176,7 @@ export function JoinLeague({
           onClose={() => setPickingAvatar(false)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -174,29 +194,27 @@ export function LeagueRefused({
   readonly onHome: () => void;
 }) {
   const { t } = useTranslation();
-  const title = t(`league.refused.${refusal}Title`, {
-    founder: preview?.founder,
-    name: preview?.name,
-  });
+  const takenOut = refusal === 'taken-out';
   return (
-    <div className={screen.screen}>
-      <header className={styles.header}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={t('home.back')}
-          onClick={onHome}
-        >
-          <Icon name={refusal === 'taken-out' ? 'close' : 'arrowBack'} />
-        </button>
-      </header>
-      <main className={styles.main} data-testid="league-refused" data-refusal={refusal}>
-        <h1 className={styles.heading}>{title}</h1>
-        <p className={styles.note}>{t(`league.refused.${refusal}Body`)}</p>
-        <button type="button" className={styles.primary} onClick={onHome}>
-          {t('gameMenu.home')}
-        </button>
-      </main>
+    <div className={styles.contents} data-testid="league-refused" data-refusal={refusal}>
+      <RefusalScreen
+        onBack={onHome}
+        backLabel={t('gameMenu.home')}
+        title={t(`league.refused.${refusal}Title`, {
+          founder: preview?.founder,
+          name: preview?.name,
+        })}
+        text={t(`league.refused.${refusal}Body`)}
+        illustration={
+          takenOut ? (
+            <span className={styles.noEntry}>
+              <Icon name="doNotDisturbOn" size={28} />
+            </span>
+          ) : undefined
+        }
+        action={takenOut ? undefined : { label: t('gameMenu.home'), onClick: onHome }}
+        atTop={takenOut}
+      />
     </div>
   );
 }

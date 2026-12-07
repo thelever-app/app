@@ -2,8 +2,9 @@ import { Dialog } from 'radix-ui';
 import { useActionState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
+import { InlineAlert } from '../components/screen-note.tsx';
+import sheet from '../components/sheet.module.css';
 import { forgetDevice } from '../identity/forget-device.ts';
-import sheet from '../lobby/sheet.module.css';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import styles from './settings.module.css';
 
@@ -51,26 +52,28 @@ export function DeleteDataSheet({ onClose, onDeleted }: DeleteDataSheetProps) {
           <form action={confirm} className={styles.sheetForm}>
             <div aria-hidden="true" className={sheet.handle} />
             <Dialog.Title className={sheet.title}>{t('deleteData.title')}</Dialog.Title>
-            <Dialog.Description asChild>
-              <ul className={styles.points}>
-                {POINTS.map(([point, icon]) => (
-                  <li key={point} className={styles.point}>
-                    <Icon name={icon} size={20} />
-                    <span>{t(`deleteData.${point}`)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Dialog.Description>
-            <p className={styles.cardText}>{t('deleteData.undo')}</p>
-            {failed && (
-              <p className={styles.cardText} role="alert">
-                {t('deleteData.failed')}
-              </p>
-            )}
-            <button type="submit" className={sheet.dark} disabled={pending}>
-              {t('deleteData.confirm')}
-            </button>
-            <Dialog.Close className={sheet.secondary}>{t('deleteData.cancel')}</Dialog.Close>
+            <div className={sheet.content} tabIndex={0}>
+              <Dialog.Description asChild>
+                <ul className={styles.points}>
+                  {POINTS.map(([point, icon]) => (
+                    <li key={point} className={styles.point}>
+                      <span className={styles.pointIcon}>
+                        <Icon name={icon} size={20} />
+                      </span>
+                      <p className={styles.pointText}>{t(`deleteData.${point}`)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </Dialog.Description>
+            </div>
+            <div className={sheet.footer}>
+              {failed && <InlineAlert>{t('deleteData.failed')}</InlineAlert>}
+              <p className={styles.sheetNote}>{t('deleteData.undo')}</p>
+              <button type="submit" className={styles.dark} disabled={pending}>
+                {t('deleteData.confirm')}
+              </button>
+              <Dialog.Close className={sheet.secondary}>{t('deleteData.cancel')}</Dialog.Close>
+            </div>
           </form>
         </Dialog.Content>
       </Dialog.Portal>

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GameTimer } from '../game/game-timer.tsx';
 import { inRoom, type PlayState } from '../game/play-state.ts';
+import { GameHeader, VISIBLE_PLAYERS } from './game-header.tsx';
 import { GroupProgressSheet } from './group-progress-sheet.tsx';
 import { Icon } from './icon.tsx';
 import {
@@ -15,9 +16,6 @@ import {
 } from './players.ts';
 import { StationLine } from './station-line.tsx';
 import styles from './progress-strip.module.css';
-
-/** How many players fit in the strip at 360 px; the rest are shown as +N. */
-const VISIBLE_PLAYERS = 4;
 
 /** How long the strip says who moved everyone on to the round. */
 export const MOVED_ON_NOTICE_MS = 3000;
@@ -54,16 +52,24 @@ export function ProgressStrip({ game, label, menu, showGroup = true }: ProgressS
   }, [mover, seenPosition]);
 
   return (
-    <header className={styles.header}>
-      <div className={styles.top}>
-        <p className={styles.position}>{label}</p>
-        {inRoom(game) && <GameTimer game={game} />}
-        {menu}
-      </div>
-      <StationLine stations={game.dilemmas.length} passed={position} />
+    <GameHeader label={label} action={inRoom(game) && <GameTimer game={game} />} menu={menu}>
+      <StationLine
+        stations={game.dilemmas.length}
+        passed={position}
+        alsoPassed={inRoom(game) ? undefined : answeredAfter(game, position)}
+      />
       {showGroup && inRoom(game) && <Group game={game} mover={mover} />}
       {showGroup && !inRoom(game) && game.whoAnswered && <WhoAnsweredToday game={game} />}
-    </header>
+    </GameHeader>
+  );
+}
+
+/** In a sent game, the dilemmas after the one on screen the member has answered: they are changing them. */
+function answeredAfter(game: PlayState, position: number): number[] {
+  return game.dilemmas.flatMap(({ dilemmaId }, index) =>
+    index > position && game.answers.some((answer) => answer.dilemmaId === dilemmaId)
+      ? [index]
+      : [],
   );
 }
 

@@ -6,8 +6,17 @@ import type {
 import { type CSSProperties, type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
+import { GameHeader, GamePlayers } from '../components/game-header.tsx';
+import { FooterBack } from '../components/footer-back.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { MoveOnButton } from '../components/move-on-button.tsx';
+import {
+  DistributionBar,
+  DistributionBars,
+  FewVotes,
+  optionColorOf,
+  sharesOf,
+} from '../components/distribution-bars.tsx';
 import { Icon } from '../components/icon.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
 import { DilemmaText, personInTheGapOf } from '../game/dilemma-text.tsx';
@@ -16,6 +25,7 @@ import { inRoom, type PlayState } from '../game/play-state.ts';
 import { PlayerMenuSheet } from '../game/player-menu-sheet.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { ReportThanks } from '../game/report-thanks.tsx';
+import { percentOf } from '../i18n/format.ts';
 import { missedOf } from './missed.ts';
 import {
   type ReactionTarget,
@@ -30,9 +40,6 @@ import styles from './reveal-screen.module.css';
 type Game = PlayState;
 type Reveal = NonNullable<GameStateDto['reveal']>;
 type Player = Game['players'][number];
-
-/** How many players fit in the head of the reveal at 360 px; the rest are shown as +N. */
-const VISIBLE_PLAYERS = 6;
 
 interface RevealScreenProps {
   readonly game: Game;
@@ -76,8 +83,10 @@ interface RevealScreenProps {
   readonly onBack?: (() => void) | undefined;
   /** What the way on says, where it is not that of a room. */
   readonly nextLabel?: string | undefined;
-  /** What the header says in place of the position of the dilemma: the reveal of a day of a league. */
+  /** What the header says in place of the position of the dilemma: the name of a league. */
   readonly label?: string | undefined;
+  /** What follows that label, never cut: «Revelación del día». */
+  readonly stage?: string | undefined;
   /** In a league: its own menu in place of that of a game. */
   readonly menu?: ReactNode;
   /** In a league: the daily dilemmas of the day, to go from one to the other. */
@@ -86,7 +95,7 @@ interface RevealScreenProps {
   readonly before?: ReactNode;
   /** In a league: what follows the votes, who is still to predict and who guessed whom. */
   readonly after?: ReactNode;
-  /** What the points of the player are said in: «por ahora» while the day of a league is open. */
+  /** What is said under the points of the player: «por ahora» while the day of a league is open. */
   readonly pointsUnit?: string | undefined;
 }
 
@@ -124,6 +133,7 @@ export function RevealScreen({
   onBack,
   nextLabel,
   label,
+  stage,
   menu,
   tabs,
   before,
@@ -155,21 +165,24 @@ export function RevealScreen({
 
   return (
     <div className={styles.screen}>
-      <header className={styles.header}>
-        <div className={styles.top}>
-          <p className={styles.position}>
-            {label ??
-              (!strip &&
-                t('reveal.position', {
-                  position: reveal.position + 1,
-                  total: game.dilemmas.length,
-                }))}
-          </p>
+      <GameHeader
+        label={
+          label ??
+          (!strip &&
+            t('reveal.position', {
+              position: reveal.position + 1,
+              total: game.dilemmas.length,
+            }))
+        }
+        stage={stage}
+        action={
           <button type="button" className={styles.like} aria-pressed={liked} onClick={toggleLike}>
             <Icon name={liked ? 'thumbUpFilled' : 'thumbUp'} size={20} />
             {t('reveal.like')}
           </button>
-          {menu ?? (
+        }
+        menu={
+          menu ?? (
             <GameMenu
               code={room?.code}
               onShowQr={onShowQr}
@@ -181,17 +194,18 @@ export function RevealScreen({
               onLeave={onLeave}
               onHome={onHome}
             />
-          )}
-        </div>
+          )
+        }
+      >
         {room && (
-          <Players
+          <GamePlayers
             players={room.players}
             selfId={room.playerId}
             onOpen={(player) => setReporting({ step: 'menu', player })}
           />
         )}
         {tabs}
-      </header>
+      </GameHeader>
       <main
         className={styles.main}
         data-variant={anonymous ? 'anonymous' : 'nominal'}
@@ -258,11 +272,7 @@ export function RevealScreen({
       </main>
       {onReady && (
         <footer className={styles.footer}>
-          {onBack && (
-            <button type="button" className={styles.back} onClick={onBack}>
-              {t('results.back')}
-            </button>
-          )}
+          {onBack && <FooterBack label={t('results.back')} onClick={onBack} />}
           <MoveOnButton
             game={game}
             label={nextLabel ?? (isLast ? t('reveal.toResults') : t('reveal.next'))}
@@ -325,11 +335,7 @@ export function RevealScreen({
   function sheetTextsOf(target: ReactionTarget) {
     const privacy = anonymous ? t('react.anonymousPrivacy') : t('react.nominalPrivacy');
     if (target.kind === 'dilemma') {
-      return {
-        title: t('react.dilemmaTitle'),
-        prompt: t('react.toDilemma'),
-        notes: [privacy],
-      };
+      return { title: t('react.dilemmaTitle'), notes: [privacy] };
     }
     const voter = playerOf(target.playerId);
     const vote = reveal.votes.find(({ playerId }) => playerId === target.playerId)?.vote;
@@ -415,55 +421,6 @@ function DilemmaReactions({
   );
 }
 
-/** Who is in the game, the player first, as on the strip of the decision. */
-export function Players({
-  players,
-  selfId,
-  onOpen,
-}: {
-  readonly players: readonly Player[];
-  readonly selfId: string;
-  /** Opens the menu of another player, to report their nickname; none where it cannot be done. */
-  readonly onOpen?: (player: Player) => void;
-}) {
-  const { t } = useTranslation();
-  const nameOf = usePlayerName();
-  const inGame = [
-    ...players.filter(({ left, playerId }) => !left && playerId === selfId),
-    ...players.filter(({ left, playerId }) => !left && playerId !== selfId),
-  ];
-  const visible = inGame.slice(0, VISIBLE_PLAYERS);
-  const hidden = inGame.length - visible.length;
-  return (
-    <div className={styles.players}>
-      <ul className={styles.avatars}>
-        {visible.map((player) => (
-          <li key={player.playerId} title={nameOf(player)}>
-            {onOpen && player.playerId !== selfId ? (
-              <button
-                type="button"
-                className={styles.avatarButton}
-                aria-label={t('playerMenu.open', { name: nameOf(player) })}
-                onClick={() => onOpen(player)}
-              >
-                <Avatar avatar={player.avatar} size="xs" dimmed={!player.connected} />
-              </button>
-            ) : (
-              <>
-                <Avatar avatar={player.avatar} size="xs" dimmed={!player.connected} />
-                <span className={styles.hidden}>{nameOf(player)}</span>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-      {hidden > 0 && (
-        <span className={styles.more}>{t('progressStrip.more', { count: hidden })}</span>
-      )}
-    </div>
-  );
-}
-
 interface ResultProps {
   readonly game: Game;
   readonly reveal: Reveal;
@@ -501,8 +458,10 @@ function AboutCard({
     : aboutYou
       ? t('reveal.aboutYouNominal')
       : t('reveal.aboutNominal');
+  // The person in the gap of a nominal room reads their own result here: the card of their result.
+  const own = aboutYou && !anonymous;
   return (
-    <section className={styles.about} aria-label={title}>
+    <section className={styles.about} aria-label={title} data-own={own || undefined}>
       {anonymous ? (
         <span className={styles.aboutIcon}>
           <Icon name="personPin" size={24} />
@@ -523,8 +482,8 @@ function AboutCard({
             {aboutYou ? t('reveal.aboutYouHitsLabel') : t('reveal.aboutHitsLabel')}
           </span>
           {points !== null && (
-            <span className={styles.dilemmaPoints} data-testid="your-points">
-              {t('reveal.dilemmaPoints', { count: points })}
+            <span className={styles.aboutPoints} data-testid="your-points">
+              {t('ranking.points', { count: points })}
             </span>
           )}
         </p>
@@ -545,55 +504,21 @@ function optionsOf(
   order: 'player' | 'catalog',
 ) {
   const counts = reveal.distribution ?? [];
-  const total = counts.reduce((sum, { count }) => sum + count, 0);
   const ids =
     order === 'player'
       ? dilemma.options.map(({ optionId }) => optionId)
       : counts.map(({ optionId }) => optionId);
-  const layout = ids.length === 2 ? 'pair' : 'list';
-  return ids.map((optionId, index) => {
-    const count = counts.find((option) => option.optionId === optionId)?.count ?? 0;
-    return {
-      optionId,
-      count,
-      letter: String.fromCharCode(65 + index),
-      text: dilemma.options.find((option) => option.optionId === optionId)?.text ?? '',
-      percent: `${total === 0 ? 0 : Math.round((count / total) * 100)}%`,
-      color:
-        layout === 'pair'
-          ? `var(--color-option-${'ab'[index]})`
-          : `var(--color-option-${index + 1})`,
-    };
-  });
-}
-
-/** The share of an option and, in an anonymous room, a mark at the share the player predicted. */
-function Bar({
-  percent,
-  color,
-  predicted,
-}: {
-  readonly percent: string;
-  readonly color: string;
-  readonly predicted?: string | undefined;
-}) {
-  const style = { '--share': percent, '--option': color } as CSSProperties;
-  const bar = (
-    <div aria-hidden="true" className={styles.track}>
-      <div className={styles.bar} style={style} />
-    </div>
-  );
-  if (predicted === undefined) return bar;
-  return (
-    <div className={styles.marked}>
-      {bar}
-      <span
-        aria-hidden="true"
-        className={styles.mark}
-        style={{ '--predicted': predicted } as CSSProperties}
-      />
-    </div>
-  );
+  const countOf = (optionId: string) =>
+    counts.find((option) => option.optionId === optionId)?.count ?? 0;
+  const shares = sharesOf(ids.map(countOf));
+  return ids.map((optionId, index) => ({
+    optionId,
+    count: countOf(optionId),
+    letter: String.fromCharCode(65 + index),
+    text: dilemma.options.find((option) => option.optionId === optionId)?.text ?? '',
+    share: shares[index] ?? 0,
+    color: optionColorOf(index, ids.length),
+  }));
 }
 
 /** How the predictions of the player went on those who voted: right ones, and who they missed. */
@@ -607,6 +532,7 @@ function HitsSummary({
   readonly missed: readonly string[];
   /** What the right ones scored in this dilemma, for the player alone. */
   readonly points: number | null;
+  /** Said under the points: «por ahora» while the day of a league is open. */
   readonly unit: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
@@ -628,7 +554,12 @@ function HitsSummary({
             : '';
   const share = { '--share': `${count === 0 ? 0 : (right / count) * 100}%` } as CSSProperties;
   return (
-    <section className={styles.summary} aria-label={t('reveal.yourHitsRegion')} data-all={all}>
+    <section
+      className={styles.summary}
+      aria-label={t('reveal.yourHitsRegion')}
+      data-all={all}
+      data-tone={all ? 'ink' : 'surface'}
+    >
       <div className={styles.summaryHead}>
         <Icon name={all ? 'checkCircle' : 'target'} size={32} />
         <div className={styles.summaryText}>
@@ -637,12 +568,7 @@ function HitsSummary({
           </p>
           <p className={styles.summaryLine}>{text}</p>
         </div>
-        {points !== null && (
-          <span className={styles.summaryPoints} data-testid="your-points">
-            <span className={styles.summaryPointsValue}>{points}</span>
-            <span className={styles.summaryPointsUnit}>{unit ?? t('ranking.pointsUnit')}</span>
-          </span>
-        )}
+        {points !== null && <OwnPoints points={points} note={unit} />}
       </div>
       {count <= MAX_SEGMENTS ? (
         <div aria-hidden="true" className={styles.segments}>
@@ -656,6 +582,34 @@ function HitsSummary({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * What the player scored in the dilemma, theirs alone: the number big and «puntos» under it, on the
+ * card of their own result, with what the points are for now under them, if anything.
+ */
+function OwnPoints({
+  points,
+  note,
+}: {
+  readonly points: number;
+  readonly note: string | undefined;
+}) {
+  const { t, i18n } = useTranslation();
+  return (
+    <span className={styles.ownPoints} data-testid="your-points">
+      <span className={styles.ownPointsValue}>
+        {new Intl.NumberFormat(i18n.language).format(points)}
+      </span>{' '}
+      <span className={styles.ownPointsUnit}>{t('ranking.pointsUnit', { count: points })}</span>
+      {note && (
+        <>
+          {' '}
+          <span className={styles.ownPointsNote}>{note}</span>
+        </>
+      )}
+    </span>
   );
 }
 
@@ -738,10 +692,13 @@ function NominalResult({
                 <DilemmaText text={option.text} personInTheGap={person} />
               </h3>
               <span className={styles.optionCount}>
-                {t('reveal.optionCount', { count: option.count, percent: option.percent })}
+                {t('reveal.optionCount', {
+                  count: option.count,
+                  percent: percentOf(option.share, i18n.language),
+                })}
               </span>
             </div>
-            <Bar percent={option.percent} color={option.color} />
+            <DistributionBar share={option.share} color={option.color} />
             {voters.length === 0 ? (
               <p className={styles.nobody}>{t('reveal.nobodyChose')}</p>
             ) : (
@@ -876,67 +833,31 @@ function AnonymousResult({
   const didNot = reveal.didNotVoteCount;
 
   if (reveal.distribution === null) {
-    const voted = reveal.voteCount;
-    return (
-      <div role="status" className={styles.fewVotes}>
-        <Icon name="visibilityOff" size={24} />
-        <div className={styles.fewVotesText}>
-          <p className={styles.fewVotesTitle}>{t('reveal.fewVotesTitle')}</p>
-          <p className={styles.fewVotesBody}>
-            {voted === 0 ? t('reveal.fewVotesNobody') : t('reveal.fewVotesVoted', { count: voted })}
-            {voted > 0 && didNot > 0 && <> {t('reveal.fewVotesDidNot', { count: didNot })}</>}.{' '}
-            {t('reveal.fewVotesWhy')}
-          </p>
-        </div>
-      </div>
-    );
+    return <FewVotes voted={reveal.voteCount} didNotVote={didNot} />;
   }
   const predicted = reveal.yourDistributionPrediction;
-  const predictedOf = (optionId: string) =>
-    predicted?.find((share) => share.optionId === optionId)?.share;
+  const options = optionsOf({ reveal, dilemma }, 'catalog').map((option) => ({
+    ...option,
+    text: <DilemmaText text={option.text} personInTheGap={person} />,
+    predicted: predicted?.find((share) => share.optionId === option.optionId)?.share,
+  }));
   return (
-    <div className={styles.distribution}>
-      {optionsOf({ reveal, dilemma }, 'catalog').map((option) => {
-        const share = predictedOf(option.optionId);
-        return (
-          <section key={option.optionId} className={styles.anonymousOption}>
-            <div className={styles.optionHead}>
-              <h2 className={styles.optionText}>
-                <DilemmaText text={option.text} personInTheGap={person} />
-              </h2>
-              <span className={styles.optionCount}>
-                {share === undefined
-                  ? t('reveal.optionCount', { count: option.count, percent: option.percent })
-                  : t('reveal.optionCountPredicted', {
-                      count: option.count,
-                      percent: option.percent,
-                      predicted: `${share}%`,
-                    })}
-              </span>
-            </div>
-            <Bar
-              percent={option.percent}
-              color={option.color}
-              predicted={share === undefined ? undefined : `${share}%`}
-            />
-          </section>
-        );
-      })}
+    <DistributionBars options={options}>
       {reveal.yourPoints !== null && (
-        <div role="status" className={styles.yourPrediction}>
-          <span className={styles.yourPredictionText}>
-            <span className={styles.yourPredictionTitle}>{t('reveal.yourPrediction')}</span>
-            <span className={styles.yourPredictionHint}>{t('reveal.yourPredictionHint')}</span>
-          </span>
-          <span className={styles.yourPoints}>
-            {t('reveal.points', { points: reveal.yourPoints })}
-          </span>
+        <div role="status" className={styles.summary} data-tone="ink">
+          <div className={styles.summaryHead}>
+            <span className={styles.summaryText}>
+              <span className={styles.predictionTitle}>{t('reveal.yourPrediction')}</span>
+              <span className={styles.summaryLine}>{t('reveal.yourPredictionHint')}</span>
+            </span>
+            <OwnPoints points={reveal.yourPoints} note={undefined} />
+          </div>
         </div>
       )}
       <p className={styles.anonymousHint}>
         {didNot > 0 && <>{t('reveal.anonymousDidNotVote', { count: didNot })} </>}
         {note}
       </p>
-    </div>
+    </DistributionBars>
   );
 }

@@ -1,0 +1,113 @@
+/* The head of a game: the surface from edge to edge, the position on one line and the rows below. */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  background: var(--color-surface);
+  /* Wider than the column, the region paints its background to both edges of the window. */
+  border-image: linear-gradient(var(--color-surface), var(--color-surface)) fill 0 / 0 / 0 100vmax;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Whole: at 320 px a label that does not fit goes on to a second line, and only past it is cut. */
+.position {
+  composes: signage from '../styles/typography.module.css';
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  color: var(--color-ink-muted);
+}
+
+.label {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* With a stage: the name, on one line, ends in an ellipsis; the stage always shows, below it if the
+   row has no room for both. */
+.position[data-stage] {
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+  white-space: nowrap;
+}
+
+.position[data-stage] .label {
+  display: block;
+  text-overflow: ellipsis;
+}
+
+.stage {
+  flex: none;
+}
+
+.players {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+}
+
+.avatars {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  display: flex;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-size: var(--type-caption-size);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The avatar of another player opens their menu: the touch reaches 44 px without moving the row. */
+.avatarButton {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+
+.avatarButton::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}

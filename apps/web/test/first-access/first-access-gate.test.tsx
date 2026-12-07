@@ -90,6 +90,50 @@ describe('FirstAccessGate', () => {
     expect(page.textContent).not.toMatch(/\b1[68]\b|edad mínima/);
   });
 
+  it('should go back from the age to the welcome', async () => {
+    // Arrange
+    const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_AGE) });
+    const { t } = await renderAtRoute(gate(), { api });
+    fireEvent.click(await screen.findByRole('button', { name: t('firstAccess.welcome.start') }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('appSettings.back') }));
+
+    // Assert
+    expect(screen.getByRole('button', { name: t('firstAccess.welcome.start') })).toBeDefined();
+    expect(screen.queryByRole('combobox', { name: t('firstAccess.age.year') })).toBeNull();
+  });
+
+  it('should count the consent as the second step only after the age, in the same visit', async () => {
+    // Arrange
+    const declareAge = vi.fn(async () => ASKS_FOR_THE_DOCUMENTS);
+    const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_AGE), declareAge });
+    const { t } = await renderAtRoute(gate(), { api });
+    fireEvent.click(await screen.findByRole('button', { name: t('firstAccess.welcome.start') }));
+    fireEvent.change(screen.getByRole('combobox', { name: t('firstAccess.age.year') }), {
+      target: { value: '1990' },
+    });
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
+
+    // Assert
+    await screen.findByRole('heading', { name: t('firstAccess.consent.title') });
+    expect(screen.getByText(t('firstAccess.stepOf', { step: 2, total: 2 }))).toBeDefined();
+  });
+
+  it('should not count steps when the consent is asked for again, as after withdrawing it', async () => {
+    // Arrange
+    const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_DOCUMENTS) });
+    const { t } = await renderAtRoute(gate(), { api });
+
+    // Act
+    await screen.findByRole('heading', { name: t('firstAccess.consent.title') });
+
+    // Assert
+    expect(screen.queryByText(t('firstAccess.stepOf', { step: 2, total: 2 }))).toBeNull();
+  });
+
   it('should credit DB-IP, whose countries tell the region the age is asked for', async () => {
     // Arrange
     const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_AGE) });
@@ -120,10 +164,10 @@ describe('FirstAccessGate', () => {
     // Assert
     const month = screen.getByRole('combobox', { name: t('firstAccess.age.month') });
     expect((month as HTMLSelectElement).value).toBe('');
-    const next = screen.getByRole('button', { name: t('firstAccess.continue') });
+    const next = screen.getByRole('button', { name: t('firstAccess.age.chooseMonth') });
     expect((next as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(month, { target: { value: '3' } });
-    fireEvent.click(next);
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
     await waitFor(() => expect(declareAge).toHaveBeenLastCalledWith(2008, 3));
   });
 
@@ -203,13 +247,16 @@ describe('FirstAccessGate', () => {
     const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_DOCUMENTS), acceptDocument });
     const { t } = await renderAtRoute(gate(), { api });
     const boxes = await screen.findAllByRole('checkbox');
-    const continueButton = screen.getByRole('button', { name: t('firstAccess.continue') });
+    const continueButton = screen.getByRole('button', { name: t('firstAccess.consent.checkBoth') });
 
     // Act & Assert: nothing checked, and nothing goes on with only the terms.
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([false, false]);
+    expect((continueButton as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(boxes[0]!);
+    expect(continueButton.textContent).toBe(t('firstAccess.consent.checkOne'));
     expect((continueButton as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(boxes[1]!);
+    expect(continueButton.textContent).toBe(t('firstAccess.continue'));
     fireEvent.click(continueButton);
     await waitFor(() => expect(acceptDocument).toHaveBeenCalledTimes(2));
     expect(acceptDocument.mock.calls).toEqual([

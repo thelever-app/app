@@ -1,0 +1,58 @@
+/* As the strip of a dilemma: the way back, what game it is, when it closes and the menu. */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  /* Wider than the column, the region paints its background to both edges of the window. */
+  border-image: linear-gradient(var(--color-surface), var(--color-surface)) fill 0 / 0 / 0 100vmax;
+}
+
+.back {
+  composes: back from '../components/screen-header.module.css';
+}
+
+/* The game, on one line: its end gives way to the hour. */
+.eyebrow {
+  composes: signage from '../styles/typography.module.css';
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-ink-muted);
+}
+
+.closing {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.primary {
+  composes: primary full from '../styles/buttons.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.secondary {
+  composes: secondary full from '../styles/buttons.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.caption {
+  composes: caption from '../styles/typography.module.css';
+  color: var(--color-ink-muted);
+  text-align: center;
+}

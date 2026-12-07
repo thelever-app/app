@@ -10,20 +10,22 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { randomAvatar } from '../avatar/random-avatar.ts';
+import { AdultsBadge } from '../components/adults-badge.tsx';
 import { Icon } from '../components/icon.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
 import { SubmitButton } from '../components/submit-button.tsx';
-import badges from '../components/variant-badges.module.css';
 import { deviceTimeZone } from '../daily/device-day.ts';
 import { leaguePath } from '../daily/daily-paths.ts';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
 import { lastNickname, rememberNickname } from '../identity/last-nickname.ts';
+import { AMBIENCE_ICONS } from '../lobby/ambiences.ts';
 import { AvatarPickerSheet } from '../lobby/avatar-picker-sheet.tsx';
 import { useGoHome } from '../navigation/app-history.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import form from '../screens/form.module.css';
-import home from '../screens/home-screen.module.css';
 import screen from '../screens/screen.module.css';
 import { shareWithLink } from '../sent-game/share-sent-game.ts';
+import styles from './league.module.css';
 
 const DAILY_DILEMMAS: readonly LeagueAmbienceDto[] = ['classic', 'spicy'];
 
@@ -90,14 +92,18 @@ export function CreateLeagueScreen() {
   }, false);
 
   return (
-    <div className={screen.screen}>
-      <div className={home.step} data-step="create">
-        <button type="button" className={home.back} aria-label={t('home.back')} onClick={goHome}>
-          <Icon name="arrowBack" />
-        </button>
-        <h1 className={home.stepTitle}>{t('league.create.title')}</h1>
-        <p className={home.lead}>{t('league.create.intro')}</p>
-        <form action={create} className={form.form} data-testid="create-league">
+    <>
+      <form
+        action={create}
+        className={`${screen.screen} ${screen.fixed}`}
+        data-testid="create-league"
+      >
+        <ScreenHeader back={goHome} backLabel={t('home.back')} />
+        <main className={styles.main}>
+          <div className={styles.intro}>
+            <h1 className={styles.title}>{t('league.create.title')}</h1>
+            <p className={styles.lead}>{t('league.create.intro')}</p>
+          </div>
           <div className={form.identity}>
             <AvatarButton avatar={avatar} onClick={() => setPickingAvatar(true)} />
             <label className={form.field}>
@@ -147,28 +153,14 @@ export function CreateLeagueScreen() {
                       onChange={() => toggle(each)}
                     />
                     <span className={form.ambienceIcon}>
-                      <Icon
-                        name={
-                          locked ? 'lock' : each === 'spicy' ? 'localFireDepartment' : 'diversity'
-                        }
-                        size={22}
-                      />
+                      <Icon name={locked ? 'lock' : AMBIENCE_ICONS[each]} size={22} />
                     </span>
                     <span className={form.ambienceText}>
                       <span className={form.ambienceHead}>
                         <span className={form.ambienceName}>
                           {t(`league.dailyDilemmas.${each}.name`)}
                         </span>
-                        {each === 'spicy' && (
-                          <span
-                            className={badges.badge}
-                            data-tone="dark"
-                            data-off={locked || undefined}
-                          >
-                            <Icon name="localFireDepartment" size={15} />
-                            {t('daily.adults')}
-                          </span>
-                        )}
+                        {each === 'spicy' && <AdultsBadge off={locked} />}
                       </span>
                       <span>{t(`league.dailyDilemmas.${each}.line`)}</span>
                       <span className={form.ambienceNote}>
@@ -195,15 +187,15 @@ export function CreateLeagueScreen() {
               {t('roomErrors.unknown')}
             </p>
           )}
-          <div className={form.submit}>
-            <SubmitButton
-              pending={creating}
-              disabled={missing !== undefined}
-              text={missing ? t(`league.create.${missing}`) : t('league.create.submit')}
-            />
-          </div>
-        </form>
-      </div>
+        </main>
+        <footer className={styles.footer}>
+          <SubmitButton
+            pending={creating}
+            disabled={missing !== undefined}
+            text={missing ? t(`league.create.${missing}`) : t('league.create.submit')}
+          />
+        </footer>
+      </form>
       {pickingAvatar && (
         <AvatarPickerSheet
           current={avatar}
@@ -212,6 +204,6 @@ export function CreateLeagueScreen() {
           onClose={() => setPickingAvatar(false)}
         />
       )}
-    </div>
+    </>
   );
 }

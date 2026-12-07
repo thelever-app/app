@@ -11,10 +11,6 @@
   composes: handle from './sheet.module.css';
 }
 
-.title {
-  composes: titleSheet from '../styles/typography.module.css';
-}
-
 .item {
   min-height: 52px;
   display: flex;

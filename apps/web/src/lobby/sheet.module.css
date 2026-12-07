@@ -1,42 +1,18 @@
-/* The scrim of the design: ink at half opacity. */
+/* The sheets of the lobby and of the settings: the base of every sheet, with its own pieces below. */
 .overlay {
-  composes: fade from '../styles/motion.module.css';
-  position: fixed;
-  inset: 0;
-  background: rgb(23 20 15 / 0.5);
+  composes: overlay from '../components/sheet.module.css';
 }
 
-/* A bottom sheet within the column of the app. */
 .sheet {
-  composes: rise from '../styles/motion.module.css';
-  position: fixed;
-  inset: auto 0 0;
-  max-width: 480px;
-  max-height: 88dvh;
-  margin-inline: auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4) var(--space-6);
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: var(--color-bg);
-  color: var(--color-ink);
+  composes: sheet from '../components/sheet.module.css';
 }
 
-/* The main action of a long sheet, on its own below a line, edge to edge. */
 .footer {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-6));
-  padding: var(--space-3) var(--space-4) var(--space-6);
-  border-top: 1px solid var(--color-border);
+  composes: footer from '../components/sheet.module.css';
 }
 
-/* A sheet that ends with its main action, with more room below it. */
 .roomy {
-  padding-bottom: 28px;
+  composes: roomy from '../components/sheet.module.css';
 }
 
 /* A sheet whose list changes as the player searches: it keeps its height, so it does not jump. */
@@ -44,49 +20,24 @@
   height: 88dvh;
 }
 
-/* 4 px from the handle to what follows, in every sheet. */
 .handle {
-  margin-bottom: -8px;
-  align-self: center;
-  width: 40px;
-  height: 4px;
-  border-radius: 4px;
-  background: var(--color-border-strong);
+  composes: handle from '../components/sheet.module.css';
 }
 
 .top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  composes: top from '../components/sheet.module.css';
 }
 
 .title {
-  composes: titleSheet from '../styles/typography.module.css';
-  margin: 0;
+  composes: title from '../components/sheet.module.css';
 }
 
 .close {
-  width: 44px;
-  height: 44px;
-  margin-right: -12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-ink);
-  cursor: pointer;
+  composes: close from '../components/sheet.module.css';
 }
 
 .content {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  composes: content from '../components/sheet.module.css';
 }
 
 .hint {
@@ -97,34 +48,17 @@
 }
 
 .primary {
-  composes: primary from '../styles/buttons.module.css';
-  flex-shrink: 0;
-  min-height: 52px;
-}
-
-.primary:disabled {
-  background: var(--color-surface);
-  color: var(--color-ink-muted);
-  box-shadow: none;
-  cursor: default;
+  composes: primary from '../components/sheet.module.css';
 }
 
 .secondary {
-  flex-shrink: 0;
-  min-height: 52px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
+  composes: secondary from '../components/sheet.module.css';
 }
 
 .dark {
+  composes: press from '../styles/motion.module.css';
   flex-shrink: 0;
-  min-height: 52px;
+  min-height: 48px;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-accent);

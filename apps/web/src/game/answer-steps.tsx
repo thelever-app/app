@@ -7,14 +7,17 @@ type AnswerStep = 'vote' | 'prediction';
 interface AnswerStepsProps {
   /** The step the player is on. */
   readonly current: AnswerStep;
-  /** Without a vote, for the person in the gap, who only predicts. */
+  /** Without a vote, for the person in the gap, whose prediction is their only step: no steps. */
   readonly withVote: boolean;
 }
+
+const STEPS: readonly AnswerStep[] = ['vote', 'prediction'];
 
 /** Where the player is in their answer: «Tu voto», then «Tu predicción». */
 export function AnswerSteps({ current, withVote }: AnswerStepsProps) {
   const { t } = useTranslation();
-  const steps: readonly AnswerStep[] = withVote ? ['vote', 'prediction'] : ['prediction'];
+  if (!withVote) return null;
+  const steps = STEPS;
   const currentIndex = steps.indexOf(current);
 
   return (
@@ -29,7 +32,7 @@ export function AnswerSteps({ current, withVote }: AnswerStepsProps) {
           <span aria-hidden="true" className={styles.mark}>
             {index < currentIndex ? <Icon name="check" size={16} /> : index + 1}
           </span>
-          {t(`answerSteps.${step}`)}
+          <span className={styles.name}>{t(`answerSteps.${step}`)}</span>
         </li>
       ))}
     </ol>

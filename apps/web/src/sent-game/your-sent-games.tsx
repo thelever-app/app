@@ -1,5 +1,5 @@
 import type { YourSentGamesResponseDto } from '@thelever-app/protocol';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Avatar } from '../avatar/avatar.tsx';
@@ -8,6 +8,7 @@ import { useRoomApi } from '../room/room-api-context.tsx';
 import { resultSeen } from './result-seen.ts';
 import { sentGamePath } from './sent-game-paths.ts';
 import { serverClock, whenOf } from './when.ts';
+import rows from '../screens/home-rows.module.css';
 import styles from './your-sent-games.module.css';
 
 type YourSentGame = YourSentGamesResponseDto['sentGames'][number];
@@ -18,13 +19,15 @@ interface Loaded {
 }
 
 /**
- * «Tus partidas»: the sent games where the device claimed a member, as the room server orders them,
- * without those whose result it already went through to the end. Nothing while there are none. It
- * asks again each time the app comes back to the screen; if it cannot, it shows none.
+ * «Partidas enviadas», on the home under the ways to play with the group: the sent games where the
+ * device claimed a member, as the room server orders them, without those whose result it already
+ * went through to the end. Nothing while there are none. It asks again each time the app comes back
+ * to the screen; if it cannot, it shows none.
  */
 export function YourSentGames() {
   const api = useRoomApi();
   const { t, i18n } = useTranslation();
+  const titleId = useId();
   const [loaded, setLoaded] = useState<Loaded>();
 
   useEffect(() => {
@@ -73,32 +76,37 @@ export function YourSentGames() {
   };
 
   return (
-    <section aria-labelledby="your-sent-games" className={styles.section}>
-      <h2 id="your-sent-games" className={styles.label}>
-        <Icon name="send" size={16} />
+    <section aria-labelledby={titleId} className={styles.section}>
+      <h3 id={titleId} className={rows.label}>
         {t('home.yourGames.title')}
-      </h2>
-      <ul className={styles.games}>
+      </h3>
+      <ul className={rows.rows}>
         {games.map((game) => (
           <li key={game.sentGameId}>
             <Link
               to={sentGamePath(game.sentGameId)}
-              className={styles.game}
+              className={rows.row}
               data-state={game.state}
+              data-asks={game.state === 'your-turn'}
             >
-              <Avatar avatar={game.sender.avatar} size="md" />
-              <span className={styles.text}>
-                <span className={styles.top}>
-                  <span className={styles.title}>
+              <span className={rows.picture}>
+                <Avatar avatar={game.sender.avatar} size="md" />
+              </span>
+              <span className={rows.text}>
+                <span className={rows.top}>
+                  <span className={rows.title}>
                     {game.name ?? t('home.yourGames.gameOf', { sender: game.sender.nickname })}
                   </span>
                   {game.state !== 'waiting' && (
-                    <span className={styles.badge} data-state={game.state}>
+                    <span
+                      className={rows.badge}
+                      data-tone={game.state === 'result' ? 'ink' : undefined}
+                    >
                       {t(`home.yourGames.badges.${game.state}`)}
                     </span>
                   )}
                 </span>
-                <span className={styles.line}>
+                <span className={rows.line}>
                   {game.name === null
                     ? lineOf(game)
                     : `${t('home.yourGames.from', { sender: game.sender.nickname })} · ${lineOf(game)}`}

@@ -103,10 +103,14 @@ import restartAlt from '@material-symbols/svg-500/rounded/restart_alt.svg?url';
 import publicIcon from '@material-symbols/svg-500/rounded/public.svg?url';
 import history from '@material-symbols/svg-500/rounded/history.svg?url';
 import send from '@material-symbols/svg-500/rounded/send-fill.svg?url';
+import forum from '@material-symbols/svg-500/rounded/forum-fill.svg?url';
+import schedule from '@material-symbols/svg-500/rounded/schedule-fill.svg?url';
 import personOff from '@material-symbols/svg-500/rounded/person_off.svg?url';
 import homeIcon from '@material-symbols/svg-500/rounded/home.svg?url';
 import doNotDisturbOn from '@material-symbols/svg-500/rounded/do_not_disturb_on-fill.svg?url';
 import playArrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?url';
+import trophy from '@material-symbols/svg-500/rounded/trophy-fill.svg?url';
+import explore from '@material-symbols/svg-500/rounded/explore.svg?url';
 import styles from './icon.module.css';
 
 /** The Material Symbols the screens use, hosted with the app: never loaded from Google. */
@@ -119,10 +123,14 @@ const ICONS = {
   public: publicIcon,
   history,
   send,
+  forum,
+  schedule,
   personOff,
   doNotDisturbOn,
   home: homeIcon,
   playArrow,
+  trophy,
+  explore,
   ad,
   autoDelete,
   cookie,

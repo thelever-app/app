@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/icon.tsx';
-import screen from '../screens/screen.module.css';
+import { TrackEndIllustration } from '../components/refusal-screen.tsx';
 import { IpGeolocationCredit } from './ip-geolocation-credit.tsx';
+import { MessageScreen } from './message-screen.tsx';
 import styles from './first-access.module.css';
 
 interface StopScreenProps {
@@ -14,21 +14,20 @@ export function StopScreen({ reason }: StopScreenProps) {
   const { t } = useTranslation();
   const key = reason === 'blocked-country' ? 'firstAccess.country' : 'firstAccess.underage';
   return (
-    <div className={screen.screen}>
-      <main className={styles.stop} role="alert">
-        <span className={styles.stopIcon}>
-          <Icon name={reason === 'blocked-country' ? 'publicOff' : 'lock'} size={30} />
-        </span>
-        <h1 className={styles.title}>{t(`${key}.title`)}</h1>
-        <p className={styles.muted}>{t(`${key}.text`)}</p>
-        {reason === 'blocked-country' && (
-          <a className={styles.link} href={`mailto:privacidad@thelever.app`}>
-            {t('firstAccess.country.contact')}
-          </a>
-        )}
-        {/* Both stops come from the region of the device: its country, or its minimum age. */}
-        <IpGeolocationCredit className={styles.attribution} />
-      </main>
-    </div>
+    <MessageScreen
+      role="alert"
+      icon="publicOff"
+      illustration={reason === 'under-minimum-age' ? <TrackEndIllustration /> : undefined}
+      title={t(`${key}.title`)}
+      text={t(`${key}.text`)}
+    >
+      {reason === 'blocked-country' && (
+        <a className={styles.link} href={`mailto:privacidad@thelever.app`}>
+          {t('firstAccess.country.contact')}
+        </a>
+      )}
+      {/* Both stops come from the region of the device: its country, or its minimum age. */}
+      <IpGeolocationCredit className={styles.attribution} />
+    </MessageScreen>
   );
 }

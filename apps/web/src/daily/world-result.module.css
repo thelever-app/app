@@ -1,0 +1,150 @@
+/* How many thought as the player: big, in yellow on ink. */
+.same {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.samePercent {
+  composes: display from '../styles/typography.module.css';
+  color: var(--color-on-accent);
+}
+
+.sameLine {
+  composes: body from '../styles/typography.module.css';
+}
+
+/* Each option with its share, as the distribution of the reveal. */
+.world {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.text {
+  flex-grow: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.option[data-yours='true'] .text {
+  font-weight: 600;
+}
+
+.figures {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.percent {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* What the player predicted: the label of the black mark on the bar. */
+.predicted {
+  font-family: var(--type-caption-family);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.answers {
+  composes: caption from '../styles/typography.module.css';
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+/* The prediction and its points, as in an anonymous room: the inverted sign. */
+.yourPrediction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-ink);
+}
+
+.yourPredictionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.yourPredictionTitle {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  font-weight: 600;
+}
+
+.yourPredictionHint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-on-ink-muted);
+}
+
+.yourPoints {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-accent);
+  white-space: nowrap;
+}
+
+/* Until the world result is shown: how many answers there are, of how many it needs. */
+.few {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.fewText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fewTitle {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.fewBody {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  color: var(--color-ink-soft);
+}

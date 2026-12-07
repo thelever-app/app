@@ -1,8 +1,8 @@
 import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
+import sheet from '../components/sheet.module.css';
 import { FundingPoints } from './funding-points.tsx';
-import styles from './first-access.module.css';
 
 interface FundingSheetProps {
   readonly open: boolean;
@@ -15,17 +15,18 @@ export function FundingSheet({ open, onOpenChange }: FundingSheetProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
-          <div className={styles.sheetHeader}>
-            <Dialog.Title className={styles.sheetTitle}>
-              {t('firstAccess.funding.title')}
-            </Dialog.Title>
-            <Dialog.Close className={styles.close} aria-label={t('firstAccess.funding.close')}>
+        <Dialog.Overlay className={sheet.overlay} />
+        <Dialog.Content className={`${sheet.sheet} ${sheet.roomy}`} aria-describedby={undefined}>
+          <div aria-hidden="true" className={sheet.handle} />
+          <div className={sheet.top}>
+            <Dialog.Title className={sheet.title}>{t('firstAccess.funding.title')}</Dialog.Title>
+            <Dialog.Close className={sheet.close} aria-label={t('firstAccess.funding.close')}>
               <Icon name="close" />
             </Dialog.Close>
           </div>
-          <FundingPoints />
+          <div className={sheet.content} tabIndex={0}>
+            <FundingPoints />
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import {
   AMBIENCE_SETTINGS,
+  MAXIMUM_MEMBERS,
   MAXIMUM_SENT_GAME_DILEMMAS,
   MEMBERS_TO_PREDICT_THREE_PER_DILEMMA,
   SENT_GAME_DILEMMAS,
@@ -10,6 +11,7 @@ import {
   type DeadlineHoursDto,
   NICKNAME_MAX_LENGTH,
   type SendGameRequestDto,
+  type SentGameDto,
   withoutHiddenCharacters,
 } from '@thelever-app/protocol';
 import { type ReactNode, useCallback, useEffect, useReducer, useRef, useState } from 'react';
@@ -18,8 +20,10 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { randomAvatar } from '../avatar/random-avatar.ts';
 import { Icon } from '../components/icon.tsx';
+import { StatusScreen } from '../components/status-screen.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
+import { GameMenu } from '../game/game-menu.tsx';
 import { playedDilemmas } from '../game/played-dilemmas.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { lastNickname, rememberNickname } from '../identity/last-nickname.ts';
@@ -43,6 +47,7 @@ import form from '../screens/form.module.css';
 import screen from '../screens/screen.module.css';
 import {
   canAdd,
+  cannotAdd,
   fitsPeople,
   missingWho,
   peopleOf,
@@ -54,6 +59,13 @@ import {
 } from './send-wizard.ts';
 import { sentGameLink, sentGamePath } from './sent-game-paths.ts';
 import { shareWithLink } from './share-sent-game.ts';
+import {
+  closingOf,
+  eyebrowOf,
+  SentPeople,
+  SentStatusHeader,
+  StatusAction,
+} from './sent-status.tsx';
 import { type WhenParts, whenOf, whenPartsOf } from './when.ts';
 import styles from './send-screen.module.css';
 import { useGoHome } from '../navigation/app-history.ts';
@@ -133,7 +145,7 @@ export function SendScreen() {
           {wizard.step === 'who' ? (
             <button
               type="button"
-              className={styles.iconButton}
+              className={styles.back}
               aria-label={t('sentGame.send.close')}
               onClick={home}
             >
@@ -142,7 +154,7 @@ export function SendScreen() {
           ) : (
             <button
               type="button"
-              className={styles.iconButton}
+              className={styles.back}
               aria-label={t('sentGame.send.back')}
               onClick={() => void navigate(-1)}
             >
@@ -232,6 +244,7 @@ function WhoStep({ wizard, dispatch }: StepProps) {
   const { t } = useTranslation();
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const missing = missingWho(wizard);
+  const refused = cannotAdd(wizard);
   const add = () => dispatch({ type: 'add' });
   return (
     <>
@@ -309,10 +322,22 @@ function WhoStep({ wizard, dispatch }: StepProps) {
                 dispatch({ type: 'draft', draft: withoutHiddenCharacters(event.target.value) })
               }
             />
-            <button type="submit" className={styles.add} disabled={!canAdd(wizard)}>
+            <button
+              type="submit"
+              className={styles.add}
+              disabled={!canAdd(wizard)}
+              aria-describedby={refused && 'send-cannot-add'}
+            >
               {t('sentGame.send.who.add')}
             </button>
           </form>
+          {refused && (
+            <p id="send-cannot-add" role="status" className={styles.refused}>
+              {refused === 'repeated'
+                ? t('sentGame.send.who.repeated')
+                : t('sentGame.send.who.full', { count: MAXIMUM_MEMBERS })}
+            </p>
+          )}
           <p className={styles.note}>{t('sentGame.send.who.fixed')}</p>
         </div>
       </main>
@@ -547,7 +572,7 @@ function SettingsStep({
           compromisingOnlyAnonymous: t('sentGame.send.settings.compromisingOnlyAnonymous'),
           pickHint: t('sentGame.send.settings.pickHint'),
         }}
-        contentClassName={`${styles.main} ${settingsStyles.content}`}
+        contentClassName={`${styles.main} ${styles.scrolls} ${settingsStyles.content}`}
         intro={<Intro title={t('settings.title')} lead={t('sentGame.send.settings.lead')} />}
         afterReveal={(settings, change) =>
           settings.variant === 'nominal' && (
@@ -613,11 +638,19 @@ function SettingsStep({
             <button
               type="button"
               className={styles.primary}
-              disabled={edited.unfilled || sending}
+              disabled={edited.unfilled !== undefined || sending}
               onClick={() => void send(edited)}
             >
-              <Icon name="send" size={20} />
-              {sending ? t('sentGame.send.settings.sending') : t('sentGame.send.settings.submit')}
+              {sending ? (
+                t('sentGame.send.settings.sending')
+              ) : edited.unfilled !== undefined ? (
+                t('settings.rounds.unfilled', { number: edited.unfilled })
+              ) : (
+                <>
+                  <Icon name="forum" size={20} />
+                  {t('sentGame.send.settings.submit')}
+                </>
+              )}
             </button>
           </Footer>
         )}
@@ -639,102 +672,69 @@ function SentScreen({
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const api = useRoomApi();
   const { sentGameId, deadlineAt } = sent;
   const [now] = useState(() => new Date());
+  // The group as the room server made it, with the avatars it gave each one: they come once asked.
+  const [game, setGame] = useState<SentGameDto>();
+  const language = deviceLanguage(i18n);
+  useEffect(() => {
+    let active = true;
+    api.sentGame(sentGameId, language).then(
+      (found) => {
+        if (active) setGame(found);
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [api, sentGameId, language]);
   const link = sentGameLink(sentGameId);
   const deadline = new Date(deadlineAt);
   const parts = whenPartsOf(deadline, now, i18n.language);
-  const invite = inviteOf(t, wizard.nickname, wizard.name.trim() || undefined, parts);
+  const name = wizard.name.trim() || undefined;
+  const invite = inviteOf(t, wizard.nickname, name, parts);
+  const share = () => shareWithLink(invite, link);
   return (
-    <div className={`${screen.screen} ${screen.fixed}`}>
-      <header className={styles.header}>
-        <div className={styles.top}>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={t('sentGame.home')}
-            onClick={onHome}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-      </header>
-      <main className={styles.main} tabIndex={0}>
-        <SentSummary
-          title={t('sentGame.sent.title')}
-          text={t('sentGame.sent.text', { when: whenOf(deadline, now, t, i18n.language) })}
-          missing={[t('playerList.you', { name: wizard.nickname }), ...wizard.members]}
-          you={t('playerList.you', { name: wizard.nickname })}
-          summary={[
-            ...(wizard.name.trim() ? [wizard.name.trim()] : []),
-            t('sentGame.sent.summary', {
-              ambience: t(`ambience.${sent.ambience}.name`),
-              count: sent.dilemmaCount,
-            }),
-          ].join(' · ')}
+    <StatusScreen
+      header={
+        <SentStatusHeader
+          eyebrow={eyebrowOf(
+            {
+              name: name ?? null,
+              sender: wizard.nickname,
+              ambience: sent.ambience,
+              dilemmaCount: sent.dilemmaCount,
+            },
+            t,
+          )}
+          closing={closingOf(deadline, now, t, i18n.language)}
+          onHome={onHome}
+          menu={<GameMenu onShareLink={share} onHome={onHome} />}
         />
-      </main>
-      <Footer>
-        <button
-          type="button"
-          className={styles.primary}
-          onClick={() => void navigate(sentGamePath(sentGameId))}
-        >
-          {t('sentGame.sent.vote')}
-        </button>
-        <button
-          type="button"
-          className={styles.share}
-          data-link={link}
-          onClick={() => void shareWithLink(invite, link)}
-        >
-          <Icon name="iosShare" size={20} />
-          {t('gameMenu.share')}
-        </button>
-      </Footer>
-    </div>
-  );
-}
-
-/** What a sent game says once sent or finished: who is missing, and what it plays. */
-export function SentSummary({
-  title,
-  text,
-  missing,
-  summary,
-  icon = 'send',
-  you,
-}: {
-  readonly title: string;
-  readonly text: string;
-  readonly missing: readonly string[];
-  readonly summary: string;
-  readonly icon?: 'send' | 'check' | 'doNotDisturbOn';
-  /** Who looks at it, if missing, written as the list writes them: «Ana (tú)». */
-  readonly you?: string | undefined;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <span aria-hidden="true" className={styles.badge}>
-        <Icon name={icon} size={28} />
-      </span>
-      <div className={styles.intro}>
-        <h1 className={styles.statusTitle}>{title}</h1>
-        <p className={styles.statusLead}>{text}</p>
-      </div>
-      <section className={styles.missing} aria-label={t('sentGame.sent.missing')}>
-        <span className={styles.missingLabel}>{t('sentGame.sent.missing')}</span>
-        <ul className={styles.names}>
-          {missing.map((name) => (
-            <li key={name} data-you={name === you || undefined}>
-              {name}
-            </li>
-          ))}
-        </ul>
-        <span className={styles.note}>{summary}</span>
-      </section>
-    </>
+      }
+      title={t('sentGame.sent.title')}
+      text={t('sentGame.sent.text', { when: whenOf(deadline, now, t, i18n.language) })}
+      footer={
+        <>
+          <StatusAction
+            kind="primary"
+            label={t('sentGame.sent.vote')}
+            onClick={() => void navigate(sentGamePath(sentGameId))}
+          />
+          <StatusAction
+            kind="secondary"
+            icon="iosShare"
+            label={t('gameMenu.share')}
+            link={link}
+            onClick={() => void share()}
+          />
+        </>
+      }
+    >
+      {game && <SentPeople members={game.members} youId={game.sender.memberId} withDone={false} />}
+    </StatusScreen>
   );
 }
 

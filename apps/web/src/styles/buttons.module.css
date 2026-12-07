@@ -14,3 +14,36 @@
   font-weight: 500;
   cursor: pointer;
 }
+
+/* While something is missing: on the surface, with a text that says what is missing. */
+.primary:disabled {
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* The other way on, next to the main action: no fill, a grey border. */
+.secondary {
+  composes: press from './motion.module.css';
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line-height);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.secondary:disabled {
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
+/* A button that takes the whole width of its column. */
+.full {
+  width: 100%;
+}

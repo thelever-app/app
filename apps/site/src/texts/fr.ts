@@ -4,6 +4,12 @@ import type { SiteTexts } from './site-texts.ts';
 const UPDATED = '23 novembre 2026';
 const GUIDES_UPDATED = '26 novembre 2026';
 
+/** «de vie et mort», «d’honnêteté»: the name of a category after «de», elided before a vowel. */
+function ofCategory(name: string): string {
+  const lower = name.toLowerCase();
+  return /^h?[aeiouàâèéêíîòóôúû]/.test(lower) ? `d’${lower}` : `de ${lower}`;
+}
+
 export const fr: SiteTexts = {
   languageName: 'Français',
   languageMenu: 'Langue',
@@ -133,13 +139,13 @@ export const fr: SiteTexts = {
     against: 'Contre :',
     byTheTeam: 'Texte de l’équipe de TheLever.',
     ad: 'Publicité',
-    moreOf: (name) => `Plus de dilemmes : ${name.toLowerCase()}`,
+    moreOf: (name) => `Plus de dilemmes ${ofCategory(name)}`,
   },
   gone: {
     title: 'Ce dilemme n’est plus sur TheLever',
     heading: 'Ce dilemme n’est plus sur TheLever',
     body: 'Nous l’avons retiré du catalogue.',
-    moreOf: (name) => `Voir les dilemmes : ${name.toLowerCase()}`,
+    moreOf: (name) => `Voir les dilemmes ${ofCategory(name)}`,
   },
   notFound: {
     title: 'Cette page n’existe pas',

@@ -1,7 +1,9 @@
-/* Clear: the picker already covers the column, and outside it the lobby stays as it was. */
+/* Clear: the picker already covers the column, and outside it the lobby stays as it was. At the height of
+   the sheets, over the settings it opens from. */
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: 30;
 }
 
 /* A full screen over the lobby, within the column of the app. */
@@ -9,6 +11,7 @@
   composes: rise from '../styles/motion.module.css';
   position: fixed;
   inset: 0;
+  z-index: 31;
   max-width: 480px;
   margin-inline: auto;
   display: flex;

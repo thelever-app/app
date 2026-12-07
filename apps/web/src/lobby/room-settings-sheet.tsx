@@ -15,6 +15,7 @@ import { Dialog } from 'radix-ui';
 import { type ReactNode, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
+import { Switch } from '../components/switch.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from './ambiences.ts';
@@ -194,8 +195,8 @@ export interface EditedSettings<S extends PlaySettings> {
   readonly rounds: readonly DraftRound[];
   /** The ambience whose configuration it is, or custom. */
   readonly ambience: AmbienceOrCustomDto;
-  /** Some specific round still has no dilemma: nothing can be saved yet. */
-  readonly unfilled: boolean;
+  /** The number of the first specific round still without a dilemma: nothing can be saved yet. */
+  readonly unfilled: number | undefined;
 }
 
 /** What only some of the ways to play say on the settings, in their own words. */
@@ -303,7 +304,10 @@ export function SettingsEditor<S extends PlaySettings>({
         ? chosenIn(round.id)?.dilemmaId
         : undefined;
 
-  const unfilled = draftRounds.some((round) => round.origin === 'specific' && !round.dilemma);
+  const unfilledIndex = draftRounds.findIndex(
+    (round) => round.origin === 'specific' && !round.dilemma,
+  );
+  const unfilled = unfilledIndex === -1 ? undefined : unfilledIndex + 1;
   const full = draftRounds.length >= maximumRounds;
 
   /** A key for a round being added, below every key on screen. */
@@ -362,10 +366,8 @@ export function SettingsEditor<S extends PlaySettings>({
           >
             <Icon name={AMBIENCE_ICONS[shownAmbience]} size={22} />
             <span className={styles.ambienceNow}>
-              <span>
-                <span className={styles.ambienceLabel}>{t('settings.ambience.label')}</span>{' '}
-                {t(`ambience.${shownAmbience}.name`)}
-              </span>
+              <span className={styles.ambienceLabel}>{t('settings.ambience.label')}</span>
+              <span className={styles.ambienceName}>{t(`ambience.${shownAmbience}.name`)}</span>
               <VariantBadges variant={draft.variant} withAnonymous />
             </span>
             <span className={styles.ambienceChange}>
@@ -461,9 +463,7 @@ export function SettingsEditor<S extends PlaySettings>({
               {adultsLocked && !draft.adultsOnly ? adultsLocked : t('settings.adultsOnly.hint')}
             </span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={draft.adultsOnly}
             disabled={adultsLocked !== undefined && !draft.adultsOnly}
             onChange={(event) => change({ adultsOnly: event.target.checked } as Partial<S>)}
@@ -479,9 +479,7 @@ export function SettingsEditor<S extends PlaySettings>({
                 : (texts.compromisingOnlyAnonymous ?? t('settings.compromising.onlyAnonymous'))}
             </span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={draft.compromisingDilemmas}
             disabled={draft.variant !== 'anonymous'}
             onChange={(event) =>
@@ -550,9 +548,7 @@ export function SettingsEditor<S extends PlaySettings>({
             <span className={styles.switchLabel}>{t('settings.newDilemmas.label')}</span>
             <span className={sheet.hint}>{t('settings.newDilemmas.hint')}</span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={draft.newDilemmas}
             onChange={(event) => change({ newDilemmas: event.target.checked } as Partial<S>)}
           />
@@ -674,10 +670,12 @@ export function RoomSettingsSheet({
                 <button
                   type="button"
                   className={sheet.primary}
-                  disabled={unfilled}
+                  disabled={unfilled !== undefined}
                   onClick={() => save(draft, draftRounds)}
                 >
-                  {t('settings.save')}
+                  {unfilled === undefined
+                    ? t('settings.save')
+                    : t('settings.rounds.unfilled', { number: unfilled })}
                 </button>
               </div>
             )}

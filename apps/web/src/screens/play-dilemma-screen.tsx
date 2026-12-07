@@ -2,7 +2,7 @@ import type { DilemmaPreviewResponseDto } from '@thelever-app/protocol';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
-import { Icon } from '../components/icon.tsx';
+import { ScreenHeader } from '../components/screen-header.tsx';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { CreateRoomForm } from './create-room-form.tsx';
@@ -67,13 +67,13 @@ export function PlayDilemmaScreen() {
 
   return (
     <div className={screen.screen}>
+      <ScreenHeader
+        back={home}
+        backLabel={t('home.back')}
+        title={t('playDilemma.title')}
+        titleBelow
+      />
       <div className={styles.body}>
-        <div className={styles.top}>
-          <button type="button" className={styles.back} aria-label={t('home.back')} onClick={home}>
-            <Icon name="arrowBack" />
-          </button>
-          <h1 className={styles.title}>{t('playDilemma.title')}</h1>
-        </div>
         {preview.status === 'loading' && <p>{t('playDilemma.loading')}</p>}
         {preview.status === 'not-found' && <p role="alert">{t('playDilemma.notFound')}</p>}
         {preview.status === 'failed' && <p role="alert">{t('roomErrors.unknown')}</p>}

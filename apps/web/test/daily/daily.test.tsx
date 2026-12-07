@@ -47,7 +47,31 @@ const PREDICTION = [
 ];
 
 describe('DailyDilemmas, on the home', () => {
-  it('should show the classic and the spicy dilemma of the day, each with its league', async () => {
+  it('should be busy until your leagues arrive, after the dilemmas', async () => {
+    // Arrange
+    let arrive: (leagues: YourLeague[]) => void = () => undefined;
+    const yourLeagues = vi.fn(
+      () =>
+        new Promise<YourLeague[]>((resolve) => {
+          arrive = resolve;
+        }),
+    );
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()], yourLeagues }),
+    });
+    const block = screen.getByRole('region', { name: 'Dilema del día' });
+    await screen.findByTestId('daily-dilemma');
+    expect(block.getAttribute('aria-busy')).toBe('true');
+
+    // Act
+    arrive([yourLeague()]);
+
+    // Assert
+    await waitFor(() => expect(block.getAttribute('aria-busy')).toBe('false'));
+    expect(screen.getAllByTestId('your-league')).toHaveLength(1);
+  });
+
+  it('should show the classic dilemma with a tab for the spicy one, and each league at the classic one', async () => {
     // Arrange
     const dailyDilemmas = vi.fn(async () => [
       dailyDilemma(),
@@ -70,22 +94,25 @@ describe('DailyDilemmas, on the home', () => {
     await renderAtRoute(<DailyDilemmas />, { api: fakeRoomApi({ dailyDilemmas, yourLeagues }) });
 
     // Assert
-    const cards = await screen.findAllByTestId('daily-dilemma');
-    expect(cards.map(({ dataset }) => dataset.ambience)).toEqual(['classic', 'spicy']);
-    expect(within(cards[0]!).getByText('Dilema del día · Clásico')).toBeDefined();
-    const [league, family] = within(cards[0]!).getAllByTestId('your-league');
+    const card = await screen.findByTestId('daily-dilemma');
+    expect(card.dataset.ambience).toBe('classic');
+    const tabs = within(card).getAllByRole('tab');
+    expect(tabs.map(({ dataset }) => dataset.ambience)).toEqual(['classic', 'spicy']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+    await waitFor(() => expect(screen.getAllByTestId('your-league')).toHaveLength(2));
+    const [league, family] = screen.getAllByTestId('your-league');
     expect(league!.textContent).toContain('Te toca responder');
-    expect(league!.textContent).toContain('Faltan 3 · cierra a medianoche');
+    expect(league!.textContent).toContain('Juega el Clásico · faltan 3');
+    expect(league!.dataset.yourTurn).toBe('true');
     expect(league!.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
-    expect(family!.textContent).toContain('Faltan 2 · revelación en curso');
-    expect(within(cards[1]!).getByText('+18')).toBeDefined();
-    const spicy = within(cards[1]!).getByTestId('your-league');
-    expect(spicy.textContent).toContain('Predice a Pablo');
-    expect(spicy.getAttribute('href')).toBe('/league/league-2?dilemma=spicy');
+    expect(family!.textContent).toContain(
+      'Juega el Clásico y el Picante · faltan 2 · revelación en curso',
+    );
+    expect(family!.dataset.yourTurn).toBe('false');
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');
   });
 
-  it('should show the result instead of the vote once voted', async () => {
+  it('should say how much of the world voted alike once voted, which opens the result', async () => {
     // Act
     await renderAtRoute(<DailyDilemmas />, {
       api: fakeRoomApi({
@@ -98,16 +125,16 @@ describe('DailyDilemmas, on the home', () => {
     });
 
     // Assert
-    expect((await screen.findByTestId('daily-voted')).textContent).toBe(
-      'El 63 % votó lo mismo que tú · 2418 respuestas',
-    );
-    expect(screen.getByRole('link', { name: 'Ver resultado o compartir' })).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Votar y ver qué hizo el mundo' })).toBeNull();
+    const voted = await screen.findByTestId('daily-voted');
+    expect(voted.textContent?.replace(/\s+/g, ' ')).toBe('El 63 % del mundo votó como tú');
+    expect(voted.getAttribute('href')).toBe('/daily/classic');
+    expect(screen.getByTestId('daily-dilemma').dataset.voted).toBe('true');
+    expect(screen.queryByRole('link', { name: 'Votar' })).toBeNull();
   });
 
   it.each([
-    [false, '2.º esta semana · 365 puntos'],
-    [true, '2.º la semana pasada · 365 puntos'],
+    [false, '2.º esta semana'],
+    [true, '2.º la semana pasada'],
   ])(
     'should show the place in the week once everyone answered, with the week closed %s',
     async (closed, line) => {
@@ -127,7 +154,7 @@ describe('DailyDilemmas, on the home', () => {
       // Assert
       const league = await screen.findByTestId('your-league');
       expect(league.textContent).toContain('Ya está la revelación');
-      expect(league.textContent).toContain(line);
+      expect(league.textContent).toContain(`Juega el Clásico · ${line}`);
       expect(league.dataset.yourTurn).toBe('false');
     },
   );
@@ -144,7 +171,7 @@ describe('DailyDilemmas, on the home', () => {
     // Assert
     const league = await screen.findByTestId('your-league');
     expect(league.textContent).toContain('Te toca responder');
-    expect(league.textContent).toContain('Faltan 2 · cierra a medianoche');
+    expect(league.textContent).toContain('faltan 2');
     expect(league.textContent).not.toContain('Ya está la revelación');
     expect(league.dataset.yourTurn).toBe('true');
   });
@@ -163,7 +190,7 @@ describe('DailyScreen', () => {
     await renderDaily(fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()], castDailyVote }));
 
     // Act
-    fireEvent.click(await screen.findByRole('button', { name: 'Mentir por él' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     const question = screen.getByRole('heading', {
       name: '¿Cómo crees que se repartirá el mundo?',
@@ -173,9 +200,16 @@ describe('DailyScreen', () => {
 
     // Assert
     expect(question).toBeDefined();
-    expect((await screen.findByTestId('daily-same')).textContent).toBe('El 63 %pensó como tú.');
+    expect((await screen.findByTestId('daily-same')).textContent?.replace(/\s+/g, ' ')).toBe(
+      'El 63 %pensó como tú.',
+    );
     expect(screen.getByTestId('daily-prediction-points').dataset.points).toBe('77');
-    expect(screen.getByText('77 puntos de 100')).toBeDefined();
+    expect(screen.getByText('77 puntos')).toBeDefined();
+    expect(
+      screen
+        .getAllByTestId('daily-percentage')
+        .map(({ textContent }) => textContent?.replace(/\s+/g, ' ')),
+    ).toEqual(['63 %', '37 %']);
     expect(castDailyVote).toHaveBeenCalledWith({
       day: today(),
       ambience: 'classic',
@@ -203,8 +237,10 @@ describe('DailyScreen', () => {
 
     // Assert
     const few = await screen.findByTestId('daily-few');
-    expect(few.textContent).toContain('Eres de los primeros en votar hoy');
-    expect(few.textContent).toContain('El resultado del mundo sale en cuanto haya 5 respuestas');
+    expect(few.textContent).toContain('Aún hay pocas respuestas');
+    expect(few.textContent).toContain(
+      '3 de las 5 respuestas necesarias para mostrar el resultado del mundo.',
+    );
     expect(screen.queryByTestId('daily-bars')).toBeNull();
   });
 

@@ -79,11 +79,8 @@ export function LeagueReveal({
         onReady={onNext}
         onMoveEveryoneOn={undefined}
         nextLabel={nextLabel}
-        label={
-          open
-            ? t('league.reveal.labelOpen', { name: league.name })
-            : t('league.reveal.label', { name: league.name })
-        }
+        label={league.name}
+        stage={open ? t('league.reveal.stageOpen') : t('league.reveal.stage')}
         menu={menu}
         tabs={
           tabs.length > 1 && (
@@ -159,6 +156,11 @@ function DailyDilemmaTabs({
           aria-selected={ambience === shown}
           data-to-answer={toAnswer}
           data-ambience={ambience}
+          aria-label={
+            toAnswer
+              ? t('league.reveal.toAnswer', { name: t(`league.dailyDilemmas.${ambience}.name`) })
+              : undefined
+          }
           onClick={() => ambience !== shown && onTab(ambience)}
         >
           <Icon
@@ -171,9 +173,12 @@ function DailyDilemmaTabs({
             }
             size={18}
           />
-          {toAnswer
-            ? t('league.reveal.toAnswer', { name: t(`league.dailyDilemmas.${ambience}.name`) })
-            : t(`league.dailyDilemmas.${ambience}.name`)}
+          <span className={styles.tabText}>
+            {t(`league.dailyDilemmas.${ambience}.name`)}
+            {toAnswer && (
+              <span className={styles.tabState}>{t('league.reveal.stillToAnswer')}</span>
+            )}
+          </span>
         </button>
       ))}
     </div>
@@ -242,7 +247,6 @@ function Missing({
       <ul className={styles.pendingList} data-testid="league-missing">
         {members.map((member) => (
           <li key={member.memberId} className={styles.pendingMember} data-member={member.nickname}>
-            <Avatar avatar={member.avatar} size="xs" />
             {member.nickname}
           </li>
         ))}

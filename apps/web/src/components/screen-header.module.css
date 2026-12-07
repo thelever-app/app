@@ -1,0 +1,53 @@
+/* The header of a screen outside the game: the way back, 16 px from the edge, and its name. */
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  box-sizing: border-box;
+}
+
+/* 44 px to touch, its icon aligned with the edge of the content. */
+.back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.title {
+  composes: title from '../styles/typography.module.css';
+  flex-grow: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* A long title, below the way back, the whole width of the screen. */
+.header[data-title-below] {
+  flex-wrap: wrap;
+}
+
+.header[data-title-below] .title {
+  order: 1;
+  flex-basis: 100%;
+  margin-top: var(--space-2);
+}
+
+/* What the screen offers at the right end of its header. */
+.end {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}

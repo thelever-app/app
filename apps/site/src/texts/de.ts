@@ -135,13 +135,13 @@ export const de: SiteTexts = {
     against: 'Dagegen:',
     byTheTeam: 'Text des TheLever-Teams.',
     ad: 'Anzeige',
-    moreOf: (name) => `Weitere Dilemmas: ${name}`,
+    moreOf: (name) => `Weitere Dilemmas zu ${name}`,
   },
   gone: {
     title: 'Dieses Dilemma gibt es auf TheLever nicht mehr',
     heading: 'Dieses Dilemma gibt es auf TheLever nicht mehr',
     body: 'Wir haben es aus dem Katalog genommen.',
-    moreOf: (name) => `Dilemmas ansehen: ${name}`,
+    moreOf: (name) => `Dilemmas zu ${name} ansehen`,
   },
   notFound: {
     title: 'Diese Seite gibt es nicht',

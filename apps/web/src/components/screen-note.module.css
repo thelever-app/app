@@ -1,0 +1,25 @@
+/* A line where a screen has nothing else to show: loading, empty, or failed. */
+.note {
+  margin: 0;
+  padding: 20px var(--space-4);
+  color: var(--color-ink-muted);
+}
+
+/* What stops the player on a screen, in ink, as the alerts of the design system. */
+.alert {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+}
+
+.alert strong {
+  color: var(--color-on-accent);
+  font-weight: 600;
+}

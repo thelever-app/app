@@ -18,7 +18,7 @@ export function FundingPoints() {
   const donationUrl = useDonationUrl();
   return (
     <>
-      <p className={styles.title}>{t('firstAccess.funding.lead')}</p>
+      <p className={styles.fundingLead}>{t('firstAccess.funding.lead')}</p>
       <ul className={styles.points}>
         {WAYS.map(([way, icon]) => (
           <li key={way} className={styles.point}>

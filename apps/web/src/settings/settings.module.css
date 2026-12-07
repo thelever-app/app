@@ -1,28 +1,5 @@
 /* The settings: a list of blocks of rows, as the artboards Settings, Credits and HowFunded draw them. */
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 12px var(--space-4) var(--space-1);
-}
-
-.back {
-  width: 44px;
-  height: 44px;
-  margin-left: -12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  color: var(--color-ink);
-}
-
-.heading {
-  composes: title from '../styles/typography.module.css';
-  margin: 0;
-}
-
 .main {
   display: flex;
   flex-direction: column;
@@ -31,6 +8,7 @@
 
 /* The way to support TheLever, first of all and outlined in ink. */
 .support {
+  composes: press from '../styles/motion.module.css';
   min-height: 60px;
   margin-top: var(--space-3);
   display: flex;
@@ -51,11 +29,8 @@
 }
 
 .blockTitle {
-  composes: caption from '../styles/typography.module.css';
+  composes: signage from '../styles/typography.module.css';
   margin: var(--space-4) 0 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 600;
   color: var(--color-ink-muted);
 }
 
@@ -71,6 +46,7 @@
 }
 
 .row {
+  composes: press from '../styles/motion.module.css';
   min-height: 56px;
   display: flex;
   align-items: center;
@@ -99,44 +75,6 @@
   color: var(--color-ink-muted);
 }
 
-/* The switch of the sound: a track with its knob at the end it is on. */
-.toggle {
-  flex: none;
-  width: 48px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 3px;
-  box-sizing: border-box;
-  border-radius: var(--radius-full);
-  background: var(--color-border);
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-}
-
-.toggle::after {
-  content: '';
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-}
-
-.toggle[data-on='true'] {
-  justify-content: flex-end;
-  background: var(--color-primary);
-}
-
-.toggle[data-on='true']::after {
-  background: var(--color-ink);
-}
-
-.sheetTitle {
-  composes: titleSheet from '../styles/typography.module.css';
-  margin: 0;
-}
-
 .choices {
   display: flex;
   flex-direction: column;
@@ -144,6 +82,7 @@
 }
 
 .choice {
+  composes: press from '../styles/motion.module.css';
   min-height: 48px;
   display: flex;
   align-items: center;
@@ -168,10 +107,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-2) var(--space-6) var(--space-6);
+  padding: var(--space-2) var(--space-4) var(--space-6);
 }
 
-/* Credits and notices: one card each. */
+/* Credits, notices, contact, data and permissions: one card each. */
 .cards {
   display: flex;
   flex-direction: column;
@@ -195,10 +134,11 @@
   font-weight: 600;
 }
 
+/* What a card or a screen explains: read whole, in body type. */
 .cardText {
-  composes: caption from '../styles/typography.module.css';
+  composes: body from '../styles/typography.module.css';
   margin: 0;
-  color: var(--color-ink-muted);
+  color: var(--color-ink-soft);
 }
 
 .cardLink {
@@ -206,6 +146,7 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: none;
@@ -215,6 +156,42 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* The licence of a library, and its text folded below it. */
+.noticeLicence {
+  composes: caption from '../styles/typography.module.css';
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.notice {
+  margin: 0;
+}
+
+.noticeSummary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.noticeSummary::-webkit-details-marker {
+  display: none;
+}
+
+.noticeToggle {
+  display: inline-flex;
+  transition: transform var(--duration-fast) var(--ease-enter);
+}
+
+.notice[open] .noticeToggle {
+  transform: rotate(180deg);
 }
 
 .licence {
@@ -275,7 +252,8 @@
   cursor: pointer;
 }
 
-.permission:disabled {
+.permission:disabled,
+.permission:has(:disabled) {
   cursor: default;
 }
 
@@ -290,26 +268,43 @@
   background: var(--color-surface);
 }
 
-/* A sheet that confirms: its points, one under the other, each with its icon (artboards C and D). */
+/* A sheet that confirms: what it explains scrolls, and its actions stay below a line. */
 .sheetForm {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
 }
 
-.points {
+/* What the sheet warns of right above its buttons, discreet. */
+.sheetNote {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+/* What it does, point by point, as the consent tells its own (artboards C and D). */
+.points {
+  composes: points from '../first-access/first-access.module.css';
 }
 
 .point {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  composes: point from '../first-access/first-access.module.css';
+}
+
+.pointIcon {
+  composes: pointIcon from '../first-access/first-access.module.css';
+}
+
+.pointText {
+  composes: pointText from '../first-access/first-access.module.css';
+}
+
+/* The way on of a sheet that cannot be undone: ink, as the sheets of the lobby. */
+.dark {
+  composes: dark from '../lobby/sheet.module.css';
 }
 
 /* The code for requests by email, in ink with the colour of the signal (artboard H2). */
@@ -336,29 +331,4 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   user-select: all;
-}
-
-/* The request to delete is kept: the screen that says so (artboard F). */
-.done {
-  min-height: 100dvh;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-4);
-  padding: 0 var(--space-6);
-}
-
-.doneIcon {
-  width: 64px;
-  height: 64px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-}
-
-.primary {
-  composes: primary from '../styles/buttons.module.css';
 }

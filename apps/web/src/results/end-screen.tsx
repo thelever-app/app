@@ -4,9 +4,12 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mascotCelebrating from '../assets/brand/mascot-celebrating.svg';
 import { Avatar } from '../avatar/avatar.tsx';
+import { GameHeader } from '../components/game-header.tsx';
 import { Icon } from '../components/icon.tsx';
+import { Switch } from '../components/switch.tsx';
 import { SupportLine } from '../donations/support-line.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
+import { GameMenu } from '../game/game-menu.tsx';
 import { playedIn, rememberPlayed } from '../game/played-dilemmas.ts';
 import { groupCardOf, personalCardOf, type CardContent } from './card-content.ts';
 import { RankingList } from './ranking-screen.tsx';
@@ -18,7 +21,7 @@ import styles from './end-screen.module.css';
 
 interface EndScreenProps {
   readonly game: PlayState;
-  /** Out of the room or, from a sent game, back to the start. */
+  /** Out of the room, from the menu of the game, or, from a sent game, back to the start. */
   readonly onLeave: () => void;
   /** In a room: the host takes who is still in it to the lobby of a new game. */
   readonly onRematch?: (() => void) | undefined;
@@ -86,7 +89,7 @@ export function EndScreen({
   // Each state of the game is a new object, also when nothing on the card changes, as someone
   // connects: the card stays the same object until what it says changes, so it is drawn only then.
   const said = JSON.stringify(
-    anonymous ? groupCardOf(game, t) : personalCardOf(game, t, showNames),
+    anonymous ? groupCardOf(game, t, i18n.language) : personalCardOf(game, t, showNames),
   );
   const card = useMemo(() => JSON.parse(said) as CardContent, [said]);
   const others = [
@@ -99,9 +102,7 @@ export function EndScreen({
 
   return (
     <div className={styles.screen}>
-      <header className={styles.header}>
-        <p className={styles.label}>{t('end.label')}</p>
-      </header>
+      <GameHeader label={t('end.label')} menu={room && <GameMenu onLeave={onLeave} />} />
       <main className={styles.main} tabIndex={0} aria-labelledby={titleId}>
         <div className={styles.summary}>
           <div className={styles.heading}>
@@ -135,23 +136,13 @@ export function EndScreen({
                     count: mine.points,
                   })}
               {knowers.length > 0 &&
-                ` ${t('end.knownBest', { names: list(knowers.map((player) => nameOf(player))) })}`}
+                ` ${t('end.knownBest', {
+                  names: list(knowers.map((player) => nameOf(player))),
+                  count: knowers.length,
+                })}`}
             </p>
           )}
         </div>
-        {!room && (
-          <section className={styles.liveNotice} aria-labelledby={liveId}>
-            <span className={styles.liveSign}>
-              <Icon name="groups" size={22} />
-            </span>
-            <div className={styles.liveText}>
-              <h2 id={liveId} className={styles.liveTitle}>
-                {t('sentGame.end.live.title')}
-              </h2>
-              <p className={styles.liveBody}>{t('sentGame.end.live.text')}</p>
-            </div>
-          </section>
-        )}
         <div className={styles.actions}>
           {isHost && onRematch && (
             <button type="button" className={styles.rematch} onClick={onRematch}>
@@ -161,7 +152,7 @@ export function EndScreen({
           )}
           {onSendAnother && (
             <button type="button" className={styles.rematch} onClick={onSendAnother}>
-              <Icon name="send" size={20} />
+              <Icon name="forum" size={20} />
               {t('sentGame.end.sendAnother')}
             </button>
           )}
@@ -188,6 +179,19 @@ export function EndScreen({
           )}
           <SupportLine />
         </div>
+        {!room && (
+          <section className={styles.liveNotice} aria-labelledby={liveId}>
+            <span className={styles.liveSign}>
+              <Icon name="groups" size={22} />
+            </span>
+            <div className={styles.liveText}>
+              <h2 id={liveId} className={styles.liveTitle}>
+                {t('sentGame.end.live.title')}
+              </h2>
+              <p className={styles.liveBody}>{t('sentGame.end.live.text')}</p>
+            </div>
+          </section>
+        )}
         {game.ranking && (
           <section className={styles.room} aria-labelledby={rankingId}>
             <h2 id={rankingId} className={styles.roomTitle}>
@@ -227,9 +231,11 @@ export function EndScreen({
       </main>
       <footer className={styles.footer}>
         <span className={styles.closes}>{deletion ?? t('end.closes')}</span>
-        <button type="button" className={styles.leave} onClick={onLeave}>
-          {room ? t('end.leave') : t('sentGame.home')}
-        </button>
+        {!room && (
+          <button type="button" className={styles.leave} onClick={onLeave}>
+            {t('sentGame.home')}
+          </button>
+        )}
       </footer>
       {inGame && (
         <ShareCardSheet
@@ -244,10 +250,8 @@ export function EndScreen({
           ) : (
             named.length > 0 && (
               <label className={cardStyles.switch}>
-                <span>{t('card.showNames', { names: list(named) })}</span>
-                <input
-                  type="checkbox"
-                  role="switch"
+                <span>{t('card.showNames', { names: list(named), count: named.length })}</span>
+                <Switch
                   checked={showNames}
                   onChange={(event) => setShowNames(event.target.checked)}
                 />

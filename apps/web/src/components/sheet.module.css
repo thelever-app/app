@@ -1,0 +1,142 @@
+/*
+ * The bottom sheet of the design, to compose from each sheet: `composes: sheet from …`. Above the
+ * notice bar (10) and the toasts of the game (20): the scrim at 30, the sheet at 31. Every rule is
+ * inside :where(), with no weight, so what a sheet adds to the base takes over wherever the bundle
+ * puts it.
+ */
+
+/* The scrim of the design: ink at half opacity. */
+.overlay {
+  composes: fade from '../styles/motion.module.css';
+}
+
+:where(.overlay) {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(23 20 15 / 0.5);
+}
+
+/* A bottom sheet within the column of the app; what is too long scrolls. */
+.sheet {
+  composes: rise from '../styles/motion.module.css';
+}
+
+:where(.sheet) {
+  --sheet-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 31;
+  box-sizing: border-box;
+  max-width: 480px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--sheet-bottom);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* With content of its own, only the content scrolls: the handle, the title and the X stay. */
+:where(.sheet:has(.content)) {
+  overflow: clip;
+}
+
+/* A sheet that ends with its main action, with more room below it. */
+:where(.roomy) {
+  --sheet-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 4 px from the handle to what follows. */
+:where(.handle) {
+  flex: none;
+  margin-bottom: -8px;
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--color-border-strong);
+}
+
+/* The title and the X that closes the sheet. */
+:where(.top) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  composes: titleSheet from '../styles/typography.module.css';
+}
+
+:where(.title) {
+  margin: 0;
+}
+
+/* 44 px to touch, its icon aligned with the edge of the content. */
+:where(.close) {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* What scrolls between the top and the footer. */
+:where(.content) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The actions of a long sheet, on their own below a line, edge to edge. */
+:where(.footer) {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--sheet-bottom));
+  padding: var(--space-3) var(--space-4) var(--sheet-bottom);
+  border-top: 1px solid var(--color-border);
+}
+
+.primary {
+  composes: primary from '../styles/buttons.module.css';
+}
+
+:where(.primary) {
+  flex-shrink: 0;
+}
+
+.secondary {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+:where(.secondary) {
+  flex-shrink: 0;
+}
+
+/* A title only for assistive technology, for a sheet that shows none. */
+:where(.hidden) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

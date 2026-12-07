@@ -39,16 +39,16 @@ describe('the menu of the game', () => {
     // Arrange
     const { t } = await renderPhase();
     fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
-    const sound = screen.getByRole('switch', { name: t('sound.label') });
+    const sound = screen.getByRole<HTMLInputElement>('switch', { name: t('sound.label') });
     const hint = sound.getAttribute('aria-describedby');
-    const before = sound.getAttribute('aria-checked');
+    const before = sound.checked;
 
     // Act
     fireEvent.click(sound);
 
     // Assert
-    expect(before).toBe('true');
-    expect(sound.getAttribute('aria-checked')).toBe('false');
+    expect(before).toBe(true);
+    expect(sound.checked).toBe(false);
     expect(soundPreference().isMuted()).toBe(true);
     expect(hint && document.getElementById(hint)?.textContent).toBe(t('sound.hint'));
   });

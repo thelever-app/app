@@ -25,16 +25,14 @@
     "more": "+{{count, number}}",
     "showAll": "Alle ansehen",
     "predicting": "Dilemma {{position, number}} von {{total, number}} · Vorhersage",
-    "predictingDistribution": "Dilemma {{position, number}} von {{total, number}} · Verteilung vorhersagen",
     "anonymousGroup": "Wie viele geantwortet haben",
     "anonymousCount_one": "{{count}} hat geantwortet · noch {{pending, number}} offen",
     "anonymousCount_other": "{{count, number}} haben geantwortet · noch {{pending, number}} offen",
     "playerAnswered": "{{name}} · hat geantwortet",
     "playerPending": "{{name}} · hat noch nicht geantwortet",
     "playerDisconnected": "{{name}} (offline)",
-    "movedOn": "{{name}} hat alle weitergebracht",
-    "playerMovedOn": "{{label}} · ist schon beim nächsten",
-    "aboutYou": "Dilemma {{position, number}} von {{total, number}} · Es geht um dich"
+    "movedOn": "{{name}} hat zum nächsten weitergeschaltet",
+    "playerMovedOn": "{{label}} · ist schon beim nächsten"
   },
   "groupSheet": {
     "title": "Die Gruppe",
@@ -93,7 +91,6 @@
     "hintTwo": "Sag die Stimmen der Gruppe voraus, dich mitgezählt.",
     "yourVote": "deine Stimme",
     "shareOf": "Anteil, den du für {{option}} vorhersagst",
-    "percent": "{{value, number}} %",
     "aboutYouQuestion": "Wie teilen sich die anderen auf?",
     "aboutYouHint": "Ohne dich. Ergibt immer 100 %.",
     "aboutYouHintTwo": "Ohne dich. Ergibt immer 100 %."
@@ -120,6 +117,8 @@
     "letGoSubtitle": "Gib den Spitznamen für die richtige Person frei",
     "sitOut": "Ich spiele nicht mit",
     "sitOutSubtitle": "Die Gruppe wartet nicht mehr auf dich",
+    "stopChanging": "Ändern beenden",
+    "stopChangingSubtitle": "Was du geändert hast, ist gespeichert",
     "reported": "Du hast dieses Dilemma schon gemeldet",
     "leave": "Spiel verlassen",
     "manage": "Spiel verwalten",
@@ -143,18 +142,19 @@
       "impersonation": "Gibt sich als jemand aus"
     },
     "comment": "Kommentar (optional)",
-    "placeholder": "Was ist dir aufgefallen?",
+    "placeholder": "Beschreibe das Problem",
     "noPersonalData": "Gib keine persönlichen Daten an.",
     "counter": "{{count, number}}/{{max, number}}",
     "chooseReason": "Wähle einen Grund",
     "send": "Meldung senden",
     "note": "Niemand aus der Gruppe erfährt es.",
     "nicknameTitle": "Was stimmt mit dem Spitznamen von {{name}} nicht?",
-    "privacy": "Datenschutzerklärung"
+    "privacy": "Datenschutzerklärung",
+    "close": "Schließen"
   },
   "reportSent": {
     "thanks": "Danke, wir prüfen es.",
-    "canSkip": "Lieber überspringen?",
+    "canSkip": "Dieses Dilemma kann übersprungen werden.",
     "skip": "Dilemma überspringen"
   },
   "revealEarly": {
@@ -195,7 +195,7 @@
     "voterRight": "{{name}}, richtig getippt",
     "voterMissed": "{{name}}, daneben. Dein Tipp war {{letter}}",
     "optionCount": "{{count, number}} · {{percent}}",
-    "optionCountPredicted": "{{count, number}} · {{percent}} · du: {{predicted}}",
+    "predictedShare": "du, {{percent}}",
     "didNotVote_one": "Nicht abgestimmt · {{names}}",
     "didNotVote_other": "Nicht abgestimmt · {{names}}",
     "next": "Nächstes Dilemma",
@@ -205,7 +205,6 @@
     "anonymousNote": "In diesem Raum sieht niemand, wer was gewählt hat.",
     "yourPrediction": "Deine Vorhersage der Verteilung",
     "yourPredictionHint": "Die schwarze Markierung auf jedem Balken ist deine Vorhersage.",
-    "points": "+{{points, number}}",
     "fewVotesTitle": "Zu wenige Stimmen, um die Verteilung zu zeigen",
     "fewVotesVoted_one": "Nur {{count}} Person hat abgestimmt",
     "fewVotesVoted_other": "Nur {{count, number}} Personen haben abgestimmt",
@@ -233,8 +232,6 @@
     "reactToVoteOf": "Auf die Stimme von {{name}} reagieren",
     "reactionsToVote": "Reaktionen auf die Stimme von {{name}}",
     "reactToVoteHint": "Tippe auf jemanden, um auf die Stimme zu reagieren.",
-    "dilemmaPoints_one": "{{count}} Punkt für dich",
-    "dilemmaPoints_other": "{{count, number}} Punkte für dich",
     "introAnswered_one": "{{count}} von {{total, number}} hat geantwortet.",
     "introAnswered_other": "{{count, number}} von {{total, number}} haben geantwortet.",
     "introNominal": "Ihr seht gleich, wer was gewählt hat.",
@@ -247,8 +244,10 @@
     "text": "Punkte dafür, der Verteilung jedes Dilemmas nahezukommen.",
     "position": "{{position, number}}.",
     "mentalist": "El Mentalista",
-    "points": "{{points, number}}",
-    "pointsUnit": "Punkte",
+    "points_one": "{{count}} Punkt",
+    "points_other": "{{count, number}} Punkte",
+    "pointsUnit_one": "Punkt",
+    "pointsUnit_other": "Punkte",
     "note": "Bei Gleichstand teilt man sich den Platz.",
     "next": "Weiter",
     "nominalTitle": "Rangliste",
@@ -265,10 +264,10 @@
     "gone_one": "{{names}} ist gegangen.",
     "gone_other": "{{names}} sind gegangen.",
     "closes": "Der Raum schließt nach 15 Minuten ohne verbundene Person.",
-    "leave": "Verlassen",
     "placeNominal_one": "Du bist {{position, number}}. von {{players, number}}, mit {{count}} Punkt.",
     "placeNominal_other": "Du bist {{position, number}}. von {{players, number}}, mit {{count, number}} Punkten.",
-    "knownBest": "Am besten kennt dich: {{names}}.",
+    "knownBest_one": "{{names}} kennt dich am besten.",
+    "knownBest_other": "{{names}} kennen dich am besten.",
     "notInGame": "Diese Partie ist schon vorbei. Gibt es eine Revanche, spielst du mit.",
     "rematch": "Revanche mit derselben Gruppe",
     "rematchGuest": "{{host}} kann die Revanche starten.",
@@ -279,7 +278,7 @@
     "reviewDilemmas": "Dilemmas noch mal ansehen"
   },
   "notices": {
-    "reconnecting": "Verbinde neu… deine Antworten sind gespeichert",
+    "reconnecting": "Verbinde neu… Antworten gespeichert",
     "paused": "Pausiert. Tippe, um weiterzumachen",
     "answerNotSaved": "Deine letzte Antwort wurde nicht gespeichert. Wähle sie noch einmal.",
     "dismiss": "Hinweis schließen"
@@ -321,9 +320,8 @@
       "nickname": "Gib deinen Spitznamen ein",
       "ambience": "Wähle eine Stimmung"
     },
-    "ambience": "Welche Stimmung wollt ihr?",
-    "joinQuestion": "Hat schon jemand das Spiel erstellt?",
-    "joinLink": "Mit dem Code beitreten"
+    "ambience": "Stimmung",
+    "joinLink": "Mit einem Code beitreten"
   },
   "joinRoom": {
     "roomOf": "Raum von {{host}} · {{code}}",
@@ -356,15 +354,13 @@
     "minor-in-room": "Jemand im Raum ist unter 18."
   },
   "home": {
-    "title": "Lust auf eine Runde?",
     "back": "Zurück",
-    "waysToPlay": "Spielweisen",
     "playLive": "Live spielen",
-    "playLiveHint": "Alle gleichzeitig, jede Person am eigenen Handy",
+    "playLiveHint": "Gleichzeitig, jede Person am eigenen Handy",
     "sendToGroup": "An die Gruppe senden",
-    "sendToGroupHint": "Jede Person stimmt für sich ab. Das Ergebnis kommt, wenn alle abgestimmt haben",
+    "sendToGroupHint": "Über den Chat, jede Person, wann sie kann",
     "yourGames": {
-      "title": "Deine Spiele",
+      "title": "Gesendete Spiele",
       "gameOf": "Spiel von {{sender}}",
       "from": "Von {{sender}}",
       "badges": {
@@ -375,7 +371,9 @@
       "left_other": "Noch {{count}} von {{total}} Dilemmas · schließt {{when}}",
       "finished": "{{finished}} von {{total}} haben abgestimmt",
       "waiting": "Warten auf {{names}} · schließt {{when}}"
-    }
+    },
+    "withYourGroup": "Mit deiner Gruppe",
+    "explore": "Dilemmas entdecken"
   },
   "joinCode": {
     "title": "Gib den Raumcode ein",
@@ -396,11 +394,11 @@
   },
   "variant": {
     "nominal": {
-      "name": "Namentlicher Raum:",
+      "name": "Namentlicher Raum.",
       "text": "Bei der Auflösung sehen alle, wer was gewählt hat."
     },
     "anonymous": {
-      "name": "Anonymer Raum:",
+      "name": "Anonymer Raum.",
       "text": "Niemand sieht, wer was gewählt hat."
     }
   },
@@ -433,7 +431,7 @@
       "action": "Zur Startseite"
     },
     "adults-only-room": {
-      "title": "Dieser Raum hat Dilemmas ab 18",
+      "title": "Dieser Raum hat Dilemmas ab 18",
       "text": "Nur Personen ab 18 können eintreten.",
       "action": "Zurück zum Start"
     },
@@ -495,12 +493,12 @@
     "gapWarning": "Es braucht mindestens {{minimum, number}} Personen; mit weniger wird die Runde zufällig.",
     "ambience": "Stimmung",
     "compromising": {
-      "name": "Mit heiklen Dilemmas:",
-      "text": "manche können dich vor jemandem im Raum bloßstellen."
+      "name": "Mit heiklen Dilemmas.",
+      "text": "Manche können dich vor jemandem im Raum bloßstellen."
     },
     "adults": {
-      "name": "Mit Dilemmas ab 18:",
-      "text": "nur Personen ab 18 können beitreten."
+      "name": "Mit Dilemmas ab 18.",
+      "text": "Nur Personen ab 18 können beitreten."
     },
     "joinOther": {
       "title": "Hat schon jemand anderes aus der Gruppe einen Raum erstellt?",
@@ -555,6 +553,7 @@
       "changeLabel": "Dilemma von Runde {{number}} ändern",
       "choose": "Ein Dilemma wählen",
       "chooseLabel": "Ein Dilemma wählen für Runde {{number}}",
+      "unfilled": "Wähle das Dilemma von Runde {{number}}",
       "playersHint": "Ein Spieler wählt es in der Lobby. Wählt es niemand, kommt ein zufälliges.",
       "playersChosen": "Ein Spieler hat schon „{{title}}“ gewählt.",
       "add": "Runde hinzufügen",
@@ -575,7 +574,7 @@
     },
     "save": "Speichern",
     "ambience": {
-      "label": "Stimmung:",
+      "label": "Stimmung",
       "change": "Ändern",
       "hint": "Zurück zu 8 zufälligen Runden; Sprache, Zeit und neue Dilemmas bleiben."
     },
@@ -668,9 +667,8 @@
     "code": "Code {{code}}"
   },
   "sound": {
-    "mute": "Spiel stummschalten",
     "label": "Ton",
-    "hint": "Auch die Vibration"
+    "hint": "Soundeffekte und Vibration"
   },
   "playDilemma": {
     "title": "Neuer Raum",
@@ -685,34 +683,24 @@
   },
   "voteAlone": {
     "loading": "Dilemma wird gesucht…",
-    "notFound": "Dieses Dilemma gibt es auf TheLever nicht mehr.",
     "someoneInYourGroup": "jemand aus deiner Gruppe",
-    "yourVote": "Deine Stimme, geheim",
-    "prediction": "Wie viel Prozent der Welt haben wie du abgestimmt?",
-    "percent": "{{value}} %",
     "private": "Deine Stimme zählt für das Weltergebnis dieses Dilemmas. Niemand erfährt, wie du abgestimmt hast.",
     "see": "Sehen, wie die Welt abgestimmt hat",
     "sending": "Deine Stimme wird gesendet…",
     "loadingResult": "Das Weltergebnis wird geladen…",
-    "sameAsYou": "{{percentage}} %",
-    "thoughtLikeYou": "hat wie du abgestimmt.",
-    "predictionOff_one": "Du hast {{prediction}} % gesagt und lagst {{count}} Punkt daneben.",
-    "predictionOff_other": "Du hast {{prediction}} % gesagt und lagst {{count, number}} Punkte daneben.",
-    "predictionRight": "Du hast {{prediction}} % gesagt und richtig gelegen.",
-    "yours": "{{option}} · deine Stimme",
     "answers_one": "{{count, number}} Antwort weltweit. Wird einmal am Tag aktualisiert.",
     "answers_other": "{{count, number}} Antworten weltweit. Wird einmal am Tag aktualisiert.",
-    "fewTitle": "Noch gibt es wenige Antworten",
-    "fewBody_one": "Es gibt {{count, number}} der nötigen {{needed}}. Schau später wieder vorbei.",
-    "fewBody_other": "Es gibt {{count, number}} der nötigen {{needed}}. Schau später wieder vorbei.",
     "play": "Mit meiner Gruppe spielen",
-    "arguments": "Die Argumente zu jeder Option lesen"
+    "arguments": "Die Argumente zu jeder Option lesen",
+    "unavailable": {
+      "title": "Dieses Dilemma ist nicht verfügbar",
+      "text": "Vielleicht ist es nicht mehr auf TheLever, oder es lässt sich nicht allein abstimmen."
+    }
   },
   "react": {
     "dilemmaTitle": "Auf das Dilemma reagieren",
     "voteTitle": "{{name}} hat „{{option}}“ gewählt",
     "ownVoteTitle": "Du hast „{{option}}“ gewählt",
-    "toDilemma": "Reagiere auf das Dilemma",
     "toVote": "Reagiere auf diese Stimme",
     "toOwnVote": "Reagiere auf deine Stimme",
     "nominalPrivacy": "In diesem Raum sehen alle, wer reagiert hat.",
@@ -732,7 +720,8 @@
       "travel": "Reisen und Orte",
       "objects": "Objekte",
       "symbols": "Symbole"
-    }
+    },
+    "close": "Schließen"
   },
   "results": {
     "label": "Ergebnisse · {{step, number}} von {{total, number}}",
@@ -742,7 +731,7 @@
     "knowsNobody": "Niemand hat deine Stimmen erraten.",
     "knowsFact_one": "{{count}} Punkt beim Erraten deiner Stimmen",
     "knowsFact_other": "{{count, number}} Punkte beim Erraten deiner Stimmen",
-    "runnerUp": "{{position}}: {{names}} · {{fact}}",
+    "runnerUp": "{{position}} {{names}} · {{fact}}",
     "titles": {
       "almas-gemelas": "Almas gemelas",
       "verso-suelto": "Verso suelto",
@@ -781,12 +770,10 @@
       "el-rayo_other": "{{count, number}} Sekunden im Schnitt"
     },
     "introTitle": "Ergebnisse",
-    "titleCount": "Titel {{position, number}} von {{total, number}}",
     "back": "Zurück",
     "runnerUpOf": "{{count, number}} von {{of, number}}",
     "introNominal": "Titel, wer dich am besten kennt, und Rangliste.",
     "group": {
-      "count": "Die Gruppe · {{position, number}} von {{total, number}}",
       "divided": "Das, das euch am meisten gespalten hat",
       "united": "Das, bei dem ihr euch am einigsten wart",
       "dividedNote": "Die ausgeglichenste Verteilung des Spiels.",
@@ -806,7 +793,8 @@
       "title": "Die Rangliste erscheint, wenn alle da sind",
       "text": "Bis dahin kannst du zu jedem Titel zurück.",
       "missing": "Noch nicht da"
-    }
+    },
+    "movedOn": "{{name}} hat zur nächsten Ansicht weitergeschaltet"
   },
   "card": {
     "personalTitle": "Deine Karte",
@@ -826,7 +814,8 @@
     "withPartner": "{{title}}, mit {{name}}",
     "mostDivisive": "Was uns am meisten gespalten hat",
     "footer": "Spiel auf thelever.app",
-    "showNames": "Spitznamen von {{names}} zeigen",
+    "showNames_one": "Spitzname von {{names}} zeigen",
+    "showNames_other": "Spitznamen von {{names}} zeigen",
     "groupNote": "Ohne Namen und Stimmen."
   },
   "firstAccess": {
@@ -849,7 +838,7 @@
       "lead": "Damit zeigen wir dir Dilemmas, Räume und Werbung, die zu deinem Alter passen.",
       "year": "Geburtsjahr",
       "chooseYear": "Wähle ein Jahr",
-      "month": "Und in welchem Monat?",
+      "month": "Geburtsmonat",
       "chooseMonth": "Wähle einen Monat"
     },
     "underage": {
@@ -859,10 +848,10 @@
     "country": {
       "title": "TheLever ist in deinem Land noch nicht verfügbar",
       "text": "Die Regeln für Daten und Spiele sind von Land zu Land verschieden, und wo du bist, können wir es noch nicht anbieten.",
-      "contact": "Glaubst du, das ist ein Fehler? Schreib uns"
+      "contact": "Fehler melden"
     },
     "consent": {
-      "title": "Bevor du spielst: was mit deinen Stimmen passiert",
+      "title": "Was mit deinen Stimmen passiert",
       "points": {
         "play": {
           "title": "Nur zum Spielen.",
@@ -887,12 +876,12 @@
       },
       "privacy": "Datenschutzerklärung lesen",
       "funding": "Wie TheLever finanziert wird",
-      "why": "<strong>Warum wir dich gesondert fragen:</strong> Eine Stimme zu einem Dilemma kann zeigen, was du denkst, oder etwas aus deinem Privatleben, und das Datenschutzrecht (DSGVO) verlangt dafür eine ausdrückliche Einwilligung.",
+      "why": "<strong>Warum wir dich gesondert fragen.</strong> Eine Stimme zu einem Dilemma kann zeigen, was du denkst, oder etwas aus deinem Privatleben, und das Datenschutzrecht (DSGVO) verlangt dafür eine ausdrückliche Einwilligung.",
       "terms": "Ich habe die <terms>Nutzungsbedingungen</terms> gelesen und akzeptiere sie.",
       "statement": "Ich willige ausdrücklich ein, dass TheLever meine Stimmen, Vorhersagen und Reaktionen sowie das, was andere über mich vorhersagen oder darauf reagieren, nur zum Spielen und wie oben erklärt verarbeitet. Ich weiß, dass sie meine Überzeugungen oder etwas aus meinem Privatleben zeigen können und dass ich diese Einwilligung jederzeit widerrufen kann.",
-      "checkBoth": "Setze beide Häkchen, um weiterzumachen.",
-      "checkOne": "Setze das Häkchen, um weiterzumachen.",
-      "declined": "<strong>Ohne das kann man nicht spielen:</strong> Deine Stimmen und Vorhersagen sind das Spiel.",
+      "checkBoth": "Setze beide Häkchen",
+      "checkOne": "Setze das Häkchen",
+      "declined": "<strong>Ohne das kann man nicht spielen.</strong> Deine Stimmen und Vorhersagen sind das Spiel.",
       "changed": "<strong>Wir haben die Einwilligung zum Spiel geändert.</strong> Lies sie und erteile sie erneut, um weiterzuspielen."
     },
     "newTerms": {
@@ -906,7 +895,7 @@
     "funding": {
       "title": "Wie es finanziert wird",
       "close": "Schließen",
-      "lead": "TheLever ist kostenlos. So wird es bezahlt:",
+      "lead": "TheLever ist kostenlos und wird auf diese Weise bezahlt.",
       "ads": {
         "title": "Werbung.",
         "text": "Nie, während du abstimmst, und sie bekommt nie etwas von dem, was du wählst."
@@ -979,7 +968,8 @@
     "text": "Das sind Dilemmas, deren ehrliche Antwort dich vor jemandem im Raum bloßstellen könnte, etwa vor deiner Partnerin oder deinem Partner, deiner Familie oder deinen Freunden.",
     "anonymous": "Deshalb ist der Raum anonym. Niemand sieht, was du wählst, nur wie viele welche Option wählen. In kleinen Gruppen kann die Verteilung eine Stimme verraten.",
     "understood": "Verstanden",
-    "leave": "Raum verlassen"
+    "leave": "Raum verlassen",
+    "close": "Schließen"
   },
   "appSettings": {
     "open": "Einstellungen",
@@ -992,8 +982,6 @@
     },
     "game": "Spiel",
     "language": "Sprache der App",
-    "sound": "Ton",
-    "soundText": "Soundeffekte und Vibration",
     "privacy": "Datenschutz und Daten",
     "privacyPolicy": "Datenschutzerklärung",
     "terms": "Nutzungsbedingungen",
@@ -1050,15 +1038,16 @@
       "loading": "Hinweise werden geladen…",
       "failed": "Die Hinweise konnten nicht geladen werden.",
       "retry": "Erneut versuchen",
-      "licence": "Lizenz {{licence}}"
+      "licence": "Lizenz {{licence}}",
+      "text": "Lizenztext"
     }
   },
   "donations": {
     "card": {
-      "title": "Habt ihr Spaß?",
+      "title": "TheLever unterstützen",
       "text": "TheLever ist kostenlos und wird von einer einzigen Person betrieben. Wenn du willst, unterstütze es mit einer Spende. Sie bringt dir im Spiel keinen Vorteil.",
-      "link": "TheLever unterstützen",
-      "close": "Nein, danke"
+      "link": "Spenden",
+      "close": "Hinweis schließen"
     },
     "line": "Hat es euch gefallen? TheLever unterstützen"
   },
@@ -1066,12 +1055,13 @@
     "open": "{{name}}. Tippe für Optionen",
     "report": "Spitznamen melden",
     "expel": "Aus dem Raum entfernen",
-    "note": "Niemand aus der Gruppe erfährt, dass du ihn gemeldet hast."
+    "note": "Niemand aus der Gruppe erfährt, dass du ihn gemeldet hast.",
+    "close": "Schließen"
   },
   "moderationNotice": {
     "reportTitle": "Wir haben deine Meldung geprüft",
-    "aboutDilemma": "Zum Dilemma „{{text}}“, das du am {{date}} als <strong>{{reason}}</strong> gemeldet hast:",
-    "aboutNickname": "Zum Spitznamen „{{nickname}}“, den du am {{date}} als <strong>{{reason}}</strong> gemeldet hast:",
+    "aboutDilemma": "Du hast das Dilemma „{{text}}“ am {{date}} als <strong>{{reason}}</strong> gemeldet.",
+    "aboutNickname": "Du hast den Spitznamen „{{nickname}}“ am {{date}} als <strong>{{reason}}</strong> gemeldet.",
     "withdrawnDilemma": "Wir haben es aus dem Katalog entfernt.",
     "withdrawnNickname": "Wir haben ihn entfernt.",
     "kept": "Wir behalten es, weil es weder gegen die Nutzungsbedingungen noch gegen das Gesetz verstößt.",
@@ -1079,13 +1069,13 @@
     "appeal": "Wenn du nicht einverstanden bist, kannst du unter Einstellungen → Kontakt und Meldungen widersprechen.",
     "understood": "Verstanden",
     "nicknameTitle": "Wir haben deinen Spitznamen entfernt",
-    "nicknameWhat": "Dein Spitzname „{{nickname}}“:",
-    "reasonLabel": "Grund:",
-    "factsLabel": "Sachverhalt:",
-    "ruleLabel": "Regel:",
+    "nicknameWhat": "Dein Spitzname war „{{nickname}}“.",
+    "reasonLabel": "Grund",
+    "factsLabel": "Sachverhalt",
+    "ruleLabel": "Regel",
     "ruleValue": "Abschnitt {{rule}} der Nutzungsbedingungen.",
-    "whoLabel": "Wer entschieden hat:",
-    "whoValue": "eine Person aus dem Team, nach einer Meldung.",
+    "whoLabel": "Wer entschieden hat",
+    "whoValue": "Eine Person aus dem Team, nach einer Meldung.",
     "nicknameEffect": "In offenen Räumen erscheinst du jetzt mit einem allgemeinen Spitznamen, und wenn du einem anderen Raum beitrittst, musst du einen neuen schreiben.",
     "reasons": {
       "offensive": "beleidigend",
@@ -1122,11 +1112,11 @@
     "reference": "Link oder Code des Dilemmas, oder der Raum und der Spitzname",
     "referencePlaceholder": "thelever.app/de/…",
     "explanation": "Warum du es für illegal hältst",
-    "explanationPlaceholder": "Erkläre, gegen welche Vorschrift es deiner Meinung nach verstößt und warum",
+    "explanationHelp": "Erkläre, gegen welche Vorschrift es deiner Meinung nach verstößt und warum.",
     "name": "Dein Name (optional)",
-    "namePlaceholder": "Du kannst anonym melden",
+    "nameHelp": "Du kannst anonym melden.",
     "email": "Deine E-Mail (optional)",
-    "emailPlaceholder": "Damit wir dir die Entscheidung mitteilen",
+    "emailHelp": "Damit wir dir die Entscheidung mitteilen.",
     "goodFaith": "Ich erkläre nach bestem Wissen und Gewissen, dass die Angaben richtig und vollständig sind.",
     "send": "Meldung senden",
     "sending": "Wird gesendet…",
@@ -1189,7 +1179,8 @@
   },
   "badges": {
     "players": "{{minimum}}+ Spielende",
-    "anonymous": "Anonym"
+    "anonymous": "Anonym",
+    "adults": "18+"
   },
   "sentGame": {
     "anonymousNote": "In diesem Spiel sieht niemand, wer was gewählt hat.",
@@ -1199,7 +1190,7 @@
       "deletion": "Das Ergebnis wird {{when}} gelöscht.",
       "live": {
         "title": "Wenn ihr zusammen seid, spielt live",
-        "text": "Alle gleichzeitig, jede Person am eigenen Handy. Jedes Dilemma wird für alle gleichzeitig aufgedeckt und direkt besprochen. Ihr findet es auf der Startseite."
+        "text": "Alle gleichzeitig, jede Person am eigenen Handy. Jedes Dilemma wird für alle gleichzeitig aufgedeckt und direkt besprochen. Es beginnt auf der Startseite."
       }
     },
     "loading": "Das Spiel wird geöffnet …",
@@ -1224,6 +1215,8 @@
         "others": "Die anderen",
         "other": "Spitzname einer anderen Person",
         "add": "Hinzufügen",
+        "repeated": "Schon in der Gruppe",
+        "full": "Höchstens {{count, number}} Personen",
         "remove": "{{name}} entfernen",
         "fixed": "Nach dem Senden lässt es sich nicht mehr ändern.",
         "missingNickname": "Schreib deinen Spitznamen",
@@ -1237,7 +1230,7 @@
         "missing": "Wähl eine Stimmung"
       },
       "settings": {
-        "lead": "Dieselben wie in einem Raum. Änderst du nichts, wird die Stimmung so gespielt, wie sie ist.",
+        "lead": "Dieselben Einstellungen wie in einem Raum. Ohne Änderungen folgt das Spiel der Stimmung.",
         "fewPeople": "Braucht 3 Personen, und ihr seid {{people, number}}.",
         "ambienceHint": "Setzt auf 8 zufällige Runden zurück; die Frist und neue Dilemmata bleiben.",
         "roundsHint": "Jede Runde spielt ein zufälliges Dilemma oder eines, das du wählst.",
@@ -1245,7 +1238,7 @@
         "compromisingOnlyAnonymous": "Nur in einem anonymen Spiel",
         "pickHint": "Es erscheinen nur Dilemmata, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
         "predictions": {
-          "label": "Vorhersagen pro Spieler",
+          "label": "Vorhersagen pro Person",
           "everyone": "Alle",
           "three-per-dilemma": "3 pro Dilemma",
           "hint": "In großen Gruppen empfiehlt sich 3 pro Dilemma."
@@ -1278,15 +1271,21 @@
     "sent": {
       "title": "Jetzt stimmst du ab",
       "text": "Das Ergebnis kommt, sobald alle abgestimmt haben, spätestens {{when}}, unter demselben Link.",
-      "missing": "Noch nicht abgestimmt",
+      "missing_one": "Noch nicht abgestimmt · {{count}}",
+      "missing_other": "Noch nicht abgestimmt · {{count, number}}",
+      "done_one": "Abgestimmt · {{count}}",
+      "done_other": "Abgestimmt · {{count, number}}",
+      "voted": "hat abgestimmt",
       "summary_one": "{{ambience}} · {{count}} Dilemma",
       "summary_other": "{{ambience}} · {{count, number}} Dilemmata",
       "vote": "Jetzt abstimmen"
     },
+    "status": {
+      "closes": "Schließt {{when}}"
+    },
     "who": {
       "gameOf": "Spiel von {{sender}}",
       "gameOfClosed": "Spiel von {{sender}} · Beendet",
-      "ambience": "Stimmung",
       "nominalLead": "Offenes Spiel.",
       "nominalText": "Bei der Auflösung sehen alle, wer was gewählt hat.",
       "anonymousLead": "Anonymes Spiel.",
@@ -1297,7 +1296,8 @@
       "compromisingText": "Manche können dich vor jemandem im Spiel bloßstellen.",
       "question": "Wer bist du?",
       "yourAvatar": "Dein Avatar in diesem Spiel",
-      "taken": "{{name}}, schon gewählt",
+      "taken": "{{name}}, Spitzname schon gewählt",
+      "takenBadge": "Gewählt",
       "start": "Abstimmen beginnen",
       "seeResult": "Ergebnis ansehen",
       "missing": "Wähl deinen Spitznamen",
@@ -1306,12 +1306,14 @@
     "play": {
       "next": "Nächstes Dilemma",
       "finish": "Fertig",
+      "changing": "Dilemma {{position, number}} von {{total, number}} · Änderung",
       "predictsSome": "{{count, number}} von {{total, number}} bei diesem Dilemma. Sie wechseln bei jedem Dilemma."
     },
     "finished": {
       "title": "Du bist fertig",
       "remind": "Die Gruppe erinnern",
-      "change": "Meine Antworten ändern"
+      "change": "Meine Antworten ändern",
+      "changeCaption": "Du kannst sie ändern, bis das Ergebnis kommt."
     },
     "letGo": {
       "title": "Du bist nicht {{nickname}}?",
@@ -1332,6 +1334,8 @@
     },
     "last": {
       "title": "Das Ergebnis ist da",
+      "text": "Alle haben abgestimmt. Gib der Gruppe Bescheid, damit sie es sehen.",
+      "textClosed": "Das Spiel ist geschlossen. Gib der Gruppe Bescheid, damit sie es sehen.",
       "notify": "Der Gruppe Bescheid geben",
       "see": "Ergebnis ansehen"
     },
@@ -1349,15 +1353,18 @@
         "text": "Wenn du deinen Spitznamen auf einem anderen Handy oder Browser gewählt hast, öffne es dort."
       },
       "adults": {
-        "title": "Dieses Spiel hat Dilemmata ab 18",
+        "title": "Dieses Spiel hat Dilemmata ab 18",
         "text": "Nur Volljährige können mitspielen."
       },
-      "failed": "Das Spiel konnte nicht geöffnet werden.",
+      "failed": {
+        "title": "Das Spiel konnte nicht geöffnet werden",
+        "text": "Prüfe die Verbindung und versuche es erneut."
+      },
       "retry": "Erneut versuchen"
     },
     "manage": {
-      "open": "Verwalten",
       "title": "Spiel verwalten",
+      "close": "Schließen",
       "progress": "{{done}} von {{total}}",
       "notOpened": "Hat den Link nicht geöffnet",
       "takeOut": "Entfernen",
@@ -1390,62 +1397,54 @@
   },
   "daily": {
     "title": "Dilemma des Tages",
-    "labels": {
-      "classic": "Dilemma des Tages · Klassisch",
-      "spicy": "Dilemma des Tages · Pikant"
-    },
-    "adults": "18+",
-    "vote": "Abstimmen und sehen, was die Welt gemacht hat",
-    "thoughtLikeYou": "{{percentage}} % haben wie du abgestimmt",
-    "thoughtLikeYouAnswers_one": "<strong>{{percentage}} %</strong> haben wie du abgestimmt · {{count}} Antwort",
-    "thoughtLikeYouAnswers_other": "<strong>{{percentage}} %</strong> haben wie du abgestimmt · {{count, number}} Antworten",
-    "fewTitle": "Noch wenige Antworten",
-    "firstTitle": "Du gehörst heute zu den Ersten",
-    "fewBody": "Das Ergebnis der Welt erscheint, sobald es {{needed}} Antworten gibt, und wird jede Stunde aktualisiert.",
-    "seeResult": "Ergebnis ansehen oder teilen",
+    "vote": "Abstimmen",
     "playWithMyLeague": "Mit meiner Liga spielen",
     "leagues": {
       "revealReady": "Die Auflösung ist da",
       "yourTurn": "Du bist dran",
-      "missing_one": "{{count}} fehlt · schließt um Mitternacht",
-      "missing_other": "{{count, number}} fehlen · schließt um Mitternacht",
-      "week_one": "{{position, number}}. diese Woche · {{count}} Punkt",
-      "week_other": "{{position, number}}. diese Woche · {{count, number}} Punkte",
-      "lastWeek_one": "{{position, number}}. letzte Woche · {{count}} Punkt",
-      "lastWeek_other": "{{position, number}}. letzte Woche · {{count, number}} Punkte",
+      "toPredict": "{{names}} vorhersagen",
+      "plays": {
+        "classic": "Spielt Klassisch",
+        "spicy": "Spielt Pikant",
+        "both": "Spielt Klassisch und Pikant"
+      },
+      "missing_one": "{{count}} fehlt",
+      "missing_other": "{{count, number}} fehlen",
       "inProgress_one": "{{count}} fehlt · Auflösung läuft",
       "inProgress_other": "{{count, number}} fehlen · Auflösung läuft",
-      "toPredict": "{{names}} vorhersagen"
+      "week": "{{position, number}}. diese Woche",
+      "lastWeek": "{{position, number}}. letzte Woche",
+      "joined_one": "{{names}} ist beigetreten",
+      "joined_other": "{{names}} sind beigetreten"
     },
     "loading": "Lädt…",
     "none": "Heute gibt es kein Dilemma des Tages.",
-    "yourVote": "Deine Stimme, privat",
-    "prediction": "Welcher Anteil der Welt stimmt wie du ab?",
-    "percent": "{{value}} %",
     "private": "Niemand sieht deine Stimme, außer deiner Liga in der Auflösung des Tages, wenn du mit ihr spielst.",
     "sending": "Wird gesendet…",
     "see": "Sehen, wie die Welt abgestimmt hat",
-    "predictionRight": "Du hast {{prediction}} % gesagt und richtig gelegen.",
-    "predictionOff_one": "Du hast {{prediction}} % gesagt und lagst {{count}} Punkt daneben.",
-    "predictionOff_other": "Du hast {{prediction}} % gesagt und lagst {{count, number}} Punkte daneben.",
-    "yours": "{{option}} · deine Stimme",
     "share": "Ergebnis teilen",
     "worldAnswers_one": "{{count}} Antwort weltweit. Wird jede Stunde aktualisiert.",
     "worldAnswers_other": "{{count, number}} Antworten weltweit. Wird jede Stunde aktualisiert.",
     "card": {
       "eyebrow": "Dilemma des Tages",
-      "thoughtLike": "{{percentage}} % dachten wie ich",
+      "thoughtLike": "{{percentage}} dachten wie ich",
       "world": "So hat die Welt abgestimmt",
       "yourVote": "{{option}} · meine Stimme",
       "title": "Die Ergebniskarte",
+      "footer": "Spiel das Dilemma von heute auf thelever.app",
       "showVote": "Meine Stimme auf der Karte zeigen",
-      "warning": "Wer die Karte sieht, weiß, wie du abgestimmt hast."
+      "warning": "Wer die Karte sieht, weiß, wie du abgestimmt hast.",
+      "voteHidden": "Aus, die Karte verrät nicht, wie du abgestimmt hast."
     },
-    "result": {
-      "percent": "{{percentage}} %",
-      "thoughtLike": "haben wie du gedacht."
+    "dated": "Dilemma des Tages · {{date}}",
+    "tabs": {
+      "label": "Dilemmas von heute",
+      "classic": "Klassisch",
+      "spicy": "Pikant"
     },
-    "dated": "Dilemma des Tages · {{date}}"
+    "worldLikeYou": "<strong>{{percent}}</strong> der Welt haben wie du abgestimmt",
+    "yourLeagues": "Deine Ligen",
+    "createLeague": "Eine Liga gründen"
   },
   "league": {
     "you": "{{nickname}} (du)",
@@ -1453,6 +1452,7 @@
     "tell_one": "{{names}} fehlt noch beim heutigen Dilemma in „{{name}}“.",
     "tell_other": "{{names}} fehlen noch beim heutigen Dilemma in „{{name}}“.",
     "share": "„{{name}}“ auf TheLever. Ein Dilemma am Tag, um zu sehen, wer euch am besten kennt.",
+    "loading": "Liga wird geladen …",
     "create": {
       "title": "Neue Liga",
       "intro": "Ein Dilemma am Tag. Jedes Mitglied sagt voraus, wie die anderen abstimmen. Beitritt über den Link.",
@@ -1483,7 +1483,7 @@
       "goneBody": "Eine Liga wird gelöscht, wenn 30 Tage lang niemand antwortet.",
       "fullTitle": "Diese Liga ist voll",
       "fullBody": "Sie hat schon 50 Mitglieder, das Maximum.",
-      "adultsTitle": "Diese Liga hat 18+-Dilemmas",
+      "adultsTitle": "Diese Liga hat Dilemmas ab 18",
       "adultsBody": "Nur ab 18.",
       "taken-outTitle": "{{founder}} hat dich aus „{{name}}“ genommen",
       "taken-outBody": "Über den Link kannst du nicht wieder beitreten."
@@ -1508,7 +1508,8 @@
       "takenOut": "Herausgenommen",
       "cannotComeBack": "Kann nicht über den Link zurück",
       "bringBack": "Zurückholen",
-      "onlyYou": "Nur wer die Liga verwaltet, sieht das."
+      "onlyYou": "Nur wer die Liga verwaltet, sieht das.",
+      "close": "Schließen"
     },
     "takeOut": {
       "title": "{{nickname}} aus der Liga nehmen?",
@@ -1529,7 +1530,8 @@
       "voteOfTheDay": "Das ist deine Stimme des Tages, auch in der Liga. Es fehlen nur die Vorhersagen."
     },
     "reveal": {
-      "label": "{{name}} · Auflösung des Tages",
+      "stage": "Auflösung des Tages",
+      "stageOpen": "Auflösung läuft",
       "yours": "Dein Ergebnis",
       "points_one": "{{count}} Punkt",
       "points_other": "{{count, number}} Punkte",
@@ -1550,10 +1552,10 @@
       "guessedNobodyOf": "Bei niemandem richtig",
       "playToday": "Heutiges Dilemma spielen",
       "plus": "+{{count, number}}",
-      "labelOpen": "{{name}} · Auflösung läuft",
       "soFar": "bisher",
       "tabs": "Dilemmas von heute",
       "toAnswer": "{{name}} · Noch offen",
+      "stillToAnswer": "Noch offen",
       "missing": "Fehlen noch",
       "missingRegion": "Wer noch antworten muss",
       "inProgress": "Die Auflösung füllt sich, während ihr antwortet. Sie schließt um Mitternacht, dann sind die Punkte endgültig.",
@@ -1562,7 +1564,6 @@
     "week": {
       "title": "Wochenwertung",
       "dates": "{{dates}}. Schließt am Sonntag um Mitternacht.",
-      "closed": "Woche abgeschlossen",
       "mentalist": "Mentalist der Woche",
       "mentalistLine_one": "{{count}} Punkt · {{dates}}. Kennt die Liga am besten.",
       "mentalistLine_other": "{{count, number}} Punkte · {{dates}}. Kennt die Liga am besten.",
@@ -1570,8 +1571,7 @@
       "points_one": "{{count}} Punkt",
       "points_other": "{{count, number}} Punkte",
       "share": "Teilen",
-      "see": "Wochenwertung",
-      "close": "Schließen"
+      "see": "Wochenwertung"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
@@ -1611,6 +1611,11 @@
   "world": {
     "question": "Wie wird sich die Welt deiner Meinung nach aufteilen?",
     "hint": "Sag die Stimmen der ganzen Welt voraus, deine eingeschlossen.",
-    "points": "{{points, number}} von 100 Punkten"
+    "percent": "{{percent}}",
+    "thoughtLike": "haben wie du gedacht.",
+    "yours": "{{option}} · deine Stimme",
+    "fewTitle": "Noch gibt es wenige Antworten",
+    "fewBody_one": "{{count}} von {{needed}} Antworten, die für das Ergebnis der Welt nötig sind.",
+    "fewBody_other": "{{count, number}} von {{needed}} Antworten, die für das Ergebnis der Welt nötig sind."
   }
 }

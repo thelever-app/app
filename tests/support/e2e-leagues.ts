@@ -176,29 +176,23 @@ export class E2eLeagues {
   async openTheHome(user: string): Promise<void> {
     const { page } = await this.#parts.screenOf(user);
     await page.goto(`${this.#parts.stack.webUrl}/app`);
-    await page.getByRole('heading', { name: spanish('home.title') }).waitFor();
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
   }
 
-  /** The cards of the section of the daily dilemmas of the home, once it has loaded. */
+  /** The card of the daily dilemmas of the home, at each of its tabs, once it has loaded. */
   async dailyDilemmasSeenBy(user: string): Promise<readonly DailyDilemmaView[]> {
     const { page } = await this.#parts.screenOf(user);
-    if (!(await page.getByRole('heading', { name: spanish('home.title') }).isVisible())) {
+    if (!(await page.getByRole('heading', { name: spanish('home.withYourGroup') }).isVisible())) {
       await this.openTheHome(user);
     }
-    const cards = page.getByTestId('daily-dilemma');
-    await cards.first().waitFor();
-    return steady(async () => {
-      const seen: DailyDilemmaView[] = [];
-      for (const card of await cards.all()) {
-        const dilemmaId = (await dilemmaShownIn(card)) ?? '';
-        seen.push({
-          ambience: (await card.getAttribute('data-ambience')) as DailyAmbience,
-          dilemmaId,
-          language: languageOf(dilemmaId),
-          voted: (await card.getAttribute('data-voted')) === 'true',
-        });
-      }
-      return seen;
+    return atEachDailyTab(page, async (card) => {
+      const dilemmaId = (await dilemmaShownIn(card)) ?? '';
+      return {
+        ambience: (await card.getAttribute('data-ambience')) as DailyAmbience,
+        dilemmaId,
+        language: languageOf(dilemmaId),
+        voted: (await card.getAttribute('data-voted')) === 'true',
+      };
     });
   }
 
@@ -260,7 +254,7 @@ export class E2eLeagues {
     await form.waitFor();
     const text = OPTION_TEXTS[option];
     if (text === undefined) throw new Error(`The daily dilemmas have no option ${option}`);
-    await form.getByRole('button', { name: text, exact: true }).click();
+    await form.getByRole('radio', { name: text, exact: true }).click();
     await form.getByRole('button', { name: spanish('dilemma.continue') }).click();
     // As in an anonymous room: with two options one slider sets the first, else one per option.
     const sliders = await form.getByRole('slider').all();
@@ -271,7 +265,7 @@ export class E2eLeagues {
     await page.getByTestId('daily-result').waitFor();
   }
 
-  /** From the home, «Votar y ver qué hizo el mundo» of today's classic dilemma, if the app gets there. */
+  /** From the home, «Votar» of today's classic dilemma, if the app gets there. */
   async tryToVoteTheDailyDilemma(user: string): Promise<void> {
     const { page } = await this.#parts.screenOf(user);
     await page.goto(`${this.#parts.stack.webUrl}/app`);
@@ -332,7 +326,7 @@ export class E2eLeagues {
     if (!(await card.isVisible())) return undefined;
     const lines = ((await card.getAttribute('aria-label')) ?? '').split('. ');
     const bars = lines.flatMap((line) => {
-      const bar = /^(?<text>.+): (?<percent>\d+) %$/.exec(line)?.groups;
+      const bar = /^(?<text>.+), (?<percent>\d+)\s?%$/.exec(line)?.groups;
       return bar ? [{ text: bar.text ?? '', percent: Number(bar.percent) }] : [];
     });
     const yourVote = templateOf('daily.card.yourVote');
@@ -344,7 +338,7 @@ export class E2eLeagues {
       dilemmaId: [...DAILY_TEXTS].find(([, text]) => lines.includes(text))?.[0] ?? '',
       percentages: bars.map(({ percent }) => percent),
       markedOption: marked === -1 ? null : marked,
-      thoughtLike: thoughtLike === undefined ? null : Number(thoughtLike),
+      thoughtLike: thoughtLike === undefined ? null : percentageIn(thoughtLike),
       warnedOfTheVote: await page.getByTestId('daily-vote-warning').isVisible(),
     };
   }
@@ -409,19 +403,23 @@ export class E2eLeagues {
     if (kept.time_zone !== timeZone) throw new Error(`The league is in ${kept.time_zone}`);
   }
 
-  /** From the card of today's classic dilemma on the home: the league of its ambience, or «Jugarlo con mi liga». */
+  /** From «Tus ligas» on the home, at today's classic dilemma: the league that plays it, or «Crear una liga». */
   async playTheDailyDilemmaWithTheLeague(user: string): Promise<void> {
     await this.openTheHome(user);
     const { page } = await this.#parts.screenOf(user);
-    const card = page.locator('[data-testid="daily-dilemma"][data-ambience="classic"]');
-    await card.waitFor();
-    const league = card.getByTestId('your-league');
+    await page.locator('[data-testid="daily-dilemma"][data-ambience="classic"]').waitFor();
+    // Your leagues arrive on their own, after the dilemma or before it.
+    await page
+      .getByRole('region', { name: spanish('daily.title') })
+      .and(page.locator('[aria-busy="false"]'))
+      .waitFor();
+    const league = page.locator('[data-testid="your-league"][data-ambience="classic"]');
     if ((await league.count()) > 0) {
       await league.first().click();
       await untilTheLeagueShows(page);
       return;
     }
-    await card.getByRole('link', { name: spanish('daily.playWithMyLeague') }).click();
+    await page.getByRole('link', { name: spanish('daily.createLeague') }).click();
     await page.getByTestId('create-league').waitFor();
   }
 
@@ -471,26 +469,25 @@ export class E2eLeagues {
     return onTheScreen + inTheMenu > 0;
   }
 
-  /** The rows of the league on the cards of today's daily dilemmas of the home. */
+  /** The row of the league under «Tus ligas» at each tab of today's daily dilemmas of the home. */
   async dailyDilemmasOfTheLeagueSeenBy(member: string): Promise<readonly LeagueDailyDilemmaView[]> {
     const device = this.#deviceOf(member);
     await this.openTheHome(device);
     const { page } = await this.#parts.screenOf(device);
     const ofTheLeague = `[data-testid="your-league"][href*="/league/${encodeURIComponent(this.#scenarioLeagueId())}?"]`;
     await page.locator(ofTheLeague).first().waitFor();
-    return steady(async () => {
-      const seen: LeagueDailyDilemmaView[] = [];
-      for (const card of await page.getByTestId('daily-dilemma').all()) {
-        const row = card.locator(ofTheLeague);
-        if ((await row.count()) === 0) continue;
-        seen.push({
-          ambience: (await card.getAttribute('data-ambience')) as DailyAmbience,
-          dilemmaId: (await dilemmaShownIn(card)) ?? '',
-          yourTurn: (await row.getAttribute('data-your-turn')) === 'true',
-        });
-      }
-      return seen;
+    const seen = await atEachDailyTab(page, async (card) => {
+      const ambience = (await card.getAttribute('data-ambience')) as DailyAmbience;
+      // A league that does not play the dilemma of the tab shows the one it plays.
+      const row = page.locator(`${ofTheLeague}[data-ambience="${ambience}"]`);
+      if ((await row.count()) === 0) return undefined;
+      return {
+        ambience,
+        dilemmaId: (await dilemmaShownIn(card)) ?? '',
+        yourTurn: (await row.getAttribute('data-your-turn')) === 'true',
+      };
     });
+    return seen.filter((each) => each !== undefined);
   }
 
   async leagueInvitationSharedBy(user: string): Promise<SharedLink | undefined> {
@@ -721,7 +718,7 @@ export class E2eLeagues {
       ? (label.exec((await page.getByText(label).first().textContent()) ?? '')?.groups?.name ?? '')
       : step === 'reveal' || step === 'previous'
         ? await revealedLeagueNameOn(page)
-        : ((await page.locator('header[data-league]').getAttribute('data-league')) ?? '');
+        : ((await page.getByTestId('league-week').getAttribute('data-league')) ?? '');
     const strip = playing ? await stripOn(page) : { answered: [], pending: [] };
     return {
       leagueName,
@@ -1008,7 +1005,7 @@ export class E2eLeagues {
   async shareTheMentalistOfTheWeek(member: string): Promise<void> {
     const page = await this.#toTheWeek(member);
     await page
-      .getByTestId('league-mentalist')
+      .getByTestId('league-week')
       .getByRole('button', { name: spanish('league.week.share') })
       .click();
     await untilTheCardIsDrawn(page);
@@ -1050,7 +1047,7 @@ export class E2eLeagues {
       .or(page.getByRole('dialog'))
       .getByRole('button', { name: spanish('league.leave.confirm'), exact: true })
       .click();
-    await page.getByRole('heading', { name: spanish('home.title') }).waitFor();
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
   }
 
   /** As the database of the run keeps the answers of today. */
@@ -1298,6 +1295,25 @@ function languageOf(dilemmaId: string): string {
   return TEST_DILEMMAS.find((dilemma) => dilemma.dilemmaId === dilemmaId)?.language ?? '';
 }
 
+/**
+ * What the card of the daily dilemmas of the home shows at each of its tabs, once steady: the
+ * classic one and, from 18, the spicy one; the one of the day alone when there are no tabs.
+ */
+async function atEachDailyTab<T>(page: Page, read: (card: Locator) => Promise<T>): Promise<T[]> {
+  const card = page.getByTestId('daily-dilemma');
+  await card.waitFor();
+  const tabs = await card.getByRole('tab').all();
+  if (tabs.length === 0) return [await steady(() => read(card))];
+  const seen: T[] = [];
+  for (const tab of tabs) {
+    const ambience = await tab.getAttribute('data-ambience');
+    await tab.click();
+    await page.locator(`[data-testid="daily-dilemma"][data-ambience="${ambience}"]`).waitFor();
+    seen.push(await steady(() => read(card)));
+  }
+  return seen;
+}
+
 /** The daily dilemma of the test data whose text the page, or a part of it, shows. */
 async function dilemmaShownIn(within: Page | Locator): Promise<string | undefined> {
   for (const [dilemmaId, text] of DAILY_TEXTS) {
@@ -1419,10 +1435,11 @@ async function answerOn(page: Page, member: string): Promise<void> {
   await page.getByTestId('league-reveal').waitFor();
 }
 
-/** The name of the league the label of its reveal says: «Revelación en curso · …» or of the day. */
+/** The name of the league the label of its reveal says: «… · Revelación en curso» or of the day. */
 async function revealedLeagueNameOn(page: Page): Promise<string> {
-  for (const key of ['league.reveal.labelOpen', 'league.reveal.label']) {
-    const label = templateOf(key);
+  for (const key of ['league.reveal.stageOpen', 'league.reveal.stage']) {
+    const stage = spanish(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const label = new RegExp(`^(?<name>.+?) · ${stage}$`);
     const shown = page.getByTestId('league-reveal').getByText(label);
     if ((await shown.count()) > 0) {
       return label.exec((await shown.first().textContent()) ?? '')?.groups?.name ?? '';
@@ -1454,10 +1471,15 @@ async function stripOn(
 /** The lines of a ranking of the week, from the first. */
 async function rankingOn(list: Locator): Promise<RankingLineView[]> {
   await list.waitFor();
-  return list.locator('li[data-member]').evaluateAll((items) =>
-    items.map((item) => ({
-      nickname: item.getAttribute('data-member') ?? '',
-      points: Number(item.getAttribute('data-points')),
-    })),
-  );
+  return (await list.getByRole('listitem').allTextContents()).map(rankingLineOf);
+}
+
+/** «1.ºAna (tú)100 puntos», as a row of a ranking reads: the nickname and the points. */
+function rankingLineOf(text: string): RankingLineView {
+  const row = /^\d+\.º(?<name>.+?)(?<points>[\d.]+) puntos?$/.exec(text)?.groups;
+  if (!row?.name || !row.points) throw new Error(`"${text}" is not a row of a ranking`);
+  return {
+    nickname: templateOf('league.you').exec(row.name)?.groups?.nickname ?? row.name,
+    points: Number(row.points.replaceAll('.', '')),
+  };
 }

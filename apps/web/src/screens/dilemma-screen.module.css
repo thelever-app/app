@@ -8,12 +8,12 @@
 .thanksIcon {
   display: inline-flex;
   flex: none;
-  color: #ffd23f;
+  color: var(--color-on-accent);
 }
 
 /* The signal yellow on the ink of the card. */
 .signal {
-  color: #ffd23f;
+  color: var(--color-on-accent);
   font-weight: 600;
 }
 
@@ -28,7 +28,7 @@
 .muted {
   font-size: 13px;
   line-height: 18px;
-  color: #b8af9c;
+  color: var(--color-on-ink-muted);
 }
 
 .skip {
@@ -37,8 +37,8 @@
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
-  background: #ffd23f;
-  color: #17140f;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: var(--type-label-size);
   font-weight: 600;
   cursor: pointer;

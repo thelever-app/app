@@ -7,6 +7,10 @@ import { aGame } from '../support/game.ts';
 import { measureNothing, serveEmojiData } from '../support/emoji-data.ts';
 import { fakeConnection } from '../support/fake-connection.ts';
 import { providersFor } from '../support/render.tsx';
+import { percentOf } from '../../src/i18n/format.ts';
+
+/** A text as Testing Library reads it from the page: every run of white space, a single space. */
+const asShown = (text: string) => text.replace(/\s+/g, ' ');
 
 const AVATAR = { face: 'face-01', color: 'teal' } as const;
 
@@ -163,7 +167,9 @@ describe('RevealPhase', () => {
       const pulled = screen.getByRole('heading', { name: 'Opción 1A' }).closest('section')!;
       expect(within(pulled).getByText('A')).toBeDefined();
       expect(
-        within(pulled).getByText(t('reveal.optionCount', { count: 2, percent: '67%' })),
+        within(pulled).getByText(
+          asShown(t('reveal.optionCount', { count: 2, percent: percentOf(67, 'es') })),
+        ),
       ).toBeDefined();
       expect(
         within(pulled)
@@ -357,7 +363,11 @@ describe('RevealPhase', () => {
       const { t } = await renderReveal(revealed(ANONYMOUS_REVEAL, { players: ANONYMOUS_PLAYERS }));
 
       // Assert
-      expect(screen.getByText(t('reveal.optionCount', { count: 1, percent: '33%' }))).toBeDefined();
+      expect(
+        screen.getByText(
+          asShown(t('reveal.optionCount', { count: 1, percent: percentOf(33, 'es') })),
+        ),
+      ).toBeDefined();
       expect(screen.queryAllByRole('listitem', { name: /acert/ })).toHaveLength(0);
       expect(
         screen.getByText(t('reveal.anonymousDidNotVote', { count: 1 }), { exact: false }),
@@ -412,12 +422,15 @@ describe('RevealPhase', () => {
       // Assert
       expect(
         screen.getByText(
-          t('reveal.optionCountPredicted', { count: 2, percent: '67%', predicted: '55%' }),
+          asShown(t('reveal.optionCount', { count: 2, percent: percentOf(67, 'es') })),
         ),
+      ).toBeDefined();
+      expect(
+        screen.getByText(asShown(t('reveal.predictedShare', { percent: percentOf(55, 'es') }))),
       ).toBeDefined();
       const prediction = screen.getByRole('status');
       expect(prediction.textContent).toContain(t('reveal.yourPrediction'));
-      expect(prediction.textContent).toContain(t('reveal.points', { points: 88 }));
+      expect(prediction.textContent).toContain(t('ranking.points', { count: 88 }));
     });
 
     it('should take everyone from the last round to the game results', async () => {

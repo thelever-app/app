@@ -51,14 +51,14 @@ describe('SettingsScreen', () => {
   it('should mute and unmute the game with the same preference as the room', async () => {
     // Arrange
     const { t, preference } = await renderAtRoute(<SettingsScreen />);
-    const sound = screen.getByRole('switch', { name: new RegExp(t('appSettings.sound')) });
+    const sound = screen.getByRole('switch', { name: t('sound.label') });
 
     // Act
     fireEvent.click(sound);
 
     // Assert
     expect(preference.isMuted()).toBe(true);
-    expect(sound.getAttribute('aria-checked')).toBe('false');
+    expect((sound as HTMLInputElement).checked).toBe(false);
   });
 
   it('should open the privacy policy, the terms and the legal notice of the public web in its language', async () => {
@@ -112,6 +112,19 @@ describe('ContactScreen', () => {
     expect(screen.getByRole('link', { name: t('contact.openForm') }).getAttribute('href')).toBe(
       '/denunciar',
     );
+  });
+
+  it('should open the web form saying it comes from the app, so it leads back', async () => {
+    // Arrange
+    const { ContactScreen } = await import('../../src/settings/contact-screen.tsx');
+    const { t, location, locationState } = await renderAtRoute(<ContactScreen />);
+
+    // Act
+    fireEvent.click(screen.getByRole('link', { name: t('contact.openForm') }));
+
+    // Assert
+    expect(location()).toBe('/denunciar');
+    expect(locationState()).toEqual({ fromApp: true });
   });
 
   it('should be one row of About in the settings', async () => {

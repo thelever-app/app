@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
+import { InlineAlert } from '../components/screen-note.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { SettingsHeader } from './settings-header.tsx';
@@ -46,11 +47,7 @@ export function YourDataScreen() {
           <h2 className={styles.cardTitle}>{t('yourData.emailTitle')}</h2>
           <p className={styles.cardText}>{t('yourData.emailText', { email: CONTACT_EMAIL })}</p>
           <p className={styles.cardText}>{t('yourData.codeText')}</p>
-          {failed && (
-            <p className={styles.cardText} role="alert">
-              {t('yourData.failed')}
-            </p>
-          )}
+          {failed && <InlineAlert>{t('yourData.failed')}</InlineAlert>}
           {code && (
             <p className={styles.code}>
               <span className={styles.codeValue}>{code}</span>

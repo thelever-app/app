@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FooterBack } from '../components/footer-back.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { MoveOnButton } from '../components/move-on-button.tsx';
 import { isAnonymous } from '../components/players.ts';
@@ -10,12 +11,7 @@ import { ResultsHeader } from '../results/results-header.tsx';
 import { RESULTS_INTRO_MS, ResultsIntro } from '../results/results-intro.tsx';
 import { GroupScreen } from '../results/group-screen.tsx';
 import { TitleScreen } from '../results/title-screen.tsx';
-import {
-  groupScreens,
-  type ResultsScreen,
-  resultsScreensOf,
-  shownTitles,
-} from '../results/titles.ts';
+import { type ResultsScreen, resultsScreensOf } from '../results/titles.ts';
 import { RankingWait } from '../results/ranking-wait.tsx';
 import { ResultsStrip } from '../results/results-strip.tsx';
 import type { PlayState } from '../game/play-state.ts';
@@ -196,28 +192,11 @@ export function ResultsScreenShown({
   readonly game: PlayState;
   readonly screen: ResultsScreen;
 }) {
-  const titles = screen.kind === 'title' ? shownTitles(game, isAnonymous(game)).length : 0;
   switch (screen.kind) {
     case 'title':
-      return (
-        <TitleScreen
-          key={screen.position}
-          game={game}
-          title={screen.title}
-          position={screen.position}
-          total={titles}
-        />
-      );
+      return <TitleScreen key={screen.position} game={game} title={screen.title} />;
     case 'group':
-      return (
-        <GroupScreen
-          key={screen.position}
-          game={game}
-          screen={screen.screen}
-          position={screen.position}
-          total={groupScreens(game).length}
-        />
-      );
+      return <GroupScreen key={screen.position} game={game} screen={screen.screen} />;
     default:
       return <KnowsScreen game={game} />;
   }
@@ -248,11 +227,7 @@ export function ResultsStep({
         {children}
       </main>
       <footer className={styles.footer}>
-        {onBack && (
-          <button type="button" className={styles.back} onClick={onBack}>
-            {t('results.back')}
-          </button>
-        )}
+        {onBack && <FooterBack label={t('results.back')} onClick={onBack} />}
         {next}
       </footer>
     </div>

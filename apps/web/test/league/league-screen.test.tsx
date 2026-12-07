@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { NICKNAME_MAX_LENGTH } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import { HOME_PATH } from '../../src/home-path.ts';
@@ -12,6 +13,12 @@ afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
 });
+
+/** The label of the head of a reveal, whose name and stage are parts of one line. */
+function headLabel(text: string) {
+  return (_: string, element: Element | null) =>
+    element?.tagName === 'P' && element.textContent === text;
+}
 
 function renderLeague(api = fakeRoomApi(), at = '/league/league-1') {
   return renderAtRoute(<LeagueScreen />, { api, at, path: '/league/:leagueId' });
@@ -112,6 +119,19 @@ describe('CreateLeagueScreen', () => {
     );
   });
 
+  it('should keep the nickname within what the server accepts, without hidden characters', async () => {
+    // Arrange
+    await renderCreate();
+    const field = screen.getByRole('textbox', { name: 'Tu apodo' }) as HTMLInputElement;
+
+    // Act
+    fireEvent.change(field, { target: { value: 'A\u200Bna' } });
+
+    // Assert
+    expect(field.maxLength).toBe(NICKNAME_MAX_LENGTH);
+    expect(field.value).toBe('Ana');
+  });
+
   it('should lock Spicy for whoever is under 18', async () => {
     // Act
     await renderCreate(fakeRoomApi(), true, '/leagues/new?ambience=spicy');
@@ -151,6 +171,20 @@ describe('LeagueScreen, from its link', () => {
     expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
   });
 
+  it('should keep the nickname within what the server accepts, without hidden characters', async () => {
+    // Arrange
+    await renderLeague(fakeRoomApi({ leaguePreview: async () => preview() }));
+    await screen.findByRole('heading', { name: 'Los del insti' });
+    const field = screen.getByRole('textbox', { name: 'Tu apodo' }) as HTMLInputElement;
+
+    // Act
+    fireEvent.change(field, { target: { value: 'Lu\u200Bis' } });
+
+    // Assert
+    expect(field.maxLength).toBe(NICKNAME_MAX_LENGTH);
+    expect(field.value).toBe('Luis');
+  });
+
   it('should not take a nickname already in the league', async () => {
     // Arrange
     const joinLeague = vi.fn(async () => {
@@ -177,7 +211,7 @@ describe('LeagueScreen, from its link', () => {
 
   it.each([
     ['league-not-found' as const, 'Esta liga ya no está'],
-    ['adults-only-league' as const, 'Esta liga tiene dilemas +18'],
+    ['adults-only-league' as const, 'Esta liga tiene dilemas\u00a0+18'],
   ])('should say why it cannot come in when the server says %s', async (code, title) => {
     // Act
     await renderLeague(
@@ -289,7 +323,7 @@ describe('LeagueScreen, for a member', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Avisar a la liga' }));
 
     // Assert
-    expect(screen.getByText('Los del insti · Revelación en curso')).toBeDefined();
+    expect(screen.getByText(headLabel('Los del insti · Revelación en curso'))).toBeDefined();
     expect(screen.getByText('por ahora')).toBeDefined();
     expect(screen.queryByTestId('reveal-did-not-vote')).toBeNull();
     const missing = screen.getByTestId('league-missing');
@@ -355,7 +389,7 @@ describe('LeagueScreen, for a member', () => {
       }),
       '/league/league-1?dilemma=classic',
     );
-    expect(await screen.findByText('Los del insti · Revelación en curso')).toBeDefined();
+    expect(await screen.findByText(headLabel('Los del insti · Revelación en curso'))).toBeDefined();
 
     // Act
     fireEvent.click(screen.getByRole('tab', { name: 'Picante · Por responder' }));
@@ -384,7 +418,7 @@ describe('LeagueScreen, for a member', () => {
     await renderLeague(fakeRoomApi(asMember({ previous: [reveal()] })));
 
     // Assert
-    expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
+    expect(await screen.findByText(headLabel('Los del insti · Revelación del día'))).toBeDefined();
     expect(screen.getByTestId('league-your-points').dataset.points).toBe('100');
     expect(screen.getByText('Acertaste a todos')).toBeDefined();
     expect(
@@ -413,7 +447,7 @@ describe('LeagueScreen, for a member', () => {
     );
 
     // Assert
-    expect(await screen.findByText('Los del insti · Revelación del día')).toBeDefined();
+    expect(await screen.findByText(headLabel('Los del insti · Revelación del día'))).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Jugar el dilema de hoy' }));
     expect(await screen.findByText('Los del insti · Dilema del día')).toBeDefined();
   });
@@ -467,12 +501,34 @@ describe('LeagueScreen, for a member', () => {
 
     // Assert
     expect(screen.getByTestId('league-mentalist').dataset.member).toBe('Marta');
+    expect(screen.getByRole('heading', { level: 1, name: 'Marta' })).toBeDefined();
     expect(
-      [...screen.getByTestId('league-last-week').querySelectorAll('li')].map(
-        ({ dataset }) => dataset.member,
-      ),
-    ).toEqual(['Marta', 'Luis']);
+      within(screen.getByTestId('league-last-week'))
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['1.ºMarta412 puntos', '2.ºLuis (tú)300 puntos']);
+    expect(
+      within(screen.getByTestId('league-last-week')).getByRole('img', {
+        name: 'Mentalista de la semana',
+      }),
+    ).toBeDefined();
     expect(screen.getByTestId('league-this-week-ranking').textContent).toContain('0 puntos');
+    expect(screen.getByRole('button', { name: 'Compartir' })).toBeDefined();
+  });
+
+  it('should go back from the week to the day with the arrow, with nothing that closes it twice', async () => {
+    // Arrange
+    await renderLeague(fakeRoomApi(asMember({ today: [answeredToday()] })));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clasificación de la semana' }));
+    await screen.findByTestId('league-week');
+
+    // Act
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+
+    // Assert
+    expect(await screen.findByTestId('league-reveal')).toBeDefined();
+    expect(screen.queryByTestId('league-week')).toBeNull();
   });
 
   it('should report today’s dilemma once from the menu, telling nobody in the league', async () => {
@@ -554,7 +610,12 @@ describe('LeagueScreen, for a member', () => {
         name: 'Sacar',
       }),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Sacar a Luis' }));
+    const dialog = await screen.findByRole('dialog', { name: '¿Sacar a Luis de la liga?' });
+    expect(dialog.querySelector('[data-face]')).not.toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Sacar a Luis' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '¿Sacar a Luis de la liga?' })).toBeNull(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Volver a meter' }));
 
     // Assert

@@ -223,7 +223,6 @@ describe('ResultsPhase, in a nominal room', () => {
 
     // Assert
     expect(screen.getByRole('heading', { name: t('results.titles.verso-suelto') })).toBeDefined();
-    expect(screen.getByText(t('results.titleCount', { position: 2, total: 3 }))).toBeDefined();
     expect(screen.getByTestId('title-winner').textContent).toContain('Marta');
     expect(screen.getByTestId('title-winner').textContent).toContain(
       t('results.facts.verso-suelto', { count: 2, of: 3 }),
@@ -421,6 +420,7 @@ describe('EndScreen', () => {
     expect(screen.getByTestId('end-place').textContent).toBe(
       `${t('end.placeNominal', { position: 1, players: 3, count: 120 })} ${t('end.knownBest', {
         names: 'Luis y Marta',
+        count: 2,
       })}`,
     );
   });
@@ -537,7 +537,7 @@ describe('the cards', () => {
     });
 
     // Act
-    const card = groupCardOf(game, t);
+    const card = groupCardOf(game, t, 'es');
 
     // Assert
     expect(card.sections).toEqual([
@@ -546,8 +546,13 @@ describe('the cards', () => {
         label: 'card.mostDivisive',
         text: 'Si pickDilemmas.someone miente, ¿qué haces?',
         bars: [
-          { text: 'Decírselo a pickDilemmas.someone', percent: 67, color: '--color-option-a' },
-          { text: 'Callar', percent: 33, color: '--color-option-b' },
+          {
+            text: 'Decírselo a pickDilemmas.someone',
+            percent: 67,
+            shown: '67\u00a0%',
+            color: '--color-option-a',
+          },
+          { text: 'Callar', percent: 33, shown: '33\u00a0%', color: '--color-option-b' },
         ],
       },
     ]);

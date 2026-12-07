@@ -1,0 +1,49 @@
+/* The ambience: its symbol and its name, its badges below, and something on the right. */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Never cut: a name too long for the row goes below its symbol, and breaks only if it must. */
+.name {
+  composes: titleSmall from '../styles/typography.module.css';
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.nameText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aside {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  white-space: nowrap;
+}
+
+.label {
+  composes: signage from '../styles/typography.module.css';
+  color: var(--color-ink-muted);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}

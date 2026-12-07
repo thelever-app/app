@@ -1,0 +1,57 @@
+/* A notice of the home: a raised card with its icon, its text and its way out. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.text {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+.title {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Its way on, as every other way on: the secondary button, as wide as its text. */
+.action {
+  composes: secondary from '../styles/buttons.module.css';
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-4);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* 44 px to touch, its icon aligned with the corner of the card. */
+.close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin: -10px -10px -10px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}

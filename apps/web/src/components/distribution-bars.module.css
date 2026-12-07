@@ -1,0 +1,125 @@
+/* Every option of a distribution, one under the other. */
+.distribution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The text of the option, and on its right how many chose it and what the player predicted. */
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.text {
+  flex-grow: 1;
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.figures {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.count {
+  flex: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+/* What the player predicted: the label of the black mark on the bar. */
+.predicted {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  width: var(--share);
+  height: 100%;
+  background: var(--option);
+  transform-origin: left;
+  animation: grow var(--duration-slow) var(--ease-enter) backwards;
+}
+
+/* The share of each option grows as it is revealed; with reduced motion it fades in. */
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scaleX(calc(1 - var(--motion)));
+  }
+}
+
+/* The bar with the mark of what the player predicted, a thin line over it. */
+.marked {
+  position: relative;
+}
+
+.mark {
+  position: absolute;
+  top: -4px;
+  left: var(--predicted);
+  width: 3px;
+  height: 22px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1.5px var(--color-bg);
+}
+
+/* Too few votes to show the distribution: in its place, why. */
+.fewVotes {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.fewVotesText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.fewVotesTitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.fewVotesBody {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}

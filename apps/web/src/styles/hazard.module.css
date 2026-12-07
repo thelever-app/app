@@ -1,0 +1,8 @@
+/* The level-crossing stripe of the brand, to compose with a height: `composes: hazard from …`. */
+.hazard {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-primary) 0 12px,
+    var(--color-ink) 12px 24px
+  );
+}

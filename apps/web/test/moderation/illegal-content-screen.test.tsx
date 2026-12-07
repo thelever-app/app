@@ -77,6 +77,50 @@ describe('IllegalContentScreen', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(t('illegalNotice.tooMany'));
   });
 
+  it('should go back to the contact of the settings when opened from there', async () => {
+    // Arrange
+    const { t, location } = await renderAtRoute(<IllegalContentScreen />, {
+      at: { pathname: '/denunciar', state: { fromApp: true } },
+    });
+
+    // Act
+    fireEvent.click(screen.getByRole('link', { name: t('appSettings.back') }));
+
+    // Assert
+    expect(location()).toBe('/settings/contact');
+  });
+
+  it('should lead to the public web when opened from outside the app', async () => {
+    // Arrange & Act
+    const { t } = await renderAtRoute(<IllegalContentScreen />, { at: '/denunciar' });
+
+    // Assert
+    expect(screen.queryByRole('link', { name: t('appSettings.back') })).toBeNull();
+    expect(screen.getByRole('link', { name: 'TheLever.app' }).getAttribute('href')).toBe('/');
+  });
+
+  it('should start an empty notice after sending one, without leaving the screen', async () => {
+    // Arrange
+    const { t } = await renderAtRoute(<IllegalContentScreen />, {
+      api: fakeRoomApi({ sendIllegalContentNotice: vi.fn(async () => {}) }),
+    });
+    fillIn(t, { email: 'test@example.com' });
+    fireEvent.click(screen.getByRole('button', { name: t('illegalNotice.send') }));
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('illegalNotice.another') }));
+
+    // Assert
+    const field = (label: string) =>
+      (screen.getByRole('textbox', { name: label }) as HTMLInputElement).value;
+    expect(field(t('illegalNotice.reference'))).toBe('');
+    expect(field(t('illegalNotice.email'))).toBe('');
+    expect(
+      (screen.getByRole('checkbox', { name: t('illegalNotice.goodFaith') }) as HTMLInputElement)
+        .checked,
+    ).toBe(false);
+  });
+
   it('should keep what the person wrote when sending fails', async () => {
     // Arrange
     const { t } = await renderAtRoute(<IllegalContentScreen />, {
