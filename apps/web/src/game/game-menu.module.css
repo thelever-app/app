@@ -13,6 +13,11 @@
   cursor: pointer;
 }
 
+/* Inside its 44 px, so the edge of the screen does not cut it and it does not touch the time. */
+.trigger:focus-visible {
+  outline-offset: -4px;
+}
+
 .overlay {
   composes: overlay from './sheet.module.css';
 }

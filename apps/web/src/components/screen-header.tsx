@@ -12,6 +12,8 @@ interface ScreenHeaderProps {
   readonly icon?: 'arrowBack' | 'close';
   /** The name of the screen, as its main heading, next to the way back. */
   readonly title?: string | undefined;
+  /** The title on a row of its own below the way back, for a long one: «Escribe el código de la sala». */
+  readonly titleBelow?: boolean;
   /** What the screen offers at the right end of its header. */
   readonly end?: ReactNode;
 }
@@ -22,11 +24,12 @@ export function ScreenHeader({
   backLabel,
   icon = 'arrowBack',
   title,
+  titleBelow = false,
   end,
 }: ScreenHeaderProps) {
   const glyph = <Icon name={icon} />;
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-title-below={titleBelow || undefined}>
       {typeof back === 'string' ? (
         <Link className={styles.back} to={back} aria-label={backLabel}>
           {glyph}

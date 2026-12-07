@@ -17,7 +17,12 @@ export function NewRoomScreen() {
   const goHome = useGoHome();
   return (
     <div className={screen.screen}>
-      <ScreenHeader back={goHome} backLabel={t('home.back')} title={t('createRoom.title')} />
+      <ScreenHeader
+        back={goHome}
+        backLabel={t('home.back')}
+        title={t('createRoom.title')}
+        titleBelow
+      />
       <div className={styles.step} data-step="room">
         <Link className={styles.joinRow} to="/join">
           <Icon name="pin" size={22} />

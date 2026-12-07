@@ -33,6 +33,17 @@
   margin: 0;
 }
 
+/* A long title, below the way back, the whole width of the screen. */
+.header[data-title-below] {
+  flex-wrap: wrap;
+}
+
+.header[data-title-below] .title {
+  order: 1;
+  flex-basis: 100%;
+  margin-top: var(--space-2);
+}
+
 /* What the screen offers at the right end of its header. */
 .end {
   flex: none;

@@ -15,16 +15,39 @@
   gap: var(--space-1);
 }
 
-/* One line: at 320 px what does not fit ends in an ellipsis instead of pushing the row down. */
+/* Whole: at 320 px a label that does not fit goes on to a second line, and only past it is cut. */
 .position {
   composes: signage from '../styles/typography.module.css';
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: flex;
   color: var(--color-ink-muted);
+}
+
+.label {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* With a stage: the name, on one line, ends in an ellipsis; the stage always shows, below it if the
+   row has no room for both. */
+.position[data-stage] {
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+  white-space: nowrap;
+}
+
+.position[data-stage] .label {
+  display: block;
+  text-overflow: ellipsis;
+}
+
+.stage {
+  flex: none;
 }
 
 .players {

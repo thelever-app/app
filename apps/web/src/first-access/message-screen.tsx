@@ -5,6 +5,8 @@ import styles from './first-access.module.css';
 
 interface MessageScreenProps {
   readonly icon: IconName;
+  /** In place of the icon: an illustration from edge to edge of the screen. */
+  readonly illustration?: ReactNode;
   readonly title: string;
   /** What it means for the person. */
   readonly text: string;
@@ -15,17 +17,26 @@ interface MessageScreenProps {
 }
 
 /**
- * A screen that says where the person stands, in the middle of it: its icon in a circle, its
- * title, what it means and the way on. The stops of the first access, the cookies and the data
+ * A screen that says where the person stands, in the middle of it: its icon in a circle, or an
+ * illustration, its title, what it means and the way on. The stops of the first access, the cookies and the data
  * deleted use it.
  */
-export function MessageScreen({ icon, title, text, role, children }: MessageScreenProps) {
+export function MessageScreen({
+  icon,
+  illustration,
+  title,
+  text,
+  role,
+  children,
+}: MessageScreenProps) {
   return (
     <div className={screen.screen}>
       <main className={styles.message} role={role}>
-        <span className={styles.messageIcon}>
-          <Icon name={icon} size={30} />
-        </span>
+        {illustration ?? (
+          <span className={styles.messageIcon}>
+            <Icon name={icon} size={30} />
+          </span>
+        )}
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.muted}>{text}</p>
         {children}

@@ -114,7 +114,6 @@ export function RankingList({
             key: title,
             icon: TITLE_ICONS[title],
             label: t(`results.titles.${title}`),
-            tone: title === 'el-mentalista' ? 'ink' : 'surface',
           }))}
         />
       ))}

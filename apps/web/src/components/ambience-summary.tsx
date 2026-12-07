@@ -15,7 +15,10 @@ interface AmbienceSummaryProps {
   readonly testId?: string;
 }
 
-/** The ambience of a room, a game or a league: its symbol and its name, its badges, and an aside. */
+/**
+ * The ambience of a room, a game or a league: its symbol and its name, never cut, its badges, and an
+ * aside.
+ */
 export function AmbienceSummary({ ambience, badges, aside, testId }: AmbienceSummaryProps) {
   const { t } = useTranslation();
   return (

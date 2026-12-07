@@ -41,6 +41,11 @@
   color: var(--color-ink);
 }
 
+/* With content of its own, only the content scrolls: the handle, the title and the X stay. */
+:where(.sheet:has(.content)) {
+  overflow: clip;
+}
+
 /* A sheet that ends with its main action, with more room below it. */
 :where(.roomy) {
   --sheet-bottom: calc(28px + env(safe-area-inset-bottom, 0px));

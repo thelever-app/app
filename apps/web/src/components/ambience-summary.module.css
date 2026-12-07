@@ -1,4 +1,4 @@
-/* The ambience: its symbol and its name on one line, its badges below, and something on the right. */
+/* The ambience: its symbol and its name, its badges below, and something on the right. */
 .summary {
   display: flex;
   flex-direction: column;
@@ -13,19 +13,19 @@
   gap: var(--space-2);
 }
 
-/* Never broken: a long name ends in an ellipsis rather than leave its symbol alone on a line. */
+/* Never cut: a name too long for the row goes below its symbol, and breaks only if it must. */
 .name {
   composes: titleSmall from '../styles/typography.module.css';
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  white-space: nowrap;
+  gap: 0 var(--space-2);
 }
 
 .nameText {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .aside {

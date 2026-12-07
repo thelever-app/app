@@ -14,6 +14,10 @@
   gap: var(--space-4);
 }
 
+.message[data-at-top] {
+  margin-block: var(--space-4) auto;
+}
+
 /* La Palanca at the end of the track, from edge to edge of the screen. */
 .illustration {
   margin-inline: calc(-1 * var(--space-4));

@@ -32,7 +32,12 @@ export function JoinCodeScreen() {
 
   return (
     <div className={screen.screen}>
-      <ScreenHeader back={() => goHome()} backLabel={t('home.back')} title={t('joinCode.title')} />
+      <ScreenHeader
+        back={() => goHome()}
+        backLabel={t('home.back')}
+        title={t('joinCode.title')}
+        titleBelow
+      />
       <form className={styles.step} onSubmit={onSubmit}>
         <p className={styles.lead}>{t('joinCode.text')}</p>
         <CodeField code={code} onChange={setCode} />

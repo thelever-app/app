@@ -26,6 +26,18 @@ interface RefusalScreenProps {
   readonly action?: RefusalAction | undefined;
   /** Another way on, below it. */
   readonly secondaryAction?: RefusalAction | undefined;
+  /** What happened at the top of the screen, not in its middle: where there is no way on. */
+  readonly atTop?: boolean;
+}
+
+/** La Palanca at the end of the track, by a closed level crossing, from edge to edge of the screen. */
+export function TrackEndIllustration() {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.illustration}>
+      <img src={doubtingAtTrackEnd} alt={t('joinRefusal.illustration')} width={360} height={170} />
+    </div>
+  );
 }
 
 /** The player cannot go where they tried: what happened, and the way on. */
@@ -38,23 +50,14 @@ export function RefusalScreen({
   children,
   action,
   secondaryAction,
+  atTop = false,
 }: RefusalScreenProps) {
-  const { t } = useTranslation();
   return (
     <div className={screen.screen}>
       <ScreenHeader back={onBack} backLabel={backLabel} />
       <div className={styles.body}>
-        <div className={styles.message} role="alert">
-          {illustration ?? (
-            <div className={styles.illustration}>
-              <img
-                src={doubtingAtTrackEnd}
-                alt={t('joinRefusal.illustration')}
-                width={360}
-                height={170}
-              />
-            </div>
-          )}
+        <div className={styles.message} role="alert" data-at-top={atTop || undefined}>
+          {illustration ?? <TrackEndIllustration />}
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.text}>{text}</p>
           {children}

@@ -6,7 +6,7 @@ import { renderWithProviders } from '../support/render.tsx';
 const AVATAR = { face: 'face-01', color: 'teal' } as const;
 
 const BADGES: readonly RankingBadge[] = [
-  { key: 'el-mentalista', icon: 'psychology', label: 'El Mentalista', tone: 'ink' },
+  { key: 'el-mentalista', icon: 'psychology', label: 'El Mentalista' },
   { key: 'ojo-de-halcon', icon: 'visibility', label: 'Ojo de halcón' },
   { key: 'el-rayo', icon: 'bolt', label: 'El Rayo' },
   { key: 'enigma', icon: 'help', label: 'Enigma' },

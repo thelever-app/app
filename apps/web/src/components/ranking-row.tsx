@@ -13,8 +13,6 @@ export interface RankingBadge {
   readonly key: string;
   readonly icon: IconName;
   readonly label: string;
-  /** Ink for El Mentalista, the surface for any other title. */
-  readonly tone?: 'ink' | 'surface';
 }
 
 interface RankingRowProps {
@@ -45,7 +43,10 @@ export function RankingRows({
   );
 }
 
-/** A player in a ranking: position, face, name, the badges of the titles won and «N puntos». */
+/**
+ * A player in a ranking, on one line: position, face, name, the badges of the titles won right after
+ * it and «N puntos» at the end. A long name ends in an ellipsis; past two badges, the rest are «+N».
+ */
 export function RankingRow({
   position,
   avatar,
@@ -54,7 +55,7 @@ export function RankingRow({
   self = false,
   badges = [],
 }: RankingRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const shown = badges.slice(0, VISIBLE_BADGES);
   const rest = badges.slice(VISIBLE_BADGES);
   return (
@@ -66,14 +67,8 @@ export function RankingRow({
         {badges.length > 0 && (
           <span className={styles.badges}>
             {shown.map((badge) => (
-              <span
-                key={badge.key}
-                className={styles.badge}
-                data-tone={badge.tone ?? 'surface'}
-                role="img"
-                aria-label={badge.label}
-              >
-                <Icon name={badge.icon} size={18} />
+              <span key={badge.key} className={styles.badge} role="img" aria-label={badge.label}>
+                <Icon name={badge.icon} size={16} />
               </span>
             ))}
             {rest.length > 0 && (
@@ -92,7 +87,10 @@ export function RankingRow({
           </span>
         )}
       </span>
-      <span className={styles.points}>{t('ranking.points', { count: points })}</span>
+      <span className={styles.points}>
+        {new Intl.NumberFormat(i18n.language).format(points)}{' '}
+        <span className={styles.unit}>{t('ranking.pointsUnit', { count: points })}</span>
+      </span>
     </li>
   );
 }

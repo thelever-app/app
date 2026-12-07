@@ -11,8 +11,13 @@ type Player = GameStateDto['players'][number];
 export const VISIBLE_PLAYERS = 4;
 
 interface GameHeaderProps {
-  /** Where the player is: «Dilema 2 de 6», «Resultados · 3 de 8». One line, cut if it does not fit. */
+  /**
+   * Where the player is: «Dilema 2 de 6 · Revelación», «Resultados · 3 de 8». On a second line if it
+   * does not fit on one; before a stage, the name of a league, on one line and cut if it does not fit.
+   */
   readonly label: ReactNode;
+  /** What follows the label and is never cut: «Revelación del día» after the name of a league. */
+  readonly stage?: string | undefined;
   /** What goes right of the label: the time of the round, or «Buen dilema». */
   readonly action?: ReactNode;
   /** «Más opciones», at the end of the first row. */
@@ -22,11 +27,19 @@ interface GameHeaderProps {
 }
 
 /** The head of every screen of a game, on the surface from edge to edge. */
-export function GameHeader({ label, action, menu, children }: GameHeaderProps) {
+export function GameHeader({ label, stage, action, menu, children }: GameHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.top}>
-        <p className={styles.position}>{label}</p>
+        <p className={styles.position} data-stage={stage !== undefined || undefined}>
+          <span className={styles.label}>{label}</span>
+          {stage !== undefined && (
+            <>
+              {' '}
+              <span className={styles.stage}>· {stage}</span>
+            </>
+          )}
+        </p>
         {action}
         {menu}
       </div>

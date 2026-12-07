@@ -194,7 +194,6 @@ function Ranking({
                       key: 'mentalist',
                       icon: 'psychology',
                       label: t('league.week.mentalist'),
-                      tone: 'ink',
                     },
                   ]
                 : []

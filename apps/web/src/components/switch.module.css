@@ -33,6 +33,12 @@
   left: 21px;
 }
 
+/* Out of reach: muted, on or off. */
 .switch:disabled {
-  cursor: default;
+  background: var(--color-border);
+  cursor: not-allowed;
+}
+
+.switch:checked:disabled {
+  background: var(--color-ink-muted);
 }
