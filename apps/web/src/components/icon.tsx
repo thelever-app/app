@@ -109,7 +109,6 @@ import personOff from '@material-symbols/svg-500/rounded/person_off.svg?url';
 import homeIcon from '@material-symbols/svg-500/rounded/home.svg?url';
 import doNotDisturbOn from '@material-symbols/svg-500/rounded/do_not_disturb_on-fill.svg?url';
 import playArrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?url';
-import forum from '@material-symbols/svg-500/rounded/forum-fill.svg?url';
 import trophy from '@material-symbols/svg-500/rounded/trophy-fill.svg?url';
 import explore from '@material-symbols/svg-500/rounded/explore.svg?url';
 import styles from './icon.module.css';
@@ -130,7 +129,6 @@ const ICONS = {
   doNotDisturbOn,
   home: homeIcon,
   playArrow,
-  forum,
   trophy,
   explore,
   ad,

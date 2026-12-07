@@ -170,11 +170,6 @@
   cursor: pointer;
 }
 
-.stepTitle {
-  composes: title from '../styles/typography.module.css';
-  margin: 0;
-}
-
 /* Over the form to create a room: who already has a room joins it with its code. */
 .joinRow {
   composes: press from '../styles/motion.module.css';
