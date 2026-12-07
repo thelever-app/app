@@ -157,7 +157,7 @@ function WithdrawSheet({ onClose }: { readonly onClose: () => void }) {
           <form action={withdraw} className={styles.sheetForm}>
             <div aria-hidden="true" className={sheet.handle} />
             <Dialog.Title className={sheet.title}>{t('permissions.withdraw.title')}</Dialog.Title>
-            <div className={sheet.content}>
+            <div className={sheet.content} tabIndex={0}>
               <Dialog.Description asChild>
                 <ul className={styles.points}>
                   <li className={styles.point}>

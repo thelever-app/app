@@ -52,7 +52,7 @@ export function DeleteDataSheet({ onClose, onDeleted }: DeleteDataSheetProps) {
           <form action={confirm} className={styles.sheetForm}>
             <div aria-hidden="true" className={sheet.handle} />
             <Dialog.Title className={sheet.title}>{t('deleteData.title')}</Dialog.Title>
-            <div className={sheet.content}>
+            <div className={sheet.content} tabIndex={0}>
               <Dialog.Description asChild>
                 <ul className={styles.points}>
                   {POINTS.map(([point, icon]) => (

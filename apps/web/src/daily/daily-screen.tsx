@@ -223,7 +223,7 @@ function DailyResult({
 
   return (
     <>
-      <main className={styles.result} data-testid="daily-result">
+      <main className={styles.result} data-testid="daily-result" tabIndex={0}>
         <h1 className={styles.name}>{dilemma.text}</h1>
         <div role="status" className={styles.status}>
           {!world.shown ? (

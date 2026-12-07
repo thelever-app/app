@@ -24,7 +24,7 @@ export function FundingSheet({ open, onOpenChange }: FundingSheetProps) {
               <Icon name="close" />
             </Dialog.Close>
           </div>
-          <div className={sheet.content}>
+          <div className={sheet.content} tabIndex={0}>
             <FundingPoints />
           </div>
         </Dialog.Content>

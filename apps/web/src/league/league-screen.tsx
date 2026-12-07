@@ -458,7 +458,7 @@ function MemberLeague({
   return (
     <div className={`${screen.screen} ${screen.fixed}`}>
       <ScreenHeader back={onHome} backLabel={t('home.back')} title={league.name} end={menu} />
-      <main>
+      <main tabIndex={0}>
         <ScreenNote role="status">{t('daily.none')}</ScreenNote>
       </main>
       <footer className={styles.footer}>

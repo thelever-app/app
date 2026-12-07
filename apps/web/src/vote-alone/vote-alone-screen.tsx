@@ -253,7 +253,7 @@ function WorldResultView({ publicId, dilemma, vote, back, withAccess }: WorldRes
 
   return (
     <>
-      <main className={styles.result} data-testid="world-result">
+      <main className={styles.result} data-testid="world-result" tabIndex={0}>
         <h1 className={styles.name}>
           <DilemmaText text={dilemma.text} personInTheGap={t('voteAlone.someoneInYourGroup')} />
         </h1>

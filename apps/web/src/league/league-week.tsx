@@ -70,7 +70,7 @@ export function LeagueWeek({
       data-league={league.name}
     >
       <ScreenHeader back={onClose} backLabel={t('home.back')} end={menu} />
-      <main className={styles.main}>
+      <main className={styles.main} tabIndex={0}>
         {mentalist && (
           <section
             className={styles.mentalist}
