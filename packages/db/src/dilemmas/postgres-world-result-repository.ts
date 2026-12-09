@@ -52,6 +52,9 @@ export class PostgresWorldResultRepository implements WorldResultRepository {
         )})`
       : sql``;
     const publish = async (db: Transaction<DilemmasTables>) => {
+      // One publication at a time until its transaction ends, the hourly one or that of a vote: the
+      // next one then sees what this one published, and two votes never publish the same answers.
+      await sql`select pg_advisory_xact_lock(hashtextextended('world_results', 0))`.execute(db);
       // The versions with that many new answers since they were last published, and only those.
       await sql`
         create temporary table due on commit drop as
@@ -107,6 +110,16 @@ export class PostgresWorldResultRepository implements WorldResultRepository {
       .deleteFrom('world_vote_receipts')
       .where('identity', '=', identity)
       .execute();
+  }
+
+  async answersOf(dilemmaId: string, version: number): Promise<number> {
+    const { answers } = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .selectFrom('world_counts')
+      .select((eb) => eb.fn.coalesce(eb.fn.sum<number>('answers'), eb.lit(0)).as('answers'))
+      .where('dilemma_id', '=', dilemmaId)
+      .where('version', '=', version)
+      .executeTakeFirstOrThrow();
+    return Number(answers);
   }
 
   async publishedCountsOf(

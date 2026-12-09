@@ -153,6 +153,25 @@ export function describeWorldResultRepositoryContract(
       });
     });
 
+    describe('answersOf', () => {
+      it('should give how many answered a version right now, also before the results are published', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.countVote('TestIdentity1', FIRST);
+        await repository.publish(1);
+        await repository.countVote('TestIdentity2', SECOND);
+        await repository.countVote('TestIdentity3', { ...FIRST, version: 2 });
+
+        // Act
+        const answers = await repository.answersOf('TestDilemmaId', 1);
+
+        // Assert
+        expect(answers).toBe(2);
+        expect(await repository.answersOf('TestDilemmaId', 2)).toBe(1);
+        expect(await repository.answersOf('TestOtherDilemmaId', 1)).toBe(0);
+      });
+    });
+
     describe('receiptsOf and forgetReceiptsOf', () => {
       it('should give the versions an identity voted, and forget them keeping the answers', async () => {
         // Arrange

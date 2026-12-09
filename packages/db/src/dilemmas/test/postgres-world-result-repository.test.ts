@@ -4,10 +4,13 @@ import { sql } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '../../schema.ts';
 import { emptyTables, useTestDatabase } from '../../test/support/test-database.ts';
+import { inTransaction } from '../../transaction.ts';
 import { PostgresDilemmaRepository } from '../postgres-dilemma-repository.ts';
 import { PostgresWorldResultRepository } from '../postgres-world-result-repository.ts';
 
 const database = useTestDatabase<Database>();
+
+const FIRST = { dilemmaId: 'TestDilemmaId', version: 1, position: 0 };
 
 /** Hands out those ids, one after the other. */
 function idsOf(...ids: string[]): IdGenerator {
@@ -88,5 +91,56 @@ describe('the tables of the world result', () => {
       'dilemma_id',
       'version',
     ]);
+  });
+});
+
+describe('publish, from two votes at the same time', () => {
+  /**
+   * Two votes cast at the same time, each in its own transaction, as two players do: both count
+   * before either publishes, then each publishes the version with that many new answers.
+   */
+  async function twoVotesAtOnce(counted: number): Promise<PostgresWorldResultRepository> {
+    await emptyTables(database.db());
+    await saveTheDilemmaOfTheContract();
+    const repository = new PostgresWorldResultRepository(database.db());
+    for (let voter = 0; voter < counted; voter++) {
+      await repository.countVote(`TestIdentity${voter}`, FIRST);
+    }
+    let bothCounted: () => void = () => {};
+    const counting = new Promise<void>((resolve) => {
+      let left = 2;
+      bothCounted = () => {
+        left -= 1;
+        if (left === 0) resolve();
+      };
+    });
+    const vote = (identity: string, position: number) =>
+      inTransaction(database.db(), async () => {
+        await repository.countVote(identity, { ...FIRST, position });
+        bothCounted();
+        await counting;
+        await repository.publish(5, [{ dilemmaId: 'TestDilemmaId', version: 1 }]);
+      });
+    await Promise.all([vote('TestVoterA', 0), vote('TestVoterB', 1)]);
+    return repository;
+  }
+
+  it('should publish the answers once when both reach the minimum', async () => {
+    // Act
+    const repository = await twoVotesAtOnce(4);
+
+    // Assert
+    const published = await repository.publishedCountsOf('TestDilemmaId', 1);
+    expect([...published.values()].reduce((total, count) => total + count, 0)).toBe(5);
+    expect(await repository.answersOf('TestDilemmaId', 1)).toBe(6);
+  });
+
+  it('should publish when the second of them reaches the minimum', async () => {
+    // Act
+    const repository = await twoVotesAtOnce(3);
+
+    // Assert
+    const published = await repository.publishedCountsOf('TestDilemmaId', 1);
+    expect([...published.values()].reduce((total, count) => total + count, 0)).toBe(5);
   });
 });

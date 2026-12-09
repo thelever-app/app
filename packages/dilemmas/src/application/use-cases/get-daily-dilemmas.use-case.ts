@@ -108,7 +108,13 @@ export class GetDailyDilemmasUseCase {
                 ),
               world: worldOutcomeOf(
                 read,
-                await this.#worldResults.publishedCountsOf(original.id, original.version),
+                {
+                  published: await this.#worldResults.publishedCountsOf(
+                    original.id,
+                    original.version,
+                  ),
+                  answers: await this.#worldResults.answersOf(original.id, original.version),
+                },
                 vote.position,
                 vote.worldPrediction,
               ),

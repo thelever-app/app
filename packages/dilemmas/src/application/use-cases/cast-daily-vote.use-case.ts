@@ -1,4 +1,5 @@
 import { type PredictedShare, WorldPrediction } from '../../domain/vos/world-prediction.vo.ts';
+import { MINIMUM_DAILY_WORLD_ANSWERS } from '../../domain/vos/world-result.vo.ts';
 import type { DailyAmbience } from '../../domain/services/daily-dilemma.ts';
 import { ballotOf } from '../ballot.ts';
 import { keptUntilOf } from '../daily-day.ts';
@@ -40,7 +41,9 @@ export interface CastDailyVoteOutput {
 /**
  * The player votes a daily dilemma, alone or in a league, once (AlreadyVotedError the second time):
  * the vote counts once in the world result and is kept a day after the day ends everywhere, then
- * only its count stays. Never the spicy one from someone under 18.
+ * only its count stays. The vote that brings the answers to MINIMUM_DAILY_WORLD_ANSWERS publishes
+ * the world result of that version for the first time, without waiting for the hour: there was no
+ * result before to compare it with. Never the spicy one from someone under 18.
  */
 export class CastDailyVoteUseCase {
   readonly #dilemmaRepository: DilemmaRepository;
@@ -114,6 +117,12 @@ export class CastDailyVoteUseCase {
       worldPrediction: prediction?.shares ?? null,
       keptUntil: keptUntilOf(day),
     });
+    const { dilemmaId, version: voted } = ballot;
+    if ((await this.#worldResults.publishedCountsOf(dilemmaId, voted)).size === 0) {
+      await this.#worldResults.publish(MINIMUM_DAILY_WORLD_ANSWERS, [
+        { dilemmaId, version: voted },
+      ]);
+    }
     return { dilemmaId: ballot.dilemmaId, version: ballot.version, position: ballot.position };
   }
 }

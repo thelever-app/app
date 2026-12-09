@@ -10,7 +10,7 @@ export interface Ballot {
 /**
  * The answers of the world to each dilemma. It keeps who voted each version, to count them once,
  * and how many voted each option, but never who voted what. What the app reads is what was last
- * published, once a day, not the counts of the moment.
+ * published, not the counts of the moment, but for how many answered while too few were published.
  */
 export interface WorldResultRepository {
   /** Counts the vote, unless that identity already voted that version: then nothing changes and it answers false. */
@@ -30,6 +30,8 @@ export interface WorldResultRepository {
   receiptsOf(identity: string): Promise<{ readonly dilemmaId: string; readonly version: number }[]>;
   /** Forgets every mark of that identity; the answers it added stay, counted without anyone. */
   forgetReceiptsOf(identity: string): Promise<void>;
+  /** How many answered that version right now, published or not: a total that tells no one's vote. */
+  answersOf(dilemmaId: string, version: number): Promise<number>;
   /** The published answers to each option of that version, by position; an option nobody voted has none. */
   publishedCountsOf(dilemmaId: string, version: number): Promise<ReadonlyMap<number, number>>;
 }

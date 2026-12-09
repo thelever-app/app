@@ -124,6 +124,10 @@ Then('the player sees how the world voted', async function (this: GameWorld) {
   const result = await this.driver.dailyResultSeenBy(this.player);
   assert.equal(result?.shown, true);
   assert.ok(result.options.length >= 2);
+  // What the job published, without the vote of the player, which alone publishes nothing more.
+  if (this.worldAnswersPublishedByTheJob !== undefined) {
+    assert.equal(result.answers, this.worldAnswersPublishedByTheJob);
+  }
 });
 
 Then('how many voted the same as the player', async function (this: GameWorld) {
@@ -149,7 +153,8 @@ Then('how close the prediction was', async function (this: GameWorld) {
 Given(
   "today's dilemma has fewer than {int} answers",
   async function (this: GameWorld, answers: number) {
-    await this.driver.worldAnswersOfTheDailyDilemma({ answers: answers - 1 });
+    // Fewer still once the player votes: the vote that reaches them shows the result.
+    await this.driver.worldAnswersOfTheDailyDilemma({ answers: answers - 2, published: false });
   },
 );
 
@@ -157,11 +162,13 @@ Given(
   "{int} other players voted today's dilemma",
   async function (this: GameWorld, answers: number) {
     await this.driver.worldAnswersOfTheDailyDilemma({ answers, published: false });
+    this.worldAnswersBefore = answers;
   },
 );
 
 Given('the hourly job runs', async function (this: GameWorld) {
   await this.driver.sweep();
+  this.worldAnswersPublishedByTheJob = this.worldAnswersBefore;
 });
 
 Then('the player sees that there are still few answers', async function (this: GameWorld) {

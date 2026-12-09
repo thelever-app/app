@@ -404,23 +404,19 @@ describe('the world result of the daily dilemma', () => {
     underEighteen: false,
   });
 
-  it('should show from 5 answers, and be published every hour only for the daily dilemmas of today', async () => {
-    const { get, cast, publishDaily, results, dilemmas } = await today();
-    const other = curated('other', 16);
-    await dilemmas.save(other);
-    for (let voter = 0; voter < 5; voter++) {
-      await cast.execute(voteOf(`Voter${voter}`, voter < 4 ? 'classic-a' : 'classic-b'));
-      await results.countVote(`Voter${voter}`, { dilemmaId: 'other', version: 1, position: 0 });
-    }
-    const seenBy = async (identity: string) =>
-      (await get.execute({ identity, day: '2026-12-10', language: 'es', underEighteen: false }))[0]
-        ?.yours?.world;
+  const seenBy = async (get: GetDailyDilemmasUseCase, identity: string) =>
+    (await get.execute({ identity, day: '2026-12-10', language: 'es', underEighteen: false }))[0]
+      ?.yours?.world;
 
-    const before = await seenBy('Voter0');
-    await publishDaily.execute();
+  it('should say how many answered until it shows, and show from the fifth answer on', async () => {
+    const { get, cast } = await today();
+    for (let voter = 0; voter < 4; voter++) await cast.execute(voteOf(`Voter${voter}`));
 
-    expect(before).toEqual({ shown: false, answers: 0, needed: 5 });
-    expect(await seenBy('Voter0')).toMatchObject({
+    const before = await seenBy(get, 'Voter0');
+    await cast.execute(voteOf('Voter4', 'classic-b'));
+
+    expect(before).toEqual({ shown: false, answers: 4, needed: 5 });
+    expect(await seenBy(get, 'Voter0')).toMatchObject({
       shown: true,
       answers: 5,
       options: [
@@ -428,24 +424,33 @@ describe('the world result of the daily dilemma', () => {
         { optionId: 'classic-b', percentage: 20 },
       ],
     });
+  });
+
+  it('should publish every hour only the daily dilemmas of today', async () => {
+    const { publishDaily, results, dilemmas } = await today();
+    await dilemmas.save(curated('other', 16));
+    for (let voter = 0; voter < 5; voter++) {
+      await results.countVote(`Voter${voter}`, { dilemmaId: 'other', version: 1, position: 0 });
+      await results.countVote(`Voter${voter}`, { dilemmaId: 'classic', version: 1, position: 0 });
+    }
+
+    await publishDaily.execute();
+
+    expect([...(await results.publishedCountsOf('classic', 1))]).toEqual([[0, 5]]);
     expect([...(await results.publishedCountsOf('other', 1))]).toEqual([]);
   });
 
   it('should publish again only with 5 new answers, so nobody tells a vote by comparing two hours', async () => {
     const { get, cast, publishDaily } = await today();
-    for (let voter = 0; voter < 8; voter++) await cast.execute(voteOf(`Voter${voter}`));
+    for (let voter = 0; voter < 9; voter++) await cast.execute(voteOf(`Voter${voter}`));
     await publishDaily.execute();
+    const kept = await seenBy(get, 'Voter0');
     await cast.execute(voteOf('Late', 'classic-b'));
 
     await publishDaily.execute();
-    const [classic] = await get.execute({
-      identity: 'Late',
-      day: '2026-12-10',
-      language: 'es',
-      underEighteen: false,
-    });
 
-    expect(classic?.yours?.world).toMatchObject({ shown: true, answers: 8 });
+    expect(kept).toMatchObject({ shown: true, answers: 5 });
+    expect(await seenBy(get, 'Late')).toMatchObject({ shown: true, answers: 10 });
   });
 });
 

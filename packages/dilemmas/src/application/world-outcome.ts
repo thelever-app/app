@@ -20,18 +20,24 @@ export type WorldOutcome =
 
 /**
  * How the world voted the daily dilemma, as read in one language, by the published answers to each
- * option of its version: without figures below MINIMUM_DAILY_WORLD_ANSWERS answers.
+ * option of its version: without figures below MINIMUM_DAILY_WORLD_ANSWERS published answers, and
+ * then with how many answered right now, so a vote shows at once in the count.
  */
 export function worldOutcomeOf(
   dilemma: Dilemma,
-  counts: ReadonlyMap<number, number>,
+  world: {
+    /** The published answers to each option, by position. */
+    readonly published: ReadonlyMap<number, number>;
+    /** How many answered right now, published or not. */
+    readonly answers: number;
+  },
   position: number,
   /** The shares predicted for each option, by its position; null for a vote given in a league. */
   prediction: readonly number[] | null,
 ): WorldOutcome {
-  const result = new WorldResult(dilemma.options.map((_, at) => counts.get(at) ?? 0));
+  const result = new WorldResult(dilemma.options.map((_, at) => world.published.get(at) ?? 0));
   if (!result.isShownFrom(MINIMUM_DAILY_WORLD_ANSWERS)) {
-    return { shown: false, answers: result.answers, needed: MINIMUM_DAILY_WORLD_ANSWERS };
+    return { shown: false, answers: world.answers, needed: MINIMUM_DAILY_WORLD_ANSWERS };
   }
   const percentages = result.percentages();
   return {

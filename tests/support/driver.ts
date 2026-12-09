@@ -1451,7 +1451,7 @@ export interface GameDriver {
   openTheHome(user: string): Promise<void>;
   /** The daily dilemmas the home of `user` shows, in order. */
   dailyDilemmasSeenBy(user: string): Promise<readonly DailyDilemmaView[]>;
-  /** The world result of today's dilemma, as published: that many answers, and that share (of 100) to its first option. */
+  /** The world result of today's dilemma: that many answers, published or only counted, and that share (of 100) to its first option. */
   worldAnswersOfTheDailyDilemma(world: {
     readonly answers: number;
     readonly firstOption?: number;
@@ -1629,6 +1629,8 @@ export type DailyResultView =
   | { readonly shown: false }
   | {
       readonly shown: true;
+      /** How many answers the result shown counts. */
+      readonly answers: number;
       readonly options: readonly number[];
       readonly yourPercentage: number;
       /** The points of the prediction of the world, as in an anonymous room. */

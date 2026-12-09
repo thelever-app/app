@@ -92,6 +92,15 @@ export class InMemoryWorldResultRepository implements WorldResultRepository {
     }
   }
 
+  async answersOf(dilemmaId: string, version: number): Promise<number> {
+    let answers = 0;
+    for (const [key, count] of this.#counts) {
+      const [id, number] = JSON.parse(key) as [string, number, number];
+      if (id === dilemmaId && number === version) answers += count;
+    }
+    return answers;
+  }
+
   async publishedCountsOf(
     dilemmaId: string,
     version: number,

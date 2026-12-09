@@ -57,6 +57,9 @@ export class GameWorld extends World {
   /** The answers the world result counted of the daily dilemma before a step voted it. */
   worldAnswersBefore: number | undefined;
 
+  /** The answers of the daily dilemma the hourly job published, which a single vote after it does not change. */
+  worldAnswersPublishedByTheJob: number | undefined;
+
   /** Everyone in the room, by the name the scenario gives them, in the order they entered. */
   readonly inRoom = new Set<string>();
 
