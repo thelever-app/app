@@ -149,7 +149,8 @@ Then('how close the prediction was', async function (this: GameWorld) {
 Given(
   "today's dilemma has fewer than {int} answers",
   async function (this: GameWorld, answers: number) {
-    await this.driver.worldAnswersOfTheDailyDilemma({ answers: answers - 1 });
+    // Fewer still once the player votes: the vote that reaches them shows the result.
+    await this.driver.worldAnswersOfTheDailyDilemma({ answers: answers - 2, published: false });
   },
 );
 
