@@ -95,6 +95,7 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('link', { name: t('daily.vote') }).getAttribute('href')).toBe(
       '/daily/classic',
     );
+    expect(screen.queryByRole('link', { name: 'Explorar los dilemas' })).toBeNull();
   });
 
   it('should show someone under 18 the classic dilemma alone, without tabs nor the support card', async () => {
@@ -140,7 +141,7 @@ describe('HomeScreen', () => {
     ).toContain(line);
   });
 
-  it('should switch the question and the rows of the leagues with the tab of the dilemma', async () => {
+  it('should switch only the question with the tab, each league in one row for its whole day', async () => {
     // Arrange
     const { t } = await renderAtRoute(<HomeScreen />, {
       api: fakeRoomApi({
@@ -156,10 +157,7 @@ describe('HomeScreen', () => {
     fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${t('daily.tabs.spicy')}`) }));
 
     // Assert
-    expect(before).toEqual([
-      '/league/league-1?dilemma=classic',
-      '/league/league-2?dilemma=classic',
-    ]);
+    expect(before).toEqual(['/league/league-1?dilemma=classic', '/league/league-2?dilemma=spicy']);
     expect(card.dataset.ambience).toBe('spicy');
     expect(within(card).getByText('¿Más años de vida o mejor sexo?')).toBeDefined();
     expect(within(card).getByTestId('adults-badge')).toBeDefined();
@@ -218,14 +216,6 @@ describe('HomeScreen', () => {
     // Assert
     expect(screen.getAllByRole('complementary')).toHaveLength(1);
     expect(screen.getByRole('complementary', { name: t('donations.card.title') })).toBeDefined();
-  });
-
-  it('should lead to the dilemmas of the public web in the language of the device', async () => {
-    // Act
-    const { t } = await renderAtRoute(<HomeScreen />);
-
-    // Assert
-    expect(screen.getByRole('link', { name: t('home.explore') }).getAttribute('href')).toBe('/es/');
   });
 
   it('should take the player to the settings from the header', async () => {

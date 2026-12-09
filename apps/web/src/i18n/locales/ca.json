@@ -397,8 +397,7 @@
       "finished": "Heu votat {{finished}} de {{total}}",
       "waiting": "Esperant {{names}} · tanca {{when}}"
     },
-    "withYourGroup": "Amb el teu grup",
-    "explore": "Explorar els dilemes"
+    "withYourGroup": "Amb el teu grup"
   },
   "joinCode": {
     "title": "Escriu el codi de la sala",
@@ -1442,7 +1441,6 @@
   "daily": {
     "title": "Dilema del dia",
     "vote": "Votar",
-    "playWithMyLeague": "Jugar-lo amb la meva lliga",
     "leagues": {
       "revealReady": "Ja hi ha la revelació",
       "yourTurn": "Et toca respondre",
@@ -1462,7 +1460,12 @@
       "lastWeek": "{{position, number}}. la setmana passada",
       "joined_one": "{{names}} hi ha entrat",
       "joined_many": "{{names}} hi han entrat",
-      "joined_other": "{{names}} hi han entrat"
+      "joined_other": "{{names}} hi han entrat",
+      "left": {
+        "classic": "et falta el Clàssic",
+        "spicy": "et falta el Picant"
+      },
+      "revealing": "revelació en curs"
     },
     "loading": "Carregant…",
     "none": "Avui no hi ha dilema del dia.",

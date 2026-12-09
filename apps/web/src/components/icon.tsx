@@ -110,7 +110,6 @@ import homeIcon from '@material-symbols/svg-500/rounded/home.svg?url';
 import doNotDisturbOn from '@material-symbols/svg-500/rounded/do_not_disturb_on-fill.svg?url';
 import playArrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?url';
 import trophy from '@material-symbols/svg-500/rounded/trophy-fill.svg?url';
-import explore from '@material-symbols/svg-500/rounded/explore.svg?url';
 import styles from './icon.module.css';
 
 /** The Material Symbols the screens use, hosted with the app: never loaded from Google. */
@@ -130,7 +129,6 @@ const ICONS = {
   home: homeIcon,
   playArrow,
   trophy,
-  explore,
   ad,
   autoDelete,
   cookie,

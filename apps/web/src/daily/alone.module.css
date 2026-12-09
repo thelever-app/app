@@ -70,6 +70,13 @@
   gap: var(--space-4);
 }
 
+/* Under the result, the leagues where the vote also counts, or how to create one. */
+.leagues {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .footer {
   flex-shrink: 0;
   display: flex;

@@ -372,8 +372,7 @@
       "finished": "{{finished}} von {{total}} haben abgestimmt",
       "waiting": "Warten auf {{names}} · schließt {{when}}"
     },
-    "withYourGroup": "Mit deiner Gruppe",
-    "explore": "Dilemmas entdecken"
+    "withYourGroup": "Mit deiner Gruppe"
   },
   "joinCode": {
     "title": "Gib den Raumcode ein",
@@ -1398,7 +1397,6 @@
   "daily": {
     "title": "Dilemma des Tages",
     "vote": "Abstimmen",
-    "playWithMyLeague": "Mit meiner Liga spielen",
     "leagues": {
       "revealReady": "Die Auflösung ist da",
       "yourTurn": "Du bist dran",
@@ -1415,7 +1413,12 @@
       "week": "{{position, number}}. diese Woche",
       "lastWeek": "{{position, number}}. letzte Woche",
       "joined_one": "{{names}} ist beigetreten",
-      "joined_other": "{{names}} sind beigetreten"
+      "joined_other": "{{names}} sind beigetreten",
+      "left": {
+        "classic": "Klassisch fehlt dir noch",
+        "spicy": "Pikant fehlt dir noch"
+      },
+      "revealing": "Auflösung läuft"
     },
     "loading": "Lädt…",
     "none": "Heute gibt es kein Dilemma des Tages.",

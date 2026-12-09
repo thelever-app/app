@@ -372,8 +372,7 @@
       "finished": "{{finished}} of {{total}} of you voted",
       "waiting": "Waiting for {{names}} · closes {{when}}"
     },
-    "withYourGroup": "With your group",
-    "explore": "Explore the dilemmas"
+    "withYourGroup": "With your group"
   },
   "joinCode": {
     "title": "Type the room code",
@@ -1398,7 +1397,6 @@
   "daily": {
     "title": "Daily dilemma",
     "vote": "Vote",
-    "playWithMyLeague": "Play it with my league",
     "leagues": {
       "revealReady": "The reveal is ready",
       "yourTurn": "Your turn to answer",
@@ -1415,7 +1413,12 @@
       "week": "#{{position, number}} this week",
       "lastWeek": "#{{position, number}} last week",
       "joined_one": "{{names}} joined",
-      "joined_other": "{{names}} joined"
+      "joined_other": "{{names}} joined",
+      "left": {
+        "classic": "the Classic still to answer",
+        "spicy": "the Spicy still to answer"
+      },
+      "revealing": "reveal in progress"
     },
     "loading": "Loading…",
     "none": "There is no daily dilemma today.",

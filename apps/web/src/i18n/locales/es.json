@@ -397,8 +397,7 @@
       "finished": "Habéis votado {{finished}} de {{total}}",
       "waiting": "Esperando a {{names}} · cierra {{when}}"
     },
-    "withYourGroup": "Con tu grupo",
-    "explore": "Explorar los dilemas"
+    "withYourGroup": "Con tu grupo"
   },
   "joinCode": {
     "title": "Escribe el código de la sala",
@@ -1442,7 +1441,6 @@
   "daily": {
     "title": "Dilema del día",
     "vote": "Votar",
-    "playWithMyLeague": "Jugarlo con mi liga",
     "leagues": {
       "revealReady": "Ya está la revelación",
       "yourTurn": "Te toca responder",
@@ -1462,7 +1460,12 @@
       "lastWeek": "{{position, number}}.º la semana pasada",
       "joined_one": "{{names}} ha entrado",
       "joined_many": "{{names}} han entrado",
-      "joined_other": "{{names}} han entrado"
+      "joined_other": "{{names}} han entrado",
+      "left": {
+        "classic": "te falta el Clásico",
+        "spicy": "te falta el Picante"
+      },
+      "revealing": "revelación en curso"
     },
     "loading": "Cargando…",
     "none": "Hoy no hay dilema del día.",

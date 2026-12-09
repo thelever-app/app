@@ -71,7 +71,7 @@ describe('DailyDilemmas, on the home', () => {
     expect(screen.getAllByTestId('your-league')).toHaveLength(1);
   });
 
-  it('should show the classic dilemma with a tab for the spicy one, and each league at the classic one', async () => {
+  it('should show the classic dilemma with a tab for the spicy one, and each league at the dilemma of its day that asks for the player', async () => {
     // Arrange
     const dailyDilemmas = vi.fn(async () => [
       dailyDilemma(),
@@ -105,9 +105,9 @@ describe('DailyDilemmas, on the home', () => {
     expect(league!.textContent).toContain('Juega el Clásico · faltan 3');
     expect(league!.dataset.yourTurn).toBe('true');
     expect(league!.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
-    expect(family!.textContent).toContain(
-      'Juega el Clásico y el Picante · faltan 2 · revelación en curso',
-    );
+    expect(family!.textContent).toContain('Predice a Pablo');
+    expect(family!.textContent).toContain('Juega el Clásico y el Picante · Pablo ha entrado');
+    expect(family!.getAttribute('href')).toBe('/league/league-2?dilemma=spicy');
     expect(family!.dataset.yourTurn).toBe('false');
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');
   });
@@ -156,6 +156,83 @@ describe('DailyDilemmas, on the home', () => {
       expect(league.textContent).toContain('Ya está la revelación');
       expect(league.textContent).toContain(`Juega el Clásico · ${line}`);
       expect(league.dataset.yourTurn).toBe('false');
+    },
+  );
+
+  it.each([
+    [
+      'the spicy one is still to answer',
+      [
+        { ambience: 'classic' as const, answered: true, missing: 2, toPredict: [] },
+        { ambience: 'spicy' as const, answered: false, missing: 3, toPredict: [] },
+      ],
+      'Te toca responder',
+      'Juega el Clásico y el Picante · te falta el Picante',
+      'spicy',
+      'spicy',
+    ],
+    [
+      'both are still to answer',
+      [
+        { ambience: 'classic' as const, answered: false, missing: 3, toPredict: [] },
+        { ambience: 'spicy' as const, answered: false, missing: 3, toPredict: [] },
+      ],
+      'Te toca responder',
+      'Juega el Clásico y el Picante',
+      'classic',
+      'classic spicy',
+    ],
+    [
+      'both are answered and one is still filling in',
+      [
+        { ambience: 'classic' as const, answered: true, missing: 0, toPredict: [] },
+        { ambience: 'spicy' as const, answered: true, missing: 2, toPredict: [] },
+      ],
+      undefined,
+      'Juega el Clásico y el Picante · revelación en curso',
+      'spicy',
+      '',
+    ],
+    [
+      'both are complete',
+      [
+        { ambience: 'classic' as const, answered: true, missing: 0, toPredict: [] },
+        { ambience: 'spicy' as const, answered: true, missing: 0, toPredict: [] },
+      ],
+      'Ya está la revelación',
+      'Juega el Clásico y el Picante · 2.º esta semana',
+      'classic',
+      '',
+    ],
+  ])(
+    'should sum up in one row the day of a league that plays both when %s',
+    async (_, today, badge, line, opens, toAnswer) => {
+      // Act
+      await renderAtRoute(<DailyDilemmas />, {
+        api: fakeRoomApi({
+          dailyDilemmas: async () => [dailyDilemma()],
+          yourLeagues: async () => [
+            yourLeague({
+              dailyDilemmas: ['classic', 'spicy'],
+              today,
+              revealReady: true,
+              week: { position: 2, points: 365, closed: false },
+            }),
+          ],
+        }),
+      });
+
+      // Assert
+      const league = await screen.findByTestId('your-league');
+      for (const shown of ['Te toca responder', 'Ya está la revelación']) {
+        if (shown === badge) expect(league.textContent).toContain(shown);
+        else expect(league.textContent).not.toContain(shown);
+      }
+      expect(league.textContent).toContain(line);
+      expect(league.textContent).not.toContain(`${line} ·`);
+      expect(league.getAttribute('href')).toBe(`/league/league-1?dilemma=${opens}`);
+      expect(league.dataset.toAnswer).toBe(toAnswer);
+      expect(league.dataset.plays).toBe('classic spicy');
     },
   );
 
@@ -267,5 +344,68 @@ describe('DailyScreen', () => {
         'Quien vea la tarjeta sabrá qué votaste.',
       ),
     );
+  });
+
+  it('should list under the result the leagues that play the dilemma, each at it, and pick none', async () => {
+    // Act
+    await renderDaily(
+      fakeRoomApi({
+        dailyDilemmas: async () => [
+          dailyDilemma({
+            yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+          }),
+        ],
+        yourLeagues: async () => [
+          yourLeague(),
+          yourLeague({
+            leagueId: 'league-2',
+            name: 'Familia',
+            dailyDilemmas: ['classic', 'spicy'],
+            today: [
+              { ambience: 'classic', answered: false, missing: 2, toPredict: [] },
+              { ambience: 'spicy', answered: true, missing: 0, toPredict: [] },
+            ],
+          }),
+          yourLeague({
+            leagueId: 'league-3',
+            name: 'Solo picante',
+            dailyDilemmas: ['spicy'],
+            today: [{ ambience: 'spicy', answered: false, missing: 1, toPredict: [] }],
+          }),
+        ],
+      }),
+    );
+
+    // Assert
+    await screen.findByTestId('daily-result');
+    await waitFor(() => expect(screen.getAllByTestId('your-league')).toHaveLength(2));
+    const [insti, family] = screen.getAllByTestId('your-league');
+    expect(insti!.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+    expect(insti!.textContent).toContain('Juega el Clásico · faltan 3');
+    expect(family!.getAttribute('href')).toBe('/league/league-2?dilemma=classic');
+    expect(family!.textContent).toContain('Juega el Clásico y el Picante · faltan 2');
+    expect(screen.queryByText('Jugarlo con mi liga')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Crear una liga' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Compartir el resultado' })).toBeDefined();
+  });
+
+  it('should offer to create a league under the result when no league plays the dilemma', async () => {
+    // Act
+    await renderDaily(
+      fakeRoomApi({
+        dailyDilemmas: async () => [
+          dailyDilemma({
+            yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+          }),
+        ],
+      }),
+    );
+
+    // Assert
+    await screen.findByTestId('daily-result');
+    expect((await screen.findByRole('link', { name: 'Crear una liga' })).getAttribute('href')).toBe(
+      '/leagues/new?ambience=classic',
+    );
+    expect(screen.queryByTestId('your-league')).toBeNull();
   });
 });

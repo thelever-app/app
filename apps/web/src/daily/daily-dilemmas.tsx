@@ -9,8 +9,9 @@ import { deviceLanguage } from '../i18n/i18n.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import rows from '../screens/home-rows.module.css';
 import { today } from './device-day.ts';
-import { dailyPath, leaguePath, newLeaguePath } from './daily-paths.ts';
+import { dailyPath, newLeaguePath } from './daily-paths.ts';
 import styles from './daily-dilemmas.module.css';
+import { YourLeagueRow } from './your-league-row.tsx';
 
 type YourLeague = YourLeaguesResponseDto['leagues'][number];
 type DailyAmbience = DailyDilemmaDto['ambience'];
@@ -24,7 +25,7 @@ type Dilemmas =
  * «Dilema del día» on the home: one card with today's daily dilemma of the device, the classic one
  * and, from 18, the spicy one behind a tab; its vote, or how much of the world voted alike. Below
  * it, «Tus ligas», which load on their own, so they show also without a daily dilemma or when it
- * cannot be asked for: each row shows the daily dilemma of the tab, if the league plays it.
+ * cannot be asked for: each in one row for its whole day, whatever the tab.
  */
 export function DailyDilemmas() {
   const api = useRoomApi();
@@ -90,12 +91,7 @@ export function DailyDilemmas() {
         <ul className={rows.rows} aria-labelledby={leaguesId}>
           {leagues.map((league) => (
             <li key={league.leagueId}>
-              <YourLeagueRow
-                league={league}
-                ambience={
-                  league.dailyDilemmas.includes(ambience) ? ambience : league.dailyDilemmas[0]!
-                }
-              />
+              <YourLeagueRow league={league} />
             </li>
           ))}
         </ul>
@@ -173,71 +169,5 @@ function DailyCard({
         )}
       </div>
     </div>
-  );
-}
-
-/**
- * A league, at one of its daily dilemmas: «Te toca responder», with a thicker ring, while the device
- * has not answered it, which closes at midnight; once answered, who came in and is still to
- * predict, or how many are still to answer while the reveal fills in, or its place in the week once
- * everyone answered. Its line starts with which daily dilemmas it plays.
- */
-function YourLeagueRow({
-  league,
-  ambience,
-}: {
-  readonly league: YourLeague;
-  readonly ambience: DailyAmbience;
-}) {
-  const { t, i18n } = useTranslation();
-  const today = league.today.find((each) => each.ambience === ambience);
-  const yourTurn = today !== undefined && !today.answered;
-  const toPredict = today?.answered ? today.toPredict : [];
-  const complete = today?.answered === true && today.missing === 0;
-  const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(toPredict);
-  const plays = t(
-    `daily.leagues.plays.${league.dailyDilemmas.length > 1 ? 'both' : league.dailyDilemmas[0]!}`,
-  );
-  const state =
-    toPredict.length > 0
-      ? t('daily.leagues.joined', { names, count: toPredict.length })
-      : complete
-        ? t(league.week.closed ? 'daily.leagues.lastWeek' : 'daily.leagues.week', {
-            position: league.week.position,
-          })
-        : today?.answered
-          ? t('daily.leagues.inProgress', { count: today.missing })
-          : t('daily.leagues.missing', { count: today?.missing ?? 0 });
-  return (
-    <Link
-      className={rows.row}
-      to={leaguePath(league.leagueId, ambience)}
-      data-testid="your-league"
-      data-ambience={ambience}
-      data-your-turn={yourTurn}
-      data-asks={yourTurn || toPredict.length > 0}
-    >
-      <span aria-hidden="true" className={rows.picture}>
-        <Icon name="trophy" size={22} />
-      </span>
-      <span className={rows.text}>
-        <span className={rows.top}>
-          <span className={rows.title}>{league.name}</span>
-          {yourTurn ? (
-            <span className={rows.badge}>{t('daily.leagues.yourTurn')}</span>
-          ) : toPredict.length > 0 ? (
-            <span className={rows.badge}>{t('daily.leagues.toPredict', { names })}</span>
-          ) : (
-            complete && (
-              <span className={rows.badge} data-tone="ink">
-                {t('daily.leagues.revealReady')}
-              </span>
-            )
-          )}
-        </span>
-        <span className={rows.line}>{`${plays} · ${state}`}</span>
-      </span>
-      <Icon name="chevronRight" size={22} />
-    </Link>
   );
 }
