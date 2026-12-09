@@ -236,6 +236,7 @@ export function DilemmaScreen({
           dilemma={dilemma}
           vote={answerVote}
           voteNote={givenVote?.note}
+          withDilemma={givenVote !== undefined}
           note={predictNote}
           question={predictQuestion}
           predictions={predictions}

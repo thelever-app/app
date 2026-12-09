@@ -6,6 +6,13 @@
   padding: 20px var(--space-4) var(--space-4);
 }
 
+/* The vote, and over it the dilemma when the vote was given before this screen. */
+.given {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 /* The vote of the player, in the colour of its option, as a pill. */
 .voted {
   align-self: flex-start;
