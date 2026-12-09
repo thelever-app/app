@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { FooterBack } from '../components/footer-back.tsx';
 import { Icon } from '../components/icon.tsx';
-import { AboutYou } from './about-you.tsx';
+import { AboutYou, DilemmaQuestion } from './about-you.tsx';
 import { DilemmaText } from './dilemma-text.tsx';
 import { AnswerSteps } from './answer-steps.tsx';
 import styles from './predict-card.module.css';
@@ -28,6 +28,8 @@ interface PredictCardProps {
   readonly note?: string | undefined;
   /** What it asks in place of «¿Qué crees que votó cada uno?». */
   readonly question?: string | undefined;
+  /** The vote was given before this screen, so the dilemma shows here, over it. */
+  readonly withDilemma?: boolean | undefined;
   readonly predictions: Predictions;
   /** The ones whose vote the player predicts, as the room says. */
   readonly playersToPredict: readonly string[];
@@ -70,6 +72,7 @@ export function PredictCard({
   voteNote,
   note,
   question,
+  withDilemma,
   predictions,
   playersToPredict,
   players,
@@ -104,7 +107,8 @@ export function PredictCard({
       <main className={styles.main} tabIndex={0}>
         <AnswerSteps current="prediction" withVote={vote !== null} />
         {voted ? (
-          <>
+          <div className={styles.given}>
+            {withDilemma && <DilemmaQuestion dilemma={dilemma} personInTheGap={personInTheGap} />}
             <p className={styles.voted} style={{ '--option': votedColor } as CSSProperties}>
               <Icon name="checkCircle" size={18} />
               <span>
@@ -114,7 +118,7 @@ export function PredictCard({
               </span>
             </p>
             {voteNote && <p className={styles.voteNote}>{voteNote}</p>}
-          </>
+          </div>
         ) : (
           <AboutYou
             dilemma={dilemma}

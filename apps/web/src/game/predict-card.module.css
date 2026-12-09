@@ -7,6 +7,13 @@
 }
 
 /* The vote of the player, in the colour of its option, as a pill. */
+/* The vote, and over it the dilemma when the vote was given before this screen. */
+.given {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .voted {
   align-self: flex-start;
   display: inline-flex;

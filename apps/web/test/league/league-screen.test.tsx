@@ -270,7 +270,7 @@ describe('LeagueScreen, for a member', () => {
     );
   });
 
-  it('should only predict with the vote of the day given alone', async () => {
+  it('should only predict with the vote of the day given alone, under the question', async () => {
     // Arrange
     const answerLeagueDay = vi.fn(async () => {});
     await renderLeague(
@@ -284,6 +284,10 @@ describe('LeagueScreen, for a member', () => {
     expect(
       await screen.findByText('Es tu voto del día, también en la liga. Solo falta predecir.'),
     ).toBeDefined();
+    expect(screen.getByTestId('dilemma-text').textContent).toBe(
+      'Tu jefa te pregunta si tu amigo llegó tarde ayer.',
+    );
+    expect(screen.getByText('Lealtad')).toBeDefined();
     for (const name of ['Ana', 'Marta']) {
       fireEvent.click(
         within(screen.getByRole('radiogroup', { name: `El voto de ${name}` })).getByRole('radio', {
@@ -339,7 +343,7 @@ describe('LeagueScreen, for a member', () => {
     await waitFor(() => expect(remindLeague).toHaveBeenCalledWith('league-1'));
   });
 
-  it('should predict who came in after answering, to see their vote', async () => {
+  it('should predict who came in after answering, under the question, to see their vote', async () => {
     // Arrange
     const predictLeagueDay = vi.fn(async () => {});
     const pablo = { memberId: 'pablo', nickname: 'Pablo', avatar: AVATAR, inactive: false };
@@ -367,6 +371,9 @@ describe('LeagueScreen, for a member', () => {
 
     // Assert
     expect(screen.getByRole('heading', { name: '¿Qué crees que votó Pablo?' })).toBeDefined();
+    expect(screen.getByTestId('dilemma-text').textContent).toBe(
+      'Tu jefa te pregunta si tu amigo llegó tarde ayer.',
+    );
     await waitFor(() =>
       expect(predictLeagueDay).toHaveBeenCalledWith('league-1', {
         day: '2026-12-03',

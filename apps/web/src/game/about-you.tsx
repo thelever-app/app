@@ -33,6 +33,25 @@ export function AboutYou({ dilemma, personInTheGap, text }: AboutYouProps) {
         </div>
         <p className={styles.text}>{text}</p>
       </section>
+      <DilemmaQuestion dilemma={dilemma} personInTheGap={personInTheGap} />
+    </div>
+  );
+}
+
+/**
+ * The dilemma with its category, as the vote shows it, for a screen that skips the vote: that of
+ * the person in the gap, and the prediction of whoever voted it already.
+ */
+export function DilemmaQuestion({
+  dilemma,
+  personInTheGap,
+}: {
+  readonly dilemma: GameStateDto['dilemmas'][number];
+  readonly personInTheGap: string | undefined;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
       <p className={styles.category}>
         <span className={styles.categoryIcon}>
           <Icon name={CATEGORY_ICONS[dilemma.category]} size={16} />
@@ -42,6 +61,6 @@ export function AboutYou({ dilemma, personInTheGap, text }: AboutYouProps) {
       <p className={styles.dilemma} data-testid="dilemma-text">
         <DilemmaText text={dilemma.text} personInTheGap={personInTheGap} />
       </p>
-    </div>
+    </>
   );
 }
