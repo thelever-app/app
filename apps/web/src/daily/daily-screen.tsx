@@ -35,7 +35,8 @@ type Loaded =
 
 /**
  * /daily/:ambience: the daily dilemma of that ambience, to vote it alone as in an anonymous room and
- * predict how the world split; once voted, the world result, the card to share and the league.
+ * predict how the world split; once voted, the world result, the card to share and the leagues of
+ * the device that play it.
  */
 export function DailyScreen() {
   const { t, i18n } = useTranslation();

@@ -17,8 +17,8 @@ import styles from './home-screen.module.css';
 /**
  * /app, in two blocks. «Con tu grupo»: playing live, whose step creates a room or leads to join
  * one with its code, or sending a game to the group, and the sent games of the device. «Dilema del
- * día»: today's daily dilemma and the leagues of the device. Below them, the way to the dilemmas of
- * the public web and one notice at most: to install the app, or else to support it.
+ * día»: today's daily dilemma and the leagues of the device. Below them, one notice at most: to
+ * install the app, or else to support it.
  */
 export function HomeScreen() {
   const { t } = useTranslation();

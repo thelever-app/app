@@ -101,7 +101,7 @@ function one(today: readonly Today[]): Today | undefined {
 /**
  * What the line says after which dilemmas the league plays. At one daily dilemma, how many are
  * missing; over two, which one is still to answer, or that the reveal is filling in, without counts
- * that would belong to one of them.
+ * that would belong to one of them; with no day open yet, nothing.
  */
 function stateOf(
   today: readonly Today[],
@@ -111,7 +111,8 @@ function stateOf(
 ): 'toPredict' | 'complete' | 'left' | 'revealing' | 'count' | 'none' {
   if (toAnswer.length === 0 && toPredict.length > 0) return 'toPredict';
   if (complete) return 'complete';
-  if (today.length <= 1) return 'count';
+  if (today.length === 0) return 'none';
+  if (today.length === 1) return 'count';
   if (toAnswer.length === today.length) return 'none';
   if (toAnswer.length > 0) return 'left';
   return 'revealing';

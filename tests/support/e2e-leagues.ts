@@ -403,7 +403,7 @@ export class E2eLeagues {
     if (kept.time_zone !== timeZone) throw new Error(`The league is in ${kept.time_zone}`);
   }
 
-  /** From «Tus ligas» on the home, at today's classic dilemma: the league that plays it, or «Crear una liga». */
+  /** From «Tus ligas» on the home: the row of the league that plays the classic dilemma, or «Crear una liga». */
   async playTheDailyDilemmaWithTheLeague(user: string): Promise<void> {
     await this.openTheHome(user);
     const { page } = await this.#parts.screenOf(user);

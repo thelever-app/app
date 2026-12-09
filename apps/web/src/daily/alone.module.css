@@ -59,6 +59,11 @@
   flex-shrink: 0;
 }
 
+/* Without a card to share there is no footer, so the result keeps clear of the home bar itself. */
+.result:last-child {
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+
 .name {
   composes: dilemmaReveal from '../styles/typography.module.css';
   margin: 0;

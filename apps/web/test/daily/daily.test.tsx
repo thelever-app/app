@@ -236,6 +236,22 @@ describe('DailyDilemmas, on the home', () => {
     },
   );
 
+  it('should only say which dilemmas a league plays while none of its days is open', async () => {
+    // Act
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({
+        dailyDilemmas: async () => [dailyDilemma()],
+        yourLeagues: async () => [yourLeague({ dailyDilemmas: ['classic', 'spicy'], today: [] })],
+      }),
+    });
+
+    // Assert
+    const league = await screen.findByTestId('your-league');
+    expect(league.textContent).toContain('Juega el Clásico y el Picante');
+    expect(league.textContent).not.toContain('·');
+    expect(league.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+  });
+
   it('should put the turn of today before the reveal of yesterday', async () => {
     // Act
     await renderAtRoute(<DailyDilemmas />, {
