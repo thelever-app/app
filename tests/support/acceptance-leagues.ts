@@ -299,6 +299,7 @@ export class AcceptanceLeagues {
     if (!world.shown) return { shown: false };
     return {
       shown: true,
+      answers: world.answers,
       options: world.options.map(({ percentage }) => percentage),
       yourPercentage: world.yours.percentage,
       predictionPoints: world.yours.points,

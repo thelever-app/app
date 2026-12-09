@@ -83,7 +83,9 @@ export function WorldResult({
             </div>
           );
         })}
-        <p className={styles.answers}>{answers}</p>
+        <p className={styles.answers} data-testid={`${testIds}-answers`}>
+          {answers}
+        </p>
       </div>
       {points !== null && (
         <div

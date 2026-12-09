@@ -293,8 +293,11 @@ export class E2eLeagues {
     const percentages = await page.getByTestId('daily-percentage').allTextContents();
     const same = (await page.getByTestId('daily-same').textContent()) ?? '';
     const points = page.getByTestId('daily-prediction-points');
+    const answers = (await page.getByTestId('daily-answers').textContent()) ?? '';
     return {
       shown: true,
+      // «1.234 respuestas en todo el mundo…»: the figures before the first space.
+      answers: Number(answers.split(/\s/)[0]!.replace(/\D/g, '')),
       options: percentages.map(percentageIn),
       yourPercentage: percentageIn(same),
       predictionPoints:
