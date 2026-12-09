@@ -16,7 +16,7 @@ export interface VoteAloneInput {
  * Counts a vote alone for the world result of the dilemma, with those of its translations: once
  * for each identity and version of the original (AlreadyVotedError the second time). Only for a
  * dilemma a link of the public web leads to (DilemmaNotFoundError) and one of its options
- * (UnknownOptionError). The vote is not seen until the results are published.
+ * (UnknownOptionError). Its option is not seen until the results are published.
  */
 export class VoteAloneUseCase {
   readonly #dilemmaRepository: DilemmaRepository;

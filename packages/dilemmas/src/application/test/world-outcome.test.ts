@@ -41,12 +41,7 @@ describe('worldOutcomeOf', () => {
   });
 
   it('should show how many answered right now while too few were published to show it', () => {
-    const outcome = worldOutcomeOf(
-      twoOptions(),
-      { published: new Map([[0, 3]]), answers: 4 },
-      0,
-      [50, 50],
-    );
+    const outcome = worldOutcomeOf(twoOptions(), { published: new Map(), answers: 4 }, 0, [50, 50]);
 
     expect(outcome).toEqual({ shown: false, answers: 4, needed: 5 });
   });
