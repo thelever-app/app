@@ -403,7 +403,7 @@ export class E2eLeagues {
     if (kept.time_zone !== timeZone) throw new Error(`The league is in ${kept.time_zone}`);
   }
 
-  /** From «Tus ligas» on the home, at today's classic dilemma: the league that plays it, or «Crear una liga». */
+  /** From «Tus ligas» on the home: the row of the league that plays the classic dilemma, or «Crear una liga». */
   async playTheDailyDilemmaWithTheLeague(user: string): Promise<void> {
     await this.openTheHome(user);
     const { page } = await this.#parts.screenOf(user);
@@ -413,7 +413,7 @@ export class E2eLeagues {
       .getByRole('region', { name: spanish('daily.title') })
       .and(page.locator('[aria-busy="false"]'))
       .waitFor();
-    const league = page.locator('[data-testid="your-league"][data-ambience="classic"]');
+    const league = page.locator('[data-testid="your-league"][data-plays~="classic"]');
     if ((await league.count()) > 0) {
       await league.first().click();
       await untilTheLeagueShows(page);
@@ -469,22 +469,28 @@ export class E2eLeagues {
     return onTheScreen + inTheMenu > 0;
   }
 
-  /** The row of the league under «Tus ligas» at each tab of today's daily dilemmas of the home. */
+  /**
+   * The daily dilemmas of today the league plays, from its row under «Tus ligas», which sums up its
+   * whole day, and from the card of the home at each tab, which shows each dilemma.
+   */
   async dailyDilemmasOfTheLeagueSeenBy(member: string): Promise<readonly LeagueDailyDilemmaView[]> {
     const device = this.#deviceOf(member);
     await this.openTheHome(device);
     const { page } = await this.#parts.screenOf(device);
     const ofTheLeague = `[data-testid="your-league"][href*="/league/${encodeURIComponent(this.#scenarioLeagueId())}?"]`;
-    await page.locator(ofTheLeague).first().waitFor();
+    const row = page.locator(ofTheLeague).first();
+    await row.waitFor();
+    const listOf = async (attribute: string) =>
+      ((await row.getAttribute(attribute)) ?? '').split(' ').filter(Boolean);
+    const plays = await listOf('data-plays');
+    const toAnswer = await listOf('data-to-answer');
     const seen = await atEachDailyTab(page, async (card) => {
       const ambience = (await card.getAttribute('data-ambience')) as DailyAmbience;
-      // A league that does not play the dilemma of the tab shows the one it plays.
-      const row = page.locator(`${ofTheLeague}[data-ambience="${ambience}"]`);
-      if ((await row.count()) === 0) return undefined;
+      if (!plays.includes(ambience)) return undefined;
       return {
         ambience,
         dilemmaId: (await dilemmaShownIn(card)) ?? '',
-        yourTurn: (await row.getAttribute('data-your-turn')) === 'true',
+        yourTurn: toAnswer.includes(ambience),
       };
     });
     return seen.filter((each) => each !== undefined);

@@ -121,20 +121,6 @@
   color: var(--color-ink-soft);
 }
 
-/* The dilemmas of the public web: a link of its own, below the blocks. */
-.explore {
-  align-self: center;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-ink);
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-
 /* A step of the start: «Nueva partida», the code of a room. */
 .step {
   flex-grow: 1;

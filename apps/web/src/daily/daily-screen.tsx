@@ -1,5 +1,5 @@
 import type { DailyDilemmaDto, YourLeaguesResponseDto } from '@thelever-app/protocol';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import {
@@ -20,10 +20,12 @@ import { ShareCardSheet } from '../results/share-card-sheet.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
 import { today } from './device-day.ts';
-import { leaguePath, newLeaguePath } from './daily-paths.ts';
+import rows from '../screens/home-rows.module.css';
+import { newLeaguePath } from './daily-paths.ts';
 import styles from './alone.module.css';
 import { PredictTheWorld } from './predict-the-world.tsx';
 import { FewWorldAnswers, WorldResult } from './world-result.tsx';
+import { YourLeagueRow } from './your-league-row.tsx';
 
 type Loaded =
   | { readonly status: 'loading' }
@@ -33,7 +35,8 @@ type Loaded =
 
 /**
  * /daily/:ambience: the daily dilemma of that ambience, to vote it alone as in an anonymous room and
- * predict how the world split; once voted, the world result, the card to share and the league.
+ * predict how the world split; once voted, the world result, the card to share and the leagues of
+ * the device that play it.
  */
 export function DailyScreen() {
   const { t, i18n } = useTranslation();
@@ -42,7 +45,8 @@ export function DailyScreen() {
   const { ambience = 'classic' } = useParams();
   const language = deviceLanguage(i18n);
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
-  const [leagues, setLeagues] = useState<YourLeaguesResponseDto['leagues']>([]);
+  // Undefined while they are asked for; none, if they cannot be.
+  const [leagues, setLeagues] = useState<YourLeaguesResponseDto['leagues'] | undefined>(undefined);
   const day = useMemo(() => today(), []);
 
   const show = (dilemmas: readonly DailyDilemmaDto[]) => setLoaded(loadedOf(dilemmas, ambience));
@@ -55,7 +59,7 @@ export function DailyScreen() {
     );
     void api.yourLeagues().then(
       (yours) => active && setLeagues(yours),
-      () => undefined,
+      () => active && setLeagues((shown) => shown ?? []),
     );
     return () => {
       active = false;
@@ -82,7 +86,7 @@ export function DailyScreen() {
         ) : (
           <DailyResult
             dilemma={loaded.dilemma}
-            league={leagues.find((league) =>
+            leagues={leagues?.filter((league) =>
               league.dailyDilemmas.includes(loaded.dilemma.ambience),
             )}
           />
@@ -182,12 +186,14 @@ function DailyVote({
 
 function DailyResult({
   dilemma,
-  league,
+  leagues,
 }: {
   readonly dilemma: DailyDilemmaDto;
-  readonly league: YourLeaguesResponseDto['leagues'][number] | undefined;
+  /** The leagues of the device that play this daily dilemma; undefined while they load. */
+  readonly leagues: YourLeaguesResponseDto['leagues'] | undefined;
 }) {
   const { t, i18n } = useTranslation();
+  const leaguesId = useId();
   const [sharing, setSharing] = useState(false);
   const [showVote, setShowVote] = useState(false);
   const yours = dilemma.yours!;
@@ -248,24 +254,37 @@ function DailyResult({
             />
           )}
         </div>
+        {/* Where this vote also counts: each league that plays the dilemma, at it; none is picked. */}
+        {leagues && (
+          <section aria-labelledby={leaguesId} className={styles.leagues}>
+            <h2 id={leaguesId} className={rows.label}>
+              {t('daily.yourLeagues')}
+            </h2>
+            {leagues.length > 0 ? (
+              <ul className={rows.rows} aria-labelledby={leaguesId}>
+                {leagues.map((league) => (
+                  <li key={league.leagueId}>
+                    <YourLeagueRow league={league} at={dilemma.ambience} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Link className={styles.secondary} to={newLeaguePath(dilemma.ambience)}>
+                <Icon name="add" size={20} />
+                {t('daily.createLeague')}
+              </Link>
+            )}
+          </section>
+        )}
       </main>
-      <footer className={styles.footer}>
-        <Link
-          className={styles.primary}
-          to={
-            league ? leaguePath(league.leagueId, dilemma.ambience) : newLeaguePath(dilemma.ambience)
-          }
-        >
-          <Icon name="trophy" size={20} />
-          {league ? t('daily.playWithMyLeague') : t('daily.createLeague')}
-        </Link>
-        {card && (
+      {card && (
+        <footer className={styles.footer}>
           <button type="button" className={styles.secondary} onClick={() => setSharing(true)}>
             <Icon name="iosShare" size={20} />
             {t('daily.share')}
           </button>
-        )}
-      </footer>
+        </footer>
+      )}
       {card && (
         <ShareCardSheet
           open={sharing}

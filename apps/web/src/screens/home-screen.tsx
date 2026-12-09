@@ -5,7 +5,6 @@ import mascotWaving from '../assets/brand/mascot-waving.svg';
 import { Icon } from '../components/icon.tsx';
 import { SupportCard, useSupportCard } from '../donations/support-card.tsx';
 import { NEW_ROOM_PATH } from '../home-path.ts';
-import { deviceLanguage } from '../i18n/i18n.ts';
 import { InstallOffer, useInstallOffer } from '../install/install-offer.tsx';
 import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { YourSentGames } from '../sent-game/your-sent-games.tsx';
@@ -18,11 +17,11 @@ import styles from './home-screen.module.css';
 /**
  * /app, in two blocks. «Con tu grupo»: playing live, whose step creates a room or leads to join
  * one with its code, or sending a game to the group, and the sent games of the device. «Dilema del
- * día»: today's daily dilemma and the leagues of the device. Below them, the way to the dilemmas of
- * the public web and one notice at most: to install the app, or else to support it.
+ * día»: today's daily dilemma and the leagues of the device. Below them, one notice at most: to
+ * install the app, or else to support it.
  */
 export function HomeScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const withYourGroupId = useId();
   const playLiveHintId = useId();
@@ -91,11 +90,6 @@ export function HomeScreen() {
           <YourSentGames />
         </section>
         <DailyDilemmas />
-        {/* The dilemmas by category are a page of the public web, in the language of the device. */}
-        <a className={styles.explore} href={`/${deviceLanguage(i18n)}/`}>
-          <Icon name="explore" size={20} />
-          {t('home.explore')}
-        </a>
         {install.shown ? <InstallOffer offer={install} /> : <SupportCard card={support} />}
       </main>
       <ModerationNotices />

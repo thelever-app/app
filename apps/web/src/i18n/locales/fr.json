@@ -397,8 +397,7 @@
       "finished": "Vous avez voté à {{finished}} sur {{total}}",
       "waiting": "En attente de {{names}} · ferme {{when}}"
     },
-    "withYourGroup": "Avec ton groupe",
-    "explore": "Explorer les dilemmes"
+    "withYourGroup": "Avec ton groupe"
   },
   "joinCode": {
     "title": "Écris le code de la salle",
@@ -1442,7 +1441,6 @@
   "daily": {
     "title": "Dilemme du jour",
     "vote": "Voter",
-    "playWithMyLeague": "Le jouer avec ma ligue",
     "leagues": {
       "revealReady": "La révélation est prête",
       "yourTurn": "À toi de répondre",
@@ -1462,7 +1460,12 @@
       "lastWeek": "{{position, number}}e la semaine dernière",
       "joined_one": "{{names}} a rejoint la ligue",
       "joined_many": "{{names}} ont rejoint la ligue",
-      "joined_other": "{{names}} ont rejoint la ligue"
+      "joined_other": "{{names}} ont rejoint la ligue",
+      "left": {
+        "classic": "il te reste le Classique",
+        "spicy": "il te reste l’Épicé"
+      },
+      "revealing": "révélation en cours"
     },
     "loading": "Chargement…",
     "none": "Pas de dilemme du jour aujourd’hui.",
