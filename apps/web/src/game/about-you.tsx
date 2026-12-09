@@ -38,17 +38,16 @@ export function AboutYou({ dilemma, personInTheGap, text }: AboutYouProps) {
   );
 }
 
+interface DilemmaQuestionProps {
+  readonly dilemma: GameStateDto['dilemmas'][number];
+  readonly personInTheGap: string | undefined;
+}
+
 /**
  * The dilemma with its category, as the vote shows it, for a screen that skips the vote: that of
  * the person in the gap, and the prediction of whoever voted it already.
  */
-export function DilemmaQuestion({
-  dilemma,
-  personInTheGap,
-}: {
-  readonly dilemma: GameStateDto['dilemmas'][number];
-  readonly personInTheGap: string | undefined;
-}) {
+export function DilemmaQuestion({ dilemma, personInTheGap }: DilemmaQuestionProps) {
   const { t } = useTranslation();
   return (
     <>
