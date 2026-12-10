@@ -55,8 +55,8 @@ The first time, install the browser of the e2e tests:
 
     pnpm --filter @thelever-app/tests exec playwright install chromium
 
-The e2e run takes about a quarter of an hour. CI splits it among three jobs; to run one share of
-the scenarios locally, set `E2E_SHARD`, such as `E2E_SHARD=1/3 pnpm test:e2e`.
+The e2e run takes about a quarter of an hour. CI splits it among four jobs; to run one share of
+the scenarios locally, set `E2E_SHARD`, such as `E2E_SHARD=1/4 pnpm test:e2e`.
 
 ## Contributing
 

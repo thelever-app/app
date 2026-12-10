@@ -4,7 +4,7 @@
 // it needs the Auth emulator, so it runs through `pnpm test:e2e` at the root. Its scenarios run in
 // two workers at once, each against a stack of its own. It writes each step as it finishes, a line
 // each, because `firebase emulators:exec` only passes whole lines on, and how long each step took
-// to reports/e2e-usage.txt, slowest first, to see where the time goes. With E2E_SHARD, such as 2/3,
+// to reports/e2e-usage.txt, slowest first, to see where the time goes. With E2E_SHARD, such as 2/4,
 // it runs only that share of the scenarios, so CI splits them among jobs at once.
 
 import process from 'node:process';
