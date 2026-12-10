@@ -3066,10 +3066,7 @@ export class E2eDriver implements GameDriver {
       (player) =>
         player.screen?.link && player.playerId !== undefined && inTheRoom.includes(player.playerId),
     );
-    await waitUntil(
-      () => staying.every((player) => lastLobbyOf(player)) || undefined,
-      'everyone still in the room gets the lobby of the rematch',
-    );
+    await untilTheLobbyShows(staying, 'everyone still in the room gets the lobby of the rematch');
   }
 
   /** «Reiniciar partida» from the menu, confirmed, and everyone still in the room gets the lobby. */
@@ -3088,10 +3085,7 @@ export class E2eDriver implements GameDriver {
       (player) =>
         player.screen?.link && player.playerId !== undefined && inTheRoom.includes(player.playerId),
     );
-    await waitUntil(
-      () => staying.every((player) => lastLobbyOf(player)) || undefined,
-      'everyone still in the room gets the lobby of the new game',
-    );
+    await untilTheLobbyShows(staying, 'everyone still in the room gets the lobby of the new game');
   }
 
   async canRestartGame(player: string): Promise<boolean> {
@@ -7750,6 +7744,17 @@ function screenOf(player: E2ePlayer): PlayerScreen {
 
 function isState(message: ServerMessageDto): message is RoomStateDto | GameStateDto {
   return message.type === 'room-state' || message.type === 'game-state';
+}
+
+/**
+ * Until the lobby reaches each of `players` and their screen shows it: the message comes before the
+ * screen draws it, and the room code is what tells the lobby on screen.
+ */
+async function untilTheLobbyShows(players: readonly E2ePlayer[], what: string): Promise<void> {
+  await waitUntil(() => players.every((player) => lastLobbyOf(player)) || undefined, what);
+  await Promise.all(
+    players.map((player) => screenOf(player).page.getByTestId('room-code').waitFor()),
+  );
 }
 
 /** The lobby, while the last state the player got is the one of the lobby. */
