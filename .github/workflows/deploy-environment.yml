@@ -92,20 +92,23 @@ jobs:
       # Dev is closed to the public: entering a room asks for the access code of the environment,
       # which Secret Manager keeps as access-code. Mounted as a file, every read of it asks Secret
       # Manager, so a new version of the secret takes over without deploying. Prod is open to real
-      # players: no code, and the mount of the secret is cleared.
+      # players: no code, and the mount of the secret is cleared, as --set-secrets sets them all.
+      # Both send the links to sign in from noreply@thelever.app at Hostinger, whose password
+      # Secret Manager keeps as noreply-smtp-password.
       - name: Deploy the room server
         run: |
+          mail_secret="SMTP_PASSWORD=noreply-smtp-password:latest"
           gate_env=",ACCESS_CODE_FILE=/secrets/access-code/value"
-          gate=(--set-secrets "/secrets/access-code/value=access-code:latest")
+          secrets="/secrets/access-code/value=access-code:latest,$mail_secret"
           if [ "$ENVIRONMENT" = prod ]; then
             gate_env=""
-            gate=(--clear-secrets)
+            secrets="$mail_secret"
           fi
           gcloud run deploy realtime --project "$PROJECT" --region europe-southwest1 \
             --image "$(cat image.txt)" \
             --service-account "realtime@$PROJECT.iam.gserviceaccount.com" \
-            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam,DB_POOL_SIZE=3,APP_CHECK=required${gate_env},WEB_ORIGINS=https://$WEB_DOMAIN https://$PROJECT.web.app https://$PROJECT.firebaseapp.com" \
-            "${gate[@]}" \
+            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam,DB_POOL_SIZE=3,APP_CHECK=required${gate_env},WEB_ORIGINS=https://$WEB_DOMAIN https://$PROJECT.web.app https://$PROJECT.firebaseapp.com,SMTP_HOST=smtp.hostinger.com,SMTP_USER=noreply@thelever.app" \
+            --set-secrets "$secrets" \
             --timeout 3600 --session-affinity --min-instances 0 --max-instances 2 --concurrency 250 \
             --no-cpu-throttling \
             --quiet
