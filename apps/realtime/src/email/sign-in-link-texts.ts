@@ -31,7 +31,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
       'El enlace solo vale un rato y una sola vez. Ábrelo en el mismo móvil en el que lo pediste.',
     fallback: 'Si el botón no funciona, copia este enlace en el navegador.',
     ignore: 'Si no lo has pedido tú, ignora este email. Nadie podrá entrar sin abrir este enlace.',
-    use: 'Usamos tu email para que entres, para avisarte sobre tus datos, para comprobar que eres tú si nos pides algo sobre ellos y para contarte qué decidimos sobre tus reportes o tu contenido. Nunca para publicidad.',
+    use: 'Usamos tu email para que entres, para avisarte sobre tus datos, para comprobar que eres tú si nos pides algo sobre ellos y para contarte qué decidimos sobre tus reportes o tu contenido. Para novedades o publicidad, solo si nos das permiso.',
   },
   en: {
     subject: 'Your link to sign in to TheLever',
@@ -44,7 +44,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     fallback: "If the button doesn't work, copy this link into your browser.",
     ignore:
       "If you didn't ask for it, ignore this email. Nobody can sign in without opening this link.",
-    use: "We use your email to sign you in, to tell you about your data, to check it's you if you ask us something about it and to tell you what we decide about your reports or your content. Never for advertising.",
+    use: "We use your email to sign you in, to tell you about your data, to check it's you if you ask us something about it and to tell you what we decide about your reports or your content. For news or advertising, only if you give us permission.",
   },
   ca: {
     subject: 'El teu enllaç per entrar a TheLever',
@@ -57,7 +57,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     fallback: 'Si el botó no funciona, copia aquest enllaç al navegador.',
     ignore:
       "Si no l'has demanat tu, ignora aquest correu. Ningú no podrà entrar sense obrir aquest enllaç.",
-    use: 'Fem servir el teu correu perquè entris, per avisar-te sobre les teves dades, per comprovar que ets tu si ens demanes alguna cosa sobre elles i per explicar-te què decidim sobre els teus informes o el teu contingut. Mai per a publicitat.',
+    use: 'Fem servir el teu correu perquè entris, per avisar-te sobre les teves dades, per comprovar que ets tu si ens demanes alguna cosa sobre elles i per explicar-te què decidim sobre els teus informes o el teu contingut. Per a novetats o publicitat, només si ens en dones permís.',
   },
   de: {
     subject: 'Dein Link zur Anmeldung bei TheLever',
@@ -72,7 +72,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     fallback: 'Wenn der Button nicht funktioniert, kopiere diesen Link in deinen Browser.',
     ignore:
       'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail. Ohne diesen Link kann sich niemand anmelden.',
-    use: 'Wir nutzen deine E-Mail-Adresse, damit du dich anmelden kannst, um dich über deine Daten zu informieren, um zu prüfen, dass du es bist, wenn du uns etwas dazu fragst, und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Nie für Werbung.',
+    use: 'Wir nutzen deine E-Mail-Adresse, damit du dich anmelden kannst, um dich über deine Daten zu informieren, um zu prüfen, dass du es bist, wenn du uns etwas dazu fragst, und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Für Neuigkeiten oder Werbung nur, wenn du es uns erlaubst.',
   },
   fr: {
     subject: 'Ton lien pour te connecter à TheLever',
@@ -87,7 +87,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     fallback: 'Si le bouton ne marche pas, copie ce lien dans ton navigateur.',
     ignore:
       "Si tu ne l'as pas demandé, ignore cet e-mail. Personne ne peut se connecter sans ouvrir ce lien.",
-    use: "Nous utilisons ton e-mail pour te connecter, pour te prévenir au sujet de tes données, pour vérifier que c'est bien toi si tu nous demandes quelque chose à leur sujet et pour te dire ce que nous décidons sur tes signalements ou ton contenu. Jamais pour la publicité.",
+    use: "Nous utilisons ton e-mail pour te connecter, pour te prévenir au sujet de tes données, pour vérifier que c'est bien toi si tu nous demandes quelque chose à leur sujet et pour te dire ce que nous décidons sur tes signalements ou ton contenu. Pour des nouveautés ou de la publicité, seulement si tu nous le permets.",
   },
   it: {
     subject: 'Il tuo link per accedere a TheLever',
@@ -100,7 +100,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     fallback: 'Se il pulsante non funziona, copia questo link nel browser.',
     ignore:
       'Se non l’hai chiesto tu, ignora questa email. Nessuno può accedere senza aprire questo link.',
-    use: 'Usiamo la tua email per farti accedere, per avvisarti sui tuoi dati, per verificare che sei tu se ci chiedi qualcosa su di essi e per dirti cosa decidiamo sulle tue segnalazioni o sui tuoi contenuti. Mai per la pubblicità.',
+    use: 'Usiamo la tua email per farti accedere, per avvisarti sui tuoi dati, per verificare che sei tu se ci chiedi qualcosa su di essi e per dirti cosa decidiamo sulle tue segnalazioni o sui tuoi contenuti. Per novità o pubblicità, solo se ci dai il permesso.',
   },
   pt: {
     subject: 'A tua ligação para entrar no TheLever',
@@ -114,7 +114,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     fallback: 'Se o botão não funcionar, copia esta ligação para o navegador.',
     ignore:
       'Se não foste tu a pedi-la, ignora este email. Ninguém pode entrar sem abrir esta ligação.',
-    use: 'Usamos o teu email para entrares, para te avisarmos sobre os teus dados, para confirmarmos que és tu se nos pedires algo sobre eles e para te contarmos o que decidimos sobre as tuas denúncias ou o teu conteúdo. Nunca para publicidade.',
+    use: 'Usamos o teu email para entrares, para te avisarmos sobre os teus dados, para confirmarmos que és tu se nos pedires algo sobre eles e para te contarmos o que decidimos sobre as tuas denúncias ou o teu conteúdo. Para novidades ou publicidade, só se nos deres autorização.',
   },
 };
 

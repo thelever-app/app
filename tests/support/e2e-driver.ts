@@ -61,7 +61,7 @@ import {
   SentGameDto,
 } from '@thelever-app/protocol';
 import { isDeepStrictEqual } from 'node:util';
-import { currentVersionOf, PUBLISHED_VERSIONS } from '@thelever-app/consent';
+import { currentVersionOf, PUBLISHED_VERSIONS, versionRequiredOf } from '@thelever-app/consent';
 import {
   AvatarVO,
   DEFAULT_DEADLINE_HOURS,
@@ -564,7 +564,7 @@ const EMAIL_USES: Readonly<Record<EmailUse, string>> = {
   'data-requests': 'para comprobar que eres tú si nos pides algo sobre ellos',
   'moderation-decisions': 'para contarte qué decidimos sobre tus reportes o tu contenido',
 };
-const NEVER_FOR_ADVERTISING = 'Nunca para publicidad';
+const NEWS_ONLY_WITH_PERMISSION = 'Para novedades o publicidad, solo si nos das permiso';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Where the public web publishes the full terms and the privacy policy of the app, in Spanish. */
 const LEGAL_PATHS = {
@@ -913,12 +913,14 @@ export class E2eDriver implements GameDriver {
   }
 
   async acceptedAnEarlierVersion(user: string, document: LegalDocument): Promise<void> {
-    // The room server of the run publishes the versions of the code: the one before is earlier.
+    // The room server of the run publishes the versions of the code: the one before the last that
+    // asks again is earlier, also when a later version does not ask again.
     const identity = await this.#identityOfDevice(user);
+    const earlier = versionRequiredOf(document, PUBLISHED_VERSIONS) - 1;
     await this.#withDatabase((db) =>
       db
         .updateTable('legal_acceptances')
-        .set((eb) => ({ version: eb('version', '-', 1) }))
+        .set({ version: earlier })
         .where('identity', '=', identity)
         .where('document', '=', document)
         .execute(),
@@ -926,9 +928,8 @@ export class E2eDriver implements GameDriver {
   }
 
   async publishVersionThatAsksAgain(document: LegalDocument): Promise<void> {
-    const current = PUBLISHED_VERSIONS.find((version) => version.document === document);
-    if (!current?.asksAgain) {
-      throw new Error(`The version of ${document} of the code does not ask again`);
+    if (versionRequiredOf(document, PUBLISHED_VERSIONS) === 0) {
+      throw new Error(`No version of ${document} of the code asks again`);
     }
   }
 
@@ -6592,7 +6593,7 @@ export class E2eDriver implements GameDriver {
     const said = (await form.textContent()) ?? '';
     return {
       uses: (Object.keys(EMAIL_USES) as EmailUse[]).filter((use) => said.includes(EMAIL_USES[use])),
-      neverForAdvertising: said.includes(NEVER_FOR_ADVERTISING),
+      newsOnlyWithPermission: said.includes(NEWS_ONLY_WITH_PERMISSION),
     };
   }
 

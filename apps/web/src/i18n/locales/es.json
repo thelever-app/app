@@ -905,7 +905,7 @@
         },
         "deleted": {
           "title": "Se borran en 24 horas",
-          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, y tu historial, en tu móvil, hasta que lo borres."
+          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, y tu historial, en tu móvil y, si tienes cuenta, también en ella, hasta que lo borres. En una sala nominal, el reparto queda también en el historial de los demás."
         },
         "decide": {
           "title": "Tú decides.",
@@ -936,7 +936,7 @@
       "lead": "TheLever es gratis y se paga de estas formas.",
       "ads": {
         "title": "Anuncios.",
-        "text": "Nunca mientras votas, y nunca reciben nada de lo que votas."
+        "text": "No mientras votas, y no reciben nada de lo que votas."
       },
       "research": {
         "title": "Más adelante, quizá investigación.",
@@ -1702,7 +1702,7 @@
     "sendFailed": "No se ha podido mandar el enlace. Inténtalo otra vez.",
     "form": {
       "title": "Entra o crea tu cuenta",
-      "use": "Lo usamos para que entres, para avisarte sobre tus datos, para comprobar que eres tú si nos pides algo sobre ellos y para contarte qué decidimos sobre tus reportes o tu contenido. Nunca para publicidad.",
+      "use": "Lo usamos para que entres, para avisarte sobre tus datos, para comprobar que eres tú si nos pides algo sobre ellos y para contarte qué decidimos sobre tus reportes o tu contenido. Para novedades o publicidad, solo si nos das permiso.",
       "send": "Mandarme el enlace",
       "missing": "Escribe tu email"
     },

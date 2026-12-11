@@ -13,14 +13,14 @@ describe('SignInScreen', () => {
     localStorage.clear();
   });
 
-  it('should say what the email is used for, and never for advertising', async () => {
+  it('should say what the email is used for, and for news or advertising only with permission', async () => {
     // Act
     const { t } = await renderAtRoute(<SignInScreen />, { at: FROM_SETTINGS });
 
     // Assert
     expect(screen.getByRole('heading', { name: t('account.form.title') })).toBeDefined();
     expect(screen.getByText(t('account.form.use'))).toBeDefined();
-    expect(t('account.form.use')).toContain('Nunca para publicidad');
+    expect(t('account.form.use')).toContain('Para novedades o publicidad, solo si nos das permiso');
   });
 
   it('should ask for the email until it reads as one', async () => {

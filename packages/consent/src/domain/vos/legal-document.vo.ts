@@ -24,13 +24,18 @@ export type PublishedVersions = readonly LegalDocumentVersion[];
  * What has been published. The second game consent tells that a vote alone adds to the world
  * result and that only the mark of having voted is kept: a new purpose, so it is given again. The
  * third tells of the leagues and of the vote of the day, kept until a day after its day ends and
- * seen by the leagues: longer than 24 hours and seen by others, so it is given again too.
+ * seen by the leagues: longer than 24 hours and seen by others, so it is given again too. The
+ * fourth tells that the history of an account keeps its own votes and, in a nominal room, the
+ * split of the group, beyond 24 hours: given again too. The second terms add the account, which
+ * changes nothing for whoever plays without one, so who accepted the first need not accept them.
  */
 export const PUBLISHED_VERSIONS: PublishedVersions = [
   { document: 'terms-of-use', version: 1, asksAgain: true },
+  { document: 'terms-of-use', version: 2, asksAgain: false },
   { document: 'game-consent', version: 1, asksAgain: true },
   { document: 'game-consent', version: 2, asksAgain: true },
   { document: 'game-consent', version: 3, asksAgain: true },
+  { document: 'game-consent', version: 4, asksAgain: true },
 ];
 
 /** The version that is accepted now. */

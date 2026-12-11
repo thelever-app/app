@@ -2023,8 +2023,8 @@ export type EmailUse = 'sign-in' | 'data-notices' | 'data-requests' | 'moderatio
 /** What «Entra o crea tu cuenta» tells about the email. */
 export interface EmailUseView {
   readonly uses: readonly EmailUse[];
-  /** Whether it says it is never used for advertising. */
-  readonly neverForAdvertising: boolean;
+  /** Whether it says it is used for news or advertising only with the player's permission. */
+  readonly newsOnlyWithPermission: boolean;
 }
 
 /** What opening a sign-in link told the player. */

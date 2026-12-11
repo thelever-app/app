@@ -517,9 +517,12 @@ Then(
   },
 );
 
-Then('that it is never used for advertising', async function (this: GameWorld) {
-  assert.equal((await this.driver.emailUseToldTo(this.player)).neverForAdvertising, true);
-});
+Then(
+  'that it is used for news or advertising only with their permission',
+  async function (this: GameWorld) {
+    assert.equal((await this.driver.emailUseToldTo(this.player)).newsOnlyWithPermission, true);
+  },
+);
 
 When('the player enters their email to register', async function (this: GameWorld) {
   this.account = emailOf(this.player);
