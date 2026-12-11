@@ -230,7 +230,7 @@ describe('the first access', () => {
 
     // Act
     const response = await call(http, '/first-access/documents', {
-      body: { document: 'terms-of-use', version: 2 },
+      body: { document: 'terms-of-use', version: TERMS + 1 },
     });
 
     // Assert
