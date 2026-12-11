@@ -16,7 +16,7 @@ import {
   SignOutUseCase,
 } from '@thelever-app/identity';
 import { AnalyticsEventsInAnalytics } from '@thelever-app/integrations/consent';
-import { consentKeptOnSigningOut, followsTheAccount } from '@thelever-app/integrations/identity';
+import { consentsToCopy, followsTheAccount } from '@thelever-app/integrations/identity';
 import { MergeIdentityUseCase as MergeModerationUseCase } from '@thelever-app/moderation';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import type { RunCommand } from '../rooms/run-command.ts';
@@ -46,7 +46,7 @@ export function accountUseCases(
 ): AccountUseCases {
   const { analyticsObjections, analyticsEvents, history, clock } = dependencies;
   const consents = [
-    consentKeptOnSigningOut(new CopyConsentUseCase(dependencies.acceptances, analyticsObjections)),
+    consentsToCopy(new CopyConsentUseCase(dependencies.acceptances, analyticsObjections)),
   ];
   const randomness = new CryptoRandomness();
   return {
@@ -88,7 +88,7 @@ export function accountUseCases(
     }),
     signOut: new SignOutUseCase({
       firstAccesses: dependencies.firstAccesses,
-      data: consents,
+      consents,
       clock,
       randomness,
     }),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryAccountRepository } from '../../../adapters/in-memory/in-memory-account-repository.ts';
 import { InMemoryFirstAccessRepository } from '../../../adapters/in-memory/in-memory-first-access-repository.ts';
 import type { Randomness } from '../../../domain/ports/randomness.port.ts';
-import type { DataKeptOnSigningOut } from '../../ports/data-kept-on-signing-out.port.ts';
+import type { ConsentsToCopy } from '../../ports/consents-to-copy.port.ts';
 import type { DataThatFollowsTheAccount } from '../../ports/data-that-follows-the-account.port.ts';
 import type { PersonalDataStore } from '../../ports/personal-data-store.port.ts';
 import { DeclareAgeUseCase } from '../../use-cases/declare-age.use-case.ts';
@@ -49,7 +49,7 @@ class CountingRandomness implements Randomness {
 }
 
 /** The consents of a context, which go with the first access they were given in. */
-class FakeConsents implements DataKeptOnSigningOut {
+class FakeConsents implements ConsentsToCopy {
   readonly kept = new Map<string, string>();
 
   async copy(from: string, to: string): Promise<void> {

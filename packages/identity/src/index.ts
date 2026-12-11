@@ -38,7 +38,7 @@ export type { FirstAccessRepository } from './application/ports/first-access-rep
 export type { DataDeletionRepository } from './application/ports/data-deletion-repository.port.ts';
 export type { AccountRepository } from './application/ports/account-repository.port.ts';
 export type { DataThatFollowsTheAccount } from './application/ports/data-that-follows-the-account.port.ts';
-export type { DataKeptOnSigningOut } from './application/ports/data-kept-on-signing-out.port.ts';
+export type { ConsentsToCopy } from './application/ports/consents-to-copy.port.ts';
 export type {
   GameDataOfIdentity,
   PersonalDataStore,

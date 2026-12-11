@@ -15,4 +15,4 @@ export {
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
 } from './personal-data-stores.ts';
-export { consentKeptOnSigningOut, followsTheAccount } from './account-data.ts';
+export { consentsToCopy, followsTheAccount } from './account-data.ts';

@@ -230,7 +230,7 @@ import {
 import { AnalyticsUsage } from '@thelever-app/integrations/game';
 import {
   analyticsPersonalData,
-  consentKeptOnSigningOut,
+  consentsToCopy,
   consentPersonalData,
   dilemmasPersonalData,
   followsTheAccount,
@@ -4619,7 +4619,7 @@ export class AcceptanceDriver implements GameDriver {
     const issues = this.#moderationIssues;
     const notices = this.#moderation.notices;
     const consents = [
-      consentKeptOnSigningOut(new CopyConsentUseCase(this.#acceptances, this.#analyticsObjections)),
+      consentsToCopy(new CopyConsentUseCase(this.#acceptances, this.#analyticsObjections)),
     ];
     const randomness = { integer: (maxExclusive: number) => randomInt(maxExclusive) };
     return {
@@ -4653,7 +4653,7 @@ export class AcceptanceDriver implements GameDriver {
       }),
       signOut: new SignOutUseCase({
         firstAccesses: this.#firstAccesses,
-        data: consents,
+        consents,
         clock: this.#clock,
         randomness,
       }),

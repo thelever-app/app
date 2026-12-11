@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryFirstAccessRepository } from '../../../adapters/in-memory/in-memory-first-access-repository.ts';
 import type { Randomness } from '../../../domain/ports/randomness.port.ts';
 import { FirstAccessNotBegunError } from '../../errors/first-access-not-begun.error.ts';
-import type { DataKeptOnSigningOut } from '../../ports/data-kept-on-signing-out.port.ts';
+import type { ConsentsToCopy } from '../../ports/consents-to-copy.port.ts';
 import { DeclareAgeUseCase } from '../../use-cases/declare-age.use-case.ts';
 import { OpenAppUseCase } from '../../use-cases/open-app.use-case.ts';
 import { SignOutUseCase } from '../../use-cases/sign-out.use-case.ts';
@@ -20,7 +20,7 @@ class CountingRandomness implements Randomness {
 }
 
 /** What a context keeps by identity, which the device keeps a copy of. */
-class FakeConsents implements DataKeptOnSigningOut {
+class FakeConsents implements ConsentsToCopy {
   readonly kept = new Map<string, string>();
 
   async copy(account: string, device: string): Promise<void> {
@@ -41,7 +41,7 @@ async function setUp() {
     birthYear: 1996,
   });
   consents.kept.set('uid-ana', 'game consent of 2026-11');
-  const useCase = new SignOutUseCase({ firstAccesses, data: [consents], clock, randomness });
+  const useCase = new SignOutUseCase({ firstAccesses, consents: [consents], clock, randomness });
   return { firstAccesses, consents, openApp, useCase };
 }
 

@@ -5,7 +5,7 @@ import type { Randomness } from '../../domain/ports/randomness.port.ts';
 import { RequestCodeVO } from '../../domain/vos/request-code.vo.ts';
 import { freeRequestCode } from '../free-request-code.ts';
 import type { AccountRepository } from '../ports/account-repository.port.ts';
-import type { DataKeptOnSigningOut } from '../ports/data-kept-on-signing-out.port.ts';
+import type { ConsentsToCopy } from '../ports/consents-to-copy.port.ts';
 import type { DataThatFollowsTheAccount } from '../ports/data-that-follows-the-account.port.ts';
 import type { FirstAccessRepository } from '../ports/first-access-repository.port.ts';
 import type { PersonalDataStore } from '../ports/personal-data-store.port.ts';
@@ -24,7 +24,7 @@ export interface MergeDeviceIntoAccountDependencies {
   readonly identityProvider: PersonalDataStore;
   readonly firstAccesses: FirstAccessRepository;
   /** The consents that go with a first access, which an account that had none gets a copy of. */
-  readonly consents: readonly DataKeptOnSigningOut[];
+  readonly consents: readonly ConsentsToCopy[];
   readonly clock: Clock;
   readonly randomness: Randomness;
   /** Runs the move as one command, so that it moves everything or nothing. */
@@ -44,7 +44,7 @@ export class MergeDeviceIntoAccountUseCase {
   readonly #data: readonly DataThatFollowsTheAccount[];
   readonly #identityProvider: PersonalDataStore;
   readonly #firstAccesses: FirstAccessRepository;
-  readonly #consents: readonly DataKeptOnSigningOut[];
+  readonly #consents: readonly ConsentsToCopy[];
   readonly #clock: Clock;
   readonly #randomness: Randomness;
   readonly #runCommand: <T>(command: () => Promise<T>) => Promise<T>;

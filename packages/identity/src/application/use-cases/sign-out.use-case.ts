@@ -4,7 +4,7 @@ import type { Randomness } from '../../domain/ports/randomness.port.ts';
 import { RequestCodeVO } from '../../domain/vos/request-code.vo.ts';
 import { FirstAccessNotBegunError } from '../errors/first-access-not-begun.error.ts';
 import { freeRequestCode } from '../free-request-code.ts';
-import type { DataKeptOnSigningOut } from '../ports/data-kept-on-signing-out.port.ts';
+import type { ConsentsToCopy } from '../ports/consents-to-copy.port.ts';
 import type { FirstAccessRepository } from '../ports/first-access-repository.port.ts';
 
 export interface SignOutInput {
@@ -16,25 +16,25 @@ export interface SignOutInput {
 
 export interface SignOutDependencies {
   readonly firstAccesses: FirstAccessRepository;
-  readonly data: readonly DataKeptOnSigningOut[];
+  readonly consents: readonly ConsentsToCopy[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 }
 
 /**
  * A device signed out of an account and goes on with a new identity: it keeps the first access
- * of the account, with a request code of its own, and a copy of what the other contexts keep on
- * signing out. Everything else stays in the account.
+ * of the account, with a request code of its own, and a copy of its consents. Everything else
+ * stays in the account.
  */
 export class SignOutUseCase {
   readonly #firstAccesses: FirstAccessRepository;
-  readonly #data: readonly DataKeptOnSigningOut[];
+  readonly #consents: readonly ConsentsToCopy[];
   readonly #clock: Clock;
   readonly #randomness: Randomness;
 
-  constructor({ firstAccesses, data, clock, randomness }: SignOutDependencies) {
+  constructor({ firstAccesses, consents, clock, randomness }: SignOutDependencies) {
     this.#firstAccesses = firstAccesses;
-    this.#data = data;
+    this.#consents = consents;
     this.#clock = clock;
     this.#randomness = randomness;
   }
@@ -53,6 +53,6 @@ export class SignOutUseCase {
         requestCode,
       }),
     );
-    for (const data of this.#data) await data.copy(account, device);
+    for (const consent of this.#consents) await consent.copy(account, device);
   }
 }
