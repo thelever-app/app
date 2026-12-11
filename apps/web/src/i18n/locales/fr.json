@@ -905,7 +905,7 @@
         },
         "deleted": {
           "title": "Ils sont supprimés dans les 24 heures",
-          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, et ton historique, sur ton téléphone, jusqu’à ce que tu le supprimes."
+          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, et ton historique, sur ton téléphone et, si tu as un compte, aussi dans ton compte, jusqu’à ce que tu le supprimes."
         },
         "decide": {
           "title": "C’est toi qui décides.",
@@ -936,7 +936,7 @@
       "lead": "TheLever est gratuit et il est financé de ces façons.",
       "ads": {
         "title": "La publicité.",
-        "text": "Jamais pendant que tu votes, et elle ne reçoit jamais rien de ce que tu votes."
+        "text": "Pas pendant que tu votes, et elle ne reçoit rien de ce que tu votes."
       },
       "research": {
         "title": "Plus tard, peut-être la recherche.",
@@ -1702,7 +1702,7 @@
     "sendFailed": "Le lien n'a pas pu être envoyé. Réessaie.",
     "form": {
       "title": "Connecte-toi ou crée ton compte",
-      "use": "Nous l'utilisons pour te connecter, pour te prévenir au sujet de tes données, pour vérifier que c'est bien toi si tu nous demandes quelque chose à leur sujet et pour te dire ce que nous décidons sur tes signalements ou ton contenu. Jamais pour la publicité.",
+      "use": "Nous l'utilisons pour te connecter, pour te prévenir au sujet de tes données, pour vérifier que c'est bien toi si tu nous demandes quelque chose à leur sujet et pour te dire ce que nous décidons sur tes signalements ou ton contenu. Pour des nouveautés ou de la publicité, seulement si tu nous le permets.",
       "send": "M'envoyer le lien",
       "missing": "Écris ton e-mail"
     },

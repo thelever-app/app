@@ -905,7 +905,7 @@
         },
         "deleted": {
           "title": "São apagados em 24 horas",
-          "text": "desde que a sala, a partida ou o dia da liga fecha, e o teu voto no dilema do dia, desde que esse dia termina em todo o mundo. Só ficam os pontos da tua liga, até fechar a semana seguinte, e o teu histórico, no teu telemóvel, até o apagares."
+          "text": "desde que a sala, a partida ou o dia da liga fecha, e o teu voto no dilema do dia, desde que esse dia termina em todo o mundo. Só ficam os pontos da tua liga, até fechar a semana seguinte, e o teu histórico, no teu telemóvel e, se tiveres conta, também na tua conta, até o apagares."
         },
         "decide": {
           "title": "Tu decides.",
@@ -936,7 +936,7 @@
       "lead": "O TheLever é grátis e é pago destas formas.",
       "ads": {
         "title": "Anúncios.",
-        "text": "Nunca enquanto votas, e nunca recebem nada do que votas."
+        "text": "Não enquanto votas, e não recebem nada do que votas."
       },
       "research": {
         "title": "Mais tarde, talvez investigação.",
@@ -1702,7 +1702,7 @@
     "sendFailed": "Não foi possível enviar a ligação. Tenta outra vez.",
     "form": {
       "title": "Entra ou cria a tua conta",
-      "use": "Usamo-lo para entrares, para te avisarmos sobre os teus dados, para confirmarmos que és tu se nos pedires algo sobre eles e para te contarmos o que decidimos sobre as tuas denúncias ou o teu conteúdo. Nunca para publicidade.",
+      "use": "Usamo-lo para entrares, para te avisarmos sobre os teus dados, para confirmarmos que és tu se nos pedires algo sobre eles e para te contarmos o que decidimos sobre as tuas denúncias ou o teu conteúdo. Para novidades ou publicidade, só se nos deres autorização.",
       "send": "Enviar-me a ligação",
       "missing": "Escreve o teu email"
     },

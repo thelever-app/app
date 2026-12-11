@@ -564,7 +564,7 @@ const EMAIL_USES: Readonly<Record<EmailUse, string>> = {
   'data-requests': 'para comprobar que eres tú si nos pides algo sobre ellos',
   'moderation-decisions': 'para contarte qué decidimos sobre tus reportes o tu contenido',
 };
-const NEVER_FOR_ADVERTISING = 'Nunca para publicidad';
+const NEWS_ONLY_WITH_PERMISSION = 'Para novedades o publicidad, solo si nos das permiso';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Where the public web publishes the full terms and the privacy policy of the app, in Spanish. */
 const LEGAL_PATHS = {
@@ -6592,7 +6592,7 @@ export class E2eDriver implements GameDriver {
     const said = (await form.textContent()) ?? '';
     return {
       uses: (Object.keys(EMAIL_USES) as EmailUse[]).filter((use) => said.includes(EMAIL_USES[use])),
-      neverForAdvertising: said.includes(NEVER_FOR_ADVERTISING),
+      newsOnlyWithPermission: said.includes(NEWS_ONLY_WITH_PERMISSION),
     };
   }
 

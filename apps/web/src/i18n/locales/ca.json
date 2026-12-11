@@ -905,7 +905,7 @@
         },
         "deleted": {
           "title": "S’esborren en 24 hores",
-          "text": "des que es tanca la sala, la partida o el dia de la lliga, i el teu vot del dilema del dia, des que aquell dia acaba a tot el món. Només queden els punts de la teva lliga, fins que es tanca la setmana següent, i el teu historial, al mòbil, fins que l’esborris."
+          "text": "des que es tanca la sala, la partida o el dia de la lliga, i el teu vot del dilema del dia, des que aquell dia acaba a tot el món. Només queden els punts de la teva lliga, fins que es tanca la setmana següent, i el teu historial, al mòbil i, si tens compte, també en el compte, fins que l’esborris."
         },
         "decide": {
           "title": "Tu decideixes.",
@@ -936,7 +936,7 @@
       "lead": "TheLever és gratis i es paga d’aquestes maneres.",
       "ads": {
         "title": "Anuncis.",
-        "text": "Mai mentre votes, i mai reben res del que votes."
+        "text": "No mentre votes, i no reben res del que votes."
       },
       "research": {
         "title": "Més endavant, potser investigació.",
@@ -1702,7 +1702,7 @@
     "sendFailed": "No s'ha pogut enviar l'enllaç. Torna-ho a provar.",
     "form": {
       "title": "Entra o crea el teu compte",
-      "use": "El fem servir perquè entris, per avisar-te sobre les teves dades, per comprovar que ets tu si ens demanes alguna cosa sobre elles i per explicar-te què decidim sobre els teus informes o el teu contingut. Mai per a publicitat.",
+      "use": "El fem servir perquè entris, per avisar-te sobre les teves dades, per comprovar que ets tu si ens demanes alguna cosa sobre elles i per explicar-te què decidim sobre els teus informes o el teu contingut. Per a novetats o publicitat, només si ens en dones permís.",
       "send": "Envia'm l'enllaç",
       "missing": "Escriu el teu correu"
     },

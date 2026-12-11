@@ -7,7 +7,7 @@ Feature: Register and sign in
   Scenario: The sign-in screen says what the email is used for
     When the player opens "Sign in or create your account"
     Then the player is told the email is used to sign in, for notices about their data, to verify data requests and to tell them moderation decisions
-    And that it is never used for advertising
+    And that it is used for news or advertising only with their permission
 
   @ui @screen
   Scenario: The player requests a sign-in link

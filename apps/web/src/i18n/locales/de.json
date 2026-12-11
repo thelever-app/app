@@ -866,7 +866,7 @@
         },
         "deleted": {
           "title": "Sie werden innerhalb von 24 Stunden gelöscht",
-          "text": "nachdem der Raum, das Spiel oder der Tag der Liga geschlossen wurde, und deine Stimme zum Dilemma des Tages, nachdem dieser Tag überall auf der Welt geendet hat. Nur die Punkte deiner Liga bleiben, bis die folgende Woche abgeschlossen ist, und dein Verlauf, auf deinem Handy, bis du ihn löschst."
+          "text": "nachdem der Raum, das Spiel oder der Tag der Liga geschlossen wurde, und deine Stimme zum Dilemma des Tages, nachdem dieser Tag überall auf der Welt geendet hat. Nur die Punkte deiner Liga bleiben, bis die folgende Woche abgeschlossen ist, und dein Verlauf, auf deinem Handy und, wenn du ein Konto hast, auch in deinem Konto, bis du ihn löschst."
         },
         "decide": {
           "title": "Du entscheidest.",
@@ -897,7 +897,7 @@
       "lead": "TheLever ist kostenlos und wird auf diese Weise bezahlt.",
       "ads": {
         "title": "Werbung.",
-        "text": "Nie, während du abstimmst, und sie bekommt nie etwas von dem, was du wählst."
+        "text": "Nicht, während du abstimmst, und sie bekommt nichts von dem, was du wählst."
       },
       "research": {
         "title": "Später vielleicht Forschung.",
@@ -1639,7 +1639,7 @@
     "sendFailed": "Der Link konnte nicht gesendet werden. Versuch es noch einmal.",
     "form": {
       "title": "Melde dich an oder erstelle dein Konto",
-      "use": "Wir nutzen sie, damit du dich anmelden kannst, um dich über deine Daten zu informieren, um zu prüfen, dass du es bist, wenn du uns etwas dazu fragst, und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Nie für Werbung.",
+      "use": "Wir nutzen sie, damit du dich anmelden kannst, um dich über deine Daten zu informieren, um zu prüfen, dass du es bist, wenn du uns etwas dazu fragst, und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Für Neuigkeiten oder Werbung nur, wenn du es uns erlaubst.",
       "send": "Link an mich senden",
       "missing": "Gib deine E-Mail ein"
     },

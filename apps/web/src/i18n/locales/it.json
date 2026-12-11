@@ -905,7 +905,7 @@
         },
         "deleted": {
           "title": "Si cancellano entro 24 ore",
-          "text": "dalla chiusura della stanza, della partita o del giorno della lega, e il tuo voto al dilemma del giorno, dalla fine di quel giorno in tutto il mondo. Restano solo i punti della tua lega, finché non si chiude la settimana successiva, e la tua cronologia, sul tuo telefono, finché non la cancelli."
+          "text": "dalla chiusura della stanza, della partita o del giorno della lega, e il tuo voto al dilemma del giorno, dalla fine di quel giorno in tutto il mondo. Restano solo i punti della tua lega, finché non si chiude la settimana successiva, e la tua cronologia, sul tuo telefono e, se hai un account, anche nel tuo account, finché non la cancelli."
         },
         "decide": {
           "title": "Decidi tu.",
@@ -936,7 +936,7 @@
       "lead": "TheLever è gratis e si paga in questi modi.",
       "ads": {
         "title": "Pubblicità.",
-        "text": "Mai mentre voti, e non riceve mai nulla di ciò che voti."
+        "text": "Non mentre voti, e non riceve nulla di ciò che voti."
       },
       "research": {
         "title": "Più avanti, forse la ricerca.",
@@ -1702,7 +1702,7 @@
     "sendFailed": "Non è stato possibile inviare il link. Riprova.",
     "form": {
       "title": "Accedi o crea il tuo account",
-      "use": "La usiamo per farti accedere, per avvisarti sui tuoi dati, per verificare che sei tu se ci chiedi qualcosa su di essi e per dirti cosa decidiamo sulle tue segnalazioni o sui tuoi contenuti. Mai per la pubblicità.",
+      "use": "La usiamo per farti accedere, per avvisarti sui tuoi dati, per verificare che sei tu se ci chiedi qualcosa su di essi e per dirti cosa decidiamo sulle tue segnalazioni o sui tuoi contenuti. Per novità o pubblicità, solo se ci dai il permesso.",
       "send": "Inviami il link",
       "missing": "Scrivi la tua email"
     },
