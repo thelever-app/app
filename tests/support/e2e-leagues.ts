@@ -521,6 +521,31 @@ export class E2eLeagues {
     return rows.map(({ nickname }) => nickname);
   }
 
+  async nicknameInTheLeague(): Promise<string | undefined> {
+    throw new Error(
+      'The nickname of a device in a league is read in the application: the scenario must not be @ui',
+    );
+  }
+
+  /** The names of the rows of «Tus ligas» on the home, once it has asked for them. */
+  async leaguesOnTheHome(user: string): Promise<readonly string[]> {
+    const { page } = await this.#parts.screenOf(user);
+    await page.goto(`${this.#parts.stack.webUrl}/app`);
+    // The account of the device, if it has one, is read before the leagues are asked for.
+    await page.waitForLoadState('networkidle');
+    const block = page
+      .locator('section[aria-busy="false"]')
+      .filter({ has: page.getByRole('heading', { name: spanish('daily.title') }) });
+    await block.waitFor();
+    return steady(() =>
+      block
+        .getByTestId('your-league')
+        .evaluateAll((rows) =>
+          rows.map((row) => row.children[1]?.children[0]?.children[0]?.textContent ?? ''),
+        ),
+    );
+  }
+
   /** As the database of the run keeps it. */
   async founderOfTheLeague(name: string): Promise<string | undefined> {
     const leagueId = this.#leagueIds.get(name);

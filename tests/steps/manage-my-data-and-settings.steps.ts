@@ -2,6 +2,30 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
 import { languageNamed } from '../support/scenario-words.ts';
 import type { GameWorld } from '../support/world.ts';
+import { registers } from './register-and-sign-in.steps.ts';
+
+const HOUR = 60 * 60;
+
+/** The game the history shows, the only one the scenario played. */
+function gameOfTheHistory(world: GameWorld) {
+  const [game] = world.history;
+  assert.ok(game, 'The history shows no game');
+  return game;
+}
+
+/**
+ * The player plays a game of the scenario with the others, to its end; a player of the background
+ * who shares a name with one of them is someone else.
+ */
+async function playsWith(world: GameWorld, others: readonly string[]): Promise<void> {
+  if (others.includes(world.player)) {
+    world.player = 'Marta';
+    await world.driver.finishFirstAccess(world.player);
+  }
+  world.beginRoomCreation(world.player);
+  for (const other of others) await world.isInTheRoom(other);
+  world.requestEnd();
+}
 
 Given('a player who has completed the first access', async function (this: GameWorld) {
   this.player = 'Luis';
@@ -87,6 +111,11 @@ Then('it opens the donation page', async function (this: GameWorld) {
 });
 
 When('the player opens {string}', async function (this: GameWorld, screen: string) {
+  if (screen === 'Sign in or create your account') {
+    await this.driver.openTheHome(this.player);
+    assert.equal(await this.driver.openTheSignIn(this.player), true);
+    return;
+  }
   await this.driver.openSettings(this.player);
   if (screen === 'Contact and reports') {
     this.contact = await this.driver.contactSeenInTheSettings(this.player);
@@ -277,3 +306,203 @@ Then(
     assert.equal(await this.driver.cookieChoicesChangeableBy(this.player), true);
   },
 );
+
+// The history
+
+Given(
+  'the player has played {int} games on this device',
+  async function (this: GameWorld, games: number) {
+    await this.driver.playGames(this.player, games);
+  },
+);
+
+Given(
+  'the player has played {int} games on this device without an account',
+  async function (this: GameWorld, games: number) {
+    assert.equal(await this.driver.signedInAs(this.player), undefined);
+    await this.driver.playGames(this.player, games);
+  },
+);
+
+Given('the player has played a game on this device', async function (this: GameWorld) {
+  await playsWith(this, ['Ana', 'Marta']);
+  await this.endIfRequested();
+});
+
+Given('the room of that game has been deleted', async function (this: GameWorld) {
+  for (const player of this.present()) {
+    await this.driver.leave(player);
+    this.away.add(player);
+  }
+  await this.driver.letTimePass(24 * HOUR);
+  await this.driver.deleteClosedRooms();
+  assert.equal(await this.driver.isGameDataKept(), false);
+});
+
+Given('the player has an account with a game history', async function (this: GameWorld) {
+  await registers(this, this.player);
+  await this.driver.playGames(this.player, 1);
+  assert.equal((await this.driver.historyKeptInTheAccount(this.player)).length, 1);
+});
+
+When('the player opens the history', async function (this: GameWorld) {
+  this.history = await this.driver.historySeenBy(this.player);
+});
+
+When('the player opens that game in the history', async function (this: GameWorld) {
+  this.rankingAtTheEnd = (await this.driver.endOfTheGameSeenBy(this.player))?.ranking ?? [];
+  this.history = await this.driver.historySeenBy(this.player);
+});
+
+When('{string} opens that game in the history', async function (this: GameWorld, viewer: string) {
+  this.history = await this.driver.historySeenBy(viewer);
+});
+
+Then('the player sees those {int} games', function (this: GameWorld, games: number) {
+  assert.equal(this.history.length, games);
+});
+
+Then('the player sees that game', function (this: GameWorld) {
+  assert.equal(this.history.length, 1);
+});
+
+Then(
+  'the player sees those {int} games on the other device',
+  async function (this: GameWorld, games: number) {
+    assert.equal((await this.driver.historySeenBy(this.player)).length, games);
+  },
+);
+
+When('the browser data of the device is deleted', async function (this: GameWorld) {
+  await this.driver.deleteTheBrowserData(this.player);
+});
+
+Then('the player is treated as a new player', async function (this: GameWorld) {
+  assert.equal(await this.driver.firstAccessScreenOf(this.player), 'age');
+});
+
+Then('the previous history is no longer available', async function (this: GameWorld) {
+  assert.deepEqual(await this.driver.historySeenBy(this.player), []);
+});
+
+When('the player withdraws the game consent', async function (this: GameWorld) {
+  await this.driver.chooseToWithdrawTheGameConsent(this.player);
+  await this.driver.confirmTheWithdrawal(this.player);
+});
+
+Then('the history stored in the account is deleted', async function (this: GameWorld) {
+  assert.deepEqual(await this.driver.historyKeptInTheAccount(this.player), []);
+});
+
+Given(
+  '{string} and {string} played a game together',
+  async function (this: GameWorld, one: string, other: string) {
+    await this.hostIs(one);
+    await this.isInTheRoom(other);
+    this.requestEnd();
+  },
+);
+
+When('the data of {string} is deleted', async function (this: GameWorld, player: string) {
+  for (const viewer of this.inRoom) {
+    if (viewer === player) continue;
+    this.historiesBefore.set(viewer, await this.driver.historySeenBy(viewer));
+  }
+  await this.driver.requestDataDeletion(player);
+  await this.driver.runTheDeletionJob();
+});
+
+Then(
+  '{string} sees {string} instead of {string} in the ranking, with his position',
+  function (this: GameWorld, viewer: string, shown: string, deleted: string) {
+    assert.equal(shown, 'Player');
+    const [before] = this.historiesBefore.get(viewer) ?? [];
+    const at = before?.ranking.findIndex(({ nickname }) => nickname === deleted) ?? -1;
+    assert.ok(before && at >= 0, `${viewer} did not see ${deleted} in the history`);
+    const { ranking } = gameOfTheHistory(this);
+    assert.deepEqual(ranking[at], { nickname: null, position: before.ranking[at]!.position });
+    assert.ok(!ranking.some(({ nickname }) => nickname === deleted));
+  },
+);
+
+Given(
+  'the player played a nominal game with {string} and {string}',
+  async function (this: GameWorld, one: string, other: string) {
+    await playsWith(this, [one, other]);
+  },
+);
+
+Given(
+  'the player played an anonymous game with {int} players',
+  async function (this: GameWorld, players: number) {
+    this.variant = 'anonymous';
+    await playsWith(this, ['Ana', 'Pedro', 'Sara'].slice(0, players - 1));
+  },
+);
+
+/** What the player sees of their own votes and of the ranking, as the game had them. */
+async function ownVotesAndRankingSeen(world: GameWorld): Promise<void> {
+  const game = gameOfTheHistory(world);
+  for (const [at, { vote }] of game.dilemmas.entries()) {
+    assert.equal(vote, (await world.driver.answerRecordedFor(world.player, at + 1))?.vote);
+  }
+  assert.ok(world.rankingAtTheEnd.length > 0, 'The player saw no ranking at the end of the game');
+  assert.deepEqual(
+    game.ranking,
+    world.rankingAtTheEnd.map(({ player, position }) => ({ nickname: player, position })),
+  );
+}
+
+Then(
+  'the player sees their own votes, how the group split and the ranking with the nickname and position of each player',
+  async function (this: GameWorld) {
+    await ownVotesAndRankingSeen(this);
+    for (const { options, vote, split } of gameOfTheHistory(this).dilemmas) {
+      assert.equal(split?.length, options.length);
+      if (vote !== null) assert.ok((split[options.indexOf(vote)] ?? 0) > 0);
+    }
+  },
+);
+
+Then(
+  'the player sees their own votes and the ranking with the nickname and position of each player',
+  async function (this: GameWorld) {
+    await ownVotesAndRankingSeen(this);
+  },
+);
+
+Then(
+  'the player sees the date, the number of players and their own position',
+  function (this: GameWorld) {
+    const game = gameOfTheHistory(this);
+    assert.match(game.day, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(game.players, this.inRoom.size);
+    const own = this.rankingAtTheEnd.find(({ player }) => player === this.player);
+    assert.equal(game.position, own?.position);
+  },
+);
+
+Then(
+  "the player sees the room as {string}, without the host's nickname",
+  function (this: GameWorld, room: string) {
+    const game = gameOfTheHistory(this);
+    assert.equal(room, `Room of ${game.players} players`);
+    assert.equal(game.host, null);
+  },
+);
+
+Then(
+  'the player does not see what {string} or {string} voted',
+  function (this: GameWorld, one: string, other: string) {
+    const { ranking, dilemmas } = gameOfTheHistory(this);
+    assert.ok(ranking.some(({ nickname }) => nickname === one));
+    assert.ok(ranking.some(({ nickname }) => nickname === other));
+    for (const { votesOf } of dilemmas) {
+      assert.ok(!votesOf.includes(one) && !votesOf.includes(other));
+    }
+  },
+);
+
+Then('the player does not see how the group split', function (this: GameWorld) {
+  for (const { split } of gameOfTheHistory(this).dilemmas) assert.equal(split, undefined);
+});

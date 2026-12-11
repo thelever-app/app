@@ -7,6 +7,8 @@ import { RESULTS_INTRO_MS } from '../../src/results/results-intro.tsx';
 import { fakeConnection } from '../support/fake-connection.ts';
 import { goInTheStrip } from '../support/results-strip.ts';
 import { aGame } from '../support/game.ts';
+import { type AccountOptions, fakeSync } from '../support/account.tsx';
+import { aHistoryEntry } from '../support/history.ts';
 import { providersFor } from '../support/render.tsx';
 import { percentOf } from '../../src/i18n/format.ts';
 
@@ -111,9 +113,12 @@ function atStage(
 }
 
 /** Renders the phase with the clock faked once the translations are loaded, and lets the passage go. */
-async function renderPhase(game: GameStateDto, { pastTheIntro = true } = {}) {
+async function renderPhase(
+  game: GameStateDto,
+  { pastTheIntro = true, account = {} }: { pastTheIntro?: boolean; account?: AccountOptions } = {},
+) {
   const fake = fakeConnection();
-  const { Providers, t } = await providersFor({ connection: fake.connection });
+  const { Providers, t } = await providersFor({ connection: fake.connection, account });
   vi.useFakeTimers();
   render(<ResultsPhase onShowQr={() => {}} />, { wrapper: Providers });
   act(() => fake.deliver(game));
@@ -310,6 +315,33 @@ describe('ResultsPhase', () => {
   });
 
   describe('the end of the game', () => {
+    it('should keep the game in the history once, and offer to sign in to keep it', async () => {
+      // Arrange
+      const sync = fakeSync();
+      const entry = aHistoryEntry({ gameId: aGame().gameId });
+
+      // Act
+      const { t, deliver } = await renderPhase(
+        { ...atStage('ended'), history: entry },
+        { account: { sync } },
+      );
+      act(() => deliver({ ...atStage('ended'), history: entry }));
+
+      // Assert
+      expect(sync.keep).toHaveBeenCalledOnce();
+      expect(sync.keep).toHaveBeenCalledWith(entry, { signedIn: false });
+      const notice = screen.getByRole('note');
+      expect(within(notice).getByRole('link', { name: t('account.signIn') })).toBeDefined();
+    });
+
+    it('should not offer to sign in for a game without history', async () => {
+      // Act
+      await renderPhase(atStage('ended'));
+
+      // Assert
+      expect(screen.queryByRole('note')).toBeNull();
+    });
+
     it('should tell the player their place reading the group', async () => {
       // Act
       const { t } = await renderPhase(atStage('ended'));

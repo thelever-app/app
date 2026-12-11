@@ -38,6 +38,7 @@ import {
   RequestDataDeletionUseCase,
 } from '@thelever-app/identity';
 import {
+  InMemoryAccountRepository,
   InMemoryDataDeletionRepository,
   InMemoryFirstAccessRepository,
 } from '@thelever-app/identity/in-memory';
@@ -83,6 +84,7 @@ function setUp() {
   const notices = new InMemoryModerationNoticeRepository();
   const events = new InMemoryAnalyticsEventRepository();
   const deletions = new InMemoryDataDeletionRepository();
+  const accounts = new InMemoryAccountRepository();
   const eraseGameData = new EraseGameDataUseCase(
     rooms,
     games,
@@ -142,8 +144,9 @@ function setUp() {
       stores,
       new GameDataOfIdentityInGame(eraseGameData),
       clock,
+      accounts,
     ),
-    exportData: new ExportPersonalDataUseCase(stores),
+    exportData: new ExportPersonalDataUseCase(stores, accounts),
   };
 }
 

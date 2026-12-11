@@ -1,8 +1,10 @@
 import { inRoom, type PlayState } from '../game/play-state.ts';
 import { rememberFinishedGame } from '../install/install-offer-state.ts';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mascotCelebrating from '../assets/brand/mascot-celebrating.svg';
+import { useAccount } from '../account/account-context.tsx';
+import { SignInNotice } from '../account/sign-in-notice.tsx';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GameHeader } from '../components/game-header.tsx';
 import { Icon } from '../components/icon.tsx';
@@ -85,6 +87,16 @@ export function EndScreen({
     // A closed offer to install the app comes back after a finished game.
     rememberFinishedGame(Date.now());
   }, [gameId, played]);
+
+  // The game as it ended goes to the history, once: the device keeps it whatever comes after.
+  const { keep } = useAccount();
+  const entry = room?.history ?? null;
+  const kept = useRef<string>(undefined);
+  useEffect(() => {
+    if (!entry || kept.current === entry.gameId) return;
+    kept.current = entry.gameId;
+    keep(entry);
+  }, [entry, keep]);
 
   // Each state of the game is a new object, also when nothing on the card changes, as someone
   // connects: the card stays the same object until what it says changes, so it is drawn only then.
@@ -179,6 +191,7 @@ export function EndScreen({
           )}
           <SupportLine />
         </div>
+        {entry && <SignInNotice icon="bookmarkAdd" />}
         {!room && (
           <section className={styles.liveNotice} aria-labelledby={liveId}>
             <span className={styles.liveSign}>

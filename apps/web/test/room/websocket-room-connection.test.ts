@@ -29,6 +29,7 @@ const GAME_STATE: GameStateDto = {
   readyToMoveOn: [],
   ranking: null,
   results: null,
+  history: null,
   inGame: true,
   hostId: 'test-ana-id',
   serverTime: '2026-11-09T10:00:00.000Z',

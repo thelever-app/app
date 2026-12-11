@@ -11,6 +11,7 @@ const COUNTRIES: Readonly<Record<string, string>> = {
   'in the rest of the world': 'US',
   'a sanctioned country': 'RU',
   'the United Kingdom': 'GB',
+  'a blocked country': 'RU',
 };
 
 function countryOf(where: string): string {
@@ -46,7 +47,7 @@ Given(
 );
 
 Given(
-  /^the user is in (a sanctioned country|the United Kingdom)$/,
+  /^the user is in (a sanctioned country|the United Kingdom|a blocked country)$/,
   async function (this: GameWorld, where: string) {
     await this.driver.newDevice(this.player, { country: countryOf(where) });
   },
@@ -193,6 +194,18 @@ Then(
     await screenIs(this, 'blocked-country');
   },
 );
+
+// Signing in instead of declaring the age
+
+Then('the region of the device is determined', async function (this: GameWorld) {
+  // The cookie manager of its region asks for the cookies: the room server placed the device.
+  await screenIs(this, 'cookies');
+});
+
+Then('the Global Privacy Control signal of the browser is read', async function (this: GameWorld) {
+  // The browser sends no signal, so the accepted cookies personalise the ads.
+  assert.equal(await this.driver.personalisedAdsAllowedFor(this.player), true);
+});
 
 Then('the region is stored with the declared age', async function (this: GameWorld) {
   const kept = await this.driver.keptFirstAccessOf(this.player);

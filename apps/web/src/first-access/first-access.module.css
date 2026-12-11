@@ -332,3 +332,13 @@
   color: var(--color-ink-muted);
   text-underline-offset: 3px;
 }
+
+/* «Ya tengo cuenta», below the way in. */
+.welcomeAccount {
+  composes: textButton;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 20px;
+}

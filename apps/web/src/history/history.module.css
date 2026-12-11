@@ -1,0 +1,83 @@
+/* The history: the games the device keeps, and each of them, as the artboards History and HistoryDetail draw them. */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-6);
+}
+
+.rows {
+  composes: rows from '../settings/settings.module.css';
+}
+
+.row {
+  composes: row from '../settings/settings.module.css';
+}
+
+.rowText {
+  composes: rowText from '../settings/settings.module.css';
+}
+
+.rowDetail {
+  composes: rowDetail from '../settings/settings.module.css';
+}
+
+/* No game yet: the mascot, what the history will show. */
+.empty {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  composes: signage from '../styles/typography.module.css';
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.dilemma {
+  margin: 0;
+  font-weight: 600;
+}
+
+.votes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.vote {
+  display: flex;
+  flex-direction: column;
+}
+
+.note {
+  composes: caption from '../styles/typography.module.css';
+  margin: 0;
+  color: var(--color-ink-muted);
+}

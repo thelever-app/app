@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { playedDilemmas, playedIn, rememberPlayed } from '../../src/game/played-dilemmas.ts';
+import {
+  forgetPlayed,
+  playedDilemmas,
+  playedIn,
+  rememberPlayed,
+} from '../../src/game/played-dilemmas.ts';
 import { aGame } from '../support/game.ts';
 
 function memoryStorage() {
@@ -63,6 +68,21 @@ describe('playedDilemmas', () => {
     expect(() => rememberPlayed(['test-dilemma-1'], () => BROKEN)).not.toThrow();
     expect(playedDilemmas(() => BROKEN)).toEqual([]);
     expect(playedDilemmas(() => storage)).toEqual([]);
+  });
+});
+
+describe('forgetPlayed', () => {
+  it('should forget every dilemma the device keeps, and not fail where the browser keeps nothing', () => {
+    // Arrange
+    const storage = memoryStorage();
+    rememberPlayed(['test-dilemma-1', 'test-dilemma-2'], () => storage);
+
+    // Act
+    forgetPlayed(() => storage);
+
+    // Assert
+    expect(playedDilemmas(() => storage)).toEqual([]);
+    expect(() => forgetPlayed(() => BROKEN)).not.toThrow();
   });
 });
 

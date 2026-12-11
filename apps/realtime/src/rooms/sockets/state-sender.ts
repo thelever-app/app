@@ -102,6 +102,10 @@ export class StateSender {
         type: 'game-state',
         ...game,
         round: { ...game.round, endsAt: game.round.endsAt.toISOString() },
+        history: game.history && {
+          ...game.history,
+          playedAt: game.history.playedAt.toISOString(),
+        },
         serverTime: now,
       });
       return 'sent';

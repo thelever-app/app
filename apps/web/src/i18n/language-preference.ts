@@ -1,4 +1,5 @@
 import { LanguageDto } from '@thelever-app/protocol';
+import { SIGN_IN_LINK_PATH } from '../account/account-paths.ts';
 import { languageOfTheLink } from './i18n.ts';
 
 /** Where the device keeps the language its player chose in the settings. */
@@ -32,11 +33,15 @@ export function chooseLanguage(
 
 /**
  * The language the app opens in: the one the player chose, else the one of the link from the
- * public web; with neither, the device decides.
+ * public web; with neither, the device decides. The sign-in link carries the language of the
+ * authentication provider, not one the player chose: it is not read.
  */
 export function startingLanguage(
-  search: string,
+  { pathname, search }: { readonly pathname: string; readonly search: string },
   storage: DeviceStorage = deviceStorage,
 ): LanguageDto | undefined {
-  return chosenLanguage(storage) ?? languageOfTheLink(search);
+  return (
+    chosenLanguage(storage) ??
+    (pathname === SIGN_IN_LINK_PATH ? undefined : languageOfTheLink(search))
+  );
 }

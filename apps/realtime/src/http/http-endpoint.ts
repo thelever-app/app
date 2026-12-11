@@ -13,6 +13,8 @@ export interface HttpEndpoint {
    * costs: sweeping room codes, creating rooms, sending notices. Only on authenticated routes.
    */
   readonly perIdentityPerMinute?: number;
+  /** The biggest body it reads, as Express writes it ('512kb'); 100kb unless it says. */
+  readonly bodyLimit?: string;
   /** Answers the request, or throws for the error handler to answer. */
   handle(req: Request, res: Response): Promise<void>;
 }

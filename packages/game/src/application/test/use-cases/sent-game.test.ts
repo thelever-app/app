@@ -16,8 +16,11 @@ import { SentGameNotFoundError } from '../../../domain/errors/sent-game-not-foun
 import type { Seal } from '../../../domain/vos/answer.vo.ts';
 import { InMemoryGameRepository } from '../../../adapters/in-memory/in-memory-game-repository.ts';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
+import { InMemoryHistoryRepository } from '../../../adapters/in-memory/in-memory-history-repository.ts';
+import { InMemoryLeagueRepository } from '../../../adapters/in-memory/in-memory-league-repository.ts';
 import { InMemoryRoomRepository } from '../../../adapters/in-memory/in-memory-room-repository.ts';
 import { EraseGameDataUseCase } from '../../use-cases/erase-game-data.use-case.ts';
+import { MergeIdentityUseCase } from '../../use-cases/merge-identity.use-case.ts';
 import { AnswerSentDilemmaUseCase } from '../../use-cases/answer-sent-dilemma.use-case.ts';
 import { ClaimNicknameUseCase } from '../../use-cases/claim-nickname.use-case.ts';
 import { CloseSentGamesUseCase } from '../../use-cases/close-sent-games.use-case.ts';
@@ -556,6 +559,29 @@ describe('Erasing the game data of an identity', () => {
     const game = await arranged.repository.findById(sentGameId);
     expect(game?.memberOf('TestLuisIdentity')).toBeNull();
     expect(game?.answersOf(luis)).toEqual([]);
+  });
+});
+
+describe('Merging a device into its account', () => {
+  it('makes the member the device claimed in each sent game the member of the account', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+    const merge = new MergeIdentityUseCase({
+      rooms: new InMemoryRoomRepository(),
+      sentGames: arranged.repository,
+      leagues: new InMemoryLeagueRepository(),
+      likes: new InMemoryDilemmaLikes(),
+      history: new InMemoryHistoryRepository(),
+      eraseGameData: { execute: async () => undefined },
+    });
+
+    await merge.execute({ from: 'TestLuisIdentity', into: 'TestLuisAccount' });
+
+    const game = await arranged.repository.findById(sentGameId);
+    expect(game?.memberOf('TestLuisAccount')?.id).toBe(luis);
+    expect(game?.memberOf('TestLuisIdentity')).toBeNull();
   });
 });
 

@@ -15,6 +15,8 @@ import { type AccessGate, OpenAccess } from '../../identity/access-gate.ts';
 import { type AppCheckVerifier, UncheckedAppCheck } from '../../identity/app-check-verifier.ts';
 import type { TokenVerifier } from '../../identity/token-verifier.ts';
 import type { SocketLimits } from '../../rooms/sockets/room-socket-server.ts';
+import type { PersonalDataStore } from '@thelever-app/identity';
+import { FakeIdentityProvider } from './fake-identity-provider.ts';
 import { FakeTokenVerifier, tokenOf } from './fake-token-verifier.ts';
 
 /** The origin of the web in the tests, which may read the answers of the HTTP routes. */
@@ -83,6 +85,7 @@ export async function composedHttpServer({ appPage }: { readonly appPage?: AppPa
   const { http } = await composeRealtimeServer({
     ...(appPage && { appPage }),
     tokenVerifier: new FakeTokenVerifier(),
+    identityProvider: new FakeIdentityProvider(),
     appCheckVerifier: new UncheckedAppCheck(),
     accessGate: new OpenAccess(),
     pingIntervalMs: 30_000,
@@ -110,6 +113,7 @@ export function bearer(identity: string): string {
 export async function startRoomServer({
   pingIntervalMs = 30_000,
   tokenVerifier = new FakeTokenVerifier() as TokenVerifier,
+  identityProvider = new FakeIdentityProvider() as PersonalDataStore,
   appCheckVerifier = new UncheckedAppCheck() as AppCheckVerifier,
   accessGate = new OpenAccess() as AccessGate,
   storage = { kind: 'memory' } as Storage,
@@ -122,6 +126,7 @@ export async function startRoomServer({
 } = {}) {
   const composed = await composeRealtimeServer({
     tokenVerifier,
+    identityProvider,
     appCheckVerifier,
     accessGate,
     pingIntervalMs,

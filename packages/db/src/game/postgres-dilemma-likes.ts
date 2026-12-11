@@ -77,6 +77,22 @@ export class PostgresDilemmaLikes implements DilemmaLikes {
       .execute();
   }
 
+  async moveAllOf(from: string, into: string): Promise<void> {
+    const db = currentTransaction<GameTables>() ?? this.#db;
+    await db
+      .updateTable('dilemma_likes')
+      .set({ identity: into })
+      .where('identity', '=', from)
+      .where('dilemma_id', 'not in', (eb) =>
+        eb
+          .selectFrom('dilemma_likes as own')
+          .select('own.dilemma_id')
+          .where('own.identity', '=', into),
+      )
+      .execute();
+    await db.deleteFrom('dilemma_likes').where('identity', '=', from).execute();
+  }
+
   async hasLiked(identity: string, dilemmaId: string): Promise<boolean> {
     const found = await (currentTransaction<GameTables>() ?? this.#db)
       .selectFrom('dilemma_likes')

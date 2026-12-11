@@ -28,4 +28,9 @@ export interface DilemmaLikes {
   ): Promise<readonly (DilemmaLike & { readonly givenIn: 'game' | 'catalog' })[]>;
   /** Takes back every like of the identity: what the dilemmas weigh no longer counts them. */
   forgetAllOf(identity: string): Promise<void>;
+  /**
+   * Gives `into` the likes of `from` to the dilemmas it has not liked, and takes back the rest: who
+   * liked a dilemma with both still weighs once on it, with the like of `into`.
+   */
+  moveAllOf(from: string, into: string): Promise<void>;
 }

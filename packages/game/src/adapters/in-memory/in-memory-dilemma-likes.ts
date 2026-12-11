@@ -41,6 +41,15 @@ export class InMemoryDilemmaLikes implements DilemmaLikes {
     }
   }
 
+  async moveAllOf(from: string, into: string): Promise<void> {
+    for (const [key, like] of this.#likes) {
+      if (like.identity !== from) continue;
+      this.#likes.delete(key);
+      const moved = keyOf(into, like.dilemmaId);
+      if (!this.#likes.has(moved)) this.#likes.set(moved, { ...like, identity: into });
+    }
+  }
+
   /** What the likes of a dilemma weigh in all, as the rating counts them. */
   weightOf(dilemmaId: string): number {
     return [...this.#likes.values()]

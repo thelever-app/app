@@ -1,3 +1,5 @@
+import { InMemoryHistoryRepository } from '../../../adapters/in-memory/in-memory-history-repository.ts';
+import { historyEntry } from '../../../adapters/test/history-repository.contract.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
@@ -114,5 +116,33 @@ describe('EraseGameDataUseCase', () => {
 
     // Act & Assert
     await expect(erase.execute('TestEvaIdentity')).resolves.toBeUndefined();
+  });
+
+  it('should forget the identity in every history, also as the player of a room still kept', async () => {
+    // Arrange
+    const lobby = await lobbyOfThree();
+    const history = new InMemoryHistoryRepository();
+    await history.recordPlayers([{ identity: 'TestMartaIdentity', playerId: 'TestFormerMarta' }]);
+    await history.keep('TestMartaIdentity', [historyEntry('TestGame', '2026-12-01T10:00:00Z')]);
+    const erase = new EraseGameDataUseCase(
+      lobby.roomRepository,
+      lobby.gameRepository,
+      lobby.notifier,
+      lobby.clock,
+      new SequentialRandomness(),
+      undefined,
+      undefined,
+      history,
+    );
+
+    // Act
+    await erase.execute('TestMartaIdentity');
+
+    // Assert
+    expect(await history.entriesOf('TestMartaIdentity')).toEqual([]);
+    expect(await history.forgottenAmong(['TestFormerMarta', lobby.martaId, lobby.luisId])).toEqual([
+      'TestFormerMarta',
+      lobby.martaId,
+    ]);
   });
 });

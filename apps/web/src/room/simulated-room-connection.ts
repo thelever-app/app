@@ -658,6 +658,10 @@ export class SimulatedRoomConnection implements RoomConnection {
         type: 'game-state',
         ...game,
         round: { ...game.round, endsAt: game.round.endsAt.toISOString() },
+        history: game.history && {
+          ...game.history,
+          playedAt: game.history.playedAt.toISOString(),
+        },
         serverTime: BROWSER_CLOCK.now().toISOString(),
       };
       this.#emit(ServerMessageDto.parse(message), listener);

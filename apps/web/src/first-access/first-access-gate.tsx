@@ -2,6 +2,8 @@ import type { FirstAccessResponseDto } from '@thelever-app/protocol';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchPath, useLocation } from 'react-router';
+import { useAccount } from '../account/account-context.tsx';
+import { isSignInPath } from '../account/account-paths.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
@@ -25,13 +27,16 @@ interface FirstAccessGateProps {
  * Every opening of the app goes through here. The room server says where the first access of
  * this device is, and the gate shows its step: the welcome and the age, the stop under the
  * minimum age or in a blocked country, the legal documents, and the cookie manager. Once done,
- * the address the person opened, a link to a room or a dilemma, is the one they reach.
+ * the address the person opened, a link to a room or a dilemma, is the one they reach. Signing in
+ * opens before the age, the documents and the cookies, as the account may have them already: once
+ * the device signs in or out, the gate asks again.
  */
 export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProps) {
   const { t } = useTranslation();
   const api = useRoomApi();
   const { withAccess, accessCodeScreen } = useAccessGate();
   const { pathname, search } = useLocation();
+  const { identity, session } = useAccount();
   // Where the visit came from is in the address the app opened with, not in the ones after it.
   const [openedWith] = useState(() => withSentGameRef(pathname, search));
   const [status, setStatus] = useState<FirstAccessResponseDto>();
@@ -45,7 +50,11 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
 
   useEffect(() => {
     let active = true;
-    withAccess(() => api.openApp(openedWith)).then(
+    // A device that signed out goes on with what the account accepted before it is asked anything.
+    withAccess(async () => {
+      await session.finishSigningOut();
+      return api.openApp(openedWith);
+    }).then(
       (opened) => {
         if (!active) return;
         if (opened) setStatus(opened);
@@ -56,7 +65,7 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
     return () => {
       active = false;
     };
-  }, [api, withAccess, attempt, openedWith]);
+  }, [api, session, withAccess, attempt, openedWith, identity]);
 
   // Whoever comes from the link of a room, or of a sent game, sees who invites them; without it,
   // the welcome of always.
@@ -112,6 +121,15 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
     case 'blocked-country':
     case 'under-minimum-age':
       return <StopScreen reason={status.step} />;
+  }
+  // The same tree whatever the step: signing in moves the device on, and the screen of the link
+  // must stay as it is.
+  if (isSignInPath(pathname)) {
+    return (
+      <UnderEighteenProvider underEighteen={status.underEighteen}>{children}</UnderEighteenProvider>
+    );
+  }
+  switch (status.step) {
     case 'age':
       return started ? (
         <AgeScreen

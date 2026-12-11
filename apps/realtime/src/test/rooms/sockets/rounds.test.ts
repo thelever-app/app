@@ -295,6 +295,27 @@ describe('the rounds over the room sockets', () => {
     expect(ended.stage).toEqual({ kind: 'ended', movedOnBy: states[0]!.playerId, step: null });
   });
 
+  it('should send each player, once the rounds are over, the game as their history keeps it', async () => {
+    // Arrange
+    server = await startRoomServer();
+    const { ana, luis, marta } = await anonymousGame(server);
+    ana.send({ type: 'reveal-early' });
+    await Promise.all([ana, luis, marta].map((client) => client.next('game-state')));
+
+    // Act
+    ana.send({ type: 'move-on', fromPosition: 0 });
+    const results = await luis.next('game-state');
+
+    // Assert
+    expect(results.history).toMatchObject({
+      gameId: results.gameId,
+      variant: 'anonymous',
+      playerCount: 3,
+      playedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    });
+    expect(results.history?.ranking).toHaveLength(3);
+  });
+
   it('should pass the role of a host who leaves, and close their socket', async () => {
     // Arrange
     server = await startRoomServer();

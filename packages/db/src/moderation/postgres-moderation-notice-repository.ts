@@ -48,7 +48,7 @@ export class PostgresModerationNoticeRepository implements ModerationNoticeRepos
         decided_at: decidedAt,
         seen_at: seenAt,
       })
-      .onConflict((conflict) => conflict.column('id').doUpdateSet({ seen_at: seenAt }))
+      .onConflict((conflict) => conflict.column('id').doUpdateSet({ identity, seen_at: seenAt }))
       .execute();
   }
 

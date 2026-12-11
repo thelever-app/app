@@ -47,3 +47,12 @@ export function rememberPlayed(
     // Private mode, blocked or full storage: the next rooms may play them again, nothing else changes.
   }
 }
+
+/** Forgets the dilemmas the device keeps, when the account that played them leaves the device. */
+export function forgetPlayed(storage: DeviceStorage = deviceStorage): void {
+  try {
+    storage().setItem(KEY, '[]');
+  } catch {
+    // Private mode, blocked or full storage: the browser kept nothing to forget.
+  }
+}

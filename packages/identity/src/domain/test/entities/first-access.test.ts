@@ -218,4 +218,33 @@ describe('FirstAccess', () => {
       expect(again.toSnapshot()).toEqual(firstAccess.toSnapshot());
     });
   });
+
+  describe('continuing', () => {
+    it('should go on in a new identity with the region and the age of the account, and its own code', () => {
+      // Arrange
+      const account = begun('ES');
+      account.declareAge(1996, undefined, NOW);
+      const code = RequestCodeVO.parse('ABCD-EFGH-JKMN');
+      if (!code) throw new Error('ABCD-EFGH-JKMN is a request code');
+      const later = new Date('2026-12-10T10:00:00Z');
+
+      // Act
+      const device = FirstAccess.continuing(account, {
+        identity: 'uid-new',
+        now: later,
+        requestCode: code,
+      });
+
+      // Assert
+      expect(device.toSnapshot()).toEqual({
+        identity: 'uid-new',
+        region: 'eea',
+        birthYear: 1996,
+        birthMonth: null,
+        lastOpenedAt: later,
+        requestCode: 'ABCDEFGHJKMN',
+      });
+      expect(device.step(later)).toBe('done');
+    });
+  });
 });

@@ -30,6 +30,7 @@ const GAME_STATE: GameStateDto = {
   stage: { kind: 'rounds', movedOnBy: null, step: null },
   readyToMoveOn: [],
   results: null,
+  history: null,
   inGame: true,
   ranking: null,
   hostId: 'TestAnaId',

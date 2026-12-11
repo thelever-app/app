@@ -1,9 +1,10 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { YourLeaguesResponseDto } from '@thelever-app/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import { HomeScreen } from '../../src/screens/home-screen.tsx';
 import { dailyDilemma } from '../league/league-fixtures.ts';
+import { fakeSession } from '../support/account.tsx';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 
 type YourLeague = YourLeaguesResponseDto['leagues'][number];
@@ -237,5 +238,27 @@ describe('HomeScreen', () => {
     const logo = screen.getByRole('link', { name: 'TheLever.app' });
     expect(logo.getAttribute('href')).toBe('/');
     expect(logo.querySelector('img')).not.toBeNull();
+  });
+
+  it('should offer to sign in from the header, only without an account', async () => {
+    // Arrange
+    const { location, locationState } = await renderAtRoute(<HomeScreen />, { at: '/app' });
+
+    // Act
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
+
+    // Assert
+    expect(location()).toBe('/sign-in');
+    expect(locationState()).toEqual({ returnTo: '/app' });
+  });
+
+  it('should not offer to sign in with an account', async () => {
+    // Act
+    await renderAtRoute(<HomeScreen />, {
+      account: { session: fakeSession({ email: vi.fn(async () => 'ana@example.com') }) },
+    });
+
+    // Assert
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Entrar' })).toBeNull());
   });
 });

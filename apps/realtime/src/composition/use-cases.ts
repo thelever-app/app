@@ -34,6 +34,7 @@ import {
   DisconnectPlayerUseCase,
   ExpelPlayerUseCase,
   type GameRepository,
+  type HistoryRepository,
   GetGameStateUseCase,
   GetRoomPreviewUseCase,
   GetRoomStateUseCase,
@@ -164,6 +165,8 @@ export function gameQueries({
 /** What the commands of Game need, besides what the queries read from. */
 export interface GameCommandsDependencies extends GameQueriesDependencies {
   readonly notifier: PlayerNotifier;
+  /** Who each identity was in the games of a room it leaves for good, for the history. */
+  readonly history: HistoryRepository;
   /** Where the facts of use go, for the product analytics. */
   readonly usage: Usage;
   readonly idGenerator: IdGenerator;
@@ -222,6 +225,7 @@ export function gameCommands({
   sealProvider,
   moderation,
   usage,
+  history,
 }: GameCommandsDependencies): GameCommands {
   return {
     createRoom: new CreateRoomUseCase(
@@ -288,7 +292,7 @@ export function gameCommands({
     changeSettings: new ChangeRoomSettingsUseCase(roomRepository, catalog, notifier),
     chooseRoundDilemma: new ChooseRoundDilemmaUseCase(roomRepository, catalog, notifier),
     clearRoundDilemma: new ClearRoundDilemmaUseCase(roomRepository, notifier),
-    expelPlayer: new ExpelPlayerUseCase(roomRepository, notifier),
+    expelPlayer: new ExpelPlayerUseCase(roomRepository, notifier, history),
     startGame: new StartGameUseCase(
       {
         roomRepository,
@@ -331,7 +335,7 @@ export function gameCommands({
       clock,
     }),
     unlikeDilemma: new UnlikeDilemmaUseCase({ roomRepository, gameRepository, likes, notifier }),
-    startRematch: new StartRematchUseCase(roomRepository, gameRepository, notifier),
+    startRematch: new StartRematchUseCase(roomRepository, gameRepository, notifier, history),
     restartGame: new RestartGameUseCase(roomRepository, gameRepository, notifier),
     runOutRound: new RunOutRoundUseCase(roomRepository, gameRepository, notifier, clock),
     leaveRoom: new LeaveRoomUseCase(

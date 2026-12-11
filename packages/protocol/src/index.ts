@@ -128,6 +128,16 @@ export {
   MyDataResponseDto,
   VisitOriginQueryDto,
 } from './http/my-data.ts';
+export { MergeDeviceRequestDto, SignOutRequestDto } from './http/account.ts';
+export {
+  ForgottenPlayersRequestDto,
+  ForgottenPlayersResponseDto,
+  HistoryEntryDto,
+  HistoryResponseDto,
+  HistoryUploadRequestDto,
+  MAXIMUM_HISTORY_UPLOAD,
+  MAXIMUM_PLAYERS_ASKED,
+} from './http/history.ts';
 export {
   CastDailyVoteRequestDto,
   DailyAmbienceDto,

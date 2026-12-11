@@ -1,7 +1,12 @@
 import type { EraseAnalyticsData, ExportAnalyticsData } from '@thelever-app/analytics/published';
 import type { EraseConsentData, ExportConsentData } from '@thelever-app/consent/published';
 import type { EraseDilemmasData, ExportDilemmasData } from '@thelever-app/dilemmas/published';
-import type { EraseGameData, ExportLikes, ForgetLikes } from '@thelever-app/game/published';
+import type {
+  EraseGameData,
+  ExportLikes,
+  ForgetLikes,
+  GetHistory,
+} from '@thelever-app/game/published';
 import type {
   GameDataOfIdentity,
   IdentitiesOfEmail,
@@ -96,6 +101,22 @@ export function leaguePersonalData(exportLeagues: {
 }): PersonalDataStore {
   return new PublishedPersonalData('leagues', {
     export: exportLeagues,
+    erase: { execute: async () => {} },
+  });
+}
+
+/**
+ * The history kept in the account, in Game. Erasing it is part of erasing the game data, which the
+ * store of the likes does.
+ */
+export function historyPersonalData(getHistory: GetHistory): PersonalDataStore {
+  return new PublishedPersonalData('history', {
+    export: {
+      execute: async (identity) => {
+        const entries = await getHistory.execute(identity);
+        return entries.length > 0 ? entries : undefined;
+      },
+    },
     erase: { execute: async () => {} },
   });
 }

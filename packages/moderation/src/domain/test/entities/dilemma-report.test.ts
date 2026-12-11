@@ -78,4 +78,16 @@ describe('DilemmaReport', () => {
     // Assert
     expect(report.toSnapshot()).toEqual(REPORT);
   });
+
+  it('should pass to the account the report of a device that signs in', () => {
+    // Arrange
+    const report = DilemmaReport.receive(REPORT);
+
+    // Act
+    const relinked = report.relinked('TestIdentity', 'TestAccount');
+
+    // Assert
+    expect(relinked.toSnapshot()).toEqual({ ...REPORT, identity: 'TestAccount' });
+    expect(report.relinked('TestSomeoneElse', 'TestAccount')).toBe(report);
+  });
 });

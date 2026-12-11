@@ -3,6 +3,7 @@ import { createHash, randomInt } from 'node:crypto';
 import {
   EraseModerationDataUseCase,
   ExportModerationDataUseCase,
+  MergeIdentityUseCase as MergeModerationUseCase,
   SendersWithEmailUseCase,
 } from '@thelever-app/moderation';
 import {
@@ -120,6 +121,11 @@ import {
   type Category,
   type DilemmaLanguage,
   type GameStage,
+  ForgottenPlayersUseCase,
+  GetHistoryUseCase,
+  type HistoryEntry,
+  KeepHistoryUseCase,
+  MergeIdentityUseCase as MergeGameUseCase,
 } from '@thelever-app/game';
 import {
   InMemoryDilemmaCatalog,
@@ -133,6 +139,7 @@ import {
   InMemorySentGameRepository,
   InMemoryUsage,
   SequentialLinkIdGenerator,
+  InMemoryHistoryRepository,
   type InMemoryDilemma,
 } from '@thelever-app/game/in-memory';
 import {
@@ -146,6 +153,7 @@ import {
   TEAM_REASONS,
 } from './moderation-of-the-tests.ts';
 import {
+  AlreadyVotedError,
   Dilemma,
   FindCandidatesUseCase,
   DilemmaNotFoundError,
@@ -163,6 +171,7 @@ import {
   EraseDilemmasDataUseCase,
   ForgetDailyVotesOfUseCase,
   ExportDilemmasDataUseCase,
+  MergeIdentityUseCase as MergeDilemmasUseCase,
 } from '@thelever-app/dilemmas';
 import {
   EraseAnalyticsDataUseCase,
@@ -173,11 +182,13 @@ import {
 import { InMemoryAnalyticsEventRepository } from '@thelever-app/analytics/in-memory';
 import {
   AcceptDocumentUseCase,
+  CopyConsentUseCase,
   currentVersionOf,
   EraseConsentDataUseCase,
   ExportConsentDataUseCase,
   GetConsentUseCase,
   type LegalDocumentVersion,
+  MergeIdentityUseCase as MergeConsentUseCase,
   ObjectsToAnalyticsUseCase,
   ObjectToAnalyticsUseCase,
   PUBLISHED_VERSIONS,
@@ -198,11 +209,15 @@ import {
   GetFirstAccessUseCase,
   GetRequestCodeUseCase,
   LogGameConsentWithdrawalUseCase,
+  MergeDeviceIntoAccountUseCase,
   MonthOfBirthNeededError,
   OpenAppUseCase,
+  type PersonalDataStore,
   RequestDataDeletionUseCase,
+  SignOutUseCase,
 } from '@thelever-app/identity';
 import {
+  InMemoryAccountRepository,
   InMemoryDataDeletionRepository,
   InMemoryFirstAccessRepository,
 } from '@thelever-app/identity/in-memory';
@@ -215,10 +230,13 @@ import {
 import { AnalyticsUsage } from '@thelever-app/integrations/game';
 import {
   analyticsPersonalData,
+  consentsToCopy,
   consentPersonalData,
   dilemmasPersonalData,
+  followsTheAccount,
   GameDataOfIdentityInGame,
   gamePersonalData,
+  historyPersonalData,
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
 } from '@thelever-app/integrations/identity';
@@ -272,6 +290,11 @@ import type {
   FirstAccessScreen,
   GameDriver,
   GameSettingsView,
+  HistoryGameView,
+  AppPlace,
+  EmailUseView,
+  SignInOutcomeView,
+  SignInWaitView,
   InvitationMethod,
   JoinRefusal,
   LegalDocument,
@@ -452,6 +475,29 @@ function optionTextOf(dilemmaId: string, optionId: string): string {
   return option.text;
 }
 
+/**
+ * A game of the history as the device shows it: whoever was forgotten, without a nickname. The
+ * history keeps no host, nor anyone's vote but the player's.
+ */
+function historyGameViewOf(entry: HistoryEntry, forgotten: ReadonlySet<string>): HistoryGameView {
+  return {
+    day: entry.playedAt.toISOString().slice(0, 10),
+    players: entry.playerCount,
+    host: null,
+    position: entry.position,
+    ranking: entry.ranking.map(({ playerId, nickname, position }) => ({
+      nickname: forgotten.has(playerId) ? null : nickname,
+      position,
+    })),
+    dilemmas: entry.dilemmas.map(({ options, vote, split }) => ({
+      options: options.map(({ text }) => text),
+      vote: options.find(({ optionId }) => optionId === vote)?.text ?? null,
+      split: split?.map(({ count }) => count),
+      votesOf: [],
+    })),
+  };
+}
+
 function roundViewOf(round: LobbyRound): RoundView {
   switch (round.origin) {
     case 'random':
@@ -628,7 +674,14 @@ const ADULT_SEAL: Seal = {
 };
 
 interface AcceptancePlayer {
-  readonly identity: string;
+  /** The identity the device uses now: its own, or that of the account it signed in to. */
+  identity: string;
+  /** The account the device is signed in to, by its email; none while it is anonymous. */
+  email: string | undefined;
+  /** The identity the device had before signing in to an account, once it did. */
+  identityBeforeSigningIn: string | undefined;
+  /** The games of its history the device keeps, each once, by the id of the game. */
+  readonly history: Map<string, HistoryEntry>;
   playerId: string | undefined;
   /** The code typed on the join screen, before pressing the button to enter. */
   typedCode: string | undefined;
@@ -664,9 +717,11 @@ interface AcceptancePlayer {
  * What a player sees on screen comes from what the application gives them: the code of the room
  * stands for the link and the QR built from it, and the state of the room for the lobby.
  */
-/** The visitor of the public web, and who they are when they vote alone or create a room. */
+/** The visitor of the public web, who votes alone or creates a room from it. */
 const VISITOR = 'Visitor';
-const VISITOR_IDENTITY = identityOf(VISITOR);
+
+/** Test data: how many dilemmas each game a step plays on a device has, to keep it short. */
+const DILEMMAS_OF_A_GAME_PLAYED = 1;
 
 export class AcceptanceDriver implements GameDriver {
   readonly #catalog = new InMemoryDilemmaCatalog(DILEMMAS);
@@ -716,6 +771,25 @@ export class AcceptanceDriver implements GameDriver {
   );
   /** The deletion log, in Identity. */
   readonly #dataDeletions = new InMemoryDataDeletionRepository();
+  readonly #accounts = new InMemoryAccountRepository();
+  /** The history kept in the accounts, in Game. */
+  readonly #history = new InMemoryHistoryRepository();
+  /** The accounts of the authentication provider: the identity each email signs in as. */
+  readonly #emails = new Map<string, string>();
+  /** The identities the authentication provider deleted. */
+  readonly #deletedIdentities = new Set<string>();
+  /** The users of the authentication provider, which the merge and the deletion delete. */
+  readonly #authenticationUsers: PersonalDataStore = {
+    section: 'identity',
+    export: async () => undefined,
+    erase: async (identity) => {
+      this.#deletedIdentities.add(identity);
+    },
+  };
+  /** How many new identities the devices took, so each one is new. */
+  #newIdentities = 0;
+  /** How many others the games a step plays on a device brought in. */
+  #guests = 0;
   #dataDeletionIds = 0;
   readonly #dataDeletionIdGenerator = {
     generate: () => `TestDataDeletion${++this.#dataDeletionIds}`,
@@ -731,7 +805,7 @@ export class AcceptanceDriver implements GameDriver {
     this.#getConsent,
     this.#objectsToAnalytics,
   );
-  /** The devices a scenario of the first access brings in, by identity: the others finished it. */
+  /** The devices a scenario of the first access brings in, by their user: the others finished it. */
   readonly #devices = new Map<string, AcceptanceDevice>();
   /**
    * The seal of each player: what a scenario declared for them; through their first access, for a
@@ -740,7 +814,7 @@ export class AcceptanceDriver implements GameDriver {
   readonly #sealProvider: SealProvider = {
     sealFor: async (identity) =>
       this.#seals.get(identity) ??
-      (this.#devices.has(identity) ? this.#firstAccessSeals.sealFor(identity) : ADULT_SEAL),
+      (this.#broughtIn(identity) ? this.#firstAccessSeals.sealFor(identity) : ADULT_SEAL),
   };
   /** What each identity declared and consented to, which the seal provider hands out. */
   readonly #seals = new Map<string, Seal>();
@@ -935,7 +1009,7 @@ export class AcceptanceDriver implements GameDriver {
     this.#chooseRoundDilemma = new ChooseRoundDilemmaUseCase(rooms, catalog, notifier);
     this.#clearRoundDilemma = new ClearRoundDilemmaUseCase(rooms, notifier);
     this.#searchDilemmas = new SearchDilemmasUseCase(rooms, catalog);
-    this.#expelPlayer = new ExpelPlayerUseCase(rooms, notifier);
+    this.#expelPlayer = new ExpelPlayerUseCase(rooms, notifier, this.#history);
     this.#requestToComeBack = new RequestToComeBackUseCase(rooms, notifier, clock);
     this.#checkRequestToComeBack = new CheckRequestToComeBackUseCase(rooms, games, clock);
     this.#cancelRequestToComeBack = new CancelRequestToComeBackUseCase(rooms, notifier);
@@ -991,7 +1065,7 @@ export class AcceptanceDriver implements GameDriver {
       likes: this.#likes,
       notifier,
     });
-    this.#startRematch = new StartRematchUseCase(rooms, games, notifier);
+    this.#startRematch = new StartRematchUseCase(rooms, games, notifier, this.#history);
     this.#restartGame = new RestartGameUseCase(rooms, games, notifier);
     this.#connectPlayer = new ConnectPlayerUseCase(rooms, games, notifier, idGenerator, clock);
     this.#disconnectPlayer = new DisconnectPlayerUseCase(
@@ -1020,7 +1094,7 @@ export class AcceptanceDriver implements GameDriver {
       notifier,
       clock,
     });
-    this.#deleteClosedRooms = new DeleteClosedRoomsUseCase(rooms, games, clock);
+    this.#deleteClosedRooms = new DeleteClosedRoomsUseCase(rooms, games, clock, this.#history);
     this.#reportDilemma = new ReportDilemmaUseCase({
       roomRepository: rooms,
       gameRepository: games,
@@ -1054,8 +1128,8 @@ export class AcceptanceDriver implements GameDriver {
   // The first access
 
   async newDevice(user: string, { country }: DeviceOptions): Promise<void> {
-    const { identity } = this.#introduce(user);
-    this.#devices.set(identity, {
+    this.#introduce(user);
+    this.#devices.set(user, {
       country,
       monthAsked: false,
       cookiesAnswered: false,
@@ -1074,7 +1148,7 @@ export class AcceptanceDriver implements GameDriver {
     origin: { readonly source?: string; readonly campaign?: string; readonly content?: string },
   ): Promise<void> {
     const { identity } = this.#playerCalled(user);
-    const device = this.#deviceOf(identity);
+    const device = this.#deviceOf(user);
     device.fromInvitation ||= from === 'invitation';
     await new OpenAppUseCase(this.#firstAccesses, this.#clock, {
       integer: (maxExclusive) => randomInt(maxExclusive),
@@ -1098,8 +1172,7 @@ export class AcceptanceDriver implements GameDriver {
     const { identity } = this.#playerCalled(user);
     const status = await this.#firstAccessGate.statusOf(identity);
     // The screen asks for the month as soon as the year is one the room server asks it for.
-    this.#deviceOf(identity).monthAsked =
-      status !== undefined && year >= status.monthOfBirthAskedFrom;
+    this.#deviceOf(user).monthAsked = status !== undefined && year >= status.monthOfBirthAskedFrom;
   }
 
   async acceptTerms(user: string): Promise<void> {
@@ -1115,12 +1188,12 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async answerCookieConsent(user: string): Promise<void> {
-    this.#deviceOf(this.#playerCalled(user).identity).cookiesAnswered = true;
+    this.#deviceOf(user).cookiesAnswered = true;
   }
 
   async firstAccessScreenOf(user: string): Promise<FirstAccessScreen> {
     const { identity } = this.#playerCalled(user);
-    const device = this.#deviceOf(identity);
+    const device = this.#deviceOf(user);
     const status = await this.#firstAccessGate.statusOf(identity);
     switch (status?.step ?? 'age') {
       case 'blocked-country':
@@ -1275,10 +1348,17 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device invites to donate: the scenario must be @screen');
   }
 
-  #deviceOf(identity: string): AcceptanceDevice {
-    const device = this.#devices.get(identity);
-    if (!device) throw new Error(`The scenario brings in no device for ${identity}`);
+  #deviceOf(user: string): AcceptanceDevice {
+    const device = this.#devices.get(user);
+    if (!device) throw new Error(`The scenario brings in no device for ${user}`);
     return device;
+  }
+
+  /** Whether a device the scenario brought in uses the identity. */
+  #broughtIn(identity: string): boolean {
+    return [...this.#players].some(
+      ([user, player]) => player.identity === identity && this.#devices.has(user),
+    );
   }
 
   /** Whether the age was taken: without the month of who may be under 18, the screen asks for it. */
@@ -1290,11 +1370,11 @@ export class AcceptanceDriver implements GameDriver {
         birthYear,
         ...(birthMonth !== undefined && { birthMonth }),
       });
-      this.#deviceOf(identity).monthAsked = false;
+      this.#deviceOf(user).monthAsked = false;
       return true;
     } catch (error) {
       if (!(error instanceof MonthOfBirthNeededError)) throw error;
-      this.#deviceOf(identity).monthAsked = true;
+      this.#deviceOf(user).monthAsked = true;
       return false;
     }
   }
@@ -1876,7 +1956,7 @@ export class AcceptanceDriver implements GameDriver {
    */
   async waysToPlaySeenBy(player: string): Promise<readonly WayToPlay[]> {
     const { identity } = this.#introduce(player);
-    if (!(await this.#passesTheFirstAccess(identity))) return [];
+    if (!(await this.#passesTheFirstAccess(player))) return [];
     const ways: WayToPlay[] = [];
     const { roomId } = await new CreateRoomUseCase(
       new InMemoryRoomRepository(),
@@ -2962,7 +3042,7 @@ export class AcceptanceDriver implements GameDriver {
     if (!href) throw new Error(`The public page of "${name}" offers no vote`);
     const link = new URL(href.replaceAll('&amp;', '&'), SITE_ORIGIN);
     // The link opens the app: on a device that never used TheLever, at its first access.
-    if (this.#devices.has(VISITOR_IDENTITY)) await this.openApp(VISITOR);
+    if (this.#devices.has(VISITOR)) await this.openApp(VISITOR);
     this.#dilemmaToVote = await new GetDilemmaPreviewUseCase(this.#dilemmaRepository).execute({
       publicId: link.pathname.split('/').at(-1)!,
     });
@@ -2970,7 +3050,7 @@ export class AcceptanceDriver implements GameDriver {
 
   async dilemmaReadyToVoteAlone(): Promise<string | undefined> {
     // The room server takes no vote alone before the first access is done.
-    if (this.#devices.has(VISITOR_IDENTITY) && !(await this.canUseTheApp(VISITOR))) {
+    if (this.#devices.has(VISITOR) && !(await this.canUseTheApp(VISITOR))) {
       return undefined;
     }
     const preview = this.#dilemmaToVote;
@@ -2997,7 +3077,7 @@ export class AcceptanceDriver implements GameDriver {
 
   /** As the preview a room starts with, for whoever opens it, with their seal. */
   async openTheLinkToPlayWithTheGroup(name: string, player?: string): Promise<void> {
-    const identity = player === undefined ? VISITOR_IDENTITY : this.#playerCalled(player).identity;
+    const identity = this.#introduce(player ?? VISITOR).identity;
     const { underEighteen } = await this.#sealProvider.sealFor(identity);
     this.#dilemmaToPlay = undefined;
     this.#toldOnlyForAdults = false;
@@ -3044,14 +3124,14 @@ export class AcceptanceDriver implements GameDriver {
     await this.answerCookieConsent(VISITOR);
   }
 
-  async voteAlone(name: string): Promise<void> {
+  async voteAlone(name: string, user = VISITOR): Promise<void> {
     const publicId = await this.#publicIdOf(name);
     const { options } = await new GetDilemmaPreviewUseCase(this.#dilemmaRepository).execute({
       publicId,
     });
     const optionId = options[0]!.optionId;
     await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
-      identity: VISITOR_IDENTITY,
+      identity: this.#introduce(user).identity,
       publicId,
       optionId,
     });
@@ -3071,6 +3151,24 @@ export class AcceptanceDriver implements GameDriver {
     });
   }
 
+  async tryToVoteAlone(user: string, name: string): Promise<boolean> {
+    const publicId = await this.#publicIdOf(name);
+    const { options } = await new GetDilemmaPreviewUseCase(this.#dilemmaRepository).execute({
+      publicId,
+    });
+    try {
+      await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
+        identity: this.#playerCalled(user).identity,
+        publicId,
+        optionId: options[0]!.optionId,
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof AlreadyVotedError) return false;
+      throw error;
+    }
+  }
+
   async worldAnswersOf(name: string): Promise<number> {
     // The answers counted so far, which the daily publication shows once there are enough new
     // ones: a single vote is counted at once, and published with the next ones.
@@ -3086,13 +3184,14 @@ export class AcceptanceDriver implements GameDriver {
     const vote = this.#visitorVote;
     if (!vote) throw new Error('The visitor voted nothing alone');
     const { receipts, counts } = this.#worldResults.records();
-    const receiptsOfTheVisitor = receipts.filter(({ identity }) => identity === VISITOR_IDENTITY);
+    const visitor = this.#introduce(VISITOR).identity;
+    const receiptsOfTheVisitor = receipts.filter(({ identity }) => identity === visitor);
     if (receiptsOfTheVisitor.length === 0) {
       throw new Error('The vote of the visitor was not counted');
     }
     return (
       JSON.stringify(receiptsOfTheVisitor).includes(vote) ||
-      [...counts.keys()].some((key) => key.includes(VISITOR_IDENTITY))
+      [...counts.keys()].some((key) => key.includes(visitor))
     );
   }
 
@@ -3150,7 +3249,7 @@ export class AcceptanceDriver implements GameDriver {
     ).execute({
       ambience,
       hostNickname: VISITOR,
-      hostIdentity: VISITOR_IDENTITY,
+      hostIdentity: this.#introduce(VISITOR).identity,
       hostAvatar: { face: 'face-01', color: 'khaki' },
       dilemmaLanguage: preview.language,
       firstRoundDilemmaId: preview.dilemmaId,
@@ -3804,7 +3903,7 @@ export class AcceptanceDriver implements GameDriver {
   async issuesMention(player: string): Promise<boolean> {
     const issues = JSON.stringify(this.#moderation.tracker.issues());
     return (
-      issues.includes(identityOf(player)) ||
+      issues.includes(this.#introduce(player).identity) ||
       issues.includes(`"${player}`) ||
       issues.includes(` ${player} `)
     );
@@ -3846,7 +3945,7 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async moderationNoticesOn(player: string): Promise<ModerationNoticeView[]> {
-    const identity = identityOf(player);
+    const { identity } = this.#introduce(player);
     const notices = await this.#moderation.getNotices.execute(identity);
     for (const { id } of notices) {
       await this.#moderation.seeNotice.execute({ identity, noticeId: id });
@@ -4091,12 +4190,28 @@ export class AcceptanceDriver implements GameDriver {
     });
   }
 
+  /** The state of the game as the device of `player` gets it, which keeps the game in its history. */
   async #gameStateOf(player: string) {
-    return this.#getGameState.execute({
+    const state = await this.#getGameState.execute({
       gameId: this.#currentGameId(),
       playerId: this.#playerIdOf(player),
       language: this.#languageOf(player),
     });
+    if (state.history) await this.#keepInTheHistory(player, state.history);
+    return state;
+  }
+
+  /**
+   * The device keeps a game in its history the first time it gets it, once the rounds are over,
+   * and, signed in to an account, sends it to the account too.
+   */
+  async #keepInTheHistory(user: string, entry: HistoryEntry): Promise<void> {
+    const device = this.#playerCalled(user);
+    if (device.history.has(entry.gameId)) return;
+    device.history.set(entry.gameId, entry);
+    if (device.email) {
+      await this.#account().keepHistory.execute({ identity: device.identity, entries: [entry] });
+    }
   }
 
   #languageOf(player: string): string {
@@ -4115,6 +4230,9 @@ export class AcceptanceDriver implements GameDriver {
     if (known) return known;
     const introduced: AcceptancePlayer = {
       identity: identityOf(player),
+      email: undefined,
+      identityBeforeSigningIn: undefined,
+      history: new Map(),
       playerId: undefined,
       typedCode: undefined,
       roomId: undefined,
@@ -4265,11 +4383,9 @@ export class AcceptanceDriver implements GameDriver {
 
   // Privacy and data
 
-  /** The personal data stores of every context, as the jobs of the room server go through them. */
-  #personalData() {
-    const issues = this.#moderationIssues;
-    const notices = this.#moderation.notices;
-    const eraseGameData = new EraseGameDataUseCase(
+  /** What deleting the game data of an identity deletes, as privacy.ts composes it. */
+  #eraseGameData(): EraseGameDataUseCase {
+    return new EraseGameDataUseCase(
       this.#roomRepository,
       this.#gameRepository,
       this.#notifier,
@@ -4277,7 +4393,15 @@ export class AcceptanceDriver implements GameDriver {
       new SequentialRandomness(),
       this.#sentGames,
       this.#daily.leagues,
+      this.#history,
     );
+  }
+
+  /** The personal data stores of every context, as the jobs of the room server go through them. */
+  #personalData() {
+    const issues = this.#moderationIssues;
+    const notices = this.#moderation.notices;
+    const eraseGameData = this.#eraseGameData();
     const stores = [
       new FirstAccessPersonalData(this.#firstAccesses),
       consentPersonalData(
@@ -4297,10 +4421,12 @@ export class AcceptanceDriver implements GameDriver {
         new ExportModerationDataUseCase({ issues, notices }),
         new EraseModerationDataUseCase({ issues, notices }),
       ),
+      historyPersonalData(new GetHistoryUseCase(this.#history)),
       analyticsPersonalData(
         new ExportAnalyticsDataUseCase(this.#analyticsEvents),
         new EraseAnalyticsDataUseCase(this.#analyticsEvents),
       ),
+      this.#authenticationUsers,
     ];
     const requestDeletion = new RequestDataDeletionUseCase(
       this.#dataDeletions,
@@ -4315,13 +4441,14 @@ export class AcceptanceDriver implements GameDriver {
         stores,
         new GameDataOfIdentityInGame(eraseGameData),
         this.#clock,
+        this.#accounts,
       ),
-      exportData: new ExportPersonalDataUseCase(stores),
+      exportData: new ExportPersonalDataUseCase(stores, this.#accounts),
       carryOut: new CarryOutDataRequestUseCase({
         firstAccesses: this.#firstAccesses,
         identitiesOfEmail: new IdentitiesOfEmailInModeration(new SendersWithEmailUseCase(issues)),
         requestDeletion,
-        exportData: new ExportPersonalDataUseCase(stores),
+        exportData: new ExportPersonalDataUseCase(stores, this.#accounts),
       }),
     };
   }
@@ -4398,15 +4525,7 @@ export class AcceptanceDriver implements GameDriver {
       this.#published,
       this.#clock,
       new GameDataInGame(
-        new EraseGameDataUseCase(
-          this.#roomRepository,
-          this.#gameRepository,
-          this.#notifier,
-          this.#clock,
-          new SequentialRandomness(),
-          this.#sentGames,
-          this.#daily.leagues,
-        ),
+        this.#eraseGameData(),
         new ForgetDailyVotesOfUseCase(this.#daily.dailyVotes),
       ),
       new DeletionLogInIdentity(
@@ -4470,12 +4589,285 @@ export class AcceptanceDriver implements GameDriver {
     return this.#personalData().exportData.execute(this.#playerCalled(user).identity);
   }
 
+  /** The age that is sure: who was born in the month of today may not have turned it yet. */
+  async declaredAgeOf(user: string): Promise<number | undefined> {
+    const kept = await this.#firstAccesses.findByIdentity(this.#playerCalled(user).identity);
+    const { birthYear, birthMonth } = kept?.toSnapshot() ?? {};
+    if (birthYear == null) return undefined;
+    const now = this.#clock.now();
+    const turnedIt = (birthMonth ?? 12) < now.getUTCMonth() + 1;
+    return now.getUTCFullYear() - birthYear - (turnedIt ? 0 : 1);
+  }
+
+  /** As a new device, in the same country: a new identity, which opens the app. */
+  async deleteTheBrowserData(user: string): Promise<void> {
+    const device = this.#playerCalled(user);
+    const { country } = this.#deviceOf(user);
+    device.identity = this.#newIdentityOf(user);
+    device.email = undefined;
+    device.identityBeforeSigningIn = undefined;
+    device.history.clear();
+    device.played = [];
+    await this.newDevice(user, { country });
+    await this.openApp(user);
+  }
+
+  // Accounts and the history
+
+  /** What the room server does with the accounts, as account.ts composes it. */
+  #account() {
+    const issues = this.#moderationIssues;
+    const notices = this.#moderation.notices;
+    const consents = [
+      consentsToCopy(new CopyConsentUseCase(this.#acceptances, this.#analyticsObjections)),
+    ];
+    const randomness = { integer: (maxExclusive: number) => randomInt(maxExclusive) };
+    return {
+      mergeDeviceIntoAccount: new MergeDeviceIntoAccountUseCase({
+        accounts: this.#accounts,
+        data: [
+          followsTheAccount(
+            new MergeConsentUseCase(
+              this.#analyticsObjections,
+              new AnalyticsEventsInAnalytics(new EraseAnalyticsDataUseCase(this.#analyticsEvents)),
+            ),
+          ),
+          followsTheAccount(new MergeDilemmasUseCase(this.#worldResults, this.#daily.dailyVotes)),
+          followsTheAccount(new MergeModerationUseCase({ issues, notices })),
+          followsTheAccount(
+            new MergeGameUseCase({
+              rooms: this.#roomRepository,
+              sentGames: this.#sentGames,
+              leagues: this.#daily.leagues.leagues,
+              likes: this.#likes,
+              history: this.#history,
+              eraseGameData: this.#eraseGameData(),
+            }),
+          ),
+        ],
+        identityProvider: this.#authenticationUsers,
+        firstAccesses: this.#firstAccesses,
+        consents,
+        clock: this.#clock,
+        randomness,
+      }),
+      signOut: new SignOutUseCase({
+        firstAccesses: this.#firstAccesses,
+        consents,
+        clock: this.#clock,
+        randomness,
+      }),
+      keepHistory: new KeepHistoryUseCase(this.#history),
+      getHistory: new GetHistoryUseCase(this.#history),
+      forgottenPlayers: new ForgottenPlayersUseCase(this.#history),
+    };
+  }
+
+  /** Another identity of its own for the device of `user`, as the authentication provider gives it. */
+  #newIdentityOf(user: string): string {
+    this.#newIdentities += 1;
+    return `${identityOf(user)}-${this.#newIdentities}`;
+  }
+
+  /**
+   * The authentication provider gives the email a new account, which the device signs in to as it
+   * signs in to any other.
+   */
+  async register(user: string, email: string): Promise<void> {
+    const device = this.#introduce(user);
+    if (device.email) throw new Error(`${user} is already signed in to ${device.email}`);
+    if (this.#emails.has(email)) throw new Error(`${email} already has an account to sign in to`);
+    this.#emails.set(email, this.#newIdentityOf(user));
+    await this.signIn(user, email);
+  }
+
+  /**
+   * As the device does it: it takes the identity of the account and, called as the account with the
+   * token it had, the room server merges it into the account; then it sends its history and keeps
+   * that of the account. The app opens as the account, where the device is, and the room it is in
+   * takes it back.
+   */
+  async signIn(user: string, email: string): Promise<void> {
+    const device = this.#introduce(user);
+    const account = this.#emails.get(email);
+    if (!account) throw new Error(`${email} has no account to sign in to`);
+    if (device.email) throw new Error(`${user} is already signed in to ${device.email}`);
+    const { mergeDeviceIntoAccount, keepHistory, getHistory } = this.#account();
+    const before = device.identity;
+    device.identity = account;
+    device.email = email;
+    device.identityBeforeSigningIn = before;
+    await mergeDeviceIntoAccount.execute({ device: before, account });
+    await keepHistory.execute({ identity: account, entries: [...device.history.values()] });
+    for (const entry of await getHistory.execute(account)) {
+      if (!device.history.has(entry.gameId)) device.history.set(entry.gameId, entry);
+    }
+    if (this.#devices.has(user)) await this.#openApp(user, undefined, {});
+    if (device.connectionId) await this.reconnect(user);
+  }
+
+  /**
+   * As the device does it: it takes a new identity and forgets what is the account's; then, called
+   * as the new identity with the token of the account, the room server gives it what it keeps.
+   */
+  async signOut(user: string): Promise<void> {
+    const device = this.#playerCalled(user);
+    if (!device.email) throw new Error(`${user} is signed in to no account`);
+    const account = device.identity;
+    device.identity = this.#newIdentityOf(user);
+    device.email = undefined;
+    device.history.clear();
+    device.played = [];
+    await this.#account().signOut.execute({ account, device: device.identity });
+  }
+
+  async signedInAs(user: string): Promise<string | undefined> {
+    return this.#playerCalled(user).email;
+  }
+
+  /**
+   * Each game in a room of `user`, with two others who join for it, of the fewest dilemmas, played
+   * as the world plays them; the room the scenario is in stays the one the driver speaks of.
+   */
+  async playGames(user: string, count: number): Promise<void> {
+    const device = this.#introduce(user);
+    const scenario = { roomId: this.#roomId, gameId: this.#gameId, host: this.#host };
+    const { playerId, roomId, screen, connectionId } = device;
+    for (let game = 0; game < count; game += 1) {
+      const players = [user, `Guest ${++this.#guests}`, `Guest ${++this.#guests}`];
+      await this.createRoom(user);
+      for (const guest of players.slice(1)) await this.joinRoom(guest);
+      await this.startDecisionPhase(DILEMMAS_OF_A_GAME_PLAYED);
+      // The device remembers the dilemmas it played, as the web does on playing them.
+      const played = await this.dilemmasOfTheGame();
+      device.played = [...device.played.filter((id) => !played.includes(id)), ...played];
+      await this.#playToTheEnd(players);
+    }
+    ({ roomId: this.#roomId, gameId: this.#gameId, host: this.#host } = scenario);
+    Object.assign(device, { playerId, roomId, screen, connectionId });
+  }
+
+  /** Everyone answers each round, the host reveals it if it has to, and all move on to the end. */
+  async #playToTheEnd(players: readonly string[]): Promise<void> {
+    const host = players[0]!;
+    for (let moves = 0; moves < 100; moves += 1) {
+      const { stage } = await this.#gameStateOf(host);
+      if (stage.kind === 'ended') return;
+      if (stage.kind === 'rounds') {
+        for (const player of players) {
+          if (!(await this.hasAnswered(player))) await this.answer(player);
+        }
+        if (!(await this.revealSeenBy(host))) await this.revealEarly(host);
+      }
+      for (const player of players) await this.getReadyToMoveOn(player);
+    }
+    throw new Error('The game does not reach its end');
+  }
+
+  /** The device shows the games it keeps, and asks who of them deleted their data. */
+  async historySeenBy(user: string): Promise<readonly HistoryGameView[]> {
+    const entries = [...this.#playerCalled(user).history.values()].sort(
+      (one, other) => other.playedAt.getTime() - one.playedAt.getTime(),
+    );
+    const forgotten = await this.#account().forgottenPlayers.execute(
+      entries.flatMap(({ ranking }) => ranking.map(({ playerId }) => playerId)),
+    );
+    return entries.map((entry) => historyGameViewOf(entry, new Set(forgotten)));
+  }
+
+  async historyKeptInTheAccount(user: string): Promise<readonly HistoryGameView[]> {
+    const device = this.#playerCalled(user);
+    if (!device.email) throw new Error(`${user} is signed in to no account`);
+    const entries = await this.#account().getHistory.execute(device.identity);
+    return entries.map((entry) => historyGameViewOf(entry, new Set()));
+  }
+
+  async dilemmasPlayedOnTheDevice(user: string): Promise<readonly string[]> {
+    return this.#playerCalled(user).played;
+  }
+
+  async identityBeforeSigningInExists(user: string): Promise<boolean> {
+    return !this.#deletedIdentities.has(this.#identityBeforeSigningInOf(user));
+  }
+
+  async personalDataBeforeSigningIn(user: string): Promise<Readonly<Record<string, unknown>>> {
+    return this.#personalData().exportData.execute(this.#identityBeforeSigningInOf(user));
+  }
+
+  // Signing in on the screen: only the device goes through it.
+
+  async openTheSignIn(): Promise<boolean> {
+    throw new Error('Only the device has the ways to the sign-in: the scenario must be @screen');
+  }
+
+  async emailUseToldTo(): Promise<EmailUseView> {
+    throw new Error('Only the device tells what the email is for: the scenario must be @screen');
+  }
+
+  async requestSignInLink(): Promise<void> {
+    throw new Error('Only the device asks for the sign-in link: the scenario must be @screen');
+  }
+
+  async signInLinksSentTo(): Promise<number> {
+    throw new Error(
+      'Only the authentication provider sends the links: the scenario must be @screen',
+    );
+  }
+
+  async expireTheSignInLink(): Promise<void> {
+    throw new Error(
+      'Only the authentication provider sends the links: the scenario must be @screen',
+    );
+  }
+
+  async openTheSignInLink(): Promise<void> {
+    throw new Error('Only the device opens the sign-in link: the scenario must be @screen');
+  }
+
+  async signInOutcomeSeenBy(): Promise<SignInOutcomeView | undefined> {
+    throw new Error('Only the device opens the sign-in link: the scenario must be @screen');
+  }
+
+  async confirmTheEmail(): Promise<void> {
+    throw new Error('Only the device opens the sign-in link: the scenario must be @screen');
+  }
+
+  async continueAfterSigningIn(): Promise<void> {
+    throw new Error('Only the device goes back after signing in: the scenario must be @screen');
+  }
+
+  async requestAnotherSignInLink(): Promise<void> {
+    throw new Error('Only the device asks for the sign-in link: the scenario must be @screen');
+  }
+
+  async signInWaitSeenBy(): Promise<SignInWaitView | undefined> {
+    throw new Error('Only the device waits for the sign-in link: the scenario must be @screen');
+  }
+
+  async resendTheSignInLink(): Promise<void> {
+    throw new Error('Only the device waits for the sign-in link: the scenario must be @screen');
+  }
+
+  async openTheHistory(): Promise<void> {
+    throw new Error('Only the device opens the history: the scenario must be @screen');
+  }
+
+  async placeOf(): Promise<AppPlace | undefined> {
+    throw new Error('Only the device knows where the player is: the scenario must be @screen');
+  }
+
+  #identityBeforeSigningInOf(user: string): string {
+    const before = this.#playerCalled(user).identityBeforeSigningIn;
+    if (!before) throw new Error(`${user} never signed in to an account`);
+    return before;
+  }
+
   // Sending a game to the group
 
   async openTheScreenToSend(sender: string): Promise<void> {
     const { identity } = this.#introduce(sender);
     // The room server lets nobody send a game before the first access.
-    if (this.#devices.has(identity)) await this.#firstAccessGate.ensureDone(identity);
+    if (this.#devices.has(sender)) await this.#firstAccessGate.ensureDone(identity);
     const open = this.#sendScreens.get(sender);
     if (open && open.step !== 'sent') return;
     this.#sendScreens.set(sender, newSendScreen(sender));
@@ -4963,7 +5355,7 @@ export class AcceptanceDriver implements GameDriver {
   async nicknameClaimedBy(user: string): Promise<string | undefined> {
     const sentGameId = this.#sentGameScreens.get(user)?.sentGameId ?? this.#sentGameId;
     const game = sentGameId && (await this.#sentGames.findById(sentGameId));
-    return (game && game.memberOf(identityOf(user))?.nickname) || undefined;
+    return (game && game.memberOf(this.#introduce(user).identity)?.nickname) || undefined;
   }
 
   async toldToChooseAnotherNickname(user: string): Promise<boolean> {
@@ -5224,8 +5616,8 @@ export class AcceptanceDriver implements GameDriver {
 
   /** The device that opens the link is past the first access, as the room server asks it to be. */
   async #openTheLink(user: string, sentGameId: string): Promise<void> {
-    const { identity } = this.#introduce(user);
-    if (!(await this.#passesTheFirstAccess(identity))) {
+    this.#introduce(user);
+    if (!(await this.#passesTheFirstAccess(user))) {
       throw new Error(`${user} opens the link before the first access`);
     }
     this.#sentGameScreens.set(user, {
@@ -5409,10 +5801,10 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   /** Whether the device is past the first access; one the scenario never brought in finished it. */
-  async #passesTheFirstAccess(identity: string): Promise<boolean> {
-    if (!this.#devices.has(identity)) return true;
+  async #passesTheFirstAccess(user: string): Promise<boolean> {
+    if (!this.#devices.has(user)) return true;
     try {
-      await this.#firstAccessGate.ensureDone(identity);
+      await this.#firstAccessGate.ensureDone(this.#playerCalled(user).identity);
       return true;
     } catch (error) {
       if (error instanceof FirstAccessRequiredError) return false;
@@ -5434,11 +5826,12 @@ export class AcceptanceDriver implements GameDriver {
     seals: this.#sealProvider,
     identityOf: (user) => this.#introduce(user).identity,
     ensureDevice: async (user) => {
-      if (!this.#devices.has(this.#introduce(user).identity)) await this.finishFirstAccess(user);
+      this.#introduce(user);
+      if (!this.#devices.has(user)) await this.finishFirstAccess(user);
     },
     ensureFirstAccess: async (user) => {
       const { identity } = this.#introduce(user);
-      if (this.#devices.has(identity)) await this.#firstAccessGate.ensureDone(identity);
+      if (this.#devices.has(user)) await this.#firstAccessGate.ensureDone(identity);
     },
     dilemmaReports: new ModerationDilemmaReports(this.#moderation.receiveDilemmaReport),
     teachModeration: (dilemmaId, text) => this.#moderationCatalog.learn(dilemmaId, text),
@@ -5583,6 +5976,18 @@ export class AcceptanceDriver implements GameDriver {
       this.#daily.membersOfTheLeague as (
         ...each: unknown[]
       ) => ReturnType<GameDriver['membersOfTheLeague']>
+    )(...args);
+  readonly nicknameInTheLeague: GameDriver['nicknameInTheLeague'] = (...args) =>
+    (
+      this.#daily.nicknameInTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['nicknameInTheLeague']>
+    )(...args);
+  readonly leaguesOnTheHome: GameDriver['leaguesOnTheHome'] = (...args) =>
+    (
+      this.#daily.leaguesOnTheHome as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leaguesOnTheHome']>
     )(...args);
   readonly founderOfTheLeague: GameDriver['founderOfTheLeague'] = (...args) =>
     (

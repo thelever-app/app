@@ -7,6 +7,9 @@ import {
   DilemmaPreviewResponseDto,
   type ErrorCodeDto,
   FirstAccessResponseDto,
+  ForgottenPlayersResponseDto,
+  type HistoryEntryDto,
+  HistoryResponseDto,
   HttpErrorDto,
   type IllegalContentNoticeRequestDto,
   type ModerationNoticeDto,
@@ -188,6 +191,16 @@ export interface RoomApi {
   objectToAnalytics(objects: boolean): Promise<void>;
   /** Asks for the data of the player to be deleted. */
   requestDataDeletion(): Promise<void>;
+  /** As the account the device signed in to: the device, by the token it had, passes it its data. */
+  mergeDevice(deviceToken: string): Promise<void>;
+  /** As the new anonymous identity of the device: it goes on with what the account accepted. */
+  signOutOf(accountToken: string): Promise<void>;
+  /** The account keeps these games of the history of the device. */
+  uploadHistory(entries: readonly HistoryEntryDto[]): Promise<void>;
+  /** The history of the account, the latest game first. */
+  accountHistory(): Promise<readonly HistoryEntryDto[]>;
+  /** Which of these players of the history deleted their data. */
+  forgottenPlayers(playerIds: readonly string[]): Promise<readonly string[]>;
 }
 
 /** The parameters of the link the app opened with that say where the visit came from. */
@@ -413,6 +426,13 @@ export function httpRoomApi({
     objectToAnalytics: (objects) =>
       call('POST', '/my-data/analytics-objection', NO_CONTENT, { objects }),
     requestDataDeletion: () => call('POST', '/my-data/deletion', NO_CONTENT, {}),
+    mergeDevice: (deviceToken) => call('POST', '/account/merge', NO_CONTENT, { deviceToken }),
+    signOutOf: (accountToken) => call('POST', '/account/sign-out', NO_CONTENT, { accountToken }),
+    uploadHistory: (entries) => call('POST', '/history', NO_CONTENT, { entries }),
+    accountHistory: async () => (await call('GET', '/history', HistoryResponseDto)).entries,
+    forgottenPlayers: async (playerIds) =>
+      (await call('POST', '/history/forgotten-players', ForgottenPlayersResponseDto, { playerIds }))
+        .forgotten,
     dailyDilemmas: async (day, language) =>
       (
         await call(

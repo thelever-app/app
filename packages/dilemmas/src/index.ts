@@ -179,3 +179,4 @@ export {
 export { ForgetEndedDailyVotesUseCase } from './application/use-cases/forget-ended-daily-votes.use-case.ts';
 export { ForgetDailyVotesOfUseCase } from './application/use-cases/forget-daily-votes-of.use-case.ts';
 export { PublishDailyWorldResultsUseCase } from './application/use-cases/publish-daily-world-results.use-case.ts';
+export { MergeIdentityUseCase } from './application/use-cases/merge-identity.use-case.ts';

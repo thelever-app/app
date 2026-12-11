@@ -50,3 +50,5 @@ export {
   type ExportConsentData,
   ExportConsentDataUseCase,
 } from './application/use-cases/consent-personal-data.use-case.ts';
+export { MergeIdentityUseCase } from './application/use-cases/merge-identity.use-case.ts';
+export { CopyConsentUseCase } from './application/use-cases/copy-consent.use-case.ts';

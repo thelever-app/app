@@ -30,6 +30,11 @@ export interface WorldResultRepository {
   receiptsOf(identity: string): Promise<{ readonly dilemmaId: string; readonly version: number }[]>;
   /** Forgets every mark of that identity; the answers it added stay, counted without anyone. */
   forgetReceiptsOf(identity: string): Promise<void>;
+  /**
+   * Gives `into` the marks of `from` it does not have, and forgets those of `from`: who voted with
+   * both counts once for each version. The answers stay as they were counted.
+   */
+  moveReceipts(from: string, into: string): Promise<void>;
   /** How many answered that version right now, published or not: a total that tells no one's vote. */
   answersOf(dilemmaId: string, version: number): Promise<number>;
   /** The published answers to each option of that version, by position; an option nobody voted has none. */

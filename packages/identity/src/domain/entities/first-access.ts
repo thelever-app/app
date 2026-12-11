@@ -68,6 +68,25 @@ export class FirstAccess {
     return new FirstAccess(identity, regionOf(country), undefined, now, requestCode.value);
   }
 
+  /**
+   * A device that signs out of an account goes on with a new identity and the first access of
+   * the account, its region and the age declared with it, under a request code of its own.
+   */
+  static continuing(
+    account: FirstAccess,
+    {
+      identity,
+      now,
+      requestCode,
+    }: {
+      readonly identity: string;
+      readonly now: Date;
+      readonly requestCode: RequestCodeVO;
+    },
+  ): FirstAccess {
+    return new FirstAccess(identity, account.#region, account.#age, now, requestCode.value);
+  }
+
   static fromSnapshot(snapshot: FirstAccessSnapshot): FirstAccess {
     const { identity, region, birthYear, birthMonth, lastOpenedAt, requestCode } = snapshot;
     const age =

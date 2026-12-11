@@ -281,7 +281,7 @@ export class PostgresIssueRepository implements IssueRepository {
           })),
         )
         .onConflict((conflict) =>
-          conflict.column('id').doUpdateSet({ identity: unlinked('dilemma_reports', 'identity') }),
+          conflict.column('id').doUpdateSet({ identity: relinked('dilemma_reports', 'identity') }),
         )
         .execute();
     }
@@ -302,7 +302,7 @@ export class PostgresIssueRepository implements IssueRepository {
         )
         .onConflict((conflict) =>
           conflict.column('id').doUpdateSet({
-            identity: unlinked('nickname_reports', 'identity'),
+            identity: relinked('nickname_reports', 'identity'),
             owner: unlinked('nickname_reports', 'owner'),
           }),
         )
@@ -334,6 +334,16 @@ export class PostgresIssueRepository implements IssueRepository {
         .execute();
     }
   }
+}
+
+/**
+ * The identity of who sent an entry, which a save may pass to the account a device signs in to, or
+ * empty, but never fill again once emptied: what unlinking someone takes away.
+ */
+function relinked(table: string, column: string) {
+  return sql<
+    string | null
+  >`case when ${sql.ref(`${table}.${column}`)} is null then null else ${sql.ref(`excluded.${column}`)} end`;
 }
 
 /** A column that a save may empty, never fill again: what unlinking someone takes away. */

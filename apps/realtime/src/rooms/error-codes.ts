@@ -120,10 +120,13 @@ import { FirstAccessRequiredError } from '@thelever-app/integrations/first-acces
 import { InvalidAccessCodeError } from '../identity/access-gate.ts';
 import { InvalidAppCheckError } from '../identity/app-check-verifier.ts';
 import { InvalidTokenError } from '../identity/token-verifier.ts';
+import { AccountRequiredError, AnonymousRequiredError } from '../identity/account-errors.ts';
 
 /** Each error a client can cause, with its stable code. Anything else is a fault of the server. */
 const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])[] = [
   [InvalidTokenError, 'invalid-token'],
+  [AccountRequiredError, 'account-required'],
+  [AnonymousRequiredError, 'anonymous-required'],
   [InvalidAppCheckError, 'invalid-app-check'],
   [InvalidAccessCodeError, 'invalid-access-code'],
   [RoomNotFoundError, 'room-not-found'],

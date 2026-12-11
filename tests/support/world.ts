@@ -6,11 +6,14 @@ import type {
   CardView,
   ContactView,
   GameDriver,
+  HistoryGameView,
   ModerationNoticeView,
   CreditsView,
   DonationLinks,
   FundingView,
   PublicPageView,
+  RankedView,
+  RankingLineView,
   RoomChoices,
   RoundSetting,
   SentGameSetup,
@@ -209,6 +212,24 @@ export class GameWorld extends World {
 
   /** The vote a member had in a dilemma before changing it. */
   voteBefore: string | null | undefined;
+
+  /** The email of the account the scenario speaks of as "the account", once a step created it. */
+  account: string | undefined;
+
+  /** The league a step named, for a later step to speak of it as "the league". */
+  leagueName: string | undefined;
+
+  /** The ranking of the week a member saw before a step changed their device. */
+  rankingBefore: readonly RankingLineView[] = [];
+
+  /** The games of the history a device showed, as a step opened it. */
+  history: readonly HistoryGameView[] = [];
+
+  /** The ranking the player saw at the end of the game, before opening it in the history. */
+  rankingAtTheEnd: readonly RankedView[] = [];
+
+  /** The history each device showed before a step changed what it shows, by its user. */
+  readonly historiesBefore = new Map<string, readonly HistoryGameView[]>();
 
   /** The dilemmas of the test data the scenario calls by a name, by that name. */
   readonly #named = new Map<string, string>();
@@ -516,14 +537,14 @@ export class GameWorld extends World {
     await this.driver.endTheDeadline();
   }
 
-  /** The player goes through the first access on a new device, declaring that age. */
-  async declaredAge(age: number): Promise<void> {
-    await this.driver.newDevice(this.player, { country: 'ES' });
-    await this.driver.openApp(this.player);
-    await this.driver.declareAge(this.player, age);
-    await this.driver.acceptTerms(this.player);
-    await this.driver.giveGameConsent(this.player);
-    await this.driver.answerCookieConsent(this.player);
+  /** `user`, the player unless said, goes through the first access on a new device, declaring that age. */
+  async declaredAge(age: number, user = this.player): Promise<void> {
+    await this.driver.newDevice(user, { country: 'ES' });
+    await this.driver.openApp(user);
+    await this.driver.declareAge(user, age);
+    await this.driver.acceptTerms(user);
+    await this.driver.giveGameConsent(user);
+    await this.driver.answerCookieConsent(user);
   }
 
   /** Who in the room follows the game on their screen now. */

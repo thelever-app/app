@@ -92,6 +92,15 @@ export class InMemoryWorldResultRepository implements WorldResultRepository {
     }
   }
 
+  async moveReceipts(from: string, into: string): Promise<void> {
+    for (const receipt of [...this.#receipts]) {
+      const [owner, version] = JSON.parse(receipt) as [string, string];
+      if (owner !== from) continue;
+      this.#receipts.delete(receipt);
+      this.#receipts.add(JSON.stringify([into, version]));
+    }
+  }
+
   async answersOf(dilemmaId: string, version: number): Promise<number> {
     let answers = 0;
     for (const [key, count] of this.#counts) {

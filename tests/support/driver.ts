@@ -1170,8 +1170,16 @@ export interface GameDriver {
   firstAccessScreenOfTheVisitor(): Promise<FirstAccessScreen>;
   /** The visitor finishes the first access where the app has it, as an adult of 30. */
   visitorFinishesTheFirstAccess(): Promise<void>;
-  /** The visitor votes the dilemma alone in the app: its first option, predicting that half the world voted the same. */
-  voteAlone(name: string): Promise<void>;
+  /**
+   * `user`, the visitor if none, votes the dilemma alone in the app: its first option, predicting
+   * that half the world voted the same.
+   */
+  voteAlone(name: string, user?: string): Promise<void>;
+  /**
+   * `user` tries to vote the dilemma alone in the app, on a device that keeps no vote of theirs:
+   * whether the world result counted it.
+   */
+  tryToVoteAlone(user: string, name: string): Promise<boolean>;
   /** The answers the world result of the dilemma counts, once the results of the day are published. */
   worldAnswersOf(name: string): Promise<number>;
   /** Whether anything kept links the visitor to the option they voted. */
@@ -1247,6 +1255,87 @@ export interface GameDriver {
   openCookieChoices(user: string): Promise<void>;
   /** Whether `user` changes what they allow in the cookie manager opened again, ads included. */
   cookieChoicesChangeableBy(user: string): Promise<boolean>;
+  /** The age `user` declared, as the first access their device goes on with keeps it, today. */
+  declaredAgeOf(user: string): Promise<number | undefined>;
+  /** The browser data of the device of `user` are deleted: it goes on as a new device. */
+  deleteTheBrowserData(user: string): Promise<void>;
+
+  // Accounts and the history (glossary, «Cuenta» and «Historial»). A device is called by its user.
+
+  /**
+   * `user` registers an account with that email from their device, opening the link sent to it:
+   * the device keeps its identity, which is now the account's, and its history goes to the account.
+   */
+  register(user: string, email: string): Promise<void>;
+  /**
+   * `user` signs in on their device to the account of that email, opening the link sent to it: the
+   * device takes the identity of the account, what it had passes to the account, and its history
+   * joins that of the account.
+   */
+  signIn(user: string, email: string): Promise<void>;
+  /**
+   * `user` signs out of the account on their device: it goes on as a new identity, with the first
+   * access and the consents of the account, and forgets what is the account's: the history and the
+   * dilemmas played.
+   */
+  signOut(user: string): Promise<void>;
+  /** The email of the account the device of `user` is signed in to; none if it has no account. */
+  signedInAs(user: string): Promise<string | undefined>;
+  /**
+   * `user` plays that many games to their end on their device, each in a room of their own with two
+   * others, as its host: the device keeps each one in its history.
+   */
+  playGames(user: string, count: number): Promise<void>;
+  /** `user` opens the history on their device: the games it shows, the latest first. */
+  historySeenBy(user: string): Promise<readonly HistoryGameView[]>;
+  /** The history the room server keeps in the account the device of `user` is signed in to. */
+  historyKeptInTheAccount(user: string): Promise<readonly HistoryGameView[]>;
+  /** The dilemmas the device of `user` keeps as played, which it sends on entering a room. */
+  dilemmasPlayedOnTheDevice(user: string): Promise<readonly string[]>;
+  /**
+   * Whether the authentication provider still has the identity the device of `user` had before
+   * signing in to the account.
+   */
+  identityBeforeSigningInExists(user: string): Promise<boolean>;
+  /**
+   * What the room server keeps under the identity the device of `user` had before signing in to the
+   * account, as `personalDataOf` gives it.
+   */
+  personalDataBeforeSigningIn(user: string): Promise<Readonly<Record<string, unknown>>>;
+
+  // Signing in on the screen: what only the device goes through (only e2e).
+
+  /**
+   * From the screen `user` is on, they follow its way to «Entra o crea tu cuenta»: whether that
+   * screen opened.
+   */
+  openTheSignIn(user: string): Promise<boolean>;
+  /** What «Entra o crea tu cuenta» tells `user` the email is used for. */
+  emailUseToldTo(user: string): Promise<EmailUseView>;
+  /** On «Entra o crea tu cuenta», `user` writes the email and asks for the link. */
+  requestSignInLink(user: string, email: string): Promise<void>;
+  /** How many sign-in links were sent to the email. */
+  signInLinksSentTo(email: string): Promise<number>;
+  /** The last link sent to the email can no longer be used, as when it expired. */
+  expireTheSignInLink(email: string): Promise<void>;
+  /** `user` opens on their device the last link sent to the email. */
+  openTheSignInLink(user: string, email: string): Promise<void>;
+  /** What opening the link told `user`, the last time they opened one or confirmed its email. */
+  signInOutcomeSeenBy(user: string): Promise<SignInOutcomeView | undefined>;
+  /** On a link opened on a device that did not ask for it, `user` writes the email to confirm it. */
+  confirmTheEmail(user: string, email: string): Promise<void>;
+  /** Signed in, «Seguir»: back where `user` opened the sign-in. */
+  continueAfterSigningIn(user: string): Promise<void>;
+  /** On a link that expired, «Mandarme otro enlace»: to the same email. */
+  requestAnotherSignInLink(user: string): Promise<void>;
+  /** The wait for the link `user` is on, if they are. */
+  signInWaitSeenBy(user: string): Promise<SignInWaitView | undefined>;
+  /** Once the wait lets them, `user` sends the link again. */
+  resendTheSignInLink(user: string): Promise<void>;
+  /** `user` opens the history from the settings. */
+  openTheHistory(user: string): Promise<void>;
+  /** Which of the places the sign-in opens from `user` is on, if any. */
+  placeOf(user: string): Promise<AppPlace | undefined>;
 
   // Sending a game to the group. `sender` is the device that sends it, `user` any device.
 
@@ -1514,6 +1603,10 @@ export interface GameDriver {
   leagueInvitationSharedBy(user: string): Promise<SharedLink | undefined>;
   /** The nicknames of the members of the league with that name, in the order they joined. */
   membersOfTheLeague(name: string): Promise<readonly string[]>;
+  /** The nickname the device of `user` has in the league with that name; none if not a member. */
+  nicknameInTheLeague(user: string, name: string): Promise<string | undefined>;
+  /** The names of the leagues the home of `user` lists. */
+  leaguesOnTheHome(user: string): Promise<readonly string[]>;
   /** The nickname of the founder of the league with that name. */
   founderOfTheLeague(name: string): Promise<string | undefined>;
   /** `user` opens the link of the league of the scenario. */
@@ -1896,3 +1989,56 @@ export interface PublicPageView {
   /** Whether search engines may index it. */
   readonly indexable: boolean;
 }
+
+/** A game of the history, as the device shows it (glossary, «Historial»). */
+export interface HistoryGameView {
+  /** The day it was played, as YYYY-MM-DD. */
+  readonly day: string;
+  /** How many played it, which names the room. */
+  readonly players: number;
+  /** The nickname of the host, if the history shows it. */
+  readonly host: string | null;
+  /** The position of the player in its ranking, from 1. */
+  readonly position: number;
+  /** Each player in the ranking, null for whoever deleted their data, shown as «Player». */
+  readonly ranking: readonly { readonly nickname: string | null; readonly position: number }[];
+  readonly dilemmas: readonly HistoryDilemmaView[];
+}
+
+/** A dilemma of a game of the history. */
+export interface HistoryDilemmaView {
+  /** The texts of its options, in order. */
+  readonly options: readonly string[];
+  /** The text of the option the player voted; null if they did not vote it. */
+  readonly vote: string | null;
+  /** How many voted each option, in the order of the options; none in an anonymous room. */
+  readonly split: readonly number[] | undefined;
+  /** The nicknames of the others whose vote it shows. */
+  readonly votesOf: readonly string[];
+}
+
+/** What the sign-in says the email of an account is used for. */
+export type EmailUse = 'sign-in' | 'data-notices' | 'data-requests' | 'moderation-decisions';
+
+/** What «Entra o crea tu cuenta» tells about the email. */
+export interface EmailUseView {
+  readonly uses: readonly EmailUse[];
+  /** Whether it says it is never used for advertising. */
+  readonly neverForAdvertising: boolean;
+}
+
+/** What opening a sign-in link told the player. */
+export type SignInOutcomeView =
+  | { readonly kind: 'created' | 'signed-in'; readonly email: string }
+  | { readonly kind: 'expired' | 'email-needed' | 'failed' };
+
+/** The wait for the sign-in link. */
+export interface SignInWaitView {
+  /** The email it says the link was sent to. */
+  readonly sentTo: string;
+  /** How many seconds it still asks to wait before sending it again; none once it can. */
+  readonly resendInSeconds: number | undefined;
+}
+
+/** The places of the app the scenarios open the sign-in from. */
+export type AppPlace = 'home' | 'end-of-the-game' | 'settings' | 'history';

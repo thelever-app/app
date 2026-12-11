@@ -27,6 +27,7 @@ const gameState = {
   readyToMoveOn: [],
   ranking: null,
   results: null,
+  history: null,
   inGame: true,
   hostId: 'player-1',
   serverTime: '2026-11-09T10:01:12.345Z',
@@ -263,6 +264,43 @@ describe('GameStateDto', () => {
             { optionId: 'option-2', count: 1 },
           ],
         },
+      },
+    });
+
+    // Assert
+    expect(result.success).toBe(true);
+  });
+
+  it('should accept, once the rounds are over, the game as the history keeps it', () => {
+    // Act
+    const result = GameStateDto.safeParse({
+      ...gameState,
+      stage: { kind: 'ended', movedOnBy: null, step: null },
+      history: {
+        gameId: 'game-1',
+        playedAt: '2026-11-09T10:00:00.000Z',
+        variant: 'nominal',
+        playerCount: 2,
+        playerId: 'player-2',
+        position: 1,
+        ranking: [
+          {
+            playerId: 'player-2',
+            nickname: 'Bea',
+            avatar: { face: 'face-01', color: 'khaki' },
+            position: 1,
+          },
+        ],
+        dilemmas: [
+          {
+            dilemmaId: 'dilemma-1',
+            version: 1,
+            text: '¿Desvías el tranvía?',
+            options: [{ optionId: 'option-1', text: 'Sí' }],
+            vote: 'option-1',
+            split: [{ optionId: 'option-1', count: 2 }],
+          },
+        ],
       },
     });
 

@@ -424,6 +424,29 @@ export class Room {
   }
 
   /**
+   * A device signs in to an account: its player, or that it was expelled, is of the account. Where
+   * the account already is, nothing changes and it answers false: the account wins, and the device
+   * leaves as whoever deletes their data.
+   */
+  relink(from: string, into: string): boolean {
+    if (this.playerWith(into) || this.#expelled.has(into)) return false;
+    const player = this.playerWith(from);
+    if (player) {
+      player.relink(into);
+    } else if (this.#expelled.has(from)) {
+      const expelled = [...this.#expelled];
+      this.#expelled.clear();
+      for (const [identity, entry] of expelled) {
+        this.#expelled.set(identity === from ? into : identity, entry);
+      }
+    } else {
+      return false;
+    }
+    this.#version += 1;
+    return true;
+  }
+
+  /**
    * Whoever is behind the player of that identity withdrew the game consent or deleted their data,
    * once they left the room: in it they stay, for the others, under the generic nickname of the
    * room and tied to nobody, and the room forgets it expelled them.

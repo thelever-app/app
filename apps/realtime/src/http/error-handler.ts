@@ -10,6 +10,8 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'invalid-token': 401,
   'invalid-app-check': 401,
   'invalid-access-code': 403,
+  'account-required': 403,
+  'anonymous-required': 403,
   'invalid-avatar': 400,
   'invalid-room-setting': 400,
   'invalid-page': 400,

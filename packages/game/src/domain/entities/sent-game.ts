@@ -802,6 +802,21 @@ export class SentGame {
   }
 
   /**
+   * A device signs in to an account: the member it claimed is of the account. Where the account
+   * already claimed one, nothing changes and it answers false: the account wins, and the device
+   * leaves as whoever deletes their data.
+   */
+  relink(from: string, into: string): boolean {
+    const member = [...this.#members.values()].find(
+      (candidate) => candidate.identity?.value === from,
+    );
+    if (!member || this.memberOf(into)) return false;
+    member.identity = new IdVO(into);
+    this.#version += 1;
+    return true;
+  }
+
+  /**
    * Whoever is behind the device withdrew the game consent or deleted their data: the member is free
    * again, as «Jugador N» like a forgotten player of a room, without their answers, nor what the
    * others predicted about them.

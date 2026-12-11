@@ -2,7 +2,7 @@ import { SEED_DILEMMAS } from '@thelever-app/dilemmas/seed';
 import { DistributionPredictionVO } from '@thelever-app/game';
 import { CONTRACT_VERSION, type GameStateDto } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { TokenVerifier } from '../../../identity/token-verifier.ts';
+import type { TokenVerifier, VerifiedToken } from '../../../identity/token-verifier.ts';
 import { FakeTokenVerifier, tokenOf } from '../../support/fake-token-verifier.ts';
 import { gameInDecisionPhase, startRoomServer, TestClient } from '../../support/room-server.ts';
 
@@ -48,7 +48,7 @@ class HeldTokenVerifier implements TokenVerifier {
     await this.#verifying;
   }
 
-  async verify(token: string): Promise<string> {
+  async verify(token: string): Promise<VerifiedToken> {
     if (this.#held) {
       this.#startVerifying();
       await this.#held;

@@ -682,6 +682,30 @@ describe('A sent game', () => {
     ]);
   });
 
+  it('makes the member a device claimed the member of the account it signs in to', () => {
+    const game = sentGame();
+    game.claim('Luis', 'TestLuisIdentity', false);
+    const version = game.version;
+
+    const relinked = game.relink('TestLuisIdentity', 'TestLuisAccount');
+
+    expect(relinked).toBe(true);
+    expect(game.memberOf('TestLuisAccount')?.id).toBe('Luis');
+    expect(game.memberOf('TestLuisIdentity')).toBeNull();
+    expect(game.version).toBe(version + 1);
+  });
+
+  it('changes nothing where the account already claimed a member', () => {
+    const game = sentGame();
+    game.claim('Luis', 'TestLuisIdentity', false);
+    game.claim('Marta', 'TestLuisAccount', false);
+
+    const relinked = game.relink('TestLuisIdentity', 'TestLuisAccount');
+
+    expect(relinked).toBe(false);
+    expect(game.memberOf('TestLuisIdentity')?.id).toBe('Luis');
+  });
+
   it('keeps out a member who was taken out when their player deletes their data', () => {
     const game = sentGame();
     game.claim('Luis', 'TestLuisIdentity', false);

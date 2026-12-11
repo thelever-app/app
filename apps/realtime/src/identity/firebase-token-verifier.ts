@@ -1,4 +1,4 @@
-import { InvalidTokenError, type TokenVerifier } from './token-verifier.ts';
+import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from './token-verifier.ts';
 
 /**
  * The codes Firebase Admin gives a token it does not accept. It also gives argument-error when it
@@ -15,11 +15,15 @@ const REJECTED_TOKEN_CODES = new Set([
 
 /** The part of Firebase Admin's Auth this verifier uses. */
 export interface FirebaseIdTokens {
-  verifyIdToken(token: string): Promise<{ readonly uid: string }>;
+  verifyIdToken(token: string): Promise<{
+    readonly uid: string;
+    readonly firebase: { readonly sign_in_provider: string };
+  }>;
 }
 
 /**
- * Checks the Firebase ID token of a player and returns their uid as the identity. Revocation is
+ * Checks the Firebase ID token of a player and returns their uid as the identity, with an account
+ * when it did not sign in anonymously. Revocation is
  * not checked: it would add a call to Google on every connection, and an anonymous player cannot
  * sign out elsewhere.
  */
@@ -30,10 +34,10 @@ export class FirebaseTokenVerifier implements TokenVerifier {
     this.#idTokens = idTokens;
   }
 
-  async verify(token: string): Promise<string> {
+  async verify(token: string): Promise<VerifiedToken> {
     try {
-      const { uid } = await this.#idTokens.verifyIdToken(token);
-      return uid;
+      const { uid, firebase } = await this.#idTokens.verifyIdToken(token);
+      return { identity: uid, hasAccount: firebase.sign_in_provider !== 'anonymous' };
     } catch (error) {
       const code = (error as { code?: unknown } | null)?.code;
       if (typeof code === 'string' && REJECTED_TOKEN_CODES.has(code)) throw new InvalidTokenError();

@@ -1,3 +1,4 @@
+import type { HistoryRepository } from '../ports/history-repository.port.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
 import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
@@ -34,6 +35,7 @@ export class EraseGameDataUseCase implements EraseGameData {
   readonly #sentGameRepository: SentGameRepository | undefined;
   readonly #leagues:
     { readonly leagues: LeagueRepository; readonly days: LeagueDayRepository } | undefined;
+  readonly #history: HistoryRepository | undefined;
 
   constructor(
     roomRepository: RoomRepository,
@@ -43,7 +45,9 @@ export class EraseGameDataUseCase implements EraseGameData {
     randomness: Randomness,
     sentGameRepository?: SentGameRepository,
     leagues?: { readonly leagues: LeagueRepository; readonly days: LeagueDayRepository },
+    history?: HistoryRepository,
   ) {
+    this.#history = history;
     this.#leagues = leagues;
     this.#randomness = randomness;
     this.#sentGameRepository = sentGameRepository;
@@ -54,9 +58,12 @@ export class EraseGameDataUseCase implements EraseGameData {
   }
 
   async execute(identity: string): Promise<void> {
+    const players: string[] = [];
     for (const roomId of await this.#roomRepository.findIdsTiedTo(identity)) {
-      await this.#eraseFrom(roomId, identity);
+      const player = await this.#eraseFrom(roomId, identity);
+      if (player) players.push(player);
     }
+    await this.#history?.forget(identity, players);
     const sentGames = this.#sentGameRepository;
     if (sentGames) {
       for (const sentGameId of await sentGames.findIdsWith(identity)) {
@@ -89,15 +96,16 @@ export class EraseGameDataUseCase implements EraseGameData {
     }
   }
 
-  async #eraseFrom(roomId: string, identity: string): Promise<void> {
+  /** The player the identity was in the room, if it played there. */
+  async #eraseFrom(roomId: string, identity: string): Promise<string | undefined> {
     const room = await this.#roomRepository.findById(roomId);
-    if (!room) return;
+    if (!room) return undefined;
     const player = room.playerWith(identity);
     if (!player) {
       // Expelled: the room only keeps that it expelled the identity, and forgets it.
       room.forget(identity);
       await this.#roomRepository.save(room);
-      return;
+      return undefined;
     }
     const now = this.#clock.now();
     const games = [];
@@ -134,5 +142,6 @@ export class EraseGameDataUseCase implements EraseGameData {
     } else {
       await notifyRoom(room, roomEvents, this.#notifier);
     }
+    return player.id;
   }
 }

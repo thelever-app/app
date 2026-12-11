@@ -1036,7 +1036,16 @@
     "cookies": "Cookies et publicités",
     "cookiesDetail": "Modifier ce que tu autorises",
     "deleteData": "Supprimer mes données",
-    "deleteDataDetail": "Tout, en un mois maximum"
+    "deleteDataDetail": "Tout, en un mois maximum",
+    "account": "Compte",
+    "connected": "Compte connecté",
+    "myGames": "Mes parties",
+    "gamesHere_one": "{{count}} partie sur ce téléphone",
+    "gamesHere_other": "{{count, number}} parties sur ce téléphone",
+    "gamesHere_many": "{{count, number}} parties sur ce téléphone",
+    "games_one": "{{count}} partie",
+    "games_other": "{{count, number}} parties",
+    "games_many": "{{count, number}} parties"
   },
   "credits": {
     "title": "Crédits et licences",
@@ -1681,5 +1690,86 @@
     "fewBody_one": "{{count}} des {{needed}} réponses nécessaires pour afficher le résultat du monde.",
     "fewBody_many": "{{count, number}} des {{needed}} réponses nécessaires pour afficher le résultat du monde.",
     "fewBody_other": "{{count, number}} des {{needed}} réponses nécessaires pour afficher le résultat du monde."
+  },
+  "account": {
+    "signIn": "Se connecter ou créer un compte",
+    "enter": "Se connecter",
+    "haveAccount": "J'ai déjà un compte",
+    "back": "Retour",
+    "email": "Ton e-mail",
+    "emailPlaceholder": "nom@exemple.fr",
+    "dismiss": "Fermer l'avis",
+    "sendFailed": "Le lien n'a pas pu être envoyé. Réessaie.",
+    "form": {
+      "title": "Connecte-toi ou crée ton compte",
+      "use": "Nous l'utilisons pour te connecter, pour te prévenir au sujet de tes données, pour vérifier que c'est bien toi si tu nous demandes quelque chose à leur sujet et pour te dire ce que nous décidons sur tes signalements ou ton contenu. Jamais pour la publicité.",
+      "send": "M'envoyer le lien",
+      "missing": "Écris ton e-mail"
+    },
+    "check": {
+      "title": "Vérifie ta boîte mail",
+      "text": "Nous avons envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur ce téléphone pour te connecter.",
+      "change": "Ce n'est pas le bon ? Change-le",
+      "spam": "S'il n'arrive pas d'ici deux minutes, regarde dans le dossier spam ou promotions.",
+      "resendIn": "Renvoyer dans {{time}}",
+      "resend": "Renvoyer le lien"
+    },
+    "opening": "Connexion…",
+    "signedIn": "Tu es connecté à ton compte",
+    "created": "Compte créé",
+    "continue": "Continuer",
+    "expired": {
+      "title": "Ce lien a expiré",
+      "text": "Par sécurité, les liens ne valent qu'un moment. Nous en envoyons un nouveau au même e-mail.",
+      "again": "M'envoyer un autre lien",
+      "otherEmail": "Utiliser un autre e-mail"
+    },
+    "confirm": {
+      "title": "Confirme ton e-mail",
+      "text": "Tu as ouvert le lien sur un autre appareil que celui qui l'a demandé. Écris ton e-mail pour te connecter ici.",
+      "enter": "Se connecter"
+    },
+    "retry": "Demander un autre lien",
+    "signOut": {
+      "title": "Se déconnecter ?",
+      "confirm": "Se déconnecter",
+      "cancel": "Annuler"
+    }
+  },
+  "history": {
+    "title": "Historique",
+    "onlyHere": "Tes parties sont seulement sur ce téléphone.",
+    "empty": {
+      "title": "Tu n'as encore joué aucune partie",
+      "text": "Quand tu joueras, tu verras ici tes votes, le classement final et, dans les salles nominatives, comment le groupe s'est réparti."
+    },
+    "room_one": "Salle de {{count}} joueur",
+    "room_other": "Salle de {{count, number}} joueurs",
+    "room_many": "Salle de {{count, number}} joueurs",
+    "today": "Aujourd'hui, {{time}}",
+    "yesterday": "Hier, {{time}}",
+    "variant": {
+      "nominal": "nominative",
+      "anonymous": "anonyme"
+    },
+    "roomVariant": {
+      "nominal": "salle nominative",
+      "anonymous": "salle anonyme"
+    },
+    "players_one": "{{count}} joueur",
+    "players_other": "{{count, number}} joueurs",
+    "players_many": "{{count, number}} joueurs",
+    "placed": "tu as fini {{place}}",
+    "yourVote": "{{option}} · ton vote",
+    "yourVotes": "Tes votes",
+    "noVote": "Pas de vote",
+    "noSplit": "Une salle anonyme ne garde pas comment le groupe s'est réparti.",
+    "ranking": "Classement",
+    "rankingAnonymous": "Qui a le mieux lu le groupe",
+    "forgotten": "Joueur",
+    "footnote": {
+      "nominal": "Ici tu vois tes votes, comment le groupe s'est réparti et le classement. Les votes de chacun n'ont été visibles que pendant la révélation. Si quelqu'un supprime ses données, il apparaît comme « Joueur ».",
+      "anonymous": "Ici tu vois tes votes et le classement. Personne n'a vu le vote de personne. Si quelqu'un supprime ses données, il apparaît comme « Joueur »."
+    }
   }
 }

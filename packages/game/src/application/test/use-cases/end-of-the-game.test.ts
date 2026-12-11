@@ -1,3 +1,4 @@
+import { InMemoryHistoryRepository } from '../../../adapters/in-memory/in-memory-history-repository.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
@@ -325,6 +326,50 @@ describe('The end of the game', () => {
       expect(state.results?.knownBestBy?.playerIds).toEqual([arranged.anaId]);
     });
 
+    it('should give each player of the game their entry of the history once the rounds are over', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { moveOn, getGameState, roomId, gameId, anaId, luisId, martaId, dilemmaIds } = arranged;
+      await toTheLastReveal(arranged);
+
+      // Act
+      await moveOn.execute({ roomId, playerId: anaId, fromPosition: dilemmaIds.length - 1 });
+
+      // Assert
+      const state = await getGameState.execute({ gameId, playerId: luisId, language: 'es' });
+      const entry = state.history;
+      expect(entry).toMatchObject({ gameId, variant: 'nominal', playerCount: 3 });
+      expect(entry?.position).toBe(
+        state.ranking?.find(({ playerId }) => playerId === luisId)?.position,
+      );
+      expect(entry?.ranking.map(({ playerId }) => playerId).sort()).toEqual(
+        [anaId, luisId, martaId].sort(),
+      );
+      expect(entry?.ranking.find(({ playerId }) => playerId === anaId)?.nickname).toBe('Ana');
+      expect(entry?.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(dilemmaIds);
+      const [first] = entry?.dilemmas ?? [];
+      const own = state.answers.find(({ dilemmaId }) => dilemmaId === first?.dilemmaId);
+      expect(first?.vote).toBe(own?.vote);
+      expect(first?.text).toBe(state.dilemmas[0]?.text);
+      expect(first?.split?.reduce((total, { count }) => total + count, 0)).toBeGreaterThan(0);
+      expect(JSON.stringify(entry)).not.toContain('votePredictions');
+    });
+
+    it('should give no entry of the history while the rounds go on', async () => {
+      // Arrange
+      const arranged = await arrange();
+
+      // Act
+      const state = await arranged.getGameState.execute({
+        gameId: arranged.gameId,
+        playerId: arranged.luisId,
+        language: 'es',
+      });
+
+      // Assert
+      expect(state.history).toBeNull();
+    });
+
     it('should hand the role of a host still disconnected over when the game ends', async () => {
       // Arrange
       const arranged = await arrange();
@@ -410,6 +455,32 @@ describe('The end of the game', () => {
       expect(
         lobby.rounds.every((round) => round.origin !== 'random' || round.withoutNewDilemmas),
       ).toBe(true);
+    });
+
+    it('should record who the players who left were, as they do not go on to the rematch', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { roomRepository, gameRepository, notifier, roomId, luisId } = arranged;
+      await toTheEnd(arranged);
+      const room = (await roomRepository.findById(roomId))!;
+      room.leave(luisId, [], new Date(0));
+      room.pullEvents();
+      await roomRepository.save(room);
+      const history = new InMemoryHistoryRepository();
+      const startRematch = new StartRematchUseCase(
+        roomRepository,
+        gameRepository,
+        notifier,
+        history,
+      );
+
+      // Act
+      await startRematch.execute({ roomId, playerId: room.host.id });
+
+      // Assert
+      expect((await roomRepository.findById(roomId))?.hasPlayer(luisId)).toBe(false);
+      await history.forget('TestLuisIdentity', []);
+      expect(await history.forgottenAmong([luisId])).toEqual([luisId]);
     });
 
     it('should not start a rematch before the game ends', async () => {

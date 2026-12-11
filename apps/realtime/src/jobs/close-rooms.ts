@@ -55,7 +55,8 @@ const db = database.db;
 // The job serves no connection: the repository never saves one under this name. A game that ends
 // when it closes the connections of a dead instance is recorded in the analytics, as in the rooms.
 const dependencies = privacyDependenciesIn(db, 'close-rooms');
-const { roomRepository, gameRepository, sentGameRepository, notifier, clock } = dependencies;
+const { roomRepository, gameRepository, sentGameRepository, history, notifier, clock } =
+  dependencies;
 const usage = privacyUseCases(dependencies).usage;
 
 try {
@@ -70,7 +71,7 @@ try {
       new CryptoRandomness(),
     ),
     runCommand: (command) => inTransaction(db, command),
-    deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock),
+    deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock, history),
     silentAfterMs: SILENT_AFTER_MS,
     logger,
   });

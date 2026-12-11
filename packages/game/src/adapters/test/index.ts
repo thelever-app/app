@@ -15,3 +15,7 @@ export {
   league as contractLeague,
   leagueDay as contractLeagueDay,
 } from './league-repository.contract.ts';
+export {
+  describeHistoryRepositoryContract,
+  historyEntry as contractHistoryEntry,
+} from './history-repository.contract.ts';

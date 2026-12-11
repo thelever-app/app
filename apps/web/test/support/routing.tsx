@@ -11,6 +11,7 @@ import { DonationUrlProvider } from '../../src/config/donation-url.tsx';
 import { SoundProvider } from '../../src/sound/sound-context.tsx';
 import { SILENT } from '../../src/sound/sound-effects.ts';
 import { soundPreference } from '../../src/sound/sound-preference.ts';
+import { type AccountOptions, TestAccount } from './account.tsx';
 
 /** Test data: the donation page of the environment of the tests. */
 export const TEST_DONATION_URL = 'https://ko-fi.test/thelever';
@@ -87,6 +88,11 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     withdrawGameConsent: unexpected('withdrawGameConsent'),
     objectToAnalytics: unexpected('objectToAnalytics'),
     requestDataDeletion: unexpected('requestDataDeletion'),
+    mergeDevice: unexpected('mergeDevice'),
+    signOutOf: unexpected('signOutOf'),
+    uploadHistory: unexpected('uploadHistory'),
+    accountHistory: unexpected('accountHistory'),
+    forgottenPlayers: vi.fn(async () => []),
     ...overrides,
   };
 }
@@ -109,6 +115,8 @@ interface RouteOptions {
   readonly path?: string;
   /** Whether the web runs inside the app of Google Play, which shows no donations. */
   readonly inPlayApp?: boolean;
+  /** The account of the device: anonymous and without history by default. */
+  readonly account?: AccountOptions;
 }
 
 /**
@@ -117,7 +125,7 @@ interface RouteOptions {
  */
 export async function renderAtRoute(
   ui: ReactNode,
-  { api, at = '/', path = '*', inPlayApp = false }: RouteOptions = {},
+  { api, at = '/', path = '*', inPlayApp = false, account = {} }: RouteOptions = {},
 ) {
   const i18n = await createI18n('es');
   const preference = soundPreference();
@@ -126,13 +134,15 @@ export async function renderAtRoute(
       <RoomApiProvider api={api ?? fakeRoomApi()}>
         <SoundProvider effects={SILENT} preference={preference}>
           <DonationUrlProvider donationUrl={inPlayApp ? undefined : TEST_DONATION_URL}>
-            <MemoryRouter initialEntries={[at]}>
-              <Routes>
-                <Route path={path} element={ui} />
-                {path !== '*' && <Route path="*" element={null} />}
-              </Routes>
-              <Location />
-            </MemoryRouter>
+            <TestAccount {...account}>
+              <MemoryRouter initialEntries={[at]}>
+                <Routes>
+                  <Route path={path} element={ui} />
+                  {path !== '*' && <Route path="*" element={null} />}
+                </Routes>
+                <Location />
+              </MemoryRouter>
+            </TestAccount>
           </DonationUrlProvider>
         </SoundProvider>
       </RoomApiProvider>

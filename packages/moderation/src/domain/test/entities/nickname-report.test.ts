@@ -38,4 +38,16 @@ describe('NicknameReport', () => {
       CommentTooLongError,
     );
   });
+
+  it('should pass to the account the report of a device that signs in, but not the nickname reported', () => {
+    // Arrange
+    const report = NicknameReport.receive(REPORT);
+
+    // Act
+    const relinked = report.relinked('TestIdentity', 'TestAccount');
+
+    // Assert
+    expect(relinked.toSnapshot()).toEqual({ ...REPORT, identity: 'TestAccount' });
+    expect(report.relinked('TestOwner', 'TestAccount')).toBe(report);
+  });
 });

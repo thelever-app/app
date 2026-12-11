@@ -51,7 +51,7 @@ export class ConnectHandler implements SocketMessageHandler<'connect'> {
   ): Promise<void> {
     if (contractVersion !== CONTRACT_VERSION) throw new Rejection('unsupported-contract-version');
     await this.#appCheckVerifier.verify(appCheckToken);
-    const identity = await this.#tokenVerifier.verify(token);
+    const { identity } = await this.#tokenVerifier.verify(token);
 
     const previous = connection.session;
     let session: Session;
