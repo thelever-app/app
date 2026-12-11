@@ -31,8 +31,13 @@ export interface AccountSession {
   openLink(link: string, email?: string): Promise<SignInOutcome>;
   /** Passes to the account what the device had, if signing in to it could not. */
   finishSigningIn(): Promise<void>;
-  /** The device goes on as a new anonymous identity, which keeps what the account accepted. */
+  /**
+   * The device goes on as a new anonymous identity, which keeps what the account accepted. If the
+   * room server cannot be told now, the device is signed out all the same and tells it later.
+   */
   signOut(): Promise<void>;
+  /** Gives the new identity what the account it signed out of accepted, if signing out could not. */
+  finishSigningOut(): Promise<void>;
 }
 
 /** The calls to the room server that take a token other than the one of the device now. */
@@ -59,8 +64,12 @@ export interface FirebaseAccountOptions {
 const WAITING_EMAIL_KEY = 'thelever.signInEmail';
 /** The token of the anonymous device that signed in to an account, until the account has its data. */
 const PENDING_MERGE_KEY = 'thelever.pendingMerge';
+/** The token of the account the device signed out of, until its new identity has what it accepted. */
+const PENDING_SIGN_OUT_KEY = 'thelever.pendingSignOut';
 
 const EXPIRED_CODES = new Set(['auth/expired-action-code', 'auth/invalid-action-code']);
+/** The room server will never take the token kept: too old, or no longer of what it was. */
+const SPENT_TOKEN_CODES = new Set(['invalid-token', 'account-required', 'anonymous-required']);
 
 function codeOf(error: unknown): unknown {
   return (error as { code?: unknown } | null)?.code;
@@ -95,12 +104,24 @@ export function firebaseAccount({
     }
   };
 
-  async function finishSigningIn(): Promise<void> {
-    const deviceToken = read(PENDING_MERGE_KEY);
-    if (deviceToken === undefined) return;
-    await server.mergeDevice(deviceToken);
-    write(PENDING_MERGE_KEY, undefined);
+  /**
+   * Calls the room server with the token kept under the key, until it answers; a token it will
+   * never take is dropped, and what was left to do with it stays undone.
+   */
+  async function settle(key: string, call: (token: string) => Promise<void>): Promise<void> {
+    const token = read(key);
+    if (token === undefined) return;
+    try {
+      await call(token);
+    } catch (error) {
+      const code = codeOf(error);
+      if (typeof code !== 'string' || !SPENT_TOKEN_CODES.has(code)) throw error;
+    }
+    write(key, undefined);
   }
+
+  const finishSigningIn = () => settle(PENDING_MERGE_KEY, (token) => server.mergeDevice(token));
+  const finishSigningOut = () => settle(PENDING_SIGN_OUT_KEY, (token) => server.signOutOf(token));
 
   return {
     email: async () => {
@@ -122,31 +143,41 @@ export function firebaseAccount({
       const device = auth.currentUser;
       // Before signing in: then the device is no longer signed in to say it was itself.
       const deviceToken = device?.isAnonymous ? await device.getIdToken() : undefined;
-      let isNewUser: boolean;
+      let credential: Awaited<ReturnType<typeof signInWithEmailLink>>;
       try {
-        isNewUser =
-          getAdditionalUserInfo(await signInWithEmailLink(auth, email, link))?.isNewUser ?? false;
+        credential = await signInWithEmailLink(auth, email, link);
       } catch (error) {
         const code = codeOf(error);
         if (typeof code === 'string' && EXPIRED_CODES.has(code)) return { kind: 'expired' };
         throw error;
       }
       write(WAITING_EMAIL_KEY, undefined);
+      // What the device showed of another account is not of this one.
+      if (device && !device.isAnonymous && device.uid !== credential.user.uid) forgetAccountData();
       if (deviceToken !== undefined) {
         write(PENDING_MERGE_KEY, deviceToken);
-        await finishSigningIn();
+        // Signed in all the same: the app tries again on opening.
+        await finishSigningIn().catch(() => undefined);
       }
+      const isNewUser = getAdditionalUserInfo(credential)?.isNewUser ?? false;
       return { kind: isNewUser ? 'created' : 'signed-in', email };
     },
     finishSigningIn,
     signOut: async () => {
       const auth = await authOf();
-      const accountToken = await auth.currentUser?.getIdToken();
-      await signOut(auth);
-      await signInAnonymously(auth);
-      // The device is no longer the account's, whatever the server answers.
-      forgetAccountData();
-      if (accountToken !== undefined) await server.signOutOf(accountToken);
+      const account = auth.currentUser;
+      if (account && !account.isAnonymous) {
+        write(PENDING_SIGN_OUT_KEY, await account.getIdToken());
+        await signOut(auth);
+      }
+      // Again if a sign-out before could not make the new identity.
+      if (!auth.currentUser) {
+        await signInAnonymously(auth);
+        // The device is no longer the account's, whatever the server answers.
+        forgetAccountData();
+      }
+      await finishSigningOut().catch(() => undefined);
     },
+    finishSigningOut,
   };
 }

@@ -64,6 +64,25 @@ describe('AccountProvider', () => {
     expect(session.finishSigningIn).toHaveBeenCalledOnce();
   });
 
+  it('should bring the history of the account even while the device cannot pass it what it had', async () => {
+    // Arrange
+    const session = fakeSession({
+      email: vi.fn(async () => 'ana@example.com'),
+      finishSigningIn: vi.fn(() => Promise.reject(new Error('offline'))),
+    });
+    const sync = fakeSync();
+
+    // Act
+    render(
+      <AccountProvider session={session} sync={sync} entries={() => []}>
+        <Shown />
+      </AccountProvider>,
+    );
+
+    // Assert
+    await waitFor(() => expect(sync.withAccount).toHaveBeenCalledOnce());
+  });
+
   it('should read the email again once the device signed in', async () => {
     // Arrange
     const email = vi.fn<() => Promise<string | undefined>>(async () => undefined);

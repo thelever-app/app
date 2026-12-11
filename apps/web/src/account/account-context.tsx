@@ -62,7 +62,8 @@ export function AccountProvider({
         // Signing out forgot the history of the account; signing in brings it below.
         readHistory();
         if (signedIn === undefined) return;
-        await session.finishSigningIn();
+        // What the device had waits for the next opening; the history of the account does not.
+        await session.finishSigningIn().catch(() => undefined);
         await sync.withAccount();
         if (active) readHistory();
       })

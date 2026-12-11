@@ -24,6 +24,8 @@ export function SignOutSheet({ onClose }: SignOutSheetProps) {
       onClose();
       return false;
     } catch {
+      // It may have stopped after the device signed out: what the screens show is read again.
+      changed();
       return true;
     }
   }, false);

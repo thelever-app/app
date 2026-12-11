@@ -16,6 +16,7 @@ export function fakeSession(overrides: Partial<AccountSession> = {}): AccountSes
     openLink: unexpected('openLink'),
     finishSigningIn: vi.fn(async () => {}),
     signOut: unexpected('signOut'),
+    finishSigningOut: vi.fn(async () => {}),
     ...overrides,
   };
 }

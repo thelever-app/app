@@ -22,13 +22,19 @@ vi.mock('firebase/auth', () => ({
 }));
 
 interface TestUser {
+  readonly uid: string;
   readonly isAnonymous: boolean;
   readonly email: string | null;
   getIdToken(): Promise<string>;
 }
 
 function user(token: string, email?: string): TestUser {
-  return { isAnonymous: email === undefined, email: email ?? null, getIdToken: async () => token };
+  return {
+    uid: `uid-of-${token}`,
+    isAnonymous: email === undefined,
+    email: email ?? null,
+    getIdToken: async () => token,
+  };
 }
 
 const LINK = 'https://thelever.test/app/sign-in/link?mode=signIn&oobCode=code';
@@ -62,7 +68,7 @@ function setUp(current: TestUser | null = user('device-token')) {
 function signingIn(auth: { currentUser: TestUser | null }, isNewUser: boolean) {
   return async () => {
     auth.currentUser = user('account-token', 'ana@example.com');
-    return { isNewUser };
+    return { isNewUser, user: auth.currentUser };
   };
 }
 
@@ -153,16 +159,63 @@ describe('firebaseAccount', () => {
     await account.sendLink('ana@example.com');
     firebase.signInWithEmailLink.mockImplementationOnce(signingIn(auth, false));
     server.mergeDevice.mockRejectedValueOnce(new Error('offline'));
-    await account.openLink(LINK).catch(() => undefined);
+    const outcome = await account.openLink(LINK);
 
     // Act
     await account.finishSigningIn();
 
     // Assert
+    expect(outcome).toEqual({ kind: 'signed-in', email: 'ana@example.com' });
     expect(server.mergeDevice).toHaveBeenCalledTimes(2);
     expect(server.mergeDevice).toHaveBeenLastCalledWith('device-token');
     await account.finishSigningIn();
     expect(server.mergeDevice).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['invalid-token', 'anonymous-required'])(
+    'should stop merging the device when the server can no longer take its token (%s)',
+    async (code) => {
+      // Arrange
+      const { account, server, auth } = setUp();
+      await account.sendLink('ana@example.com');
+      firebase.signInWithEmailLink.mockImplementationOnce(signingIn(auth, false));
+      server.mergeDevice.mockRejectedValueOnce(new Error('offline'));
+      await account.openLink(LINK);
+      server.mergeDevice.mockRejectedValueOnce(failingWith(code));
+
+      // Act
+      await account.finishSigningIn();
+      await account.finishSigningIn();
+
+      // Assert
+      expect(server.mergeDevice).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('should forget what the device had of another account it was signed in to', async () => {
+    // Arrange
+    const { account, auth, forgetAccountData } = setUp(user('eva-token', 'eva@example.com'));
+    await account.sendLink('ana@example.com');
+    firebase.signInWithEmailLink.mockImplementationOnce(signingIn(auth, false));
+
+    // Act
+    await account.openLink(LINK);
+
+    // Assert
+    expect(forgetAccountData).toHaveBeenCalledOnce();
+  });
+
+  it('should keep what the device has when the link is of the account it is signed in to', async () => {
+    // Arrange
+    const { account, auth, forgetAccountData } = setUp(user('account-token', 'ana@example.com'));
+    await account.sendLink('ana@example.com');
+    firebase.signInWithEmailLink.mockImplementationOnce(signingIn(auth, false));
+
+    // Act
+    await account.openLink(LINK);
+
+    // Assert
+    expect(forgetAccountData).not.toHaveBeenCalled();
   });
 
   it('should ask for the email when the link is opened on a device that did not ask for it', async () => {
@@ -207,6 +260,16 @@ describe('firebaseAccount', () => {
     });
   });
 
+  function signingOut(auth: { currentUser: TestUser | null }) {
+    firebase.signOut.mockImplementation(async () => {
+      auth.currentUser = null;
+    });
+    firebase.signInAnonymously.mockImplementation(async () => {
+      auth.currentUser = user('new-device-token');
+      return { user: auth.currentUser };
+    });
+  }
+
   it('should sign out to a new anonymous identity that keeps what the account accepted', async () => {
     // Arrange
     const { account, server, auth, forgetAccountData } = setUp(
@@ -227,5 +290,53 @@ describe('firebaseAccount', () => {
     expect(server.signOutOf).toHaveBeenCalledWith('account-token');
     expect(forgetAccountData).toHaveBeenCalledOnce();
     expect(await account.email()).toBeUndefined();
+  });
+
+  it('should sign out on the device even when the server cannot be reached, and tell it on the next opening', async () => {
+    // Arrange
+    const { account, server, auth, forgetAccountData } = setUp(
+      user('account-token', 'ana@example.com'),
+    );
+    signingOut(auth);
+    server.signOutOf.mockRejectedValueOnce(new Error('offline'));
+
+    // Act
+    await account.signOut();
+    await account.finishSigningOut();
+    await account.finishSigningOut();
+
+    // Assert
+    expect(await account.email()).toBeUndefined();
+    expect(forgetAccountData).toHaveBeenCalledOnce();
+    expect(server.signOutOf.mock.calls).toEqual([['account-token'], ['account-token']]);
+  });
+
+  it('should sign out again with the token of the account when the new identity could not be made', async () => {
+    // Arrange
+    const { account, server, auth } = setUp(user('account-token', 'ana@example.com'));
+    signingOut(auth);
+    firebase.signInAnonymously.mockRejectedValueOnce(new Error('offline'));
+    await expect(account.signOut()).rejects.toThrow('offline');
+
+    // Act
+    await account.signOut();
+
+    // Assert
+    expect(firebase.signOut).toHaveBeenCalledOnce();
+    expect(server.signOutOf.mock.calls).toEqual([['account-token']]);
+  });
+
+  it('should stop telling the server of a sign-out when it can no longer take the token of the account', async () => {
+    // Arrange
+    const { account, server, auth } = setUp(user('account-token', 'ana@example.com'));
+    signingOut(auth);
+    server.signOutOf.mockRejectedValueOnce(failingWith('invalid-token'));
+
+    // Act
+    await account.signOut();
+    await account.finishSigningOut();
+
+    // Assert
+    expect(server.signOutOf).toHaveBeenCalledOnce();
   });
 });

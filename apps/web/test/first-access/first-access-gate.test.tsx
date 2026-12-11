@@ -6,6 +6,7 @@ import { useAccount } from '../../src/account/account-context.tsx';
 import { FirstAccessGate } from '../../src/first-access/first-access-gate.tsx';
 import { RoomApiError } from '../../src/room/room-api.ts';
 import { FIRST_ACCESS_DONE, fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
+import { fakeSession } from '../support/account.tsx';
 
 const ASKS_FOR_THE_AGE: FirstAccessResponseDto = {
   ...FIRST_ACCESS_DONE,
@@ -38,6 +39,41 @@ describe('FirstAccessGate', () => {
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'The app' })).toBeDefined();
+  });
+
+  it('should give the new identity what the account it signed out of accepted before opening the app', async () => {
+    // Arrange
+    const calls: string[] = [];
+    const session = fakeSession({
+      finishSigningOut: vi.fn(async () => void calls.push('finishSigningOut')),
+    });
+    const openApp = vi.fn(async () => {
+      calls.push('openApp');
+      return FIRST_ACCESS_DONE;
+    });
+
+    // Act
+    await renderAtRoute(gate(), { api: fakeRoomApi({ openApp }), account: { session } });
+
+    // Assert
+    await screen.findByRole('heading', { name: 'The app' });
+    expect(calls).toEqual(['finishSigningOut', 'openApp']);
+  });
+
+  it('should not open the app while the new identity cannot get what the account accepted', async () => {
+    // Arrange
+    const session = fakeSession({
+      finishSigningOut: vi.fn(() => Promise.reject(new Error('offline'))),
+    });
+    const openApp = vi.fn(async () => ASKS_FOR_THE_AGE);
+
+    // Act
+    await renderAtRoute(gate(), { api: fakeRoomApi({ openApp }), account: { session } });
+
+    // Assert
+    await waitFor(() => expect(session.finishSigningOut).toHaveBeenCalled());
+    expect(openApp).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: 'The app' })).toBeNull();
   });
 
   it('should tell where the visit came from on opening the link to play a dilemma with the group', async () => {
