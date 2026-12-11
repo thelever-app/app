@@ -13,6 +13,9 @@ import {
 import {
   MergeDeviceIntoAccountUseCase,
   type PersonalDataStore,
+  SendSignInLinkUseCase,
+  type SignInLinkEmails,
+  type SignInLinks,
   SignOutUseCase,
 } from '@thelever-app/identity';
 import { AnalyticsEventsInAnalytics } from '@thelever-app/integrations/consent';
@@ -23,16 +26,24 @@ import type { RunCommand } from '../rooms/run-command.ts';
 import { eraseGameDataOf, type PrivacyDependencies } from './privacy.ts';
 
 /**
- * What the room server does with the accounts: a device that signs in passes its data to the
- * account, one that signs out keeps a copy of what the account accepted, and the history of the
- * games of each account.
+ * What the room server does with the accounts: the link to sign in goes by email, a device that
+ * signs in passes its data to the account, one that signs out keeps a copy of what the account
+ * accepted, and the history of the games of each account.
  */
 export interface AccountUseCases {
+  readonly sendSignInLink: SendSignInLinkUseCase;
   readonly mergeDeviceIntoAccount: MergeDeviceIntoAccountUseCase;
   readonly signOut: SignOutUseCase;
   readonly keepHistory: KeepHistoryUseCase;
   readonly getHistory: GetHistoryUseCase;
   readonly forgottenPlayers: ForgottenPlayersUseCase;
+}
+
+/** The authentication provider: its users, and the links to sign in it generates. */
+export interface AccountProvider {
+  readonly identityProvider: PersonalDataStore;
+  readonly signInLinks: SignInLinks;
+  readonly signInLinkEmails: SignInLinkEmails;
 }
 
 /**
@@ -41,7 +52,7 @@ export interface AccountUseCases {
  */
 export function accountUseCases(
   dependencies: PrivacyDependencies,
-  identityProvider: PersonalDataStore,
+  { identityProvider, signInLinks, signInLinkEmails }: AccountProvider,
   runCommand: RunCommand,
 ): AccountUseCases {
   const { analyticsObjections, analyticsEvents, history, clock } = dependencies;
@@ -50,6 +61,7 @@ export function accountUseCases(
   ];
   const randomness = new CryptoRandomness();
   return {
+    sendSignInLink: new SendSignInLinkUseCase({ links: signInLinks, emails: signInLinkEmails }),
     mergeDeviceIntoAccount: new MergeDeviceIntoAccountUseCase({
       accounts: dependencies.accounts,
       data: [

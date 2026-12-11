@@ -13,11 +13,15 @@ export interface Attachment {
   readonly contentType: string;
 }
 
-/** An email in plain text, with the files that go with it, if any. */
-export interface PlainEmail {
+/**
+ * An email in plain text, with its version in HTML for the readers that show it, if it has one,
+ * and the files that go with it, if any.
+ */
+export interface Email {
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  readonly html?: string;
   readonly attachments?: readonly Attachment[];
 }
 
@@ -46,10 +50,10 @@ export class EmailNotSentError extends Error {
 }
 
 /**
- * Sends the emails of the app through SMTP: in dev and prod, the contact mailbox of the domain at
- * Hostinger, which already hosts its email, so an answer to an email reaches the team. Plain text
- * only, without links to follow or images to load: the emails of the notices of Moderation, and the
- * data a request by email asked for, which go to the contact mailbox itself.
+ * Sends the emails of the app through SMTP, from the mailboxes of the domain at Hostinger, which
+ * already hosts its email, with answers to the contact mailbox, so they reach the team: from the
+ * contact mailbox, the emails of the notices of Moderation and the data a request by email asked
+ * for, in plain text; from the one that is not answered, the links to sign in, in HTML too.
  */
 export class SmtpMailer {
   readonly #transporter: Pick<Transporter, 'sendMail'>;
@@ -60,7 +64,7 @@ export class SmtpMailer {
     this.#sender = sender;
   }
 
-  async send(email: PlainEmail): Promise<void> {
+  async send(email: Email): Promise<void> {
     try {
       await this.#send(email);
     } catch (error) {
@@ -68,13 +72,14 @@ export class SmtpMailer {
     }
   }
 
-  async #send({ to, subject, text, attachments = [] }: PlainEmail): Promise<void> {
+  async #send({ to, subject, text, html, attachments = [] }: Email): Promise<void> {
     await this.#transporter.sendMail({
       from: this.#sender.from,
       replyTo: this.#sender.replyTo,
       to,
       subject,
       text,
+      ...(html !== undefined && { html }),
       ...(attachments.length > 0 && {
         attachments: attachments.map(({ filename, content, contentType }) => ({
           filename,

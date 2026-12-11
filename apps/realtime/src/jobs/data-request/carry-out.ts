@@ -1,6 +1,6 @@
 import type { Logger } from '@thelever-app/db';
 import type { CarryOutDataRequestUseCase, DataRequestProof } from '@thelever-app/identity';
-import type { PlainEmail } from '../../email/smtp-mailer.ts';
+import type { Email } from '../../email/smtp-mailer.ts';
 import type { RunCommand } from '../../rooms/run-command.ts';
 
 /** What the job of the requests by email is asked to do, from its arguments. */
@@ -32,7 +32,7 @@ export function dataRequestArgumentsOf(args: readonly string[]): DataRequestArgu
 export interface DataRequestJob {
   readonly carryOutDataRequest: CarryOutDataRequestUseCase;
   readonly runCommand: RunCommand;
-  readonly mailer: { send(email: PlainEmail): Promise<void> };
+  readonly mailer: { send(email: Email): Promise<void> };
   /** The contact mailbox, where the copy of the data goes for the team to send it on. */
   readonly contactEmail: string;
   readonly logger: Logger;

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeIdentityProvider } from '../support/fake-identity-provider.ts';
+import { SentSignInLinkEmails } from '../support/fake-sign-in-links.ts';
 import { accountTokenOf, tokenOf } from '../support/fake-token-verifier.ts';
-import { startRoomServer } from '../support/room-server.ts';
+import { startRoomServer, WEB_ORIGIN } from '../support/room-server.ts';
 
 const servers: Awaited<ReturnType<typeof startRoomServer>>[] = [];
 
@@ -143,5 +144,68 @@ describe('POST /account/sign-out', () => {
     // Assert
     expect(await notAnAccount.json()).toEqual({ code: 'account-required' });
     expect(await anAccount.json()).toEqual({ code: 'anonymous-required' });
+  });
+});
+
+describe('POST /account/sign-in-link', () => {
+  const request = {
+    email: 'test@example.com',
+    language: 'ca',
+    linkUrl: `${WEB_ORIGIN}/sign-in/link`,
+  };
+
+  it('should send the email the link to sign in, in the language of the app', async () => {
+    // Arrange
+    const signInLinkEmails = new SentSignInLinkEmails();
+    const started = await startRoomServer({ signInLinkEmails });
+    servers.push(started);
+
+    // Act
+    const response = await call(started.http, '/account/sign-in-link', tokenOf('ana'), request);
+
+    // Assert
+    expect(response.status).toBe(204);
+    expect(signInLinkEmails.sent).toEqual([
+      {
+        to: 'test@example.com',
+        link: `${WEB_ORIGIN}/sign-in/link?for=test%40example.com`,
+        language: 'ca',
+      },
+    ]);
+  });
+
+  it('should refuse a link that opens outside the web of the app', async () => {
+    // Arrange
+    const signInLinkEmails = new SentSignInLinkEmails();
+    const started = await startRoomServer({ signInLinkEmails });
+    servers.push(started);
+
+    // Act
+    const response = await call(started.http, '/account/sign-in-link', tokenOf('ana'), {
+      ...request,
+      linkUrl: 'https://elsewhere.test/sign-in/link',
+    });
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: 'invalid-message' });
+    expect(signInLinkEmails.sent).toEqual([]);
+  });
+
+  it('should send at most three links a minute to each device', async () => {
+    // Arrange
+    const signInLinkEmails = new SentSignInLinkEmails();
+    const started = await startRoomServer({ signInLinkEmails });
+    servers.push(started);
+    for (let sent = 0; sent < 3; sent += 1) {
+      await call(started.http, '/account/sign-in-link', tokenOf('ana'), request);
+    }
+
+    // Act
+    const response = await call(started.http, '/account/sign-in-link', tokenOf('ana'), request);
+
+    // Assert
+    expect(response.status).toBe(429);
+    expect(signInLinkEmails.sent).toHaveLength(3);
   });
 });
