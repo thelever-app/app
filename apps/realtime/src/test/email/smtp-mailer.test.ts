@@ -84,4 +84,31 @@ describe('SmtpMailer', () => {
       attachments: [{ filename: 'data.json', contentType: 'application/json' }],
     });
   });
+
+  it('should send the email in HTML too, when it has a version in HTML', async () => {
+    // Arrange
+    const sent: string[] = [];
+    const transport = createTransport({ jsonTransport: true });
+    const mailer = new SmtpMailer(
+      {
+        sendMail: async (mail) => {
+          const info = await transport.sendMail(mail);
+          sent.push(String(info.message));
+          return info;
+        },
+      },
+      { from: 'TheLever <no-reply@thelever.test>', replyTo: 'contact@thelever.test' },
+    );
+
+    // Act
+    await mailer.send({
+      to: 'test@example.com',
+      subject: 'TestSubject',
+      text: 'TestText',
+      html: '<p>TestHtml</p>',
+    });
+
+    // Assert
+    expect(JSON.parse(sent[0]!)).toMatchObject({ text: 'TestText', html: '<p>TestHtml</p>' });
+  });
 });

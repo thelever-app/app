@@ -3,7 +3,7 @@
  *
  * The Identity context: who uses the app, the region of their device and the age they declared
  * in the first access, when they last opened it, the accounts with the identities of the devices
- * merged into them, and the rights over their data: the code for requests by email, the deletion
+ * merged into them and the links to sign in to them, and the rights over their data: the code for requests by email, the deletion
  * log and the personal data stores it goes through.
  */
 export {
@@ -86,5 +86,15 @@ export {
   type DataRequestOutcome,
   type DataRequestProof,
 } from './application/use-cases/carry-out-data-request.use-case.ts';
+export type { SignInLinks } from './application/ports/sign-in-links.port.ts';
+export type {
+  SignInLinkEmail,
+  SignInLinkEmails,
+} from './application/ports/sign-in-link-emails.port.ts';
+export {
+  type SendSignInLinkDependencies,
+  type SendSignInLinkInput,
+  SendSignInLinkUseCase,
+} from './application/use-cases/send-sign-in-link.use-case.ts';
 export type { IdentitiesOfEmail } from './application/ports/identities-of-email.port.ts';
 export { NOT_CARRIED_OUT_REPLY } from './application/texts/data-request-texts.ts';

@@ -16,7 +16,7 @@ import {
   carryOutDataRequest,
   dataRequestArgumentsOf,
 } from '../../../jobs/data-request/carry-out.ts';
-import type { PlainEmail } from '../../../email/smtp-mailer.ts';
+import type { Email } from '../../../email/smtp-mailer.ts';
 
 async function setUp() {
   const firstAccesses = new InMemoryFirstAccessRepository();
@@ -26,7 +26,7 @@ async function setUp() {
     identity: 'uid-ana',
     country: 'ES',
   });
-  const sent: PlainEmail[] = [];
+  const sent: Email[] = [];
   const printed: string[] = [];
   return {
     sent,
@@ -47,7 +47,7 @@ async function setUp() {
         ),
       }),
       runCommand: <T>(command: () => Promise<T>) => command(),
-      mailer: { send: async (email: PlainEmail) => void sent.push(email) },
+      mailer: { send: async (email: Email) => void sent.push(email) },
       contactEmail: 'contact@thelever.test',
       logger: new ConsoleLogger(),
       print: (text: string) => void printed.push(text),

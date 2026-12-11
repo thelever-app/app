@@ -48,6 +48,7 @@ function unusedApi(): RoomApi {
     withdrawGameConsent: vi.fn(),
     objectToAnalytics: vi.fn(),
     requestDataDeletion: vi.fn(),
+    sendSignInLink: vi.fn(),
     mergeDevice: vi.fn(),
     signOutOf: vi.fn(),
     uploadHistory: vi.fn(),

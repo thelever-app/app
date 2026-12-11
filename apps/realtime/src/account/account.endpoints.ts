@@ -1,15 +1,63 @@
-import type { MergeDeviceIntoAccountUseCase, SignOutUseCase } from '@thelever-app/identity';
-import { MergeDeviceRequestDto, SignOutRequestDto } from '@thelever-app/protocol';
+import type {
+  MergeDeviceIntoAccountUseCase,
+  SendSignInLinkUseCase,
+  SignOutUseCase,
+} from '@thelever-app/identity';
+import {
+  MergeDeviceRequestDto,
+  SendSignInLinkRequestDto,
+  SIGN_IN_LINK_PATH,
+  SignOutRequestDto,
+} from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
 import { hasAccount, identityOf } from '../http/authentication.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
-import { parseBody } from '../http/parse-body.ts';
+import { InvalidBodyError, parseBody } from '../http/parse-body.ts';
 import { AccountRequiredError, AnonymousRequiredError } from '../identity/account-errors.ts';
 import type { TokenVerifier } from '../identity/token-verifier.ts';
 import type { RunCommand } from '../rooms/run-command.ts';
 
 /** How many times a minute an identity signs in or out: far more than anyone does. */
 const ACCOUNT_CALLS_PER_MINUTE = 10;
+/**
+ * How many links to sign in a device asks for a minute: one, another if it did not arrive, and one
+ * more with the email written better. Each is an email from the mailbox, which sends a limited
+ * number a day.
+ */
+const SIGN_IN_LINKS_PER_MINUTE = 3;
+
+/**
+ * POST /account/sign-in-link, with the token of the device: the email gets the link to sign in to
+ * its account, new or not, in the language of the app. The link opens the page of the link of the
+ * web, at the origin the web asked from, and nowhere else: a code of an account in the address of
+ * another page would reach whatever that page loads.
+ */
+export class SendSignInLinkEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/account/sign-in-link';
+  readonly authenticated = true;
+  readonly perIdentityPerMinute = SIGN_IN_LINKS_PER_MINUTE;
+  readonly #send: SendSignInLinkUseCase;
+  readonly #webOrigins: ReadonlySet<string>;
+
+  constructor(send: SendSignInLinkUseCase, webOrigins: readonly string[]) {
+    this.#send = send;
+    this.#webOrigins = new Set(webOrigins);
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { email, language, linkUrl } = parseBody(SendSignInLinkRequestDto, req.body);
+    if (!this.#opensTheApp(new URL(linkUrl))) throw new InvalidBodyError();
+    await this.#send.execute({ email, language, continueUrl: linkUrl });
+    res.status(204).end();
+  }
+
+  #opensTheApp({ origin, pathname, search, hash }: URL): boolean {
+    return (
+      this.#webOrigins.has(origin) && pathname === SIGN_IN_LINK_PATH && search === '' && hash === ''
+    );
+  }
+}
 
 /**
  * POST /account/merge, with the token of the account: the device that signed in to it, with the

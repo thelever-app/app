@@ -20,11 +20,17 @@ import {
   GetFirstAccessUseCase,
   OpenAppUseCase,
   type PersonalDataStore,
+  type SignInLinkEmails,
+  type SignInLinks,
 } from '@thelever-app/identity';
 import { FirstAccessSealProvider } from '@thelever-app/integrations/game';
 import type { WebSocketServer } from 'ws';
 import { createApp } from '../app.ts';
-import { MergeDeviceEndpoint, SignOutEndpoint } from '../account/account.endpoints.ts';
+import {
+  MergeDeviceEndpoint,
+  SendSignInLinkEndpoint,
+  SignOutEndpoint,
+} from '../account/account.endpoints.ts';
 import {
   ForgottenPlayersEndpoint,
   GetHistoryEndpoint,
@@ -151,6 +157,10 @@ export interface RealtimeConfiguration {
   readonly tokenVerifier: TokenVerifier;
   /** The users of the authentication provider: a device that signs in to an account leaves it. */
   readonly identityProvider: PersonalDataStore;
+  /** The links to sign in to an account, which the authentication provider generates. */
+  readonly signInLinks: SignInLinks;
+  /** The emails with those links: from the mailbox of the domain in dev and prod, else to a folder. */
+  readonly signInLinkEmails: SignInLinkEmails;
   /** Whether a call must prove it comes from the app: in dev and prod, not locally. */
   readonly appCheckVerifier: AppCheckVerifier;
   /** Whether entering a room asks for the access code: in dev and prod while they are closed. */
@@ -225,7 +235,7 @@ export async function composeRealtimeServer(
   const privacy = privacyUseCases({ ...repositories, notifier, idGenerator, clock, published });
   const account = accountUseCases(
     { ...repositories, notifier, idGenerator, clock, published },
-    configuration.identityProvider,
+    configuration,
     runCommand,
   );
   const firstAccess = firstAccessUseCases(
@@ -279,7 +289,12 @@ export async function composeRealtimeServer(
           privacy.recordAnalyticsEvent,
         ),
         ...myDataEndpoints(privacy, firstAccess.gate, runCommand),
-        ...accountEndpoints(account, configuration.tokenVerifier, runCommand),
+        ...accountEndpoints(
+          account,
+          configuration.tokenVerifier,
+          configuration.webOrigins,
+          runCommand,
+        ),
         ...httpEndpoints(
           commands,
           queries,
@@ -414,15 +429,17 @@ function myDataEndpoints(
 }
 
 /**
- * The routes of the account: signing in passes the data of the device to it, signing out keeps a
- * copy of what it accepted, and the history of its games.
+ * The routes of the account: the link to sign in, by email; signing in passes the data of the
+ * device to it, signing out keeps a copy of what it accepted, and the history of its games.
  */
 function accountEndpoints(
   account: AccountUseCases,
   tokenVerifier: TokenVerifier,
+  webOrigins: readonly string[],
   runCommand: RunCommand,
 ): HttpEndpoint[] {
   return [
+    new SendSignInLinkEndpoint(account.sendSignInLink, webOrigins),
     new MergeDeviceEndpoint(account.mergeDeviceIntoAccount, tokenVerifier),
     new SignOutEndpoint(account.signOut, tokenVerifier, runCommand),
     new UploadHistoryEndpoint(account.keepHistory, runCommand),

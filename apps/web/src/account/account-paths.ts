@@ -1,10 +1,11 @@
+import { SIGN_IN_LINK_PATH } from '@thelever-app/protocol';
 import { HOME_PATH } from '../home-path.ts';
 
 /** «Entra o crea tu cuenta»: the email the link is sent to, and the wait for it. */
 export const SIGN_IN_PATH = '/sign-in';
 
-/** Where the link of the email opens the app. */
-export const SIGN_IN_LINK_PATH = '/sign-in/link';
+/** Where the link of the email opens the app, the only page the room server sends it to. */
+export { SIGN_IN_LINK_PATH };
 
 /** The games the device keeps, the latest first, and each of them. */
 export const HISTORY_PATH = '/history';

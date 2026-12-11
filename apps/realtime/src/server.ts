@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   type Database,
   databaseConfigFrom,
@@ -8,7 +10,12 @@ import {
 import { initializeApp } from 'firebase-admin/app';
 import { getAppCheck } from 'firebase-admin/app-check';
 import { getAuth } from 'firebase-admin/auth';
+import { CONTACT_EMAIL } from '@thelever-app/moderation';
+import { createTransport } from 'nodemailer';
 import { composeRealtimeServer } from './composition/index.ts';
+import { MailedSignInLinkEmails } from './email/mailed-sign-in-link-emails.ts';
+import { outboxTransport } from './email/outbox-transport.ts';
+import { SmtpMailer } from './email/smtp-mailer.ts';
 import { DbIpCountryLookup, NoCountryLookup } from './first-access/country-lookup.ts';
 import { PING_INTERVAL_MS } from './rooms/sockets/heartbeat.ts';
 import { BEAT_EVERY_MS, SILENT_AFTER_MS } from './rooms/silent-instances.ts';
@@ -16,6 +23,7 @@ import { OpenAccess } from './identity/access-gate.ts';
 import { UncheckedAppCheck } from './identity/app-check-verifier.ts';
 import { FirebaseAppCheckVerifier } from './identity/firebase-app-check-verifier.ts';
 import { FirebaseAuthUsers } from './identity/firebase-auth-users.ts';
+import { FirebaseSignInLinks } from './identity/firebase-sign-in-links.ts';
 import { FirebaseTokenVerifier } from './identity/firebase-token-verifier.ts';
 import { SecretFileAccessGate } from './identity/secret-file-access-gate.ts';
 import { CloudLoggingLogger } from './telemetry/cloud-logging-logger.ts';
@@ -62,9 +70,36 @@ const webOrigins = (process.env.WEB_ORIGINS ?? 'http://localhost:5173 http://loc
   .split(' ')
   .filter((origin) => origin.length > 0);
 
+// Dev and prod send the links to sign in from the mailbox of SMTP_USER at SMTP_HOST, with its
+// password from Secret Manager; locally and in the e2e, to the JSON files of MAIL_OUTBOX_DIR.
+const smtpHost = process.env.SMTP_HOST;
+const mailSender = process.env.SMTP_USER ?? 'noreply@thelever.app';
+const outbox = process.env.MAIL_OUTBOX_DIR ?? join(tmpdir(), 'thelever-outbox');
+const smtpPassword = process.env.SMTP_PASSWORD;
+if (smtpHost && !smtpPassword) throw new Error('SMTP_PASSWORD is not set');
+const mailTransport = smtpHost
+  ? createTransport({
+      host: smtpHost,
+      port: 465,
+      secure: true,
+      auth: { user: mailSender, pass: smtpPassword },
+      // A device waits for the answer: a mailbox that does not answer fails within seconds.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    })
+  : outboxTransport(outbox);
+if (!smtpHost) logger.info('the emails go to the outbox', { outbox });
+
 const server = await composeRealtimeServer({
   tokenVerifier,
   identityProvider: new FirebaseAuthUsers(getAuth(firebase)),
+  signInLinks: new FirebaseSignInLinks(getAuth(firebase)),
+  // The icon of the brand in the email is the one the first origin of the web serves.
+  signInLinkEmails: new MailedSignInLinkEmails(
+    new SmtpMailer(mailTransport, { from: `TheLever <${mailSender}>`, replyTo: CONTACT_EMAIL }),
+    webOrigins[0] ?? '',
+  ),
   appCheckVerifier,
   accessGate,
   pingIntervalMs: PING_INTERVAL_MS,

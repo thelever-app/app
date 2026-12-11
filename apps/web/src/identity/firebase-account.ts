@@ -1,8 +1,8 @@
+import type { LanguageDto, SendSignInLinkRequestDto } from '@thelever-app/protocol';
 import {
   type Auth,
   getAdditionalUserInfo,
   isSignInWithEmailLink,
-  sendSignInLinkToEmail,
   signInAnonymously,
   signInWithEmailLink,
   signOut,
@@ -23,7 +23,7 @@ export type SignInOutcome =
 export interface AccountSession {
   /** The email of the account the device is signed in to; none while it is anonymous. */
   email(): Promise<string | undefined>;
-  /** Sends the sign-in link to the email; the device remembers it asked with it. */
+  /** Has the sign-in link sent to the email; the device remembers it asked with it. */
   sendLink(email: string): Promise<void>;
   /** The email the device asked a link with and has not opened yet. */
   waitingEmail(): string | undefined;
@@ -40,8 +40,10 @@ export interface AccountSession {
   finishSigningOut(): Promise<void>;
 }
 
-/** The calls to the room server that take a token other than the one of the device now. */
+/** The calls to the room server about the account of the device. */
 export interface AccountServer {
+  /** The room server sends the email the link to sign in, which opens the app at the address. */
+  sendSignInLink(request: SendSignInLinkRequestDto): Promise<void>;
   /** Called as the account: the device it signed in from passes it what it had. */
   mergeDevice(deviceToken: string): Promise<void>;
   /** Called as the new anonymous identity: it goes on with what the account accepted. */
@@ -55,7 +57,7 @@ export interface FirebaseAccountOptions {
   /** The address of the app that opens the link. */
   readonly linkUrl: string;
   /** The language of the app now, which the email with the link is written in. */
-  readonly language: () => string;
+  readonly language: () => LanguageDto;
   /** Forgets on the device what is the account's, once it signed out. */
   readonly forgetAccountData: () => void;
 }
@@ -129,9 +131,7 @@ export function firebaseAccount({
       return currentUser && !currentUser.isAnonymous ? (currentUser.email ?? undefined) : undefined;
     },
     sendLink: async (email) => {
-      const auth = await authOf();
-      auth.languageCode = language();
-      await sendSignInLinkToEmail(auth, email, { url: linkUrl, handleCodeInApp: true });
+      await server.sendSignInLink({ email, language: language(), linkUrl });
       write(WAITING_EMAIL_KEY, email);
     },
     waitingEmail: () => read(WAITING_EMAIL_KEY),

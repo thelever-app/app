@@ -22,6 +22,7 @@ import {
   type AnswerSentDilemmaRequestDto,
   type ReportSentDilemmaRequestDto,
   type SendGameRequestDto,
+  type SendSignInLinkRequestDto,
   SendGameResponseDto,
   SentGameDto,
   YourSentGamesResponseDto,
@@ -191,6 +192,8 @@ export interface RoomApi {
   objectToAnalytics(objects: boolean): Promise<void>;
   /** Asks for the data of the player to be deleted. */
   requestDataDeletion(): Promise<void>;
+  /** The email gets the link to sign in to its account, which opens the app at the address. */
+  sendSignInLink(request: SendSignInLinkRequestDto): Promise<void>;
   /** As the account the device signed in to: the device, by the token it had, passes it its data. */
   mergeDevice(deviceToken: string): Promise<void>;
   /** As the new anonymous identity of the device: it goes on with what the account accepted. */
@@ -426,6 +429,7 @@ export function httpRoomApi({
     objectToAnalytics: (objects) =>
       call('POST', '/my-data/analytics-objection', NO_CONTENT, { objects }),
     requestDataDeletion: () => call('POST', '/my-data/deletion', NO_CONTENT, {}),
+    sendSignInLink: (request) => call('POST', '/account/sign-in-link', NO_CONTENT, request),
     mergeDevice: (deviceToken) => call('POST', '/account/merge', NO_CONTENT, { deviceToken }),
     signOutOf: (accountToken) => call('POST', '/account/sign-out', NO_CONTENT, { accountToken }),
     uploadHistory: (entries) => call('POST', '/history', NO_CONTENT, { entries }),

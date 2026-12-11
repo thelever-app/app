@@ -4,7 +4,6 @@ import { firebaseAccount } from '../../src/identity/firebase-account.ts';
 
 /** The Firebase SDK, as the test drives it. */
 const firebase = vi.hoisted(() => ({
-  sendSignInLinkToEmail: vi.fn(),
   isSignInWithEmailLink: vi.fn(),
   signInWithEmailLink: vi.fn(),
   getAdditionalUserInfo: vi.fn((credential: { isNewUser: boolean }) => credential),
@@ -13,7 +12,6 @@ const firebase = vi.hoisted(() => ({
 }));
 
 vi.mock('firebase/auth', () => ({
-  sendSignInLinkToEmail: firebase.sendSignInLinkToEmail,
   isSignInWithEmailLink: firebase.isSignInWithEmailLink,
   signInWithEmailLink: firebase.signInWithEmailLink,
   getAdditionalUserInfo: firebase.getAdditionalUserInfo,
@@ -46,7 +44,11 @@ function authWith(current: TestUser | null) {
 
 function setUp(current: TestUser | null = user('device-token')) {
   const auth = authWith(current);
-  const server = { mergeDevice: vi.fn(async () => {}), signOutOf: vi.fn(async () => {}) };
+  const server = {
+    sendSignInLink: vi.fn(async () => {}),
+    mergeDevice: vi.fn(async () => {}),
+    signOutOf: vi.fn(async () => {}),
+  };
   const storage = new Map<string, string>();
   const forgetAccountData = vi.fn();
   const account = firebaseAccount({
@@ -82,21 +84,33 @@ describe('firebaseAccount', () => {
     firebase.isSignInWithEmailLink.mockReturnValue(true);
   });
 
-  it('should send the sign-in link to the email, back to the app, in its language, and remember the email', async () => {
+  it('should have the room server send the sign-in link to the email, back to the app, in its language, and remember the email', async () => {
     // Arrange
-    const { auth, account } = setUp();
+    const { server, account } = setUp();
 
     // Act
     await account.sendLink('ana@example.com');
 
     // Assert
-    expect(firebase.sendSignInLinkToEmail).toHaveBeenCalledWith(
-      expect.anything(),
-      'ana@example.com',
-      { url: 'https://thelever.test/app/sign-in/link', handleCodeInApp: true },
-    );
+    expect(server.sendSignInLink).toHaveBeenCalledWith({
+      email: 'ana@example.com',
+      language: 'ca',
+      linkUrl: 'https://thelever.test/app/sign-in/link',
+    });
     expect(account.waitingEmail()).toBe('ana@example.com');
-    expect((auth as { languageCode?: string }).languageCode).toBe('ca');
+  });
+
+  it('should not wait for a link the room server could not send', async () => {
+    // Arrange
+    const { server, account } = setUp();
+    server.sendSignInLink.mockRejectedValueOnce(failingWith('too-many-requests'));
+
+    // Act
+    const sending = account.sendLink('ana@example.com');
+
+    // Assert
+    await expect(sending).rejects.toMatchObject({ code: 'too-many-requests' });
+    expect(account.waitingEmail()).toBeUndefined();
   });
 
   it('should have no email while the device is anonymous, and the email of its account after', async () => {
