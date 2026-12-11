@@ -158,7 +158,7 @@ Feature: First access to the app
     When the user opens the app
     Then the user reaches the home screen without being asked for age, terms or the game consent
 
-  @ui @todo
+  @ui @screen @todo
   Scenario: A user with an account signs in instead of declaring the age
     Given a device that has never used TheLever
     And an account with a declared age, accepted terms and the game consent

@@ -31,6 +31,7 @@ import {
   LeagueFullError,
   LeagueNotFoundError,
   LeaveLeagueUseCase,
+  ListYourLeaguesUseCase,
   NicknameInTheLeagueError,
   PredictLeagueDayUseCase,
   ReportLeagueDilemmaUseCase,
@@ -464,6 +465,22 @@ export class AcceptanceLeagues {
     const leagueId = this.#leagueIds.get(name);
     const league = leagueId && (await this.#leagues.findById(leagueId));
     return league ? league.members.map(({ nickname }) => nickname) : [];
+  }
+
+  async nicknameInTheLeague(user: string, name: string): Promise<string | undefined> {
+    const leagueId = this.#leagueIds.get(name);
+    const league = leagueId && (await this.#leagues.findById(leagueId));
+    return (league && league.memberOf(this.#parts.identityOf(user))?.nickname) || undefined;
+  }
+
+  async leaguesOnTheHome(user: string): Promise<readonly string[]> {
+    const yours = await new ListYourLeaguesUseCase(
+      this.#leagues,
+      this.#days,
+      this.#dailyDilemmas(),
+      this.#parts.clock,
+    ).execute({ identity: this.#parts.identityOf(user) });
+    return yours.map(({ name }) => name);
   }
 
   async founderOfTheLeague(name: string): Promise<string | undefined> {

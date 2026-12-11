@@ -17,27 +17,26 @@ Feature: Manage my data and settings
     When the player opens the settings
     Then the player has no option to change the declared age
 
-  @ui @todo
+  @ui
   Scenario: The player sees the history of games played on this device
     Given the player has played 3 games on this device
     When the player opens the history
     Then the player sees those 3 games
 
-  @ui @todo
+  @ui
   Scenario: The history is lost when the device identifier changes
     Given the player has played 3 games on this device without an account
     When the browser data of the device is deleted
     Then the player is treated as a new player
     And the previous history is no longer available
 
-  @ui @todo
+  @ui
   Scenario: The history follows the account to another device
     Given the player has played 3 games on this device
     When the player registers an account
     And signs in on another device
     Then the player sees those 3 games on the other device
 
-  @ui @todo
   Scenario: The history of a game is kept when its room is deleted
     Given the player has played a game on this device
     And the room of that game has been deleted
@@ -54,7 +53,6 @@ Feature: Manage my data and settings
     And the game data still within 24 hours are deleted
     And the player is offered to give the game consent again
 
-  @todo
   Scenario: Withdrawing the game consent deletes the history stored in the account
     Given the player has an account with a game history
     When the player withdraws the game consent
@@ -89,7 +87,6 @@ Feature: Manage my data and settings
     Then the player is told what is deleted and what is kept
     And that their nickname will show as "Player" in the history of the others
 
-  @todo
   Scenario: The nickname of a deleted player shows as "Player" in the history of others
     Given "Ana" and "Luis" played a game together
     When the data of "Luis" is deleted
@@ -173,7 +170,7 @@ Feature: Manage my data and settings
 
   Rule: Nominal room
 
-    @ui @todo
+    @ui
     Scenario: The history shows my votes, the split and the ranking, but not the votes of others
       Given the player played a nominal game with "Ana" and "Luis"
       When the player opens that game in the history
@@ -184,7 +181,7 @@ Feature: Manage my data and settings
 
   Rule: Anonymous room
 
-    @ui @todo
+    @ui
     Scenario: The history of an anonymous game shows my votes and the ranking but not the split
       Given the player played an anonymous game with 3 players
       When the player opens that game in the history

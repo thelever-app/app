@@ -150,6 +150,12 @@ import type {
   SentMemberView,
   SentResultView,
   WayToPlay,
+  AppPlace,
+  EmailUse,
+  EmailUseView,
+  HistoryGameView,
+  SignInOutcomeView,
+  SignInWaitView,
 } from './driver.ts';
 import { E2eLeagues } from './e2e-leagues.ts';
 import type { E2eStack } from './e2e-stack.ts';
@@ -544,6 +550,21 @@ const ADULT_BIRTH_YEAR = 1990;
 const PERSONALISED_ADS_KEY = 'thelever.personalisedAds';
 /** Where the web keeps when the offer to install the app was closed (install/install-offer-state.ts). */
 const INSTALL_OFFER_CLOSED_KEY = 'thelever.installOfferClosedAt';
+/** Where the device keeps the games of its history, and the dilemmas it played. */
+const HISTORY_KEY = 'thelever.history';
+const PLAYED_DILEMMAS_KEY = 'thelever.playedDilemmas';
+/** The project the Auth emulator of the run signs in to, as the web and the room server have it. */
+const AUTH_PROJECT = 'demo-thelever';
+/** The sign-in waits 30 seconds to send the link again, and a busy machine a while more. */
+const RESEND_WAIT_MS = 40_000;
+/** What the sign-in says the email is for, by the words of the Spanish catalog that say each. */
+const EMAIL_USES: Readonly<Record<EmailUse, string>> = {
+  'sign-in': 'para que entres',
+  'data-notices': 'para avisarte sobre tus datos',
+  'data-requests': 'para comprobar que eres tú si nos pides algo sobre ellos',
+  'moderation-decisions': 'para contarte qué decidimos sobre tus reportes o tu contenido',
+};
+const NEVER_FOR_ADVERTISING = 'Nunca para publicidad';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Where the public web publishes the full terms and the privacy policy of the app, in Spanish. */
 const LEGAL_PATHS = {
@@ -6163,14 +6184,28 @@ export class E2eDriver implements GameDriver {
 
   // Privacy and data: what the room server keeps is read in the application.
 
-  async objectToProductAnalytics(): Promise<void> {
-    throw new Error('Only the application keeps the objection: the scenario must not be @ui');
+  /** From the settings: «Tus permisos», and «Análisis de uso» off. */
+  async objectToProductAnalytics(user: string): Promise<void> {
+    await this.openSettings(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('link', { name: new RegExp(spanish('appSettings.permissions')) }).click();
+    // Clickable once the screen has read the permissions.
+    await page.locator('[role="switch"]:checked').first().waitFor();
+    await page.getByRole('switch', { name: spanish('permissions.analytics') }).click();
+    await page.getByText(spanish('permissions.analyticsOff')).waitFor();
   }
 
-  async analyticsEventsOf(): Promise<number> {
-    throw new Error(
-      'Only the application keeps the analytics events: the scenario must not be @ui',
+  /** As the database of the run keeps them, of the identity of the device now. */
+  async analyticsEventsOf(user: string): Promise<number> {
+    const identity = await this.#identityOfDevice(user);
+    const row = await this.#withDatabase((db) =>
+      db
+        .selectFrom('analytics_events')
+        .select((eb) => eb.fn.countAll<string>().as('count'))
+        .where('identity', '=', identity)
+        .executeTakeFirstOrThrow(),
     );
+    return Number(row.count);
   }
 
   async openAppFrom(): Promise<void> {
@@ -6348,6 +6383,551 @@ export class E2eDriver implements GameDriver {
       .click();
     await page.waitForFunction(`localStorage.getItem('${PERSONALISED_ADS_KEY}') === 'no'`);
     return true;
+  }
+
+  // Accounts and the history, on the screen of each device. The Auth emulator sends the links,
+  // and the driver reads them from it; all the scenarios and workers of the run share it, so each
+  // scenario has emails of its own there.
+
+  /** The email the emulator knows each email of the scenario by, apart from the other scenarios. */
+  readonly #emails = new Map<string, string>();
+  readonly #emailTag = randomUUID().slice(0, 8);
+  /** The codes of the links that can no longer be used. */
+  readonly #usedCodes = new Set<string>();
+  /** What opening a link last told each device. */
+  readonly #signInOutcomes = new Map<string, SignInOutcomeView>();
+
+  async tryToVoteAlone(): Promise<boolean> {
+    throw new Error(
+      'Whether an account voted a dilemma alone is read in the application: the scenario must not be @ui',
+    );
+  }
+
+  /** As the database of the run keeps the first access of the identity of the device. */
+  async declaredAgeOf(user: string): Promise<number | undefined> {
+    const identity = await this.#identityOfDevice(user);
+    const row = await this.#withDatabase((db) =>
+      db
+        .selectFrom('first_accesses')
+        .select(['birth_year', 'birth_month'])
+        .where('identity', '=', identity)
+        .executeTakeFirst(),
+    );
+    if (row?.birth_year == null) return undefined;
+    const now = new Date();
+    const turnedIt = (row.birth_month ?? 12) < now.getUTCMonth() + 1;
+    return now.getUTCFullYear() - row.birth_year - (turnedIt ? 0 : 1);
+  }
+
+  /** A browser of its own for the device, which has kept nothing, and the app opened on it. */
+  async deleteTheBrowserData(user: string): Promise<void> {
+    await screenOf(this.#playerCalled(user)).context.close();
+    this.#players.delete(user);
+    await this.#withScreen(user, SPANISH, true);
+    await this.openApp(user);
+  }
+
+  async register(user: string, email: string): Promise<void> {
+    const outcome = await this.#signInOnScreen(user, email);
+    if (outcome?.kind !== 'created') {
+      throw new Error(`${user} could not register ${email}: ${outcome?.kind ?? 'no way in'}`);
+    }
+  }
+
+  /** Where the app lets them in: else, as in a blocked country, the device stays where it was. */
+  async signIn(user: string, email: string): Promise<void> {
+    const outcome = await this.#signInOnScreen(user, email);
+    if (outcome && outcome.kind !== 'created' && outcome.kind !== 'signed-in') {
+      throw new Error(`${user} could not sign in to ${email}: ${outcome.kind}`);
+    }
+  }
+
+  /** From the settings: «Cerrar sesión», and the same on the sheet that asks. */
+  async signOut(user: string): Promise<void> {
+    await this.openSettings(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    const confirm = spanish('account.signOut.confirm');
+    await page.getByRole('button', { name: confirm, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: spanish('account.signOut.title') });
+    await sheet.getByRole('button', { name: confirm, exact: true }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    await this.#wayToTheSignIn(page).waitFor();
+    this.#signInOutcomes.delete(user);
+  }
+
+  /** Whether `user` signed in to an account on their screen and has not signed out. */
+  #signedInToAnAccount(user: string): boolean {
+    const outcome = this.#signInOutcomes.get(user);
+    return outcome?.kind === 'created' || outcome?.kind === 'signed-in';
+  }
+
+  /** The account `user` signed in to on screen, to call the room server as it without the screen. */
+  async #accountOnScreen(user: string): Promise<DeviceWithoutScreen> {
+    const { page } = screenOf(this.#playerCalled(user));
+    // Firebase Auth keeps the user it signed in, with its token, in the IndexedDB of the page.
+    const { uid, token } = (await page.evaluate(`new Promise((resolve, reject) => {
+      const opening = indexedDB.open('firebaseLocalStorageDb');
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => {
+        const reading = opening.result
+          .transaction('firebaseLocalStorage')
+          .objectStore('firebaseLocalStorage')
+          .getAll();
+        reading.onerror = () => reject(reading.error);
+        reading.onsuccess = () => {
+          const { value } = reading.result[0];
+          resolve({ uid: value.uid, token: value.stsTokenManager.accessToken });
+        };
+      };
+    })`)) as { readonly uid: string; readonly token: string };
+    return {
+      headers: { Authorization: `Bearer ${token}`, 'X-Access-Code': this.#stack.accessCode },
+      identity: uid,
+      refusal: undefined,
+    };
+  }
+
+  /** What the block «Cuenta» of the settings shows: the email of the account, connected. */
+  async signedInAs(user: string): Promise<string | undefined> {
+    await this.openSettings(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    // The block shows the way to sign in until the device has read its account.
+    await page.waitForLoadState('networkidle');
+    const connected = page.getByText(spanish('appSettings.connected'), { exact: true });
+    await connected.or(this.#wayToTheSignIn(page)).first().waitFor();
+    return steady(async () => {
+      if (!(await connected.isVisible())) return undefined;
+      const email = await connected.locator('xpath=preceding-sibling::span[1]').textContent();
+      return this.#scenarioEmailOf(email ?? '');
+    });
+  }
+
+  /** Each a game of one dilemma with a rival, to its end, as `finishAGame` plays it. */
+  async playGames(user: string, count: number): Promise<void> {
+    for (let game = 0; game < count; game += 1) {
+      // What the screens got from the room of the game before is not of the next one.
+      for (const name of [user, `${user}, rival`]) {
+        const player = this.#players.get(name);
+        if (!player?.screen) continue;
+        player.screen.received.splice(0);
+        player.screen.sent.splice(0);
+        player.playerId = undefined;
+      }
+      await this.finishAGame(user);
+    }
+  }
+
+  /**
+   * The rows of /history, each opened from the list. Before the first access the app shows no
+   * history: what the device keeps of it has to be nothing.
+   */
+  async historySeenBy(user: string): Promise<readonly HistoryGameView[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.goto(`${this.#stack.webUrl}/history`);
+    // The device brings down the history of its account, if it has one, as the app opens.
+    await page.waitForLoadState('networkidle');
+    const title = page.getByRole('heading', { level: 1, name: spanish('history.title') });
+    const welcome = page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.start') });
+    await title.or(welcome).first().waitFor();
+    if (!(await title.isVisible())) {
+      const kept = await page.evaluate(`localStorage.getItem('${HISTORY_KEY}')`);
+      if (kept !== null) throw new Error(`The device keeps a history it does not show: ${kept}`);
+      return [];
+    }
+    const rows = page.getByRole('main').locator('a[href^="/history/"]');
+    await rows
+      .first()
+      .or(page.getByText(spanish('history.empty.title')))
+      .first()
+      .waitFor();
+    const count = await steady(() => rows.count());
+    const games: HistoryGameView[] = [];
+    for (let at = 0; at < count; at += 1) {
+      await rows.nth(at).click();
+      await page.waitForURL(/\/history\/.+/);
+      games.push(await this.#historyGameOn(page));
+      await page.goBack();
+      await title.waitFor();
+    }
+    return games;
+  }
+
+  async historyKeptInTheAccount(): Promise<readonly HistoryGameView[]> {
+    throw new Error(
+      'What the account keeps is read in the application: the scenario must not be @ui',
+    );
+  }
+
+  /** As the device keeps them, which its next room asks without. */
+  async dilemmasPlayedOnTheDevice(user: string): Promise<readonly string[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const kept = await page.evaluate(`localStorage.getItem('${PLAYED_DILEMMAS_KEY}')`);
+    return typeof kept === 'string' ? (JSON.parse(kept) as string[]) : [];
+  }
+
+  async identityBeforeSigningInExists(): Promise<boolean> {
+    throw new Error(
+      'The identities of the provider are read in the application: the scenario must not be @ui',
+    );
+  }
+
+  async personalDataBeforeSigningIn(): Promise<Readonly<Record<string, unknown>>> {
+    throw new Error('What the app keeps is read in the application: the scenario must not be @ui');
+  }
+
+  async openTheSignIn(user: string): Promise<boolean> {
+    const { page } = screenOf(await this.#withScreen(user));
+    const way = this.#wayToTheSignIn(page);
+    if (!(await steady(() => way.isVisible()))) return false;
+    await way.click();
+    await page.getByRole('heading', { name: spanish('account.form.title') }).waitFor();
+    return true;
+  }
+
+  async emailUseToldTo(user: string): Promise<EmailUseView> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const form = page
+      .locator('form')
+      .filter({ has: page.getByRole('heading', { name: spanish('account.form.title') }) });
+    const said = (await form.textContent()) ?? '';
+    return {
+      uses: (Object.keys(EMAIL_USES) as EmailUse[]).filter((use) => said.includes(EMAIL_USES[use])),
+      neverForAdvertising: said.includes(NEVER_FOR_ADVERTISING),
+    };
+  }
+
+  async requestSignInLink(user: string, email: string): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(user));
+    if (!(await this.#toTheSignIn(page))) throw new Error(`The app does not let ${user} sign in`);
+    await this.#sendTheLink(page, email);
+  }
+
+  async signInLinksSentTo(email: string): Promise<number> {
+    return (await this.#signInLinksTo(email)).length;
+  }
+
+  /** As a link opened once: its code no longer signs in. */
+  async expireTheSignInLink(email: string): Promise<void> {
+    const last = (await this.#signInLinksTo(email)).at(-1);
+    if (!last) throw new Error(`No sign-in link was sent to ${email}`);
+    this.#usedCodes.add(new URL(last).searchParams.get('oobCode') ?? '');
+  }
+
+  /** In the page of the device: /sign-in/link with what the link of the email carries. */
+  async openTheSignInLink(user: string, email: string): Promise<void> {
+    const last = (await this.#signInLinksTo(email)).at(-1);
+    if (!last) throw new Error(`No sign-in link was sent to ${email}`);
+    const carried = new URL(last).searchParams;
+    const code = carried.get('oobCode') ?? '';
+    // Firebase takes a code it does not know as one already used.
+    if (this.#usedCodes.has(code)) carried.set('oobCode', `${code}used`);
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.goto(`${this.#stack.webUrl}/sign-in/link?${carried.toString()}`);
+    this.#signInOutcomes.set(user, await this.#signInOutcomeOn(page));
+  }
+
+  async signInOutcomeSeenBy(user: string): Promise<SignInOutcomeView | undefined> {
+    return this.#signInOutcomes.get(user);
+  }
+
+  async confirmTheEmail(user: string, email: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const confirm = page.getByRole('heading', { name: spanish('account.confirm.title') });
+    await page
+      .getByRole('textbox', { name: spanish('account.email') })
+      .fill(this.#emulatorEmailOf(email));
+    await page.getByRole('button', { name: spanish('account.confirm.enter'), exact: true }).click();
+    await confirm.waitFor({ state: 'hidden' });
+    this.#signInOutcomes.set(user, await this.#signInOutcomeOn(page));
+  }
+
+  async continueAfterSigningIn(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: spanish('account.continue'), exact: true }).click();
+    await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
+  }
+
+  async requestAnotherSignInLink(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: spanish('account.expired.again'), exact: true }).click();
+    await page.getByRole('heading', { name: spanish('account.check.title') }).waitFor();
+  }
+
+  async signInWaitSeenBy(user: string): Promise<SignInWaitView | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    if (!(await page.getByRole('heading', { name: spanish('account.check.title') }).isVisible())) {
+      return undefined;
+    }
+    const sentTo = (await page.getByRole('main').locator('strong').textContent()) ?? '';
+    const waiting = page.getByRole('button', { name: templateOf('account.check.resendIn') });
+    const time =
+      (await waiting.count()) > 0
+        ? templateOf('account.check.resendIn').exec((await waiting.textContent()) ?? '')?.groups
+            ?.time
+        : undefined;
+    const [minutes, seconds] = (time ?? '').split(':').map(Number);
+    return {
+      sentTo: this.#scenarioEmailOf(sentTo),
+      resendInSeconds: time === undefined ? undefined : (minutes ?? 0) * 60 + (seconds ?? 0),
+    };
+  }
+
+  /** Once «Reenviar el enlace» shows instead of the countdown, which then starts again. */
+  async resendTheSignInLink(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const resend = page.getByRole('button', { name: spanish('account.check.resend'), exact: true });
+    await resend.waitFor({ timeout: RESEND_WAIT_MS });
+    await resend.click();
+    await page.getByRole('button', { name: templateOf('account.check.resendIn') }).waitFor();
+  }
+
+  /** From the settings: «Historial», in «Mis partidas». */
+  async openTheHistory(user: string): Promise<void> {
+    await this.openSettings(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    await page
+      .getByRole('link', { name: new RegExp(`^${escaped(spanish('history.title'))}`) })
+      .click();
+    await page.getByRole('heading', { level: 1, name: spanish('history.title') }).waitFor();
+  }
+
+  async placeOf(user: string): Promise<AppPlace | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const places: readonly (readonly [AppPlace, Locator])[] = [
+      ['settings', page.getByRole('heading', { level: 1, name: spanish('appSettings.title') })],
+      ['history', page.getByRole('heading', { level: 1, name: spanish('history.title') })],
+      ['end-of-the-game', page.getByRole('heading', { name: SCREEN.endTitle })],
+      ['home', page.getByRole('heading', { name: spanish('home.withYourGroup') })],
+    ];
+    await places
+      .map(([, locator]) => locator)
+      .reduce((any, locator) => any.or(locator))
+      .first()
+      .waitFor()
+      .catch(() => undefined);
+    for (const [place, locator] of places) if (await locator.isVisible()) return place;
+    return undefined;
+  }
+
+  /** The ways to «Entra o crea tu cuenta»: the welcome, the home, the settings and the notices. */
+  #wayToTheSignIn(page: Page): Locator {
+    return page
+      .getByRole('link', { name: spanish('account.haveAccount'), exact: true })
+      .or(page.getByRole('link', { name: spanish('account.signIn'), exact: true }))
+      .or(page.getByRole('link', { name: spanish('account.enter'), exact: true }))
+      .first();
+  }
+
+  /**
+   * To «Entra o crea tu cuenta», by the way the screen offers or, if it offers none, from the start
+   * of the app; whether the app lets the device in, which it does not in a blocked country.
+   */
+  async #toTheSignIn(page: Page): Promise<boolean> {
+    const form = page.getByRole('heading', { name: spanish('account.form.title') });
+    if (await form.isVisible()) return true;
+    const way = this.#wayToTheSignIn(page);
+    if (!(await way.isVisible())) {
+      await page.goto(`${this.#stack.webUrl}/app`);
+      const stopped = page
+        .getByRole('heading', { name: SCREEN_TEXT('firstAccess.country.title') })
+        .or(page.getByRole('heading', { name: SCREEN_TEXT('firstAccess.underage.title') }));
+      await way.or(stopped).first().waitFor();
+      if (await stopped.first().isVisible()) {
+        // Where the link of an email would take the device, which the stop stands before too.
+        await page.goto(`${this.#stack.webUrl}/sign-in`);
+        await form.or(stopped).first().waitFor();
+        return form.isVisible();
+      }
+    }
+    await way.click();
+    await form.waitFor();
+    return true;
+  }
+
+  async #sendTheLink(page: Page, email: string): Promise<void> {
+    await page
+      .getByRole('textbox', { name: spanish('account.email') })
+      .fill(this.#emulatorEmailOf(email));
+    await page.getByRole('button', { name: spanish('account.form.send'), exact: true }).click();
+    await page.getByRole('heading', { name: spanish('account.check.title') }).waitFor();
+  }
+
+  /** The sign-in on the screen to its end: the link asked for, opened and «Seguir». */
+  async #signInOnScreen(user: string, email: string): Promise<SignInOutcomeView | undefined> {
+    const { page } = screenOf(await this.#withScreen(user));
+    if (!(await this.#toTheSignIn(page))) return undefined;
+    await this.#sendTheLink(page, email);
+    await this.openTheSignInLink(user, email);
+    const outcome = this.#signInOutcomes.get(user);
+    if (outcome?.kind === 'created' || outcome?.kind === 'signed-in') {
+      await this.continueAfterSigningIn(user);
+    }
+    return outcome;
+  }
+
+  /** What the page of the link says once it has opened it. */
+  async #signInOutcomeOn(page: Page): Promise<SignInOutcomeView> {
+    const heading = (key: string) => page.getByRole('heading', { name: spanish(key), exact: true });
+    const outcomes: readonly (readonly [SignInOutcomeView['kind'], Locator])[] = [
+      ['created', heading('account.created')],
+      ['signed-in', heading('account.signedIn')],
+      ['expired', heading('account.expired.title')],
+      ['email-needed', heading('account.confirm.title')],
+      ['failed', page.getByRole('alert').filter({ hasText: spanish('roomErrors.unknown') })],
+    ];
+    const shown = await outcomes
+      .map(([, locator]) => locator)
+      .reduce((any, locator) => any.or(locator))
+      .first()
+      .waitFor()
+      .then(
+        () => true,
+        () => false,
+      );
+    for (const [kind, locator] of outcomes) {
+      if (!shown || !(await locator.isVisible())) continue;
+      if (kind !== 'created' && kind !== 'signed-in') return { kind };
+      const email = await page.getByRole('status').locator('p').textContent();
+      return { kind, email: this.#scenarioEmailOf(email ?? '') };
+    }
+    const said = await page.locator('body').innerText();
+    throw new Error(`The page of the link shows none of what opening it says, but: ${said}`);
+  }
+
+  /** The links the emulator sent to the email, in order. */
+  async #signInLinksTo(email: string): Promise<string[]> {
+    const own = this.#emulatorEmailOf(email);
+    const response = await fetch(
+      `http://${this.#stack.authEmulatorHost}/emulator/v1/projects/${AUTH_PROJECT}/oobCodes`,
+    );
+    const { oobCodes } = (await response.json()) as {
+      readonly oobCodes: readonly {
+        readonly email: string;
+        readonly oobLink: string;
+        readonly requestType: string;
+      }[];
+    };
+    return oobCodes
+      .filter((code) => code.email === own && code.requestType === 'EMAIL_SIGNIN')
+      .map(({ oobLink }) => oobLink);
+  }
+
+  #emulatorEmailOf(email: string): string {
+    const known = this.#emails.get(email);
+    if (known) return known;
+    const [local, domain] = email.split('@');
+    const own = `${local}+${this.#emailTag}@${domain}`;
+    this.#emails.set(email, own);
+    return own;
+  }
+
+  #scenarioEmailOf(own: string): string {
+    return [...this.#emails].find(([, kept]) => kept === own.trim())?.[0] ?? own.trim();
+  }
+
+  /** A game of the history as /history/:gameId shows it. */
+  async #historyGameOn(page: Page): Promise<HistoryGameView> {
+    const main = page.getByRole('main');
+    const header = page.getByRole('heading', { level: 1 });
+    const rankingOf = (key: string) => page.getByRole('list', { name: spanish(key), exact: true });
+    await rankingOf('history.ranking').or(rankingOf('history.rankingAnonymous')).first().waitFor();
+    const nominal = await rankingOf('history.ranking').isVisible();
+    const meta = await main.locator('p').first().textContent();
+    const [when = '', playing = '', , placed = ''] = (meta ?? '').split(' · ');
+    const players = Number(
+      (
+        templateOf('history.players_other').exec(playing) ??
+        templateOf('history.players_one').exec(playing)
+      )?.groups?.count,
+    );
+    const place = templateOf('history.placed').exec(placed)?.groups?.place ?? '';
+    const position = Number(templateOf('ranking.position').exec(place)?.groups?.position);
+    const title = (await header.textContent()) ?? '';
+    const ranking = await this.#historyRankingOn(page, nominal);
+    const others = ranking.flatMap(({ nickname, own }) => (nickname && !own ? [nickname] : []));
+    const dilemmas = nominal
+      ? await main
+          .locator(':scope > section')
+          .filter({ has: page.locator('h3') })
+          .evaluateAll((sections) =>
+            sections.map((section) => ({
+              text: section.textContent ?? '',
+              options: [...section.querySelectorAll('h3')].map((option) => ({
+                text: option.textContent ?? '',
+                count: option.nextElementSibling?.firstElementChild?.textContent ?? '',
+              })),
+            })),
+          )
+      : await main
+          .locator(':scope > section')
+          .filter({ has: page.getByRole('heading', { name: spanish('history.yourVotes') }) })
+          .evaluateAll((sections) =>
+            sections.flatMap((section) =>
+              [...section.querySelectorAll('li')].map((vote) => ({
+                text: vote.textContent ?? '',
+                vote: vote.children[1]?.textContent ?? '',
+              })),
+            ),
+          );
+    return {
+      day: dayPlayedOn(when),
+      players,
+      host: title === spanish('history.room', { count: players }) ? null : title,
+      position,
+      ranking: ranking.map(({ nickname, position: at }) => ({ nickname, position: at })),
+      dilemmas: dilemmas.map((dilemma) => {
+        const votesOf = others.filter((nickname) => saysName(dilemma.text, nickname));
+        if (!('options' in dilemma)) {
+          const vote = dilemma.vote === spanish('history.noVote') ? null : dilemma.vote;
+          return { options: [], vote, split: undefined, votesOf };
+        }
+        const yours = templateOf('history.yourVote');
+        const options = dilemma.options.map(({ text }) => yours.exec(text)?.groups?.option ?? text);
+        const voted = dilemma.options.findIndex(({ text }) => yours.test(text));
+        return {
+          options,
+          vote: voted < 0 ? null : (options[voted] ?? null),
+          split: dilemma.options.map(({ count }) =>
+            Number(templateOf('reveal.optionCount').exec(count)?.groups?.count),
+          ),
+          votesOf,
+        };
+      }),
+    };
+  }
+
+  /** The rows of the ranking of a game of the history: «Jugador» for whoever deleted their data. */
+  async #historyRankingOn(
+    page: Page,
+    nominal: boolean,
+  ): Promise<
+    { readonly nickname: string | null; readonly position: number; readonly own: boolean }[]
+  > {
+    const list = page.getByRole('list', {
+      name: spanish(nominal ? 'history.ranking' : 'history.rankingAnonymous'),
+      exact: true,
+    });
+    await list.waitFor();
+    // Who deleted their data is asked to the room server after the screen shows.
+    await page.waitForLoadState('networkidle');
+    const rows = await steady(() =>
+      list.getByRole('listitem').evaluateAll((items) =>
+        items.map((item) => ({
+          position: item.firstElementChild?.textContent ?? '',
+          name: item.lastElementChild?.firstElementChild?.textContent ?? '',
+        })),
+      ),
+    );
+    const you = templateOf('playerList.you');
+    return rows.map(({ position, name }) => {
+      const own = you.exec(name)?.groups?.name;
+      const shown = own ?? name;
+      return {
+        nickname: shown === spanish('history.forgotten') ? null : shown,
+        position: Number(templateOf('ranking.position').exec(position)?.groups?.position),
+        own: own !== undefined,
+      };
+    });
   }
 
   // Sending a game to the group
@@ -6735,7 +7315,9 @@ export class E2eDriver implements GameDriver {
 
   /** Its sender sends it over HTTP, from a device without a screen. */
   async sentGameOf(setup: SentGameSetup): Promise<void> {
-    const device = await this.#signedInWithoutScreen(setup.sender);
+    const device = this.#signedInToAnAccount(setup.sender)
+      ? await this.#accountOnScreen(setup.sender)
+      : await this.#signedInWithoutScreen(setup.sender);
     const [avatar] = AvatarVO.all();
     const request: SendGameRequestDto = {
       nickname: setup.sender,
@@ -6940,6 +7522,7 @@ export class E2eDriver implements GameDriver {
     const sheet = page.getByRole('dialog', { name: spanish('sentGame.closeNow.title') });
     await sheet.getByRole('button', { name: spanish('sentGame.closeNow.confirm') }).click();
     await page.getByRole('heading', { name: spanish('sentGame.last.title') }).waitFor();
+    this.#closedOnScreen = true;
   }
 
   async canManage(user: string): Promise<boolean> {
@@ -7263,7 +7846,11 @@ export class E2eDriver implements GameDriver {
     };
   }
 
+  /** Whether the sender closed the sent game on screen, which then showed it closed. */
+  #closedOnScreen = false;
+
   async sentGameClosed(): Promise<boolean> {
+    if (this.#closedOnScreen) return true;
     throw new Error('The scenario reads whether the game closed: it must not be @ui');
   }
 
@@ -7735,6 +8322,29 @@ export class E2eDriver implements GameDriver {
     this.#daily.canManageTheLeague(...args);
   readonly keptOfTheLeagueDay: GameDriver['keptOfTheLeagueDay'] = () =>
     this.#daily.keptOfTheLeagueDay();
+  readonly nicknameInTheLeague: GameDriver['nicknameInTheLeague'] = () =>
+    this.#daily.nicknameInTheLeague();
+  readonly leaguesOnTheHome: GameDriver['leaguesOnTheHome'] = (...args) =>
+    this.#daily.leaguesOnTheHome(...args);
+}
+
+/**
+ * The day a game of the history says it was played, by the clock of the browsers, which is the one
+ * here: «Hoy, 21:40» or «Ayer, 22:15», as the games of a scenario are played.
+ */
+function dayPlayedOn(when: string): string {
+  const day = new Date();
+  if (templateOf('history.yesterday').test(when)) day.setDate(day.getDate() - 1);
+  else if (!templateOf('history.today').test(when)) {
+    throw new Error(`A game of the history says it was played on ${when}`);
+  }
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+  return `${day.getFullYear()}-${twoDigits(day.getMonth() + 1)}-${twoDigits(day.getDate())}`;
+}
+
+/** Whether the text says the nickname as a word of its own. */
+function saysName(text: string, nickname: string): boolean {
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped(nickname)}(?![\\p{L}\\p{N}])`, 'u').test(text);
 }
 
 function screenOf(player: E2ePlayer): PlayerScreen {
