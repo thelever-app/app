@@ -12,6 +12,7 @@ import {
   EmojiDto,
   RoundIdDto,
 } from './client-messages.ts';
+import { HistoryEntryDto } from './http/history.ts';
 
 /**
  * The titles of a game: those of a nominal room, in the order they are shown, El Mentalista the
@@ -153,6 +154,11 @@ export const GameStateDto = z.strictObject({
       mostUnanimousDilemma: GroupDilemmaDto.nullable(),
     })
     .nullable(),
+  /**
+   * Once the rounds are over, the game as the history of the player who receives it keeps it; null
+   * while the rounds go on, and for who did not play it.
+   */
+  history: HistoryEntryDto.nullable(),
   /** Whether the player who receives it plays the game: who joined the room once it had ended does not. */
   inGame: z.boolean(),
   /** Who may reveal the dilemma of the round early now. */
@@ -437,6 +443,8 @@ export const ErrorCodeDto = z.enum([
   'invalid-token',
   'invalid-app-check',
   'invalid-access-code',
+  'account-required',
+  'anonymous-required',
   'room-not-found',
   'room-code-not-found',
   'game-not-found',

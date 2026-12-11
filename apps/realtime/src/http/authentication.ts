@@ -29,9 +29,10 @@ export function authentication(
   return async (req, res, next) => {
     await appCheckVerifier.verify(req.get('X-Firebase-AppCheck'));
     const token = /^Bearer (.+)$/.exec(req.get('Authorization') ?? '')?.[1] ?? '';
-    const identity = await tokenVerifier.verify(token);
+    const { identity, hasAccount } = await tokenVerifier.verify(token);
     await accessGate.verify(accessCodeOf(req.get('X-Access-Code')));
     res.locals.identity = identity;
+    res.locals.hasAccount = hasAccount;
     next();
   };
 }
@@ -41,4 +42,13 @@ export function identityOf(res: Response): string {
   const { identity } = res.locals;
   if (typeof identity !== 'string') throw new Error('The route is not behind the authentication');
   return identity;
+}
+
+/** Whether the identity the authentication middleware left on the response has an account. */
+export function hasAccount(res: Response): boolean {
+  const { hasAccount } = res.locals;
+  if (typeof hasAccount !== 'boolean') {
+    throw new Error('The route is not behind the authentication');
+  }
+  return hasAccount;
 }

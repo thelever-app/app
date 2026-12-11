@@ -37,10 +37,13 @@ import {
   type LeagueRepository,
   type LeagueDayRepository,
   ExportLeaguesUseCase,
+  GetHistoryUseCase,
+  type HistoryRepository,
   type Usage,
 } from '@thelever-app/game';
 import {
   CarryOutDataRequestUseCase,
+  type AccountRepository,
   type DataDeletionRepository,
   DeletionsToEraseUseCase,
   ErasePersonalDataUseCase,
@@ -65,6 +68,7 @@ import {
   dilemmasPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
+  historyPersonalData,
   leaguePersonalData,
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
@@ -85,6 +89,9 @@ export interface PrivacyDependencies {
   readonly analyticsObjections: AnalyticsObjectionRepository;
   readonly analyticsEvents: AnalyticsEventRepository;
   readonly dataDeletions: DataDeletionRepository;
+  readonly accounts: AccountRepository;
+  /** The history of the accounts, which forgets the nickname of a player whose data go. */
+  readonly history: HistoryRepository;
   readonly worldResults: WorldResultRepository;
   readonly dailyVotes: DailyVoteRepository;
   readonly likes: DilemmaLikes;
@@ -131,12 +138,13 @@ export interface PersonalDataUseCases {
   readonly carryOutDataRequest: CarryOutDataRequestUseCase;
 }
 
-function eraseGameDataOf({
+export function eraseGameDataOf({
   roomRepository,
   gameRepository,
   sentGameRepository,
   leagueRepository,
   leagueDayRepository,
+  history,
   notifier,
   clock,
 }: PrivacyDependencies): EraseGameDataUseCase {
@@ -148,6 +156,7 @@ function eraseGameDataOf({
     new CryptoRandomness(),
     sentGameRepository,
     { leagues: leagueRepository, days: leagueDayRepository },
+    history,
   );
 }
 
@@ -217,6 +226,7 @@ export function personalDataUseCases(
     leaguePersonalData(
       new ExportLeaguesUseCase(dependencies.leagueRepository, dependencies.leagueDayRepository),
     ),
+    historyPersonalData(new GetHistoryUseCase(dependencies.history)),
     moderationPersonalData(
       new ExportModerationDataUseCase({ issues, notices: moderationNotices }),
       new EraseModerationDataUseCase({ issues, notices: moderationNotices }),
@@ -234,12 +244,13 @@ export function personalDataUseCases(
       stores,
       new GameDataOfIdentityInGame(eraseGameData),
       clock,
+      dependencies.accounts,
     ),
     carryOutDataRequest: new CarryOutDataRequestUseCase({
       firstAccesses,
       identitiesOfEmail: new IdentitiesOfEmailInModeration(new SendersWithEmailUseCase(issues)),
       requestDeletion: new RequestDataDeletionUseCase(dataDeletions, idGenerator, clock),
-      exportData: new ExportPersonalDataUseCase(stores),
+      exportData: new ExportPersonalDataUseCase(stores, dependencies.accounts),
     }),
   };
 }

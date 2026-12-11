@@ -15,10 +15,22 @@ import {
   PUBLISHED_VERSIONS,
   type PublishedVersions,
 } from '@thelever-app/consent';
-import { DeclareAgeUseCase, GetFirstAccessUseCase, OpenAppUseCase } from '@thelever-app/identity';
+import {
+  DeclareAgeUseCase,
+  GetFirstAccessUseCase,
+  OpenAppUseCase,
+  type PersonalDataStore,
+} from '@thelever-app/identity';
 import { FirstAccessSealProvider } from '@thelever-app/integrations/game';
 import type { WebSocketServer } from 'ws';
 import { createApp } from '../app.ts';
+import { MergeDeviceEndpoint, SignOutEndpoint } from '../account/account.endpoints.ts';
+import {
+  ForgottenPlayersEndpoint,
+  GetHistoryEndpoint,
+  UploadHistoryEndpoint,
+} from '../history/history.endpoints.ts';
+import { type AccountUseCases, accountUseCases } from './account.ts';
 import type { CountryLookup } from '../first-access/country-lookup.ts';
 import {
   AcceptDocumentEndpoint,
@@ -137,6 +149,8 @@ export type { Storage } from './storage.ts';
 /** What changes between production and the tests. */
 export interface RealtimeConfiguration {
   readonly tokenVerifier: TokenVerifier;
+  /** The users of the authentication provider: a device that signs in to an account leaves it. */
+  readonly identityProvider: PersonalDataStore;
   /** Whether a call must prove it comes from the app: in dev and prod, not locally. */
   readonly appCheckVerifier: AppCheckVerifier;
   /** Whether entering a room asks for the access code: in dev and prod while they are closed. */
@@ -209,6 +223,11 @@ export async function composeRealtimeServer(
   // rights of the players over their data, with the product analytics.
   const notifier = notifierFor(socketNotifier);
   const privacy = privacyUseCases({ ...repositories, notifier, idGenerator, clock, published });
+  const account = accountUseCases(
+    { ...repositories, notifier, idGenerator, clock, published },
+    configuration.identityProvider,
+    runCommand,
+  );
   const firstAccess = firstAccessUseCases(
     repositories,
     published,
@@ -260,6 +279,7 @@ export async function composeRealtimeServer(
           privacy.recordAnalyticsEvent,
         ),
         ...myDataEndpoints(privacy, firstAccess.gate, runCommand),
+        ...accountEndpoints(account, configuration.tokenVerifier, runCommand),
         ...httpEndpoints(
           commands,
           queries,
@@ -390,6 +410,24 @@ function myDataEndpoints(
       runCommand,
     ),
     new RequestDataDeletionEndpoint(privacy.requestDataDeletion, runCommand),
+  ];
+}
+
+/**
+ * The routes of the account: signing in passes the data of the device to it, signing out keeps a
+ * copy of what it accepted, and the history of its games.
+ */
+function accountEndpoints(
+  account: AccountUseCases,
+  tokenVerifier: TokenVerifier,
+  runCommand: RunCommand,
+): HttpEndpoint[] {
+  return [
+    new MergeDeviceEndpoint(account.mergeDeviceIntoAccount, tokenVerifier),
+    new SignOutEndpoint(account.signOut, tokenVerifier, runCommand),
+    new UploadHistoryEndpoint(account.keepHistory, runCommand),
+    new GetHistoryEndpoint(account.getHistory),
+    new ForgottenPlayersEndpoint(account.forgottenPlayers),
   ];
 }
 

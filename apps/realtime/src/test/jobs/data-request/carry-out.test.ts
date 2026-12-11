@@ -7,6 +7,7 @@ import {
   RequestDataDeletionUseCase,
 } from '@thelever-app/identity';
 import {
+  InMemoryAccountRepository,
   InMemoryDataDeletionRepository,
   InMemoryFirstAccessRepository,
 } from '@thelever-app/identity/in-memory';
@@ -40,7 +41,10 @@ async function setUp() {
           { generate: () => 'deletion-1' },
           clock,
         ),
-        exportData: new ExportPersonalDataUseCase([new FirstAccessPersonalData(firstAccesses)]),
+        exportData: new ExportPersonalDataUseCase(
+          [new FirstAccessPersonalData(firstAccesses)],
+          new InMemoryAccountRepository(),
+        ),
       }),
       runCommand: <T>(command: () => Promise<T>) => command(),
       mailer: { send: async (email: PlainEmail) => void sent.push(email) },

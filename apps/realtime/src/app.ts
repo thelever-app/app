@@ -23,14 +23,16 @@ export function createApp(
   const app = express();
 
   app.use(cors(webOrigins));
-  app.use(express.json());
 
   for (const endpoint of endpoints) {
     const limit = endpoint.perIdentityPerMinute;
     const guards = endpoint.authenticated
       ? [authenticate, ...(limit === undefined ? [] : [perIdentityLimit(limit)])]
       : [];
-    app[endpoint.method](endpoint.path, ...guards, (req, res) => endpoint.handle(req, res));
+    const body = express.json(
+      endpoint.bodyLimit === undefined ? {} : { limit: endpoint.bodyLimit },
+    );
+    app[endpoint.method](endpoint.path, body, ...guards, (req, res) => endpoint.handle(req, res));
   }
 
   app.use(errorHandler);

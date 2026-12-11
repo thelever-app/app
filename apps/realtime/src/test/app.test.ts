@@ -51,6 +51,23 @@ describe('createApp', () => {
     expect(response.body).toEqual({ body: { value: 1 }, guarded: false });
   });
 
+  it('should refuse a body bigger than the default, unless the endpoint takes a bigger one', async () => {
+    // Arrange
+    const app = createApp(
+      [echo('post', '/small', false), { ...echo('post', '/big', false), bodyLimit: '512kb' }],
+      { authenticate: guard, errorHandler, webOrigins: [] },
+    );
+    const body = { text: 'a'.repeat(200 * 1024) };
+
+    // Act
+    const small = await request(app).post('/small').send(body);
+    const big = await request(app).post('/big').send(body);
+
+    // Assert
+    expect(small.status).toBe(413);
+    expect(big.status).toBe(200);
+  });
+
   it('should put the authentication only in front of the endpoints that ask for it', async () => {
     // Arrange
     const app = createApp([echo('get', '/open', false), echo('get', '/closed', true)], {

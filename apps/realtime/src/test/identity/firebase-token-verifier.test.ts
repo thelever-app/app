@@ -8,27 +8,38 @@ const firebase = {
     if (token === 'expired-token') {
       throw Object.assign(new Error('expired'), { code: 'auth/id-token-expired' });
     }
+    if (token === 'account-token') {
+      return { uid: 'account-uid', firebase: { sign_in_provider: 'password' } };
+    }
     if (token !== 'valid-token') {
       throw Object.assign(new Error('bad token'), { code: 'auth/argument-error' });
     }
-    return { uid: 'firebase-uid' };
+    return { uid: 'firebase-uid', firebase: { sign_in_provider: 'anonymous' } };
   },
 };
 
 /** Firebase failing for a reason that has nothing to do with the token. */
 const failingFirebase = {
-  async verifyIdToken(): Promise<{ uid: string }> {
+  async verifyIdToken(): Promise<{ uid: string; firebase: { sign_in_provider: string } }> {
     throw Object.assign(new Error('Auth is unreachable'), { code: 'app/network-error' });
   },
 };
 
 describe('FirebaseTokenVerifier', () => {
-  it('should return the uid of a token Firebase accepts, as the identity', async () => {
+  it('should return the uid of an anonymous token Firebase accepts, as an identity without an account', async () => {
     // Act
-    const identity = await new FirebaseTokenVerifier(firebase).verify('valid-token');
+    const verified = await new FirebaseTokenVerifier(firebase).verify('valid-token');
 
     // Assert
-    expect(identity).toBe('firebase-uid');
+    expect(verified).toEqual({ identity: 'firebase-uid', hasAccount: false });
+  });
+
+  it('should tell that the identity has an account when the token was not signed in anonymously', async () => {
+    // Act
+    const verified = await new FirebaseTokenVerifier(firebase).verify('account-token');
+
+    // Assert
+    expect(verified).toEqual({ identity: 'account-uid', hasAccount: true });
   });
 
   it.each(['forged', '', 'expired-token'])(

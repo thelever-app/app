@@ -15,6 +15,7 @@ import { BEAT_EVERY_MS, SILENT_AFTER_MS } from './rooms/silent-instances.ts';
 import { OpenAccess } from './identity/access-gate.ts';
 import { UncheckedAppCheck } from './identity/app-check-verifier.ts';
 import { FirebaseAppCheckVerifier } from './identity/firebase-app-check-verifier.ts';
+import { FirebaseAuthUsers } from './identity/firebase-auth-users.ts';
 import { FirebaseTokenVerifier } from './identity/firebase-token-verifier.ts';
 import { SecretFileAccessGate } from './identity/secret-file-access-gate.ts';
 import { CloudLoggingLogger } from './telemetry/cloud-logging-logger.ts';
@@ -63,6 +64,7 @@ const webOrigins = (process.env.WEB_ORIGINS ?? 'http://localhost:5173 http://loc
 
 const server = await composeRealtimeServer({
   tokenVerifier,
+  identityProvider: new FirebaseAuthUsers(getAuth(firebase)),
   appCheckVerifier,
   accessGate,
   pingIntervalMs: PING_INTERVAL_MS,

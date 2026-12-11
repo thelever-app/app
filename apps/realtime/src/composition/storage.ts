@@ -11,6 +11,8 @@ import {
   PostgresAcceptanceRepository,
   PostgresAnalyticsEventRepository,
   PostgresAnalyticsObjectionRepository,
+  PostgresAccountRepository,
+  PostgresHistoryRepository,
   PostgresDataDeletionRepository,
   PostgresIssueRepository,
   PostgresModerationNoticeRepository,
@@ -48,6 +50,7 @@ import { loadSeedDilemmas } from '@thelever-app/dilemmas/seed';
 import type {
   DilemmaLikes,
   GameRepository,
+  HistoryRepository,
   PlayerNotifier,
   LeagueDayRepository,
   LeagueRepository,
@@ -61,9 +64,15 @@ import {
   InMemoryLeagueDayRepository,
   InMemoryLeagueRepository,
   InMemorySentGameRepository,
+  InMemoryHistoryRepository,
 } from '@thelever-app/game/in-memory';
-import type { DataDeletionRepository, FirstAccessRepository } from '@thelever-app/identity';
+import type {
+  AccountRepository,
+  DataDeletionRepository,
+  FirstAccessRepository,
+} from '@thelever-app/identity';
 import {
+  InMemoryAccountRepository,
   InMemoryDataDeletionRepository,
   InMemoryFirstAccessRepository,
 } from '@thelever-app/identity/in-memory';
@@ -121,6 +130,9 @@ export interface StorageAdapters {
   readonly analyticsEvents: AnalyticsEventRepository;
   /** The deletions the deletion job does, and does again after a restore. */
   readonly dataDeletions: DataDeletionRepository;
+  readonly accounts: AccountRepository;
+  /** The games of the history of each account, and which identity each player of a game was. */
+  readonly history: HistoryRepository;
   /** The issues of Moderation, with the reports and notices of each content. */
   readonly issues: IssueRepository;
   /** What the issues still have to tell the moderation repository, which the job sends. */
@@ -161,6 +173,8 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       analyticsObjections: new InMemoryAnalyticsObjectionRepository(),
       analyticsEvents: new InMemoryAnalyticsEventRepository(),
       dataDeletions: new InMemoryDataDeletionRepository(),
+      accounts: new InMemoryAccountRepository(),
+      history: new InMemoryHistoryRepository(),
       issues: new InMemoryIssueRepository(),
       outbox: new InMemoryOutbox(),
       moderationNotices: new InMemoryModerationNoticeRepository(),
@@ -187,6 +201,8 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     analyticsObjections: new PostgresAnalyticsObjectionRepository(db),
     analyticsEvents: new PostgresAnalyticsEventRepository(db),
     dataDeletions: new PostgresDataDeletionRepository(db),
+    accounts: new PostgresAccountRepository(db),
+    history: new PostgresHistoryRepository(db),
     issues: new PostgresIssueRepository(db),
     outbox: new PostgresOutbox(db),
     moderationNotices: new PostgresModerationNoticeRepository(db),

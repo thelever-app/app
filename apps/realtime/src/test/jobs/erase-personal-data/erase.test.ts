@@ -4,7 +4,10 @@ import {
   ErasePersonalDataUseCase,
   RequestDataDeletionUseCase,
 } from '@thelever-app/identity';
-import { InMemoryDataDeletionRepository } from '@thelever-app/identity/in-memory';
+import {
+  InMemoryAccountRepository,
+  InMemoryDataDeletionRepository,
+} from '@thelever-app/identity/in-memory';
 import { describe, expect, it } from 'vitest';
 import { erasePersonalData } from '../../../jobs/erase-personal-data/erase.ts';
 
@@ -33,6 +36,7 @@ function setUp(failingFor: string | undefined = undefined) {
         [store],
         { erase: async () => undefined },
         clock,
+        new InMemoryAccountRepository(),
       ),
       runCommand: <T>(command: () => Promise<T>) => command(),
       logger: new ConsoleLogger(),
