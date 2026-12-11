@@ -88,3 +88,4 @@ export {
   type SendersWithEmail,
   SendersWithEmailUseCase,
 } from './application/use-cases/moderation-personal-data.use-case.ts';
+export { MergeIdentityUseCase } from './application/use-cases/merge-identity.use-case.ts';

@@ -99,5 +99,21 @@ export function describeModerationNoticeRepositoryContract(
       expect(await repository.allOf('TestIdentity')).toEqual([]);
       expect(await repository.allOf('TestOtherIdentity')).toHaveLength(1);
     });
+
+    it('should keep a notice passed to another identity as of that one only', async () => {
+      // Arrange
+      const repository = await create();
+      const notice = noticeOf('TestNotice');
+      await repository.save(notice);
+
+      // Act
+      await repository.save(notice.passedTo('TestAccount'));
+
+      // Assert
+      expect(await repository.allOf('TestIdentity')).toEqual([]);
+      expect((await repository.unseenOf('TestAccount')).map(({ id }) => id)).toEqual([
+        'TestNotice',
+      ]);
+    });
   });
 }

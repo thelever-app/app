@@ -191,5 +191,27 @@ export function describeWorldResultRepositoryContract(
         expect(await repository.publishedCountsOf('TestDilemmaId', 1)).toEqual(new Map([[0, 2]]));
       });
     });
+
+    describe('moveReceipts', () => {
+      it('should give one identity the versions the other voted that it did not, keeping the answers', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.countVote('TestAccount', FIRST);
+        await repository.countVote('TestPhone', SECOND);
+        await repository.countVote('TestPhone', { ...FIRST, version: 2 });
+
+        // Act
+        await repository.moveReceipts('TestPhone', 'TestAccount');
+
+        // Assert
+        expect(await repository.receiptsOf('TestAccount')).toEqual([
+          { dilemmaId: 'TestDilemmaId', version: 1 },
+          { dilemmaId: 'TestDilemmaId', version: 2 },
+        ]);
+        expect(await repository.receiptsOf('TestPhone')).toEqual([]);
+        expect(await repository.answersOf('TestDilemmaId', 1)).toBe(2);
+        expect(await repository.countVote('TestAccount', { ...FIRST, version: 2 })).toBe(false);
+      });
+    });
   });
 }

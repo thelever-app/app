@@ -1,3 +1,4 @@
+import { InMemoryHistoryRepository } from '../../../adapters/in-memory/in-memory-history-repository.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
@@ -22,6 +23,7 @@ const IDENTITIES = ['TestAnaIdentity', 'TestLuisIdentity', 'TestMartaIdentity'] 
 
 /** The use cases that let someone in, or out, of the room of the arranged lobby or game. */
 function useCasesOf(arranged: Awaited<ReturnType<typeof lobbyOfThree>>) {
+  const history = new InMemoryHistoryRepository();
   const { roomRepository, gameRepository, notifier, idGenerator, randomness, clock } = arranged;
   return {
     getRoomPreview: new GetRoomPreviewUseCase(roomRepository, new FixedRandomness(), clock),
@@ -68,7 +70,8 @@ function useCasesOf(arranged: Awaited<ReturnType<typeof lobbyOfThree>>) {
       new InMemoryUsage(),
       new SequentialRandomness(),
     ),
-    deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock),
+    history,
+    deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock, history),
   };
 }
 
@@ -267,6 +270,22 @@ describe('Closing the room', () => {
       // Assert
       expect(await arranged.roomRepository.findById(arranged.roomId)).toBeUndefined();
       expect(await arranged.gameRepository.findById(arranged.gameId)).toBeUndefined();
+    });
+
+    it('should keep who each identity was in the room it deletes, to forget them later in every history', async () => {
+      // Arrange
+      const arranged = await connectedGame();
+      await everyoneDisconnects(arranged);
+      arranged.clock.advance(15 * MINUTE_MS);
+      await arranged.deleteClosedRooms.execute();
+
+      // Act
+      await arranged.history.forget('TestLuisIdentity', []);
+
+      // Assert
+      expect(
+        await arranged.history.forgottenAmong([arranged.anaId, arranged.luisId, arranged.martaId]),
+      ).toEqual([arranged.luisId]);
     });
 
     it('should delete a room every player has left at once', async () => {

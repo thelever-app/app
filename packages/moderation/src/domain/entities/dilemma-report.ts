@@ -58,6 +58,12 @@ export class DilemmaReport {
   }
 
   /** The same report, without who made it nor, if it was about them, nothing else of theirs. */
+  /** A device that reported it signs in to an account: the report is of the account. */
+  relinked(from: string, into: string): DilemmaReport {
+    if (this.#snapshot.identity !== from) return this;
+    return new DilemmaReport({ ...this.#snapshot, identity: into });
+  }
+
   unlinked(identity: string): DilemmaReport {
     if (this.#snapshot.identity !== identity) return this;
     return new DilemmaReport({ ...this.#snapshot, identity: null });

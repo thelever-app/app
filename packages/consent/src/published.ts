@@ -13,3 +13,5 @@ export type {
   EraseConsentData,
   ExportConsentData,
 } from './application/use-cases/consent-personal-data.use-case.ts';
+export type { MergeIdentity } from './application/use-cases/merge-identity.use-case.ts';
+export type { CopyConsent } from './application/use-cases/copy-consent.use-case.ts';

@@ -265,4 +265,35 @@ describe('a league', () => {
 
     expect(copy.toSnapshot()).toEqual(league.toSnapshot());
   });
+
+  describe('relink', () => {
+    it('should make the member of a device that signs in the member of its account', () => {
+      // Arrange
+      const league = founded();
+      join(league, 'Luis');
+      const version = league.version;
+
+      // Act
+      const relinked = league.relink('luis-device', 'luis-account');
+
+      // Assert
+      expect(relinked).toBe(true);
+      expect(league.memberOf('luis-account')?.id).toBe('luis');
+      expect(league.memberOf('luis-device')).toBeNull();
+      expect(league.version).toBe(version + 1);
+    });
+
+    it('should change nothing where the account is already a member', () => {
+      // Arrange
+      const league = founded();
+      join(league, 'Luis');
+
+      // Act
+      const relinked = league.relink('luis-device', 'ana-device');
+
+      // Assert
+      expect(relinked).toBe(false);
+      expect(league.memberOf('luis-device')?.id).toBe('luis');
+    });
+  });
 });

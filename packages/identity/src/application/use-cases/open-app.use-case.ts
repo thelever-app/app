@@ -1,9 +1,8 @@
 import { FirstAccess } from '../../domain/entities/first-access.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
-import { RequestCodeVO } from '../../domain/vos/request-code.vo.ts';
-import { RequestCodeUnavailableError } from '../errors/request-code-unavailable.error.ts';
 import { type FirstAccessView, viewOf } from '../first-access-view.ts';
+import { freeRequestCode } from '../free-request-code.ts';
 import type { FirstAccessRepository } from '../ports/first-access-repository.port.ts';
 
 export interface OpenAppInput {
@@ -22,9 +21,6 @@ export interface OpenAppOutput {
   /** Whether it began now: the identity opened the app for the first time. */
   readonly began: boolean;
 }
-
-/** With 2^60 codes, ten taken in a row means something is wrong, not bad luck. */
-const CODE_ATTEMPTS = 10;
 
 /**
  * Someone opens the app: the first time, their first access begins in the region of their
@@ -47,17 +43,15 @@ export class OpenAppUseCase {
     const now = this.#clock.now();
     const found = await this.#repository.findByIdentity(identity);
     const firstAccess =
-      found ?? FirstAccess.begin({ identity, country, now, requestCode: await this.#freeCode() });
+      found ??
+      FirstAccess.begin({
+        identity,
+        country,
+        now,
+        requestCode: await freeRequestCode(this.#repository, this.#randomness),
+      });
     if (found) found.open(now, country);
     await this.#repository.save(firstAccess);
     return { firstAccess: viewOf(firstAccess, now), began: !found };
-  }
-
-  async #freeCode(): Promise<RequestCodeVO> {
-    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
-      const code = RequestCodeVO.generate(this.#randomness);
-      if (!(await this.#repository.findByRequestCode(code.value))) return code;
-    }
-    throw new RequestCodeUnavailableError();
   }
 }

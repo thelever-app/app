@@ -1361,4 +1361,47 @@ describe('Room', () => {
       expect(() => Room.restore(snapshot)).toThrow(HostMissingError);
     });
   });
+
+  describe('relink', () => {
+    it('should make the player of a device that signs in the player of its account', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      const version = room.version;
+
+      // Act
+      const relinked = room.relink('TestLuisIdentity', 'TestLuisAccount');
+
+      // Assert
+      expect(relinked).toBe(true);
+      expect(room.playerWith('TestLuisAccount')?.id).toBe('TestLuisId');
+      expect(room.playerWith('TestLuisIdentity')).toBeUndefined();
+      expect(room.version).toBe(version + 1);
+    });
+
+    it('should keep the account expelled where the device was', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      room.expel('TestHostId', 'TestMartaId');
+
+      // Act
+      room.relink('TestMartaIdentity', 'TestMartaAccount');
+
+      // Assert
+      expect(room.isExpelled('TestMartaAccount')).toBe(true);
+      expect(room.isExpelled('TestMartaIdentity')).toBe(false);
+    });
+
+    it('should change nothing where the account already is', () => {
+      // Arrange
+      const room = lobbyOfThree();
+
+      // Act
+      const relinked = room.relink('TestLuisIdentity', 'TestMartaIdentity');
+
+      // Assert
+      expect(relinked).toBe(false);
+      expect(room.playerWith('TestLuisIdentity')?.id).toBe('TestLuisId');
+      expect(room.playerWith('TestMartaIdentity')?.id).toBe('TestMartaId');
+    });
+  });
 });

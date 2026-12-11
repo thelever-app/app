@@ -10,7 +10,9 @@ export {
   dilemmasPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
+  historyPersonalData,
   leaguePersonalData,
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
 } from './personal-data-stores.ts';
+export { consentKeptOnSigningOut, followsTheAccount } from './account-data.ts';

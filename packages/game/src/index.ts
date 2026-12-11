@@ -591,3 +591,13 @@ export {
   ExportLeaguesUseCase,
   type LeaguesData,
 } from './application/use-cases/export-leagues.use-case.ts';
+export { MergeIdentityUseCase } from './application/use-cases/merge-identity.use-case.ts';
+export type {
+  HistoryDilemma,
+  HistoryEntry,
+  HistoryRankedPlayer,
+} from './application/history-entry.ts';
+export type { HistoryRepository } from './application/ports/history-repository.port.ts';
+export { KeepHistoryUseCase } from './application/use-cases/keep-history.use-case.ts';
+export { GetHistoryUseCase } from './application/use-cases/get-history.use-case.ts';
+export { ForgottenPlayersUseCase } from './application/use-cases/forgotten-players.use-case.ts';

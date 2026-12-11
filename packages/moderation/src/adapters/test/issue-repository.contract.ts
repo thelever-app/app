@@ -344,6 +344,39 @@ export function describeIssueRepositoryContract(
       });
     });
 
+    it('should keep the reports of a device as of the account it signed in to', async () => {
+      // Arrange
+      const {
+        repository,
+        dilemmas: [dilemma],
+      } = await create();
+      const dilemmaIssue = Issue.openWith(
+        'TestDilemmaIssue',
+        { kind: 'dilemma', dilemmaId: dilemma.dilemmaId },
+        report(dilemma, 'TestReport1', 'TestPhone'),
+        AT,
+      );
+      const nicknameIssue = Issue.openWith(
+        'TestNicknameIssue',
+        { kind: 'nickname', nickname: 'TestNickname', owner: 'TestOwner' },
+        nicknameReport('TestNicknameReport'),
+        AT,
+      );
+      for (const issue of [dilemmaIssue, nicknameIssue]) await repository.save(issue);
+
+      // Act
+      dilemmaIssue.relink('TestPhone', 'TestAccount');
+      nicknameIssue.relink('TestIdentity', 'TestAccount');
+      for (const issue of [dilemmaIssue, nicknameIssue]) await repository.save(issue);
+
+      // Assert
+      expect(await repository.involving('TestPhone')).toEqual([]);
+      expect((await repository.involving('TestAccount')).map(({ id }) => id).sort()).toEqual([
+        'TestDilemmaIssue',
+        'TestNicknameIssue',
+      ]);
+    });
+
     it('should find who sent notices with an email, however it is written', async () => {
       // Arrange
       const { repository } = await create();

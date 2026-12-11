@@ -24,3 +24,4 @@ export type {
   ModerationData,
   SendersWithEmail,
 } from './application/use-cases/moderation-personal-data.use-case.ts';
+export type { MergeIdentity } from './application/use-cases/merge-identity.use-case.ts';

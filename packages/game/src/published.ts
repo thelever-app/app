@@ -18,3 +18,10 @@ export type {
   ForgetLikes,
   LikeData,
 } from './application/use-cases/likes-personal-data.use-case.ts';
+export type { MergeIdentity } from './application/use-cases/merge-identity.use-case.ts';
+export type { GetHistory } from './application/use-cases/get-history.use-case.ts';
+export type {
+  HistoryDilemma,
+  HistoryEntry,
+  HistoryRankedPlayer,
+} from './application/history-entry.ts';

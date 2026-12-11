@@ -39,3 +39,4 @@ export type { FindDailyVote } from './application/use-cases/find-daily-vote.use-
 export type { FindScheduledDailyDilemma } from './application/use-cases/find-scheduled-daily-dilemma.use-case.ts';
 export type { ReadDailyDilemma } from './application/use-cases/read-daily-dilemma.use-case.ts';
 export type { ForgetDailyVotesOf } from './application/use-cases/forget-daily-votes-of.use-case.ts';
+export type { MergeIdentity } from './application/use-cases/merge-identity.use-case.ts';

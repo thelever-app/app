@@ -84,6 +84,11 @@ export class Player {
    * Whoever was behind this player withdrew the game consent or deleted their data: the player
    * stays in the room for the others, tied to nobody.
    */
+  /** Whoever is behind the player signed in to an account from their device: it is of the account. */
+  relink(identity: string): void {
+    this.#identity = new IdVO(identity);
+  }
+
   forget(): void {
     this.#identity = new IdVO(`${FORGOTTEN}${this.id}`);
   }

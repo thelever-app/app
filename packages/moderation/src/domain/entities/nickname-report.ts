@@ -47,6 +47,15 @@ export class NicknameReport {
   }
 
   /** The same report without that identity, whether it made it or goes by the nickname. */
+  /**
+   * A device that reported it signs in to an account: the report is of the account. Who goes by the
+   * nickname is the player of a room, and stays.
+   */
+  relinked(from: string, into: string): NicknameReport {
+    if (this.#snapshot.identity !== from) return this;
+    return new NicknameReport({ ...this.#snapshot, identity: into });
+  }
+
   unlinked(identity: string): NicknameReport {
     const { identity: reporter, owner } = this.#snapshot;
     if (reporter !== identity && owner !== identity) return this;

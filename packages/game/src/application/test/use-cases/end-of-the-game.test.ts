@@ -325,6 +325,50 @@ describe('The end of the game', () => {
       expect(state.results?.knownBestBy?.playerIds).toEqual([arranged.anaId]);
     });
 
+    it('should give each player of the game their entry of the history once the rounds are over', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { moveOn, getGameState, roomId, gameId, anaId, luisId, martaId, dilemmaIds } = arranged;
+      await toTheLastReveal(arranged);
+
+      // Act
+      await moveOn.execute({ roomId, playerId: anaId, fromPosition: dilemmaIds.length - 1 });
+
+      // Assert
+      const state = await getGameState.execute({ gameId, playerId: luisId, language: 'es' });
+      const entry = state.history;
+      expect(entry).toMatchObject({ gameId, variant: 'nominal', playerCount: 3 });
+      expect(entry?.position).toBe(
+        state.ranking?.find(({ playerId }) => playerId === luisId)?.position,
+      );
+      expect(entry?.ranking.map(({ playerId }) => playerId).sort()).toEqual(
+        [anaId, luisId, martaId].sort(),
+      );
+      expect(entry?.ranking.find(({ playerId }) => playerId === anaId)?.nickname).toBe('Ana');
+      expect(entry?.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(dilemmaIds);
+      const [first] = entry?.dilemmas ?? [];
+      const own = state.answers.find(({ dilemmaId }) => dilemmaId === first?.dilemmaId);
+      expect(first?.vote).toBe(own?.vote);
+      expect(first?.text).toBe(state.dilemmas[0]?.text);
+      expect(first?.split?.reduce((total, { count }) => total + count, 0)).toBeGreaterThan(0);
+      expect(JSON.stringify(entry)).not.toContain('votePredictions');
+    });
+
+    it('should give no entry of the history while the rounds go on', async () => {
+      // Arrange
+      const arranged = await arrange();
+
+      // Act
+      const state = await arranged.getGameState.execute({
+        gameId: arranged.gameId,
+        playerId: arranged.luisId,
+        language: 'es',
+      });
+
+      // Assert
+      expect(state.history).toBeNull();
+    });
+
     it('should hand the role of a host still disconnected over when the game ends', async () => {
       // Arrange
       const arranged = await arrange();

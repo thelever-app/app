@@ -163,6 +163,23 @@ export class Issue {
   }
 
   /**
+   * A device signs in to an account: what the device reported is of the account, and the decision
+   * goes to it.
+   */
+  relink(from: string, into: string): void {
+    this.#dilemmaReports.splice(
+      0,
+      this.#dilemmaReports.length,
+      ...this.#dilemmaReports.map((report) => report.relinked(from, into)),
+    );
+    this.#nicknameReports.splice(
+      0,
+      this.#nicknameReports.length,
+      ...this.#nicknameReports.map((report) => report.relinked(from, into)),
+    );
+  }
+
+  /**
    * The data of the identity are deleted: the issue keeps its reports, notices and decision, which
    * must hold for 3 years, without them. Their reports count still as one player each.
    */

@@ -58,7 +58,7 @@ interface MemberState {
   readonly id: string;
   readonly nickname: NicknameVO;
   readonly avatar: AvatarVO;
-  readonly identity: IdVO;
+  identity: IdVO;
   readonly joinedAt: Date;
   lastAnsweredOn: string | null;
   takenOut: boolean;
@@ -245,6 +245,19 @@ export class League {
     }
     this.#version++;
     return memberOf(member);
+  }
+
+  /**
+   * A device signs in to an account: its member is of the account. Where the account is already a
+   * member, nothing changes and it answers false: the account wins, and the device leaves as
+   * whoever deletes their data.
+   */
+  relink(from: string, into: string): boolean {
+    const member = this.#byIdentity(from);
+    if (!member || this.#byIdentity(into)) return false;
+    member.identity = new IdVO(into);
+    this.#version++;
+    return true;
   }
 
   /** The founder takes a member out: they stop playing and cannot come back by the link. */

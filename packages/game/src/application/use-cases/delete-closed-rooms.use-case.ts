@@ -1,3 +1,4 @@
+import type { HistoryRepository } from '../ports/history-repository.port.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
@@ -16,11 +17,19 @@ export class DeleteClosedRoomsUseCase {
   readonly #roomRepository: RoomRepository;
   readonly #gameRepository: GameRepository;
   readonly #clock: Clock;
+  readonly #history: HistoryRepository | undefined;
 
-  constructor(roomRepository: RoomRepository, gameRepository: GameRepository, clock: Clock) {
+  /** With the history, which keeps who each identity was in the rooms it deletes. */
+  constructor(
+    roomRepository: RoomRepository,
+    gameRepository: GameRepository,
+    clock: Clock,
+    history?: HistoryRepository,
+  ) {
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#clock = clock;
+    this.#history = history;
   }
 
   async execute(): Promise<DeleteClosedRoomsOutput> {
@@ -47,6 +56,11 @@ export class DeleteClosedRoomsUseCase {
   async #deleteIfClosed(roomId: string, now: Date): Promise<boolean> {
     const room = await this.#roomRepository.findById(roomId);
     if (!room || room.isOpenAt(now)) return false;
+    await this.#history?.recordPlayers(
+      room.players.flatMap((player) =>
+        player.forgotten ? [] : [{ identity: player.identity, playerId: player.id }],
+      ),
+    );
     if (!(await this.#roomRepository.delete(room))) return false;
     await this.#gameRepository.deleteOfRoom(roomId);
     return true;

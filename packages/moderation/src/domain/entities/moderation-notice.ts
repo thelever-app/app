@@ -77,6 +77,11 @@ export class ModerationNotice {
     return this.#identity;
   }
 
+  /** A device signs in to an account before seeing it: the account sees it. */
+  passedTo(identity: string): ModerationNotice {
+    return new ModerationNotice({ ...this.toSnapshot(), identity });
+  }
+
   /** Seen once is seen: a second time keeps the first. */
   seen(at: Date): void {
     this.#seenAt ??= at;

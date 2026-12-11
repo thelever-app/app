@@ -36,4 +36,15 @@ describe('ModerationNotice', () => {
     // Assert
     expect(notice.toSnapshot().seenAt).toEqual(first);
   });
+
+  it('should pass to the account, unseen, the notice of a device that signs in', () => {
+    // Arrange
+    const notice = ModerationNotice.create(NOTICE);
+
+    // Act
+    const passed = notice.passedTo('TestAccount');
+
+    // Assert
+    expect(passed.toSnapshot()).toEqual({ ...NOTICE, identity: 'TestAccount', seenAt: null });
+  });
 });

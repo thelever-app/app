@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryAccountRepository } from '../../../adapters/in-memory/in-memory-account-repository.ts';
 import { InMemoryDataDeletionRepository } from '../../../adapters/in-memory/in-memory-data-deletion-repository.ts';
 import { InMemoryFirstAccessRepository } from '../../../adapters/in-memory/in-memory-first-access-repository.ts';
+import { Account } from '../../../domain/entities/account.ts';
 import { FixedRandomness } from '../../../domain/test/support/fixed-randomness.ts';
 import { FirstAccessPersonalData } from '../../personal-data/first-access-personal-data.ts';
 import type {
@@ -67,8 +69,10 @@ function setUp() {
   const reports = new FakeStore('reports');
   const gameData = new FakeGameData();
   const stores = [new FirstAccessPersonalData(firstAccesses), likes, reports];
+  const accounts = new InMemoryAccountRepository();
   return {
     deletions,
+    accounts,
     firstAccesses,
     clock,
     likes,
@@ -78,8 +82,8 @@ function setUp() {
     requestDeletion: new RequestDataDeletionUseCase(deletions, ids, clock),
     logWithdrawal: new LogGameConsentWithdrawalUseCase(deletions, ids, clock),
     toErase: new DeletionsToEraseUseCase(deletions),
-    erase: new ErasePersonalDataUseCase(deletions, stores, gameData, clock),
-    exportData: new ExportPersonalDataUseCase(stores),
+    erase: new ErasePersonalDataUseCase(deletions, stores, gameData, clock, accounts),
+    exportData: new ExportPersonalDataUseCase(stores, accounts),
   };
 }
 
@@ -132,6 +136,41 @@ describe('ErasePersonalDataUseCase', () => {
     // Assert
     expect(await exportData.execute('uid-ana')).toEqual({});
     expect(await toErase.execute({ again: false })).toEqual([]);
+  });
+
+  it('should delete the data of every identity of an account, and then the account', async () => {
+    // Arrange
+    const { accounts, requestDeletion, toErase, erase, exportData, likes, reports } = setUp();
+    const account = Account.open('uid-ana');
+    account.merge('uid-phone', new Date('2026-11-20T10:00:00Z'));
+    await accounts.save(account);
+    likes.kept.set('uid-ana', ['dilemma-1']);
+    reports.kept.set('uid-phone', ['report-1']);
+    await requestDeletion.execute('uid-ana');
+
+    // Act
+    for (const id of await toErase.execute({ again: false })) await erase.execute(id);
+
+    // Assert
+    expect(await exportData.execute('uid-ana')).toEqual({});
+    expect(await exportData.execute('uid-phone')).toEqual({});
+    expect(await accounts.findByIdentity('uid-ana')).toBeUndefined();
+  });
+
+  it('should delete again the game data of every identity of an account that withdrew the game consent', async () => {
+    // Arrange
+    const { accounts, logWithdrawal, toErase, erase, gameData } = setUp();
+    const account = Account.open('uid-ana');
+    account.merge('uid-phone', new Date('2026-11-20T10:00:00Z'));
+    await accounts.save(account);
+    await logWithdrawal.execute('uid-ana');
+
+    // Act
+    for (const id of await toErase.execute({ again: true })) await erase.execute(id);
+
+    // Assert
+    expect(gameData.erased).toEqual(['uid-ana', 'uid-phone']);
+    expect(await accounts.findByIdentity('uid-ana')).toBeDefined();
   });
 
   it('should keep the deletion pending when a store fails, so the next run does it again', async () => {
@@ -218,6 +257,29 @@ describe('ExportPersonalDataUseCase', () => {
         requestCode: '0000-0000-0000',
       },
       likes: ['dilemma-1'],
+    });
+  });
+
+  it('should give, for an account, what each of its identities keeps in each section', async () => {
+    // Arrange
+    const { accounts, exportData, likes, reports } = setUp();
+    const account = Account.open('uid-ana');
+    account.merge('uid-phone', new Date('2026-11-20T10:00:00Z'));
+    await accounts.save(account);
+    likes.kept.set('uid-ana', ['dilemma-1']);
+    likes.kept.set('uid-phone', ['dilemma-2']);
+    reports.kept.set('uid-phone', ['report-1']);
+
+    // Act
+    const exported = await exportData.execute('uid-ana');
+
+    // Assert
+    expect(exported).toEqual({
+      likes: [
+        { identity: 'uid-ana', data: ['dilemma-1'] },
+        { identity: 'uid-phone', data: ['dilemma-2'] },
+      ],
+      reports: [{ identity: 'uid-phone', data: ['report-1'] }],
     });
   });
 });

@@ -19,6 +19,7 @@ import type { DilemmaLikes } from '../ports/dilemma-likes.port.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
 import type { Room } from '../../domain/entities/room.ts';
+import { historyEntryOf, type HistoryEntry } from '../history-entry.ts';
 
 export interface GetGameStateInput {
   readonly gameId: string;
@@ -129,6 +130,8 @@ export interface GetGameStateOutput {
   readonly reports: readonly { readonly dilemmaId: string; readonly offensive: boolean }[];
   /** The dilemmas the player who asks is recorded as "did not vote" for. */
   readonly didNotVote: readonly { readonly dilemmaId: string; readonly reason: DidNotVoteReason }[];
+  /** The entry of the history of the player once the rounds are over, which the device keeps. */
+  readonly history: HistoryEntry | null;
 }
 
 /**
@@ -306,6 +309,10 @@ export class GetGameStateUseCase {
       answers,
       reports: inGame ? game.reportsOf(playerId) : [],
       didNotVote: inGame ? game.didNotVoteOf(playerId) : [],
+      history:
+        game.stage.kind === 'results' || game.stage.kind === 'ended'
+          ? historyEntryOf(game, room, shared.contents, shared.ranking, playerId)
+          : null,
     };
   }
 
