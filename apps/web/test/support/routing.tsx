@@ -88,6 +88,7 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     withdrawGameConsent: unexpected('withdrawGameConsent'),
     objectToAnalytics: unexpected('objectToAnalytics'),
     requestDataDeletion: unexpected('requestDataDeletion'),
+    sendSignInLink: unexpected('sendSignInLink'),
     mergeDevice: unexpected('mergeDevice'),
     signOutOf: unexpected('signOutOf'),
     uploadHistory: unexpected('uploadHistory'),
