@@ -124,4 +124,38 @@ describe('PostgresDilemmaLikes', () => {
       .executeTakeFirstOrThrow();
     expect(row).toMatchObject({ given_in: 'game', game_consent_version: 'TestGameConsentVersion' });
   });
+
+  it('should give the account the likes of a device that signs in, once for each dilemma', async () => {
+    // Arrange
+    const dilemmaId = await savedDilemma();
+    const likes = new PostgresDilemmaLikes(database.db());
+    await likes.like({ identity: 'TestAccount', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({
+      identity: 'TestPhone',
+      dilemmaId,
+      seal: SEAL,
+      at: new Date('2026-11-19T10:00:00Z'),
+    });
+
+    // Act
+    await likes.moveAllOf('TestPhone', 'TestAccount');
+
+    // Assert
+    expect((await likes.likesOf('TestAccount')).map(({ at }) => at)).toEqual([AT]);
+    expect(await likes.likesOf('TestPhone')).toEqual([]);
+  });
+
+  it('should give the account the like of a dilemma only the device liked', async () => {
+    // Arrange
+    const dilemmaId = await savedDilemma();
+    const likes = new PostgresDilemmaLikes(database.db());
+    await likes.like({ identity: 'TestPhone', dilemmaId, seal: SEAL, at: AT });
+
+    // Act
+    await likes.moveAllOf('TestPhone', 'TestAccount');
+
+    // Assert
+    expect(await likes.hasLiked('TestAccount', dilemmaId)).toBe(true);
+    expect(await likes.hasLiked('TestPhone', dilemmaId)).toBe(false);
+  });
 });

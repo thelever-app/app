@@ -112,6 +112,22 @@ export class PostgresWorldResultRepository implements WorldResultRepository {
       .execute();
   }
 
+  async moveReceipts(from: string, into: string): Promise<void> {
+    const db = currentTransaction<DilemmasTables>() ?? this.#db;
+    await db
+      .insertInto('world_vote_receipts')
+      .columns(['identity', 'dilemma_id', 'version'])
+      .expression((eb) =>
+        eb
+          .selectFrom('world_vote_receipts')
+          .select([eb.val(into).as('identity'), 'dilemma_id', 'version'])
+          .where('identity', '=', from),
+      )
+      .onConflict((conflict) => conflict.doNothing())
+      .execute();
+    await db.deleteFrom('world_vote_receipts').where('identity', '=', from).execute();
+  }
+
   async answersOf(dilemmaId: string, version: number): Promise<number> {
     const { answers } = await (currentTransaction<DilemmasTables>() ?? this.#db)
       .selectFrom('world_counts')

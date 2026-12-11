@@ -29,6 +29,8 @@ export { PostgresFirstAccessRepository } from './identity/postgres-first-access-
 export { PostgresAcceptanceRepository } from './consent/postgres-acceptance-repository.ts';
 export { PostgresAnalyticsObjectionRepository } from './consent/postgres-analytics-objection-repository.ts';
 export { PostgresAnalyticsEventRepository } from './analytics/postgres-analytics-event-repository.ts';
+export { PostgresHistoryRepository } from './game/postgres-history-repository.ts';
+export { PostgresAccountRepository } from './identity/postgres-account-repository.ts';
 export { PostgresDataDeletionRepository } from './identity/postgres-data-deletion-repository.ts';
 export { PostgresIssueRepository } from './moderation/postgres-issue-repository.ts';
 export { PostgresOutbox } from './moderation/postgres-outbox.ts';

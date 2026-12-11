@@ -30,6 +30,7 @@ import type {
   DeadlineHours,
   SentGamePredictions,
   RoundSnapshot,
+  HistoryDilemma,
 } from '@thelever-app/game';
 import type {
   DilemmaReportReason,
@@ -600,6 +601,45 @@ export interface Database {
     requested_at: Date;
     erased_at: Date | null;
   };
+  /** The identities of the devices merged into each account, by its own identity. */
+  account_identities: {
+    identity: string;
+    account: string;
+    merged_at: Date;
+  };
+  /** The games kept in the history of each account, each whole but for its ranking. */
+  history_entries: {
+    identity: string;
+    game_id: string;
+    played_at: Date;
+    variant: 'nominal' | 'anonymous';
+    player_count: number;
+    /** The player in the room, whose row of the ranking is the own one. */
+    player_id: string;
+    position: number;
+    /** Written as JSON text, like the predictions. */
+    dilemmas: ColumnType<HistoryDilemma[], string, string>;
+  };
+  /** The ranking of each game of a history, by its order; no nickname once its player is forgotten. */
+  history_ranking: {
+    identity: string;
+    game_id: string;
+    player_id: string;
+    rank: number;
+    position: number;
+    nickname: string | null;
+    avatar_face: string;
+    avatar_color: string;
+  };
+  /** Who each identity was in the games whose room is gone. */
+  history_players: {
+    player_id: string;
+    identity: string;
+  };
+  /** The players whose identity was forgotten: ids that tell no one. */
+  history_forgotten_players: {
+    player_id: string;
+  };
   /** Who objects to product analytics, and since when. */
   analytics_objections: {
     identity: string;
@@ -634,7 +674,10 @@ interface WorldAnswers {
 }
 
 /** The tables of Identity: only its adapters read or write them. */
-export type IdentityTables = Pick<Database, 'first_accesses' | 'data_deletions'>;
+export type IdentityTables = Pick<
+  Database,
+  'first_accesses' | 'data_deletions' | 'account_identities'
+>;
 
 /** The tables of Consent: only its adapters read or write them. */
 export type ConsentTables = Pick<Database, 'legal_acceptances' | 'analytics_objections'>;
@@ -682,6 +725,10 @@ export type GameTables = Pick<
   | 'game_dilemmas'
   | 'game_dilemma_options'
   | 'game_players'
+  | 'history_entries'
+  | 'history_ranking'
+  | 'history_players'
+  | 'history_forgotten_players'
   | 'game_player_dilemmas'
   | 'answers'
   | 'reactions'
