@@ -1,6 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SettingsScreen } from '../../src/settings/settings-screen.tsx';
+import { fakeSession } from '../support/account.tsx';
+import { aHistoryEntry } from '../support/history.ts';
 import { renderAtRoute, TEST_DONATION_URL } from '../support/routing.tsx';
 
 describe('SettingsScreen', () => {
@@ -136,5 +138,45 @@ describe('ContactScreen', () => {
 
     // Assert
     expect(location()).toBe('/settings/contact');
+  });
+
+  it('should offer to sign in without an account, and show the games the device keeps', async () => {
+    // Arrange
+    const { t, location } = await renderAtRoute(<SettingsScreen />, {
+      at: '/settings',
+      account: { history: [aHistoryEntry(), aHistoryEntry({ gameId: 'test-game-2' })] },
+    });
+    const games = screen.getByRole('link', { name: new RegExp(t('history.title')) });
+
+    // Act
+    fireEvent.click(screen.getByRole('link', { name: t('account.signIn') }));
+
+    // Assert
+    expect(games.textContent).toContain(t('appSettings.gamesHere', { count: 2 }));
+    expect(games.getAttribute('href')).toBe('/history');
+    expect(location()).toBe('/sign-in');
+  });
+
+  it('should show the email of the account and sign out after confirming it', async () => {
+    // Arrange
+    const signOut = vi.fn(async () => {});
+    const { t } = await renderAtRoute(<SettingsScreen />, {
+      account: {
+        session: fakeSession({ email: vi.fn(async () => 'ana@example.com'), signOut }),
+      },
+    });
+    expect(await screen.findByText('ana@example.com')).toBeDefined();
+    expect(screen.getByText(t('appSettings.connected'))).toBeDefined();
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('account.signOut.confirm') }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: t('account.signOut.confirm'),
+      }),
+    );
+
+    // Assert
+    await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
   });
 });

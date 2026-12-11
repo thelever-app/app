@@ -1,7 +1,11 @@
 import type { LanguageDto } from '@thelever-app/protocol';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { useAccount } from '../account/account-context.tsx';
+import { HISTORY_PATH, SIGN_IN_PATH } from '../account/account-paths.ts';
+import { signInFrom } from '../account/sign-in-screen.tsx';
+import { SignOutSheet } from '../account/sign-out-sheet.tsx';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { Switch } from '../components/switch.tsx';
 import { useDonationUrl } from '../config/donation-url.tsx';
@@ -99,6 +103,9 @@ export function SettingsScreen({
       <Icon name="chevronRight" size={20} />
     </Link>
   );
+  const { email, history } = useAccount();
+  const { pathname } = useLocation();
+  const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
   if (deleted) return <DataDeletedScreen />;
@@ -126,6 +133,26 @@ export function SettingsScreen({
             <Icon name="openInNew" size={20} />
           </a>
         )}
+        <Block title={t('appSettings.account')}>
+          {email === undefined ? (
+            <Link className={styles.row} to={SIGN_IN_PATH} state={signInFrom(pathname)}>
+              <Icon name="accountCircle" size={22} />
+              <RowText title={t('account.signIn')} />
+              <Icon name="chevronRight" size={20} />
+            </Link>
+          ) : (
+            <>
+              <div className={styles.row}>
+                <Icon name="accountCircle" size={22} />
+                <RowText title={email} detail={t('appSettings.connected')} />
+              </div>
+              <button type="button" className={styles.row} onClick={() => setSigningOut(true)}>
+                <Icon name="logout" size={22} />
+                <RowText title={t('account.signOut.confirm')} />
+              </button>
+            </>
+          )}
+        </Block>
         <Block title={t('appSettings.game')}>
           <button type="button" className={styles.row} onClick={() => setChoosingLanguage(true)}>
             <Icon name="translate" size={22} />
@@ -147,6 +174,16 @@ export function SettingsScreen({
               onChange={(event) => setMuted(!event.target.checked)}
             />
           </label>
+        </Block>
+        <Block title={t('appSettings.myGames')}>
+          {screenOf(
+            'history',
+            t('history.title'),
+            HISTORY_PATH,
+            email === undefined
+              ? t('appSettings.gamesHere', { count: history.length })
+              : t('appSettings.games', { count: history.length }),
+          )}
         </Block>
         <Block title={t('appSettings.privacy')}>
           {screenOf(
@@ -194,6 +231,7 @@ export function SettingsScreen({
         </Block>
       </main>
       <LanguageSheet open={choosingLanguage} onOpenChange={setChoosingLanguage} />
+      {signingOut && <SignOutSheet onClose={() => setSigningOut(false)} />}
       {deleting && (
         <DeleteDataSheet onClose={() => setDeleting(false)} onDeleted={() => setDeleted(true)} />
       )}

@@ -21,7 +21,8 @@ interface RankingRowProps {
   readonly avatar: AvatarDto;
   /** The name as the screen writes it: «Luis (tú)». */
   readonly name: string;
-  readonly points: number;
+  /** None in the history, which keeps the positions but not the points. */
+  readonly points?: number | undefined;
   /** The row of whoever looks at it, on the surface. */
   readonly self?: boolean;
   readonly badges?: readonly RankingBadge[];
@@ -87,10 +88,12 @@ export function RankingRow({
           </span>
         )}
       </span>
-      <span className={styles.points}>
-        {new Intl.NumberFormat(i18n.language).format(points)}{' '}
-        <span className={styles.unit}>{t('ranking.pointsUnit', { count: points })}</span>
-      </span>
+      {points !== undefined && (
+        <span className={styles.points}>
+          {new Intl.NumberFormat(i18n.language).format(points)}{' '}
+          <span className={styles.unit}>{t('ranking.pointsUnit', { count: points })}</span>
+        </span>
+      )}
     </li>
   );
 }

@@ -64,6 +64,17 @@ describe('signInAnonymousPlayer', () => {
     expect(await player.getToken(false)).toBe('token-of-new-user');
   });
 
+  it('should give the token of whoever is signed in now, after the device signs in to an account', async () => {
+    // Arrange
+    const player = await signInAnonymousPlayer(CONFIG);
+
+    // Act
+    firebase.keptUser = { getIdToken: async () => 'token-of-the-account' };
+
+    // Assert
+    expect(await player.getToken(false)).toBe('token-of-the-account');
+  });
+
   it('should ask Firebase for a new token when asked to refresh it', async () => {
     // Arrange
     const player = await signInAnonymousPlayer(CONFIG);

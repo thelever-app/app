@@ -10,6 +10,7 @@ import { RoomProvider } from '../../src/room/room-provider.tsx';
 import { SoundProvider } from '../../src/sound/sound-context.tsx';
 import { SILENT } from '../../src/sound/sound-effects.ts';
 import { soundPreference } from '../../src/sound/sound-preference.ts';
+import { type AccountOptions, TestAccount } from './account.tsx';
 import { TEST_DONATION_URL } from './routing.tsx';
 
 interface ProvidersOptions {
@@ -18,6 +19,8 @@ interface ProvidersOptions {
   readonly game?: GameStateDto;
   /** The address the screen opens at, with what the history keeps with it. */
   readonly at?: { readonly pathname: string; readonly state: unknown };
+  /** The account of the device: anonymous and without history by default. */
+  readonly account?: AccountOptions;
 }
 
 /** A room that has already sent this state, with what the screen sends to it. */
@@ -41,7 +44,7 @@ export function roomThatSent(
 }
 
 /** A wrapper with i18n in Spanish, a silent game and, if given, the room, and the `t` it translates with. */
-export async function providersFor({ game, at, ...options }: ProvidersOptions = {}) {
+export async function providersFor({ game, at, account = {}, ...options }: ProvidersOptions = {}) {
   const i18n = await createI18n('es');
   const connection = options.connection ?? (game ? roomThatSent(game) : undefined);
   function Providers({ children }: { readonly children: ReactNode }) {
@@ -56,7 +59,9 @@ export async function providersFor({ game, at, ...options }: ProvidersOptions = 
       <MemoryRouter initialEntries={at ? [at] : ['/']}>
         <I18nextProvider i18n={i18n}>
           <SoundProvider effects={SILENT} preference={soundPreference()}>
-            <DonationUrlProvider donationUrl={TEST_DONATION_URL}>{content}</DonationUrlProvider>
+            <DonationUrlProvider donationUrl={TEST_DONATION_URL}>
+              <TestAccount {...account}>{content}</TestAccount>
+            </DonationUrlProvider>
           </SoundProvider>
         </I18nextProvider>
       </MemoryRouter>

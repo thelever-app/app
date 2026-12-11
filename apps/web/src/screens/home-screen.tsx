@@ -2,9 +2,13 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import mascotWaving from '../assets/brand/mascot-waving.svg';
+import { useAccount } from '../account/account-context.tsx';
+import { SIGN_IN_PATH } from '../account/account-paths.ts';
+import { signInFrom } from '../account/sign-in-screen.tsx';
+import account from '../account/account.module.css';
 import { Icon } from '../components/icon.tsx';
 import { SupportCard, useSupportCard } from '../donations/support-card.tsx';
-import { NEW_ROOM_PATH } from '../home-path.ts';
+import { HOME_PATH, NEW_ROOM_PATH } from '../home-path.ts';
 import { InstallOffer, useInstallOffer } from '../install/install-offer.tsx';
 import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { YourSentGames } from '../sent-game/your-sent-games.tsx';
@@ -28,6 +32,7 @@ export function HomeScreen() {
   const sendHintId = useId();
   const install = useInstallOffer();
   const support = useSupportCard();
+  const { email } = useAccount();
 
   // The start spans the whole window, with the header of the public web, so the app reads as part
   // of it; what is below it keeps the column of the app.
@@ -39,6 +44,12 @@ export function HomeScreen() {
           <img src={mascotWaving} alt="" width={32} height={32} />
           TheLever.app
         </a>
+        {email === undefined && (
+          <Link className={account.pill} to={SIGN_IN_PATH} state={signInFrom(HOME_PATH)}>
+            <Icon name="accountCircle" size={22} />
+            {t('account.enter')}
+          </Link>
+        )}
         <Link className={styles.settings} to={SETTINGS_PATH} aria-label={t('appSettings.open')}>
           <Icon name="settings" />
         </Link>

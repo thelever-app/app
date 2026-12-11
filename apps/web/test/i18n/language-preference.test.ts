@@ -26,17 +26,24 @@ describe('language preference', () => {
     chooseLanguage('fr');
 
     // Act & Assert
-    expect(startingLanguage('?lang=en')).toBe('fr');
+    expect(startingLanguage({ pathname: '/app', search: '?lang=en' })).toBe('fr');
   });
 
   it('should start in the language of the link while the player never chose one', () => {
     // Act & Assert
-    expect(startingLanguage('?lang=en')).toBe('en');
+    expect(startingLanguage({ pathname: '/app', search: '?lang=en' })).toBe('en');
+  });
+
+  it('should not read the language of the sign-in link, which the authentication provider sets', () => {
+    // Act & Assert
+    expect(
+      startingLanguage({ pathname: '/sign-in/link', search: '?mode=signIn&oobCode=x&lang=en' }),
+    ).toBeUndefined();
   });
 
   it('should leave the language to the device without a choice or a link', () => {
     // Act & Assert
-    expect(startingLanguage('')).toBeUndefined();
+    expect(startingLanguage({ pathname: '/app', search: '' })).toBeUndefined();
   });
 
   it('should open in the language of the link, and choose without failing, where the browser blocks the storage', () => {
@@ -49,7 +56,7 @@ describe('language preference', () => {
     chooseLanguage('fr', blocked);
 
     // Assert
-    expect(startingLanguage('?lang=en', blocked)).toBe('en');
+    expect(startingLanguage({ pathname: '/app', search: '?lang=en' }, blocked)).toBe('en');
   });
 
   it('should ignore a kept language the app does not have', () => {

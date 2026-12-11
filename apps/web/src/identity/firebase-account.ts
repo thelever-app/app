@@ -1,0 +1,152 @@
+import {
+  type Auth,
+  getAdditionalUserInfo,
+  isSignInWithEmailLink,
+  sendSignInLinkToEmail,
+  signInAnonymously,
+  signInWithEmailLink,
+  signOut,
+} from 'firebase/auth';
+
+/** What opening a sign-in link did. */
+export type SignInOutcome =
+  /** The email was new: the device signed in to its new account and passed it what it had. */
+  | { readonly kind: 'created'; readonly email: string }
+  /** The email had an account: the device signed in to it and passed it what it had. */
+  | { readonly kind: 'signed-in'; readonly email: string }
+  /** The link is used, too old or not one: another has to be sent. */
+  | { readonly kind: 'expired' }
+  /** The device did not ask for the link: it needs the email to open it. */
+  | { readonly kind: 'email-needed' };
+
+/** The account of the device: signing in with a link sent to the email, and signing out. */
+export interface AccountSession {
+  /** The email of the account the device is signed in to; none while it is anonymous. */
+  email(): Promise<string | undefined>;
+  /** Sends the sign-in link to the email; the device remembers it asked with it. */
+  sendLink(email: string): Promise<void>;
+  /** The email the device asked a link with and has not opened yet. */
+  waitingEmail(): string | undefined;
+  /** Opens the link, with the email when the device that asked for it was another. */
+  openLink(link: string, email?: string): Promise<SignInOutcome>;
+  /** Passes to the account what the device had, if signing in to it could not. */
+  finishSigningIn(): Promise<void>;
+  /** The device goes on as a new anonymous identity, which keeps what the account accepted. */
+  signOut(): Promise<void>;
+}
+
+/** The calls to the room server that take a token other than the one of the device now. */
+export interface AccountServer {
+  /** Called as the account: the device it signed in from passes it what it had. */
+  mergeDevice(deviceToken: string): Promise<void>;
+  /** Called as the new anonymous identity: it goes on with what the account accepted. */
+  signOutOf(accountToken: string): Promise<void>;
+}
+
+export interface FirebaseAccountOptions {
+  readonly auth: () => Promise<Auth>;
+  readonly server: AccountServer;
+  readonly storage: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+  /** The address of the app that opens the link. */
+  readonly linkUrl: string;
+  /** The language of the app now, which the email with the link is written in. */
+  readonly language: () => string;
+  /** Forgets on the device what is the account's, once it signed out. */
+  readonly forgetAccountData: () => void;
+}
+
+/** The email the device asked a link with. */
+const WAITING_EMAIL_KEY = 'thelever.signInEmail';
+/** The token of the anonymous device that signed in to an account, until the account has its data. */
+const PENDING_MERGE_KEY = 'thelever.pendingMerge';
+
+const EXPIRED_CODES = new Set(['auth/expired-action-code', 'auth/invalid-action-code']);
+
+function codeOf(error: unknown): unknown {
+  return (error as { code?: unknown } | null)?.code;
+}
+
+/**
+ * The account with Firebase Auth and its email links. The device that opens the link signs in to
+ * the account of the email, new or not, and the room server passes it what the anonymous device
+ * had.
+ */
+export function firebaseAccount({
+  auth: authOf,
+  server,
+  storage,
+  linkUrl,
+  language,
+  forgetAccountData,
+}: FirebaseAccountOptions): AccountSession {
+  const read = (key: string) => {
+    try {
+      return storage().getItem(key) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const write = (key: string, value: string | undefined) => {
+    try {
+      if (value === undefined) storage().removeItem(key);
+      else storage().setItem(key, value);
+    } catch {
+      // A browser that keeps nothing asks for the email when the link opens.
+    }
+  };
+
+  async function finishSigningIn(): Promise<void> {
+    const deviceToken = read(PENDING_MERGE_KEY);
+    if (deviceToken === undefined) return;
+    await server.mergeDevice(deviceToken);
+    write(PENDING_MERGE_KEY, undefined);
+  }
+
+  return {
+    email: async () => {
+      const { currentUser } = await authOf();
+      return currentUser && !currentUser.isAnonymous ? (currentUser.email ?? undefined) : undefined;
+    },
+    sendLink: async (email) => {
+      const auth = await authOf();
+      auth.languageCode = language();
+      await sendSignInLinkToEmail(auth, email, { url: linkUrl, handleCodeInApp: true });
+      write(WAITING_EMAIL_KEY, email);
+    },
+    waitingEmail: () => read(WAITING_EMAIL_KEY),
+    openLink: async (link, confirmed) => {
+      const auth = await authOf();
+      if (!isSignInWithEmailLink(auth, link)) return { kind: 'expired' };
+      const email = confirmed ?? read(WAITING_EMAIL_KEY);
+      if (email === undefined) return { kind: 'email-needed' };
+      const device = auth.currentUser;
+      // Before signing in: then the device is no longer signed in to say it was itself.
+      const deviceToken = device?.isAnonymous ? await device.getIdToken() : undefined;
+      let isNewUser: boolean;
+      try {
+        isNewUser =
+          getAdditionalUserInfo(await signInWithEmailLink(auth, email, link))?.isNewUser ?? false;
+      } catch (error) {
+        const code = codeOf(error);
+        if (typeof code === 'string' && EXPIRED_CODES.has(code)) return { kind: 'expired' };
+        throw error;
+      }
+      write(WAITING_EMAIL_KEY, undefined);
+      if (deviceToken !== undefined) {
+        write(PENDING_MERGE_KEY, deviceToken);
+        await finishSigningIn();
+      }
+      return { kind: isNewUser ? 'created' : 'signed-in', email };
+    },
+    finishSigningIn,
+    signOut: async () => {
+      const auth = await authOf();
+      const accountToken = await auth.currentUser?.getIdToken();
+      await signOut(auth);
+      await signInAnonymously(auth);
+      // The device is no longer the account's, whatever the server answers.
+      forgetAccountData();
+      if (accountToken !== undefined) await server.signOutOf(accountToken);
+    },
+  };
+}

@@ -37,6 +37,9 @@ import groups from '@material-symbols/svg-500/rounded/groups-fill.svg?url';
 import groupsOutline from '@material-symbols/svg-500/rounded/groups.svg?url';
 import iosShare from '@material-symbols/svg-500/rounded/ios_share.svg?url';
 import logout from '@material-symbols/svg-500/rounded/logout.svg?url';
+import accountCircle from '@material-symbols/svg-500/rounded/account_circle.svg?url';
+import cloudOff from '@material-symbols/svg-500/rounded/cloud_off.svg?url';
+import bookmarkAdd from '@material-symbols/svg-500/rounded/bookmark_add.svg?url';
 import moreVert from '@material-symbols/svg-500/rounded/more_vert.svg?url';
 import pin from '@material-symbols/svg-500/rounded/pin.svg?url';
 import pushPin from '@material-symbols/svg-500/rounded/keep.svg?url';
@@ -199,6 +202,9 @@ const ICONS = {
   localFireDepartment,
   lock,
   logout,
+  accountCircle,
+  cloudOff,
+  bookmarkAdd,
   moreVert,
   openInNew,
   personPin,

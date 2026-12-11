@@ -566,6 +566,23 @@ describe('LeagueScreen, for a member', () => {
     expect(await screen.findByText('Ya reportaste este dilema')).toBeDefined();
   });
 
+  it('should offer first in the menu to sign in, and go back to the league after it', async () => {
+    // Arrange
+    const { location, locationState } = await renderLeague(
+      fakeRoomApi({ ...asMember(), league: vi.fn(async () => league()) }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Más opciones' }));
+    const items = within(screen.getByRole('dialog')).getAllByRole('button');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar o crear cuenta' }));
+
+    // Assert
+    expect(items[0]?.getAttribute('aria-label')).toBe('Entrar o crear cuenta');
+    await waitFor(() => expect(location()).toBe('/sign-in'));
+    expect(locationState()).toEqual({ returnTo: '/league/league-1' });
+  });
+
   it('should open the ranking of the week from the menu before answering the day', async () => {
     // Arrange
     await renderLeague(fakeRoomApi(asMember()));

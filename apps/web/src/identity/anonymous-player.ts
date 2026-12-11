@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
+import { type Auth, connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
 import type { WebConfig } from '../config/web-config.ts';
 
 /** Who uses the screen, as the room server will check it. */
@@ -14,15 +14,21 @@ export interface PlayerIdentity {
   getAppCheckToken(forceRefresh: boolean): Promise<string | undefined>;
 }
 
+/** The player as Firebase Auth signed them in, whose Auth the account signs in and out with. */
+export interface FirebasePlayer extends PlayerIdentity {
+  readonly auth: Auth;
+}
+
 /**
  * Signs the player in with Firebase Auth, anonymously. The browser keeps the session, so after a
- * reload the player keeps the same identity and gets their player in the room back.
+ * reload the player keeps the same identity and gets their player in the room back. The token is
+ * always of whoever is signed in now: the anonymous user, or the account the device signed in to.
  */
 export async function signInAnonymousPlayer({
   firebase,
   authEmulatorUrl,
   appCheckSiteKey,
-}: WebConfig): Promise<PlayerIdentity> {
+}: WebConfig): Promise<FirebasePlayer> {
   const app = initializeApp(firebase);
   // Before Auth, so signing in also proves that the request comes from the app.
   const appCheck =
@@ -39,7 +45,8 @@ export async function signInAnonymousPlayer({
   await auth.authStateReady();
   const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
   return {
-    getToken: (forceRefresh) => user.getIdToken(forceRefresh),
+    auth,
+    getToken: (forceRefresh) => (auth.currentUser ?? user).getIdToken(forceRefresh),
     getAppCheckToken: async (forceRefresh) => {
       if (!appCheck) return undefined;
       // A blocked or throttled reCAPTCHA: without a token the server turns the player down and

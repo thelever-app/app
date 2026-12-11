@@ -997,7 +997,14 @@
     "cookies": "Cookies und Werbung",
     "cookiesDetail": "Ändern, was du erlaubst",
     "deleteData": "Meine Daten löschen",
-    "deleteDataDetail": "Alles, innerhalb von höchstens einem Monat"
+    "deleteDataDetail": "Alles, innerhalb von höchstens einem Monat",
+    "account": "Konto",
+    "connected": "Konto verbunden",
+    "myGames": "Meine Spiele",
+    "gamesHere_one": "{{count}} Spiel auf diesem Handy",
+    "gamesHere_other": "{{count, number}} Spiele auf diesem Handy",
+    "games_one": "{{count}} Spiel",
+    "games_other": "{{count, number}} Spiele"
   },
   "credits": {
     "title": "Danksagungen und Lizenzen",
@@ -1620,5 +1627,84 @@
     "fewTitle": "Noch gibt es wenige Antworten",
     "fewBody_one": "{{count}} von {{needed}} Antworten, die für das Ergebnis der Welt nötig sind.",
     "fewBody_other": "{{count, number}} von {{needed}} Antworten, die für das Ergebnis der Welt nötig sind."
+  },
+  "account": {
+    "signIn": "Anmelden oder Konto erstellen",
+    "enter": "Anmelden",
+    "haveAccount": "Ich habe schon ein Konto",
+    "back": "Zurück",
+    "email": "Deine E-Mail",
+    "emailPlaceholder": "name@beispiel.de",
+    "dismiss": "Hinweis schließen",
+    "sendFailed": "Der Link konnte nicht gesendet werden. Versuch es noch einmal.",
+    "form": {
+      "title": "Melde dich an oder erstelle dein Konto",
+      "use": "Wir nutzen sie, damit du dich anmelden kannst, um dich über deine Daten zu informieren, um zu prüfen, dass du es bist, wenn du uns etwas dazu fragst, und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Nie für Werbung.",
+      "send": "Link an mich senden",
+      "missing": "Gib deine E-Mail ein"
+    },
+    "check": {
+      "title": "Schau in dein Postfach",
+      "text": "Wir haben einen Link an <strong>{{email}}</strong> gesendet. Öffne ihn auf diesem Handy, um dich anzumelden.",
+      "change": "Nicht diese? Ändern",
+      "spam": "Wenn er in ein paar Minuten nicht ankommt, schau im Spam- oder Werbeordner nach.",
+      "resendIn": "Erneut senden in {{time}}",
+      "resend": "Link erneut senden"
+    },
+    "opening": "Anmeldung läuft…",
+    "signedIn": "Du bist in deinem Konto angemeldet",
+    "created": "Konto erstellt",
+    "continue": "Weiter",
+    "expired": {
+      "title": "Dieser Link ist abgelaufen",
+      "text": "Aus Sicherheitsgründen gelten Links nur eine Weile. Wir senden einen neuen an dieselbe E-Mail.",
+      "again": "Neuen Link senden",
+      "otherEmail": "Andere E-Mail verwenden"
+    },
+    "confirm": {
+      "title": "Bestätige deine E-Mail",
+      "text": "Du hast den Link auf einem anderen Gerät geöffnet als dem, das ihn angefordert hat. Gib deine E-Mail ein, um dich hier anzumelden.",
+      "enter": "Anmelden"
+    },
+    "retry": "Neuen Link anfordern",
+    "signOut": {
+      "title": "Abmelden?",
+      "confirm": "Abmelden",
+      "cancel": "Abbrechen"
+    }
+  },
+  "history": {
+    "title": "Verlauf",
+    "onlyHere": "Deine Spiele sind nur auf diesem Handy.",
+    "empty": {
+      "title": "Du hast noch kein Spiel gespielt",
+      "text": "Wenn du spielst, siehst du hier deine Stimmen, wie die Rangliste ausging und, in namentlichen Räumen, wie sich die Gruppe aufgeteilt hat."
+    },
+    "room_one": "Raum mit {{count}} Person",
+    "room_other": "Raum mit {{count, number}} Personen",
+    "today": "Heute, {{time}}",
+    "yesterday": "Gestern, {{time}}",
+    "variant": {
+      "nominal": "namentlich",
+      "anonymous": "anonym"
+    },
+    "roomVariant": {
+      "nominal": "namentlicher Raum",
+      "anonymous": "anonymer Raum"
+    },
+    "players_one": "{{count}} Person",
+    "players_other": "{{count, number}} Personen",
+    "placed": "du wurdest {{place}}",
+    "yourVote": "{{option}} · deine Stimme",
+    "yourVotes": "Deine Stimmen",
+    "noVote": "Keine Stimme",
+    "noSplit": "In einem anonymen Raum wird nicht gespeichert, wie sich die Gruppe aufgeteilt hat.",
+    "ranking": "Rangliste",
+    "rankingAnonymous": "Wer die Gruppe am besten gelesen hat",
+    "forgotten": "Spieler",
+    "footnote": {
+      "nominal": "Hier siehst du deine Stimmen, wie sich die Gruppe aufgeteilt hat, und die Rangliste. Die Stimmen jeder Person waren nur während der Auflösung zu sehen. Wenn jemand seine Daten löscht, erscheint er als „Spieler“.",
+      "anonymous": "Hier siehst du deine Stimmen und die Rangliste. Niemand hat die Stimme von jemand anderem gesehen. Wenn jemand seine Daten löscht, erscheint er als „Spieler“."
+    }
   }
 }

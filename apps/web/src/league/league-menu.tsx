@@ -1,6 +1,10 @@
 import type { LeagueDto } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
+import { useAccount } from '../account/account-context.tsx';
+import { SIGN_IN_PATH } from '../account/account-paths.ts';
+import { signInFrom } from '../account/sign-in-screen.tsx';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Icon } from '../components/icon.tsx';
 import sheet from '../components/sheet.module.css';
@@ -35,6 +39,9 @@ export function LeagueMenu({
   onHome,
 }: LeagueMenuProps) {
   const { t } = useTranslation();
+  const { email } = useAccount();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -50,6 +57,15 @@ export function LeagueMenu({
             {t('league.menu.title', { name: league.name })}
           </Dialog.Title>
           <ul className={menu.items}>
+            {email === undefined && (
+              <MenuItem
+                icon="accountCircle"
+                title={t('account.signIn')}
+                onSelect={() =>
+                  void navigate(SIGN_IN_PATH, { state: signInFrom(pathname, search) })
+                }
+              />
+            )}
             {onMembers && (
               <MenuItem
                 icon="groups"

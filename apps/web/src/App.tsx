@@ -1,4 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { HISTORY_PATH, SIGN_IN_LINK_PATH, SIGN_IN_PATH } from './account/account-paths.ts';
+import { SignInLinkScreen } from './account/sign-in-link-screen.tsx';
+import { SignInScreen } from './account/sign-in-screen.tsx';
+import { HistoryEntryScreen } from './history/history-entry-screen.tsx';
+import { HistoryScreen } from './history/history-screen.tsx';
 import { FirstAccessGate } from './first-access/first-access-gate.tsx';
 import { HOME_PATH, NEW_ROOM_PATH } from './home-path.ts';
 import { HomeScreen } from './screens/home-screen.tsx';
@@ -40,6 +45,8 @@ import { useRememberedHistory } from './navigation/app-history.ts';
  * and its lobby and its game share it. The app starts at /app: the root of the domain is the home
  * of the public web. A public page of a dilemma leads to /new/:publicId to play it with the group.
  * A game is sent to the group from /send, and its link, /sent/:sentGameId, is the only key to it.
+ * The account signs in at /sign-in, where the link of its email opens the app, and the games the
+ * device keeps are at /history.
  * Any other address goes back to the start of the app. Every address waits for the first access
  * of the device, and then opens, but the web form of illegal content, which anyone sends without
  * the app.
@@ -81,6 +88,10 @@ function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefin
           element={<PermissionsScreen adsenseClient={adsenseClient} />}
         />
         <Route path={YOUR_DATA_PATH} element={<YourDataScreen />} />
+        <Route path={SIGN_IN_PATH} element={<SignInScreen />} />
+        <Route path={SIGN_IN_LINK_PATH} element={<SignInLinkScreen />} />
+        <Route path={HISTORY_PATH} element={<HistoryScreen />} />
+        <Route path={`${HISTORY_PATH}/:gameId`} element={<HistoryEntryScreen />} />
         <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
       </Routes>
     </FirstAccessGate>

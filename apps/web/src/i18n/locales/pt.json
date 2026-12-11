@@ -1036,7 +1036,16 @@
     "cookies": "Cookies e anúncios",
     "cookiesDetail": "Mudar o que permites",
     "deleteData": "Apagar os meus dados",
-    "deleteDataDetail": "Tudo, no máximo num mês"
+    "deleteDataDetail": "Tudo, no máximo num mês",
+    "account": "Conta",
+    "connected": "Conta ligada",
+    "myGames": "As minhas partidas",
+    "gamesHere_one": "{{count}} partida neste telemóvel",
+    "gamesHere_other": "{{count, number}} partidas neste telemóvel",
+    "gamesHere_many": "{{count, number}} partidas neste telemóvel",
+    "games_one": "{{count}} partida",
+    "games_other": "{{count, number}} partidas",
+    "games_many": "{{count, number}} partidas"
   },
   "credits": {
     "title": "Créditos e licenças",
@@ -1681,5 +1690,86 @@
     "fewBody_one": "{{count}} das {{needed}} respostas necessárias para mostrar o resultado do mundo.",
     "fewBody_many": "{{count, number}} das {{needed}} respostas necessárias para mostrar o resultado do mundo.",
     "fewBody_other": "{{count, number}} das {{needed}} respostas necessárias para mostrar o resultado do mundo."
+  },
+  "account": {
+    "signIn": "Entrar ou criar conta",
+    "enter": "Entrar",
+    "haveAccount": "Já tenho conta",
+    "back": "Voltar",
+    "email": "O teu email",
+    "emailPlaceholder": "nome@exemplo.pt",
+    "dismiss": "Fechar aviso",
+    "sendFailed": "Não foi possível enviar a ligação. Tenta outra vez.",
+    "form": {
+      "title": "Entra ou cria a tua conta",
+      "use": "Usamo-lo para entrares, para te avisarmos sobre os teus dados, para confirmarmos que és tu se nos pedires algo sobre eles e para te contarmos o que decidimos sobre as tuas denúncias ou o teu conteúdo. Nunca para publicidade.",
+      "send": "Enviar-me a ligação",
+      "missing": "Escreve o teu email"
+    },
+    "check": {
+      "title": "Vê o teu email",
+      "text": "Enviámos uma ligação para <strong>{{email}}</strong>. Abre-a neste telemóvel para entrares.",
+      "change": "Não é este? Muda-o",
+      "spam": "Se não aparecer dentro de um par de minutos, procura na pasta de spam ou de promoções.",
+      "resendIn": "Reenviar em {{time}}",
+      "resend": "Reenviar a ligação"
+    },
+    "opening": "A entrar…",
+    "signedIn": "Entraste na tua conta",
+    "created": "Conta criada",
+    "continue": "Continuar",
+    "expired": {
+      "title": "Esta ligação expirou",
+      "text": "Por segurança, as ligações só valem durante algum tempo. Enviamos-te uma nova para o mesmo email.",
+      "again": "Enviar-me outra ligação",
+      "otherEmail": "Usar outro email"
+    },
+    "confirm": {
+      "title": "Confirma o teu email",
+      "text": "Abriste a ligação num dispositivo diferente daquele que a pediu. Escreve o teu email para entrares aqui.",
+      "enter": "Entrar"
+    },
+    "retry": "Pedir outra ligação",
+    "signOut": {
+      "title": "Terminar sessão?",
+      "confirm": "Terminar sessão",
+      "cancel": "Cancelar"
+    }
+  },
+  "history": {
+    "title": "Histórico",
+    "onlyHere": "As tuas partidas só estão neste telemóvel.",
+    "empty": {
+      "title": "Ainda não jogaste nenhuma partida",
+      "text": "Quando jogares, aqui verás os teus votos, como ficou a classificação e, nas salas nominais, como o grupo se dividiu."
+    },
+    "room_one": "Sala de {{count}} jogador",
+    "room_other": "Sala de {{count, number}} jogadores",
+    "room_many": "Sala de {{count, number}} jogadores",
+    "today": "Hoje, {{time}}",
+    "yesterday": "Ontem, {{time}}",
+    "variant": {
+      "nominal": "nominal",
+      "anonymous": "anónima"
+    },
+    "roomVariant": {
+      "nominal": "sala nominal",
+      "anonymous": "sala anónima"
+    },
+    "players_one": "{{count}} jogador",
+    "players_other": "{{count, number}} jogadores",
+    "players_many": "{{count, number}} jogadores",
+    "placed": "ficaste em {{place}}",
+    "yourVote": "{{option}} · o teu voto",
+    "yourVotes": "Os teus votos",
+    "noVote": "Sem voto",
+    "noSplit": "Numa sala anónima não se guarda como o grupo se dividiu.",
+    "ranking": "Classificação",
+    "rankingAnonymous": "Quem leu melhor o grupo",
+    "forgotten": "Jogador",
+    "footnote": {
+      "nominal": "Aqui vês os teus votos, como o grupo se dividiu e a classificação. Os votos de cada pessoa só se viram durante a revelação. Se alguém apagar os seus dados, aparece como «Jogador».",
+      "anonymous": "Aqui vês os teus votos e a classificação. Ninguém viu o voto de ninguém. Se alguém apagar os seus dados, aparece como «Jogador»."
+    }
   }
 }

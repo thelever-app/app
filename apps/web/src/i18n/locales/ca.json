@@ -1036,7 +1036,16 @@
     "cookies": "Galetes i anuncis",
     "cookiesDetail": "Canviar el que permets",
     "deleteData": "Esborrar les meves dades",
-    "deleteDataDetail": "Tot, en un mes com a màxim"
+    "deleteDataDetail": "Tot, en un mes com a màxim",
+    "account": "Compte",
+    "connected": "Compte connectat",
+    "myGames": "Les meves partides",
+    "gamesHere_one": "{{count}} partida en aquest mòbil",
+    "gamesHere_other": "{{count, number}} partides en aquest mòbil",
+    "gamesHere_many": "{{count, number}} partides en aquest mòbil",
+    "games_one": "{{count}} partida",
+    "games_other": "{{count, number}} partides",
+    "games_many": "{{count, number}} partides"
   },
   "credits": {
     "title": "Crèdits i llicències",
@@ -1681,5 +1690,86 @@
     "fewBody_one": "{{count}} de les {{needed}} respostes necessàries per mostrar el resultat del món.",
     "fewBody_many": "{{count, number}} de les {{needed}} respostes necessàries per mostrar el resultat del món.",
     "fewBody_other": "{{count, number}} de les {{needed}} respostes necessàries per mostrar el resultat del món."
+  },
+  "account": {
+    "signIn": "Entrar o crear un compte",
+    "enter": "Entrar",
+    "haveAccount": "Ja tinc compte",
+    "back": "Tornar",
+    "email": "El teu correu",
+    "emailPlaceholder": "nom@exemple.com",
+    "dismiss": "Tancar l'avís",
+    "sendFailed": "No s'ha pogut enviar l'enllaç. Torna-ho a provar.",
+    "form": {
+      "title": "Entra o crea el teu compte",
+      "use": "El fem servir perquè entris, per avisar-te sobre les teves dades, per comprovar que ets tu si ens demanes alguna cosa sobre elles i per explicar-te què decidim sobre els teus informes o el teu contingut. Mai per a publicitat.",
+      "send": "Envia'm l'enllaç",
+      "missing": "Escriu el teu correu"
+    },
+    "check": {
+      "title": "Revisa el teu correu",
+      "text": "T'hem enviat un enllaç a <strong>{{email}}</strong>. Obre'l en aquest mòbil per entrar.",
+      "change": "No és aquest? Canvia-ho",
+      "spam": "Si no apareix en un parell de minuts, mira a la carpeta de correu brossa o de promocions.",
+      "resendIn": "Reenviar en {{time}}",
+      "resend": "Reenviar l'enllaç"
+    },
+    "opening": "Entrant…",
+    "signedIn": "Has entrat al teu compte",
+    "created": "Compte creat",
+    "continue": "Continuar",
+    "expired": {
+      "title": "Aquest enllaç ha caducat",
+      "text": "Per seguretat, els enllaços només valen una estona. T'enviem un de nou al mateix correu.",
+      "again": "Envia'm un altre enllaç",
+      "otherEmail": "Fer servir un altre correu"
+    },
+    "confirm": {
+      "title": "Confirma el teu correu",
+      "text": "Has obert l'enllaç en un dispositiu diferent del que el va demanar. Escriu el teu correu per entrar aquí.",
+      "enter": "Entrar"
+    },
+    "retry": "Demanar un altre enllaç",
+    "signOut": {
+      "title": "Vols tancar la sessió?",
+      "confirm": "Tancar la sessió",
+      "cancel": "Cancel·lar"
+    }
+  },
+  "history": {
+    "title": "Historial",
+    "onlyHere": "Les teves partides només són en aquest mòbil.",
+    "empty": {
+      "title": "Encara no has jugat cap partida",
+      "text": "Quan juguis, aquí veuràs els teus vots, com va quedar la classificació i, a les sales nominals, com es va repartir el grup."
+    },
+    "room_one": "Sala de {{count}} jugador",
+    "room_other": "Sala de {{count, number}} jugadors",
+    "room_many": "Sala de {{count, number}} jugadors",
+    "today": "Avui, {{time}}",
+    "yesterday": "Ahir, {{time}}",
+    "variant": {
+      "nominal": "nominal",
+      "anonymous": "anònima"
+    },
+    "roomVariant": {
+      "nominal": "sala nominal",
+      "anonymous": "sala anònima"
+    },
+    "players_one": "{{count}} jugador",
+    "players_other": "{{count, number}} jugadors",
+    "players_many": "{{count, number}} jugadors",
+    "placed": "vas quedar {{place}}",
+    "yourVote": "{{option}} · el teu vot",
+    "yourVotes": "Els teus vots",
+    "noVote": "Sense vot",
+    "noSplit": "En una sala anònima no es guarda com es va repartir el grup.",
+    "ranking": "Classificació",
+    "rankingAnonymous": "Qui va llegir millor el grup",
+    "forgotten": "Jugador",
+    "footnote": {
+      "nominal": "Aquí veus els teus vots, com es va repartir el grup i la classificació. Els vots de cada persona només es van veure durant el reveal. Si algú esborra les seves dades, apareix com a «Jugador».",
+      "anonymous": "Aquí veus els teus vots i la classificació. Ningú va veure el vot de ningú. Si algú esborra les seves dades, apareix com a «Jugador»."
+    }
   }
 }

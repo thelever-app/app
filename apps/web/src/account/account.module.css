@@ -1,0 +1,135 @@
+/* The steps of signing in: a column under the way back, with the main action at the bottom. */
+.step {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: var(--space-2) var(--space-6) 28px;
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.lead strong {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* What the email is used for, and where the link may be: small, with its icon. */
+.note {
+  margin: -6px 0 0;
+  display: flex;
+  gap: var(--space-2);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+.note > :first-child {
+  flex: none;
+}
+
+.link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.primary {
+  composes: primary full from '../styles/buttons.module.css';
+}
+
+.secondary {
+  composes: secondary full from '../styles/buttons.module.css';
+}
+
+.error {
+  composes: error from '../screens/form.module.css';
+}
+
+/* The outcome of opening the link: the mascot, the title and the email, in the middle. */
+.outcome {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.title {
+  composes: title from '../styles/typography.module.css';
+  margin: 0;
+}
+
+/* Without an account, where what the device keeps is at stake: the way to sign in, which closes. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.noticeText {
+  flex-grow: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.noticeLink {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.dismiss {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  margin: -6px -6px 0 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* «Entrar» in the header of the start, before the settings. */
+.pill {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: var(--space-1);
+  padding: 0 14px 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+}

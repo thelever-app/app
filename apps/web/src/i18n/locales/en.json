@@ -997,7 +997,14 @@
     "cookies": "Cookies and ads",
     "cookiesDetail": "Change what you allow",
     "deleteData": "Delete my data",
-    "deleteDataDetail": "Everything, within a month at most"
+    "deleteDataDetail": "Everything, within a month at most",
+    "account": "Account",
+    "connected": "Account connected",
+    "myGames": "My games",
+    "gamesHere_one": "{{count}} game on this phone",
+    "gamesHere_other": "{{count, number}} games on this phone",
+    "games_one": "{{count}} game",
+    "games_other": "{{count, number}} games"
   },
   "credits": {
     "title": "Credits and licences",
@@ -1620,5 +1627,84 @@
     "fewTitle": "There are still few answers",
     "fewBody_one": "{{count}} of the {{needed}} answers needed to show the world result.",
     "fewBody_other": "{{count, number}} of the {{needed}} answers needed to show the world result."
+  },
+  "account": {
+    "signIn": "Sign in or create an account",
+    "enter": "Sign in",
+    "haveAccount": "I already have an account",
+    "back": "Back",
+    "email": "Your email",
+    "emailPlaceholder": "name@example.com",
+    "dismiss": "Close notice",
+    "sendFailed": "The link couldn't be sent. Try again.",
+    "form": {
+      "title": "Sign in or create your account",
+      "use": "We use it to sign you in, to tell you about your data, to check it's you if you ask us something about it and to tell you what we decide about your reports or your content. Never for advertising.",
+      "send": "Send me the link",
+      "missing": "Enter your email"
+    },
+    "check": {
+      "title": "Check your email",
+      "text": "We sent a link to <strong>{{email}}</strong>. Open it on this phone to sign in.",
+      "change": "Not this one? Change it",
+      "spam": "If it doesn't arrive in a couple of minutes, look in your spam or promotions folder.",
+      "resendIn": "Resend in {{time}}",
+      "resend": "Resend the link"
+    },
+    "opening": "Signing in…",
+    "signedIn": "You're signed in to your account",
+    "created": "Account created",
+    "continue": "Continue",
+    "expired": {
+      "title": "This link has expired",
+      "text": "For security, links only last a while. We'll send a new one to the same email.",
+      "again": "Send me another link",
+      "otherEmail": "Use another email"
+    },
+    "confirm": {
+      "title": "Confirm your email",
+      "text": "You opened the link on a different device from the one that asked for it. Enter your email to sign in here.",
+      "enter": "Sign in"
+    },
+    "retry": "Ask for another link",
+    "signOut": {
+      "title": "Sign out?",
+      "confirm": "Sign out",
+      "cancel": "Cancel"
+    }
+  },
+  "history": {
+    "title": "History",
+    "onlyHere": "Your games are only on this phone.",
+    "empty": {
+      "title": "You haven't played any game yet",
+      "text": "When you play, here you will see your votes, how the ranking ended and, in named rooms, how the group split."
+    },
+    "room_one": "Room of {{count}} player",
+    "room_other": "Room of {{count, number}} players",
+    "today": "Today, {{time}}",
+    "yesterday": "Yesterday, {{time}}",
+    "variant": {
+      "nominal": "named",
+      "anonymous": "anonymous"
+    },
+    "roomVariant": {
+      "nominal": "named room",
+      "anonymous": "anonymous room"
+    },
+    "players_one": "{{count}} player",
+    "players_other": "{{count, number}} players",
+    "placed": "you came {{place}}",
+    "yourVote": "{{option}} · your vote",
+    "yourVotes": "Your votes",
+    "noVote": "No vote",
+    "noSplit": "An anonymous room doesn't keep how the group split.",
+    "ranking": "Ranking",
+    "rankingAnonymous": "Who read the group best",
+    "forgotten": "Player",
+    "footnote": {
+      "nominal": "Here you see your votes, how the group split and the ranking. Each person's votes were only seen during the reveal. If someone deletes their data, they appear as \"Player\".",
+      "anonymous": "Here you see your votes and the ranking. Nobody saw anybody's vote. If someone deletes their data, they appear as \"Player\"."
+    }
   }
 }

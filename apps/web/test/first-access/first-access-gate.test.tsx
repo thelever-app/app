@@ -1,6 +1,8 @@
 import type { FirstAccessResponseDto } from '@thelever-app/protocol';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useEffect } from 'react';
+import { useAccount } from '../../src/account/account-context.tsx';
 import { FirstAccessGate } from '../../src/first-access/first-access-gate.tsx';
 import { RoomApiError } from '../../src/room/room-api.ts';
 import { FIRST_ACCESS_DONE, fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
@@ -337,5 +339,90 @@ describe('FirstAccessGate', () => {
       name: t('appSettings.outside', { name: t('credits.country.link') }),
     });
     expect(credit.getAttribute('href')).toBe('https://db-ip.com');
+  });
+});
+
+describe('FirstAccessGate with an account', () => {
+  it('should offer whoever has an account to sign in instead of declaring the age', async () => {
+    // Arrange
+    const { t, location } = await renderAtRoute(gate(), {
+      api: fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_AGE) }),
+      at: '/join/ABC123',
+    });
+
+    // Act
+    fireEvent.click(await screen.findByRole('link', { name: t('account.haveAccount') }));
+
+    // Assert
+    expect(location()).toBe('/sign-in');
+  });
+
+  it('should open the sign-in before the age, the documents and the cookies', async () => {
+    // Arrange
+    for (const status of [ASKS_FOR_THE_AGE, ASKS_FOR_THE_DOCUMENTS]) {
+      // Act
+      const { unmount } = await renderAtRoute(gate(), {
+        api: fakeRoomApi({ openApp: vi.fn(async () => status) }),
+        at: '/sign-in/link?oobCode=test-code',
+      });
+
+      // Assert
+      expect(await screen.findByRole('heading', { name: 'The app' })).toBeDefined();
+      unmount();
+    }
+  });
+
+  it('should not open the sign-in in a blocked country', async () => {
+    // Act
+    const { t } = await renderAtRoute(gate(), {
+      api: fakeRoomApi({
+        openApp: vi.fn(async () => ({
+          ...ASKS_FOR_THE_AGE,
+          region: 'blocked' as const,
+          step: 'blocked-country' as const,
+        })),
+      }),
+      at: '/sign-in',
+    });
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { name: t('firstAccess.country.title') }),
+    ).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'The app' })).toBeNull();
+  });
+
+  it('should keep the sign-in drawn while the device moves on to the end of the first access', async () => {
+    // Arrange
+    let mounts = 0;
+    function SignIn() {
+      const { changed } = useAccount();
+      useEffect(() => {
+        mounts += 1;
+      }, []);
+      return (
+        <button type="button" onClick={changed}>
+          Entrar
+        </button>
+      );
+    }
+    const openApp = vi
+      .fn<() => Promise<FirstAccessResponseDto>>()
+      .mockResolvedValueOnce(ASKS_FOR_THE_AGE)
+      .mockResolvedValue(FIRST_ACCESS_DONE);
+    await renderAtRoute(
+      <FirstAccessGate adsenseClient={undefined}>
+        <SignIn />
+      </FirstAccessGate>,
+      { api: fakeRoomApi({ openApp }), at: '/sign-in/link?oobCode=test-code' },
+    );
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: 'Entrar' }));
+
+    // Assert
+    await waitFor(() => expect(openApp).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeDefined();
+    expect(mounts).toBe(1);
   });
 });

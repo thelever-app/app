@@ -36,6 +36,19 @@ describe('lazyPlayer', () => {
     expect(signIn).toHaveBeenCalledOnce();
   });
 
+  it('should give the signed-in player to whoever needs more than the token', async () => {
+    // Arrange
+    const signIn = vi.fn(async () => SIGNED_IN);
+    const player = lazyPlayer(signIn);
+
+    // Act
+    const signedIn = await player.signedIn();
+
+    // Assert
+    expect(signedIn).toBe(SIGNED_IN);
+    expect(signIn).toHaveBeenCalledOnce();
+  });
+
   it('should try to sign in again after a sign-in that failed', async () => {
     // Arrange
     const signIn = vi
