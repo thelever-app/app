@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23. November 2026';
-const COOKIES_UPDATED = '28. November 2026';
-const PRIVACY_UPDATED = '6. Dezember 2026';
+const UPDATED = '11. Dezember 2026';
+const COOKIES_UPDATED = '11. Dezember 2026';
+const PRIVACY_UPDATED = '11. Dezember 2026';
 
-/** The terms of use of the app, version 1, which the first access asks to accept. */
+/** The terms of use of the app, version 2, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Nutzungsbedingungen',
   description:
@@ -28,7 +28,7 @@ export const terms: OwnPage = {
       paragraphs: [
         'Du musst mindestens 16 Jahre alt sein, wenn du im Europäischen Wirtschaftsraum bist, und 18, wenn du woanders bist. Ein falsches Alter anzugeben verstößt gegen diese Bedingungen.',
         'TheLever ist in einigen Ländern nicht verfügbar: in den Ländern, gegen die Sanktionen der Europäischen Union für das ganze Land gelten, in Russland, China, Brasilien und vorerst im Vereinigten Königreich.',
-        'Du spielst ohne Konto, mit einer anonymen Kennung deines Geräts. Du bist für das verantwortlich, was darüber geschieht.',
+        'Du kannst ohne Konto spielen, mit einer anonymen Kennung deines Geräts, oder ein Konto mit deiner E-Mail erstellen, in dem du dich auf jedem Gerät mit einem Link anmeldest, den wir dir schicken. Du bist für das verantwortlich, was über dein Gerät und über dein Konto geschieht, teile diesen Link also nicht. Wer sich in einem Konto anmeldet, spielt mit dem Alter, das darin angegeben wurde, lass also niemanden in dein Konto, der dieses Alter nicht hat.',
       ],
     },
     {
@@ -54,7 +54,7 @@ export const terms: OwnPage = {
     {
       heading: 'Werbung',
       paragraphs: [
-        'TheLever zeigt Werbung, nie während du abstimmst, und die Werbung bekommt nie etwas von dem, was du wählst. Sie wird nur für Personen ab 18 personalisiert, die das im Cookie-Manager akzeptieren und deren Browser das Signal Global Privacy Control nicht sendet. Wir haften nicht für den Inhalt der Werbung oder der Websites, zu denen sie führt, aber du kannst uns jede unangemessene Werbung melden.',
+        'TheLever zeigt Werbung, aber nicht, während du abstimmst, und die Werbung bekommt nichts von dem, was du wählst. Sie wird nur für Personen ab 18 personalisiert, die das im Cookie-Manager akzeptieren und deren Browser das Signal Global Privacy Control nicht sendet. Wir haften nicht für den Inhalt der Werbung oder der Websites, zu denen sie führt, aber du kannst uns jede unangemessene Werbung melden.',
       ],
     },
     {
@@ -73,7 +73,7 @@ export const terms: OwnPage = {
     {
       heading: 'Mit dem Spielen aufhören',
       paragraphs: [
-        'Du kannst TheLever jederzeit nicht mehr nutzen und deine Daten unter Einstellungen → Datenschutz und Daten → „Meine Daten löschen“ entfernen. Wenn du schwer oder wiederholt gegen diese Bedingungen verstößt, können wir dir den Zugang sperren, mit der Begründung, die der Abschnitt zur Moderation vorsieht.',
+        'Du kannst TheLever jederzeit nicht mehr nutzen und deine Daten unter Einstellungen → Datenschutz und Daten → „Meine Daten löschen“ entfernen; wenn du ein Konto hast, wird auch das Konto gelöscht. Wenn du schwer oder wiederholt gegen diese Bedingungen verstößt, können wir dir den Zugang sperren, mit der Begründung, die der Abschnitt zur Moderation vorsieht.',
       ],
     },
     {
@@ -85,7 +85,7 @@ export const terms: OwnPage = {
     {
       heading: 'Anwendbares Recht',
       paragraphs: [
-        'Diese Bedingungen unterliegen spanischem Recht. Als Verbraucherin oder Verbraucher kannst du vor den Gerichten deines Wohnorts klagen und behältst den Schutz des Verbraucherrechts deines Landes. Version 1.',
+        'Diese Bedingungen unterliegen spanischem Recht. Als Verbraucherin oder Verbraucher kannst du vor den Gerichten deines Wohnorts klagen und behältst den Schutz des Verbraucherrechts deines Landes. Version 2.',
       ],
     },
   ],
@@ -107,7 +107,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Das Wichtigste',
       paragraphs: [
-        'Zum Spielen brauchen wir deine ausdrückliche Einwilligung, weil das, was du bei moralischen Dilemmas wählst, deine Überzeugungen und bei manchen Dilemmas etwas aus deinem Privatleben verraten kann. Was du in einem Spiel antwortest, wird innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht und in einem an die Gruppe gesendeten Spiel zwischen 24 und 25 Stunden, nachdem es geschlossen wurde. Wir nutzen deine Daten nicht für die Forschung und verkaufen sie an niemanden, und die Werbung bekommt nie, was du wählst. Deine Stimme zum Dilemma des Tages wird 24 Stunden nach dem Ende dieses Tages überall auf der Welt gelöscht, und was ihr in einer Liga antwortet, zwischen 24 und 25 Stunden nach dem Abschluss jedes Tages.',
+        'Zum Spielen brauchen wir deine ausdrückliche Einwilligung, weil das, was du bei moralischen Dilemmas wählst, deine Überzeugungen und bei manchen Dilemmas etwas aus deinem Privatleben verraten kann. Was du in einem Spiel antwortest, wird innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht und in einem an die Gruppe gesendeten Spiel zwischen 24 und 25 Stunden, nachdem es geschlossen wurde. Wir nutzen deine Daten nicht für die Forschung und verkaufen sie an niemanden, und die Werbung bekommt nicht, was du wählst. Deine Stimme zum Dilemma des Tages wird 24 Stunden nach dem Ende dieses Tages überall auf der Welt gelöscht, und was ihr in einer Liga antwortet, zwischen 24 und 25 Stunden nach dem Abschluss jedes Tages. Du kannst ohne Konto spielen oder eines mit deiner E-Mail erstellen: Mit Konto wird der Verlauf deiner Spiele auch darin gespeichert, bis du deine Daten löschst.',
       ],
     },
     {
@@ -118,17 +118,20 @@ export const appPrivacy: OwnPage = {
         '- Um ein Dilemma der Website allein abzustimmen, mit derselben Einwilligung: Deine Stimme zählt zum weltweiten Ergebnis, ohne dass wir speichern, was du gewählt hast.',
         '- Damit sich Dilemmas nicht wiederholen, mit derselben Einwilligung: Dein Handy speichert die Liste der Dilemmas, die du gespielt hast, ohne deine Stimmen, und schickt sie, wenn du einen Raum betrittst; der Raum nutzt sie nur, um die Spiele zusammenzustellen, und löscht sie mit sich. Ebenso schickt dein Handy sie, wenn du ein Spiel an die Gruppe sendest; das Spiel nutzt sie nur, um seine Dilemmas auszuwählen, und speichert sie nicht.',
         '- Um zu bewerten, welche Dilemmas gefallen, und damit niemand im weltweiten Ergebnis doppelt zählt, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): deine „Gutes Dilemma“, die getrennt vom Raum gespeichert werden, und der Vermerk, dass du ein Dilemma schon allein abgestimmt hast, ohne deine Stimme. Sie sagen nicht, was du gewählt hast, und verraten nicht deine Überzeugungen, hängen deshalb nicht von der Einwilligung zum Spiel ab und bleiben, wenn du sie widerrufst. Du kannst widersprechen, indem du uns mit deinem Code für Anfragen schreibst, und wir löschen sie. Diese Markierung wird auch gespeichert, wenn du über das Dilemma des Tages abstimmst, allein oder in einer Liga, nach denselben Regeln.',
+        '- Um den Verlauf deiner Spiele zu speichern, mit derselben Einwilligung: am Ende jedes Spiels das Datum, die Variante, die Wertung mit dem Spitznamen und dem Platz jeder spielenden Person, deine Stimmen und, in einem namentlichen Raum, wie viele jede Option gewählt haben, ohne das, was jede der anderen Personen gewählt hat. Er wird auf deinem Handy gespeichert und, wenn du ein Konto hast, auch in deinem Konto, das ihn behält, auch wenn der Raum gelöscht wird.',
         '- Um dich wiederzuerkennen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): eine anonyme Kennung deines Geräts und wann du die App zuletzt geöffnet hast.',
+        '- Wenn du ein Konto erstellst, um dir das Konto bereitzustellen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): deine E-Mail, die Firebase Authentication (Google) speichert, und welche anonymen Kennungen deiner Geräte darin zusammengeführt wurden. Wir nutzen deine E-Mail, um dir den Link zum Anmelden zu schicken, von noreply@thelever.app über Hostinger; um dich über deine Daten zu informieren; um zu prüfen, dass du es bist, wenn du uns etwas zu ihnen fragst; und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Wenn du dich auf einem Gerät in deinem Konto anmeldest, geht das, was dieses Gerät hatte, in das Konto über, und seine anonyme Kennung wird gelöscht.',
+        '- Um dir Neuigkeiten oder Werbung per E-Mail zu schicken, nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und Art. 21 LSSI), um die wir dich gesondert bitten würden und die du jederzeit widerrufen könntest. Heute schicken wir keine.',
         '- Um den Dienst vor Missbrauch und automatischen Programmen zu schützen, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): Jedes Mal, wenn du hereinkommst, prüft Firebase App Check mit reCAPTCHA Enterprise von Google, dass die Anfrage von der echten App kommt; dafür analysiert Google technische Daten deines Browsers und deiner Nutzung der Seite und speichert darin ein Token und ein Cookie, wie die Cookie-Richtlinie der App erklärt.',
         '- Um das Gesetz zum Alter einzuhalten (Art. 6 Abs. 1 lit. c): dein Geburtsjahr und, wenn du dieses Jahr oder später 18 wirst, der Monat; und deine Region (Europäischer Wirtschaftsraum, übrige Welt oder ein Land, in dem TheLever nicht verfügbar ist), die wir mit einer Datenbank auf unserem eigenen Server aus deiner IP-Adresse ableiten, IP Geolocation by DB-IP (db-ip.com, Lizenz CC BY 4.0). TheLever speichert deine IP nicht; unser Anmeldedienst, Firebase Authentication (Google), protokolliert sie einige Wochen lang zur Sicherheit.',
         '- Um nachweisen zu können, was du akzeptiert hast (Art. 6 Abs. 1 lit. c und Art. 7 Abs. 1): welche Version der Bedingungen und der Einwilligung du wann akzeptiert hast und wann du sie widerrufen hast.',
-        '- Um die Nutzung zu messen und das Spiel zu verbessern, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): wann du die App zum ersten Mal geöffnet hast und über welchen Link du gekommen bist (zum Beispiel den eines Plakats); wann du einen Raum erstellst oder den Raum von jemand anderem betrittst; wann ein Spiel beginnt und endet und mit wie vielen Spielenden; wann du ein Spiel an die Gruppe sendest, mit seiner Frist und ob es ein weiteres an dieselbe Gruppe ist, in einem solchen Spiel deinen Spitznamen wählst, es zu Ende beantwortest oder die Gruppe daran erinnerst, dass noch Stimmen fehlen oder dass das Ergebnis da ist, und wann es geschlossen wird, warum, wie lange es gedauert hat und mit wie vielen Mitgliedern, ohne den Link des Spiels; und wie lange du und die Gruppe für jedes Dilemma zum Antworten braucht, was mit dem Spiel gelöscht wird. Niemals deine Stimmen, deine Vorhersagen oder deine Reaktionen, und ohne Cookies: Unser Server zeichnet es auf. Der erste Besuch wird aufgezeichnet, bevor du widersprechen konntest. Du kannst unter Einstellungen → Datenschutz und Daten → Deine Berechtigungen widersprechen: Dann zeichnen wir es nicht mehr auf und löschen die Ereignisse, die wir hatten; die Zeiten der noch gespeicherten Spiele werden mit ihnen gelöscht. Außerdem erhöhen wir beim ersten Öffnen der App die Zahl der ersten Aufrufe aus deinem Land um eins; das Land leiten wir für das Alter aus deiner IP-Adresse ab. Diese Zahl enthält weder deine Kennung noch deine IP, und wir verbinden sie nicht mit dir. Ein Widerspruch oder das Löschen deiner Daten ändert sie daher nicht.',
+        '- Um die Nutzung zu messen und das Spiel zu verbessern, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): wann du die App zum ersten Mal geöffnet hast und über welchen Link du gekommen bist (zum Beispiel den eines Plakats); wann du einen Raum erstellst oder den Raum von jemand anderem betrittst; wann ein Spiel beginnt und endet und mit wie vielen Spielenden; wann du ein Spiel an die Gruppe sendest, mit seiner Frist und ob es ein weiteres an dieselbe Gruppe ist, in einem solchen Spiel deinen Spitznamen wählst, es zu Ende beantwortest oder die Gruppe daran erinnerst, dass noch Stimmen fehlen oder dass das Ergebnis da ist, und wann es geschlossen wird, warum, wie lange es gedauert hat und mit wie vielen Mitgliedern, ohne den Link des Spiels; und wie lange du und die Gruppe für jedes Dilemma zum Antworten braucht, was mit dem Spiel gelöscht wird. Ohne deine Stimmen, deine Vorhersagen oder deine Reaktionen, und ohne Cookies: Unser Server zeichnet es auf. Der erste Besuch wird aufgezeichnet, bevor du widersprechen konntest. Du kannst unter Einstellungen → Datenschutz und Daten → Deine Berechtigungen widersprechen: Dann zeichnen wir es nicht mehr auf und löschen die Ereignisse, die wir hatten; die Zeiten der noch gespeicherten Spiele werden mit ihnen gelöscht. Außerdem erhöhen wir beim ersten Öffnen der App die Zahl der ersten Aufrufe aus deinem Land um eins; das Land leiten wir für das Alter aus deiner IP-Adresse ab. Diese Zahl enthält weder deine Kennung noch deine IP, und wir verbinden sie nicht mit dir. Ein Widerspruch oder das Löschen deiner Daten ändert sie daher nicht.',
         '- Auf derselben Grundlage und mit derselben Möglichkeit zu widersprechen, in den Ligen: wann du eine erstellst, mit den Dilemmas des Tages, die sie spielt; wann du einer beitrittst oder zurückgeholt wirst und wann du sie verlässt oder herausgenommen wirst; wann du eines ihrer Dilemmas des Tages beantwortest, mit wie vielen Mitgliedern es spielen; und wann du die Liga erinnerst, wer fehlt. Ohne den Link der Liga, deine Stimmen oder deine Vorhersagen.',
         '- Für die Werbung, mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und Art. 22.2 LSSI): die Cookies und Kennungen des Werbenetzwerks, je nachdem, was du im Cookie-Manager von Google wählst. Was die App auf deinem Gerät speichert und wie du das änderst, steht in der Cookie-Richtlinie der App (thelever.app/de/cookies-der-app).',
         '- Zur Moderation (rechtliche Pflicht aus dem Gesetz über digitale Dienste und berechtigtes Interesse an einem sicheren Dienst, Art. 6 Abs. 1 lit. c und f): das Dilemma oder der Spitzname, den du meldest, der Grund und dein Kommentar, ohne dass jemand in der Gruppe erfährt, dass du es gemeldet hast; wenn dein Spitzname gemeldet wird, der Spitzname und unsere Entscheidung; wenn du über die Website rechtswidrige Inhalte meldest, was du uns schreibst und, wenn du sie uns gibst, dein Name und deine E-Mail, damit wir dir antworten können; und die Mitteilungen zu jeder Entscheidung.',
         '- Um deine Anfragen zu bearbeiten (Art. 6 Abs. 1 lit. c): deine E-Mail, dein Anliegen und der Code für Anfragen, den wir dir beim ersten Öffnen der App geben und den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst.',
         '- Damit eine Löschung nicht rückgängig gemacht wird, wenn wir eine Sicherung wiederherstellen (Art. 6 Abs. 1 lit. c und Art. 17): deine anonyme Kennung, der Grund der Löschung und wann du sie beantragt hast und wann sie abgeschlossen war.',
-        '- Wenn du uns mit einer Spende auf Ko-fi unterstützt (Ko-fi Labs Limited, Vereinigtes Königreich): Ko-fi gibt uns deinen Namen oder Nutzernamen, deine E-Mail, den Betrag und die Nachricht, die du schreibst. Wir nutzen sie, um deine Spende abzuwickeln und dir zu danken, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f), und um unsere steuerlichen Pflichten zu erfüllen (Art. 6 Abs. 1 lit. c). Wir verbinden sie nie mit deiner Kennung oder mit irgendetwas, das du in der App tust. Ko-fi und wer die Zahlung abwickelt (PayPal oder Stripe) verarbeiten deine Daten in eigener Verantwortung, nach ihren eigenen Richtlinien.',
+        '- Wenn du uns mit einer Spende auf Ko-fi unterstützt (Ko-fi Labs Limited, Vereinigtes Königreich): Ko-fi gibt uns deinen Namen oder Nutzernamen, deine E-Mail, den Betrag und die Nachricht, die du schreibst. Wir nutzen sie, um deine Spende abzuwickeln und dir zu danken, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f), und um unsere steuerlichen Pflichten zu erfüllen (Art. 6 Abs. 1 lit. c). Wir verbinden sie nicht mit deiner Kennung oder mit irgendetwas, das du in der App tust. Ko-fi und wer die Zahlung abwickelt (PayPal oder Stripe) verarbeiten deine Daten in eigener Verantwortung, nach ihren eigenen Richtlinien.',
       ],
     },
     {
@@ -138,6 +141,7 @@ export const appPrivacy: OwnPage = {
         'Ein an die Gruppe gesendetes Spiel lässt sich nur über seinen Link öffnen, der einen langen Code enthält, der unmöglich zu erraten ist, und ohne Konto: Alle, die den Link haben, können es öffnen, die Spitznamen und Avatare seiner Mitglieder sehen und wer fertig ist, und einen Spitznamen wählen, den noch niemand gewählt hat, auch nachdem es geschlossen wurde. Wenn es geschlossen wird, sieht jede Person, die einen Spitznamen gewählt hat, das Ergebnis: in einem namentlichen Spiel, was jede Person gewählt hat; in einem anonymen nur, wie viele jede Option gewählt haben. Teile den Link deshalb nur mit deiner Gruppe. Die Linkvorschau in einem Chat zeigt nur seinen Namen, falls es einen hat, den Spitznamen der Person, die es sendet, die Stimmung, wie viele Dilemmas es hat, ob es nur für Personen ab 18 ist und, solange es offen ist, wann es geschlossen wird. Die Person, die es sendet, schreibt die Spitznamen der anderen: Wenn du in einem gesendeten Spiel vorkommst, das du nicht geöffnet hast, haben wir nur diesen Spitznamen und den Avatar, den er bekommen hat, und beide werden mit dem Spiel gelöscht.',
         'Auch eine Liga öffnet sich nur mit ihrem Link, der nicht zu erraten ist. Vor dem Beitritt sieht, wer ihn hat, ihren Namen, welche Dilemmas des Tages sie spielt, den Spitznamen der Person, die sie verwaltet, und die Spitznamen und Avatare ihrer Mitglieder, außer die Liga spielt Pikant und die Person hat angegeben, unter 18 zu sein. Drinnen sehen die Mitglieder jeden Tag, wer geantwortet hat, aber nicht was. Wer ein Dilemma des Tages beantwortet hat, sieht seine Auflösung beim aktuellen Stand: wie die Mitglieder abgestimmt haben, die die Person vorhergesagt hat und die schon geantwortet haben, was diese übereinander vorhergesagt haben, wer wen erraten hat und die vorläufigen Punkte; die Stimme von jemandem, der später beitritt, sieht sie erst, nachdem sie sie vorhergesagt hat. Um Mitternacht der Liga sehen alle Mitglieder die vollständige Auflösung mit den endgültigen Punkten. Die Wochenwertung ist jederzeit zu sehen. Das Ergebnis der Welt steht nicht in der Liga: Es ist getrennt zu sehen, beim Dilemma des Tages. Deine Stimme zum Dilemma des Tages ist in allen deinen Ligen dieselbe, auch wenn du sie allein abgegeben hast. Wer die Liga verwaltet, sieht außerdem, wen sie herausgenommen hat; wer herausgenommen wird, spielt nicht mehr und kann nicht über den Link zurück, aber der Spitzname bleibt gespeichert, falls die Person zurückgeholt wird.',
         'Alle Spielenden können außerhalb des Raums eine Karte mit dem Ergebnis teilen: Die persönliche zeigt die Spitznamen der anderen nur, wenn die teilende Person das auswählt, und die der Gruppe zeigt nur die Verteilung, ohne Namen. Die Karte des Dilemmas des Tages zeigt das Ergebnis der Welt und sagt nur, wie du abgestimmt hast, wenn du es wählst, und die Karte des Mentalisten der Woche zeigt den Namen der Liga und die Spitznamen und Punkte ihrer Wertung, ohne Stimmen.',
+        'Deinen Verlauf siehst nur du. Er speichert die Spitznamen und Plätze der anderen Spielenden jedes Spiels, so wie ihr sie alle am Ende gesehen habt.',
       ],
     },
     {
@@ -155,7 +159,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Mit wem wir deine Daten teilen',
       paragraphs: [
-        'Wir verkaufen deine Daten nicht. Sie werden in unserem Auftrag, mit Vertrag und nur zur Erbringung des Dienstes verarbeitet, von Google Cloud und Firebase (Google), die die App, ihre Datenbank und die Anmeldung hosten; von Hostinger, das unsere E-Mails hostet und versendet; und von Anthropic, das die Begründung einer Moderationsentscheidung in deine Sprache übersetzt. Der Cookie-Manager ist der von Google, und das Werbenetzwerk und seine Partner verarbeiten ihre Cookies als eigene Verantwortliche, nur wenn du zustimmst. Außerdem müssen wir Daten an Behörden geben, wenn das Gesetz es verlangt.',
+        'Wir verkaufen deine Daten nicht. Sie werden in unserem Auftrag, mit Vertrag und nur zur Erbringung des Dienstes verarbeitet, von Google Cloud und Firebase (Google), die die App, ihre Datenbank und die Anmeldung hosten; von Hostinger, das unsere E-Mails hostet und versendet, auch den Link zum Anmelden in deinem Konto; und von Anthropic, das die Begründung einer Moderationsentscheidung in deine Sprache übersetzt. Der Cookie-Manager ist der von Google, und das Werbenetzwerk und seine Partner verarbeiten ihre Cookies als eigene Verantwortliche, nur wenn du zustimmst. Außerdem müssen wir Daten an Behörden geben, wenn das Gesetz es verlangt.',
         'Wenn TheLever den Inhaber wechselt, zum Beispiel wenn es eine Gesellschaft wird, gehen deine Daten an den neuen Inhaber über, damit er dir weiter denselben Dienst bietet, mit denselben Zwecken und Garantien (Art. 21 LOPDGDD). Wir sagen es dir vorher in der App, und du kannst uns bitten, sie vorher zu löschen.',
       ],
     },
@@ -174,6 +178,8 @@ export const appPrivacy: OwnPage = {
         '- Was ihr in einer Liga antwortet: zwischen 24 und 25 Stunden nach dem Abschluss jedes Tages, um ihre Mitternacht. Die Punkte jedes Tages, bis die folgende Woche abgeschlossen ist. Die Liga, mit ihrem Namen und den Spitznamen und Avataren ihrer Mitglieder, bis 30 Tage vergehen, ohne dass jemand antwortet. Wenn du eine Liga verlässt, werden dein Spitzname und deine Antwort dieses Tages sofort gelöscht.',
         '- Deine „Gutes Dilemma“ und der Vermerk, dass du allein abgestimmt hast: bis du die Löschung deiner Daten verlangst, widersprichst oder 24 Monate die App nicht öffnest.',
         '- Dein Alter, deine Region, dein Code für Anfragen und was du akzeptiert hast: solange du die App nutzt, und wenn du deine Daten löschst, ein minimaler Nachweis dessen, was du akzeptiert hast, für 3 Jahre.',
+        '- Dein Konto, mit seiner E-Mail und den Kennungen, die darin zusammengeführt wurden: bis du deine Daten löschst oder 24 Monate die App nicht öffnest.',
+        '- Dein Verlauf: auf deinem Handy, bis du deine Daten oder die des Browsers löschst oder dich von deinem Konto abmeldest; in deinem Konto, bis du deine Daten löschst, die Einwilligung zum Spiel widerrufst oder 24 Monate die App nicht öffnest.',
         '- Nutzungsdaten mit deiner Kennung: 13 Monate; danach nur Summen, die dich nicht identifizieren.',
         '- Die Zahl der ersten Aufrufe der App nach Land: 24 Monate.',
         '- Meldungen, Hinweise auf rechtswidrige Inhalte, Moderationsentscheidungen und ihre Mitteilungen, deine Anfragen mit unseren Antworten und das Register deiner Löschungen: 3 Jahre. Wenn du deine Daten löschst, haben die Meldungen und Hinweise, die du gemacht hast, keinerlei Verbindung mehr zu dir.',
@@ -186,10 +192,10 @@ export const appPrivacy: OwnPage = {
       heading: 'Deine Rechte',
       paragraphs: [
         'Du kannst Auskunft über deine Daten verlangen, sie berichtigen, löschen, ihre Nutzung einschränken, sie mitnehmen und ihrer Verarbeitung widersprechen. Unter Einstellungen → Datenschutz und Daten kannst du selbst:',
-        '- Unter „Deine Berechtigungen“ die Einwilligung zum Spiel jederzeit widerrufen, ohne dass das die bisherige Verarbeitung berührt: Du kannst dann keine Räume erstellen oder betreten, bis du sie erneut gibst, und wir löschen, was du in den noch nicht gelöschten Spielen geantwortet hast; deine „Gutes Dilemma“ und die Vermerke deiner Einzelabstimmungen bleiben. Außerdem der Nutzungsanalyse widersprechen.',
-        '- Unter „Meine Daten löschen“ deine Daten löschen: Dein Handy ist sofort wie neu, und wir löschen alles, was mit deiner Kennung verbunden ist, innerhalb weniger Stunden und spätestens innerhalb eines Monats, außer dem minimalen Nachweis dessen, was du akzeptiert hast, und dem deiner Löschung.',
-        'Wenn du die Einwilligung widerrufst oder deine Daten löschst, wird dein Spitzname in den Räumen, die noch gespeichert sind, zu „Spieler“, und in an die Gruppe gesendeten Spielen löschen wir, was du geantwortet hast, und dein Spitzname wird zu „Spieler“ und ist wieder frei. In deinen Ligen löschen wir deinen Spitznamen, deine Antworten, was die anderen über dich vorhergesagt haben, und deine Punkte, und wenn du eine verwaltet hast, geht sie an die Person, die am längsten dabei ist. Deine Stimme zum Dilemma des Tages wird ebenfalls gelöscht und zählt ohne Namen weiter in der Zählung der Welt.',
-        'Für alles andere, etwa eine Kopie deiner Daten oder die Berichtigung deines Alters, schreib an privacidad@thelever.app mit dem Code, den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst: Da du ohne Konto spielst, wissen wir nur so, dass die Anfrage von dir stammt, und ohne ihn können wir sie nicht bearbeiten. Wenn du uns nur über die Website etwas gemeldet hast, schreib uns von der E-Mail-Adresse, die du uns gegeben hast. Wir antworten innerhalb von höchstens einem Monat.',
+        '- Unter „Deine Berechtigungen“ die Einwilligung zum Spiel jederzeit widerrufen, ohne dass das die bisherige Verarbeitung berührt: Du kannst dann keine Räume erstellen oder betreten, bis du sie erneut gibst, und wir löschen, was du in den noch nicht gelöschten Spielen geantwortet hast, und den Verlauf in deinem Konto; deine „Gutes Dilemma“ und die Vermerke deiner Einzelabstimmungen bleiben. Außerdem der Nutzungsanalyse widersprechen.',
+        '- Unter „Meine Daten löschen“ deine Daten löschen: Dein Handy ist sofort wie neu, und wir löschen alles, was mit deiner Kennung verbunden ist, und, wenn du ein Konto hast, das Konto mit seiner E-Mail und allem, was damit verbunden ist, innerhalb weniger Stunden und spätestens innerhalb eines Monats, außer dem minimalen Nachweis dessen, was du akzeptiert hast, und dem deiner Löschung.',
+        'Wenn du die Einwilligung widerrufst oder deine Daten löschst, wird dein Spitzname in den Räumen, die noch gespeichert sind, zu „Spieler“, und in an die Gruppe gesendeten Spielen löschen wir, was du geantwortet hast, und dein Spitzname wird zu „Spieler“ und ist wieder frei. In deinen Ligen löschen wir deinen Spitznamen, deine Antworten, was die anderen über dich vorhergesagt haben, und deine Punkte, und wenn du eine verwaltet hast, geht sie an die Person, die am längsten dabei ist. Deine Stimme zum Dilemma des Tages wird ebenfalls gelöscht und zählt ohne Namen weiter in der Zählung der Welt. Im Verlauf der anderen wird dein Spitzname zu „Spieler“.',
+        'Für alles andere, etwa eine Kopie deiner Daten oder die Berichtigung deines Alters, schreib an privacidad@thelever.app mit dem Code, den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst: Nur so wissen wir, dass die Anfrage von dir stammt, und ohne ihn können wir sie nicht bearbeiten. Wenn du uns nur über die Website etwas gemeldet hast, schreib uns von der E-Mail-Adresse, die du uns gegeben hast. Wir antworten innerhalb von höchstens einem Monat.',
         'Wenn du meinst, dass wir deine Daten nicht richtig behandelt haben, kannst du dich bei der spanischen Datenschutzbehörde (aepd.es) oder bei der Behörde deines Landes beschweren.',
       ],
     },
@@ -233,7 +239,7 @@ export const appCookies: OwnPage = {
           [
             'firebaseLocalStorageDb',
             'Firebase Authentication (Google)',
-            'Deine Sitzung: die anonyme Kennung deines Geräts',
+            'Deine Sitzung: die anonyme Kennung deines Geräts oder, wenn du dich in deinem Konto angemeldet hast, das Konto mit seiner E-Mail',
             'Bis du deine Daten oder die des Browsers löschst',
           ],
           [
@@ -281,6 +287,30 @@ export const appCookies: OwnPage = {
             'Ebenso',
           ],
           [
+            'thelever.history',
+            'TheLever',
+            'Der Verlauf deiner Spiele, um ihn dir zu zeigen',
+            'Bis du deine Daten oder die des Browsers löschst oder dich von deinem Konto abmeldest',
+          ],
+          [
+            'thelever.sentGameSeen.…',
+            'TheLever',
+            'Welche Ergebnisse von an die Gruppe gesendeten Spielen du schon gesehen hast, damit wir dich nicht erneut benachrichtigen',
+            'Bis du deine Daten oder die des Browsers löschst',
+          ],
+          [
+            'thelever.signInEmail und thelever.signInReturn',
+            'TheLever',
+            'Die E-Mail, für die du den Link zum Anmelden angefordert hast, und wo du warst, um dich beim Öffnen anzumelden und dorthin zurückzukehren',
+            'Bis du den Link öffnest',
+          ],
+          [
+            'thelever.pendingMerge und thelever.pendingSignOut',
+            'TheLever',
+            'Die einmalige Erlaubnis, das, was dein Gerät hatte, in dein Konto zu übertragen, oder das, was du beim Abmelden akzeptiert hast, falls es im Moment nicht möglich war',
+            'Bis sie genutzt wird, beim nächsten Öffnen der App',
+          ],
+          [
             'thelever.worldVote.…',
             'TheLever',
             'Was du allein abgestimmt und vorhergesagt hast, um dir das weltweite Ergebnis zu zeigen',
@@ -311,6 +341,18 @@ export const appCookies: OwnPage = {
             'Bis du den Tab schließt',
           ],
           [
+            'thelever.historyPaths',
+            'TheLever',
+            'Wo du im Tab schon warst, damit dich der Schritt zurück an die richtige Stelle bringt',
+            'Ebenso',
+          ],
+          [
+            'thelever.playApp',
+            'TheLever',
+            'Dass der Tab von der App aus Google Play geöffnet wurde',
+            'Ebenso',
+          ],
+          [
             'frimousse/data/…',
             'TheLever',
             'Die Emojis der Reaktionsauswahl in deiner Sprache, damit sie nicht bei jedem Öffnen neu geladen werden',
@@ -336,7 +378,7 @@ export const appCookies: OwnPage = {
       paragraphs: [
         'Alles andere, und nur wenn du es im Cookie-Manager von Google akzeptierst, der dich beim ersten Besuch fragt:',
         '- Die Statistiken des Managers selbst (FCNEC, von Google, 365 Tage).',
-        '- Die Werbung. Heute zeigt die App keine. Wenn sie welche zeigt, nutzen Google AdSense und seine Partner Cookies, um sie anzuzeigen und zu messen und, wenn du 18 Jahre oder älter bist und zustimmst, um sie zu personalisieren; wenn dein Browser das Signal Global Privacy Control sendet, wird sie nicht personalisiert. Sie wird nie anhand deiner Stimmen ausgewählt, und bevor sie kommt, ergänzt diese Richtlinie ihre Cookies.',
+        '- Die Werbung. Heute zeigt die App keine. Wenn sie welche zeigt, nutzen Google AdSense und seine Partner Cookies, um sie anzuzeigen und zu messen und, wenn du 18 Jahre oder älter bist und zustimmst, um sie zu personalisieren; wenn dein Browser das Signal Global Privacy Control sendet, wird sie nicht personalisiert. Sie wird nicht anhand deiner Stimmen ausgewählt, und bevor sie kommt, ergänzt diese Richtlinie ihre Cookies.',
         'Wir nutzen keine Analyse-Cookies: Was wir von der Nutzung messen, zeichnet unser Server auf, wie die Datenschutzerklärung der App erklärt. Das Firebase-SDK speichert allerdings, an welchen Tagen es genutzt wurde, und seine Version, wie die Tabelle sagt, ohne etwas von dem, was du im Spiel tust.',
       ],
     },
