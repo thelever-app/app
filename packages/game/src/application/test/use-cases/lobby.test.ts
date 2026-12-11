@@ -30,6 +30,7 @@ import { Room } from '../../../domain/entities/room.ts';
 import { lobbyOfThree } from '../support/game-in-decision-phase.ts';
 import { lobbyCatalog, testCatalogWithEnglishFor } from '../support/test-catalog.ts';
 import { InMemoryDilemmaCatalog } from '../../../adapters/in-memory/in-memory-dilemma-catalog.ts';
+import { InMemoryHistoryRepository } from '../../../adapters/in-memory/in-memory-history-repository.ts';
 
 /** The lobby of three, with a catalog to search and add from, and every lobby use case. */
 async function arrange() {
@@ -393,6 +394,20 @@ describe('ExpelPlayerUseCase', () => {
     const event = new LobbyChangedEvent(roomId, 'player-expelled', 3);
     expect(notifier.receivedBy(anaId)).toEqual([event]);
     expect(notifier.receivedBy(martaId)).toEqual([event]);
+  });
+
+  it('should record who the expelled player was, for the history of the games they played', async () => {
+    // Arrange
+    const { roomRepository, notifier, roomId, anaId, martaId } = await arrange();
+    const history = new InMemoryHistoryRepository();
+    const expelPlayer = new ExpelPlayerUseCase(roomRepository, notifier, history);
+
+    // Act
+    await expelPlayer.execute({ roomId, playerId: anaId, expelledPlayerId: martaId });
+
+    // Assert
+    await history.forget('TestMartaIdentity', []);
+    expect(await history.forgottenAmong([martaId])).toEqual([martaId]);
   });
 });
 

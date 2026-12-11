@@ -1009,7 +1009,7 @@ export class AcceptanceDriver implements GameDriver {
     this.#chooseRoundDilemma = new ChooseRoundDilemmaUseCase(rooms, catalog, notifier);
     this.#clearRoundDilemma = new ClearRoundDilemmaUseCase(rooms, notifier);
     this.#searchDilemmas = new SearchDilemmasUseCase(rooms, catalog);
-    this.#expelPlayer = new ExpelPlayerUseCase(rooms, notifier);
+    this.#expelPlayer = new ExpelPlayerUseCase(rooms, notifier, this.#history);
     this.#requestToComeBack = new RequestToComeBackUseCase(rooms, notifier, clock);
     this.#checkRequestToComeBack = new CheckRequestToComeBackUseCase(rooms, games, clock);
     this.#cancelRequestToComeBack = new CancelRequestToComeBackUseCase(rooms, notifier);
@@ -1065,7 +1065,7 @@ export class AcceptanceDriver implements GameDriver {
       likes: this.#likes,
       notifier,
     });
-    this.#startRematch = new StartRematchUseCase(rooms, games, notifier);
+    this.#startRematch = new StartRematchUseCase(rooms, games, notifier, this.#history);
     this.#restartGame = new RestartGameUseCase(rooms, games, notifier);
     this.#connectPlayer = new ConnectPlayerUseCase(rooms, games, notifier, idGenerator, clock);
     this.#disconnectPlayer = new DisconnectPlayerUseCase(

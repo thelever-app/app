@@ -1,3 +1,4 @@
+import { InMemoryHistoryRepository } from '../../../adapters/in-memory/in-memory-history-repository.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
@@ -454,6 +455,32 @@ describe('The end of the game', () => {
       expect(
         lobby.rounds.every((round) => round.origin !== 'random' || round.withoutNewDilemmas),
       ).toBe(true);
+    });
+
+    it('should record who the players who left were, as they do not go on to the rematch', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { roomRepository, gameRepository, notifier, roomId, luisId } = arranged;
+      await toTheEnd(arranged);
+      const room = (await roomRepository.findById(roomId))!;
+      room.leave(luisId, [], new Date(0));
+      room.pullEvents();
+      await roomRepository.save(room);
+      const history = new InMemoryHistoryRepository();
+      const startRematch = new StartRematchUseCase(
+        roomRepository,
+        gameRepository,
+        notifier,
+        history,
+      );
+
+      // Act
+      await startRematch.execute({ roomId, playerId: room.host.id });
+
+      // Assert
+      expect((await roomRepository.findById(roomId))?.hasPlayer(luisId)).toBe(false);
+      await history.forget('TestLuisIdentity', []);
+      expect(await history.forgottenAmong([luisId])).toEqual([luisId]);
     });
 
     it('should not start a rematch before the game ends', async () => {
