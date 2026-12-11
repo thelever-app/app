@@ -17,6 +17,9 @@ export const SignOutRequestDto = z.strictObject({
   accountToken: z.string().min(1),
 });
 
+/** The page of the web the link to sign in opens, the only one the room server sends it to. */
+export const SIGN_IN_LINK_PATH = '/sign-in/link';
+
 /**
  * POST /account/sign-in-link, called with the token of the device: the email to send the link to
  * sign in to its account, the language of the app, which the email is written in, and the address

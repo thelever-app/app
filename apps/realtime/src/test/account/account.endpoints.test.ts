@@ -174,7 +174,11 @@ describe('POST /account/sign-in-link', () => {
     ]);
   });
 
-  it('should refuse a link that opens outside the web of the app', async () => {
+  it.each([
+    ['outside the web of the app', 'https://elsewhere.test/sign-in/link'],
+    ['on another page of the web', `${WEB_ORIGIN}/dilemmas`],
+    ['with more than the page of the link', `${WEB_ORIGIN}/sign-in/link?next=/dilemmas`],
+  ])('should refuse a link that opens %s', async (_case, linkUrl) => {
     // Arrange
     const signInLinkEmails = new SentSignInLinkEmails();
     const started = await startRoomServer({ signInLinkEmails });
@@ -183,7 +187,7 @@ describe('POST /account/sign-in-link', () => {
     // Act
     const response = await call(started.http, '/account/sign-in-link', tokenOf('ana'), {
       ...request,
-      linkUrl: 'https://elsewhere.test/sign-in/link',
+      linkUrl,
     });
 
     // Assert

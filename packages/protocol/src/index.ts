@@ -131,6 +131,7 @@ export {
 export {
   MergeDeviceRequestDto,
   SendSignInLinkRequestDto,
+  SIGN_IN_LINK_PATH,
   SignOutRequestDto,
 } from './http/account.ts';
 export {

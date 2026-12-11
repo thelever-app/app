@@ -6,6 +6,7 @@ import type {
 import {
   MergeDeviceRequestDto,
   SendSignInLinkRequestDto,
+  SIGN_IN_LINK_PATH,
   SignOutRequestDto,
 } from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
@@ -27,8 +28,9 @@ const SIGN_IN_LINKS_PER_MINUTE = 3;
 
 /**
  * POST /account/sign-in-link, with the token of the device: the email gets the link to sign in to
- * its account, new or not, in the language of the app. The link opens the app at the address the
- * web asked with, which has to be on one of the origins of the web.
+ * its account, new or not, in the language of the app. The link opens the page of the link of the
+ * web, at the origin the web asked from, and nowhere else: a code of an account in the address of
+ * another page would reach whatever that page loads.
  */
 export class SendSignInLinkEndpoint implements HttpEndpoint {
   readonly method = 'post';
@@ -45,9 +47,15 @@ export class SendSignInLinkEndpoint implements HttpEndpoint {
 
   async handle(req: Request, res: Response): Promise<void> {
     const { email, language, linkUrl } = parseBody(SendSignInLinkRequestDto, req.body);
-    if (!this.#webOrigins.has(new URL(linkUrl).origin)) throw new InvalidBodyError();
+    if (!this.#opensTheApp(new URL(linkUrl))) throw new InvalidBodyError();
     await this.#send.execute({ email, language, continueUrl: linkUrl });
     res.status(204).end();
+  }
+
+  #opensTheApp({ origin, pathname, search, hash }: URL): boolean {
+    return (
+      this.#webOrigins.has(origin) && pathname === SIGN_IN_LINK_PATH && search === '' && hash === ''
+    );
   }
 }
 

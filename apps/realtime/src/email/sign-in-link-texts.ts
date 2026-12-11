@@ -83,7 +83,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
       'Ouvre ce lien pour te connecter à TheLever avec {email}. Pas besoin de mot de passe.',
     button: 'Se connecter à TheLever',
     expiry:
-      "Le lien ne vaut qu'un moment et une seule fois. Ouvre-le sur le même téléphone que celui où tu l'as demandé.",
+      "Le lien n'est valable que peu de temps, et une seule fois. Ouvre-le sur le même téléphone que celui où tu l'as demandé.",
     fallback: 'Si le bouton ne marche pas, copie ce lien dans ton navigateur.',
     ignore:
       "Si tu ne l'as pas demandé, ignore cet e-mail. Personne ne peut se connecter sans ouvrir ce lien.",
@@ -96,7 +96,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     introText: 'Apri questo link per accedere a TheLever con {email}. Non serve la password.',
     button: 'Accedi a TheLever',
     expiry:
-      'Il link vale solo per un po’ e una sola volta. Aprilo sullo stesso telefono da cui l’hai chiesto.',
+      'Il link è valido solo per poco tempo e una sola volta. Aprilo sullo stesso telefono da cui l’hai chiesto.',
     fallback: 'Se il pulsante non funziona, copia questo link nel browser.',
     ignore:
       'Se non l’hai chiesto tu, ignora questa email. Nessuno può accedere senza aprire questo link.',

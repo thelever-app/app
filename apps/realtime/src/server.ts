@@ -83,6 +83,10 @@ const mailTransport = smtpHost
       port: 465,
       secure: true,
       auth: { user: mailSender, pass: smtpPassword },
+      // A device waits for the answer: a mailbox that does not answer fails within seconds.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
     })
   : outboxTransport(outbox);
 if (!smtpHost) logger.info('the emails go to the outbox', { outbox });
