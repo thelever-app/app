@@ -128,7 +128,11 @@ export {
   MyDataResponseDto,
   VisitOriginQueryDto,
 } from './http/my-data.ts';
-export { MergeDeviceRequestDto, SignOutRequestDto } from './http/account.ts';
+export {
+  MergeDeviceRequestDto,
+  SendSignInLinkRequestDto,
+  SignOutRequestDto,
+} from './http/account.ts';
 export {
   ForgottenPlayersRequestDto,
   ForgottenPlayersResponseDto,
