@@ -72,6 +72,8 @@ export interface E2eStack {
   readonly siteUrl: string;
   /** Where a step writes the public web it generates, which the service reads at once. */
   readonly siteFiles: InMemorySiteFiles;
+  /** Where the room server writes the emails it sends, each in a JSON file, in the order sent. */
+  readonly outbox: string;
 }
 
 let running:
@@ -135,6 +137,7 @@ export async function startE2eStack(): Promise<void> {
   const secrets = await mkdtemp(join(tmpdir(), 'thelever-e2e-secrets-'));
   const accessCodeFile = join(secrets, 'access-code');
   await writeFile(accessCodeFile, ACCESS_CODE);
+  const outbox = join(secrets, 'outbox');
   // The service of the public web in this process, as prod has it: nothing cached, so a page the
   // step just generated answers at once.
   const siteFiles = new InMemorySiteFiles();
@@ -155,6 +158,7 @@ export async function startE2eStack(): Promise<void> {
       WEB_ORIGINS: webUrl,
       ACCESS_CODE_FILE: accessCodeFile,
       DBIP_COUNTRY_FILE: COUNTRIES_FILE,
+      MAIL_OUTBOX_DIR: outbox,
     }),
     start('pnpm', [
       '--filter',
@@ -182,6 +186,7 @@ export async function startE2eStack(): Promise<void> {
         accessCode: ACCESS_CODE,
         siteUrl,
         siteFiles,
+        outbox,
       },
       processes,
       site,

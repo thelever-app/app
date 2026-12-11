@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   type Database,
   type DatabaseClient,
@@ -553,8 +555,6 @@ const INSTALL_OFFER_CLOSED_KEY = 'thelever.installOfferClosedAt';
 /** Where the device keeps the games of its history, and the dilemmas it played. */
 const HISTORY_KEY = 'thelever.history';
 const PLAYED_DILEMMAS_KEY = 'thelever.playedDilemmas';
-/** The project the Auth emulator of the run signs in to, as the web and the room server have it. */
-const AUTH_PROJECT = 'demo-thelever';
 /** The sign-in waits 30 seconds to send the link again, and a busy machine a while more. */
 const RESEND_WAIT_MS = 40_000;
 /** What the sign-in says the email is for, by the words of the Spanish catalog that say each. */
@@ -6794,22 +6794,27 @@ export class E2eDriver implements GameDriver {
     throw new Error(`The page of the link shows none of what opening it says, but: ${said}`);
   }
 
-  /** The links the emulator sent to the email, in order. */
+  /** The links the room server sent to the email, in order, from the emails of its outbox. */
   async #signInLinksTo(email: string): Promise<string[]> {
     const own = this.#emulatorEmailOf(email);
-    const response = await fetch(
-      `http://${this.#stack.authEmulatorHost}/emulator/v1/projects/${AUTH_PROJECT}/oobCodes`,
+    const { outbox } = this.#stack;
+    const files = existsSync(outbox) ? (await readdir(outbox)).sort() : [];
+    const emails = await Promise.all(
+      files.map(
+        async (file) =>
+          JSON.parse(await readFile(join(outbox, file), 'utf8')) as {
+            readonly to: readonly { readonly address: string }[];
+            readonly text: string;
+          },
+      ),
     );
-    const { oobCodes } = (await response.json()) as {
-      readonly oobCodes: readonly {
-        readonly email: string;
-        readonly oobLink: string;
-        readonly requestType: string;
-      }[];
-    };
-    return oobCodes
-      .filter((code) => code.email === own && code.requestType === 'EMAIL_SIGNIN')
-      .map(({ oobLink }) => oobLink);
+    return emails
+      .filter(({ to }) => to.some(({ address }) => address === own))
+      .map(({ text }) => {
+        const link = /https?:\/\/\S*oobCode=\S+/.exec(text)?.[0];
+        if (!link) throw new Error(`The email to ${email} carries no sign-in link`);
+        return link;
+      });
   }
 
   #emulatorEmailOf(email: string): string {

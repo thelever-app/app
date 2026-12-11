@@ -4809,15 +4809,11 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async signInLinksSentTo(): Promise<number> {
-    throw new Error(
-      'Only the authentication provider sends the links: the scenario must be @screen',
-    );
+    throw new Error('Only the mailbox of the email gets the links: the scenario must be @screen');
   }
 
   async expireTheSignInLink(): Promise<void> {
-    throw new Error(
-      'Only the authentication provider sends the links: the scenario must be @screen',
-    );
+    throw new Error('Only the mailbox of the email gets the links: the scenario must be @screen');
   }
 
   async openTheSignInLink(): Promise<void> {
