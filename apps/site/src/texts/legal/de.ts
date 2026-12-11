@@ -34,7 +34,7 @@ export const terms: OwnPage = {
     {
       heading: 'Wie das Spiel funktioniert',
       paragraphs: [
-        'In jedem Raum beantwortet die Gruppe dieselben Dilemmas gleichzeitig und erfährt das Ergebnis jedes einzelnen. In einem namentlichen Raum sehen alle, was jede Person gewählt hat; in einem anonymen Raum nur, wie viele jede Option gewählt haben. Was du in einem Spiel antwortest, wird innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht.',
+        'In jedem Raum beantwortet die Gruppe dieselben Dilemmas gleichzeitig und erfährt das Ergebnis jedes einzelnen. In einem namentlichen Raum sehen alle, was jede Person gewählt hat; in einem anonymen Raum nur, wie viele jede Option gewählt haben. Was du in einem Spiel antwortest, wird innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht, außer dem, was dein Verlauf speichert.',
         'Dilemmas können harte Themen behandeln. Dilemmas ab 18 werden nur in Räumen mit Dilemmas ab 18 gespielt, die nur Personen ab 18 betreten können. Heikle Dilemmas, deren ehrliche Antwort dich vor jemandem im Raum bloßstellen kann, werden nur in anonymen Räumen gespielt und nur, wenn die Person, die den Raum leitet, sie einschaltet.',
       ],
     },
@@ -107,7 +107,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Das Wichtigste',
       paragraphs: [
-        'Zum Spielen brauchen wir deine ausdrückliche Einwilligung, weil das, was du bei moralischen Dilemmas wählst, deine Überzeugungen und bei manchen Dilemmas etwas aus deinem Privatleben verraten kann. Was du in einem Spiel antwortest, wird innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht und in einem an die Gruppe gesendeten Spiel zwischen 24 und 25 Stunden, nachdem es geschlossen wurde. Wir nutzen deine Daten nicht für die Forschung und verkaufen sie an niemanden, und die Werbung bekommt nicht, was du wählst. Deine Stimme zum Dilemma des Tages wird 24 Stunden nach dem Ende dieses Tages überall auf der Welt gelöscht, und was ihr in einer Liga antwortet, zwischen 24 und 25 Stunden nach dem Abschluss jedes Tages. Du kannst ohne Konto spielen oder eines mit deiner E-Mail erstellen: Mit Konto wird der Verlauf deiner Spiele auch darin gespeichert, bis du deine Daten löschst.',
+        'Zum Spielen brauchen wir deine ausdrückliche Einwilligung, weil das, was du bei moralischen Dilemmas wählst, deine Überzeugungen und bei manchen Dilemmas etwas aus deinem Privatleben verraten kann. Was du in einem Spiel antwortest, wird innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht, außer dem, was dein Verlauf speichert, und in einem an die Gruppe gesendeten Spiel zwischen 24 und 25 Stunden, nachdem es geschlossen wurde. Wir nutzen deine Daten nicht für die Forschung und verkaufen sie an niemanden, und die Werbung bekommt nicht, was du wählst. Deine Stimme zum Dilemma des Tages wird 24 Stunden nach dem Ende dieses Tages überall auf der Welt gelöscht, und was ihr in einer Liga antwortet, zwischen 24 und 25 Stunden nach dem Abschluss jedes Tages. Du kannst ohne Konto spielen oder eines mit deiner E-Mail erstellen: Mit Konto wird der Verlauf deiner Spiele auch darin gespeichert, bis du deine Daten löschst oder die Einwilligung zum Spiel widerrufst.',
       ],
     },
     {
@@ -118,9 +118,9 @@ export const appPrivacy: OwnPage = {
         '- Um ein Dilemma der Website allein abzustimmen, mit derselben Einwilligung: Deine Stimme zählt zum weltweiten Ergebnis, ohne dass wir speichern, was du gewählt hast.',
         '- Damit sich Dilemmas nicht wiederholen, mit derselben Einwilligung: Dein Handy speichert die Liste der Dilemmas, die du gespielt hast, ohne deine Stimmen, und schickt sie, wenn du einen Raum betrittst; der Raum nutzt sie nur, um die Spiele zusammenzustellen, und löscht sie mit sich. Ebenso schickt dein Handy sie, wenn du ein Spiel an die Gruppe sendest; das Spiel nutzt sie nur, um seine Dilemmas auszuwählen, und speichert sie nicht.',
         '- Um zu bewerten, welche Dilemmas gefallen, und damit niemand im weltweiten Ergebnis doppelt zählt, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): deine „Gutes Dilemma“, die getrennt vom Raum gespeichert werden, und der Vermerk, dass du ein Dilemma schon allein abgestimmt hast, ohne deine Stimme. Sie sagen nicht, was du gewählt hast, und verraten nicht deine Überzeugungen, hängen deshalb nicht von der Einwilligung zum Spiel ab und bleiben, wenn du sie widerrufst. Du kannst widersprechen, indem du uns mit deinem Code für Anfragen schreibst, und wir löschen sie. Diese Markierung wird auch gespeichert, wenn du über das Dilemma des Tages abstimmst, allein oder in einer Liga, nach denselben Regeln.',
-        '- Um den Verlauf deiner Spiele zu speichern, mit derselben Einwilligung: am Ende jedes Spiels das Datum, die Variante, die Wertung mit dem Spitznamen und dem Platz jeder spielenden Person, deine Stimmen und, in einem namentlichen Raum, wie viele jede Option gewählt haben, ohne das, was jede der anderen Personen gewählt hat. Er wird auf deinem Handy gespeichert und, wenn du ein Konto hast, auch in deinem Konto, das ihn behält, auch wenn der Raum gelöscht wird.',
+        '- Um den Verlauf deiner Spiele zu speichern, mit derselben Einwilligung: am Ende jedes Spiels in einem Raum das Datum, die Variante, die Wertung mit dem Spitznamen, dem Avatar und dem Platz jeder spielenden Person, deine Stimmen und, in einem namentlichen Raum, wie viele jede Option gewählt haben, ohne das, was jede der anderen Personen gewählt hat. Er wird auf deinem Handy gespeichert und, wenn du ein Konto hast, auch in deinem Konto, das ihn behält, auch wenn der Raum gelöscht wird. In einem namentlichen Raum bleibt diese Verteilung auch im Verlauf der anderen Spielenden, und in einer kleinen Gruppe oder wenn ihr alle gleich abgestimmt habt, lässt sie erkennen, was jede Person gewählt hat, so wie ihr es alle im Spiel gesehen habt.',
         '- Um dich wiederzuerkennen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): eine anonyme Kennung deines Geräts und wann du die App zuletzt geöffnet hast.',
-        '- Wenn du ein Konto erstellst, um dir das Konto bereitzustellen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): deine E-Mail, die Firebase Authentication (Google) speichert, und welche anonymen Kennungen deiner Geräte darin zusammengeführt wurden. Wir nutzen deine E-Mail, um dir den Link zum Anmelden zu schicken, von noreply@thelever.app über Hostinger; um dich über deine Daten zu informieren; um zu prüfen, dass du es bist, wenn du uns etwas zu ihnen fragst; und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Wenn du dich auf einem Gerät in deinem Konto anmeldest, geht das, was dieses Gerät hatte, in das Konto über, und seine anonyme Kennung wird gelöscht.',
+        '- Wenn du ein Konto erstellst, um dir das Konto bereitzustellen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): deine E-Mail, die Firebase Authentication (Google) speichert, und welche anonymen Kennungen deiner Geräte darin zusammengeführt wurden. Wir nutzen deine E-Mail, um dir den Link zum Anmelden zu schicken, von noreply@thelever.app über Hostinger; um dich über deine Daten zu informieren; um zu prüfen, dass du es bist, wenn du uns etwas zu ihnen fragst; und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Wenn du dich auf einem Gerät in deinem Konto anmeldest, geht das, was dieses Gerät hatte, in das Konto über, wir löschen seine anonyme Kennung aus Firebase Authentication, und das Konto speichert, dass sie dir gehörte.',
         '- Um dir Neuigkeiten oder Werbung per E-Mail zu schicken, nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und Art. 21 LSSI), um die wir dich gesondert bitten würden und die du jederzeit widerrufen könntest. Heute schicken wir keine.',
         '- Um den Dienst vor Missbrauch und automatischen Programmen zu schützen, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): Jedes Mal, wenn du hereinkommst, prüft Firebase App Check mit reCAPTCHA Enterprise von Google, dass die Anfrage von der echten App kommt; dafür analysiert Google technische Daten deines Browsers und deiner Nutzung der Seite und speichert darin ein Token und ein Cookie, wie die Cookie-Richtlinie der App erklärt.',
         '- Um das Gesetz zum Alter einzuhalten (Art. 6 Abs. 1 lit. c): dein Geburtsjahr und, wenn du dieses Jahr oder später 18 wirst, der Monat; und deine Region (Europäischer Wirtschaftsraum, übrige Welt oder ein Land, in dem TheLever nicht verfügbar ist), die wir mit einer Datenbank auf unserem eigenen Server aus deiner IP-Adresse ableiten, IP Geolocation by DB-IP (db-ip.com, Lizenz CC BY 4.0). TheLever speichert deine IP nicht; unser Anmeldedienst, Firebase Authentication (Google), protokolliert sie einige Wochen lang zur Sicherheit.',
@@ -147,7 +147,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Minderjährige',
       paragraphs: [
-        'Zum Spielen musst du im Europäischen Wirtschaftsraum mindestens 16 und in der übrigen Welt 18 Jahre alt sein. Spielende mit 16 und 17 Jahren spielen nur Dilemmas, die zu ihrem Alter passen, betreten keine Räume mit Dilemmas ab 18, und ihre Werbung wird nie personalisiert. Wenn das Alter, das du angibst, unter dem Mindestalter liegt, speichern wir nur dein Geburtsjahr, den Monat, falls du ihn angegeben hast, deine Region, wann du die App zuletzt geöffnet hast, deinen Code für Anfragen und den Eintrag deines ersten Besuchs, damit du auf diesem Gerät nicht spielen kannst, und löschen das nach 24 Monaten, in denen du die App nicht öffnest. Wenn wir auf anderem Weg erfahren, dass jemand das Mindestalter nicht erreicht, löschen wir seine Daten. Sie sehen auch nicht das pikante Dilemma des Tages und können keine pikanten Ligen erstellen oder ihnen beitreten.',
+        'Zum Spielen musst du im Europäischen Wirtschaftsraum mindestens 16 und in der übrigen Welt 18 Jahre alt sein. Spielende mit 16 und 17 Jahren spielen nur Dilemmas, die zu ihrem Alter passen, betreten keine Räume mit Dilemmas ab 18, und ihre Werbung wird nie personalisiert. Wenn das Alter, das du angibst, unter dem Mindestalter liegt, speichern wir nur dein Geburtsjahr, den Monat, falls du ihn angegeben hast, deine Region, wann du die App zuletzt geöffnet hast, deinen Code für Anfragen und den Eintrag deines ersten Besuchs, damit du auf diesem Gerät nicht spielen kannst, und, wenn du ein Konto erstellt hast, seine E-Mail, und löschen das nach 24 Monaten, in denen du die App nicht öffnest. Wenn wir auf anderem Weg erfahren, dass jemand das Mindestalter nicht erreicht, löschen wir seine Daten. Sie sehen auch nicht das pikante Dilemma des Tages und können keine pikanten Ligen erstellen oder ihnen beitreten.',
       ],
     },
     {
@@ -172,7 +172,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Wie lange wir deine Daten speichern',
       paragraphs: [
-        '- Was du in einem Spiel antwortest: weniger als 24 Stunden nach dem Schließen des Raums.',
+        '- Was du in einem Spiel antwortest: weniger als 24 Stunden nach dem Schließen des Raums, außer dem, was dein Verlauf speichert.',
         '- Ein an die Gruppe gesendetes Spiel, mit den Spitznamen seiner Mitglieder und dem, was ihr antwortet: zwischen 24 und 25 Stunden, nachdem es geschlossen wird, wenn alle fertig sind, wenn seine Frist abläuft, die höchstens 24 Stunden beträgt, oder wenn die Person, die es sendet, es früher schließt.',
         '- Deine Stimme zum Dilemma des Tages: bis 24 Stunden nach dem Ende dieses Tages überall auf der Welt; danach bleibt sie nur in der Zählung der Welt, ohne Namen, zusammen mit der Markierung, dass du schon abgestimmt hast.',
         '- Was ihr in einer Liga antwortet: zwischen 24 und 25 Stunden nach dem Abschluss jedes Tages, um ihre Mitternacht. Die Punkte jedes Tages, bis die folgende Woche abgeschlossen ist. Die Liga, mit ihrem Namen und den Spitznamen und Avataren ihrer Mitglieder, bis 30 Tage vergehen, ohne dass jemand antwortet. Wenn du eine Liga verlässt, werden dein Spitzname und deine Antwort dieses Tages sofort gelöscht.',
@@ -180,6 +180,7 @@ export const appPrivacy: OwnPage = {
         '- Dein Alter, deine Region, dein Code für Anfragen und was du akzeptiert hast: solange du die App nutzt, und wenn du deine Daten löschst, ein minimaler Nachweis dessen, was du akzeptiert hast, für 3 Jahre.',
         '- Dein Konto, mit seiner E-Mail und den Kennungen, die darin zusammengeführt wurden: bis du deine Daten löschst oder 24 Monate die App nicht öffnest.',
         '- Dein Verlauf: auf deinem Handy, bis du deine Daten oder die des Browsers löschst oder dich von deinem Konto abmeldest; in deinem Konto, bis du deine Daten löschst, die Einwilligung zum Spiel widerrufst oder 24 Monate die App nicht öffnest.',
+        '- Dein Spitzname und dein Platz im Verlauf der anderen: bis du deine Daten löschst oder die Einwilligung zum Spiel widerrufst; danach erscheinst du als „Spieler“.',
         '- Nutzungsdaten mit deiner Kennung: 13 Monate; danach nur Summen, die dich nicht identifizieren.',
         '- Die Zahl der ersten Aufrufe der App nach Land: 24 Monate.',
         '- Meldungen, Hinweise auf rechtswidrige Inhalte, Moderationsentscheidungen und ihre Mitteilungen, deine Anfragen mit unseren Antworten und das Register deiner Löschungen: 3 Jahre. Wenn du deine Daten löschst, haben die Meldungen und Hinweise, die du gemacht hast, keinerlei Verbindung mehr zu dir.',
@@ -195,7 +196,7 @@ export const appPrivacy: OwnPage = {
         '- Unter „Deine Berechtigungen“ die Einwilligung zum Spiel jederzeit widerrufen, ohne dass das die bisherige Verarbeitung berührt: Du kannst dann keine Räume erstellen oder betreten, bis du sie erneut gibst, und wir löschen, was du in den noch nicht gelöschten Spielen geantwortet hast, und den Verlauf in deinem Konto; deine „Gutes Dilemma“ und die Vermerke deiner Einzelabstimmungen bleiben. Außerdem der Nutzungsanalyse widersprechen.',
         '- Unter „Meine Daten löschen“ deine Daten löschen: Dein Handy ist sofort wie neu, und wir löschen alles, was mit deiner Kennung verbunden ist, und, wenn du ein Konto hast, das Konto mit seiner E-Mail und allem, was damit verbunden ist, innerhalb weniger Stunden und spätestens innerhalb eines Monats, außer dem minimalen Nachweis dessen, was du akzeptiert hast, und dem deiner Löschung.',
         'Wenn du die Einwilligung widerrufst oder deine Daten löschst, wird dein Spitzname in den Räumen, die noch gespeichert sind, zu „Spieler“, und in an die Gruppe gesendeten Spielen löschen wir, was du geantwortet hast, und dein Spitzname wird zu „Spieler“ und ist wieder frei. In deinen Ligen löschen wir deinen Spitznamen, deine Antworten, was die anderen über dich vorhergesagt haben, und deine Punkte, und wenn du eine verwaltet hast, geht sie an die Person, die am längsten dabei ist. Deine Stimme zum Dilemma des Tages wird ebenfalls gelöscht und zählt ohne Namen weiter in der Zählung der Welt. Im Verlauf der anderen wird dein Spitzname zu „Spieler“.',
-        'Für alles andere, etwa eine Kopie deiner Daten oder die Berichtigung deines Alters, schreib an privacidad@thelever.app mit dem Code, den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst: Nur so wissen wir, dass die Anfrage von dir stammt, und ohne ihn können wir sie nicht bearbeiten. Wenn du uns nur über die Website etwas gemeldet hast, schreib uns von der E-Mail-Adresse, die du uns gegeben hast. Wir antworten innerhalb von höchstens einem Monat.',
+        'Für alles andere, etwa eine Kopie deiner Daten oder die Berichtigung deines Alters, schreib an privacidad@thelever.app mit dem Code, den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst: Nur so wissen wir, dass die Anfrage von dir stammt. Wenn du uns nur über die Website etwas gemeldet hast, schreib uns von der E-Mail-Adresse, die du uns gegeben hast. Wir antworten innerhalb von höchstens einem Monat.',
         'Wenn du meinst, dass wir deine Daten nicht richtig behandelt haben, kannst du dich bei der spanischen Datenschutzbehörde (aepd.es) oder bei der Behörde deines Landes beschweren.',
       ],
     },
@@ -284,7 +285,7 @@ export const appCookies: OwnPage = {
             'thelever.playedDilemmas',
             'TheLever',
             'Die Dilemmas, die du gespielt hast, ohne deine Stimmen, damit sie sich nicht wiederholen',
-            'Ebenso',
+            'Bis du deine Daten oder die des Browsers löschst oder dich von deinem Konto abmeldest',
           ],
           [
             'thelever.history',
@@ -299,10 +300,16 @@ export const appCookies: OwnPage = {
             'Bis du deine Daten oder die des Browsers löschst',
           ],
           [
-            'thelever.signInEmail und thelever.signInReturn',
+            'thelever.signInEmail',
             'TheLever',
-            'Die E-Mail, für die du den Link zum Anmelden angefordert hast, und wo du warst, um dich beim Öffnen anzumelden und dorthin zurückzukehren',
+            'Die E-Mail, für die du den Link zum Anmelden angefordert hast, um dich beim Öffnen anzumelden',
             'Bis du den Link öffnest',
+          ],
+          [
+            'thelever.signInReturn',
+            'TheLever',
+            'Wo du warst, als du den Link angefordert hast, um beim Öffnen dorthin zurückzukehren',
+            'Bis du deine Daten oder die des Browsers löschst',
           ],
           [
             'thelever.pendingMerge und thelever.pendingSignOut',
@@ -314,7 +321,7 @@ export const appCookies: OwnPage = {
             'thelever.worldVote.…',
             'TheLever',
             'Was du allein abgestimmt und vorhergesagt hast, um dir das weltweite Ergebnis zu zeigen',
-            'Ebenso',
+            'Bis du deine Daten oder die des Browsers löschst',
           ],
           [
             'thelever.installOfferClosedAt und thelever.lastFinishedGameAt',

@@ -34,7 +34,7 @@ export const terms: OwnPage = {
     {
       heading: 'Come funziona il gioco',
       paragraphs: [
-        'In ogni stanza, il gruppo risponde agli stessi dilemmi nello stesso momento e scopre il risultato di ciascuno. In una stanza nominale tutti vedono cosa ha votato ciascuno; in una stanza anonima solo quanti hanno scelto ogni opzione. Ciò che rispondi in una partita si cancella entro 24 ore dalla chiusura della stanza.',
+        'In ogni stanza, il gruppo risponde agli stessi dilemmi nello stesso momento e scopre il risultato di ciascuno. In una stanza nominale tutti vedono cosa ha votato ciascuno; in una stanza anonima solo quanti hanno scelto ogni opzione. Ciò che rispondi in una partita si cancella entro 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia.',
         'I dilemmi possono trattare temi duri. I dilemmi +18 si giocano solo nelle stanze con dilemmi +18, dove possono entrare solo i maggiori di 18 anni. I dilemmi compromettenti, la cui risposta sincera può metterti in imbarazzo davanti a qualcuno della stanza, si giocano solo nelle stanze anonime e solo se chi organizza la stanza li attiva.',
       ],
     },
@@ -107,7 +107,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'L’essenziale',
       paragraphs: [
-        'Per giocare serve il tuo consenso esplicito, perché ciò che voti nei dilemmi morali può rivelare le tue convinzioni e, in alcuni dilemmi, qualcosa della tua vita privata. Ciò che rispondi in una partita si cancella entro 24 ore dalla chiusura della stanza e, in una partita inviata al gruppo, tra 24 e 25 ore dopo la sua chiusura. Non usiamo i tuoi dati per la ricerca né li vendiamo a nessuno, e la pubblicità non riceve ciò che voti. Il tuo voto al dilemma del giorno si cancella 24 ore dopo che quel giorno finisce in tutto il mondo, e ciò che rispondete in una lega tra 24 e 25 ore dopo la chiusura di ogni giorno. Puoi giocare senza account o crearne uno con la tua email: con un account, la tua cronologia delle partite si conserva anche lì finché non cancelli i tuoi dati.',
+        'Per giocare serve il tuo consenso esplicito, perché ciò che voti nei dilemmi morali può rivelare le tue convinzioni e, in alcuni dilemmi, qualcosa della tua vita privata. Ciò che rispondi in una partita si cancella entro 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia, e, in una partita inviata al gruppo, tra 24 e 25 ore dopo la sua chiusura. Non usiamo i tuoi dati per la ricerca né li vendiamo a nessuno, e la pubblicità non riceve ciò che voti. Il tuo voto al dilemma del giorno si cancella 24 ore dopo che quel giorno finisce in tutto il mondo, e ciò che rispondete in una lega tra 24 e 25 ore dopo la chiusura di ogni giorno. Puoi giocare senza account o crearne uno con la tua email: con un account, la tua cronologia delle partite si conserva anche lì finché non cancelli i tuoi dati o revochi il consenso del gioco.',
       ],
     },
     {
@@ -118,9 +118,9 @@ export const appPrivacy: OwnPage = {
         '- Per votare da solo un dilemma del sito, con lo stesso consenso: il tuo voto si somma al risultato mondiale senza che conserviamo cosa hai votato.',
         '- Per non ripeterti i dilemmi, con lo stesso consenso: il tuo telefono conserva l’elenco dei dilemmi che hai giocato, senza i tuoi voti, e lo invia quando entri in una stanza, che lo usa solo per preparare le partite e lo cancella con la stanza, o quando invii una partita al gruppo, che lo usa solo per sceglierne i dilemmi e non lo conserva.',
         '- Per valutare quali dilemmi piacciono e perché nessuno conti due volte nel risultato mondiale, in base al legittimo interesse (art. 6.1.f): i tuoi «Bel dilemma», conservati a parte dalla stanza, e il segno che hai già votato da solo un dilemma, senza il tuo voto. Non dicono cosa hai scelto né rivelano le tue convinzioni, quindi non dipendono dal consenso del gioco e restano se lo revochi. Puoi opporti scrivendoci con il tuo codice per le richieste, e li cancelliamo. Quel segno si conserva anche quando voti il dilemma del giorno, da solo o in una lega, con queste stesse regole.',
-        '- Per conservare la tua cronologia delle partite, con lo stesso consenso: alla fine di ogni partita, la data, la variante, la classifica con il soprannome e la posizione di ogni giocatore, i tuoi voti e, in una stanza nominale, quanti hanno scelto ogni opzione, senza ciò che ha votato ciascuno degli altri. Si conserva sul tuo telefono e, se hai un account, anche nel tuo account, che la conserva anche se la stanza viene cancellata.',
+        '- Per conservare la tua cronologia delle partite, con lo stesso consenso: alla fine di ogni partita in una stanza, la data, la variante, la classifica con il soprannome, l’avatar e la posizione di ogni giocatore, i tuoi voti e, in una stanza nominale, quanti hanno scelto ogni opzione, senza ciò che ha votato ciascuno degli altri. Si conserva sul tuo telefono e, se hai un account, anche nel tuo account, che la conserva anche se la stanza viene cancellata. In una stanza nominale, quella ripartizione resta anche nella cronologia degli altri giocatori e, in un gruppo piccolo o se avete votato tutti la stessa cosa, lascia vedere cosa ha votato ciascuno, come l’avete visto tutti nella partita.',
         '- Per riconoscerti, in base alle condizioni d’uso (art. 6.1.b): un identificativo anonimo del tuo dispositivo e quando hai aperto l’app l’ultima volta.',
-        '- Se crei un account, per fornirti l’account, in base alle condizioni d’uso (art. 6.1.b): la tua email, che conserva Firebase Authentication (Google), e quali identificativi anonimi dei tuoi dispositivi sono stati riuniti in esso. Usiamo la tua email per inviarti il link per accedere, da noreply@thelever.app tramite Hostinger; per avvisarti sui tuoi dati; per verificare che sei tu se ci chiedi qualcosa su di essi; e per comunicarti cosa decidiamo sulle tue segnalazioni o sui tuoi contenuti. Quando accedi al tuo account da un dispositivo, ciò che quel dispositivo aveva passa all’account e il suo identificativo anonimo si cancella.',
+        '- Se crei un account, per fornirti l’account, in base alle condizioni d’uso (art. 6.1.b): la tua email, che conserva Firebase Authentication (Google), e quali identificativi anonimi dei tuoi dispositivi sono stati riuniti in esso. Usiamo la tua email per inviarti il link per accedere, da noreply@thelever.app tramite Hostinger; per avvisarti sui tuoi dati; per verificare che sei tu se ci chiedi qualcosa su di essi; e per comunicarti cosa decidiamo sulle tue segnalazioni o sui tuoi contenuti. Quando accedi al tuo account da un dispositivo, ciò che quel dispositivo aveva passa all’account, cancelliamo il suo identificativo anonimo da Firebase Authentication e l’account conserva che era tuo.',
         '- Per inviarti novità o pubblicità via email, solo con il tuo consenso (art. 6.1.a GDPR e art. 21 LSSI), che ti chiederemmo a parte e che potresti revocare quando vuoi. Oggi non ne inviamo nessuna.',
         '- Per proteggere il servizio da abusi e programmi automatici, in base al legittimo interesse (art. 6.1.f): ogni volta che entri, Firebase App Check verifica con reCAPTCHA Enterprise di Google che la richiesta venga dall’app vera; per farlo Google analizza dati tecnici del tuo browser e di come usi la pagina, e vi conserva un token e un cookie, come spiega la politica sui cookie dell’app.',
         '- Per rispettare la legge sull’età (art. 6.1.c): il tuo anno di nascita e, se compi 18 anni quest’anno o più avanti, il mese; e la tua regione (Spazio economico europeo, resto del mondo o paese in cui TheLever non è disponibile), che deduciamo dal tuo indirizzo IP con un database sul nostro server, IP Geolocation by DB-IP (db-ip.com, licenza CC BY 4.0). TheLever non conserva il tuo IP; il nostro fornitore di accesso, Firebase Authentication (Google), lo registra per alcune settimane per sicurezza.',
@@ -147,7 +147,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Minori',
       paragraphs: [
-        'Per giocare bisogna avere almeno 16 anni nello Spazio economico europeo e 18 nel resto del mondo. I giocatori di 16 e 17 anni giocano solo dilemmi adatti alla loro età, non entrano nelle stanze con dilemmi +18 e la loro pubblicità non è mai personalizzata. Se l’età che dichiari non raggiunge quella minima, conserviamo solo il tuo anno di nascita, il mese se l’hai indicato, la tua regione, quando hai aperto l’app l’ultima volta, il tuo codice per le richieste e la traccia della tua prima visita, perché tu non possa giocare su quel dispositivo, e li cancelliamo dopo 24 mesi senza aprire l’app. Se veniamo a sapere in un altro modo che qualcuno non ha l’età minima, cancelliamo i suoi dati. Non vedono nemmeno il dilemma del giorno Piccante e non possono creare leghe Piccanti né entrarvi.',
+        'Per giocare bisogna avere almeno 16 anni nello Spazio economico europeo e 18 nel resto del mondo. I giocatori di 16 e 17 anni giocano solo dilemmi adatti alla loro età, non entrano nelle stanze con dilemmi +18 e la loro pubblicità non è mai personalizzata. Se l’età che dichiari non raggiunge quella minima, conserviamo solo il tuo anno di nascita, il mese se l’hai indicato, la tua regione, quando hai aperto l’app l’ultima volta, il tuo codice per le richieste e la traccia della tua prima visita, perché tu non possa giocare su quel dispositivo, e, se hai creato un account, la sua email, e li cancelliamo dopo 24 mesi senza aprire l’app. Se veniamo a sapere in un altro modo che qualcuno non ha l’età minima, cancelliamo i suoi dati. Non vedono nemmeno il dilemma del giorno Piccante e non possono creare leghe Piccanti né entrarvi.',
       ],
     },
     {
@@ -172,7 +172,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Per quanto tempo conserviamo i tuoi dati',
       paragraphs: [
-        '- Ciò che rispondi in una partita: meno di 24 ore dalla chiusura della stanza.',
+        '- Ciò che rispondi in una partita: meno di 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia.',
         '- Una partita inviata al gruppo, con i soprannomi dei suoi membri e ciò che rispondete: tra 24 e 25 ore dopo la sua chiusura, quando finiscono tutti, quando scade il suo termine, che è al massimo di 24 ore, o quando chi la invia la chiude prima.',
         '- Il tuo voto al dilemma del giorno: fino a 24 ore dopo che quel giorno finisce in tutto il mondo; poi resta solo nel conteggio del mondo, senza nomi, insieme al segno che lo hai già votato.',
         '- Ciò che rispondete in una lega: tra 24 e 25 ore dopo la chiusura di ogni giorno, alla sua mezzanotte. I punti di ogni giorno, finché non si chiude la settimana successiva. La lega, con il suo nome e i nickname e gli avatar dei membri, finché non passano 30 giorni senza che nessuno risponda. Se esci da una lega, il tuo nickname e la tua risposta di quel giorno si cancellano subito.',
@@ -180,6 +180,7 @@ export const appPrivacy: OwnPage = {
         '- La tua età, la tua regione, il tuo codice per le richieste e ciò che hai accettato: finché usi l’app e, se cancelli i tuoi dati, una traccia minima di ciò che hai accettato per 3 anni.',
         '- Il tuo account, con la sua email e gli identificativi riuniti in esso: finché non cancelli i tuoi dati o passi 24 mesi senza aprire l’app.',
         '- La tua cronologia: sul tuo telefono, finché non cancelli i tuoi dati o quelli del browser, o esci dal tuo account; nel tuo account, finché non cancelli i tuoi dati, revochi il consenso del gioco o passi 24 mesi senza aprire l’app.',
+        '- Il tuo soprannome e la tua posizione nella cronologia degli altri: finché non cancelli i tuoi dati o revochi il consenso del gioco; poi compari come «Giocatore».',
         '- I dati d’uso con il tuo identificativo: 13 mesi; poi, solo totali che non ti identificano.',
         '- Il conteggio dei primi accessi per paese: 24 mesi.',
         '- Le segnalazioni, le notifiche di contenuti illegali, le decisioni di moderazione e i loro avvisi, le tue richieste con le nostre risposte e il registro delle tue cancellazioni: 3 anni. Se cancelli i tuoi dati, le segnalazioni e le notifiche che hai fatto restano senza alcun legame con te.',
@@ -195,7 +196,7 @@ export const appPrivacy: OwnPage = {
         '- In «I tuoi permessi», revocare il consenso del gioco quando vuoi, senza effetto su ciò che è già stato trattato: non potrai creare stanze né entrarci finché non lo darai di nuovo, e cancelliamo ciò che hai risposto nelle partite non ancora cancellate e la cronologia del tuo account; i tuoi «Bel dilemma» e i segni dei tuoi voti da solo restano. Puoi anche opporti all’analisi d’uso.',
         '- In «Elimina i miei dati», cancellarli: il tuo telefono torna come nuovo subito e cancelliamo tutto ciò che è legato al tuo identificativo e, se hai un account, l’account con la sua email e ciò che è legato a esso, in poche ore, e al massimo entro un mese, tranne la traccia minima di ciò che hai accettato e quella della tua cancellazione.',
         'Se revochi il consenso o cancelli i tuoi dati, nelle stanze ancora conservate il tuo soprannome diventa «Giocatore», e nelle partite inviate al gruppo cancelliamo ciò che hai risposto e il tuo soprannome diventa «Giocatore» e torna libero. Nelle tue leghe cancelliamo il tuo nickname, ciò che hai risposto, ciò che gli altri hanno previsto di te e i tuoi punti, e se ne gestivi una, passa a chi ne fa parte da più tempo. Anche il tuo voto al dilemma del giorno si cancella, e continua a contare nel conteggio del mondo senza nome. Nella cronologia degli altri, il tuo soprannome diventa «Giocatore».',
-        'Per tutto il resto, come chiedere una copia dei tuoi dati o correggere la tua età, scrivi a privacidad@thelever.app con il codice che vedi in Impostazioni → Privacy e dati → I tuoi dati: è ciò che ci permette di sapere che la richiesta è tua, e senza di esso non possiamo gestirla. Se ci hai solo segnalato qualcosa dal sito, scrivici dall’email che ci hai dato. Rispondiamo entro un mese al massimo.',
+        'Per tutto il resto, come chiedere una copia dei tuoi dati o correggere la tua età, scrivi a privacidad@thelever.app con il codice che vedi in Impostazioni → Privacy e dati → I tuoi dati: è ciò che ci permette di sapere che la richiesta è tua. Se ci hai solo segnalato qualcosa dal sito, scrivici dall’email che ci hai dato. Rispondiamo entro un mese al massimo.',
         'Se pensi che non abbiamo trattato bene i tuoi dati, puoi presentare reclamo all’Agenzia spagnola per la protezione dei dati (aepd.es) o all’autorità del tuo paese.',
       ],
     },
@@ -284,7 +285,7 @@ export const appCookies: OwnPage = {
             'thelever.playedDilemmas',
             'TheLever',
             'I dilemmi che hai giocato, senza i tuoi voti, per non ripeterteli',
-            'Idem',
+            'Finché non cancelli i tuoi dati o quelli del browser, o esci dal tuo account',
           ],
           [
             'thelever.history',
@@ -299,10 +300,16 @@ export const appCookies: OwnPage = {
             'Finché non cancelli i tuoi dati o quelli del browser',
           ],
           [
-            'thelever.signInEmail e thelever.signInReturn',
+            'thelever.signInEmail',
             'TheLever',
-            'L’email a cui hai chiesto il link per accedere e dove eri, per accedere e tornarci quando lo apri',
+            'L’email a cui hai chiesto il link per accedere, per accedere quando lo apri',
             'Finché non apri il link',
+          ],
+          [
+            'thelever.signInReturn',
+            'TheLever',
+            'Dove eri quando hai chiesto il link, per tornarci quando lo apri',
+            'Finché non cancelli i tuoi dati o quelli del browser',
           ],
           [
             'thelever.pendingMerge e thelever.pendingSignOut',
@@ -314,7 +321,7 @@ export const appCookies: OwnPage = {
             'thelever.worldVote.…',
             'TheLever',
             'Ciò che hai votato e previsto da solo, per mostrarti il risultato mondiale',
-            'Idem',
+            'Finché non cancelli i tuoi dati o quelli del browser',
           ],
           [
             'thelever.installOfferClosedAt e thelever.lastFinishedGameAt',

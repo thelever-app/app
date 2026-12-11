@@ -34,7 +34,7 @@ export const terms: OwnPage = {
     {
       heading: 'Como funciona o jogo',
       paragraphs: [
-        'Em cada sala, o grupo responde aos mesmos dilemas ao mesmo tempo e descobre o resultado de cada um. Numa sala nominal, todos veem o que cada um votou; numa sala anónima, só quantos escolheram cada opção. O que respondes num jogo é apagado em menos de 24 horas desde que a sala fecha.',
+        'Em cada sala, o grupo responde aos mesmos dilemas ao mesmo tempo e descobre o resultado de cada um. Numa sala nominal, todos veem o que cada um votou; numa sala anónima, só quantos escolheram cada opção. O que respondes num jogo é apagado em menos de 24 horas desde que a sala fecha, exceto o que o teu histórico guarda.',
         'Os dilemas podem tratar temas duros. Os dilemas +18 só se jogam em salas com dilemas +18, onde só podem entrar maiores de 18 anos. Os dilemas comprometedores, cuja resposta sincera te pode expor perante alguém da sala, só se jogam em salas anónimas e se quem a organiza os ativar.',
       ],
     },
@@ -107,7 +107,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'O essencial',
       paragraphs: [
-        'Jogar exige o teu consentimento explícito, porque o que votas em dilemas morais pode revelar as tuas convicções e, em alguns dilemas, algo da tua vida privada. O que respondes num jogo é apagado em menos de 24 horas desde que a sala fecha e, num jogo enviado ao grupo, entre 24 e 25 horas depois de fechar. Não usamos os teus dados para investigação nem os vendemos a ninguém, e os anúncios não recebem o que votas. O teu voto no dilema do dia é apagado 24 horas depois de esse dia terminar em todo o mundo, e o que respondem numa liga, entre 24 e 25 horas depois de cada dia fechar. Podes jogar sem conta ou criar uma com o teu email: com conta, o teu histórico de jogos fica guardado também nela até apagares os teus dados.',
+        'Jogar exige o teu consentimento explícito, porque o que votas em dilemas morais pode revelar as tuas convicções e, em alguns dilemas, algo da tua vida privada. O que respondes num jogo é apagado em menos de 24 horas desde que a sala fecha, exceto o que o teu histórico guarda, e, num jogo enviado ao grupo, entre 24 e 25 horas depois de fechar. Não usamos os teus dados para investigação nem os vendemos a ninguém, e os anúncios não recebem o que votas. O teu voto no dilema do dia é apagado 24 horas depois de esse dia terminar em todo o mundo, e o que respondem numa liga, entre 24 e 25 horas depois de cada dia fechar. Podes jogar sem conta ou criar uma com o teu email: com conta, o teu histórico de jogos fica guardado também nela até apagares os teus dados ou retirares o consentimento do jogo.',
       ],
     },
     {
@@ -118,9 +118,9 @@ export const appPrivacy: OwnPage = {
         '- Para votar sozinho um dilema do site, com o mesmo consentimento: o teu voto soma ao resultado mundial sem que guardemos o que votaste.',
         '- Para não te repetirmos dilemas, com o mesmo consentimento: o teu telemóvel guarda a lista de dilemas que jogaste, sem os teus votos, e envia-a ao entrares numa sala, que só a usa para preparar os jogos e a apaga com a sala, ou ao enviares um jogo ao grupo, que só a usa para escolher os seus dilemas e não a guarda.',
         '- Para avaliar que dilemas agradam e para que ninguém conte duas vezes no resultado mundial, com base no interesse legítimo (art. 6.1.f): os teus «Bom dilema», guardados à parte da sala, e a marca de que já votaste sozinho um dilema, sem o teu voto. Não dizem o que escolheste nem revelam as tuas convicções, por isso não dependem do consentimento do jogo e ficam se o retirares. Podes opor-te escrevendo-nos com o teu código para pedidos, e apagamo-los. Essa marca também é guardada quando votas no dilema do dia, sozinho ou numa liga, com estas mesmas regras.',
-        '- Para guardar o teu histórico de jogos, com o mesmo consentimento: ao terminar cada jogo, a data, a variante, a classificação com a alcunha e a posição de cada jogador, os teus votos e, numa sala nominal, quantos escolheram cada opção, sem o que votou cada um dos outros. Fica guardado no teu telemóvel e, se tiveres conta, também na tua conta, que o conserva mesmo que a sala seja apagada.',
+        '- Para guardar o teu histórico de jogos, com o mesmo consentimento: ao terminar cada jogo numa sala, a data, a variante, a classificação com a alcunha, o avatar e a posição de cada jogador, os teus votos e, numa sala nominal, quantos escolheram cada opção, sem o que votou cada um dos outros. Fica guardado no teu telemóvel e, se tiveres conta, também na tua conta, que o conserva mesmo que a sala seja apagada. Numa sala nominal, essa distribuição fica também no histórico dos outros jogadores e, num grupo pequeno ou se todos votaram o mesmo, deixa ver o que cada um votou, tal como todos o viram no jogo.',
         '- Para te reconhecer, pelas condições de utilização (art. 6.1.b): um identificador anónimo do teu dispositivo e quando abriste a app pela última vez.',
-        '- Se criares uma conta, para te dar a conta, pelas condições de utilização (art. 6.1.b): o teu email, que o Firebase Authentication (Google) guarda, e que identificadores anónimos dos teus dispositivos se juntaram nela. Usamos o teu email para te enviar o link para entrar, a partir de noreply@thelever.app através da Hostinger; para te avisar sobre os teus dados; para verificar que és tu se nos pedires algo sobre eles; e para te contar o que decidimos sobre as tuas denúncias ou o teu conteúdo. Quando entras na tua conta a partir de um dispositivo, o que esse dispositivo tinha passa para a conta e o seu identificador anónimo é apagado.',
+        '- Se criares uma conta, para te dar a conta, pelas condições de utilização (art. 6.1.b): o teu email, que o Firebase Authentication (Google) guarda, e que identificadores anónimos dos teus dispositivos se juntaram nela. Usamos o teu email para te enviar o link para entrar, a partir de noreply@thelever.app através da Hostinger; para te avisar sobre os teus dados; para verificar que és tu se nos pedires algo sobre eles; e para te contar o que decidimos sobre as tuas denúncias ou o teu conteúdo. Quando entras na tua conta a partir de um dispositivo, o que esse dispositivo tinha passa para a conta, apagamos o seu identificador anónimo do Firebase Authentication e a conta guarda que era teu.',
         '- Para te enviar novidades ou publicidade por email, só com o teu consentimento (art. 6.1.a RGPD e art. 21 LSSI), que te pediríamos à parte e poderias retirar quando quisesses. Hoje não enviamos nenhuma.',
         '- Para proteger o serviço de abusos e de programas automáticos, com base no interesse legítimo (art. 6.1.f): sempre que entras, o Firebase App Check verifica com o reCAPTCHA Enterprise da Google que o pedido vem da app verdadeira; para isso, a Google analisa dados técnicos do teu navegador e de como usas a página, e guarda nele um token e um cookie, como explica a política de cookies da app.',
         '- Para cumprir a lei sobre a idade (art. 6.1.c): o teu ano de nascimento e, se fazes 18 anos este ano ou mais tarde, o mês; e a tua região (Espaço Económico Europeu, resto do mundo ou país onde o TheLever não está disponível), que deduzimos do teu endereço IP com uma base de dados no nosso próprio servidor, IP Geolocation by DB-IP (db-ip.com, licença CC BY 4.0). O TheLever não guarda o teu IP; o nosso fornecedor de acesso, o Firebase Authentication (Google), regista-o durante algumas semanas por segurança.',
@@ -147,7 +147,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Menores',
       paragraphs: [
-        'Para jogar é preciso ter pelo menos 16 anos no Espaço Económico Europeu e 18 no resto do mundo. Os jogadores de 16 e 17 anos só jogam dilemas adequados à sua idade, não entram em salas com dilemas +18 e os seus anúncios nunca são personalizados. Se a idade que declaras não chega à mínima, só guardamos o teu ano de nascimento, o mês se o indicaste, a tua região, quando abriste a app pela última vez, o teu código para pedidos e o registo da tua primeira visita, para que não possas jogar nesse dispositivo, e apagamo-los após 24 meses sem abrir a app. Se soubermos por outra via que alguém não tem a idade mínima, apagamos os seus dados. Também não veem o dilema do dia Picante nem podem criar ligas Picantes ou entrar nelas.',
+        'Para jogar é preciso ter pelo menos 16 anos no Espaço Económico Europeu e 18 no resto do mundo. Os jogadores de 16 e 17 anos só jogam dilemas adequados à sua idade, não entram em salas com dilemas +18 e os seus anúncios nunca são personalizados. Se a idade que declaras não chega à mínima, só guardamos o teu ano de nascimento, o mês se o indicaste, a tua região, quando abriste a app pela última vez, o teu código para pedidos e o registo da tua primeira visita, para que não possas jogar nesse dispositivo, e, se criaste uma conta, o seu email, e apagamo-los após 24 meses sem abrir a app. Se soubermos por outra via que alguém não tem a idade mínima, apagamos os seus dados. Também não veem o dilema do dia Picante nem podem criar ligas Picantes ou entrar nelas.',
       ],
     },
     {
@@ -172,7 +172,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Durante quanto tempo guardamos os teus dados',
       paragraphs: [
-        '- O que respondes num jogo: menos de 24 horas desde que a sala fecha.',
+        '- O que respondes num jogo: menos de 24 horas desde que a sala fecha, exceto o que o teu histórico guarda.',
         '- Um jogo enviado ao grupo, com as alcunhas dos seus membros e o que respondem: entre 24 e 25 horas depois de fechar, quando todos terminam, quando acaba o seu prazo, que é no máximo de 24 horas, ou quando quem o envia o fecha antes.',
         '- O teu voto no dilema do dia: até 24 horas depois de esse dia terminar em todo o mundo; depois só fica na contagem do mundo, sem nomes, com a marca de que já votaste.',
         '- O que respondem numa liga: entre 24 e 25 horas depois de cada dia fechar, à sua meia-noite. Os pontos de cada dia, até fechar a semana seguinte. A liga, com o seu nome e as alcunhas e avatares dos membros, até passarem 30 dias sem ninguém responder. Se saíres de uma liga, a tua alcunha e a tua resposta desse dia são apagadas de imediato.',
@@ -180,6 +180,7 @@ export const appPrivacy: OwnPage = {
         '- A tua idade, a tua região, o teu código para pedidos e o que aceitaste: enquanto usares a app e, se apagares os teus dados, um registo mínimo do que aceitaste durante 3 anos.',
         '- A tua conta, com o seu email e os identificadores que nela se juntaram: até apagares os teus dados ou passares 24 meses sem abrir a app.',
         '- O teu histórico: no teu telemóvel, até apagares os teus dados ou os do navegador, ou terminares a sessão da tua conta; na tua conta, até apagares os teus dados, retirares o consentimento do jogo ou passares 24 meses sem abrir a app.',
+        '- A tua alcunha e a tua posição no histórico dos outros: até apagares os teus dados ou retirares o consentimento do jogo; depois apareces como «Jogador».',
         '- Os dados de utilização com o teu identificador: 13 meses; depois, só totais que não te identificam.',
         '- A contagem de primeiras entradas por país: 24 meses.',
         '- As denúncias, as decisões de moderação e os seus avisos, os teus pedidos com as nossas respostas e o registo dos teus apagamentos: 3 anos. Se apagares os teus dados, as denúncias que fizeste ficam sem qualquer ligação a ti.',
@@ -195,7 +196,7 @@ export const appPrivacy: OwnPage = {
         '- Em «As tuas permissões», retirar o consentimento do jogo quando quiseres, sem afetar o que já foi tratado: não poderás criar salas nem entrar nelas até o dares de novo, e apagamos o que respondeste nos jogos que ainda não foram apagados e o histórico da tua conta; os teus «Bom dilema» e as marcas dos teus votos sozinho ficam. Também te podes opor à análise de utilização.',
         '- Em «Apagar os meus dados», apagá-los: o teu telemóvel fica como novo no momento e apagamos tudo o que está ligado ao teu identificador e, se tiveres conta, a conta com o seu email e o que lhe está ligado, em poucas horas, e no máximo num mês, exceto o registo mínimo do que aceitaste e o do teu apagamento.',
         'Se retirares o consentimento ou apagares os teus dados, nas salas que ainda se conservam a tua alcunha passa a «Jogador» e, nos jogos enviados ao grupo, apagamos o que respondeste e a tua alcunha passa a «Jogador» e fica livre. Nas tuas ligas apagamos a tua alcunha, o que respondeste, o que os outros previram de ti e os teus pontos, e se geria uma, passa a quem está nela há mais tempo. O teu voto no dilema do dia também é apagado e continua a contar na contagem do mundo sem nome. No histórico dos outros, a tua alcunha passa a «Jogador».',
-        'Para tudo o resto, como pedir uma cópia dos teus dados ou corrigir a tua idade, escreve para privacidad@thelever.app com o código que vês em Definições → Privacidade e dados → Os teus dados: é o que nos permite saber que o pedido é teu, e sem ele não o podemos tratar. Se só nos denunciaste algo a partir do site, escreve-nos a partir do email que nos deste. Respondemos no máximo num mês.',
+        'Para tudo o resto, como pedir uma cópia dos teus dados ou corrigir a tua idade, escreve para privacidad@thelever.app com o código que vês em Definições → Privacidade e dados → Os teus dados: é o que nos permite saber que o pedido é teu. Se só nos denunciaste algo a partir do site, escreve-nos a partir do email que nos deste. Respondemos no máximo num mês.',
         'Se achares que não tratámos bem os teus dados, podes reclamar junto da Agência Espanhola de Proteção de Dados (aepd.es) ou da autoridade do teu país.',
       ],
     },
@@ -284,7 +285,7 @@ export const appCookies: OwnPage = {
             'thelever.playedDilemmas',
             'TheLever',
             'Os dilemas que jogaste, sem os teus votos, para não tos repetir',
-            'Igual',
+            'Até apagares os teus dados ou os do navegador, ou terminares a sessão da tua conta',
           ],
           [
             'thelever.history',
@@ -299,10 +300,16 @@ export const appCookies: OwnPage = {
             'Até apagares os teus dados ou os do navegador',
           ],
           [
-            'thelever.signInEmail e thelever.signInReturn',
+            'thelever.signInEmail',
             'TheLever',
-            'O email para o qual pediste o link para entrar e onde estavas, para entrar e voltar lá ao abri-lo',
+            'O email para o qual pediste o link para entrar, para entrar ao abri-lo',
             'Até abrires o link',
+          ],
+          [
+            'thelever.signInReturn',
+            'TheLever',
+            'Onde estavas ao pedir o link, para voltar lá ao abri-lo',
+            'Até apagares os teus dados ou os do navegador',
           ],
           [
             'thelever.pendingMerge e thelever.pendingSignOut',
@@ -314,7 +321,7 @@ export const appCookies: OwnPage = {
             'thelever.worldVote.…',
             'TheLever',
             'O que votaste e previste sozinho, para te mostrar o resultado mundial',
-            'Igual',
+            'Até apagares os teus dados ou os do navegador',
           ],
           [
             'thelever.installOfferClosedAt e thelever.lastFinishedGameAt',

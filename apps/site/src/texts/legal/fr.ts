@@ -34,7 +34,7 @@ export const terms: OwnPage = {
     {
       heading: 'Comment fonctionne le jeu',
       paragraphs: [
-        'Dans chaque salle, le groupe répond aux mêmes dilemmes en même temps et découvre le résultat de chacun. Dans une salle nominative, tout le monde voit ce que chacun a voté ; dans une salle anonyme, seulement combien ont choisi chaque option. Ce que tu réponds dans une partie est supprimé dans les 24 heures après la fermeture de la salle.',
+        'Dans chaque salle, le groupe répond aux mêmes dilemmes en même temps et découvre le résultat de chacun. Dans une salle nominative, tout le monde voit ce que chacun a voté ; dans une salle anonyme, seulement combien ont choisi chaque option. Ce que tu réponds dans une partie est supprimé dans les 24 heures après la fermeture de la salle, sauf ce que garde ton historique.',
         'Les dilemmes peuvent aborder des sujets difficiles. Les dilemmes +18 ne se jouent que dans des salles avec des dilemmes +18, où seules les personnes de 18 ans ou plus peuvent entrer. Les dilemmes compromettants, dont la réponse sincère peut te mettre en porte-à-faux devant quelqu’un de la salle, ne se jouent que dans des salles anonymes et si la personne qui l’organise les active.',
       ],
     },
@@ -107,7 +107,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'L’essentiel',
       paragraphs: [
-        'Jouer exige ton consentement explicite, car ce que tu votes sur des dilemmes moraux peut révéler tes convictions et, dans certains dilemmes, quelque chose de ta vie privée. Ce que tu réponds dans une partie est supprimé dans les 24 heures après la fermeture de la salle et, dans une partie envoyée au groupe, entre 24 et 25 heures après sa fermeture. Nous n’utilisons pas tes données pour la recherche et ne les vendons à personne, et la publicité ne reçoit pas ce que tu votes. Ton vote au dilemme du jour est supprimé 24 heures après la fin de ce jour partout dans le monde, et ce que vous répondez dans une ligue, entre 24 et 25 heures après la clôture de chaque jour. Tu peux jouer sans compte ou en créer un avec ton e-mail : avec un compte, ton historique de parties est aussi gardé dans celui-ci jusqu’à ce que tu supprimes tes données.',
+        'Jouer exige ton consentement explicite, car ce que tu votes sur des dilemmes moraux peut révéler tes convictions et, dans certains dilemmes, quelque chose de ta vie privée. Ce que tu réponds dans une partie est supprimé dans les 24 heures après la fermeture de la salle, sauf ce que garde ton historique, et, dans une partie envoyée au groupe, entre 24 et 25 heures après sa fermeture. Nous n’utilisons pas tes données pour la recherche et ne les vendons à personne, et la publicité ne reçoit pas ce que tu votes. Ton vote au dilemme du jour est supprimé 24 heures après la fin de ce jour partout dans le monde, et ce que vous répondez dans une ligue, entre 24 et 25 heures après la clôture de chaque jour. Tu peux jouer sans compte ou en créer un avec ton e-mail : avec un compte, ton historique de parties est aussi gardé dans celui-ci jusqu’à ce que tu supprimes tes données ou retires le consentement du jeu.',
       ],
     },
     {
@@ -118,9 +118,9 @@ export const appPrivacy: OwnPage = {
         '- Pour voter seul·e un dilemme du site, avec le même consentement : ton vote s’ajoute au résultat mondial sans que nous gardions ce que tu as voté.',
         '- Pour ne pas te répéter les dilemmes, avec le même consentement : ton téléphone garde la liste des dilemmes que tu as joués, sans tes votes, et l’envoie quand tu entres dans une salle, qui ne l’utilise que pour préparer les parties et la supprime avec la salle, ou quand tu envoies une partie au groupe, qui ne l’utilise que pour choisir ses dilemmes et ne la garde pas.',
         '- Pour évaluer quels dilemmes plaisent et pour que personne ne compte deux fois dans le résultat mondial, sur la base de l’intérêt légitime (art. 6.1.f) : tes « Bon dilemme », conservés à part de la salle, et la marque indiquant que tu as déjà voté seul·e un dilemme, sans ton vote. Ils ne disent pas ce que tu as choisi et ne révèlent pas tes convictions, donc ils ne dépendent pas du consentement du jeu et restent si tu le retires. Tu peux t’y opposer en nous écrivant avec ton code pour les demandes, et nous les supprimons. Cette marque est aussi gardée quand tu votes le dilemme du jour, seul ou dans une ligue, avec ces mêmes règles.',
-        '- Pour garder ton historique de parties, avec le même consentement : à la fin de chaque partie, la date, la variante, le classement avec le pseudo et la place de chaque joueur, tes votes et, dans une salle nominative, combien ont choisi chaque option, sans ce qu’a voté chacun des autres. Il est gardé sur ton téléphone et, si tu as un compte, aussi dans ton compte, qui le conserve même si la salle est supprimée.',
+        '- Pour garder ton historique de parties, avec le même consentement : à la fin de chaque partie dans une salle, la date, la variante, le classement avec le pseudo, l’avatar et la place de chaque joueur, tes votes et, dans une salle nominative, combien ont choisi chaque option, sans ce qu’a voté chacun des autres. Il est gardé sur ton téléphone et, si tu as un compte, aussi dans ton compte, qui le conserve même si la salle est supprimée. Dans une salle nominative, cette répartition reste aussi dans l’historique des autres joueurs et, dans un petit groupe ou si vous avez tous voté la même chose, elle laisse voir ce qu’a voté chacun, comme vous l’avez tous vu dans la partie.',
         '- Pour te reconnaître, en vertu des conditions d’utilisation (art. 6.1.b) : un identifiant anonyme de ton appareil et la date de ta dernière ouverture de l’app.',
-        '- Si tu crées un compte, pour te fournir ce compte, en vertu des conditions d’utilisation (art. 6.1.b) : ton e-mail, que garde Firebase Authentication (Google), et quels identifiants anonymes de tes appareils y ont été réunis. Nous utilisons ton e-mail pour t’envoyer le lien pour entrer, depuis noreply@thelever.app par l’intermédiaire de Hostinger ; pour te prévenir au sujet de tes données ; pour vérifier que c’est bien toi si tu nous demandes quelque chose à leur sujet ; et pour te dire ce que nous avons décidé sur tes signalements ou ton contenu. Quand tu entres dans ton compte depuis un appareil, ce que cet appareil avait passe au compte et son identifiant anonyme est supprimé.',
+        '- Si tu crées un compte, pour te fournir ce compte, en vertu des conditions d’utilisation (art. 6.1.b) : ton e-mail, que garde Firebase Authentication (Google), et quels identifiants anonymes de tes appareils y ont été réunis. Nous utilisons ton e-mail pour t’envoyer le lien pour entrer, depuis noreply@thelever.app par l’intermédiaire de Hostinger ; pour te prévenir au sujet de tes données ; pour vérifier que c’est bien toi si tu nous demandes quelque chose à leur sujet ; et pour te dire ce que nous avons décidé sur tes signalements ou ton contenu. Quand tu entres dans ton compte depuis un appareil, ce que cet appareil avait passe au compte, nous supprimons son identifiant anonyme de Firebase Authentication et le compte garde qu’il était à toi.',
         '- Pour t’envoyer des nouveautés ou de la publicité par e-mail, uniquement avec ton consentement (art. 6.1.a RGPD et art. 21 LSSI), que nous te demanderions à part et que tu pourrais retirer quand tu voudrais. Aujourd’hui, nous n’en envoyons aucune.',
         '- Pour protéger le service des abus et des programmes automatiques, sur la base de l’intérêt légitime (art. 6.1.f) : à chaque fois que tu entres, Firebase App Check vérifie avec reCAPTCHA Enterprise de Google que la requête vient de la vraie app ; pour cela, Google analyse des données techniques de ton navigateur et de ta façon d’utiliser la page, et y garde un jeton et un cookie, comme l’explique la politique de cookies de l’app.',
         '- Pour respecter la loi sur l’âge (art. 6.1.c) : ton année de naissance et, si tu as 18 ans cette année ou plus tard, le mois ; et ta région (Espace économique européen, reste du monde ou pays où TheLever n’est pas disponible), que nous déduisons de ton adresse IP avec une base de données sur notre propre serveur, IP Geolocation by DB-IP (db-ip.com, licence CC BY 4.0). TheLever ne garde pas ton IP ; notre fournisseur de connexion, Firebase Authentication (Google), l’enregistre quelques semaines pour la sécurité.',
@@ -147,7 +147,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Mineurs',
       paragraphs: [
-        'Pour jouer, il faut avoir au moins 16 ans dans l’Espace économique européen et 18 ans dans le reste du monde. Les joueurs de 16 et 17 ans ne jouent qu’à des dilemmes adaptés à leur âge, n’entrent pas dans les salles avec des dilemmes +18 et leurs publicités ne sont jamais personnalisées. Si l’âge que tu déclares n’atteint pas le minimum, nous ne gardons que ton année de naissance, le mois si tu l’as donné, ta région, la date à laquelle tu as ouvert l’app pour la dernière fois, ton code pour les demandes et la trace de ta première visite, pour que tu ne puisses pas jouer sur cet appareil, et nous les supprimons après 24 mois sans ouvrir l’app. Si nous apprenons par un autre moyen qu’une personne n’a pas l’âge minimum, nous supprimons ses données. Ils ne voient pas non plus le dilemme du jour Épicé et ne peuvent ni créer de ligues Épicées ni y entrer.',
+        'Pour jouer, il faut avoir au moins 16 ans dans l’Espace économique européen et 18 ans dans le reste du monde. Les joueurs de 16 et 17 ans ne jouent qu’à des dilemmes adaptés à leur âge, n’entrent pas dans les salles avec des dilemmes +18 et leurs publicités ne sont jamais personnalisées. Si l’âge que tu déclares n’atteint pas le minimum, nous ne gardons que ton année de naissance, le mois si tu l’as donné, ta région, la date à laquelle tu as ouvert l’app pour la dernière fois, ton code pour les demandes et la trace de ta première visite, pour que tu ne puisses pas jouer sur cet appareil, et, si tu as créé un compte, son e-mail, et nous les supprimons après 24 mois sans ouvrir l’app. Si nous apprenons par un autre moyen qu’une personne n’a pas l’âge minimum, nous supprimons ses données. Ils ne voient pas non plus le dilemme du jour Épicé et ne peuvent ni créer de ligues Épicées ni y entrer.',
       ],
     },
     {
@@ -172,7 +172,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Combien de temps nous gardons tes données',
       paragraphs: [
-        '- Ce que tu réponds dans une partie : moins de 24 heures après la fermeture de la salle.',
+        '- Ce que tu réponds dans une partie : moins de 24 heures après la fermeture de la salle, sauf ce que garde ton historique.',
         '- Une partie envoyée au groupe, avec les pseudos de ses membres et ce que vous répondez : entre 24 et 25 heures après sa fermeture, quand tout le monde a terminé, quand sa date limite arrive, qui est de 24 heures au maximum, ou quand la personne qui l’envoie la ferme plus tôt.',
         '- Ton vote au dilemme du jour : jusqu’à 24 heures après la fin de ce jour partout dans le monde ; ensuite il ne reste que dans le décompte du monde, sans noms, avec la marque que tu l’as déjà voté.',
         '- Ce que vous répondez dans une ligue : entre 24 et 25 heures après la clôture de chaque jour, à son minuit. Les points de chaque jour, jusqu’à la clôture de la semaine suivante. La ligue, avec son nom et les pseudos et avatars de ses membres, jusqu’à ce que 30 jours passent sans que personne ne réponde. Si tu quittes une ligue, ton pseudo et ta réponse de ce jour sont supprimés aussitôt.',
@@ -180,6 +180,7 @@ export const appPrivacy: OwnPage = {
         '- Ton âge, ta région, ton code pour les demandes et ce que tu as accepté : tant que tu utilises l’app et, si tu supprimes tes données, une trace minimale de ce que tu as accepté pendant 3 ans.',
         '- Ton compte, avec son e-mail et les identifiants qui y ont été réunis : jusqu’à ce que tu supprimes tes données ou passes 24 mois sans ouvrir l’app.',
         '- Ton historique : sur ton téléphone, jusqu’à ce que tu supprimes tes données ou celles du navigateur, ou que tu te déconnectes de ton compte ; dans ton compte, jusqu’à ce que tu supprimes tes données, retires le consentement du jeu ou passes 24 mois sans ouvrir l’app.',
+        '- Ton pseudo et ta place dans l’historique des autres : jusqu’à ce que tu supprimes tes données ou retires le consentement du jeu ; ensuite, tu apparais comme « Joueur ».',
         '- Les données d’usage avec ton identifiant : 13 mois ; ensuite, seulement des totaux qui ne t’identifient pas.',
         '- Le compteur des premières entrées par pays : 24 mois.',
         '- Les signalements, les notifications de contenu illicite, les décisions de modération et leurs avis, tes demandes avec nos réponses et le registre de tes suppressions : 3 ans. Si tu supprimes tes données, les signalements et les notifications que tu as faits n’ont plus aucun lien avec toi.',
@@ -195,7 +196,7 @@ export const appPrivacy: OwnPage = {
         '- Dans « Tes autorisations », retirer le consentement du jeu quand tu veux, sans effet sur ce qui a déjà été traité : tu ne pourras plus créer de salle ni entrer dans une salle jusqu’à ce que tu le redonnes, et nous supprimons ce que tu as répondu dans les parties qui n’ont pas encore été supprimées et l’historique de ton compte ; tes « Bon dilemme » et les marques de tes votes en solo restent. Tu peux aussi t’opposer à l’analyse d’usage.',
         '- Dans « Supprimer mes données », les supprimer : ton téléphone redevient comme neuf tout de suite et nous supprimons tout ce qui est lié à ton identifiant et, si tu as un compte, le compte avec son e-mail et ce qui y est lié, en quelques heures, et en un mois au maximum, sauf la trace minimale de ce que tu as accepté et celle de ta suppression.',
         'Si tu retires le consentement ou supprimes tes données, ton pseudo devient « Joueur » dans les salles encore conservées, et dans les parties envoyées au groupe nous supprimons ce que tu as répondu et ton pseudo devient « Joueur » et est libéré. Dans tes ligues, nous supprimons ton pseudo, ce que tu as répondu, ce que les autres ont prédit de toi et tes points, et si tu en gérais une, elle passe à qui y est depuis le plus longtemps. Ton vote au dilemme du jour est aussi supprimé, et il continue de compter dans le décompte du monde sans nom. Dans l’historique des autres, ton pseudo devient « Joueur ».',
-        'Pour tout le reste, comme demander une copie de tes données ou corriger ton âge, écris à privacidad@thelever.app avec le code que tu vois dans Réglages → Confidentialité et données → Tes données : c’est ce qui nous permet de savoir que la demande vient de toi, et sans lui nous ne pouvons pas la traiter. Si tu nous as seulement signalé quelque chose depuis le site, écris-nous depuis l’e-mail que tu nous as donné. Nous répondons en un mois au maximum.',
+        'Pour tout le reste, comme demander une copie de tes données ou corriger ton âge, écris à privacidad@thelever.app avec le code que tu vois dans Réglages → Confidentialité et données → Tes données : c’est ce qui nous permet de savoir que la demande vient de toi. Si tu nous as seulement signalé quelque chose depuis le site, écris-nous depuis l’e-mail que tu nous as donné. Nous répondons en un mois au maximum.',
         'Si tu penses que nous n’avons pas bien traité tes données, tu peux saisir l’Agence espagnole de protection des données (aepd.es) ou l’autorité de ton pays.',
       ],
     },
@@ -284,7 +285,7 @@ export const appCookies: OwnPage = {
             'thelever.playedDilemmas',
             'TheLever',
             'Les dilemmes que tu as joués, sans tes votes, pour ne pas te les répéter',
-            'Idem',
+            'Jusqu’à ce que tu supprimes tes données ou celles du navigateur, ou que tu te déconnectes de ton compte',
           ],
           [
             'thelever.history',
@@ -299,10 +300,16 @@ export const appCookies: OwnPage = {
             'Jusqu’à ce que tu supprimes tes données ou celles du navigateur',
           ],
           [
-            'thelever.signInEmail et thelever.signInReturn',
+            'thelever.signInEmail',
             'TheLever',
-            'L’e-mail auquel tu as demandé le lien pour entrer et où tu étais, pour entrer et y revenir en l’ouvrant',
+            'L’e-mail auquel tu as demandé le lien pour entrer, pour entrer en l’ouvrant',
             'Jusqu’à ce que tu ouvres le lien',
+          ],
+          [
+            'thelever.signInReturn',
+            'TheLever',
+            'Où tu étais en demandant le lien, pour y revenir en l’ouvrant',
+            'Jusqu’à ce que tu supprimes tes données ou celles du navigateur',
           ],
           [
             'thelever.pendingMerge et thelever.pendingSignOut',
@@ -314,7 +321,7 @@ export const appCookies: OwnPage = {
             'thelever.worldVote.…',
             'TheLever',
             'Ce que tu as voté et prédit seul·e, pour te montrer le résultat mondial',
-            'Idem',
+            'Jusqu’à ce que tu supprimes tes données ou celles du navigateur',
           ],
           [
             'thelever.installOfferClosedAt et thelever.lastFinishedGameAt',

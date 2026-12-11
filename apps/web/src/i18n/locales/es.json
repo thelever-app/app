@@ -905,7 +905,7 @@
         },
         "deleted": {
           "title": "Se borran en 24 horas",
-          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, y tu historial, en tu móvil y, si tienes cuenta, también en ella, hasta que lo borres."
+          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, y tu historial, en tu móvil y, si tienes cuenta, también en ella, hasta que lo borres. En una sala nominal, el reparto queda también en el historial de los demás."
         },
         "decide": {
           "title": "Tú decides.",

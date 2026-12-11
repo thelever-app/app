@@ -905,7 +905,7 @@
         },
         "deleted": {
           "title": "Ils sont supprimés dans les 24 heures",
-          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, et ton historique, sur ton téléphone et, si tu as un compte, aussi dans ton compte, jusqu’à ce que tu le supprimes."
+          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, et ton historique, sur ton téléphone et, si tu as un compte, aussi dans ton compte, jusqu’à ce que tu le supprimes. Dans une salle nominative, la répartition reste aussi dans l’historique des autres."
         },
         "decide": {
           "title": "C’est toi qui décides.",

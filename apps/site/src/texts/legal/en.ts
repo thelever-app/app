@@ -33,7 +33,7 @@ export const terms: OwnPage = {
     {
       heading: 'How the game works',
       paragraphs: [
-        'In each room, the group answers the same dilemmas at the same time and finds out the result of each one. In a nominal room, everyone sees what each person voted; in an anonymous room, only how many chose each option. What you answer in a game is deleted within 24 hours of the room closing.',
+        'In each room, the group answers the same dilemmas at the same time and finds out the result of each one. In a nominal room, everyone sees what each person voted; in an anonymous room, only how many chose each option. What you answer in a game is deleted within 24 hours of the room closing, except what your history keeps.',
         'Dilemmas can deal with hard topics. 18+ dilemmas are only played in rooms with 18+ dilemmas, which only people 18 or over can join. Compromising dilemmas, whose honest answer could expose you to someone in the room, are only played in anonymous rooms and if whoever runs the room turns them on.',
       ],
     },
@@ -106,7 +106,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'The essentials',
       paragraphs: [
-        'Playing requires your explicit consent, because what you vote on moral dilemmas can reveal your beliefs and, in some dilemmas, something about your private life. What you answer in a game is deleted within 24 hours of the room closing and, in a game sent to the group, between 24 and 25 hours after it closes. We do not use your data for research or sell it to anyone, and ads do not receive how you vote. Your vote on the daily dilemma is deleted 24 hours after that day ends everywhere in the world, and what you answer in a league between 24 and 25 hours after each day closes. You can play without an account or create one with your email: with an account, your history of games is also kept in it until you delete your data.',
+        'Playing requires your explicit consent, because what you vote on moral dilemmas can reveal your beliefs and, in some dilemmas, something about your private life. What you answer in a game is deleted within 24 hours of the room closing, except what your history keeps, and, in a game sent to the group, between 24 and 25 hours after it closes. We do not use your data for research or sell it to anyone, and ads do not receive how you vote. Your vote on the daily dilemma is deleted 24 hours after that day ends everywhere in the world, and what you answer in a league between 24 and 25 hours after each day closes. You can play without an account or create one with your email: with an account, your history of games is also kept in it until you delete your data or withdraw the game consent.',
       ],
     },
     {
@@ -117,9 +117,9 @@ export const appPrivacy: OwnPage = {
         '- To vote alone on a dilemma of the website, with the same consent: your vote adds to the world result without us keeping what you voted.',
         '- Not to repeat dilemmas, with the same consent: your phone keeps the list of dilemmas you have played, without your votes, and sends it when you join a room, which only uses it to put the games together and deletes it with the room, or when you send a game to the group, which only uses it to choose its dilemmas and does not keep it.',
         '- To rate which dilemmas people like and so that nobody counts twice in the world result, on the basis of legitimate interest (art. 6.1.f): your “Good dilemma” likes, which are kept apart from the room, and the mark that you already voted alone on a dilemma, without your vote. They do not say what you chose nor reveal your beliefs, so they do not depend on the game consent and stay if you withdraw it. You can object by writing to us with your request code, and we delete them. That mark is also kept when you vote the daily dilemma, alone or in a league, under these same rules.',
-        '- To keep your history of games, with the same consent: at the end of each game, the date, the variant, the ranking with the nickname and position of each player, your votes and, in a nominal room, how many chose each option, without what each of the others voted. It is kept on your phone and, if you have an account, also in your account, which keeps it even if the room is deleted.',
+        '- To keep your history of games, with the same consent: at the end of each game in a room, the date, the variant, the ranking with the nickname, avatar and position of each player, your votes and, in a nominal room, how many chose each option, without what each of the others voted. It is kept on your phone and, if you have an account, also in your account, which keeps it even if the room is deleted. In a nominal room, that split also stays in the history of the other players and, in a small group or if you all voted the same, it shows what each one voted, as you all saw it in the game.',
         '- To recognise you, under the terms of use (art. 6.1.b): an anonymous identifier of your device and when you last opened the app.',
-        '- If you create an account, to give you the account, under the terms of use (art. 6.1.b): your email, which Firebase Authentication (Google) keeps, and which anonymous identifiers of your devices have been joined in it. We use your email to send you the link to sign in, from noreply@thelever.app through Hostinger; to tell you about your data; to check it is you if you ask us something about them; and to tell you what we decide about your reports or your content. When you sign in to your account from a device, what that device had passes to the account and its anonymous identifier is deleted.',
+        '- If you create an account, to give you the account, under the terms of use (art. 6.1.b): your email, which Firebase Authentication (Google) keeps, and which anonymous identifiers of your devices have been joined in it. We use your email to send you the link to sign in, from noreply@thelever.app through Hostinger; to tell you about your data; to check it is you if you ask us something about them; and to tell you what we decide about your reports or your content. When you sign in to your account from a device, what that device had passes to the account, we delete its anonymous identifier from Firebase Authentication and the account keeps that it was yours.',
         '- To send you news or advertising by email, only with your consent (art. 6.1.a GDPR and art. 21 LSSI), which we would ask you for separately and you could withdraw whenever you wanted. Today we send none.',
         '- To protect the service from abuse and automated programs, on the basis of legitimate interest (art. 6.1.f): each time you come in, Firebase App Check checks with Google’s reCAPTCHA Enterprise that the request comes from the real app; to do so, Google analyses technical data of your browser and of how you use the page, and keeps a token and a cookie in it, as the cookies policy of the app explains.',
         '- To comply with the law on age (art. 6.1.c): your year of birth and, if you turn 18 this year or later, the month; and your region (European Economic Area, rest of the world or a country where TheLever is not available), which we work out from your IP address with a database on our own server, IP Geolocation by DB-IP (db-ip.com, CC BY 4.0 licence). TheLever does not keep your IP; our sign-in provider, Firebase Authentication (Google), logs it for a few weeks for security.',
@@ -146,7 +146,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Minors',
       paragraphs: [
-        'To play you must be at least 16 in the European Economic Area and 18 in the rest of the world. Players aged 16 and 17 only play dilemmas suited to their age, cannot join rooms with 18+ dilemmas and their ads are never personalised. If the age you declare is under the minimum, we only keep your year of birth, the month if you gave it, your region, when you last opened the app, your request code and the record of your first visit, so that you cannot play on that device, and we delete it after 24 months without opening the app. If we learn in some other way that someone is under the minimum age, we delete their data. Nor do they see the Spicy daily dilemma, create Spicy leagues or join them.',
+        'To play you must be at least 16 in the European Economic Area and 18 in the rest of the world. Players aged 16 and 17 only play dilemmas suited to their age, cannot join rooms with 18+ dilemmas and their ads are never personalised. If the age you declare is under the minimum, we only keep your year of birth, the month if you gave it, your region, when you last opened the app, your request code and the record of your first visit, so that you cannot play on that device, and, if you created an account, its email, and we delete it after 24 months without opening the app. If we learn in some other way that someone is under the minimum age, we delete their data. Nor do they see the Spicy daily dilemma, create Spicy leagues or join them.',
       ],
     },
     {
@@ -171,7 +171,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'How long we keep your data',
       paragraphs: [
-        '- What you answer in a game: less than 24 hours from the room closing.',
+        '- What you answer in a game: less than 24 hours from the room closing, except what your history keeps.',
         '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished, when its deadline ends, which is 24 hours at most, or when whoever sends it closes it earlier.',
         '- Your vote on the daily dilemma: until 24 hours after that day ends everywhere in the world; then it only stays in the world count, without names, together with the mark that you already voted it.',
         '- What you answer in a league: between 24 and 25 hours after each day closes, at its midnight. The points of each day, until the next week closes. The league, with its name and the nicknames and avatars of its members, until 30 days go by without anyone answering. If you leave a league, your nickname and your answer of that day are deleted at once.',
@@ -179,6 +179,7 @@ export const appPrivacy: OwnPage = {
         '- Your age, your region, your request code and what you accepted: while you use the app and, if you delete your data, a minimal record of what you accepted for 3 years.',
         '- Your account, with its email and the identifiers joined in it: until you delete your data or spend 24 months without opening the app.',
         '- Your history: on your phone, until you delete your data or the data of the browser, or sign out of your account; in your account, until you delete your data, withdraw the game consent or spend 24 months without opening the app.',
+        '- Your nickname and position in the history of the others: until you delete your data or withdraw the game consent; after that you appear as “Player”.',
         '- Usage data with your identifier: 13 months; after that, only totals that do not identify you.',
         '- The count of first entries by country: 24 months.',
         '- Reports, notices of illegal content, moderation decisions and their notices, your requests with our answers and the record of your deletions: 3 years. If you delete your data, the reports and notices you made are left with no link to you.',
@@ -194,7 +195,7 @@ export const appPrivacy: OwnPage = {
         '- In “Your permissions”, withdraw the game consent whenever you want, without affecting what was already processed: you will not be able to create or join rooms until you give it again, and we delete what you answered in the games that have not been deleted yet and the history in your account; your “Good dilemma” likes and the marks of your solo votes stay. You can also object to analytics.',
         '- In “Delete my data”, delete it: your phone is left as new at once and we delete everything linked to your identifier and, if you have an account, the account with its email and what is linked to it, within hours, and within one month at most, except the minimal record of what you accepted and the record of your deletion.',
         'If you withdraw the consent or delete your data, your nickname becomes “Player” in the rooms that are still kept, and in games sent to the group we delete what you answered and your nickname becomes “Player” and is free again. In your leagues we delete your nickname, what you answered, what the others predicted about you and your points, and if you managed one, it passes to whoever has been in it longest. Your vote on the daily dilemma is deleted too, and keeps counting in the world count without a name. In the history of the others, your nickname becomes “Player”.',
-        'For anything else, such as asking for a copy of your data or correcting your age, write to privacidad@thelever.app with the code you see in Settings → Privacy and data → Your data: it is what lets us know the request is yours, and without it we cannot handle it. If you only reported something to us from the website, write from the email you gave us. We answer within one month at most.',
+        'For anything else, such as asking for a copy of your data or correcting your age, write to privacidad@thelever.app with the code you see in Settings → Privacy and data → Your data: it is what lets us know the request is yours. If you only reported something to us from the website, write from the email you gave us. We answer within one month at most.',
         'If you think we have not handled your data properly, you can complain to the Spanish Data Protection Agency (aepd.es) or to the authority of your country.',
       ],
     },
@@ -283,7 +284,7 @@ export const appCookies: OwnPage = {
             'thelever.playedDilemmas',
             'TheLever',
             'The dilemmas you have played, without your votes, so they are not repeated',
-            'The same',
+            'Until you delete your data or the data of the browser, or sign out of your account',
           ],
           [
             'thelever.history',
@@ -298,10 +299,16 @@ export const appCookies: OwnPage = {
             'Until you delete your data or the data of the browser',
           ],
           [
-            'thelever.signInEmail and thelever.signInReturn',
+            'thelever.signInEmail',
             'TheLever',
-            'The email you asked for the sign-in link and where you were, to sign in and go back there when you open it',
+            'The email you asked for the sign-in link, to sign in when you open it',
             'Until you open the link',
+          ],
+          [
+            'thelever.signInReturn',
+            'TheLever',
+            'Where you were when you asked for the link, to go back there when you open it',
+            'Until you delete your data or the data of the browser',
           ],
           [
             'thelever.pendingMerge and thelever.pendingSignOut',
@@ -313,7 +320,7 @@ export const appCookies: OwnPage = {
             'thelever.worldVote.…',
             'TheLever',
             'What you voted and predicted alone, to show you the world result',
-            'The same',
+            'Until you delete your data or the data of the browser',
           ],
           [
             'thelever.installOfferClosedAt and thelever.lastFinishedGameAt',
