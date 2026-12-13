@@ -380,9 +380,9 @@
   "home": {
     "back": "Tornar",
     "playLive": "Jugar en directe",
-    "playLiveHint": "Alhora, cada persona amb el seu mòbil",
+    "playLiveHint": "Alhora, en persona o a distància, cadascú amb el seu mòbil",
     "sendToGroup": "Enviar al grup",
-    "sendToGroupHint": "Pel xat, cada persona quan pugui",
+    "sendToGroupHint": "Per xat, cada persona respon quan pot",
     "yourGames": {
       "title": "Partides enviades",
       "gameOf": "Partida de {{sender}}",

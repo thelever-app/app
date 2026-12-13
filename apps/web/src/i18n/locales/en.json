@@ -356,9 +356,9 @@
   "home": {
     "back": "Back",
     "playLive": "Play live",
-    "playLiveHint": "At the same time, each on their own phone",
+    "playLiveHint": "At the same time, in person or remotely, each on their own phone",
     "sendToGroup": "Send to the group",
-    "sendToGroupHint": "Through the chat, each whenever they can",
+    "sendToGroupHint": "By chat, each person answers when they can",
     "yourGames": {
       "title": "Sent games",
       "gameOf": "{{sender}}'s game",
