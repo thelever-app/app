@@ -80,7 +80,8 @@ export function JoinRoomForm({
       if (!joined) return undefined;
       rememberNickname(nickname);
       const state: JoinedLateState | null = joined.joinedLate ? { joinedLate: true } : null;
-      void navigate(`/rooms/${roomId}`, { state });
+      // In place of the form: back from the room does not join it again.
+      void navigate(`/rooms/${roomId}`, { replace: true, state });
       return undefined;
     } catch (failure) {
       const code = codeOf(failure);

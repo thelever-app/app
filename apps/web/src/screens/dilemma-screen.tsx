@@ -31,9 +31,13 @@ interface DilemmaScreenProps {
   readonly onRevealEarly?: (() => void) | undefined;
   /** Only for the host: restarts the game, once confirmed. */
   readonly onRestart?: (() => void) | undefined;
-  /** Where the dilemma can be reported; a daily dilemma in a league cannot. */
+  /**
+   * Where the dilemma can be reported; a daily dilemma in a league cannot. A promise, as in a sent
+   * game, thanks once it is sent; whoever gave it says when it fails.
+   */
   readonly onReport?:
-    ((dilemmaId: string, reason: ReportReasonDto, comment: string) => void) | undefined;
+    | ((dilemmaId: string, reason: ReportReasonDto, comment: string) => void | Promise<unknown>)
+    | undefined;
   readonly onSkip?: ((dilemmaId: string) => void) | undefined;
   /** In a room; a sent game is never left. */
   readonly onLeave?: (() => void) | undefined;
@@ -198,6 +202,11 @@ export function DilemmaScreen({
               setStep('predict');
               return;
             }
+            // Nobody to predict, as for who joins late: the vote is the whole answer.
+            if (game.playersToPredict.length === 0) {
+              confirm({ dilemmaId, vote: chosen, votePredictions: [] });
+              return;
+            }
             if (chosen !== saved?.vote) {
               onAnswer({
                 dilemmaId,
@@ -274,8 +283,10 @@ export function DilemmaScreen({
         open={isReportOpen}
         onOpenChange={setIsReportOpen}
         onSend={(reason, comment) => {
-          onReport?.(dilemmaId, reason, comment);
-          setReportedHere({ offensive: reason === 'offensive' });
+          const thank = () => setReportedHere({ offensive: reason === 'offensive' });
+          const sent = onReport?.(dilemmaId, reason, comment);
+          if (sent instanceof Promise) void sent.then(thank, () => undefined);
+          else thank();
           setIsReportOpen(false);
         }}
       />

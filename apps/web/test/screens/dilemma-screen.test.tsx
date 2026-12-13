@@ -66,6 +66,24 @@ describe('DilemmaScreen', () => {
     expect(screen.getByRole('region', { name: t('progressStrip.group') })).toBeDefined();
   });
 
+  it('should answer on «Continuar» when there is nobody to predict, as for who joins late', async () => {
+    // Arrange
+    const { onAnswer, onDone, t } = await renderScreen(aGame({ playersToPredict: [] }));
+    fireEvent.click(option('Opción 1A'));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('dilemma.continue') }));
+
+    // Assert
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith({
+      dilemmaId: 'test-dilemma-1',
+      vote: 'test-option-1a',
+      votePredictions: [],
+    });
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('heading', { name: t('predict.voteQuestion') })).toBeNull();
+  });
+
   it('should not let the player continue until they choose an option', async () => {
     // Act
     const { t } = await renderScreen();

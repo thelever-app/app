@@ -89,7 +89,8 @@ export function CreateRoomForm({ firstDilemma }: CreateRoomFormProps = {}) {
       // Back from the access code: the form stays as the player left it.
       if (!created) return undefined;
       rememberNickname(nickname);
-      void navigate(`/rooms/${created.roomId}`);
+      // In place of the form: back from the room does not create another.
+      void navigate(`/rooms/${created.roomId}`, { replace: true });
       return undefined;
     } catch (failure) {
       return codeOf(failure);
