@@ -575,7 +575,7 @@
     "ambience": {
       "label": "Ambience",
       "change": "Change",
-      "hint": "Back to 8 random rounds; the language, the time and new dilemmas stay."
+      "hint": "Back to 8 random rounds; the time and new dilemmas stay."
     },
     "compromising": {
       "label": "Compromising dilemmas",
@@ -834,7 +834,7 @@
     },
     "age": {
       "title": "What year were you born?",
-      "lead": "It is used to show you dilemmas, rooms and ads suited to your age.",
+      "lead": "It is used to show you dilemmas, rooms and ads suited to your age. If you get it wrong, write to us.",
       "year": "Year of birth",
       "chooseYear": "Choose a year",
       "month": "Month of birth",
@@ -1238,7 +1238,7 @@
       "settings": {
         "lead": "The same settings as a room. Unchanged, the game follows the vibe.",
         "fewPeople": "Needs 3 people and there are {{people, number}} of you.",
-        "ambienceHint": "Goes back to 8 random rounds; the deadline and new dilemmas stay.",
+        "ambienceHint": "Goes back to {{count, number}} random rounds; the deadline and new dilemmas stay.",
         "roundsHint": "Each round plays a random dilemma or one you choose.",
         "compromisingHint": "They can put you on the spot in front of someone in the group.",
         "compromisingOnlyAnonymous": "Only in an anonymous game",

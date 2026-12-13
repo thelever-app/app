@@ -604,7 +604,7 @@
     "ambience": {
       "label": "Ambiente",
       "change": "Cambiar",
-      "hint": "Vuelve a 8 rondas aleatorias; el idioma, el tiempo y los dilemas nuevos se quedan."
+      "hint": "Vuelve a 8 rondas aleatorias; el tiempo y los dilemas nuevos se quedan."
     },
     "compromising": {
       "label": "Dilemas comprometidos",
@@ -873,7 +873,7 @@
     },
     "age": {
       "title": "¿En qué año naciste?",
-      "lead": "Sirve para mostrarte dilemas, salas y anuncios adecuados a tu edad.",
+      "lead": "Sirve para mostrarte dilemas, salas y anuncios adecuados a tu edad. Si te equivocas, escríbenos.",
       "year": "Año de nacimiento",
       "chooseYear": "Elige un año",
       "month": "Mes de nacimiento",
@@ -1279,7 +1279,7 @@
       "settings": {
         "lead": "Los mismos ajustes que una sala. Sin cambios, la partida sigue el ambiente.",
         "fewPeople": "Necesita 3 personas y sois {{people, number}}.",
-        "ambienceHint": "Vuelve a 8 rondas aleatorias; el plazo y los dilemas nuevos se quedan.",
+        "ambienceHint": "Vuelve a {{count, number}} rondas aleatorias; el plazo y los dilemas nuevos se quedan.",
         "roundsHint": "Cada ronda juega un dilema aleatorio o uno que eliges tú.",
         "compromisingHint": "Pueden dejarte en evidencia ante alguien del grupo.",
         "compromisingOnlyAnonymous": "Solo en partida anónima",

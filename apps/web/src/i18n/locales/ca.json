@@ -604,7 +604,7 @@
     "ambience": {
       "label": "Ambient",
       "change": "Canviar",
-      "hint": "Torna a 8 rondes aleatòries; l’idioma, el temps i els dilemes nous es queden."
+      "hint": "Torna a 8 rondes aleatòries; el temps i els dilemes nous es queden."
     },
     "compromising": {
       "label": "Dilemes compromesos",
@@ -873,7 +873,7 @@
     },
     "age": {
       "title": "En quin any vas néixer?",
-      "lead": "Serveix per mostrar-te dilemes, sales i anuncis adequats a la teva edat.",
+      "lead": "Serveix per mostrar-te dilemes, sales i anuncis adequats a la teva edat. Si t’equivoques, escriu-nos.",
       "year": "Any de naixement",
       "chooseYear": "Tria un any",
       "month": "Mes de naixement",
@@ -1279,7 +1279,7 @@
       "settings": {
         "lead": "Els mateixos ajustos que una sala. Sense canvis, la partida segueix l’ambient.",
         "fewPeople": "Necessita 3 persones i sou {{people, number}}.",
-        "ambienceHint": "Torna a 8 rondes aleatòries; el termini i els dilemes nous es mantenen.",
+        "ambienceHint": "Torna a {{count, number}} rondes aleatòries; el termini i els dilemes nous es mantenen.",
         "roundsHint": "Cada ronda juga un dilema aleatori o un que tries tu.",
         "compromisingHint": "Et poden deixar en evidència davant d’algú del grup.",
         "compromisingOnlyAnonymous": "Només en partida anònima",
