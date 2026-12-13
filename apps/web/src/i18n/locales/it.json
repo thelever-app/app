@@ -380,9 +380,9 @@
   "home": {
     "back": "Indietro",
     "playLive": "Gioca dal vivo",
-    "playLiveHint": "Nello stesso momento, ogni persona col suo telefono",
+    "playLiveHint": "Nello stesso momento, di persona o a distanza, ognuno col suo telefono",
     "sendToGroup": "Invia al gruppo",
-    "sendToGroupHint": "Via chat, ogni persona quando può",
+    "sendToGroupHint": "Via chat, ogni persona risponde quando può",
     "yourGames": {
       "title": "Partite inviate",
       "gameOf": "Partita di {{sender}}",

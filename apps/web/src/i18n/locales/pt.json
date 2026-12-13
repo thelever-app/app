@@ -380,9 +380,9 @@
   "home": {
     "back": "Voltar",
     "playLive": "Jogar ao vivo",
-    "playLiveHint": "Ao mesmo tempo, cada pessoa no seu telemóvel",
+    "playLiveHint": "Ao mesmo tempo, presencialmente ou à distância, cada um no seu telemóvel",
     "sendToGroup": "Enviar ao grupo",
-    "sendToGroupHint": "Pelo chat, cada pessoa quando puder",
+    "sendToGroupHint": "Pelo chat, cada pessoa responde quando pode",
     "yourGames": {
       "title": "Jogos enviados",
       "gameOf": "Jogo de {{sender}}",

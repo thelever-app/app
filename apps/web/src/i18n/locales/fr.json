@@ -380,9 +380,9 @@
   "home": {
     "back": "Retour",
     "playLive": "Jouer en direct",
-    "playLiveHint": "En même temps, chaque personne sur son téléphone",
+    "playLiveHint": "En même temps, en personne ou à distance, chacun sur son téléphone",
     "sendToGroup": "Envoyer au groupe",
-    "sendToGroupHint": "Par la discussion, chaque personne quand elle peut",
+    "sendToGroupHint": "Par message, chaque personne répond quand elle peut",
     "yourGames": {
       "title": "Parties envoyées",
       "gameOf": "Partie de {{sender}}",

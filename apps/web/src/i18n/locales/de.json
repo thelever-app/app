@@ -356,9 +356,9 @@
   "home": {
     "back": "Zurück",
     "playLive": "Live spielen",
-    "playLiveHint": "Gleichzeitig, jede Person am eigenen Handy",
+    "playLiveHint": "Gleichzeitig, vor Ort oder aus der Ferne, jede Person am eigenen Handy",
     "sendToGroup": "An die Gruppe senden",
-    "sendToGroupHint": "Über den Chat, jede Person, wann sie kann",
+    "sendToGroupHint": "Per Chat, jede Person antwortet, wann sie kann",
     "yourGames": {
       "title": "Gesendete Spiele",
       "gameOf": "Spiel von {{sender}}",
