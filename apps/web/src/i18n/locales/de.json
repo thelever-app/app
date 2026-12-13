@@ -575,7 +575,7 @@
     "ambience": {
       "label": "Stimmung",
       "change": "Ändern",
-      "hint": "Zurück zu 8 zufälligen Runden; Sprache, Zeit und neue Dilemmas bleiben."
+      "hint": "Zurück zu 8 zufälligen Runden; Zeit und neue Dilemmas bleiben."
     },
     "compromising": {
       "label": "Heikle Dilemmas",
@@ -834,7 +834,7 @@
     },
     "age": {
       "title": "In welchem Jahr bist du geboren?",
-      "lead": "Damit zeigen wir dir Dilemmas, Räume und Werbung, die zu deinem Alter passen.",
+      "lead": "Damit zeigen wir dir Dilemmas, Räume und Werbung, die zu deinem Alter passen. Wenn du dich vertust, schreib uns.",
       "year": "Geburtsjahr",
       "chooseYear": "Wähle ein Jahr",
       "month": "Geburtsmonat",
@@ -1230,7 +1230,7 @@
       },
       "ambience": {
         "title": "Welche Stimmung wollt ihr?",
-        "lead": "Es bringt {{count, number}} Dilemmata mit. Im letzten Schritt kannst du sie ändern.",
+        "lead": "Es bringt {{count, number}} Dilemmas mit. Im letzten Schritt kannst du sie ändern.",
         "needs": "Braucht {{count, number}} Personen",
         "anonymous": "Niemand sieht, wer was wählt, nur wer noch fehlt. Haben beim Schließen weniger als 3 abgestimmt, zeigt dieses Dilemma keine Verteilung.",
         "missing": "Wähl eine Stimmung"
@@ -1238,11 +1238,11 @@
       "settings": {
         "lead": "Dieselben Einstellungen wie in einem Raum. Ohne Änderungen folgt das Spiel der Stimmung.",
         "fewPeople": "Braucht 3 Personen, und ihr seid {{people, number}}.",
-        "ambienceHint": "Setzt auf 8 zufällige Runden zurück; die Frist und neue Dilemmata bleiben.",
+        "ambienceHint": "Setzt auf {{count, number}} zufällige Runden zurück; die Frist und neue Dilemmas bleiben.",
         "roundsHint": "Jede Runde spielt ein zufälliges Dilemma oder eines, das du wählst.",
         "compromisingHint": "Sie können dich vor jemandem aus der Gruppe bloßstellen.",
         "compromisingOnlyAnonymous": "Nur in einem anonymen Spiel",
-        "pickHint": "Es erscheinen nur Dilemmata, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
+        "pickHint": "Es erscheinen nur Dilemmas, die zu diesem Spiel passen. Ein Dilemma aus einer anderen Runde lässt sich nicht wiederholen.",
         "predictions": {
           "label": "Vorhersagen pro Person",
           "everyone": "Alle",
@@ -1283,7 +1283,7 @@
       "done_other": "Abgestimmt · {{count, number}}",
       "voted": "hat abgestimmt",
       "summary_one": "{{ambience}} · {{count}} Dilemma",
-      "summary_other": "{{ambience}} · {{count, number}} Dilemmata",
+      "summary_other": "{{ambience}} · {{count, number}} Dilemmas",
       "vote": "Jetzt abstimmen"
     },
     "status": {
@@ -1296,9 +1296,9 @@
       "nominalText": "Bei der Auflösung sehen alle, wer was gewählt hat.",
       "anonymousLead": "Anonymes Spiel.",
       "anonymousText": "Niemand sieht, wer was gewählt hat.",
-      "adultsLead": "Mit Dilemmata ab 18.",
+      "adultsLead": "Mit Dilemmas ab 18.",
       "adultsText": "Nur Volljährige können mitspielen.",
-      "compromisingLead": "Mit heiklen Dilemmata.",
+      "compromisingLead": "Mit heiklen Dilemmas.",
       "compromisingText": "Manche können dich vor jemandem im Spiel bloßstellen.",
       "question": "Wer bist du?",
       "yourAvatar": "Dein Avatar in diesem Spiel",
@@ -1359,7 +1359,7 @@
         "text": "Wenn du deinen Spitznamen auf einem anderen Handy oder Browser gewählt hast, öffne es dort."
       },
       "adults": {
-        "title": "Dieses Spiel hat Dilemmata ab 18",
+        "title": "Dieses Spiel hat Dilemmas ab 18",
         "text": "Nur Volljährige können mitspielen."
       },
       "failed": {

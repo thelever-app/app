@@ -1,5 +1,5 @@
 import type { FirstAccessResponseDto } from '@thelever-app/protocol';
-import { useActionState, useState } from 'react';
+import { type ReactNode, useActionState, useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { InlineAlert } from '../components/screen-note.tsx';
@@ -50,12 +50,25 @@ export function LegalScreen({ status, onAccepted, afterTheAge }: LegalScreenProp
   );
 }
 
+/**
+ * Brought into view when it shows, where it is: who declines at the buttons at the bottom may have
+ * scrolled away from it.
+ */
+function InView({ children }: { readonly children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+  return <div ref={ref}>{children}</div>;
+}
+
 /** Terms accepted before in a version that is no longer enough. */
 function NewTerms({ status, onAccepted }: Omit<LegalScreenProps, 'afterTheAge'>) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const [accepted, setAccepted] = useState(false);
-  const [declined, setDeclined] = useState(false);
+  // How many times the player declined: each one brings the reason into view again.
+  const [declined, setDeclined] = useState(0);
   const [failed, accept, pending] = useActionState(async () => {
     try {
       onAccepted(await api.acceptDocument('terms-of-use', status.current['terms-of-use']));
@@ -78,10 +91,12 @@ function NewTerms({ status, onAccepted }: Omit<LegalScreenProps, 'afterTheAge'>)
           {t('firstAccess.newTerms.read')}
           <Icon name="openInNew" size={18} />
         </a>
-        {declined && (
-          <InlineAlert role="status">
-            <Trans i18nKey="firstAccess.newTerms.declined" components={{ strong: <strong /> }} />
-          </InlineAlert>
+        {declined > 0 && (
+          <InView key={declined}>
+            <InlineAlert role="status">
+              <Trans i18nKey="firstAccess.newTerms.declined" components={{ strong: <strong /> }} />
+            </InlineAlert>
+          </InView>
         )}
         {failed && <InlineAlert>{t('roomErrors.unknown')}</InlineAlert>}
       </main>
@@ -97,7 +112,11 @@ function NewTerms({ status, onAccepted }: Omit<LegalScreenProps, 'afterTheAge'>)
         <button type="submit" className={styles.primary} disabled={!accepted || pending}>
           {accepted ? t('firstAccess.newTerms.accept') : t('firstAccess.consent.checkOne')}
         </button>
-        <button type="button" className={styles.textButton} onClick={() => setDeclined(true)}>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={() => setDeclined((count) => count + 1)}
+        >
           {t('firstAccess.decline')}
         </button>
       </footer>
@@ -117,7 +136,8 @@ function GameConsent({
   const links = legalPathsIn(i18n.language);
   const [terms, setTerms] = useState(false);
   const [consent, setConsent] = useState(false);
-  const [declined, setDeclined] = useState(false);
+  // How many times the player declined: each one brings the reason into view again.
+  const [declined, setDeclined] = useState(0);
   const [funding, setFunding] = useState(false);
   const changed = status.changed.includes('game-consent');
   const ready = consent && (!withTerms || terms);
@@ -145,10 +165,12 @@ function GameConsent({
             <Trans i18nKey="firstAccess.consent.changed" components={{ strong: <strong /> }} />
           </p>
         )}
-        {declined && (
-          <InlineAlert role="status">
-            <Trans i18nKey="firstAccess.consent.declined" components={{ strong: <strong /> }} />
-          </InlineAlert>
+        {declined > 0 && (
+          <InView key={declined}>
+            <InlineAlert role="status">
+              <Trans i18nKey="firstAccess.consent.declined" components={{ strong: <strong /> }} />
+            </InlineAlert>
+          </InView>
         )}
         <ul className={styles.points}>
           {POINTS.map(([point, icon]) => (
@@ -210,7 +232,11 @@ function GameConsent({
               ? t('firstAccess.consent.checkBoth')
               : t('firstAccess.consent.checkOne')}
         </button>
-        <button type="button" className={styles.textButton} onClick={() => setDeclined(true)}>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={() => setDeclined((count) => count + 1)}
+        >
           {t('firstAccess.decline')}
         </button>
       </footer>

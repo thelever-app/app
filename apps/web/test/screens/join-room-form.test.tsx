@@ -84,15 +84,16 @@ describe('JoinRoomForm', () => {
     ).toBeDefined();
   });
 
-  it('should join the room with the nickname and the avatar, remember the nickname and enter it', async () => {
+  it('should join the room with the nickname and the avatar, remember the nickname and enter it in place of the form', async () => {
     // Arrange
-    const { api, join, location } = await renderForm(async () => JOINED);
+    const { api, join, location, navigationType } = await renderForm(async () => JOINED);
 
     // Act
     join('Luis');
 
     // Assert
     await waitFor(() => expect(location()).toBe('/rooms/test-room-id'));
+    expect(navigationType()).toBe('REPLACE');
     expect(api.joinRoom).toHaveBeenCalledWith('test-room-id', 'Luis', SUGGESTED, []);
     expect(lastNickname()).toBe('Luis');
   });

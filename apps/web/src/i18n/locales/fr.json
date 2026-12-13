@@ -604,7 +604,7 @@
     "ambience": {
       "label": "Ambiance",
       "change": "Changer",
-      "hint": "Retour à 8 manches aléatoires ; la langue, le temps et les nouveaux dilemmes restent."
+      "hint": "Retour à 8 manches aléatoires ; le temps et les nouveaux dilemmes restent."
     },
     "compromising": {
       "label": "Dilemmes compromettants",
@@ -873,7 +873,7 @@
     },
     "age": {
       "title": "En quelle année es-tu né·e ?",
-      "lead": "Cela sert à te montrer des dilemmes, des salles et des publicités adaptés à ton âge.",
+      "lead": "Cela sert à te montrer des dilemmes, des salles et des publicités adaptés à ton âge. Si tu te trompes, écris-nous.",
       "year": "Année de naissance",
       "chooseYear": "Choisis une année",
       "month": "Mois de naissance",
@@ -1279,7 +1279,7 @@
       "settings": {
         "lead": "Les mêmes réglages qu’un salon. Sans changement, la partie suit l’ambiance.",
         "fewPeople": "Il faut 3 personnes et vous êtes {{people, number}}.",
-        "ambienceHint": "Revient à 8 manches aléatoires ; le délai et les nouveaux dilemmes restent.",
+        "ambienceHint": "Revient à {{count, number}} manches aléatoires ; le délai et les nouveaux dilemmes restent.",
         "roundsHint": "Chaque manche joue un dilemme aléatoire ou un que tu choisis.",
         "compromisingHint": "Ils peuvent te mettre dans l’embarras devant quelqu’un du groupe.",
         "compromisingOnlyAnonymous": "Seulement dans une partie anonyme",

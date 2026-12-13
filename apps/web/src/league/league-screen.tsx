@@ -6,8 +6,9 @@ import type {
 } from '@thelever-app/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../components/confirm-dialog.tsx';
+import { FailedNotice } from '../components/failed-notice.tsx';
 import { Icon } from '../components/icon.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
 import { ScreenNote } from '../components/screen-note.tsx';
@@ -15,6 +16,7 @@ import { SelfPlayerIdProvider } from '../components/self-player.tsx';
 import { leaguePath } from '../daily/daily-paths.ts';
 import type { Shared } from '../game/game-menu.tsx';
 import { GameToast } from '../game/game-toast.tsx';
+import { MomentToast } from '../game/report-thanks.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import toast from '../screens/dilemma-screen.module.css';
 import { deviceLanguage } from '../i18n/i18n.ts';
@@ -188,7 +190,21 @@ function MemberLeague({
   const [takingOut, setTakingOut] = useState<LeagueDto['members'][number]>();
   const [attempt, setAttempt] = useState(0);
   const [reporting, setReporting] = useState(false);
+  // Reported from this screen: sent shows it in the menu at once, taken thanks for it.
+  const [reportsSent, setReportsSent] = useState<readonly LeagueAmbienceDto[]>([]);
   const [reportedHere, setReportedHere] = useState<readonly LeagueAmbienceDto[]>([]);
+  // What the server did not take, said over the screen until the member closes it.
+  const [failed, setFailed] = useState(false);
+  const failing = () => setFailed(true);
+  // Just created, its invitation copied instead of shared: said once, then gone from the history.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const justCopied = (location.state as { readonly copied?: unknown } | null)?.copied === true;
+  const [copied, setCopied] = useState(justCopied);
+  const forgetCopied = useCallback(() => setCopied(false), []);
+  useEffect(() => {
+    if (justCopied) void navigate(location, { replace: true, state: null });
+  }, [justCopied, navigate, location]);
   const held = useRef<AnswerDraft>(undefined);
   const founder = league.founderId === league.youId;
   const step = stepOf(league, previousSeen, chosen);
@@ -219,15 +235,22 @@ function MemberLeague({
   const report = (reason: ReportReasonDto, comment: string) => {
     if (!shown) return;
     setReporting(false);
-    setReportedHere((ambiences) => [...ambiences, shown.ambience]);
+    const { ambience } = shown;
+    setReportsSent((ambiences) => [...ambiences, ambience]);
     void api
       .reportLeagueDilemma(league.leagueId, {
-        ambience: shown.ambience,
+        ambience,
         reason,
         ...(comment.trim() && { comment: comment.trim() }),
         language: shown.reading.language,
       })
-      .catch(() => undefined)
+      .then(
+        () => setReportedHere((ambiences) => [...ambiences, ambience]),
+        () => {
+          setReportsSent((ambiences) => ambiences.filter((sent) => sent !== ambience));
+          failing();
+        },
+      )
       .finally(() => onChange());
   };
 
@@ -240,7 +263,7 @@ function MemberLeague({
       report={
         todayOnScreen
           ? {
-              reported: shown.reported || reportedHere.includes(shown.ambience),
+              reported: shown.reported || reportsSent.includes(shown.ambience),
               onReport: () => setReporting(true),
             }
           : undefined
@@ -260,6 +283,8 @@ function MemberLeague({
         onSend={report}
         note={t('league.reportNote')}
       />
+      {failed && <FailedNotice onDismiss={() => setFailed(false)} />}
+      {copied && <MomentToast text={t('gameMenu.copied')} onDone={forgetCopied} />}
       {shown && reportedHere.includes(shown.ambience) && (
         <GameToast>
           <p className={toast.thanks}>
@@ -279,7 +304,10 @@ function MemberLeague({
           onOpenChange={setMembersOpen}
           onTakeOut={setTakingOut}
           onBringBack={(memberId) =>
-            void api.bringBackToLeague(league.leagueId, memberId).finally(() => onChange())
+            void api
+              .bringBackToLeague(league.leagueId, memberId)
+              .catch(failing)
+              .finally(() => onChange())
           }
         />
       )}
@@ -294,7 +322,10 @@ function MemberLeague({
         onConfirm={() => {
           if (!takingOut) return;
           setTakingOut(undefined);
-          void api.takeOutOfLeague(league.leagueId, takingOut.memberId).finally(() => onChange());
+          void api
+            .takeOutOfLeague(league.leagueId, takingOut.memberId)
+            .catch(failing)
+            .finally(() => onChange());
         }}
       />
       <ConfirmDialog
@@ -311,7 +342,10 @@ function MemberLeague({
         cancel={t('league.leave.cancel')}
         onConfirm={() => {
           setLeaving(false);
-          void api.leaveLeague(league.leagueId).then(onHome, () => onChange());
+          void api.leaveLeague(league.leagueId).then(onHome, () => {
+            failing();
+            onChange();
+          });
         }}
       />
     </>

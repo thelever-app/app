@@ -604,7 +604,7 @@
     "ambience": {
       "label": "Atmosfera",
       "change": "Cambia",
-      "hint": "Torna a 8 round casuali; la lingua, il tempo e i dilemmi nuovi restano."
+      "hint": "Torna a 8 round casuali; il tempo e i dilemmi nuovi restano."
     },
     "compromising": {
       "label": "Dilemmi compromettenti",
@@ -873,7 +873,7 @@
     },
     "age": {
       "title": "In che anno sei nato o nata?",
-      "lead": "Serve a mostrarti dilemmi, stanze e pubblicità adatti alla tua età.",
+      "lead": "Serve a mostrarti dilemmi, stanze e pubblicità adatti alla tua età. Se sbagli, scrivici.",
       "year": "Anno di nascita",
       "chooseYear": "Scegli un anno",
       "month": "Mese di nascita",
@@ -1279,7 +1279,7 @@
       "settings": {
         "lead": "Le stesse impostazioni di una stanza. Senza modifiche, la partita segue l’atmosfera.",
         "fewPeople": "Servono 3 persone e siete in {{people, number}}.",
-        "ambienceHint": "Torna a 8 round casuali; la scadenza e i dilemmi nuovi restano.",
+        "ambienceHint": "Torna a {{count, number}} round casuali; la scadenza e i dilemmi nuovi restano.",
         "roundsHint": "Ogni round gioca un dilemma casuale o uno che scegli tu.",
         "compromisingHint": "Possono metterti in imbarazzo davanti a qualcuno del gruppo.",
         "compromisingOnlyAnonymous": "Solo in una partita anonima",

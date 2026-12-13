@@ -72,8 +72,11 @@ interface RevealScreenProps {
    * reactions, nobody would see them at the time.
    */
   readonly onReact?: ((target: ReactionTarget, emoji: string) => Promise<void>) | undefined;
-  /** Reports the dilemma of the reveal to Moderation, once. */
-  readonly onReport: (reason: ReportReasonDto, comment: string) => void;
+  /**
+   * Reports the dilemma of the reveal to Moderation, once. A promise, as in a sent game, thanks once
+   * it is sent; whoever gave it says when it fails.
+   */
+  readonly onReport: (reason: ReportReasonDto, comment: string) => void | Promise<unknown>;
   /** Reports the nickname of another player to Moderation, from the players of a room. */
   readonly onReportNickname?:
     ((playerId: string, reason: NicknameReportReasonDto, comment: string) => void) | undefined;
@@ -287,9 +290,11 @@ export function RevealScreen({
         open={reporting.step === 'dilemma'}
         onOpenChange={(open) => !open && closeReport()}
         onSend={(reason, comment) => {
-          onReport(reason, comment);
+          const thank = () => setThanked(true);
           setReportedHere(true);
-          setThanked(true);
+          const sent = onReport(reason, comment);
+          if (sent instanceof Promise) void sent.then(thank, () => setReportedHere(false));
+          else thank();
           closeReport();
         }}
       />

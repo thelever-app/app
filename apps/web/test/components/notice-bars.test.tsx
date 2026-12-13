@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AnswerNotSaved } from '../../src/components/answer-not-saved.tsx';
+import { FailedNotice } from '../../src/components/failed-notice.tsx';
 import { PausedBar } from '../../src/components/paused-bar.tsx';
 import { ReconnectingBar } from '../../src/components/reconnecting-bar.tsx';
 import { renderWithProviders } from '../support/render.tsx';
@@ -60,5 +61,15 @@ describe('AnswerNotSaved', () => {
 
     // Assert
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+});
+
+describe('FailedNotice', () => {
+  it('should alert that something failed and can be tried again, unless told what', async () => {
+    // Act
+    const { t } = await renderWithProviders(<FailedNotice onDismiss={() => {}} />);
+
+    // Assert
+    expect(screen.getByRole('alert').textContent).toContain(t('roomErrors.unknown'));
   });
 });

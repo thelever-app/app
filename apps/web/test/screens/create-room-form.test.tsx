@@ -84,9 +84,9 @@ describe('CreateRoomForm', () => {
     expect(document.querySelector('input[name="place"]')).toBeNull();
   });
 
-  it('should create the room in the language of the device, remember the nickname and enter it', async () => {
+  it('should create the room in the language of the device, remember the nickname and enter it in place of the form', async () => {
     // Arrange
-    const { api, fill, submit, location } = await renderForm(async () => CREATED);
+    const { api, fill, submit, location, navigationType } = await renderForm(async () => CREATED);
     fill({ nickname: ' Ana ' });
 
     // Act
@@ -94,6 +94,7 @@ describe('CreateRoomForm', () => {
 
     // Assert
     await waitFor(() => expect(location()).toBe('/rooms/test-room-id'));
+    expect(navigationType()).toBe('REPLACE');
     expect(api.createRoom).toHaveBeenCalledWith({
       nickname: ' Ana ',
       ambience: 'classic',

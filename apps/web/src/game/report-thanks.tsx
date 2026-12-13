@@ -10,6 +10,17 @@ export const THANKS_MS = 4000;
 /** «Gracias, lo revisaremos.», for a moment, once a report is sent. */
 export function ReportThanks({ onDone }: { readonly onDone: () => void }) {
   const { t } = useTranslation();
+  return <MomentToast text={t('reportSent.thanks')} onDone={onDone} />;
+}
+
+/** Something done, said for a moment over the screen, as the thanks for a report. */
+export function MomentToast({
+  text,
+  onDone,
+}: {
+  readonly text: string;
+  readonly onDone: () => void;
+}) {
   useEffect(() => {
     const done = setTimeout(onDone, THANKS_MS);
     return () => clearTimeout(done);
@@ -21,7 +32,7 @@ export function ReportThanks({ onDone }: { readonly onDone: () => void }) {
         <span className={styles.icon}>
           <Icon name="checkCircle" size={20} />
         </span>
-        <strong className={styles.signal}>{t('reportSent.thanks')}</strong>
+        <strong className={styles.signal}>{text}</strong>
       </p>
     </GameToast>
   );

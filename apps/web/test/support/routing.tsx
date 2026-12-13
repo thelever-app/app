@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { vi } from 'vitest';
 import { createI18n } from '../../src/i18n/i18n.ts';
 import type { FirstAccessResponseDto } from '@thelever-app/protocol';
@@ -98,11 +98,15 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
   };
 }
 
-/** Where the screen is now, and what the history keeps with it, for a test to read after it navigates. */
+/**
+ * Where the screen is now, what the history keeps with it and how it got there, for a test to read
+ * after it navigates.
+ */
 function Location() {
   const { pathname, state } = useLocation();
+  const type = useNavigationType();
   return (
-    <output data-testid="location" data-state={JSON.stringify(state)}>
+    <output data-testid="location" data-state={JSON.stringify(state)} data-type={type}>
       {pathname}
     </output>
   );
@@ -152,5 +156,7 @@ export async function renderAtRoute(
   const location = () => rendered.getByTestId('location').textContent;
   const locationState = (): unknown =>
     JSON.parse(rendered.getByTestId('location').dataset.state ?? 'null');
-  return { ...rendered, t: i18n.t, i18n, preference, location, locationState };
+  // REPLACE when the screen took the place of the one before in the history, PUSH when it added one.
+  const navigationType = () => rendered.getByTestId('location').dataset.type;
+  return { ...rendered, t: i18n.t, i18n, preference, location, locationState, navigationType };
 }

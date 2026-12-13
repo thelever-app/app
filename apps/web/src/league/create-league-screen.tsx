@@ -80,11 +80,15 @@ export function CreateLeagueScreen() {
       });
       rememberNickname(nickname.trim());
       const link = new URL(leaguePath(leagueId), window.location.origin).toString();
-      await shareWithLink(
+      const shared = await shareWithLink(
         t('league.invitation', { nickname: nickname.trim(), name: name.trim() }),
         link,
       );
-      void navigate(leaguePath(leagueId), { replace: true });
+      // Copied, there being no share sheet: the league says so when it opens.
+      void navigate(leaguePath(leagueId), {
+        replace: true,
+        state: shared === 'copied' ? { copied: true } : null,
+      });
       return false;
     } catch {
       return true;

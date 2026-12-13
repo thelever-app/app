@@ -87,10 +87,13 @@ export function fitsPeople(ambience: AmbienceDto, people: number): boolean {
   return people >= MINIMUM_PLAYERS[VARIANT_OF_AMBIENCE[ambience]];
 }
 
-/** What the first step still misses before going on; none once nothing is missing. */
-export function missingWho({ nickname, members }: SendWizard): 'nickname' | 'member' | undefined {
-  if (nickname.trim() === '') return 'nickname';
-  if (members.length === 0) return 'member';
+/**
+ * What the first step still misses before going on; none once nothing is missing. A nickname
+ * written that can be added counts, as going on adds it.
+ */
+export function missingWho(wizard: SendWizard): 'nickname' | 'member' | undefined {
+  if (wizard.nickname.trim() === '') return 'nickname';
+  if (wizard.members.length === 0 && !canAdd(wizard)) return 'member';
   return undefined;
 }
 
@@ -140,8 +143,10 @@ export function sendWizard(state: SendWizard, action: SendAction): SendWizard {
         : state;
     case 'next':
       if (state.step === 'who' && missingWho(state) === undefined) {
-        const fits = state.ambience && fitsPeople(state.ambience, peopleOf(state));
-        return { ...state, step: 'ambience', ambience: fits ? state.ambience : undefined };
+        // The nickname written goes in as «Añadir» would take it; one that cannot was told so.
+        const added = { ...sendWizard(state, { type: 'add' }), draft: '' };
+        const fits = added.ambience && fitsPeople(added.ambience, peopleOf(added));
+        return { ...added, step: 'ambience', ambience: fits ? added.ambience : undefined };
       }
       if (state.step === 'ambience' && state.ambience !== undefined) {
         return { ...state, step: 'settings' };

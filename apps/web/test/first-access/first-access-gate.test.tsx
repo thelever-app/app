@@ -22,6 +22,7 @@ const ASKS_FOR_THE_DOCUMENTS: FirstAccessResponseDto = {
 
 afterEach(() => {
   localStorage.clear();
+  delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
 });
 
 function gate() {
@@ -316,6 +317,27 @@ describe('FirstAccessGate', () => {
     const said = screen.getAllByRole('status').map(({ textContent }) => textContent);
     expect(said).toContain(t('firstAccess.consent.declined').replace(/<\/?strong>/g, ''));
     expect(screen.queryByRole('heading', { name: 'The app' })).toBeNull();
+  });
+
+  it('should bring into view why it stays, for who scrolled down to decline', async () => {
+    // Arrange
+    const scrollIntoView = vi.fn();
+    // The test browser lays nothing out, and has no scrolling of its own.
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+    const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_DOCUMENTS) });
+    const { t } = await renderAtRoute(gate(), { api });
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('firstAccess.decline') }));
+
+    // Assert
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).textContent).toBe(
+      t('firstAccess.consent.declined').replace(/<\/?strong>/g, ''),
+    );
   });
 
   it('should ask for the new terms on a screen of their own', async () => {
