@@ -22,6 +22,7 @@ const ASKS_FOR_THE_DOCUMENTS: FirstAccessResponseDto = {
 
 afterEach(() => {
   localStorage.clear();
+  delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
 });
 
 function gate() {
@@ -333,7 +334,6 @@ describe('FirstAccessGate', () => {
     fireEvent.click(await screen.findByRole('button', { name: t('firstAccess.decline') }));
 
     // Assert
-    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
     expect(scrollIntoView).toHaveBeenCalledOnce();
     expect((scrollIntoView.mock.contexts[0] as HTMLElement).textContent).toBe(
       t('firstAccess.consent.declined').replace(/<\/?strong>/g, ''),

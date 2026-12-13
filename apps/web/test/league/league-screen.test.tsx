@@ -13,6 +13,7 @@ import { AVATAR, league, preview, reveal, today } from './league-fixtures.ts';
 afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 /** The label of the head of a reveal, whose name and stage are parts of one line. */
@@ -600,6 +601,8 @@ describe('LeagueScreen, for a member', () => {
       state: { copied: true },
     });
     const shown = await screen.findByText('Enlace copiado');
+    // Gone from the history at once: coming back to the league does not say it again.
+    await waitFor(() => expect(locationState()).toBeNull());
 
     // Act
     await vi.advanceTimersByTimeAsync(THANKS_MS);
@@ -607,9 +610,29 @@ describe('LeagueScreen, for a member', () => {
     // Assert
     expect(shown).toBeDefined();
     await waitFor(() => expect(screen.queryByText('Enlace copiado')).toBeNull());
-    // Gone from the history too: going back to the league does not say it again.
-    expect(locationState()).toBeNull();
-    vi.useRealTimers();
+  });
+
+  it('should take a report as made while it is on its way, and offer it again if it fails', async () => {
+    // Arrange
+    let fail: (reason: Error) => void = () => undefined;
+    const reportLeagueDilemma = vi.fn(() => new Promise<void>((_, reject) => (fail = reject)));
+    await renderLeague(
+      fakeRoomApi({ ...asMember(), league: vi.fn(async () => league()), reportLeagueDilemma }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reportar este dilema' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Ofensivo' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+
+    // Assert
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    expect(await screen.findByText('Ya reportaste este dilema')).toBeDefined();
+    expect(screen.queryByText('Gracias, lo revisaremos.')).toBeNull();
+    fail(new Error('offline'));
+    expect(await screen.findByRole('button', { name: 'Reportar este dilema' })).toBeDefined();
+    expect(await screen.findByText('Algo ha fallado. Inténtalo otra vez.')).toBeDefined();
   });
 
   it('should thank for a report only once it is sent, and say so when it fails', async () => {

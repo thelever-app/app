@@ -428,6 +428,52 @@ describe('SentGameScreen', () => {
     expect(screen.queryByText('Gracias, lo revisaremos.')).toBeNull();
   });
 
+  it('should take a report as made while it is on its way, and offer it again if it fails', async () => {
+    // Arrange
+    let fail: (reason: Error) => void = () => undefined;
+    const reportSentDilemma = vi.fn(() => new Promise<void>((_, reject) => (fail = reject)));
+    const { rendered } = openLink([asLuis()], { reportSentDilemma });
+    await rendered;
+    await screen.findByText('Dilema 1 de 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reportar este dilema' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Confuso' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+
+    // Assert
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    expect(await screen.findByText('Ya reportaste este dilema')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Reportar este dilema' })).toBeNull();
+    fail(new Error('offline'));
+    expect(await screen.findByRole('button', { name: 'Reportar este dilema' })).toBeDefined();
+    expect(reportSentDilemma).toHaveBeenCalledOnce();
+  });
+
+  it('should take a report from a reveal as made while it is on its way, and offer it again if it fails', async () => {
+    // Arrange
+    localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');
+    let fail: (reason: Error) => void = () => undefined;
+    const reportSentDilemma = vi.fn(() => new Promise<void>((_, reject) => (fail = reject)));
+    const { rendered } = openLink([closedAsLuis()], { reportSentDilemma });
+    await rendered;
+    fireEvent.click(await screen.findByRole('button', { name: 'Repasar los dilemas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reportar este dilema' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Confuso' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+
+    // Assert
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    expect(await screen.findByText('Ya reportaste este dilema')).toBeDefined();
+    expect(screen.queryByText('Gracias, lo revisaremos.')).toBeNull();
+    fail(new Error('offline'));
+    expect(await screen.findByRole('button', { name: 'Reportar este dilema' })).toBeDefined();
+  });
+
   it('should offer no sitting out while the member changes the answers', async () => {
     // Arrange
     const luis = asLuis();

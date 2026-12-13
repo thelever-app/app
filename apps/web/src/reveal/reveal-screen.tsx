@@ -290,12 +290,10 @@ export function RevealScreen({
         open={reporting.step === 'dilemma'}
         onOpenChange={(open) => !open && closeReport()}
         onSend={(reason, comment) => {
-          const thank = () => {
-            setReportedHere(true);
-            setThanked(true);
-          };
+          const thank = () => setThanked(true);
+          setReportedHere(true);
           const sent = onReport(reason, comment);
-          if (sent instanceof Promise) void sent.then(thank, () => undefined);
+          if (sent instanceof Promise) void sent.then(thank, () => setReportedHere(false));
           else thank();
           closeReport();
         }}

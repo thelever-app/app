@@ -1445,7 +1445,8 @@ async function voteOn(page: Page): Promise<void> {
 
 /**
  * Today's dilemma of the league on screen: the second option unless the vote of the day is given,
- * the second predicted of everyone and «Listo»; done once the league shows its reveal.
+ * the second predicted of everyone and «Listo»; done once the league shows its reveal, at once
+ * when there is nobody to predict.
  */
 async function answerOn(page: Page, member: string): Promise<void> {
   let step = await stepOn(page);
@@ -1456,10 +1457,13 @@ async function answerOn(page: Page, member: string): Promise<void> {
   if (step === 'vote') await voteOn(page);
   else if (step !== 'predict') throw new Error(`${member} has nothing to answer in the league`);
   const done = page.getByRole('button', { name: spanish('predict.next'), exact: true });
+  const revealed = page.getByTestId('league-reveal');
   await done
     .or(page.getByRole('radiogroup', { name: unanchored(templateOf('predict.voteOf')) }))
+    .or(revealed)
     .first()
     .waitFor();
+  if (await revealed.isVisible()) return;
   for (const group of await page
     .getByRole('radiogroup', { name: unanchored(templateOf('predict.voteOf')) })
     .all()) {

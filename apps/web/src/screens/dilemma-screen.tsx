@@ -144,8 +144,10 @@ export function DilemmaScreen({
   const [reportedHere, setReportedHere] = useState<{ readonly offensive: boolean } | undefined>(
     undefined,
   );
+  // Sent from here: reported in the menu at once, so it is not sent twice while on its way.
+  const [reportSent, setReportSent] = useState(false);
   const reported =
-    reportedHere !== undefined || game.reports.some((r) => r.dilemmaId === dilemmaId);
+    reportSent || reportedHere !== undefined || game.reports.some((r) => r.dilemmaId === dilemmaId);
 
   const confirm = (answer: AnswerDraft) => {
     onAnswer(answer);
@@ -284,8 +286,9 @@ export function DilemmaScreen({
         onOpenChange={setIsReportOpen}
         onSend={(reason, comment) => {
           const thank = () => setReportedHere({ offensive: reason === 'offensive' });
+          setReportSent(true);
           const sent = onReport?.(dilemmaId, reason, comment);
-          if (sent instanceof Promise) void sent.then(thank, () => undefined);
+          if (sent instanceof Promise) void sent.then(thank, () => setReportSent(false));
           else thank();
           setIsReportOpen(false);
         }}

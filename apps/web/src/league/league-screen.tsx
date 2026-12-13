@@ -190,6 +190,8 @@ function MemberLeague({
   const [takingOut, setTakingOut] = useState<LeagueDto['members'][number]>();
   const [attempt, setAttempt] = useState(0);
   const [reporting, setReporting] = useState(false);
+  // Reported from this screen: sent shows it in the menu at once, taken thanks for it.
+  const [reportsSent, setReportsSent] = useState<readonly LeagueAmbienceDto[]>([]);
   const [reportedHere, setReportedHere] = useState<readonly LeagueAmbienceDto[]>([]);
   // What the server did not take, said over the screen until the member closes it.
   const [failed, setFailed] = useState(false);
@@ -197,11 +199,12 @@ function MemberLeague({
   // Just created, its invitation copied instead of shared: said once, then gone from the history.
   const location = useLocation();
   const navigate = useNavigate();
-  const copied = (location.state as { readonly copied?: unknown } | null)?.copied === true;
-  const forgetCopied = useCallback(
-    () => void navigate(location, { replace: true, state: null }),
-    [navigate, location],
-  );
+  const justCopied = (location.state as { readonly copied?: unknown } | null)?.copied === true;
+  const [copied, setCopied] = useState(justCopied);
+  const forgetCopied = useCallback(() => setCopied(false), []);
+  useEffect(() => {
+    if (justCopied) void navigate(location, { replace: true, state: null });
+  }, [justCopied, navigate, location]);
   const held = useRef<AnswerDraft>(undefined);
   const founder = league.founderId === league.youId;
   const step = stepOf(league, previousSeen, chosen);
@@ -232,14 +235,22 @@ function MemberLeague({
   const report = (reason: ReportReasonDto, comment: string) => {
     if (!shown) return;
     setReporting(false);
+    const { ambience } = shown;
+    setReportsSent((ambiences) => [...ambiences, ambience]);
     void api
       .reportLeagueDilemma(league.leagueId, {
-        ambience: shown.ambience,
+        ambience,
         reason,
         ...(comment.trim() && { comment: comment.trim() }),
         language: shown.reading.language,
       })
-      .then(() => setReportedHere((ambiences) => [...ambiences, shown.ambience]), failing)
+      .then(
+        () => setReportedHere((ambiences) => [...ambiences, ambience]),
+        () => {
+          setReportsSent((ambiences) => ambiences.filter((sent) => sent !== ambience));
+          failing();
+        },
+      )
       .finally(() => onChange());
   };
 
@@ -252,7 +263,7 @@ function MemberLeague({
       report={
         todayOnScreen
           ? {
-              reported: shown.reported || reportedHere.includes(shown.ambience),
+              reported: shown.reported || reportsSent.includes(shown.ambience),
               onReport: () => setReporting(true),
             }
           : undefined
