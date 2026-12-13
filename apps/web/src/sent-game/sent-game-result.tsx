@@ -26,7 +26,11 @@ type Stage =
 interface SentGameResultProps {
   readonly game: ClaimedSentGame;
   readonly onLike: (position: number, liked: boolean) => Promise<void>;
-  readonly onReport: (dilemmaId: string, reason: ReportReasonDto, comment: string) => void;
+  readonly onReport: (
+    dilemmaId: string,
+    reason: ReportReasonDto,
+    comment: string,
+  ) => void | Promise<unknown>;
   readonly onShareLink: () => Promise<Shared>;
   readonly onSendAnother: () => void;
   /** When the result is deleted, as the screen says it. */

@@ -131,11 +131,22 @@ export function SendScreen() {
       ? startWizard({ ...from, fromAnother: true })
       : startWizard({ nickname: lastNickname(), avatar: randomAvatar() }),
   );
+  // Without a share sheet the link is copied, on sending or later: the screen says so.
+  const [copied, setCopied] = useState(false);
+  const onCopied = () => setCopied(true);
   const home = () => goHome();
   useStepsInHistory(wizard, dispatch);
 
   if (wizard.sent) {
-    return <SentScreen wizard={wizard} sent={wizard.sent} onHome={home} />;
+    return (
+      <SentScreen
+        wizard={wizard}
+        sent={wizard.sent}
+        copied={copied}
+        onCopied={onCopied}
+        onHome={home}
+      />
+    );
   }
   const number = STEPS.indexOf(wizard.step as (typeof STEPS)[number]) + 1;
   return (
@@ -182,7 +193,12 @@ export function SendScreen() {
       {wizard.step === 'who' && <WhoStep wizard={wizard} dispatch={dispatch} />}
       {wizard.step === 'ambience' && <AmbienceStep wizard={wizard} dispatch={dispatch} />}
       {wizard.step === 'settings' && wizard.ambience && (
-        <SettingsStep wizard={wizard} ambience={wizard.ambience} dispatch={dispatch} />
+        <SettingsStep
+          wizard={wizard}
+          ambience={wizard.ambience}
+          dispatch={dispatch}
+          onCopied={onCopied}
+        />
       )}
     </div>
   );
@@ -471,7 +487,8 @@ function SettingsStep({
   wizard,
   ambience,
   dispatch,
-}: StepProps & { readonly ambience: AmbienceDto }) {
+  onCopied,
+}: StepProps & { readonly ambience: AmbienceDto; readonly onCopied: () => void }) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const underEighteen = useUnderEighteen();
@@ -542,10 +559,11 @@ function SettingsStep({
       });
       const parts = whenPartsOf(new Date(sent.deadlineAt), new Date(), i18n.language);
       const invite = inviteOf(t, request.nickname, request.name, parts);
-      await shareWithLink(
+      const shared = await shareWithLink(
         play.adultsOnly ? `${invite} · ${t('sentGame.share.adultsOnly')}` : invite,
         sentGameLink(sent.sentGameId),
       );
+      if (shared === 'copied') onCopied();
     } catch (failure) {
       setError(codeOf(failure));
     } finally {
@@ -566,7 +584,7 @@ function SettingsStep({
         anonymousLocked={people < 3 ? t('sentGame.send.settings.fewPeople', { people }) : undefined}
         sourceFor={sourceFor}
         texts={{
-          ambienceHint: t('sentGame.send.settings.ambienceHint'),
+          ambienceHint: t('sentGame.send.settings.ambienceHint', { count: SENT_GAME_DILEMMAS }),
           roundsHint: t('sentGame.send.settings.roundsHint'),
           compromisingHint: t('sentGame.send.settings.compromisingHint'),
           compromisingOnlyAnonymous: t('sentGame.send.settings.compromisingOnlyAnonymous'),
@@ -664,10 +682,15 @@ function SettingsStep({
 function SentScreen({
   wizard,
   sent,
+  copied,
+  onCopied,
   onHome,
 }: {
   readonly wizard: SendWizard;
   readonly sent: Sent;
+  /** The link went to the clipboard, there being no share sheet. */
+  readonly copied: boolean;
+  readonly onCopied: () => void;
   readonly onHome: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -695,7 +718,11 @@ function SentScreen({
   const parts = whenPartsOf(deadline, now, i18n.language);
   const name = wizard.name.trim() || undefined;
   const invite = inviteOf(t, wizard.nickname, name, parts);
-  const share = () => shareWithLink(invite, link);
+  const share = () =>
+    shareWithLink(invite, link).then((shared) => {
+      if (shared === 'copied') onCopied();
+      return shared;
+    });
   return (
     <StatusScreen
       header={
@@ -726,7 +753,7 @@ function SentScreen({
           <StatusAction
             kind="secondary"
             icon="iosShare"
-            label={t('gameMenu.share')}
+            label={copied ? t('gameMenu.copied') : t('gameMenu.share')}
             link={link}
             onClick={() => void share()}
           />

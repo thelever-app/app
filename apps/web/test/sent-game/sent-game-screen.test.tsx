@@ -361,6 +361,73 @@ describe('SentGameScreen', () => {
     expect(playAgain).toHaveBeenCalledWith('test-sent-game-id');
   });
 
+  it('should say the answer was not saved when sending it fails, and show the dilemma again', async () => {
+    // Arrange
+    const answerSentDilemma = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const { rendered } = openLink([asLuis()], { answerSentDilemma });
+    await rendered;
+    fireEvent.click(await screen.findByRole('radio', { name: 'Opción 1A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    for (const card of screen.getAllByRole('radiogroup').slice(-2)) {
+      fireEvent.click(within(card).getAllByRole('radio')[0]!);
+    }
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente dilema' }));
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'No se ha guardado tu última respuesta. Elígela otra vez.',
+    );
+    expect(screen.getByText('Dilema 1 de 2')).toBeDefined();
+  });
+
+  it('should say sitting out failed, and stay on the dilemma', async () => {
+    // Arrange
+    const sitOut = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const { rendered } = openLink([asLuis()], { sitOut });
+    await rendered;
+    await screen.findByText('Dilema 1 de 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'No voy a jugar' }));
+    const sheet = await screen.findByRole('dialog', { name: '¿No vas a jugar?' });
+
+    // Act
+    fireEvent.click(within(sheet).getByRole('button', { name: 'No voy a jugar' }));
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Algo ha fallado. Inténtalo otra vez.',
+    );
+    expect(screen.getByText('Dilema 1 de 2')).toBeDefined();
+  });
+
+  it('should thank for a report only once it is sent, and say so when it fails', async () => {
+    // Arrange
+    const reportSentDilemma = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const { rendered } = openLink([asLuis()], { reportSentDilemma });
+    await rendered;
+    await screen.findByText('Dilema 1 de 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reportar este dilema' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Confuso' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Algo ha fallado. Inténtalo otra vez.',
+    );
+    expect(screen.queryByText('Gracias, lo revisaremos.')).toBeNull();
+  });
+
   it('should offer no sitting out while the member changes the answers', async () => {
     // Arrange
     const luis = asLuis();
@@ -484,7 +551,7 @@ describe('SentGameScreen', () => {
     expect(location()).toBe('/app');
   });
 
-  it('should say who is missing once finished, and remind them with the link', async () => {
+  it('should say who is missing once finished, and remind them with the link, copied without a share sheet', async () => {
     // Arrange
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
     vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
@@ -519,6 +586,7 @@ describe('SentGameScreen', () => {
     expect(writeText.mock.calls[0]![0]).toMatch(
       /^Faltan Ana y Marta por votar la partida de Ana\. Cierra .+\n.+\/sent\/test-sent-game-id$/,
     );
+    expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeDefined();
   });
 
   it('should tell whoever closed the game to tell the group before seeing the result', async () => {

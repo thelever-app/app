@@ -138,6 +138,31 @@ describe('SendScreen', () => {
     expect(location()).toBe('/sent/test-sent-game-id');
   });
 
+  it('should say the link was copied where the device has no share sheet', async () => {
+    // Arrange
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+    }));
+    await renderSend(fakeRoomApi({ sendGame }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeDefined();
+  });
+
   it('should send the name of the game, and say it in the message to the group', async () => {
     // Arrange
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -303,6 +328,26 @@ describe('SendScreen', () => {
     expect(full).toHaveProperty('disabled', true);
     await screen.findByRole('heading', { name: 'Ahora vota tú' });
     expect(sendGame.mock.calls[0]![0].settings?.rounds).toHaveLength(8);
+  });
+
+  it('should say that choosing the ambience again goes back to the 5 dilemmas of a sent game', async () => {
+    // Arrange
+    await renderSend();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: /Cambiar/ }));
+
+    // Assert
+    expect(
+      screen.getByText('Vuelve a 5 rondas aleatorias; el plazo y los dilemas nuevos se quedan.'),
+    ).toBeDefined();
   });
 
   it('should offer no rounds of the players, nor anonymous for two', async () => {

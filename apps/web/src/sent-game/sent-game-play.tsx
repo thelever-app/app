@@ -183,7 +183,11 @@ export function SentPlayScreen({
   readonly game: ClaimedSentGame;
   readonly position: number;
   readonly onAnswer: (answer: AnswerDraft) => void;
-  readonly onReport: (dilemmaId: string, reason: ReportReasonDto, comment: string) => void;
+  readonly onReport: (
+    dilemmaId: string,
+    reason: ReportReasonDto,
+    comment: string,
+  ) => void | Promise<unknown>;
   readonly onSkip: (dilemmaId: string) => void;
   readonly onShareLink: () => Promise<Shared>;
   readonly onLetGoOfNickname: () => void;
@@ -245,6 +249,20 @@ export function SentPlayScreen({
   );
 }
 
+/** «Recordar al grupo», which says so when the link was copied instead, there being no share sheet. */
+function RemindAction({ onRemind }: { readonly onRemind: () => Promise<Shared> }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  return (
+    <StatusAction
+      kind="primary"
+      icon="iosShare"
+      label={copied ? t('gameMenu.copied') : t('sentGame.finished.remind')}
+      onClick={() => void onRemind().then((shared) => setCopied(shared === 'copied'))}
+    />
+  );
+}
+
 /** «Has terminado»: who is still missing, a reminder to the group, and changing the answers. */
 export function FinishedScreen({
   header,
@@ -257,7 +275,7 @@ export function FinishedScreen({
   readonly game: ClaimedSentGame;
   /** When the result comes out. */
   readonly text: string;
-  readonly onRemind: () => void;
+  readonly onRemind: () => Promise<Shared>;
   readonly onChange: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -268,12 +286,7 @@ export function FinishedScreen({
       text={text}
       footer={
         <>
-          <StatusAction
-            kind="primary"
-            icon="iosShare"
-            label={t('sentGame.finished.remind')}
-            onClick={onRemind}
-          />
+          <RemindAction onRemind={onRemind} />
           {onChange && (
             <>
               <StatusAction
@@ -309,7 +322,7 @@ export function SittingOutScreen({
   readonly game: ClaimedSentGame;
   /** When the result comes out. */
   readonly text: string;
-  readonly onRemind: () => void;
+  readonly onRemind: () => Promise<Shared>;
   readonly onPlayAgain: () => void;
   readonly onHome: () => void;
 }) {
@@ -329,12 +342,7 @@ export function SittingOutScreen({
           <StatusAction kind="primary" label={t('sentGame.home')} onClick={onHome} />
         ) : (
           <>
-            <StatusAction
-              kind="primary"
-              icon="iosShare"
-              label={t('sentGame.finished.remind')}
-              onClick={onRemind}
-            />
+            <RemindAction onRemind={onRemind} />
             <StatusAction
               kind="secondary"
               label={t('sentGame.sittingOut.playAgain')}

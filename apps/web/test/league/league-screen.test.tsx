@@ -3,6 +3,7 @@ import { NICKNAME_MAX_LENGTH } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import { HOME_PATH } from '../../src/home-path.ts';
+import { THANKS_MS } from '../../src/game/report-thanks.tsx';
 import { CreateLeagueScreen } from '../../src/league/create-league-screen.tsx';
 import { LeagueScreen } from '../../src/league/league-screen.tsx';
 import { RoomApiError } from '../../src/room/room-api.ts';
@@ -20,7 +21,10 @@ function headLabel(text: string) {
     element?.tagName === 'P' && element.textContent === text;
 }
 
-function renderLeague(api = fakeRoomApi(), at = '/league/league-1') {
+function renderLeague(
+  api = fakeRoomApi(),
+  at: string | { pathname: string; state: unknown } = '/league/league-1',
+) {
   return renderAtRoute(<LeagueScreen />, { api, at, path: '/league/:leagueId' });
 }
 
@@ -88,6 +92,28 @@ describe('CreateLeagueScreen', () => {
         url: expect.stringContaining('/league/league-1'),
       }),
     );
+  });
+
+  it('should tell the league the invitation was copied where the device has no share sheet', async () => {
+    // Arrange
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+    const foundLeague = vi.fn(async () => ({ leagueId: 'league-1' }));
+    const { location, locationState } = await renderCreate(fakeRoomApi({ foundLeague }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre de la liga' }), {
+      target: { value: 'Los del insti' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Crear e invitar' }));
+
+    // Assert
+    await waitFor(() => expect(location()).toBe('/league/league-1'));
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(locationState()).toEqual({ copied: true });
   });
 
   it('should play both daily dilemmas when both are checked, and at least one', async () => {
@@ -564,6 +590,48 @@ describe('LeagueScreen, for a member', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Más opciones' }));
     expect(await screen.findByText('Ya reportaste este dilema')).toBeDefined();
+  });
+
+  it('should say for a moment that the invitation was copied, on opening the league just created', async () => {
+    // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { locationState } = await renderLeague(fakeRoomApi(asMember()), {
+      pathname: '/league/league-1',
+      state: { copied: true },
+    });
+    const shown = await screen.findByText('Enlace copiado');
+
+    // Act
+    await vi.advanceTimersByTimeAsync(THANKS_MS);
+
+    // Assert
+    expect(shown).toBeDefined();
+    await waitFor(() => expect(screen.queryByText('Enlace copiado')).toBeNull());
+    // Gone from the history too: going back to the league does not say it again.
+    expect(locationState()).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('should thank for a report only once it is sent, and say so when it fails', async () => {
+    // Arrange
+    const reportLeagueDilemma = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    await renderLeague(
+      fakeRoomApi({ ...asMember(), league: vi.fn(async () => league()), reportLeagueDilemma }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Más opciones' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reportar este dilema' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Ofensivo' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Algo ha fallado. Inténtalo otra vez.',
+    );
+    expect(screen.queryByText('Gracias, lo revisaremos.')).toBeNull();
   });
 
   it('should offer first in the menu to sign in, and go back to the league after it', async () => {

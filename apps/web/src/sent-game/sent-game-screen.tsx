@@ -8,6 +8,8 @@ import type { AnswerDraft } from '../room/room-provider.tsx';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
+import { AnswerNotSaved } from '../components/answer-not-saved.tsx';
+import { FailedNotice } from '../components/failed-notice.tsx';
 import { ScreenNote } from '../components/screen-note.tsx';
 import { GameMenu } from '../game/game-menu.tsx';
 import screen from '../screens/screen.module.css';
@@ -63,6 +65,8 @@ export function SentGameScreen() {
   // The member's own answer closed the game: they tell the group before seeing it.
   const [closedIt, setClosedIt] = useState(false);
   const [failedAnswer, setFailedAnswer] = useState(0);
+  // What the server did not take, said over the screen until the member closes it.
+  const [failed, setFailed] = useState<'answer' | 'action' | undefined>(undefined);
   // The sender manages the game: the sheet, and then what they confirm on it.
   const [managing, setManaging] = useState(false);
   const [confirming, setConfirming] = useState<Managing>();
@@ -163,7 +167,7 @@ export function SentGameScreen() {
     const missing = game.members
       .filter(({ finished }) => !finished)
       .map(({ nickname }) => nickname);
-    void share(
+    return share(
       t('sentGame.share.reminder', {
         count: missing.length,
         names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(missing),
@@ -173,15 +177,20 @@ export function SentGameScreen() {
       'reminder',
     );
   };
+  const failing = () => setFailed('action');
+  // The screen thanks once it is sent; a failure is said here instead.
   const report = (dilemmaId: string, reason: ReportReasonDto, comment: string) =>
-    void api
+    api
       .reportSentDilemma(sentGameId, {
         dilemmaId,
         reason,
         language,
         ...(comment.trim() && { comment: comment.trim() }),
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        failing();
+        throw error;
+      });
   const isSender = game.you.memberId === game.sender.memberId;
   const manage = isSender && !game.closed ? () => setManaging(true) : undefined;
   const statusHeader = (
@@ -209,15 +218,11 @@ export function SentGameScreen() {
     if (confirmed.kind === 'take-out') {
       void api
         .takeOut(sentGameId, confirmed.member.memberId)
-        .catch(() => undefined)
+        .catch(failing)
         .then(refresh)
         .then(afterClosing);
     } else if (confirmed.kind === 'close-now') {
-      void api
-        .closeNow(sentGameId)
-        .catch(() => undefined)
-        .then(refresh)
-        .then(afterClosing);
+      void api.closeNow(sentGameId).catch(failing).then(refresh).then(afterClosing);
     }
   };
 
@@ -263,12 +268,7 @@ export function SentGameScreen() {
             when: when(game.deadlineAt),
           })}
           onRemind={invite}
-          onPlayAgain={() =>
-            void api
-              .playAgain(sentGameId)
-              .catch(() => undefined)
-              .then(refresh)
-          }
+          onPlayAgain={() => void api.playAgain(sentGameId).catch(failing).then(refresh)}
           onHome={home}
         />
       );
@@ -296,7 +296,8 @@ export function SentGameScreen() {
         } catch {
           // Shown again from what the game has: the member answers it once more, on the same
           // dilemma also while changing the answers.
-          setFailedAnswer((failed) => failed + 1);
+          setFailedAnswer((count) => count + 1);
+          setFailed('answer');
           await refresh();
           return;
         }
@@ -315,26 +316,15 @@ export function SentGameScreen() {
           onAnswer={(draft) => void answer(draft)}
           onReport={report}
           onSkip={(dilemmaId) =>
-            void api
-              .skipSentDilemma(sentGameId, dilemmaId)
-              .catch(() => undefined)
-              .then(refresh)
+            void api.skipSentDilemma(sentGameId, dilemmaId).catch(failing).then(refresh)
           }
           onShareLink={shareLink}
           onLetGoOfNickname={() =>
-            void api
-              .letGoOfNickname(sentGameId)
-              .catch(() => undefined)
-              .then(refresh)
+            void api.letGoOfNickname(sentGameId).catch(failing).then(refresh)
           }
           onSitOut={
             changing === undefined
-              ? () =>
-                  void api
-                    .sitOut(sentGameId)
-                    .catch(() => undefined)
-                    .then(refresh)
-                    .then(afterClosing)
+              ? () => void api.sitOut(sentGameId).catch(failing).then(refresh).then(afterClosing)
               : undefined
           }
           onStopChanging={changing === undefined ? undefined : () => setChanging(undefined)}
@@ -347,6 +337,8 @@ export function SentGameScreen() {
   return (
     <SelfPlayerIdProvider playerId={game.you.memberId}>
       {content}
+      {failed === 'answer' && <AnswerNotSaved onDismiss={() => setFailed(undefined)} />}
+      {failed === 'action' && <FailedNotice onDismiss={() => setFailed(undefined)} />}
       {managing && (
         <ManageSheet
           game={game}

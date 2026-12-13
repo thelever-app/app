@@ -74,6 +74,23 @@ describe('sendWizard', () => {
     expect(missingWho(nameless)).toBe('nickname');
   });
 
+  it('should add on going on the nickname written but not added, and drop one that cannot be', () => {
+    // Arrange
+    const withLuis = after([{ type: 'draft', draft: 'Luis' }, { type: 'add' }]);
+
+    // Act
+    const alone = after([{ type: 'draft', draft: ' Luis ' }]);
+    const goneOn = after([{ type: 'draft', draft: ' Luis ' }, { type: 'next' }]);
+    const another = after([{ type: 'draft', draft: 'Marta' }, { type: 'next' }], withLuis);
+    const repeated = after([{ type: 'draft', draft: 'luis' }, { type: 'next' }], withLuis);
+
+    // Assert
+    expect(missingWho(alone)).toBeUndefined();
+    expect(goneOn).toMatchObject({ step: 'ambience', members: ['Luis'], draft: '' });
+    expect(another).toMatchObject({ step: 'ambience', members: ['Luis', 'Marta'], draft: '' });
+    expect(repeated).toMatchObject({ step: 'ambience', members: ['Luis'], draft: '' });
+  });
+
   it('should refuse an anonymous ambience for two, and let it go when the group shrinks', () => {
     // Arrange
     const three = after([
