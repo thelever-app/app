@@ -3,7 +3,7 @@ import { GAP_MARKER } from '@thelever-app/dilemmas/published';
 import { categoryPath, homePath, pagePath } from '../addresses.ts';
 import { type Html, html } from '../html.ts';
 import type { OwnPage, SiteTexts } from '../texts/site-texts.ts';
-import { assetPath } from '../serve/assets.ts';
+import { AVATARS_SHOWN, assetPath, avatarAsset } from '../serve/assets.ts';
 import { icon } from './icons.ts';
 import type { AdSlots, Owner } from './page.ts';
 
@@ -76,22 +76,13 @@ export function homeBody(
   </div>`;
 }
 
-/** Test data of the miniatures: who is in the room, by the face and the colour the app gives them. */
-const FACES = [
-  ['face-01', 'teal'],
-  ['face-02', 'khaki'],
-  ['face-03', 'rust'],
-  ['face-04', 'olive'],
-  ['face-05', 'cyan'],
-] as const;
-
 /** A code as the room gets one: five characters, without those that look alike. */
 const ROOM_CODE = 'K7QFM';
 
 function face(index: number): Html {
-  const [name, color] = FACES[index]!;
-  return html`<span class="mini-face mini-${color}"
-    ><img src="${assetPath(`faces/${name}.svg`)}" alt="" width="34" height="34"
+  const avatar = AVATARS_SHOWN[index]!;
+  return html`<span class="mini-face mini-${avatar.color}"
+    ><img src="${assetPath(avatarAsset(avatar))}" alt="" width="34" height="34"
   /></span>`;
 }
 

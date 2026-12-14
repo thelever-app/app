@@ -65,7 +65,7 @@ describe('the service of the public web', () => {
     const mascot = await request(app).get('/_site/mascot-waving.svg');
     const icon = await request(app).get('/_site/icon.svg');
     const scene = await request(app).get('/_site/waving-at-junction.svg');
-    const face = await request(app).get(assetPath('faces/face-01.svg'));
+    const face = await request(app).get(assetPath('avatars/face-01-hair-11-turquoise.svg'));
 
     // Assert
     expect(css.status).toBe(200);

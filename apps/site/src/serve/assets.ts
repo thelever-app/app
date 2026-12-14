@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { type Face, faceSvg } from '@thelever-app/ui';
+import { type Avatar, avatarSvg } from '@thelever-app/ui';
 
 function fileOf(specifier: string): string {
   return fileURLToPath(import.meta.resolve(specifier));
@@ -15,8 +15,19 @@ interface Asset {
   readonly type: string;
 }
 
-/** The faces the screens of the app in miniature show, drawn as the app draws them. */
-const FACES_SHOWN: readonly Face[] = ['face-01', 'face-02', 'face-03', 'face-04', 'face-05'];
+/** Who is in the room of the screens of the app in miniature, drawn as the app draws them. */
+export const AVATARS_SHOWN: readonly Avatar[] = [
+  { face: 'face-01', hair: 'hair-11', color: 'turquoise' },
+  { face: 'face-02', hair: 'hair-01', color: 'mustard' },
+  { face: 'face-07', hair: 'hair-08', color: 'coral' },
+  { face: 'face-05', hair: 'hair-32', color: 'lime' },
+  { face: 'face-03', hair: 'hair-06', color: 'sky' },
+];
+
+/** The name of the asset of an avatar. */
+export function avatarAsset({ face, hair, color }: Avatar): string {
+  return `avatars/${face}-${hair}-${color}.svg`;
+}
 
 /**
  * The files the pages load from /_site/, by name: the stylesheet, the fonts of the app, its icon
@@ -68,15 +79,15 @@ const FILES: ReadonlyMap<string, { readonly file: string; readonly type: string 
   }),
 );
 
-/** What the pages load from /_site/, by name: the files, and the faces of the players. */
+/** What the pages load from /_site/, by name: the files, and the avatars of the players. */
 export const ASSETS: ReadonlyMap<string, Asset> = new Map([
   ...[...FILES].map(([name, { file, type }]): [string, Asset] => [
     name,
     { content: readFileSync(file), type },
   ]),
-  ...FACES_SHOWN.map((face): [string, Asset] => [
-    `faces/${face}.svg`,
-    { content: Buffer.from(faceSvg(face)), type: 'image/svg+xml' },
+  ...AVATARS_SHOWN.map((avatar): [string, Asset] => [
+    avatarAsset(avatar),
+    { content: Buffer.from(avatarSvg(avatar)), type: 'image/svg+xml' },
   ]),
 ]);
 
