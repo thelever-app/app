@@ -49,9 +49,12 @@ select
     (percentile_cont(0.5) within group (order by closed.ms_to_close) / 3600000)::numeric,
     1
   ) as median_hours_to_close,
+  -- 2 and 8 hours, only for the games sent before 24 hours, 3 days and a week.
   count(*) filter (where sent.deadline_hours = 2) as deadline_2_hours,
   count(*) filter (where sent.deadline_hours = 8) as deadline_8_hours,
-  count(*) filter (where sent.deadline_hours = 24) as deadline_24_hours
+  count(*) filter (where sent.deadline_hours = 24) as deadline_24_hours,
+  count(*) filter (where sent.deadline_hours = 72) as deadline_3_days,
+  count(*) filter (where sent.deadline_hours = 168) as deadline_1_week
 from closed
 join sent using (sent_game_id)
 left join claimed using (sent_game_id)
