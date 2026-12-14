@@ -159,6 +159,8 @@ export async function startE2eStack(): Promise<void> {
       ACCESS_CODE_FILE: accessCodeFile,
       DBIP_COUNTRY_FILE: COUNTRIES_FILE,
       MAIL_OUTBOX_DIR: outbox,
+      // The browsers subscribe to the notices of the daily reminder with it; none is sent.
+      VAPID_PUBLIC_KEY: 'TestVapidPublicKey',
     }),
     start('pnpm', [
       '--filter',

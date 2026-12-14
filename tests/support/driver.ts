@@ -1576,7 +1576,7 @@ export interface GameDriver {
   untilMidnightIn(timeZone: string): Promise<void>;
   /** The clock moves that many milliseconds. */
   timePasses(ms: number): Promise<void>;
-  /** The hourly job runs: it closes what is due and forgets what is no longer kept. */
+  /** The hourly job runs: it closes what is due, sends the notices due and forgets what is no longer kept. */
   sweep(): Promise<void>;
 
   // The daily dilemma widget other websites embed. A visitor is called by their name, which names
@@ -1601,6 +1601,29 @@ export interface GameDriver {
   storedOnTheDeviceOf(visitor?: string): Promise<boolean>;
   /** The layout of the widget `visitor` sees, and whether it cuts the dilemma. Only on screen. */
   widgetLayoutSeenBy(visitor?: string): Promise<WidgetLayoutView>;
+
+  // The daily reminder: its notices go to the browser of each device.
+
+  /** `user` votes today's spicy dilemma and turns down the daily reminder it offers. */
+  turnDownTheDailyReminder(user: string): Promise<void>;
+  /** Whether the last vote of `user`, alone or in a league, offered them the daily reminder. */
+  dailyReminderOfferedTo(user: string): Promise<boolean>;
+  /** `user` accepts the daily reminder their vote offered them. */
+  acceptTheDailyReminder(user: string): Promise<void>;
+  /** Whether the daily reminder of `user` is on. */
+  dailyReminderOnFor(user: string): Promise<boolean>;
+  /** `user` turns the daily reminder on or off in the settings. */
+  switchTheDailyReminderInSettings(user: string, on: boolean): Promise<void>;
+  /** What the browser of `user` was told when they turned the reminder on, if it could not be. */
+  dailyReminderRefusalSeenBy(user: string): Promise<DailyReminderRefusal | undefined>;
+  /** The clock moves until the next time that hour starts in that time zone. */
+  untilTheHourIn(timeZone: string, hour: number): Promise<void>;
+  /** The notices the device of `user` got, in order. */
+  noticesOf(user: string): Promise<readonly NoticeView[]>;
+  /** `user` opens the last notice they got. */
+  openTheLastNotice(user: string): Promise<void>;
+  /** The browser of `user` cannot take the notices: an iPhone without the app on the home screen, or blocked. */
+  deviceWithoutNotices(user: string, why: DailyReminderRefusal): Promise<void>;
 
   // The leagues: a member is called by their nickname, which names their device too.
 
@@ -1838,6 +1861,17 @@ export interface DailyCardView {
   readonly thoughtLike: number | null;
   readonly warnedOfTheVote: boolean;
 }
+
+/** A notice of the daily reminder, as the device got it. */
+export interface NoticeView {
+  /** The daily dilemma whose question it brings, in the language of the device. */
+  readonly dilemmaId: string;
+  /** The league it says waits for the player, if one does. */
+  readonly league: string | null;
+}
+
+/** Why the browser could not take the notices: on an iPhone, only the app on the home screen does. */
+export type DailyReminderRefusal = 'not-on-the-home-screen' | 'blocked';
 
 export interface LeagueSetup {
   readonly name: string;

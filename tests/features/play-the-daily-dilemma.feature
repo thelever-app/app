@@ -103,3 +103,93 @@ Feature: Daily dilemma
   Scenario: No ad is shown before voting
     When the player sees today's dilemma before voting
     Then no ad is shown
+
+  Rule: The daily reminder
+
+    @ui
+    Scenario: The daily reminder is offered the first time the player votes
+      Given the player has never voted a daily dilemma
+      When the player votes today's dilemma
+      Then the player is offered the daily reminder
+
+    @ui
+    Scenario: The daily reminder is offered only once
+      Given the player turned down the daily reminder
+      When the player votes today's dilemma
+      Then the player is not offered the daily reminder
+
+    @ui
+    Scenario: The player turns on the daily reminder when it is offered
+      Given the player has never voted a daily dilemma
+      When the player votes today's dilemma
+      And accepts the daily reminder
+      Then the player has the daily reminder on
+
+    Scenario: A player who has not voted today gets a notice at 19:00
+      Given the player has the daily reminder on in Madrid
+      And has not voted any daily dilemma today
+      When it is 19:00 in Madrid
+      Then the player gets a notice of today's dilemma
+
+    Scenario: A player who has voted today gets no notice
+      Given the player has the daily reminder on in Madrid
+      And has voted today's dilemma
+      When it is 19:00 in Madrid
+      Then the player gets no notice
+
+    Scenario: Each player gets the notice at 19:00 in their time zone
+      Given a player with the daily reminder on in Madrid and a player with the daily reminder on in Mexico City
+      When it is 19:00 in Madrid
+      Then the player in Madrid gets a notice of today's dilemma
+      And the player in Mexico City gets no notice
+
+    Scenario: The notice says the league is waiting
+      Given the player has the daily reminder on in Madrid
+      And is in the league "Los del insti" of "Ana"
+      And has not voted any daily dilemma today
+      When it is 19:00 in Madrid
+      Then the notice says that "Los del insti" is waiting for the player
+
+    Scenario: The notices stop after 7 notices in a row not opened
+      Given the player has the daily reminder on in Madrid
+      And did not open the last 7 notices
+      When it is 19:00 in Madrid
+      Then the player gets no notice
+
+    Scenario: Opening a notice keeps the notices coming
+      Given the player has the daily reminder on in Madrid
+      And did not open 6 notices in a row
+      When the player opens the next notice
+      And does not open the 6 notices after it
+      And it is 19:00 in Madrid
+      Then the player gets a notice of today's dilemma
+
+    @ui
+    Scenario: The player turns off the daily reminder in Settings
+      Given the player has the daily reminder on
+      When the player turns off the daily reminder in Settings
+      Then the player does not have the daily reminder on
+
+    @ui
+    Scenario: The player turns on the daily reminder in Settings
+      Given the player turned down the daily reminder
+      When the player turns on the daily reminder in Settings
+      Then the player has the daily reminder on
+
+    Scenario: Erasing the personal data erases the daily reminder
+      Given the player has the daily reminder on in Madrid
+      When the personal data of the player is erased
+      And it is 19:00 in Madrid
+      Then the player gets no notice
+
+    @ui @screen
+    Scenario: On an iPhone the app has to be on the home screen
+      Given the player uses an iPhone without the app on the home screen
+      When the player accepts the daily reminder
+      Then the player is told how to add the app to the home screen
+
+    @ui @screen
+    Scenario: A browser that blocks the notices
+      Given the browser of the player blocks the notices of TheLever
+      When the player accepts the daily reminder
+      Then the player is told that the browser blocks the notices

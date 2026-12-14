@@ -213,6 +213,11 @@ Feature: Play the daily dilemma with the league
       When "Luis" opens the league
       Then "Luis" sees nothing of what "Pablo" answered until predicting the vote of "Pablo"
 
+    @ui
+    Scenario: The daily reminder is offered the first time the member answers in a league
+      When "Luis" answers today's dilemma in the league
+      Then "Luis" is offered the daily reminder
+
   Rule: The reveal of the day
 
     Background:

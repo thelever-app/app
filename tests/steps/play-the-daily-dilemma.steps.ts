@@ -106,11 +106,13 @@ Then("the player in Mexico City still has today's dilemma", async function (this
 
 When("the player votes today's dilemma", function (this: GameWorld) {
   // The vote goes with the prediction of the next step, as the screen sends both.
+  this.dailyVotePending = true;
 });
 
 When(
   'predicts that {int} % and {int} % of the world will vote each option',
   async function (this: GameWorld, first: number, second: number) {
+    this.dailyVotePending = false;
     this.worldPrediction = [first, second];
     await this.driver.voteTheDailyDilemma(this.player, { worldPrediction: [first, second] });
   },
