@@ -565,6 +565,8 @@ export {
   PredictLeagueDayUseCase,
   type PredictLeagueDayInput,
 } from './application/use-cases/predict-league-day.use-case.ts';
+export { ChangeLeagueProfileUseCase } from './application/use-cases/change-league-profile.use-case.ts';
+export type { ChangeLeagueProfileInput } from './application/use-cases/change-league-profile.use-case.ts';
 export { LeaveLeagueUseCase } from './application/use-cases/leave-league.use-case.ts';
 export { RecordLeagueReminderUseCase } from './application/use-cases/record-league-reminder.use-case.ts';
 export { ReportLeagueDilemmaUseCase } from './application/use-cases/report-league-dilemma.use-case.ts';

@@ -10,6 +10,7 @@ import { AdultsOnlyLeagueError } from '../../../domain/errors/adults-only-league
 import { AlreadyAnsweredTheDayError } from '../../../domain/errors/already-answered-the-day.error.ts';
 import { LeagueDayClosedError } from '../../../domain/errors/league-day-closed.error.ts';
 import { LeagueNotFoundError } from '../../../domain/errors/league-not-found.error.ts';
+import { NicknameInTheLeagueError } from '../../../domain/errors/nickname-in-the-league.error.ts';
 import { NoDailyDilemmaTodayError } from '../../../domain/errors/no-daily-dilemma-today.error.ts';
 import { NotInTheLeagueError } from '../../../domain/errors/not-in-the-league.error.ts';
 import type { Seal } from '../../../domain/vos/answer.vo.ts';
@@ -33,6 +34,7 @@ import { LeagueDayNotRevealedError } from '../../../domain/errors/league-day-not
 import { DilemmaAlreadyReportedError } from '../../../domain/errors/dilemma-already-reported.error.ts';
 import { GetLeagueUseCase } from '../../use-cases/get-league.use-case.ts';
 import { JoinLeagueUseCase } from '../../use-cases/join-league.use-case.ts';
+import { ChangeLeagueProfileUseCase } from '../../use-cases/change-league-profile.use-case.ts';
 import { LeaveLeagueUseCase } from '../../use-cases/leave-league.use-case.ts';
 import { PredictLeagueDayUseCase } from '../../use-cases/predict-league-day.use-case.ts';
 import { ListYourLeaguesUseCase } from '../../use-cases/list-your-leagues.use-case.ts';
@@ -102,6 +104,7 @@ function arrange() {
     predict: new PredictLeagueDayUseCase(leagues, days, clock),
     join,
     leave: new LeaveLeagueUseCase(leagues, days, clock, usage),
+    changeProfile: new ChangeLeagueProfileUseCase(leagues),
     takeOut: new TakeOutOfLeagueUseCase(leagues, usage),
     bringBack: new BringBackToLeagueUseCase(leagues, usage),
     list: new ListYourLeaguesUseCase(leagues, days, daily, clock),
@@ -289,6 +292,13 @@ describe('a league', () => {
       const league = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
       expect(league.today[0]?.answered).toHaveLength(1);
       expect(league.today[0]?.yourAnswer).toBeNull();
+      expect(
+        league.members.map(({ nickname, lastAnsweredOn }) => [nickname, lastAnsweredOn]),
+      ).toEqual([
+        ['Ana', null],
+        ['Luis', '2026-12-10'],
+        ['Marta', null],
+      ]);
     });
 
     it('takes the vote given alone, so the member only predicts', async () => {
@@ -747,6 +757,37 @@ describe('a league', () => {
       await expect(preview.execute({ leagueId, identity: 'marta-device' })).rejects.toThrow(
         LeagueNotFoundError,
       );
+    });
+
+    it('change their nickname and their avatar, which everyone in the league sees', async () => {
+      const { changeProfile, get, losDelInsti } = arrange();
+      const leagueId = await losDelInsti();
+      const avatar = { face: 'face-07', hair: 'hair-49', color: 'coral' };
+
+      await changeProfile.execute({
+        leagueId,
+        identity: 'luis-device',
+        nickname: 'Luisito',
+        avatar,
+      });
+
+      const league = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+      expect(league.members.map(({ nickname }) => nickname)).toEqual(['Ana', 'Luisito', 'Marta']);
+      expect(league.members[1]?.avatar).toEqual(avatar);
+    });
+
+    it('never take the nickname of another member', async () => {
+      const { changeProfile, losDelInsti } = arrange();
+      const leagueId = await losDelInsti();
+
+      await expect(
+        changeProfile.execute({
+          leagueId,
+          identity: 'luis-device',
+          nickname: 'marta',
+          avatar: AVATAR,
+        }),
+      ).rejects.toThrow(NicknameInTheLeagueError);
     });
 
     it('are taken out by the founder and brought back', async () => {

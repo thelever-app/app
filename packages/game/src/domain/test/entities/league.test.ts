@@ -201,6 +201,55 @@ describe('a league', () => {
     });
   });
 
+  describe('changing the nickname and the avatar of a member', () => {
+    it('lets a member change their nickname and their avatar', () => {
+      const league = founded();
+      join(league, 'Luis');
+      const avatar = new AvatarVO('face-07', 'hair-49', 'coral');
+
+      league.changeProfile('luis-device', { nickname: ' Luisito ', avatar });
+
+      expect(league.memberOf('luis-device')).toMatchObject({ nickname: 'Luisito', avatar });
+      expect(league.toSnapshot().version).toBe(3);
+    });
+
+    it('lets them keep their own nickname and take the avatar of another member', () => {
+      const league = founded();
+      join(league, 'Luis');
+
+      league.changeProfile('luis-device', { nickname: 'luis', avatar: AVATAR });
+
+      expect(league.memberOf('luis-device')?.nickname).toBe('luis');
+    });
+
+    it('never gives them the nickname of another member, taken out or not', () => {
+      const league = founded();
+      join(league, 'Luis');
+      join(league, 'Marta');
+      league.takeOut('ana-device', 'marta');
+
+      expect(() =>
+        league.changeProfile('luis-device', { nickname: ' ána ', avatar: AVATAR }),
+      ).toThrow(NicknameInTheLeagueError);
+      expect(() =>
+        league.changeProfile('luis-device', { nickname: 'Marta', avatar: AVATAR }),
+      ).toThrow(NicknameInTheLeagueError);
+    });
+
+    it('is only for its members', () => {
+      const league = founded();
+      join(league, 'Luis');
+      league.takeOut('ana-device', 'luis');
+
+      expect(() =>
+        league.changeProfile('luis-device', { nickname: 'Luis', avatar: AVATAR }),
+      ).toThrow(NotInTheLeagueError);
+      expect(() =>
+        league.changeProfile('stranger-device', { nickname: 'Pablo', avatar: AVATAR }),
+      ).toThrow(NotInTheLeagueError);
+    });
+  });
+
   describe('taking members out', () => {
     it('lets the founder take a member out, who cannot come back by the link', () => {
       const league = founded();
