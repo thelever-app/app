@@ -1727,5 +1727,10 @@
       "nominal": "Hier siehst du deine Stimmen, wie sich die Gruppe aufgeteilt hat, und die Rangliste. Die Stimmen jeder Person waren nur während der Auflösung zu sehen. Wenn jemand seine Daten löscht, erscheint er als „Spieler“.",
       "anonymous": "Hier siehst du deine Stimmen und die Rangliste. Niemand hat die Stimme von jemand anderem gesehen. Wenn jemand seine Daten löscht, erscheint er als „Spieler“."
     }
+  },
+  "widget": {
+    "label": "Dilemma des Tages von TheLever",
+    "hook": "Stimm ab und rate, wie viele so denken wie du.",
+    "play": "Auf TheLever.app spielen"
   }
 }
