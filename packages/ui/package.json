@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@dicebear/core": "^9.4.3",
+    "@dicebear/notionists-neutral": "^9.4.3",
     "@dicebear/open-peeps": "^9.4.3"
   }
 }

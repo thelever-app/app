@@ -9,13 +9,13 @@ function svgOf(uri: string): string {
 }
 
 describe('avatarUri', () => {
-  it('should draw thirty faces and sixty hairs, each different', () => {
+  it('should draw forty-six faces and sixty hairs, each different', () => {
     // Act
     const faces = new Set(FACE_IDS.map(faceLayerUri));
     const hairs = new Set(HAIR_IDS.map((hair) => hairLayerUri(hair, 'turquoise')));
 
     // Assert
-    expect(faces.size).toBe(30);
+    expect(faces.size).toBe(46);
     expect(hairs.size).toBe(60);
   });
 

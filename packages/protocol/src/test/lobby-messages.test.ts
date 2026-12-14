@@ -188,7 +188,7 @@ describe('RoomStateDto', () => {
     const [ana, luis] = roomState.players;
     const badFace = {
       ...roomState,
-      players: [{ ...ana, avatar: { face: 'face-31', hair: 'hair-01', color: 'mustard' } }, luis],
+      players: [{ ...ana, avatar: { face: 'face-47', hair: 'hair-01', color: 'mustard' } }, luis],
     };
     const badHair = {
       ...roomState,

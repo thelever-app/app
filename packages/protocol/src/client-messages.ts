@@ -26,9 +26,9 @@ import { z } from 'zod';
  * anonymous room has titles of its own (`ojo-de-halcon`, with the dilemma of its points, and
  * `el-rayo`) and the results give the dilemma that united the group the most. 19 since the avatar
  * is a face, a hair and a colour: thirty faces and sixty hairs, and `change-profile` carries
- * the hair.
+ * the hair. 20 since sixteen more faces, those of Notionists on the head of Open Peeps.
  */
-export const CONTRACT_VERSION = 19;
+export const CONTRACT_VERSION = 20;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a
@@ -91,6 +91,22 @@ export const AvatarFaceDto = z.enum([
   'face-28',
   'face-29',
   'face-30',
+  'face-31',
+  'face-32',
+  'face-33',
+  'face-34',
+  'face-35',
+  'face-36',
+  'face-37',
+  'face-38',
+  'face-39',
+  'face-40',
+  'face-41',
+  'face-42',
+  'face-43',
+  'face-44',
+  'face-45',
+  'face-46',
 ]);
 
 /** The hairs of the avatars, hats included, from a closed list; the web keeps how each one is drawn. */
