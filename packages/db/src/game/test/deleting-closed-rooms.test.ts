@@ -66,6 +66,7 @@ const KEPT = [
   'league_day_answers',
   'league_day_predictions',
   'league_day_points',
+  'league_day_hits',
   'league_day_reports',
   'data_deletions',
   'analytics_objections',

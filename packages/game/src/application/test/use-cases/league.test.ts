@@ -177,6 +177,95 @@ describe('a league', () => {
     ).rejects.toThrow(LeagueNotFoundError);
   });
 
+  it('says on Monday only that the week before has just closed', async () => {
+    const { clock, get, losDelInsti } = arrange();
+    const leagueId = await losDelInsti();
+    const lastWeekOn = async () =>
+      (await get.execute({ leagueId, identity: 'luis-device', language: 'es' })).lastWeek;
+
+    const thursday = await lastWeekOn();
+    clock.advance(4 * DAY_MS);
+    const monday = await lastWeekOn();
+    clock.advance(DAY_MS);
+    const tuesday = await lastWeekOn();
+
+    expect(thursday).toMatchObject({ monday: '2026-11-30', justClosed: false });
+    expect(monday).toMatchObject({ monday: '2026-12-07', justClosed: true });
+    expect(tuesday).toMatchObject({ monday: '2026-12-07', justClosed: false });
+  });
+
+  it('gives the week that closed its titles, with the members in the league', async () => {
+    const { answer, clock, get, losDelInsti, sweep } = arrange();
+    const leagueId = await losDelInsti();
+    const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+    for (let day = 0; day < 3; day++) {
+      for (const [identity, vote, others] of [
+        ['ana-device', 'a', [Luis!, Marta!]],
+        ['luis-device', 'a', [Ana!, Marta!]],
+        ['marta-device', 'b', [Ana!, Luis!]],
+      ] as const) {
+        await answer.execute({
+          leagueId,
+          identity,
+          ambience: 'classic',
+          optionId: vote,
+          votePredictions: others.map((playerId) => ({ playerId, vote: 'a' })),
+        });
+      }
+      clock.advance(DAY_MS);
+      await sweep.execute();
+    }
+
+    const thisWeek = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+    clock.advance(2 * DAY_MS);
+    const { lastWeek } = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+
+    expect(thisWeek.lastWeek.titles).toEqual([]);
+    expect(lastWeek.titles.find(({ title }) => title === 'verso-suelto')).toEqual({
+      title: 'verso-suelto',
+      winners: [{ playerIds: [Marta], count: 3, of: 3 }],
+      runnersUp: [],
+    });
+  });
+
+  it('adds to the week the points of today so far, as each member sees them in the reveal', async () => {
+    const { answer, get, list, losDelInsti } = arrange();
+    const leagueId = await losDelInsti();
+    const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+    await answer.execute({
+      leagueId,
+      identity: 'ana-device',
+      ambience: 'classic',
+      optionId: 'b',
+      votePredictions: [
+        { playerId: Luis!, vote: 'a' },
+        { playerId: Marta!, vote: 'a' },
+      ],
+    });
+    await answer.execute({
+      leagueId,
+      identity: 'luis-device',
+      ambience: 'classic',
+      optionId: 'a',
+      votePredictions: [
+        { playerId: Ana!, vote: 'b' },
+        { playerId: Marta!, vote: 'b' },
+      ],
+    });
+    const pointsOf = async (identity: string) => {
+      const { week } = await get.execute({ leagueId, identity, language: 'es' });
+      return Object.fromEntries(week.ranking.map(({ playerId, points }) => [playerId, points]));
+    };
+
+    const ofLuis = await pointsOf('luis-device');
+    const ofMarta = await pointsOf('marta-device');
+    const [rowOfLuis] = await list.execute({ identity: 'luis-device' });
+
+    expect(ofLuis).toEqual({ [Ana!]: 55, [Luis!]: 55, [Marta!]: 0 });
+    expect(ofMarta).toEqual({ [Ana!]: 0, [Luis!]: 0, [Marta!]: 0 });
+    expect(rowOfLuis?.week).toEqual({ position: 1, points: 55, closed: false });
+  });
+
   describe('playing the day', () => {
     it('casts the vote of the day of a member who had not voted, and takes their predictions', async () => {
       const { answer, daily, get, losDelInsti } = arrange();
@@ -305,7 +394,11 @@ describe('a league', () => {
           { memberId: Marta, points: 40 },
         ],
       });
-      expect(open.week.ranking.every(({ points }) => points === 0)).toBe(true);
+      expect(open.week.ranking.map(({ playerId, points }) => [playerId, points])).toEqual([
+        [Ana, 80],
+        [Luis, 70],
+        [Marta, 40],
+      ]);
       expect(previous[0]?.final).toBe(true);
       expect(previous[0]?.points).toEqual([
         { memberId: Ana, points: 80 },
@@ -934,6 +1027,12 @@ describe('the personal data in the leagues', () => {
           ambience: 'classic',
           vote: 'b',
           votePredictions: [{ nickname: 'Ana', vote: 'a' }],
+          titles: {
+            minority: false,
+            majority: false,
+            predictions: [{ nickname: 'Ana', right: true }],
+            predictedBy: [{ nickname: 'Ana', right: true }],
+          },
         },
       ],
     });
@@ -943,6 +1042,10 @@ describe('the personal data in the leagues', () => {
     expect(day.answeredMemberIds).toEqual([ana]);
     expect(day.answerOf(ana)?.votePredictions).toEqual([]);
     expect([...(day.points?.keys() ?? [])]).toEqual([ana]);
+    expect(day.tally).toEqual({
+      votes: [{ memberId: ana, minority: false, majority: false }],
+      hits: [],
+    });
     expect(await new ExportLeaguesUseCase(leagues, days).execute('luis-device')).toBeUndefined();
   });
 

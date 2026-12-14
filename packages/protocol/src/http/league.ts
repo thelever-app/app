@@ -6,6 +6,7 @@ import {
   NicknameDto,
   ReportReasonDto,
 } from '../client-messages.ts';
+import { TitleHolderDto } from '../server-messages.ts';
 import { DailyAmbienceDto, DayDto } from './daily-dilemma.ts';
 
 /** The longest name a league takes. */
@@ -123,6 +124,16 @@ const RevealDto = z.strictObject({
   youLiked: z.boolean(),
 });
 
+/**
+ * A title of the week won, in the order they are shown: those of a game but Imán de reacciones and
+ * El Mentalista, which the Mentalist of the week is; with who holds it and comes right after.
+ */
+const WeekTitleDto = z.strictObject({
+  title: z.enum(['almas-gemelas', 'verso-suelto', 'la-voz-del-grupo', 'enigma', 'libro-abierto']),
+  winners: z.array(TitleHolderDto).min(1),
+  runnersUp: z.array(TitleHolderDto),
+});
+
 const RankingDto = z.strictObject({
   monday: DayDto,
   sunday: DayDto,
@@ -176,7 +187,7 @@ export const LeagueDto = z.strictObject({
   /** Those of the day before, closed, while their answers are kept. */
   previous: z.array(RevealDto),
   week: RankingDto,
-  lastWeek: RankingDto,
+  lastWeek: RankingDto.extend({ justClosed: z.boolean(), titles: z.array(WeekTitleDto) }),
   serverTime: z.iso.datetime(),
 });
 
@@ -237,5 +248,6 @@ export type LeagueDto = z.infer<typeof LeagueDto>;
 export type LeagueRevealDto = z.infer<typeof RevealDto>;
 export type LeagueTodayDto = LeagueDto['today'][number];
 export type LeagueRankingDto = z.infer<typeof RankingDto>;
+export type LeagueWeekTitleDto = z.infer<typeof WeekTitleDto>;
 export type LeaguePreviewDto = z.infer<typeof LeaguePreviewDto>;
 export type YourLeaguesResponseDto = z.infer<typeof YourLeaguesResponseDto>;

@@ -156,6 +156,48 @@ describe('the day of a league', () => {
       expect(day.points).toEqual(new Map([['ana', 0]]));
     });
 
+    it('keeps what the titles of the week count, never a vote', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
+      answer(day, 'marta', 'a', { ana: 'a', luis: 'a' });
+
+      day.close(EVENING, PLAYING);
+
+      expect(day.tally).toEqual({
+        votes: [
+          { memberId: 'ana', minority: true, majority: false },
+          { memberId: 'luis', minority: false, majority: true },
+          { memberId: 'marta', minority: false, majority: true },
+        ],
+        hits: [
+          { memberId: 'ana', aboutId: 'luis', right: true, points: 40 },
+          { memberId: 'ana', aboutId: 'marta', right: true, points: 40 },
+          { memberId: 'luis', aboutId: 'ana', right: true, points: 70 },
+          { memberId: 'luis', aboutId: 'marta', right: false, points: 0 },
+          { memberId: 'marta', aboutId: 'ana', right: false, points: 0 },
+          { memberId: 'marta', aboutId: 'luis', right: true, points: 40 },
+        ],
+      });
+    });
+
+    it('counts for the titles only the predictions about who answered and was in the league', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+      answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
+
+      day.close(MIDNIGHT, ['ana', 'marta']);
+
+      expect(day.tally).toEqual({
+        votes: [{ memberId: 'ana', minority: false, majority: true }],
+        hits: [],
+      });
+    });
+
+    it('has nothing for the titles while open', () => {
+      expect(opened().tally).toBeNull();
+    });
+
     it('leaves out whoever is not in the league when it closes, but keeps their answer', () => {
       const day = opened();
       answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
@@ -312,6 +354,21 @@ describe('the day of a league', () => {
 
     expect(day.answeredMemberIds).toEqual([]);
     expect(day.points).toEqual(new Map([['ana', 0]]));
+    expect(day.tally?.votes).toEqual([{ memberId: 'ana', minority: false, majority: true }]);
+  });
+
+  it('forgets what the titles count of a member whose player deleted their data', () => {
+    const day = opened();
+    answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+    answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
+    day.close(MIDNIGHT, PLAYING);
+
+    day.forgetMember('luis');
+
+    expect(day.tally).toEqual({
+      votes: [{ memberId: 'ana', minority: false, majority: false }],
+      hits: [],
+    });
   });
 
   it('keeps everything through its snapshot', () => {
