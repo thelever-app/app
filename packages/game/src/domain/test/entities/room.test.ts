@@ -29,8 +29,8 @@ import { FixedRandomness } from '../support/fixed-randomness.ts';
 /** When everything in these tests happens, unless a test says otherwise. */
 const NOW = new Date('2026-11-12T10:00:00Z');
 
-const ANA_AVATAR = new AvatarVO('face-01', 'khaki');
-const LUIS_AVATAR = new AvatarVO('face-02', 'rust');
+const ANA_AVATAR = new AvatarVO('face-01', 'hair-01', 'mustard');
+const LUIS_AVATAR = new AvatarVO('face-02', 'hair-02', 'coral');
 
 function roomHostedByAna(): Room {
   return Room.create(
@@ -282,7 +282,7 @@ describe('Room', () => {
     it('should give the player the avatar they chose', () => {
       // Arrange
       const room = roomHostedByAna();
-      const avatar = new AvatarVO('face-07', 'rust');
+      const avatar = new AvatarVO('face-07', 'hair-07', 'coral');
 
       // Act
       join(room, 'TestLuisId', 'Luis', avatar);
@@ -436,7 +436,7 @@ describe('Room', () => {
     it('should change the nickname and the avatar of the player and record that the lobby changed', () => {
       // Arrange
       const room = lobbyOfThree();
-      const avatar = new AvatarVO('face-12', 'teal');
+      const avatar = new AvatarVO('face-12', 'hair-12', 'turquoise');
 
       // Act
       luisWith(room, { nickname: ' Lucho ', avatar });
@@ -468,6 +468,19 @@ describe('Room', () => {
       expect(() => room.changeProfile('TestOtherAnaId', new NicknameVO('aná'), ANA_AVATAR)).toThrow(
         NicknameAndAvatarTakenError,
       );
+    });
+
+    it('should let someone with the same nickname take the face and colour of another with another hair', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      join(room, 'TestOtherAnaId', 'aná');
+      const otherHair = new AvatarVO(ANA_AVATAR.face, 'hair-29', ANA_AVATAR.color);
+
+      // Act
+      room.changeProfile('TestOtherAnaId', new NicknameVO('aná'), otherHair);
+
+      // Assert
+      expect(room.players.find(({ id }) => id === 'TestOtherAnaId')?.avatar).toEqual(otherHair);
     });
 
     it('should throw an error if someone with the same avatar has that nickname', () => {
@@ -952,7 +965,7 @@ describe('Room', () => {
           underEighteen: false,
           nickname: 'Luis',
           identity: 'TestLuisIdentity',
-          avatar: new AvatarVO('face-02', 'khaki'),
+          avatar: new AvatarVO('face-02', 'hair-02', 'mustard'),
           playedDilemmaIds: ['TestDilemma1', 'TestDilemma1', 'TestDilemma2'],
         },
         new FixedIdGenerator('TestLuisId'),
@@ -963,7 +976,7 @@ describe('Room', () => {
           underEighteen: false,
           nickname: 'Marta',
           identity: 'TestMartaIdentity',
-          avatar: new AvatarVO('face-03', 'khaki'),
+          avatar: new AvatarVO('face-03', 'hair-03', 'mustard'),
           playedDilemmaIds: ['TestDilemma1'],
         },
         new FixedIdGenerator('TestMartaId'),
@@ -976,7 +989,7 @@ describe('Room', () => {
           underEighteen: false,
           nickname: 'Luis',
           identity: 'TestLuisIdentity',
-          avatar: new AvatarVO('face-02', 'khaki'),
+          avatar: new AvatarVO('face-02', 'hair-02', 'mustard'),
           playedDilemmaIds: ['TestDilemma1', 'TestDilemma3'],
         },
         new FixedIdGenerator('TestUnusedId'),

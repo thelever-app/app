@@ -73,19 +73,19 @@ export function aRoom(overrides: Partial<RoomStateDto> = {}): RoomStateDto {
       {
         playerId: 'test-ana-id',
         nickname: 'Ana',
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         connected: true,
       },
       {
         playerId: 'test-luis-id',
         nickname: 'Luis',
-        avatar: { face: 'face-02', color: 'rust' },
+        avatar: { face: 'face-02', hair: 'hair-02', color: 'coral' },
         connected: true,
       },
       {
         playerId: 'test-marta-id',
         nickname: 'Marta',
-        avatar: { face: 'face-03', color: 'olive' },
+        avatar: { face: 'face-03', hair: 'hair-03', color: 'lime' },
         connected: true,
       },
     ],

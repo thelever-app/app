@@ -17,7 +17,7 @@ interface AvatarPickerSheetProps {
   readonly onClose: () => void;
 }
 
-/** The player picks a face and a colour, but none that someone with the same nickname has. */
+/** The player picks a face, a hair and a colour, but none that someone with the same nickname has. */
 export function AvatarPickerSheet({ current, taken, onChoose, onClose }: AvatarPickerSheetProps) {
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<AvatarDto>(current);

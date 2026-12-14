@@ -11,8 +11,8 @@ import { FixedRandomness } from '../support/fixed-randomness.ts';
 
 const NOW = new Date('2026-11-28T10:00:00Z');
 const SECOND = 1000;
-const ANA_AVATAR = new AvatarVO('face-01', 'khaki');
-const SARA_AVATAR = new AvatarVO('face-05', 'rust');
+const ANA_AVATAR = new AvatarVO('face-01', 'hair-01', 'mustard');
+const SARA_AVATAR = new AvatarVO('face-05', 'hair-05', 'coral');
 
 function after(ms: number): Date {
   return new Date(NOW.getTime() + ms);
@@ -34,7 +34,7 @@ function roomWithSaraExpelled(): Room {
     new FixedIdGenerator('TestRoomId', 'TestAnaId'),
   );
   for (const [nickname, avatar] of [
-    ['Luis', new AvatarVO('face-02', 'teal')],
+    ['Luis', new AvatarVO('face-02', 'hair-02', 'turquoise')],
     ['Sara', SARA_AVATAR],
   ] as const) {
     room.join(

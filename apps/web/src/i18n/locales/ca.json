@@ -671,22 +671,28 @@
   },
   "avatarPicker": {
     "title": "Tria el teu avatar",
+    "parts": {
+      "label": "Què canviar",
+      "face": "Cara",
+      "hair": "Cabell"
+    },
     "face": "Cara {{number}}",
-    "hint": "Les que ja porta algú que es diu com tu surten desactivades.",
+    "hair": "Cabell {{number}}",
+    "hint": "Els avatars que ja porta algú que es diu com tu surten desactivats.",
     "use": "Fer servir aquest",
     "close": "Tancar",
     "colors": {
-      "khaki": "Caqui",
-      "teal": "Verd blavós",
-      "brown": "Marró",
-      "slate": "Pissarra",
-      "cyan": "Cian",
-      "rust": "Rovell",
-      "olive": "Oliva",
-      "stone": "Pedra"
+      "mustard": "Mostassa",
+      "turquoise": "Turquesa",
+      "cinnamon": "Canyella",
+      "lilac": "Lila",
+      "sky": "Cel",
+      "coral": "Corall",
+      "lime": "Llima",
+      "pink": "Xiclet"
     },
     "change": "Canviar l’avatar",
-    "changeCurrent": "Canviar l’avatar: cara {{face}}, {{color}}"
+    "changeCurrent": "Canviar l’avatar, cara {{face}}, cabell {{hair}}, {{color}}"
   },
   "qr": {
     "title": "Apunta amb la càmera per entrar",
@@ -1059,7 +1065,7 @@
     },
     "avatars": {
       "title": "Avatars",
-      "text": "Cares «Notionists» de Zoish, amb llicència CC0, generades amb DiceBear."
+      "text": "Il·lustracions «Open Peeps» de Pablo Stanley, amb llicència CC0, generades amb DiceBear."
     },
     "mascot": {
       "title": "Mascota",

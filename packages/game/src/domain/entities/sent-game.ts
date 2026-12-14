@@ -118,7 +118,7 @@ export interface SentGameSettings {
 export interface SentGameMember {
   readonly id: string;
   readonly nickname: string;
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   /** Who uses the device that claimed it; null until someone does. It never travels to the others. */
   readonly identity: string | null;
 }
@@ -148,7 +148,11 @@ export interface SentGameSnapshot {
     /** Whether the sender took the member out, who sits out for good. */
     readonly takenOut: boolean;
     /** The avatar the device chose on claiming the nickname, over the one it was sent with. */
-    readonly chosenAvatar: { readonly face: string; readonly color: string } | null;
+    readonly chosenAvatar: {
+      readonly face: string;
+      readonly hair: string;
+      readonly color: string;
+    } | null;
   })[];
 }
 
@@ -867,11 +871,12 @@ export class SentGame {
         skipped: this.#dilemmas
           .map(({ dilemmaId }) => dilemmaId)
           .filter((dilemmaId) => member.skipped.has(dilemmaId)),
-        avatar: { face: member.avatar.face, color: member.avatar.color },
+        avatar: { face: member.avatar.face, hair: member.avatar.hair, color: member.avatar.color },
         sittingOut: member.sittingOut,
         takenOut: member.takenOut,
         chosenAvatar: member.chosenAvatar && {
           face: member.chosenAvatar.face,
+          hair: member.chosenAvatar.hair,
           color: member.chosenAvatar.color,
         },
       })),
@@ -896,9 +901,14 @@ export class SentGame {
       game.#members.set(member.id, {
         id: member.id,
         nickname: new NicknameVO(member.nickname),
-        avatar: new AvatarVO(member.avatar.face, member.avatar.color),
+        avatar: new AvatarVO(member.avatar.face, member.avatar.hair, member.avatar.color),
         chosenAvatar:
-          member.chosenAvatar && new AvatarVO(member.chosenAvatar.face, member.chosenAvatar.color),
+          member.chosenAvatar &&
+          new AvatarVO(
+            member.chosenAvatar.face,
+            member.chosenAvatar.hair,
+            member.chosenAvatar.color,
+          ),
         identity: member.identity === null ? null : new IdVO(member.identity),
         optionOrders: new Map(
           member.optionOrders.map(({ dilemmaId, optionOrder }) => [dilemmaId, [...optionOrder]]),
@@ -1000,9 +1010,13 @@ export class SentGame {
 }
 
 /** The avatar the others see of the member: the one their device chose, or the one sent. */
-function shownAvatar(member: MemberState): { readonly face: string; readonly color: string } {
-  const { face, color } = member.chosenAvatar ?? member.avatar;
-  return { face, color };
+function shownAvatar(member: MemberState): {
+  readonly face: string;
+  readonly hair: string;
+  readonly color: string;
+} {
+  const { face, hair, color } = member.chosenAvatar ?? member.avatar;
+  return { face, hair, color };
 }
 
 /** The name of a sent game, without the spaces around it: 1 to 40 characters. */

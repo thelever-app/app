@@ -19,7 +19,7 @@ const asShown = (text: string) => text.replace(/\s+/g, ' ');
 const PLAYERS: GameStateDto['players'] = ['Ana', 'Luis', 'Marta', 'Pablo'].map((nickname) => ({
   playerId: `test-${nickname.toLowerCase()}-id`,
   nickname,
-  avatar: { face: 'face-01', color: 'teal' },
+  avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
   answered: null,
   connected: true,
   left: nickname === 'Pablo',

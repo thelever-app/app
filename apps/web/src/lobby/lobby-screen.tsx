@@ -366,8 +366,8 @@ export function LobbyScreen() {
         <ProfileSheet
           current={self}
           others={lobby.players.filter(({ playerId }) => playerId !== lobby.playerId)}
-          onSave={({ nickname, avatar: { face, color } }) =>
-            send({ type: 'change-profile', nickname, face, color })
+          onSave={({ nickname, avatar: { face, hair, color } }) =>
+            send({ type: 'change-profile', nickname, face, hair, color })
           }
           onClose={close}
         />

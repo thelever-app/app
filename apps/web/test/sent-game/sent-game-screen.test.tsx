@@ -59,7 +59,8 @@ describe('SentGameScreen', () => {
     await screen.findByText('Dilema 1 de 2');
     expect(claimNickname).toHaveBeenCalledWith('test-sent-game-id', 'test-luis', {
       face: 'face-01',
-      color: 'teal',
+      hair: 'hair-01',
+      color: 'turquoise',
     });
   });
 
@@ -74,7 +75,9 @@ describe('SentGameScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Cambiar avatar/ }));
     const picker = await screen.findByRole('dialog');
     fireEvent.click(within(picker).getByRole('button', { name: 'Cara 7' }));
-    fireEvent.click(within(picker).getByRole('button', { name: 'Óxido' }));
+    fireEvent.click(within(picker).getByRole('tab', { name: 'Pelo' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Pelo 7' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Coral' }));
     fireEvent.click(within(picker).getByRole('button', { name: 'Usar este' }));
     fireEvent.click(screen.getByRole('button', { name: 'Empezar a votar' }));
 
@@ -82,7 +85,8 @@ describe('SentGameScreen', () => {
     await screen.findByText('Dilema 1 de 2');
     expect(claimNickname).toHaveBeenCalledWith('test-sent-game-id', 'test-luis', {
       face: 'face-07',
-      color: 'rust',
+      hair: 'hair-07',
+      color: 'coral',
     });
   });
 
@@ -195,7 +199,7 @@ describe('SentGameScreen', () => {
         members: ['Ana', 'Luis', 'Marta', 'Pablo', 'Sara'].map((nickname) => ({
           memberId: `test-${nickname.toLowerCase()}`,
           nickname,
-          avatar: { face: 'face-01', color: 'teal' },
+          avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
           claimed: nickname !== 'Pablo',
           finished: false,
           dilemmasLeft: 2,

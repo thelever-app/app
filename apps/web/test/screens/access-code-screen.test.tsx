@@ -17,12 +17,17 @@ const PREVIEW = {
   roomId: 'test-room-id',
   ambience: 'classic' as const,
   hostNickname: 'Ana',
-  hostAvatar: { face: 'face-01', color: 'teal' } as const,
+  hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const,
   variant: 'anonymous' as const,
   adultsOnly: false,
   compromisingDilemmas: false,
-  players: [{ nickname: 'Ana', avatar: { face: 'face-01' as const, color: 'teal' as const } }],
-  suggestedAvatar: { face: 'face-05' as const, color: 'cyan' as const },
+  players: [
+    {
+      nickname: 'Ana',
+      avatar: { face: 'face-01' as const, hair: 'hair-01' as const, color: 'turquoise' as const },
+    },
+  ],
+  suggestedAvatar: { face: 'face-05' as const, hair: 'hair-05' as const, color: 'sky' as const },
 };
 
 /**

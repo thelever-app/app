@@ -13,19 +13,19 @@ export function aHistoryEntry(overrides: Partial<HistoryEntryDto> = {}): History
       {
         playerId: 'test-player-ana',
         nickname: 'Ana',
-        avatar: { face: 'face-01', color: 'khaki' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
         position: 1,
       },
       {
         playerId: 'test-player-luis',
         nickname: 'Luis',
-        avatar: { face: 'face-02', color: 'teal' },
+        avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
         position: 2,
       },
       {
         playerId: 'test-player-marta',
         nickname: 'Marta',
-        avatar: { face: 'face-03', color: 'brown' },
+        avatar: { face: 'face-03', hair: 'hair-03', color: 'cinnamon' },
         position: 3,
       },
     ],

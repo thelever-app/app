@@ -34,7 +34,7 @@ export function sentGame(id = 'TestSentGameId'): SentGame {
       id,
       sender: {
         nickname: 'Ana',
-        avatar: new AvatarVO('face-03', 'rust'),
+        avatar: new AvatarVO('face-03', 'hair-03', 'coral'),
         identity: `TestAnaIdentity${id}`,
         underEighteen: false,
       },
@@ -80,7 +80,7 @@ export function describeSentGameRepositoryContract(
           id: 'TestThreePerDilemmaId',
           sender: {
             nickname: 'Ana',
-            avatar: new AvatarVO('face-03', 'rust'),
+            avatar: new AvatarVO('face-03', 'hair-03', 'coral'),
             identity: 'TestAnaIdentityThree',
             underEighteen: false,
           },
@@ -122,7 +122,7 @@ export function describeSentGameRepositoryContract(
       const repository = await create();
       const game = sentGame();
       const [ana, luis] = game.members.map(({ id }) => id) as [string, string];
-      game.claim(luis, 'TestLuisIdentity', false, new AvatarVO('face-07', 'rust'));
+      game.claim(luis, 'TestLuisIdentity', false, new AvatarVO('face-07', 'hair-07', 'coral'));
       game.answer(
         ana,
         'TestDilemma1',

@@ -121,7 +121,7 @@ describe('HistoryEntryScreen', () => {
               {
                 playerId: 'test-player-marta',
                 nickname: 'Marta',
-                avatar: { face: 'face-04', color: 'teal' },
+                avatar: { face: 'face-04', hair: 'hair-04', color: 'turquoise' },
                 position: 4,
               },
             ],

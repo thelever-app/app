@@ -35,7 +35,7 @@ function gameOfFour(settings: GameSettings = NOMINAL): { game: Game; person: str
         underEighteen: false,
         nickname,
         identity: `Test${nickname}Identity`,
-        avatar: new AvatarVO('face-01', 'khaki'),
+        avatar: new AvatarVO('face-01', 'hair-01', 'mustard'),
       },
       new FixedIdGenerator(nickname),
     ),

@@ -1,5 +1,6 @@
 import {
   type AvatarFace,
+  type AvatarHair,
   type DilemmaLanguage,
   genericNickname,
   type LobbyDilemma,
@@ -153,6 +154,7 @@ export class PostgresRoomRepository implements RoomRepository {
             nickname,
             identity,
             avatar_face: avatar.face as AvatarFace,
+            avatar_hair: avatar.hair as AvatarHair,
             avatar_color: avatar.color as PlayerColor,
             has_left: snapshot.leftPlayerIds.includes(playerId),
             played_dilemma_ids: [...playedDilemmaIds],
@@ -167,6 +169,7 @@ export class PostgresRoomRepository implements RoomRepository {
           // Only forgetting changes it: the player stays, tied to nobody.
           identity: eb.ref('excluded.identity'),
           avatar_face: eb.ref('excluded.avatar_face'),
+          avatar_hair: eb.ref('excluded.avatar_hair'),
           avatar_color: eb.ref('excluded.avatar_color'),
           has_left: eb.ref('excluded.has_left'),
           played_dilemma_ids: eb.ref('excluded.played_dilemma_ids'),
@@ -212,6 +215,7 @@ export class PostgresRoomRepository implements RoomRepository {
             player_id: player.playerId,
             nickname: player.nickname,
             avatar_face: player.avatar.face,
+            avatar_hair: player.avatar.hair,
             avatar_color: player.avatar.color,
             refused: player.refused,
             requested_at: player.request?.requestedAt ?? null,
@@ -292,6 +296,7 @@ function readRoom(db: Kysely<GameTables>, id: string) {
             'room_players.nickname',
             'room_players.identity',
             'room_players.avatar_face',
+            'room_players.avatar_hair',
             'room_players.avatar_color',
             'room_players.has_left',
             'room_players.played_dilemma_ids',
@@ -308,6 +313,7 @@ function readRoom(db: Kysely<GameTables>, id: string) {
             'room_expelled_identities.player_id',
             'room_expelled_identities.nickname',
             'room_expelled_identities.avatar_face',
+            'room_expelled_identities.avatar_hair',
             'room_expelled_identities.avatar_color',
             'room_expelled_identities.refused',
             'room_expelled_identities.requested_at',
@@ -371,6 +377,7 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
         nickname,
         identity,
         avatar_face,
+        avatar_hair,
         avatar_color,
         played_dilemma_ids,
         under_eighteen,
@@ -378,7 +385,7 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
         id,
         nickname,
         identity,
-        avatar: { face: avatar_face, color: avatar_color },
+        avatar: { face: avatar_face, hair: avatar_hair, color: avatar_color },
         playedDilemmaIds: played_dilemma_ids,
         underEighteen: under_eighteen,
       }),
@@ -391,7 +398,11 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
       playerId: player.player_id ?? `expelled-${index + 1}`,
       nickname:
         player.nickname ?? genericNickname(row.dilemma_language as DilemmaLanguage, index + 1),
-      avatar: { face: player.avatar_face ?? 'face-01', color: player.avatar_color ?? 'khaki' },
+      avatar: {
+        face: player.avatar_face ?? 'face-01',
+        hair: player.avatar_hair ?? 'hair-01',
+        color: player.avatar_color ?? 'mustard',
+      },
       refused: player.refused,
       request:
         player.requested_at && player.seen_at

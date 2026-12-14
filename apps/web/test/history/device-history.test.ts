@@ -100,4 +100,35 @@ describe('the history of the device', () => {
     // Assert
     expect(historyEntries(() => BROKEN)).toEqual([]);
   });
+  it('should keep the games kept before avatars had a hair and vivid colours, giving each the hair of its face and the vivid colour of its own', () => {
+    // Arrange
+    const storage = memoryStorage();
+    const entry = aHistoryEntry();
+    const keptBefore = {
+      ...entry,
+      ranking: entry.ranking.map(({ avatar: { face, color }, ...row }) => ({
+        ...row,
+        avatar: { face, color: KEPT_COLOR[color] },
+      })),
+    };
+    storage.setItem('thelever.history', JSON.stringify([{ entry: keptBefore, uploaded: true }]));
+
+    // Act
+    const entries = historyEntries(() => storage);
+
+    // Assert
+    expect(entries).toEqual([entry]);
+  });
 });
+
+/** The colour each vivid one took the place of. */
+const KEPT_COLOR: Record<string, string> = {
+  mustard: 'khaki',
+  turquoise: 'teal',
+  cinnamon: 'brown',
+  lilac: 'slate',
+  sky: 'cyan',
+  coral: 'rust',
+  lime: 'olive',
+  pink: 'stone',
+};

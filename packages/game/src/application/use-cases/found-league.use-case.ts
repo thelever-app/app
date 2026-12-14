@@ -12,7 +12,7 @@ export interface FoundLeagueInput {
   /** Who founds it, from their verified token. */
   readonly identity: string;
   readonly nickname: string;
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   readonly name: string;
   /** The daily dilemmas it plays: the classic one, the spicy one or both. */
   readonly dailyDilemmas: readonly LeagueAmbience[];
@@ -56,7 +56,7 @@ export class FoundLeagueUseCase {
         memberId: this.#ids.generate(),
         identity: input.identity,
         nickname: input.nickname,
-        avatar: new AvatarVO(input.avatar.face, input.avatar.color),
+        avatar: new AvatarVO(input.avatar.face, input.avatar.hair, input.avatar.color),
         underEighteen,
       },
       at: this.#clock.now(),

@@ -8,7 +8,7 @@ import { renderWithProviders, roomThatSent } from '../support/render.tsx';
 const SARA = {
   playerId: 'test-sara-id',
   nickname: 'Sara',
-  avatar: { face: 'face-05', color: 'rust' },
+  avatar: { face: 'face-05', hair: 'hair-05', color: 'coral' },
 } as const;
 
 /** Ana hosts the game, and Sara, whom she expelled, asks to come back. */

@@ -7,7 +7,7 @@ const recorded = recordMetrics();
 
 const SEND = {
   nickname: 'Ana',
-  avatar: { face: 'face-01', color: 'khaki' },
+  avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
   members: ['Luis', 'Marta'],
   ambience: 'classic',
   deadlineHours: 24,
@@ -48,7 +48,7 @@ describe('The routes of the sent games', () => {
     const claim = await request(server)
       .post(`/sent-games/${sentGameId}/members/${luis.memberId}/claim`)
       .set('Authorization', bearer('luis'))
-      .send({ avatar: { face: 'face-07', color: 'rust' } });
+      .send({ avatar: { face: 'face-07', hair: 'hair-07', color: 'coral' } });
     const claimed = await request(server)
       .get(`/sent-games/${sentGameId}?language=es`)
       .set('Authorization', bearer('luis'));
@@ -62,7 +62,7 @@ describe('The routes of the sent games', () => {
     expect(
       claimed.body.members.find((member: { nickname: string }) => member.nickname === 'Luis')
         .avatar,
-    ).toEqual({ face: 'face-07', color: 'rust' });
+    ).toEqual({ face: 'face-07', hair: 'hair-07', color: 'coral' });
   });
 
   it("should list the sent games of the device, the sender's too, with where it stands", async () => {
@@ -76,7 +76,7 @@ describe('The routes of the sent games', () => {
     expect(ana.body.sentGames).toEqual([
       expect.objectContaining({
         sentGameId,
-        sender: { nickname: 'Ana', avatar: { face: 'face-01', color: 'khaki' } },
+        sender: { nickname: 'Ana', avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' } },
         state: 'your-turn',
         waitingFor: ['Luis', 'Marta'],
       }),

@@ -8,8 +8,8 @@ import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 
 const JOINED = { playerId: 'test-luis-id', joinedLate: false };
 
-const ANA_AVATAR: AvatarDto = { face: 'face-01', color: 'teal' };
-const SUGGESTED: AvatarDto = { face: 'face-05', color: 'cyan' };
+const ANA_AVATAR: AvatarDto = { face: 'face-01', hair: 'hair-01', color: 'turquoise' };
+const SUGGESTED: AvatarDto = { face: 'face-05', hair: 'hair-05', color: 'sky' };
 
 /** Ana is inside, and the room suggests an avatar nobody has. */
 const INSIDE = [{ nickname: 'Ana', avatar: ANA_AVATAR }];
@@ -47,7 +47,7 @@ async function renderForm(joinRoom: JoinRoom, suggestedAvatar = SUGGESTED) {
 /** The avatar the form shows, as its button tells it. */
 function shownAvatar() {
   const button = document.querySelector<HTMLElement>('button[data-face]');
-  return { face: button?.dataset.face, color: button?.dataset.color };
+  return { face: button?.dataset.face, hair: button?.dataset.hair, color: button?.dataset.color };
 }
 
 function submitButton(): HTMLElement {
@@ -78,7 +78,8 @@ describe('JoinRoomForm', () => {
       screen.getByRole('button', {
         name: t('avatarPicker.changeCurrent', {
           face: 5,
-          color: t('avatarPicker.colors.cyan').toLowerCase(),
+          hair: 5,
+          color: t('avatarPicker.colors.sky').toLowerCase(),
         }),
       }),
     ).toBeDefined();
@@ -120,10 +121,16 @@ describe('JoinRoomForm', () => {
     openPicker();
     const picker = screen.getByRole('dialog');
 
-    // Act: Ana has the first face in teal.
-    fireEvent.click(within(picker).getByRole('button', { name: t('avatarPicker.colors.teal') }));
+    // Act: Ana has the first face and the first hair in turquoise.
+    fireEvent.click(
+      within(picker).getByRole('button', { name: t('avatarPicker.colors.turquoise') }),
+    );
     fireEvent.click(
       within(picker).getByRole('button', { name: t('avatarPicker.face', { number: 1 }) }),
+    );
+    fireEvent.click(within(picker).getByRole('tab', { name: t('avatarPicker.parts.hair') }));
+    fireEvent.click(
+      within(picker).getByRole('button', { name: t('avatarPicker.hair', { number: 1 }) }),
     );
     fireEvent.click(within(picker).getByRole('button', { name: t('avatarPicker.use') }));
     fireEvent.click(screen.getByRole('button', { name: t('joinRoom.submit') }));
@@ -159,7 +166,14 @@ describe('JoinRoomForm', () => {
     // Act
     openPicker();
     const picker = screen.getByRole('dialog');
-    fireEvent.click(within(picker).getByRole('button', { name: t('avatarPicker.colors.teal') }));
+    fireEvent.click(
+      within(picker).getByRole('button', { name: t('avatarPicker.colors.turquoise') }),
+    );
+    fireEvent.click(within(picker).getByRole('tab', { name: t('avatarPicker.parts.hair') }));
+    fireEvent.click(
+      within(picker).getByRole('button', { name: t('avatarPicker.hair', { number: 1 }) }),
+    );
+    fireEvent.click(within(picker).getByRole('tab', { name: t('avatarPicker.parts.face') }));
 
     // Assert
     const anas = within(picker).getByRole('button', {

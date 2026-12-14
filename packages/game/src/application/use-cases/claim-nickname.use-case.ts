@@ -10,7 +10,7 @@ export interface ClaimNicknameInput {
   readonly sentGameId: string;
   readonly memberId: string;
   /** The avatar the device chose for the member; without it, the member keeps theirs. */
-  readonly avatar?: { readonly face: string; readonly color: string };
+  readonly avatar?: { readonly face: string; readonly hair: string; readonly color: string };
 }
 
 /**
@@ -35,7 +35,7 @@ export class ClaimNicknameUseCase {
       memberId,
       identity,
       underEighteen,
-      avatar && new AvatarVO(avatar.face, avatar.color),
+      avatar && new AvatarVO(avatar.face, avatar.hair, avatar.color),
     );
     await this.#repository.save(game);
     await recordUsage(this.#usage, { kind: 'sent-game-claimed', identity, sentGameId });

@@ -35,7 +35,7 @@ const SEAL = {
 const SENT_AT = new Date('2026-12-02T15:00:00Z');
 const LATER = new Date('2026-12-02T18:00:00Z');
 const AFTER_THE_DEADLINE = new Date('2026-12-03T15:00:00Z');
-const ANA_AVATAR = new AvatarVO('face-01', 'teal');
+const ANA_AVATAR = new AvatarVO('face-01', 'hair-01', 'turquoise');
 
 function settings(
   ambience: 'classic' | 'spicy' | 'no-filter' = 'classic',
@@ -143,7 +143,7 @@ describe('A sent game', () => {
       const game = sentGame();
       const avatars = game.members.map(({ avatar }) => `${avatar.face}/${avatar.color}`);
 
-      expect(avatars[0]).toBe('face-01/teal');
+      expect(avatars[0]).toBe('face-01/turquoise');
       expect(new Set(avatars).size).toBe(4);
     });
 
@@ -270,12 +270,13 @@ describe('A sent game', () => {
       const game = sentGame();
       const martaAvatar = game.members.find(({ id }) => id === 'Marta')!.avatar;
 
-      game.claim('Luis', 'TestLuisIdentity', false, new AvatarVO('face-07', 'rust'));
+      game.claim('Luis', 'TestLuisIdentity', false, new AvatarVO('face-07', 'hair-07', 'coral'));
       game.claim('Marta', 'TestMartaIdentity', false);
 
       expect(game.memberOf('TestLuisIdentity')?.avatar).toEqual({
         face: 'face-07',
-        color: 'rust',
+        hair: 'hair-07',
+        color: 'coral',
       });
       expect(game.memberOf('TestMartaIdentity')?.avatar).toEqual(martaAvatar);
     });
@@ -421,7 +422,7 @@ describe('A sent game', () => {
     it('lets go of a nickname nobody played with, which is free again with the avatar it was sent with', () => {
       const game = sentGame();
       const sent = game.members.find(({ id }) => id === 'Luis')!.avatar;
-      game.claim('Luis', 'TestLuisIdentity', false, new AvatarVO('face-07', 'rust'));
+      game.claim('Luis', 'TestLuisIdentity', false, new AvatarVO('face-07', 'hair-07', 'coral'));
       game.recordReport('Luis', 'TestDilemma1', false);
 
       game.letGoOfNickname('Luis', LATER);
@@ -723,7 +724,7 @@ describe('A sent game', () => {
     game.claim('Luis', 'TestLuisIdentity', false);
     answerNominal(game, 'Ana', 'TestDilemma1');
     game.sitOut('Ana', LATER);
-    game.claim('Marta', 'TestMartaIdentity', false, new AvatarVO('face-07', 'rust'));
+    game.claim('Marta', 'TestMartaIdentity', false, new AvatarVO('face-07', 'hair-07', 'coral'));
     game.takeOut('Ana', 'Marta', LATER);
     game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
 

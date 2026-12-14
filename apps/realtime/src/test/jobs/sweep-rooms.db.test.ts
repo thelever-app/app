@@ -38,7 +38,7 @@ function roomOf(code: string, createdAt: Date): Room {
       ambience: 'classic',
       hostNickname: 'Ana',
       hostIdentity: `TestAna${code}Identity`,
-      hostAvatar: new AvatarVO('face-01', 'khaki'),
+      hostAvatar: new AvatarVO('face-01', 'hair-01', 'mustard'),
       dilemmaLanguage: 'es',
       code,
       createdAt,

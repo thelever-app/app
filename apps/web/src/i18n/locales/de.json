@@ -641,22 +641,28 @@
   },
   "avatarPicker": {
     "title": "Wähle deinen Avatar",
+    "parts": {
+      "label": "Was ändern",
+      "face": "Gesicht",
+      "hair": "Haare"
+    },
     "face": "Gesicht {{number}}",
-    "hint": "Gesichter, die schon jemand mit deinem Namen trägt, sind deaktiviert.",
+    "hair": "Haare {{number}}",
+    "hint": "Avatare, die schon jemand mit deinem Namen trägt, sind deaktiviert.",
     "use": "Diesen nehmen",
     "close": "Schließen",
     "colors": {
-      "khaki": "Khaki",
-      "teal": "Petrol",
-      "brown": "Braun",
-      "slate": "Schiefer",
-      "cyan": "Cyan",
-      "rust": "Rost",
-      "olive": "Oliv",
-      "stone": "Stein"
+      "mustard": "Senf",
+      "turquoise": "Türkis",
+      "cinnamon": "Zimt",
+      "lilac": "Flieder",
+      "sky": "Himmelblau",
+      "coral": "Koralle",
+      "lime": "Limette",
+      "pink": "Kaugummi"
     },
     "change": "Avatar ändern",
-    "changeCurrent": "Avatar ändern: Gesicht {{face}}, {{color}}"
+    "changeCurrent": "Avatar ändern, Gesicht {{face}}, Haare {{hair}}, {{color}}"
   },
   "qr": {
     "title": "Mit der Kamera scannen und beitreten",
@@ -1018,7 +1024,7 @@
     },
     "avatars": {
       "title": "Avatare",
-      "text": "„Notionists“-Gesichter von Zoish, unter CC0, erzeugt mit DiceBear."
+      "text": "„Open Peeps“-Illustrationen von Pablo Stanley, unter CC0, erzeugt mit DiceBear."
     },
     "mascot": {
       "title": "Maskottchen",

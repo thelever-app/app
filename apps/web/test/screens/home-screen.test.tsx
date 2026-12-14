@@ -183,7 +183,11 @@ describe('HomeScreen', () => {
               name: null,
               sender: {
                 nickname: 'Ana',
-                avatar: { face: 'face-01' as const, color: 'teal' as const },
+                avatar: {
+                  face: 'face-01' as const,
+                  hair: 'hair-01' as const,
+                  color: 'turquoise' as const,
+                },
               },
               state: 'your-turn' as const,
               dilemmaCount: 5,

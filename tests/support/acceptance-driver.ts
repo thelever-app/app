@@ -440,6 +440,7 @@ function identityOf(player: string): string {
 
 interface Avatar {
   readonly face: string;
+  readonly hair: string;
   readonly color: string;
 }
 
@@ -448,14 +449,14 @@ function badgesOf(variant: 'nominal' | 'anonymous') {
   return { minimumPlayers: MINIMUM_PLAYERS[variant], markedAnonymous: variant === 'anonymous' };
 }
 
-function avatarText({ face, color }: Avatar): string {
-  return `${face}/${color}`;
+function avatarText({ face, hair, color }: Avatar): string {
+  return `${face}/${hair}/${color}`;
 }
 
 function avatarFrom(text: string): Avatar {
-  const [face, color] = text.split('/');
-  if (!face || !color) throw new Error(`"${text}" is not an avatar`);
-  return { face, color };
+  const [face, hair, color] = text.split('/');
+  if (!face || !hair || !color) throw new Error(`"${text}" is not an avatar`);
+  return { face, hair, color };
 }
 
 /** The option of the dilemma with that text, in any case. */
@@ -576,7 +577,7 @@ interface SentGameScreen {
 const FIRST_AVATAR: Avatar = (() => {
   const [first] = AvatarVO.all();
   if (!first) throw new Error('There are no avatars');
-  return { face: first.face, color: first.color };
+  return { face: first.face, hair: first.hair, color: first.color };
 })();
 
 /** Test data: someone a player could send a game to. */
@@ -1631,7 +1632,12 @@ export class AcceptanceDriver implements GameDriver {
     const { playerId } = this.#playerCalled(player);
     if (!playerId) throw new Error(`${player} is not in the room`);
     const { avatar } = await this.#inTheRoom(playerId);
-    await this.#changeProfileOf(player, { nickname, face: avatar.face, color: avatar.color });
+    await this.#changeProfileOf(player, {
+      nickname,
+      face: avatar.face,
+      hair: avatar.hair,
+      color: avatar.color,
+    });
   }
 
   async editMarksSeenBy(): Promise<string[]> {
@@ -1648,7 +1654,12 @@ export class AcceptanceDriver implements GameDriver {
 
   async #changeProfileOf(
     player: string,
-    profile: { readonly nickname: string; readonly face: string; readonly color: string },
+    profile: {
+      readonly nickname: string;
+      readonly face: string;
+      readonly hair: string;
+      readonly color: string;
+    },
   ): Promise<void> {
     const chooser = this.#playerCalled(player);
     try {
@@ -1909,7 +1920,7 @@ export class AcceptanceDriver implements GameDriver {
           ambience,
           hostNickname: player,
           hostIdentity: identity,
-          hostAvatar: { face: 'face-01', color: 'khaki' },
+          hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
           dilemmaLanguage: DEFAULT_CHOICES.deviceLanguage,
         }),
       MinorInRoomError,
@@ -3250,7 +3261,7 @@ export class AcceptanceDriver implements GameDriver {
       ambience,
       hostNickname: VISITOR,
       hostIdentity: this.#introduce(VISITOR).identity,
-      hostAvatar: { face: 'face-01', color: 'khaki' },
+      hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
       dilemmaLanguage: preview.language,
       firstRoundDilemmaId: preview.dilemmaId,
     });
@@ -5637,7 +5648,7 @@ export class AcceptanceDriver implements GameDriver {
           identity: this.#playerCalled(user).identity,
           sentGameId: screen.sentGameId,
           memberId: member.id,
-          ...(avatar && { avatar: { face: avatar.face, color: avatar.color } }),
+          ...(avatar && { avatar: { face: avatar.face, hair: avatar.hair, color: avatar.color } }),
         }),
       );
       screen.claimedMeanwhile = false;

@@ -54,7 +54,11 @@ describe('the request to come back', () => {
       language: 'es',
     });
     expect(requestsToComeBack).toEqual([
-      { playerId: martaId, nickname: 'Marta', avatar: { face: 'face-03', color: 'brown' } },
+      {
+        playerId: martaId,
+        nickname: 'Marta',
+        avatar: { face: 'face-03', hair: 'hair-03', color: 'cinnamon' },
+      },
     ]);
     const forLuis = await getRoomState.execute({ roomId, playerId: luisId, language: 'es' });
     expect(forLuis.requestsToComeBack).toEqual([]);

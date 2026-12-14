@@ -241,7 +241,7 @@ describe('DilemmaScreen', () => {
           {
             playerId: 'test-marta-id',
             nickname: 'Marta',
-            avatar: { face: 'face-03', color: 'olive' },
+            avatar: { face: 'face-03', hair: 'hair-03', color: 'lime' },
             answered: game.players[0]!.answered,
             connected: true,
             left: false,

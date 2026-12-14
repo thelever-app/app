@@ -7,7 +7,7 @@ const recorded = recordMetrics();
 
 type Server = Awaited<ReturnType<typeof composedHttpServer>>;
 
-const AVATAR = { face: 'face-01', color: 'khaki' };
+const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'mustard' };
 /** Today for a device in UTC: today somewhere, as the server asks. */
 const TODAY = new Date().toISOString().slice(0, 10);
 

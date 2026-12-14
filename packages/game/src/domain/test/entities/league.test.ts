@@ -13,7 +13,7 @@ import { AvatarVO } from '../../vos/avatar.vo.ts';
 
 const FOUNDED_AT = new Date('2026-12-07T09:00:00Z');
 const LATER = new Date('2026-12-08T09:00:00Z');
-const AVATAR = new AvatarVO('face-01', 'teal');
+const AVATAR = new AvatarVO('face-01', 'hair-01', 'turquoise');
 
 function founded(dailyDilemmas: readonly ('classic' | 'spicy')[] = ['classic']): League {
   return League.found({

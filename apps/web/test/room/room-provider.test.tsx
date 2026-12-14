@@ -51,7 +51,7 @@ const GAME_STATE: GameStateDto = {
     {
       playerId: 'test-player-id-0',
       nickname: 'Ana',
-      avatar: { face: 'face-01', color: 'teal' },
+      avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
       answered: false,
       connected: true,
       left: false,
@@ -59,7 +59,7 @@ const GAME_STATE: GameStateDto = {
     {
       playerId: 'test-player-id-1',
       nickname: 'Luis',
-      avatar: { face: 'face-02', color: 'rust' },
+      avatar: { face: 'face-02', hair: 'hair-02', color: 'coral' },
       answered: false,
       connected: true,
       left: false,
@@ -67,7 +67,7 @@ const GAME_STATE: GameStateDto = {
     {
       playerId: 'test-player-id-2',
       nickname: 'Natalia',
-      avatar: { face: 'face-03', color: 'olive' },
+      avatar: { face: 'face-03', hair: 'hair-03', color: 'lime' },
       answered: false,
       connected: true,
       left: false,

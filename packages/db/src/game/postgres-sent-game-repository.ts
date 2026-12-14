@@ -148,11 +148,13 @@ async function save(db: Transaction<GameTables>, snapshot: SentGameSnapshot): Pr
         position,
         nickname: member.nickname,
         avatar_face: member.avatar.face,
+        avatar_hair: member.avatar.hair,
         avatar_color: member.avatar.color,
         identity: member.identity,
         sitting_out: member.sittingOut,
         taken_out: member.takenOut,
         chosen_avatar_face: member.chosenAvatar?.face ?? null,
+        chosen_avatar_hair: member.chosenAvatar?.hair ?? null,
         chosen_avatar_color: member.chosenAvatar?.color ?? null,
       })),
     )
@@ -279,7 +281,7 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
       return {
         id: member.id,
         nickname: member.nickname,
-        avatar: { face: member.avatar_face, color: member.avatar_color },
+        avatar: { face: member.avatar_face, hair: member.avatar_hair, color: member.avatar_color },
         identity: member.identity,
         optionOrders: own.map(({ dilemma_id, option_order }) => ({
           dilemmaId: dilemma_id,
@@ -292,9 +294,15 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
         sittingOut: member.sitting_out,
         takenOut: member.taken_out,
         chosenAvatar:
-          member.chosen_avatar_face === null || member.chosen_avatar_color === null
+          member.chosen_avatar_face === null ||
+          member.chosen_avatar_hair === null ||
+          member.chosen_avatar_color === null
             ? null
-            : { face: member.chosen_avatar_face, color: member.chosen_avatar_color },
+            : {
+                face: member.chosen_avatar_face,
+                hair: member.chosen_avatar_hair,
+                color: member.chosen_avatar_color,
+              },
         answers: inOrder(row.answers.filter(({ member_id }) => member_id === member.id)).map(
           (answer) => ({
             dilemmaId: answer.dilemma_id,

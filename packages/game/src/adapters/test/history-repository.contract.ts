@@ -15,13 +15,13 @@ export function historyEntry(gameId: string, playedAt: string): HistoryEntry {
       {
         playerId: `${gameId}-ana`,
         nickname: 'Ana',
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         position: 1,
       },
       {
         playerId: `${gameId}-luis`,
         nickname: 'Luis',
-        avatar: { face: 'face-02', color: 'rust' },
+        avatar: { face: 'face-02', hair: 'hair-02', color: 'coral' },
         position: 2,
       },
     ],

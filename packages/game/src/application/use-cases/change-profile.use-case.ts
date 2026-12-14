@@ -10,6 +10,7 @@ export interface ChangeProfileInput {
   readonly playerId: string;
   readonly nickname: string;
   readonly face: string;
+  readonly hair: string;
   readonly color: string;
 }
 
@@ -26,10 +27,17 @@ export class ChangeProfileUseCase {
     this.#notifier = notifier;
   }
 
-  async execute({ roomId, playerId, nickname, face, color }: ChangeProfileInput): Promise<void> {
+  async execute({
+    roomId,
+    playerId,
+    nickname,
+    face,
+    hair,
+    color,
+  }: ChangeProfileInput): Promise<void> {
     const room = await findRoom(this.#roomRepository, roomId);
 
-    room.changeProfile(playerId, new NicknameVO(nickname), new AvatarVO(face, color));
+    room.changeProfile(playerId, new NicknameVO(nickname), new AvatarVO(face, hair, color));
     const events = room.pullEvents();
     await this.#roomRepository.save(room);
     await notifyRoom(room, events, this.#notifier);

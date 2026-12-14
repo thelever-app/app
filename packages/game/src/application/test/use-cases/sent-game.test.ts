@@ -130,7 +130,7 @@ async function anaSends(
   return send.execute({
     identity: 'TestAnaIdentity',
     senderNickname: 'Ana',
-    senderAvatar: { face: 'face-01', color: 'teal' },
+    senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
     memberNicknames: others,
     ambience,
     deadlineHours,
@@ -210,7 +210,7 @@ describe('Sending a game to the group', () => {
       arranged.send.execute({
         identity: 'TestAnaIdentity',
         senderNickname: 'Ana',
-        senderAvatar: { face: 'face-01', color: 'teal' },
+        senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         memberNicknames: ['Luis'],
         ambience: 'classic',
         settings: {
@@ -237,7 +237,7 @@ describe('Sending a game to the group', () => {
       arranged.send.execute({
         identity: 'TestMinorIdentity',
         senderNickname: 'Ana',
-        senderAvatar: { face: 'face-01', color: 'teal' },
+        senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         memberNicknames: ['Luis'],
         ambience: 'spicy',
         deadlineHours: 24,
@@ -255,7 +255,7 @@ describe('Sending a game to the group', () => {
     const { sentGameId } = await arranged.send.execute({
       identity: 'TestAnaIdentity',
       senderNickname: 'Ana',
-      senderAvatar: { face: 'face-01', color: 'teal' },
+      senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
       memberNicknames: ['Luis'],
       ambience: 'classic',
       deadlineHours: 8,
@@ -294,7 +294,7 @@ describe('Sending a game with the settings the sender changed', () => {
     const { sentGameId } = await arranged.send.execute({
       identity: 'TestAnaIdentity',
       senderNickname: 'Ana',
-      senderAvatar: { face: 'face-01', color: 'teal' },
+      senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
       memberNicknames: ['Luis'],
       ambience: 'classic',
       settings: changed,
@@ -318,7 +318,7 @@ describe('Sending a game with the settings the sender changed', () => {
       arranged.send.execute({
         identity: 'TestAnaIdentity',
         senderNickname: 'Ana',
-        senderAvatar: { face: 'face-01', color: 'teal' },
+        senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         memberNicknames: ['Luis'],
         ambience: 'classic',
         settings: { ...changed, rounds: [{ origin: 'players' }] },
@@ -377,7 +377,7 @@ describe('Playing a sent game', () => {
       identity: 'TestLuisIdentity',
       sentGameId,
       memberId: luis,
-      avatar: { face: 'face-07', color: 'rust' },
+      avatar: { face: 'face-07', hair: 'hair-07', color: 'coral' },
     });
 
     const view = await arranged.get.execute({
@@ -387,7 +387,8 @@ describe('Playing a sent game', () => {
     });
     expect(view.members.find(({ memberId }) => memberId === luis)?.avatar).toEqual({
       face: 'face-07',
-      color: 'rust',
+      hair: 'hair-07',
+      color: 'coral',
     });
   });
 
@@ -653,7 +654,7 @@ describe('The preview of the link to a sent game', () => {
     expect(preview).toEqual({
       name: null,
       senderNickname: 'Ana',
-      senderAvatar: { face: 'face-01', color: 'teal' },
+      senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
       ambience: 'spicy',
       dilemmaCount: 5,
       adultsOnly: true,
@@ -693,7 +694,10 @@ describe('The sent games of a device', () => {
       {
         sentGameId,
         name: null,
-        sender: { nickname: 'Ana', avatar: { face: 'face-01', color: 'teal' } },
+        sender: {
+          nickname: 'Ana',
+          avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
+        },
         state: 'your-turn',
         dilemmaCount: 5,
         dilemmasLeft: 5,

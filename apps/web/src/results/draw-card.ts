@@ -1,4 +1,5 @@
-import { faceUri } from '../avatar/avatar.tsx';
+import type { AvatarDto } from '@thelever-app/protocol';
+import { avatarUri } from '../avatar/avatar.tsx';
 import { iconUrl, type IconName } from '../components/icon.tsx';
 import { peopleOn, type CardChip, type CardContent, type CardPerson } from './card-content.ts';
 
@@ -41,7 +42,7 @@ function paletteOf(): Palette {
   };
 }
 
-/** The faces and the symbols the card draws, loaded before it draws anything. */
+/** The avatars and the symbols the card draws, loaded before it draws anything. */
 interface Images {
   readonly faces: ReadonlyMap<string, HTMLImageElement>;
   readonly icons: ReadonlyMap<IconName, HTMLImageElement>;
@@ -56,6 +57,11 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Each avatar is drawn once, whole, in its colour. */
+function keyOf({ face, hair, color }: AvatarDto): string {
+  return `${face}|${hair}|${color}`;
+}
+
 async function imagesOf(content: CardContent): Promise<Images> {
   const faces = new Map<string, HTMLImageElement>();
   const icons = new Map<IconName, HTMLImageElement>();
@@ -63,9 +69,11 @@ async function imagesOf(content: CardContent): Promise<Images> {
     section.kind === 'chips' ? section.chips : [],
   );
   await Promise.all([
-    ...[...new Set(peopleOn(content).map(({ avatar }) => avatar.face))].map(async (face) => {
-      faces.set(face, await loadImage(faceUri(face)));
-    }),
+    ...[...new Map(peopleOn(content).map(({ avatar }) => [keyOf(avatar), avatar])).entries()].map(
+      async ([key, avatar]) => {
+        faces.set(key, await loadImage(avatarUri(avatar)));
+      },
+    ),
     ...[...new Set(chips.map(({ icon }) => icon))].map(async (icon) => {
       icons.set(icon, await loadImage(iconUrl(icon)));
     }),
@@ -386,15 +394,20 @@ class Pen {
     }
   }
 
-  /** An avatar as the app draws it: the face on a circle of the colour of the player. */
+  /** An avatar as the app draws it: the drawing on a circle of the colour of the player. */
   #face({ avatar }: CardPerson, x: number, y: number, size: number): void {
     const context = this.#context;
-    context.fillStyle = this.#palette.token(`--color-player-${avatar.color}`, '#D6C58E');
+    context.fillStyle = this.#palette.token(`--color-player-${avatar.color}`, '#ffc93c');
     context.beginPath();
     context.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
     context.fill();
-    const face = this.#images.faces.get(avatar.face);
-    if (face) context.drawImage(face, x, y, size, size);
+    const face = this.#images.faces.get(keyOf(avatar));
+    if (!face) return;
+    // The body reaches the edges of the drawing: the circle cuts it, as in the app.
+    context.save();
+    context.clip();
+    context.drawImage(face, x, y, size, size);
+    context.restore();
   }
 
   /** Breaks a text into the lines that fit the width, word by word. */

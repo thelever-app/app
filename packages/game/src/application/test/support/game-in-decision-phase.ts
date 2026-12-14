@@ -77,20 +77,20 @@ export async function lobbyOfThree(
     ambience: 'classic',
     hostNickname: 'Ana',
     hostIdentity: 'TestAnaIdentity',
-    hostAvatar: { face: 'face-01', color: 'khaki' },
+    hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
     dilemmaLanguage: 'es',
   });
   const { playerId: luisId } = await joinRoom.execute({
     roomId,
     nickname: 'Luis',
     identity: 'TestLuisIdentity',
-    avatar: { face: 'face-02', color: 'teal' },
+    avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
   });
   const { playerId: martaId } = await joinRoom.execute({
     roomId,
     nickname: 'Marta',
     identity: 'TestMartaIdentity',
-    avatar: { face: 'face-03', color: 'brown' },
+    avatar: { face: 'face-03', hair: 'hair-03', color: 'cinnamon' },
   });
   if (variant !== 'nominal') {
     await new ChangeRoomSettingsUseCase(roomRepository, catalog, notifier).execute({

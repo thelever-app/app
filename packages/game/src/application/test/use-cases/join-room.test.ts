@@ -20,11 +20,11 @@ import { gameInDecisionPhase, lobbyOfThree } from '../support/game-in-decision-p
 const PABLO = {
   nickname: 'Pablo',
   identity: 'TestPabloIdentity',
-  avatar: { face: 'face-08', color: 'olive' },
+  avatar: { face: 'face-08', hair: 'hair-08', color: 'lime' },
 };
 
 /** The avatar Ana wears in the lobby of three. */
-const ANA_AVATAR = { face: 'face-01', color: 'khaki' };
+const ANA_AVATAR = { face: 'face-01', hair: 'hair-01', color: 'mustard' };
 
 async function arrange() {
   const lobby = await lobbyOfThree();
@@ -197,7 +197,7 @@ describe('JoinRoomUseCase', () => {
           underEighteen: false,
           nickname: PABLO.nickname,
           identity: PABLO.identity,
-          avatar: new AvatarVO(PABLO.avatar.face, PABLO.avatar.color),
+          avatar: new AvatarVO(PABLO.avatar.face, PABLO.avatar.hair, PABLO.avatar.color),
         },
         { generate: () => 'TestPabloId' },
         clock.now(),
@@ -253,7 +253,11 @@ describe('JoinRoomUseCase', () => {
 
       // Act & Assert
       await expect(
-        joinRoom.execute({ roomId, ...PABLO, avatar: { face: 'face-01', color: 'pink' } }),
+        joinRoom.execute({
+          roomId,
+          ...PABLO,
+          avatar: { face: 'face-01', hair: 'hair-01', color: 'teal' },
+        }),
       ).rejects.toThrow(InvalidAvatarError);
     });
 
@@ -381,7 +385,7 @@ describe('JoinRoomUseCase', () => {
 const ROSA = {
   nickname: 'Rosa',
   identity: 'TestRosaIdentity',
-  avatar: { face: 'face-04', color: 'brown' },
+  avatar: { face: 'face-04', hair: 'hair-04', color: 'cinnamon' },
 };
 
 /** The lobby of three and, apart, a room Pablo has just created and is alone in. */

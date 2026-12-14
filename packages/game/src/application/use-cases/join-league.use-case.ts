@@ -11,7 +11,7 @@ export interface JoinLeagueInput {
   readonly leagueId: string;
   readonly identity: string;
   readonly nickname: string;
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
 }
 
 /** Whoever opens the link of a league joins it with a nickname of their own. */
@@ -43,7 +43,7 @@ export class JoinLeagueUseCase {
       memberId: this.#ids.generate(),
       identity,
       nickname,
-      avatar: new AvatarVO(avatar.face, avatar.color),
+      avatar: new AvatarVO(avatar.face, avatar.hair, avatar.color),
       underEighteen,
       at: this.#clock.now(),
     });

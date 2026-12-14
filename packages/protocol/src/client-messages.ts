@@ -24,9 +24,11 @@ import { z } from 'zod';
  * too (`change-profile`, for `change-avatar`), and the host answers who asks to come back after
  * being expelled (`answer-request-to-come-back`), whom the room state gives them. 18 since an
  * anonymous room has titles of its own (`ojo-de-halcon`, with the dilemma of its points, and
- * `el-rayo`) and the results give the dilemma that united the group the most.
+ * `el-rayo`) and the results give the dilemma that united the group the most. 19 since the avatar
+ * is a face, a hair and a colour: thirty faces and sixty hairs, and `change-profile` carries
+ * the hair.
  */
-export const CONTRACT_VERSION = 18;
+export const CONTRACT_VERSION = 19;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a
@@ -71,18 +73,100 @@ export const AvatarFaceDto = z.enum([
   'face-10',
   'face-11',
   'face-12',
+  'face-13',
+  'face-14',
+  'face-15',
+  'face-16',
+  'face-17',
+  'face-18',
+  'face-19',
+  'face-20',
+  'face-21',
+  'face-22',
+  'face-23',
+  'face-24',
+  'face-25',
+  'face-26',
+  'face-27',
+  'face-28',
+  'face-29',
+  'face-30',
+]);
+
+/** The hairs of the avatars, hats included, from a closed list; the web keeps how each one is drawn. */
+export const AvatarHairDto = z.enum([
+  'hair-01',
+  'hair-02',
+  'hair-03',
+  'hair-04',
+  'hair-05',
+  'hair-06',
+  'hair-07',
+  'hair-08',
+  'hair-09',
+  'hair-10',
+  'hair-11',
+  'hair-12',
+  'hair-13',
+  'hair-14',
+  'hair-15',
+  'hair-16',
+  'hair-17',
+  'hair-18',
+  'hair-19',
+  'hair-20',
+  'hair-21',
+  'hair-22',
+  'hair-23',
+  'hair-24',
+  'hair-25',
+  'hair-26',
+  'hair-27',
+  'hair-28',
+  'hair-29',
+  'hair-30',
+  'hair-31',
+  'hair-32',
+  'hair-33',
+  'hair-34',
+  'hair-35',
+  'hair-36',
+  'hair-37',
+  'hair-38',
+  'hair-39',
+  'hair-40',
+  'hair-41',
+  'hair-42',
+  'hair-43',
+  'hair-44',
+  'hair-45',
+  'hair-46',
+  'hair-47',
+  'hair-48',
+  'hair-49',
+  'hair-50',
+  'hair-51',
+  'hair-52',
+  'hair-53',
+  'hair-54',
+  'hair-55',
+  'hair-56',
+  'hair-57',
+  'hair-58',
+  'hair-59',
+  'hair-60',
 ]);
 
 /** The colours of the players, the `player-*` colours of the design. */
 export const PlayerColorDto = z.enum([
-  'khaki',
-  'teal',
-  'brown',
-  'slate',
-  'cyan',
-  'rust',
-  'olive',
-  'stone',
+  'mustard',
+  'turquoise',
+  'cinnamon',
+  'lilac',
+  'sky',
+  'coral',
+  'lime',
+  'pink',
 ]);
 
 /** The longest nickname a player may choose: the screens stop there, and so does the room server. */
@@ -110,8 +194,12 @@ export const NicknameDto = z
     'invisible or control characters',
   );
 
-/** A face and a colour: no two players of a room share both. */
-export const AvatarDto = z.strictObject({ face: AvatarFaceDto, color: PlayerColorDto });
+/** A face, a hair and a colour, each chosen apart. */
+export const AvatarDto = z.strictObject({
+  face: AvatarFaceDto,
+  hair: AvatarHairDto,
+  color: PlayerColorDto,
+});
 
 /** The presets of a room: Classic, Spicy and No filter. */
 export const AmbienceDto = z.enum(['classic', 'spicy', 'no-filter']);
@@ -379,6 +467,7 @@ export const ChangeProfileDto = z.strictObject({
   type: z.literal('change-profile'),
   nickname: NicknameDto,
   face: AvatarFaceDto,
+  hair: AvatarHairDto,
   color: PlayerColorDto,
   traceparent: TraceparentDto.optional(),
 });
@@ -482,6 +571,7 @@ export const ClientMessageTypeDto = z.enum([
 export type LanguageDto = z.infer<typeof LanguageDto>;
 export type CategoryDto = z.infer<typeof CategoryDto>;
 export type AvatarFaceDto = z.infer<typeof AvatarFaceDto>;
+export type AvatarHairDto = z.infer<typeof AvatarHairDto>;
 export type PlayerColorDto = z.infer<typeof PlayerColorDto>;
 export type AvatarDto = z.infer<typeof AvatarDto>;
 export type RoomSettingsDto = z.infer<typeof RoomSettingsDto>;

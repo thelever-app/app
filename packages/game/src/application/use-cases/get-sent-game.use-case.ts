@@ -56,7 +56,7 @@ export interface GetSentGameOutput {
   readonly members: readonly {
     readonly memberId: string;
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     readonly claimed: boolean;
     readonly finished: boolean;
     /**

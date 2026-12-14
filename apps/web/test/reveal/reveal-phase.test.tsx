@@ -12,7 +12,7 @@ import { percentOf } from '../../src/i18n/format.ts';
 /** A text as Testing Library reads it from the page: every run of white space, a single space. */
 const asShown = (text: string) => text.replace(/\s+/g, ' ');
 
-const AVATAR = { face: 'face-01', color: 'teal' } as const;
+const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
 
 /** Ana uses the screen; Luis and Marta play with her, and Pablo did not vote. */
 const PLAYERS: GameStateDto['players'] = ['Ana', 'Luis', 'Marta', 'Pablo'].map((nickname) => ({

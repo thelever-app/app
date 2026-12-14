@@ -73,8 +73,10 @@ export {
 export {
   AvatarVO,
   AVATAR_FACES,
+  AVATAR_HAIRS,
   PLAYER_COLORS,
   type AvatarFace,
+  type AvatarHair,
   type PlayerColor,
 } from './domain/vos/avatar.vo.ts';
 export { NicknameVO } from './domain/vos/nickname.vo.ts';

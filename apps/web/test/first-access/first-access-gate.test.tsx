@@ -97,7 +97,10 @@ describe('FirstAccessGate', () => {
     // Arrange
     const openApp = vi.fn(async () => ASKS_FOR_THE_AGE);
     const previewSentGame = vi.fn(async () => ({
-      sender: { nickname: 'Ana', avatar: { face: 'face-01', color: 'teal' } as const },
+      sender: {
+        nickname: 'Ana',
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const,
+      },
     }));
 
     // Act

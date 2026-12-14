@@ -58,7 +58,7 @@ describe('httpRoomApi', () => {
       const created = await apiWith(fetch, 'app-check-token').createRoom({
         nickname: 'Ana',
         ambience: 'classic' as const,
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         dilemmaLanguage: 'es',
       });
 
@@ -72,7 +72,7 @@ describe('httpRoomApi', () => {
       expect(JSON.parse(String(call?.init.body))).toEqual({
         nickname: 'Ana',
         ambience: 'classic',
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         dilemmaLanguage: 'es',
       });
     });
@@ -85,7 +85,7 @@ describe('httpRoomApi', () => {
       await apiWith(fetch).createRoom({
         nickname: 'Ana',
         ambience: 'classic' as const,
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         dilemmaLanguage: 'es',
       });
 
@@ -101,7 +101,7 @@ describe('httpRoomApi', () => {
       const creating = apiWith(fetch).createRoom({
         nickname: ' ',
         ambience: 'classic',
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         dilemmaLanguage: 'es',
       });
 
@@ -117,12 +117,14 @@ describe('httpRoomApi', () => {
         roomId: 'room-1',
         ambience: 'classic' as const,
         hostNickname: 'Ana',
-        hostAvatar: { face: 'face-01', color: 'teal' } as const,
+        hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const,
         variant: 'nominal',
         adultsOnly: false,
         compromisingDilemmas: false,
-        players: [{ nickname: 'Ana', avatar: { face: 'face-01', color: 'teal' } }],
-        suggestedAvatar: { face: 'face-02', color: 'teal' },
+        players: [
+          { nickname: 'Ana', avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' } },
+        ],
+        suggestedAvatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
       };
       const { fetch, calls } = answering(200, preview);
 
@@ -150,7 +152,7 @@ describe('httpRoomApi', () => {
     it('should join the room with the nickname and the avatar, and tell whether into a game in progress', async () => {
       // Arrange
       const { fetch, calls } = answering(201, { playerId: 'player-2', joinedLate: true });
-      const avatar = { face: 'face-02', color: 'khaki' } as const;
+      const avatar = { face: 'face-02', hair: 'hair-02', color: 'mustard' } as const;
 
       // Act
       const joined = await apiWith(fetch).joinRoom('room-1', 'Luis', avatar, ['dilemma-1']);

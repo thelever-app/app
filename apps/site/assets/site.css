@@ -371,24 +371,24 @@ h2 {
 }
 
 /* The colours of the players, as the app gives them. */
-.mini-teal {
-  background: #5ecdbf;
+.mini-turquoise {
+  background: #2ec4b6;
 }
 
-.mini-khaki {
-  background: #d6c58e;
+.mini-mustard {
+  background: #ffc93c;
 }
 
-.mini-rust {
-  background: #f0a07a;
+.mini-coral {
+  background: #ff7a59;
 }
 
-.mini-olive {
-  background: #c3cf6e;
+.mini-lime {
+  background: #8fd14f;
 }
 
-.mini-cyan {
-  background: #67c7e3;
+.mini-sky {
+  background: #4fb3ff;
 }
 
 /* Who else may join, and who the player read right: only where the whole screen shows. */

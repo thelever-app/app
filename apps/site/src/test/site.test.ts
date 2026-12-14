@@ -781,7 +781,7 @@ describe('the public web', () => {
     }
     expect(home.match(/<div class="step-screen" aria-hidden="true">/g)).toHaveLength(3);
     expect(home).toContain(es.home.screens.roomCode);
-    expect(home).toMatch(/src="\/_site\/faces\/face-01\.svg\?v=[0-9a-f]+"/);
+    expect(home).toMatch(/src="\/_site\/avatars\/face-01-hair-11-turquoise\.svg\?v=[0-9a-f]+"/);
     expect(home).toMatch(/class="mini-code">[A-HJ-KM-NP-Z2-9]{5}</);
   });
 

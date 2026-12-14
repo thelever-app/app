@@ -14,7 +14,7 @@ import { providersFor, renderWithProviders } from '../support/render.tsx';
 const PLAYERS: GameStateDto['players'] = ['Ana', 'Luis', 'Marta'].map((nickname) => ({
   playerId: `test-${nickname.toLowerCase()}-id`,
   nickname,
-  avatar: { face: 'face-01', color: 'teal' },
+  avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
   answered: false,
   connected: true,
   left: false,

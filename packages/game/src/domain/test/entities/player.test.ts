@@ -6,7 +6,7 @@ import { InvalidAvatarError } from '../../errors/invalid-avatar.error.ts';
 import { AvatarVO } from '../../vos/avatar.vo.ts';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 
-const AVATAR = new AvatarVO('face-01', 'khaki');
+const AVATAR = new AvatarVO('face-01', 'hair-01', 'mustard');
 
 describe('Player', () => {
   describe('identity', () => {
@@ -114,7 +114,7 @@ describe('Player', () => {
         id: 'TestId',
         nickname: 'TestNickName',
         identity: 'TestTestNickNameIdentity',
-        avatar: { face: 'face-01', color: 'khaki' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
         playedDilemmaIds: [],
         underEighteen: false,
       });
@@ -128,7 +128,7 @@ describe('Player', () => {
         { underEighteen: false, nickname: 'Luis', identity: 'TestLuisIdentity', avatar: AVATAR },
         new FixedIdGenerator('TestId'),
       );
-      const avatar = new AvatarVO('face-07', 'rust');
+      const avatar = new AvatarVO('face-07', 'hair-07', 'coral');
 
       // Act
       player.wear(avatar);
@@ -145,7 +145,7 @@ describe('Player', () => {
         id: 'TestId',
         nickname: 'TestNickName',
         identity: 'TestTestNickNameIdentity',
-        avatar: { face: 'face-05', color: 'olive' },
+        avatar: { face: 'face-05', hair: 'hair-05', color: 'lime' },
         playedDilemmaIds: ['TestDilemma1'],
         underEighteen: true,
       };
@@ -156,7 +156,7 @@ describe('Player', () => {
       // Assert
       expect(player.id).toBe('TestId');
       expect(player.nickname).toBe('TestNickName');
-      expect(player.avatar).toEqual(new AvatarVO('face-05', 'olive'));
+      expect(player.avatar).toEqual(new AvatarVO('face-05', 'hair-05', 'lime'));
       expect(player.playedDilemmaIds).toEqual(['TestDilemma1']);
       expect(player.underEighteen).toBe(true);
     });
@@ -167,7 +167,7 @@ describe('Player', () => {
         id: 'TestId',
         nickname: 'TestNickName',
         identity: 'TestTestNickNameIdentity',
-        avatar: { face: 'rocket_launch', color: 'olive' },
+        avatar: { face: 'rocket_launch', hair: 'hair-01', color: 'lime' },
         playedDilemmaIds: [],
         underEighteen: false,
       };

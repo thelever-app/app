@@ -50,13 +50,13 @@ describe('momentsBetween', () => {
           {
             playerId: 'test-pablo-id',
             nickname: 'Pablo',
-            avatar: { face: 'face-04', color: 'olive' },
+            avatar: { face: 'face-04', hair: 'hair-04', color: 'lime' },
             connected: true,
           },
           {
             playerId: 'test-eva-id',
             nickname: 'Eva',
-            avatar: { face: 'face-05', color: 'cyan' },
+            avatar: { face: 'face-05', hair: 'hair-05', color: 'sky' },
             connected: true,
           },
         ],

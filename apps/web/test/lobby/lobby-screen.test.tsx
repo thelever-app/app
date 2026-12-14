@@ -765,12 +765,14 @@ describe('LobbyScreen', () => {
         screen.getByRole('button', { name: t('lobby.toChangeProfile', { name: 'Luis' }) }),
       );
 
-      // Act: Ana has the first face in teal.
+      // Act: Ana has the first face and the first hair in turquoise.
       fireEvent.change(screen.getByRole('textbox', { name: t('profile.nickname') }), {
         target: { value: 'Lucho' },
       });
-      fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.colors.teal') }));
+      fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.colors.turquoise') }));
       fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.face', { number: 1 }) }));
+      fireEvent.click(screen.getByRole('tab', { name: t('avatarPicker.parts.hair') }));
+      fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.hair', { number: 1 }) }));
       fireEvent.click(screen.getByRole('button', { name: t('profile.save') }));
 
       // Assert
@@ -778,12 +780,13 @@ describe('LobbyScreen', () => {
         type: 'change-profile',
         nickname: 'Lucho',
         face: 'face-01',
-        color: 'teal',
+        hair: 'hair-01',
+        color: 'turquoise',
       });
     });
 
     it('should leave out the avatar of someone with the nickname the player writes', async () => {
-      // Arrange: in this lobby Ana has the first face in teal.
+      // Arrange: in this lobby Ana has the first face and the first hair in turquoise.
       const { t } = await renderLobby(aRoom(AS_LUIS));
       fireEvent.click(
         screen.getByRole('button', { name: t('lobby.toChangeProfile', { name: 'Luis' }) }),
@@ -793,7 +796,10 @@ describe('LobbyScreen', () => {
       fireEvent.change(screen.getByRole('textbox', { name: t('profile.nickname') }), {
         target: { value: 'ana' },
       });
-      fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.colors.teal') }));
+      fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.colors.turquoise') }));
+      fireEvent.click(screen.getByRole('tab', { name: t('avatarPicker.parts.hair') }));
+      fireEvent.click(screen.getByRole('button', { name: t('avatarPicker.hair', { number: 1 }) }));
+      fireEvent.click(screen.getByRole('tab', { name: t('avatarPicker.parts.face') }));
 
       // Assert
       const anas = screen.getByRole('button', { name: t('avatarPicker.face', { number: 1 }) });

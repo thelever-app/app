@@ -168,7 +168,7 @@ describe('WithdrawNicknameUseCase', () => {
       roomId,
       nickname: 'Jugador 3',
       identity: 'TestPabloIdentity',
-      avatar: { face: 'face-03', color: 'brown' },
+      avatar: { face: 'face-03', hair: 'hair-03', color: 'cinnamon' },
     });
 
     // Act

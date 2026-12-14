@@ -6,7 +6,7 @@ import type {
   LeagueTodayDto,
 } from '@thelever-app/protocol';
 
-export const AVATAR = { face: 'face-01', color: 'teal' } as const;
+export const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
 
 const READING: LeagueRevealDto['reading'] = {
   category: 'loyalty',

@@ -17,7 +17,7 @@ function room(id = 'TestRoomId', hostId = 'TestAnaId', code = 'K7M2Q'): Room {
       ambience: 'classic',
       hostNickname: 'Ana',
       hostIdentity: 'TestAnaIdentity',
-      hostAvatar: new AvatarVO('face-01', 'khaki'),
+      hostAvatar: new AvatarVO('face-01', 'hair-01', 'mustard'),
       dilemmaLanguage: 'es',
       code,
       createdAt: NOW,
@@ -286,7 +286,11 @@ export function describeRoomRepositoryContract(
         join(saved, 'Luis');
         join(saved, 'Marta');
         join(saved, 'Pablo');
-        saved.changeProfile('TestLuisId', new NicknameVO('Luis'), new AvatarVO('face-12', 'teal'));
+        saved.changeProfile(
+          'TestLuisId',
+          new NicknameVO('Luis'),
+          new AvatarVO('face-12', 'hair-12', 'turquoise'),
+        );
         saved.changeSettings(
           'TestAnaId',
           {

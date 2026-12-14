@@ -14,13 +14,47 @@ interface Kept {
   readonly uploaded: boolean;
 }
 
+/** The vivid colour that took the place of each colour kept before. */
+const VIVID_OF: Readonly<Record<string, string>> = {
+  khaki: 'mustard',
+  teal: 'turquoise',
+  brown: 'cinnamon',
+  slate: 'lilac',
+  cyan: 'sky',
+  rust: 'coral',
+  olive: 'lime',
+  stone: 'pink',
+};
+
+/**
+ * A game kept before avatars had a hair and vivid colours: each avatar gets the hair of the number
+ * of its face and the vivid colour of its own, as the room server gave the avatars it already had.
+ */
+function asOpenPeeps(entry: unknown): unknown {
+  const { ranking } = (entry ?? {}) as { ranking?: unknown };
+  if (!Array.isArray(ranking)) return entry;
+  return {
+    ...(entry as object),
+    ranking: ranking.map((row: unknown) => {
+      const { avatar } = (row ?? {}) as {
+        avatar?: { face?: unknown; hair?: unknown; color?: unknown };
+      };
+      if (!avatar || typeof avatar.face !== 'string') return row;
+      const hair = avatar.hair ?? avatar.face.replace(/^face-/, 'hair-');
+      const color =
+        typeof avatar.color === 'string' ? (VIVID_OF[avatar.color] ?? avatar.color) : avatar.color;
+      return { ...(row as object), avatar: { ...avatar, hair, color } };
+    }),
+  };
+}
+
 function keptIn(storage: DeviceStorage): Kept[] {
   try {
     const kept: unknown = JSON.parse(storage().getItem(KEY) ?? '[]');
     if (!Array.isArray(kept)) return [];
     return kept.flatMap((item: unknown) => {
       const { entry, uploaded } = (item ?? {}) as { entry?: unknown; uploaded?: unknown };
-      const parsed = HistoryEntryDto.safeParse(entry);
+      const parsed = HistoryEntryDto.safeParse(asOpenPeeps(entry));
       return parsed.success ? [{ entry: parsed.data, uploaded: uploaded === true }] : [];
     });
   } catch {

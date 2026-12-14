@@ -14,7 +14,7 @@ function game(sentGameId: string, sender: string, overrides: Partial<Game>, clos
   return {
     sentGameId,
     name: null,
-    sender: { nickname: sender, avatar: { face: 'face-01', color: 'teal' } },
+    sender: { nickname: sender, avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' } },
     state: 'your-turn',
     dilemmaCount: 5,
     dilemmasLeft: 5,

@@ -343,15 +343,18 @@ const SCREEN = {
   profileNickname: 'Tu nombre',
   saveProfile: 'Guardar',
   face: (number: number) => `Cara ${number}`,
+  hair: (number: number) => `Pelo ${number}`,
+  faceTab: 'Cara',
+  hairTab: 'Pelo',
   colors: {
-    khaki: 'Caqui',
-    teal: 'Verde azulado',
-    brown: 'Marrón',
-    slate: 'Pizarra',
-    cyan: 'Cian',
-    rust: 'Óxido',
-    olive: 'Oliva',
-    stone: 'Piedra',
+    mustard: 'Mostaza',
+    turquoise: 'Turquesa',
+    cinnamon: 'Canela',
+    lilac: 'Lila',
+    sky: 'Cielo',
+    coral: 'Coral',
+    lime: 'Lima',
+    pink: 'Chicle',
   },
   useAvatar: 'Usar este',
   start: 'Empezar la partida',
@@ -1500,7 +1503,7 @@ export class E2eDriver implements GameDriver {
     return page.getByTestId('room-code').isVisible();
   }
 
-  /** The rows of the lobby on the screen of `viewer`: who, and the face and colour they show. */
+  /** The rows of the lobby on the screen of `viewer`: who, and the face, hair and colour they show. */
   async playersSeenBy(viewer: string): Promise<PlayerView[]> {
     const { page } = screenOf(this.#playerCalled(viewer));
     return steady(() =>
@@ -1509,7 +1512,7 @@ export class E2eDriver implements GameDriver {
           const avatar = row.querySelector('[data-face]');
           return {
             nickname: row.getAttribute('data-nickname') ?? '',
-            avatar: `${avatar?.getAttribute('data-face')}/${avatar?.getAttribute('data-color')}`,
+            avatar: `${avatar?.getAttribute('data-face')}/${avatar?.getAttribute('data-hair')}/${avatar?.getAttribute('data-color')}`,
           };
         }),
       ),
@@ -1523,10 +1526,10 @@ export class E2eDriver implements GameDriver {
     const avatar = seen.playerId
       ? page.locator(`li[data-player-id="${seen.playerId}"] [data-face]`).first()
       : page.getByRole('button', { name: SCREEN.changeAvatar });
-    return `${await avatar.getAttribute('data-face')}/${await avatar.getAttribute('data-color')}`;
+    return `${await avatar.getAttribute('data-face')}/${await avatar.getAttribute('data-hair')}/${await avatar.getAttribute('data-color')}`;
   }
 
-  /** In the picker: the first colour and face that nobody in the room shows, the player included. */
+  /** In the picker: the first colour and face, with the first hair, that nobody in the room shows, the player included. */
   async chooseAnotherAvatar(player: string): Promise<string> {
     const chooser = this.#playerCalled(player);
     const inside = chooser.playerId
@@ -1534,8 +1537,8 @@ export class E2eDriver implements GameDriver {
       : (chooser.preview?.avatars ?? []);
     const taken = new Set([...inside, await this.avatarSeenBy(player)]);
     for (const color of Object.keys(SCREEN.colors)) {
-      for (let number = 1; number <= 12; number += 1) {
-        const avatar = `face-${String(number).padStart(2, '0')}/${color}`;
+      for (let number = 1; number <= 30; number += 1) {
+        const avatar = `face-${String(number).padStart(2, '0')}/hair-01/${color}`;
         if (taken.has(avatar)) continue;
         await this.chooseAvatar(player, avatar);
         if (chooser.askedForAnotherAvatar) continue;
@@ -1549,14 +1552,31 @@ export class E2eDriver implements GameDriver {
   async chooseAvatar(player: string, avatar: string): Promise<void> {
     const chooser = this.#playerCalled(player);
     const { page } = screenOf(chooser);
-    const [face = '', color = ''] = avatar.split('/');
+    const [face = '', hair = '', color = ''] = avatar.split('/');
     const opener = chooser.playerId ? SCREEN.toChangeProfile : SCREEN.changeAvatar;
     await page.getByRole('button', { name: opener }).click();
     const picker = page.getByRole('dialog');
     const colorName = SCREEN.colors[color as keyof typeof SCREEN.colors];
     await picker.getByRole('button', { name: colorName, exact: true }).click();
+    // A tile is left out when, with the rest of the avatar on screen, it would be a namesake's: the
+    // hair goes first when it can, and again after the face when the face on screen left it out.
+    const hairTab = picker.getByRole('tab', { name: SCREEN.hairTab, exact: true });
+    const hairButton = picker.getByRole('button', {
+      name: SCREEN.hair(Number(hair.replace('hair-', ''))),
+      exact: true,
+    });
+    await hairTab.click();
+    const hairFirst = !(await hairButton.isDisabled());
+    if (hairFirst) await hairButton.click();
+    await picker.getByRole('tab', { name: SCREEN.faceTab, exact: true }).click();
     const number = Number(face.replace('face-', ''));
-    const button = picker.getByRole('button', { name: SCREEN.face(number), exact: true });
+    const faceButton = picker.getByRole('button', { name: SCREEN.face(number), exact: true });
+    let button = faceButton;
+    if (!hairFirst && !(await faceButton.isDisabled())) {
+      await faceButton.click();
+      await hairTab.click();
+      button = hairButton;
+    }
     chooser.askedForAnotherAvatar = await button.isDisabled();
     if (chooser.askedForAnotherAvatar) {
       await page.keyboard.press('Escape');
@@ -1572,7 +1592,8 @@ export class E2eDriver implements GameDriver {
     await this.#untilEveryoneSees(`${player} has the avatar ${avatar}`, (lobby) =>
       lobby.players.some(
         (seen) =>
-          seen.playerId === playerId && `${seen.avatar.face}/${seen.avatar.color}` === avatar,
+          seen.playerId === playerId &&
+          `${seen.avatar.face}/${seen.avatar.hair}/${seen.avatar.color}` === avatar,
       ),
     );
   }
@@ -3221,7 +3242,8 @@ export class E2eDriver implements GameDriver {
         .filter((name) => lines.some((line) => line === name || line.startsWith(`${name}, `))),
       avatarsOf: avatars.map((avatar) => {
         const found = others.find(
-          (player) => `${player.avatar.face}:${player.avatar.color}` === avatar,
+          (player) =>
+            `${player.avatar.face}:${player.avatar.hair}:${player.avatar.color}` === avatar,
         );
         if (!found) throw new Error(`The card shows the avatar ${avatar}, of nobody else`);
         return this.#nameOf(found.playerId);
@@ -5956,7 +5978,10 @@ export class E2eDriver implements GameDriver {
       .getByTestId('room-avatars')
       .locator('[data-face]')
       .evaluateAll((faces) =>
-        faces.map((face) => `${face.getAttribute('data-face')}/${face.getAttribute('data-color')}`),
+        faces.map(
+          (face) =>
+            `${face.getAttribute('data-face')}/${face.getAttribute('data-hair')}/${face.getAttribute('data-color')}`,
+        ),
       );
     opener.preview = {
       host: roomOf.match(SCREEN.roomOf)?.[1] ?? '',
@@ -6952,7 +6977,7 @@ export class E2eDriver implements GameDriver {
   async avatarToSendWith(sender: string): Promise<string> {
     const { page } = screenOf(this.#playerCalled(sender));
     const avatar = page.getByRole('main').locator('[data-face]').first();
-    return `${await avatar.getAttribute('data-face')}/${await avatar.getAttribute('data-color')}`;
+    return `${await avatar.getAttribute('data-face')}/${await avatar.getAttribute('data-hair')}/${await avatar.getAttribute('data-color')}`;
   }
 
   /** The nickname in its field, and «Añadir» if the screen lets it be pressed. */
@@ -7238,8 +7263,10 @@ export class E2eDriver implements GameDriver {
         .select([
           'nickname',
           'avatar_face',
+          'avatar_hair',
           'avatar_color',
           'chosen_avatar_face',
+          'chosen_avatar_hair',
           'chosen_avatar_color',
           'identity',
         ])
@@ -7250,7 +7277,7 @@ export class E2eDriver implements GameDriver {
     // The avatar the others see: the one the device chose, or the one sent.
     return members.map((member) => ({
       nickname: member.nickname,
-      avatar: `${member.chosen_avatar_face ?? member.avatar_face}/${member.chosen_avatar_color ?? member.avatar_color}`,
+      avatar: `${member.chosen_avatar_face ?? member.avatar_face}/${member.chosen_avatar_hair ?? member.avatar_hair}/${member.chosen_avatar_color ?? member.avatar_color}`,
       claimed: member.identity !== null,
     }));
   }
@@ -7327,7 +7354,11 @@ export class E2eDriver implements GameDriver {
     const [avatar] = AvatarVO.all();
     const request: SendGameRequestDto = {
       nickname: setup.sender,
-      avatar: { face: avatar!.face, color: avatar!.color } as SendGameRequestDto['avatar'],
+      avatar: {
+        face: avatar!.face,
+        hair: avatar!.hair,
+        color: avatar!.color,
+      } as SendGameRequestDto['avatar'],
       members: [...setup.members],
       ambience: setup.ambience ?? 'classic',
       deadlineHours: setup.deadlineHours ?? DEFAULT_DEADLINE_HOURS,
@@ -7387,7 +7418,7 @@ export class E2eDriver implements GameDriver {
         const avatar = radio.querySelector('[data-face]');
         return {
           nickname: takenPattern.exec(text)?.groups?.name ?? text,
-          avatar: `${avatar?.getAttribute('data-face')}/${avatar?.getAttribute('data-color')}`,
+          avatar: `${avatar?.getAttribute('data-face')}/${avatar?.getAttribute('data-hair')}/${avatar?.getAttribute('data-color')}`,
           claimable: !radio.hasAttribute('disabled'),
         };
       });
@@ -7434,7 +7465,7 @@ export class E2eDriver implements GameDriver {
       .click();
     await picker.getByRole('button', { name: spanish('avatarPicker.use') }).click();
     await picker.waitFor({ state: 'hidden' });
-    const avatar = `${await button.getAttribute('data-face')}/${await button.getAttribute('data-color')}`;
+    const avatar = `${await button.getAttribute('data-face')}/${await button.getAttribute('data-hair')}/${await button.getAttribute('data-color')}`;
     await page.getByRole('button', { name: spanish('sentGame.who.start') }).click();
     await question.waitFor({ state: 'hidden' });
     await this.#sentGameOn(player, (game) => game.you !== null);

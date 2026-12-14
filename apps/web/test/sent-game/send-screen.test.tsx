@@ -379,7 +379,7 @@ describe('SendScreen', () => {
       pathname: '/send',
       state: {
         nickname: 'Luis',
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         members: ['Ana', 'Marta'],
       },
     });

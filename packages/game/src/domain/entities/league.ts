@@ -32,7 +32,7 @@ export const INACTIVE_AFTER_DAYS = 7;
 export interface LeagueMember {
   readonly id: string;
   readonly nickname: string;
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   /** Who uses the device that joined with it. It never travels to the others. */
   readonly identity: string;
   readonly joinedAt: Date;
@@ -149,7 +149,7 @@ export class League {
       league.#members.set(member.id, {
         id: new IdVO(member.id).value,
         nickname: new NicknameVO(member.nickname),
-        avatar: new AvatarVO(member.avatar.face, member.avatar.color),
+        avatar: new AvatarVO(member.avatar.face, member.avatar.hair, member.avatar.color),
         identity: new IdVO(member.identity),
         joinedAt: new Date(member.joinedAt),
         lastAnsweredOn: member.lastAnsweredOn,
@@ -362,7 +362,7 @@ function memberOf(member: MemberState): LeagueMember {
   return {
     id: member.id,
     nickname: member.nickname.value,
-    avatar: { face: member.avatar.face, color: member.avatar.color },
+    avatar: { face: member.avatar.face, hair: member.avatar.hair, color: member.avatar.color },
     identity: member.identity.value,
     joinedAt: new Date(member.joinedAt),
     lastAnsweredOn: member.lastAnsweredOn,

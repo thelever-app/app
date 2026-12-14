@@ -26,7 +26,7 @@ export function roomOf(
       ambience: 'classic',
       hostNickname: host,
       hostIdentity: `Test${host}Identity`,
-      hostAvatar: new AvatarVO('face-01', 'khaki'),
+      hostAvatar: new AvatarVO('face-01', 'hair-01', 'mustard'),
       dilemmaLanguage: 'es',
       code,
       createdAt: new Date(),
