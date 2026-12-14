@@ -1727,5 +1727,10 @@
       "nominal": "Here you see your votes, how the group split and the ranking. Each person's votes were only seen during the reveal. If someone deletes their data, they appear as \"Player\".",
       "anonymous": "Here you see your votes and the ranking. Nobody saw anybody's vote. If someone deletes their data, they appear as \"Player\"."
     }
+  },
+  "widget": {
+    "label": "TheLever daily dilemma",
+    "hook": "Vote and guess how many think like you.",
+    "play": "Play on TheLever.app"
   }
 }

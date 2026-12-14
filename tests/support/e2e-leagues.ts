@@ -137,6 +137,8 @@ export class E2eLeagues {
   readonly #memberIds = new Map<string, string>();
   #scenarioLeague: string | undefined;
   #lastViewer: string | undefined;
+  /** Today's daily dilemma of each ambience the scenario changed: another one, or none. */
+  readonly #today = new Map<DailyAmbience, string | null>();
 
   constructor(parts: E2eLeaguesParts) {
     this.#parts = parts;
@@ -146,6 +148,38 @@ export class E2eLeagues {
 
   /** The schedule around today, and the world result of today's classic dilemma as the acceptance one. */
   async scheduleTheDailyDilemmas(): Promise<void> {
+    await this.#replaceTheSchedule();
+    await this.worldAnswersOfTheDailyDilemma({ answers: 30, firstOption: 60 });
+  }
+
+  async dailyDilemmaOfToday(ambience: DailyAmbience): Promise<string> {
+    return this.#today.get(ambience) ?? dailyIdOf(ambience, dayOf(new Date(), deviceTimeZone()));
+  }
+
+  /** Today's classic daily dilemma is taken off the schedule. */
+  async noClassicDilemmaToday(): Promise<void> {
+    this.#today.set('classic', null);
+    await this.#replaceTheSchedule();
+  }
+
+  /**
+   * Today's classic daily dilemma is one of the test data translated into that language: those of
+   * the schedule are only in Spanish, and translating them would change the rooms of other scenarios.
+   */
+  async classicOfTodayIn(language: string): Promise<void> {
+    const translated = TEST_DILEMMAS.find(
+      (dilemma) =>
+        dilemma.status === 'in-catalog' &&
+        dilemma.minimumAge === 16 &&
+        dilemma.translations.some((translation) => translation.language === language),
+    );
+    if (!translated) throw new Error(`The test data has no dilemma translated into ${language}`);
+    this.#today.set('classic', translated.dilemmaId);
+    await this.#replaceTheSchedule();
+  }
+
+  /** Each day around today gets the next dilemma of its list, but today what the scenario said. */
+  async #replaceTheSchedule(): Promise<void> {
     const today = dayOf(new Date(), deviceTimeZone());
     const scheduled: { day: string; ambience: DailyAmbience; dilemmaId: string }[] = [];
     for (
@@ -155,15 +189,12 @@ export class E2eLeagues {
     ) {
       const day = addDays(today, offset);
       for (const ambience of ['classic', 'spicy'] as const) {
-        scheduled.push({ day, ambience, dilemmaId: dailyIdOf(ambience, day) });
+        const dilemmaId = day === today ? this.#today.get(ambience) : undefined;
+        if (dilemmaId === null) continue;
+        scheduled.push({ day, ambience, dilemmaId: dilemmaId ?? dailyIdOf(ambience, day) });
       }
     }
     await this.#parts.withDatabase((db) => new PostgresDailySchedule(db).replace(scheduled));
-    await this.worldAnswersOfTheDailyDilemma({ answers: 30, firstOption: 60 });
-  }
-
-  async dailyDilemmaOfToday(ambience: DailyAmbience): Promise<string> {
-    return dailyIdOf(ambience, dayOf(new Date(), deviceTimeZone()));
   }
 
   async deviceLanguage(): Promise<void> {
@@ -1604,6 +1635,15 @@ async function scheduledDilemmaOf(
     version: dilemma.version,
     optionIds: dilemma.options.map(({ id }) => id),
   };
+}
+
+/** The dilemma of the test data that reads so, in its language or in a translation. */
+export function testDilemmaReading(text: string): string | undefined {
+  return TEST_DILEMMAS.find(
+    (dilemma) =>
+      dilemma.text === text ||
+      dilemma.translations.some((translation) => translation.text === text),
+  )?.dilemmaId;
 }
 
 function languageOf(dilemmaId: string): string {

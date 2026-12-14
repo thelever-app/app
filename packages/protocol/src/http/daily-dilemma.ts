@@ -60,6 +60,26 @@ export const DailyDilemmasResponseDto = z.strictObject({
 });
 
 /**
+ * GET /daily-dilemmas/classic?day=…&language=…: the classic daily dilemma of the day of a device, as
+ * anyone sees it without playing, for the widget of other websites: no vote nor world result.
+ */
+export const DailyClassicDilemmaQueryDto = DailyDilemmasQueryDto;
+
+export const DailyClassicDilemmaResponseDto = z.strictObject({
+  /** None on a day with no classic dilemma scheduled. */
+  dilemma: z
+    .strictObject({
+      language: LanguageDto,
+      text: z.string(),
+      options: z
+        .array(z.strictObject({ optionId: z.string().min(1), text: z.string() }))
+        .min(2)
+        .max(4),
+    })
+    .nullable(),
+});
+
+/**
  * POST /daily-dilemmas/votes: the device votes a daily dilemma alone and predicts the share of the
  * world for each option, as in an anonymous room.
  */
@@ -76,4 +96,6 @@ export type WorldOutcomeDto = z.infer<typeof WorldOutcomeDto>;
 export type DailyDilemmasQueryDto = z.infer<typeof DailyDilemmasQueryDto>;
 export type DailyDilemmaDto = z.infer<typeof DailyDilemmaDto>;
 export type DailyDilemmasResponseDto = z.infer<typeof DailyDilemmasResponseDto>;
+export type DailyClassicDilemmaQueryDto = z.infer<typeof DailyClassicDilemmaQueryDto>;
+export type DailyClassicDilemmaResponseDto = z.infer<typeof DailyClassicDilemmaResponseDto>;
 export type CastDailyVoteRequestDto = z.infer<typeof CastDailyVoteRequestDto>;

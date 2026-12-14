@@ -1794,5 +1794,10 @@
       "nominal": "Aqui vês os teus votos, como o grupo se dividiu e a classificação. Os votos de cada pessoa só se viram durante a revelação. Se alguém apagar os seus dados, aparece como «Jogador».",
       "anonymous": "Aqui vês os teus votos e a classificação. Ninguém viu o voto de ninguém. Se alguém apagar os seus dados, aparece como «Jogador»."
     }
+  },
+  "widget": {
+    "label": "Dilema do dia do TheLever",
+    "hook": "Vota e adivinha quantos pensam como tu.",
+    "play": "Jogar em TheLever.app"
   }
 }

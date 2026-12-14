@@ -1576,6 +1576,29 @@ export interface GameDriver {
   /** The hourly job runs: it closes what is due and forgets what is no longer kept. */
   sweep(): Promise<void>;
 
+  // The daily dilemma widget other websites embed. A visitor is called by their name, which names
+  // their browser too; the visitor of the public web if none. A visitor the scenario brings in for
+  // the widget alone has never used TheLever.
+
+  /** Today's classic daily dilemma, in Madrid, is taken off the schedule. */
+  noClassicDilemmaToday(): Promise<void>;
+  /** The visitor uses a device that already finished the first access, as an adult. */
+  visitorWithTheFirstAccessDone(): Promise<void>;
+  /** `visitor` sees the widget on another website that embeds it so. */
+  seeTheWidget(embedding?: WidgetEmbedding, visitor?: string): Promise<void>;
+  /** What the widget `visitor` sees shows. */
+  widgetSeenBy(visitor?: string): Promise<WidgetView>;
+  /** `visitor` chooses the option in that position (from 0) in the widget they see, which opens the app. */
+  chooseInTheWidget(option: number, visitor?: string): Promise<void>;
+  /** The classic daily dilemma the app the widget opened offers to vote, if it offers one now. */
+  dailyVoteOpenedFromTheWidget(visitor?: string): Promise<DailyVoteFromTheWidgetView | undefined>;
+  /** The source of the campaign the address of the app the widget opened says, if any. */
+  campaignSourceOfTheApp(visitor?: string): Promise<string | undefined>;
+  /** Whether the browser of `visitor` keeps anything: cookies or storage of any kind. Only on screen. */
+  storedOnTheDeviceOf(visitor?: string): Promise<boolean>;
+  /** The layout of the widget `visitor` sees, and whether it cuts the dilemma. Only on screen. */
+  widgetLayoutSeenBy(visitor?: string): Promise<WidgetLayoutView>;
+
   // The leagues: a member is called by their nickname, which names their device too.
 
   /** A league, without a screen, founded by `founder` with those members, in that order. */
@@ -1736,6 +1759,47 @@ export interface GameDriver {
 }
 
 export type DailyAmbience = 'classic' | 'spicy';
+
+/** The usual slots of a website the widget fits, as the scenarios name them. */
+export type WidgetSize = '300 x 250' | '728 x 90';
+
+/**
+ * How a website embeds the widget: in that language, saying it is that source, in a slot of that
+ * size; without them, in the language of the browser, without a source, in a 300 × 250 slot.
+ */
+export interface WidgetEmbedding {
+  readonly language?: DilemmaLanguage;
+  readonly source?: string;
+  readonly size?: WidgetSize;
+}
+
+export interface WidgetView {
+  /** The daily dilemma it shows; none if it says there is no daily dilemma today. */
+  readonly dilemmaId: string | null;
+  /** The language it shows the dilemma in; none without a dilemma. */
+  readonly language: string | null;
+  /** How many options it offers to choose. */
+  readonly options: number;
+  /** Whether it shows anything of how the world voted. */
+  readonly showsTheWorld: boolean;
+  /** Whether it offers to open TheLever without a dilemma. */
+  readonly opensTheApp: boolean;
+}
+
+/** The classic daily dilemma the app opened from the widget, to vote. */
+export interface DailyVoteFromTheWidgetView {
+  readonly dilemmaId: string;
+  /** The option (from 0) that comes chosen; null if none does. */
+  readonly chosen: number | null;
+  /** Whether what is left is to predict how the world split and vote: nothing is voted yet. */
+  readonly readyToPredict: boolean;
+}
+
+export interface WidgetLayoutView {
+  readonly layout: WidgetSize;
+  /** Whether any of the question, its options or the brand is cut or out of the slot. */
+  readonly cutsTheDilemma: boolean;
+}
 
 export interface DailyDilemmaView {
   readonly ambience: DailyAmbience;

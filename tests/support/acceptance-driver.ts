@@ -1,4 +1,4 @@
-import { AcceptanceLeagues } from './acceptance-leagues.ts';
+import { AcceptanceLeagues, VISITOR } from './acceptance-leagues.ts';
 import { createHash, randomInt } from 'node:crypto';
 import {
   EraseModerationDataUseCase,
@@ -718,9 +718,6 @@ interface AcceptancePlayer {
  * What a player sees on screen comes from what the application gives them: the code of the room
  * stands for the link and the QR built from it, and the state of the room for the lobby.
  */
-/** The visitor of the public web, who votes alone or creates a room from it. */
-const VISITOR = 'Visitor';
-
 /** Test data: how many dilemmas each game a step plays on a device has, to keep it short. */
 const DILEMMAS_OF_A_GAME_PLAYED = 1;
 
@@ -5840,6 +5837,9 @@ export class AcceptanceDriver implements GameDriver {
       const { identity } = this.#introduce(user);
       if (this.#devices.has(user)) await this.#firstAccessGate.ensureDone(identity);
     },
+    openTheAppFromALink: async (user) => {
+      if (this.#devices.has(user)) await this.openApp(user);
+    },
     dilemmaReports: new ModerationDilemmaReports(this.#moderation.receiveDilemmaReport),
     teachModeration: (dilemmaId, text) => this.#moderationCatalog.learn(dilemmaId, text),
   });
@@ -5939,6 +5939,56 @@ export class AcceptanceDriver implements GameDriver {
     );
   readonly sweep: GameDriver['sweep'] = (...args) =>
     (this.#daily.sweep as (...each: unknown[]) => ReturnType<GameDriver['sweep']>)(...args);
+  readonly noClassicDilemmaToday: GameDriver['noClassicDilemmaToday'] = (...args) =>
+    (
+      this.#daily.noClassicDilemmaToday as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['noClassicDilemmaToday']>
+    )(...args);
+  readonly visitorWithTheFirstAccessDone: GameDriver['visitorWithTheFirstAccessDone'] = (...args) =>
+    (
+      this.#daily.visitorWithTheFirstAccessDone as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['visitorWithTheFirstAccessDone']>
+    )(...args);
+  readonly seeTheWidget: GameDriver['seeTheWidget'] = (...args) =>
+    (this.#daily.seeTheWidget as (...each: unknown[]) => ReturnType<GameDriver['seeTheWidget']>)(
+      ...args,
+    );
+  readonly widgetSeenBy: GameDriver['widgetSeenBy'] = (...args) =>
+    (this.#daily.widgetSeenBy as (...each: unknown[]) => ReturnType<GameDriver['widgetSeenBy']>)(
+      ...args,
+    );
+  readonly chooseInTheWidget: GameDriver['chooseInTheWidget'] = (...args) =>
+    (
+      this.#daily.chooseInTheWidget as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['chooseInTheWidget']>
+    )(...args);
+  readonly dailyVoteOpenedFromTheWidget: GameDriver['dailyVoteOpenedFromTheWidget'] = (...args) =>
+    (
+      this.#daily.dailyVoteOpenedFromTheWidget as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyVoteOpenedFromTheWidget']>
+    )(...args);
+  readonly campaignSourceOfTheApp: GameDriver['campaignSourceOfTheApp'] = (...args) =>
+    (
+      this.#daily.campaignSourceOfTheApp as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['campaignSourceOfTheApp']>
+    )(...args);
+  readonly storedOnTheDeviceOf: GameDriver['storedOnTheDeviceOf'] = (...args) =>
+    (
+      this.#daily.storedOnTheDeviceOf as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['storedOnTheDeviceOf']>
+    )(...args);
+  readonly widgetLayoutSeenBy: GameDriver['widgetLayoutSeenBy'] = (...args) =>
+    (
+      this.#daily.widgetLayoutSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['widgetLayoutSeenBy']>
+    )(...args);
   readonly leagueOf: GameDriver['leagueOf'] = (...args) =>
     (this.#daily.leagueOf as (...each: unknown[]) => ReturnType<GameDriver['leagueOf']>)(...args);
   readonly leagueTimeZone: GameDriver['leagueTimeZone'] = (...args) =>

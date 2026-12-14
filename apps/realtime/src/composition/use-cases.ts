@@ -7,6 +7,7 @@ import {
   type DailyVoteRepository,
   FindDailyVoteUseCase,
   FindScheduledDailyDilemmaUseCase,
+  GetDailyClassicDilemmaUseCase,
   GetDailyDilemmasUseCase,
   ReadDailyDilemmaUseCase,
   type WorldResultRepository,
@@ -453,6 +454,7 @@ export interface LeagueDependencies {
 /** The use cases of the daily dilemmas of Dilemas, which the leagues play too. */
 export interface DailyDilemmaUseCases {
   readonly getDailyDilemmas: GetDailyDilemmasUseCase;
+  readonly getDailyClassicDilemma: GetDailyClassicDilemmaUseCase;
   readonly castDailyVote: CastDailyVoteUseCase;
 }
 
@@ -495,6 +497,11 @@ export function leagueUseCases({
         dailySchedule,
         dailyVotes,
         worldResults,
+        clock,
+      ),
+      getDailyClassicDilemma: new GetDailyClassicDilemmaUseCase(
+        dilemmaRepository,
+        dailySchedule,
         clock,
       ),
       castDailyVote,

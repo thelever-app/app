@@ -4,9 +4,11 @@ import {
   FindDailyVoteUseCase,
   FindScheduledDailyDilemmaUseCase,
   ForgetEndedDailyVotesUseCase,
+  GetDailyClassicDilemmaUseCase,
   GetDailyDilemmasUseCase,
   PublishDailyWorldResultsUseCase,
   ReadDailyDilemmaUseCase,
+  type DailyClassicDilemmaOutput,
   type DailyDilemmaOutput,
 } from '@thelever-app/dilemmas';
 import {
@@ -63,6 +65,7 @@ import type {
   DailyCardView,
   DailyDilemmaView,
   DailyResultView,
+  DailyVoteFromTheWidgetView,
   LeagueDailyDilemmaView,
   LeagueDayView,
   LeagueHomeView,
@@ -76,11 +79,16 @@ import type {
   SharedLink,
   WeekSide,
   WeekTitleView,
+  WidgetEmbedding,
+  WidgetLayoutView,
+  WidgetView,
 } from './driver.ts';
 
 const MADRID = 'Europe/Madrid';
 /** How far into its day a member opens the league on another day of the week: 10:00. */
 const MORNING_MS = 10 * 60 * 60 * 1000;
+/** The visitor of the public web, who votes alone or creates a room from it, or sees the widget. */
+export const VISITOR = 'Visitor';
 const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
 /** The days the scenarios may reach from the clock, which starts on Monday 9 November 2026. */
 const SCHEDULED_FROM = '2026-11-01';
@@ -95,6 +103,8 @@ export interface AcceptanceLeaguesParts {
   readonly ensureDevice: (user: string) => Promise<void>;
   /** As the room server does: nobody plays before the first access, consent included. */
   readonly ensureFirstAccess: (user: string) => Promise<void>;
+  /** A link opens the app on the device of `user`: at its first access, if it never used TheLever. */
+  readonly openTheAppFromALink: (user: string) => Promise<void>;
   /** Where the reports of the dilemmas go: the Moderation of the scenario. */
   readonly dilemmaReports: DilemmaReports;
   /** Tells Moderation the text of a dilemma only the leagues know. */
@@ -104,6 +114,12 @@ export interface AcceptanceLeaguesParts {
 /** The id of the daily dilemma of that ambience and day, as the scenarios schedule them. */
 function dailyIdOf(ambience: DailyAmbience, day: string): string {
   return `daily-${ambience}-${day}`;
+}
+
+/** The daily dilemma a text of the scheduled ones reads, in any language: «classic 2026-11-09 en». */
+function dailyIdOfText(text: string): string {
+  const [ambience, day] = text.split(' ');
+  return dailyIdOf(ambience as DailyAmbience, day!);
 }
 
 function idsInOrder(...ids: string[]): { generate(): string } {
@@ -145,6 +161,23 @@ export class AcceptanceLeagues {
   #lastViewer: string | undefined;
   /** The daily dilemmas the curation team scheduled. */
   #scheduled: readonly { day: string; ambience: DailyAmbience; dilemmaId: string }[] = [];
+  /** What the widget each visitor sees shows: today's classic dilemma, or none. */
+  readonly #widgets = new Map<
+    string,
+    {
+      readonly shown: DailyClassicDilemmaOutput | null;
+      readonly language: string;
+      readonly source: string | undefined;
+    }
+  >();
+  /**
+   * The link of the widget each visitor followed: the position of the option it chose, from 1, the
+   * language of the widget and where it was embedded.
+   */
+  readonly #fromTheWidget = new Map<
+    string,
+    { readonly position: number; readonly language: string; readonly source: string | undefined }
+  >();
   /** The first day someone answered in the league of the scenario, and the last. */
   #firstAnsweredDay: string | undefined;
   #lastAnsweredDay: string | undefined;
@@ -207,8 +240,8 @@ export class AcceptanceLeagues {
         scheduled.push({ day, ambience, dilemmaId: id });
       }
     }
-    await this.#schedule.replace(scheduled);
     this.#scheduled = scheduled;
+    await this.#schedule.replace(scheduled);
     await this.worldAnswersOfTheDailyDilemma({ answers: 30, firstOption: 60 });
   }
 
@@ -354,6 +387,102 @@ export class AcceptanceLeagues {
     const now = this.#parts.clock.now();
     const midnight = startOfDay(addDays(dayOf(now, timeZone), 1), timeZone);
     this.#parts.clock.advance(midnight.getTime() - now.getTime());
+  }
+
+  // The daily dilemma widget: what the public route gives for the day and language of the visitor.
+
+  async noClassicDilemmaToday(): Promise<void> {
+    const today = dayOf(this.#parts.clock.now(), MADRID);
+    this.#scheduled = this.#scheduled.filter(
+      ({ day, ambience }) => !(day === today && ambience === 'classic'),
+    );
+    await this.#schedule.replace(this.#scheduled);
+  }
+
+  async visitorWithTheFirstAccessDone(): Promise<void> {
+    await this.#parts.ensureDevice(VISITOR);
+  }
+
+  async seeTheWidget(embedding: WidgetEmbedding = {}, visitor = VISITOR): Promise<void> {
+    const language = embedding.language ?? 'es';
+    const shown = await new GetDailyClassicDilemmaUseCase(
+      this.#dilemmas,
+      this.#schedule,
+      this.#parts.clock,
+    ).execute({ day: this.#todayOf(visitor), language });
+    this.#widgets.set(visitor, { shown, language, source: embedding.source });
+  }
+
+  async widgetSeenBy(visitor = VISITOR): Promise<WidgetView> {
+    const { shown } = this.#widgetOf(visitor);
+    return {
+      dilemmaId: shown && dailyIdOfText(shown.text),
+      language: shown?.language ?? null,
+      options: shown?.options.length ?? 0,
+      // Anything beyond the question and its options.
+      showsTheWorld:
+        shown !== null &&
+        Object.keys(shown).some((key) => !['language', 'text', 'options'].includes(key)),
+      // The page of the widget always offers it when it has no dilemma to show.
+      opensTheApp: shown === null,
+    };
+  }
+
+  async chooseInTheWidget(option: number, visitor = VISITOR): Promise<void> {
+    const { shown, language, source } = this.#widgetOf(visitor);
+    if (!shown?.options[option]) {
+      throw new Error(`The widget of ${visitor} has no option ${option}`);
+    }
+    // The link opens the app in the language of the widget, unless the device chose one.
+    if (!this.#languages.has(visitor)) this.#languages.set(visitor, language);
+    this.#fromTheWidget.set(visitor, { position: option + 1, language, source });
+    await this.#parts.openTheAppFromALink(visitor);
+  }
+
+  async dailyVoteOpenedFromTheWidget(
+    visitor = VISITOR,
+  ): Promise<DailyVoteFromTheWidgetView | undefined> {
+    const opened = this.#fromTheWidget.get(visitor);
+    if (!opened) return undefined;
+    try {
+      await this.#parts.ensureDevice(visitor);
+      await this.#parts.ensureFirstAccess(visitor);
+    } catch (error) {
+      // The app is at the first access, and comes back to the dilemma after it.
+      if (error instanceof FirstAccessRequiredError) return undefined;
+      throw error;
+    }
+    const classic = (await this.#dailyOf(visitor)).find(({ ambience }) => ambience === 'classic');
+    if (!classic) return undefined;
+    // The app chooses the option at that position, the same in every translation.
+    const chosen = opened.position - 1;
+    return {
+      dilemmaId: classic.dilemmaId,
+      chosen: classic.options[chosen] ? chosen : null,
+      readyToPredict: classic.yours === null,
+    };
+  }
+
+  async campaignSourceOfTheApp(visitor = VISITOR): Promise<string | undefined> {
+    return this.#fromTheWidget.get(visitor)?.source;
+  }
+
+  async storedOnTheDeviceOf(): Promise<boolean> {
+    throw new Error('Only the browser keeps what is stored: the scenario must be @screen');
+  }
+
+  async widgetLayoutSeenBy(): Promise<WidgetLayoutView> {
+    throw new Error('Only the screen lays out the widget: the scenario must be @screen');
+  }
+
+  #widgetOf(visitor: string): {
+    readonly shown: DailyClassicDilemmaOutput | null;
+    readonly language: string;
+    readonly source: string | undefined;
+  } {
+    const seen = this.#widgets.get(visitor);
+    if (!seen) throw new Error(`${visitor} has seen no widget`);
+    return seen;
   }
 
   async timePasses(ms: number): Promise<void> {

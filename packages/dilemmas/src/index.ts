@@ -162,6 +162,10 @@ export {
   type GetDailyDilemmasInput,
 } from './application/use-cases/get-daily-dilemmas.use-case.ts';
 export {
+  GetDailyClassicDilemmaUseCase,
+  type DailyClassicDilemmaOutput,
+} from './application/use-cases/get-daily-classic-dilemma.use-case.ts';
+export {
   CastDailyVoteUseCase,
   type CastDailyVoteInput,
   type CastDailyVoteOutput,

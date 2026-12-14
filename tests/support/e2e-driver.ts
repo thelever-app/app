@@ -86,6 +86,11 @@ import type {
   WebSocketRoute,
 } from 'playwright';
 import type {
+  DailyVoteFromTheWidgetView,
+  WidgetEmbedding,
+  WidgetLayoutView,
+  WidgetSize,
+  WidgetView,
   AnswerStepsView,
   AnswerPlan,
   CardView,
@@ -159,7 +164,7 @@ import type {
   SignInOutcomeView,
   SignInWaitView,
 } from './driver.ts';
-import { E2eLeagues } from './e2e-leagues.ts';
+import { E2eLeagues, testDilemmaReading } from './e2e-leagues.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import {
   catalogEntryOf,
@@ -8212,6 +8217,147 @@ export class E2eDriver implements GameDriver {
 
   // The daily dilemma and the leagues, on the screens of the devices (e2e-leagues.ts).
 
+  // The daily dilemma widget, in an iframe of a page of another website, in the browser of the
+  // visitor: one that never used TheLever unless the scenario said otherwise.
+
+  async noClassicDilemmaToday(): Promise<void> {
+    await this.#daily.noClassicDilemmaToday();
+  }
+
+  async visitorWithTheFirstAccessDone(): Promise<void> {
+    await this.#withScreen(VISITOR);
+  }
+
+  async seeTheWidget(embedding: WidgetEmbedding = {}, visitor = VISITOR): Promise<void> {
+    if (embedding.language !== undefined && embedding.language !== 'es') {
+      await this.#daily.classicOfTodayIn(embedding.language);
+    }
+    if (!this.#players.has(visitor)) await this.newDevice(visitor, { country: 'ES' });
+    const { page } = screenOf(this.#playerCalled(visitor));
+    const [width, height] = (embedding.size ?? '300 x 250').split(' x ');
+    const query = new URLSearchParams({
+      ...(embedding.language !== undefined && { lang: embedding.language }),
+      ...(embedding.source !== undefined && { source: embedding.source }),
+    });
+    // A page of another website, with the iframe of the slot as the code to embed it says.
+    await page.setContent(
+      `<!doctype html><html lang="es"><head><title>TestWebsite</title>` +
+        `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"></head>` +
+        `<body><div tabindex="0" style="overflow-x: auto"><iframe title="TheLever" ` +
+        `src="${this.#stack.webUrl}/embed/daily?${query.toString()}" ` +
+        `width="${width}" height="${height}" style="border: 0"></iframe></div></body></html>`,
+    );
+    await page
+      .frameLocator('iframe')
+      .locator('[data-testid="daily-widget"][aria-busy="false"]')
+      .waitFor();
+  }
+
+  async widgetSeenBy(visitor = VISITOR): Promise<WidgetView> {
+    const widget = this.#widgetOf(visitor);
+    const hrefs = await Promise.all(
+      (await widget.getByRole('link').all()).map(
+        async (link) => (await link.getAttribute('href')) ?? '',
+      ),
+    );
+    const options = hrefs
+      .map((href) => new URL(href))
+      .filter(({ pathname }) => pathname === '/daily/classic');
+    const question = (await widget.getByTestId('daily-widget-question').textContent()) ?? '';
+    return {
+      dilemmaId: options.length > 0 ? (testDilemmaReading(question) ?? question) : null,
+      language: options[0]?.searchParams.get('lang') ?? null,
+      options: options.length,
+      showsTheWorld: /\d\s?%/.test((await widget.textContent()) ?? ''),
+      opensTheApp: hrefs.some((href) => new URL(href).pathname === '/app'),
+    };
+  }
+
+  async chooseInTheWidget(option: number, visitor = VISITOR): Promise<void> {
+    const options = this.#widgetOf(visitor).locator('a[href*="/daily/classic"]');
+    const href = await options.nth(option).getAttribute('href');
+    if (!href) throw new Error(`The widget of ${visitor} has no option ${option}`);
+    // The link opens a new tab of the same browser: the page of the visitor goes there.
+    const { page } = screenOf(this.#playerCalled(visitor));
+    await page.goto(href);
+    // On a device that never used TheLever, the app opens at its first access.
+    if (this.#devices.has(visitor)) await this.#firstAccessScreenOn(page);
+    else await page.getByTestId('daily-vote').waitFor();
+  }
+
+  async dailyVoteOpenedFromTheWidget(
+    visitor = VISITOR,
+  ): Promise<DailyVoteFromTheWidgetView | undefined> {
+    const { page } = screenOf(this.#playerCalled(visitor));
+    const vote = page.getByTestId('daily-vote');
+    const start = page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.start') });
+    await vote.or(start).first().waitFor();
+    if (!(await vote.isVisible())) return undefined;
+    const text = (await vote.getByRole('heading', { level: 1 }).textContent()) ?? '';
+    const checked = await Promise.all(
+      (await vote.getByRole('radio').all()).map((radio) => radio.getAttribute('aria-checked')),
+    );
+    const chosen = checked.indexOf('true');
+    return {
+      dilemmaId: testDilemmaReading(text) ?? text,
+      chosen: chosen === -1 ? null : chosen,
+      readyToPredict: await vote
+        .getByRole('button', { name: textIn('es', 'dilemma.continue') })
+        .isEnabled(),
+    };
+  }
+
+  async campaignSourceOfTheApp(visitor = VISITOR): Promise<string | undefined> {
+    const { page } = screenOf(this.#playerCalled(visitor));
+    return new URL(page.url()).searchParams.get('utm_source') ?? undefined;
+  }
+
+  async storedOnTheDeviceOf(visitor = VISITOR): Promise<boolean> {
+    const { page, context } = screenOf(this.#playerCalled(visitor));
+    const frame = page.frames().find((each) => each.url().startsWith(this.#stack.webUrl));
+    if (!frame) throw new Error(`${visitor} sees no widget`);
+    // Everything a page of TheLever could keep in the browser, from inside the widget, but the
+    // access code every browser of the run has, as a device where the player already wrote it.
+    const kept = await frame.evaluate<number>(
+      `(async () => Object.keys(localStorage).filter((key) => key !== '${ACCESS_CODE_KEY}').length +
+        sessionStorage.length + document.cookie.length + (await indexedDB.databases()).length +
+        ('caches' in self ? (await caches.keys()).length : 0))()`,
+    );
+    return kept > 0 || (await context.cookies()).length > 0;
+  }
+
+  async widgetLayoutSeenBy(visitor = VISITOR): Promise<WidgetLayoutView> {
+    const { page } = screenOf(this.#playerCalled(visitor));
+    const widget = this.#widgetOf(visitor);
+    const question = widget.getByTestId('daily-widget-question');
+    const parts = [
+      question,
+      widget.getByTestId('daily-widget-brand'),
+      ...(await widget.getByRole('link').all()),
+    ];
+    const slot = await boxOf(page.locator('iframe'));
+    const boxes = await Promise.all(parts.map(boxOf));
+    const [asked, , firstOption] = boxes;
+    const layout: WidgetSize = firstOption!.x >= asked!.x + asked!.width ? '728 x 90' : '300 x 250';
+    const outOfTheSlot = boxes.some(
+      ({ x, y, width, height }) =>
+        x < slot.x ||
+        y < slot.y ||
+        x + width > slot.x + slot.width + 0.5 ||
+        y + height > slot.y + slot.height + 0.5,
+    );
+    const cutText = await question.evaluate(
+      (element) => element.scrollHeight > element.clientHeight + 1,
+    );
+    return { layout, cutsTheDilemma: outOfTheSlot || cutText };
+  }
+
+  /** The widget the visitor sees, once it has loaded. */
+  #widgetOf(visitor: string): Locator {
+    const { page } = screenOf(this.#playerCalled(visitor));
+    return page.frameLocator('iframe').getByTestId('daily-widget');
+  }
+
   readonly scheduleTheDailyDilemmas: GameDriver['scheduleTheDailyDilemmas'] = () =>
     this.#daily.scheduleTheDailyDilemmas();
   readonly dailyDilemmaOfToday: GameDriver['dailyDilemmaOfToday'] = (...args) =>
@@ -8399,6 +8545,15 @@ function dayPlayedOn(when: string): string {
 /** Whether the text says the nickname as a word of its own. */
 function saysName(text: string, nickname: string): boolean {
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped(nickname)}(?![\\p{L}\\p{N}])`, 'u').test(text);
+}
+
+/** Where the element is on the page, once it is drawn. */
+async function boxOf(
+  locator: Locator,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('The element is not on the page');
+  return box;
 }
 
 function screenOf(player: E2ePlayer): PlayerScreen {
