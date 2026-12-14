@@ -76,9 +76,9 @@ jobs:
   # emulator, all of them on the runner. The Auth emulator runs on Node: no Java needed.
   e2e:
     runs-on: ubuntu-latest
-    # In three shares, each one took 16 to 20 minutes and a slower runner reached the limit; four
-    # shares keep each one well under it.
-    timeout-minutes: 20
+    # In four shares, each one takes 13 to 20 minutes, and a slower runner reached a limit of 20:
+    # 30 leaves room for the slow ones and still stops a share that hangs.
+    timeout-minutes: 30
     # The scenarios split among four jobs at once, a share each, so each one stays well under its
     # limit. One failing does not stop the others, to see every failure at once.
     strategy:
