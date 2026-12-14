@@ -53,6 +53,8 @@ export class GameWorld extends World {
 
   /** Whether the screen to create a league let the player create it. */
   leagueCreated: boolean | undefined;
+  /** Whether the league took the last change of nickname and avatar a member tried. */
+  leagueProfileChanged: boolean | undefined;
 
   /** The daily dilemma the players had before a step moved the clock. */
   dailyDilemmaBefore: string | undefined;

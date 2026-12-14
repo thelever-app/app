@@ -31,6 +31,18 @@ Feature: Play the daily dilemma with the league
       Then the player cannot join with that nickname
 
     @ui
+    Scenario: A member changes their nickname and avatar in the league
+      Given the league "Los del insti" of "Ana" with "Luis"
+      When "Luis" changes their nickname in the league to "Luisito" and their avatar
+      Then the members of "Los del insti" see "Luisito" with the new avatar
+
+    @ui
+    Scenario: A member cannot change to the nickname of another member
+      Given the league "Los del insti" of "Ana" with "Luis"
+      When "Luis" tries to change their nickname in the league to "ana"
+      Then "Luis" cannot change to that nickname
+
+    @ui
     Scenario: The founder chooses the daily dilemmas of the league
       Given the player is in no league
       When the player creates a league that plays the classic and the spicy dilemma

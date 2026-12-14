@@ -33,6 +33,7 @@ import {
   LeagueFullError,
   LeagueNotFoundError,
   LeaveLeagueUseCase,
+  ChangeLeagueProfileUseCase,
   ListYourLeaguesUseCase,
   NicknameInTheLeagueError,
   PredictLeagueDayUseCase,
@@ -83,6 +84,7 @@ import type {
   WidgetLayoutView,
   WidgetView,
 } from './driver.ts';
+import { NEW_LEAGUE_AVATAR } from './driver.ts';
 
 const MADRID = 'Europe/Madrid';
 /** How far into its day a member opens the league on another day of the week: 10:00. */
@@ -90,6 +92,12 @@ const MORNING_MS = 10 * 60 * 60 * 1000;
 /** The visitor of the public web, who votes alone or creates a room from it, or sees the widget. */
 export const VISITOR = 'Visitor';
 const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
+
+/** An avatar as the views of the driver write it, «face/hair/colour», as the league takes it. */
+function avatarOf(written: string): { face: string; hair: string; color: string } {
+  const [face = '', hair = '', color = ''] = written.split('/');
+  return { face, hair, color };
+}
 /** The days the scenarios may reach from the clock, which starts on Monday 9 November 2026. */
 const SCHEDULED_FROM = '2026-11-01';
 const SCHEDULED_DAYS = 92;
@@ -660,6 +668,28 @@ export class AcceptanceLeagues {
       else if (error instanceof TakenOutOfTheLeagueError) this.#refusals.set(user, 'taken-out');
       else throw error;
     }
+  }
+
+  async changeTheLeagueProfile(member: string, nickname: string): Promise<boolean> {
+    try {
+      await new ChangeLeagueProfileUseCase(this.#leagues).execute({
+        leagueId: this.#scenarioLeague!,
+        identity: this.#deviceIdentityOf(member),
+        nickname,
+        avatar: avatarOf(NEW_LEAGUE_AVATAR),
+      });
+    } catch (error) {
+      if (error instanceof NicknameInTheLeagueError) return false;
+      throw error;
+    }
+    this.#devices.set(nickname, this.#devices.get(member) ?? member);
+    return true;
+  }
+
+  async leagueMemberAvatarSeenBy(viewer: string, member: string): Promise<string | undefined> {
+    const view = await this.#viewOf(viewer);
+    const avatar = view.members.find(({ nickname }) => nickname === member)?.avatar;
+    return avatar && `${avatar.face}/${avatar.hair}/${avatar.color}`;
   }
 
   async leagueRefusalSeenBy(user: string): Promise<LeagueRefusal | undefined> {

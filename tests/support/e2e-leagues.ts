@@ -35,6 +35,7 @@ import type {
   WeekTitleView,
 } from './driver.ts';
 import {
+  chooseAvatarIn,
   spanish,
   steady,
   templateOf,
@@ -42,6 +43,7 @@ import {
   waitUntil,
   waitUntilAsync,
 } from './e2e-driver.ts';
+import { NEW_LEAGUE_AVATAR } from './driver.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import { OPTION_TEXTS, TEST_DILEMMAS, testTextIn } from './test-catalog.ts';
 
@@ -917,8 +919,8 @@ export class E2eLeagues {
   }
 
   /**
-   * What the screen of the league shows of today: on the dilemma, who answered in the strip; once
-   * answered, who is missing; on its home, what its members say of each one.
+   * What the screen of the league shows of today: once answered, who is missing; on its home, what
+   * its members say of each one. The dilemma itself shows nobody.
    */
   async leagueDaySeenBy(member: string): Promise<LeagueDayView | undefined> {
     const device = this.#deviceOf(member);
@@ -945,18 +947,17 @@ export class E2eLeagues {
       : step === 'reveal'
         ? await revealedLeagueNameOn(page)
         : ((await page.getByTestId('league-week').getAttribute('data-league')) ?? '');
-    const strip = playing ? await stripOn(page) : { answered: [], pending: [] };
     return {
       leagueName,
       dilemmaId: (await dilemmaShownIn(page)) ?? '',
-      answered: strip.answered,
+      answered: [],
       missing:
         step === 'reveal'
           ? await page
               .getByTestId('league-missing')
               .locator('[data-member]')
               .evaluateAll((items) => items.map((item) => item.getAttribute('data-member') ?? ''))
-          : strip.pending,
+          : [],
     };
   }
 
@@ -1512,6 +1513,38 @@ export class E2eLeagues {
     return page;
   }
 
+  async changeTheLeagueProfile(member: string, nickname: string): Promise<boolean> {
+    const device = this.#deviceOf(member);
+    const members = await this.#membersSheetOf(member);
+    await members.getByRole('button', { name: templateOf('lobby.toChangeProfile') }).click();
+    const { page } = await this.#parts.screenOf(device);
+    const sheet = page.getByRole('dialog', { name: spanish('profile.title') });
+    await sheet.getByLabel(spanish('profile.nickname')).fill(nickname);
+    await chooseAvatarIn(sheet, NEW_LEAGUE_AVATAR);
+    const save = sheet.getByRole('button', { name: spanish('profile.save') });
+    if (await save.isDisabled()) return false;
+    await save.click();
+    const taken = sheet.getByRole('alert');
+    const outcome = await Promise.race([
+      sheet.waitFor({ state: 'hidden' }).then(() => true),
+      taken.waitFor().then(() => false),
+    ]);
+    if (outcome) this.#devices.set(nickname, device);
+    return outcome;
+  }
+
+  async leagueMemberAvatarSeenBy(viewer: string, member: string): Promise<string | undefined> {
+    const sheet = await this.#membersSheetOf(viewer);
+    const face = sheet.locator(`[data-member="${member}"] [data-face]`).first();
+    if ((await face.count()) === 0) return undefined;
+    const [faceId, hair, color] = await Promise.all([
+      face.getAttribute('data-face'),
+      face.getAttribute('data-hair'),
+      face.getAttribute('data-color'),
+    ]);
+    return `${faceId}/${hair}/${color}`;
+  }
+
   /** «Miembros de la liga», from the row of the members on the home of the league. */
   async #membersSheetOf(member: string): Promise<Locator> {
     await this.openTheLeague(member);
@@ -1796,26 +1829,6 @@ async function revealedLeagueNameOn(page: Page): Promise<string> {
     }
   }
   return '';
-}
-
-/** Who the strip of today's dilemma says has answered, and who has not, by their nicknames. */
-async function stripOn(
-  page: Page,
-): Promise<{ readonly answered: string[]; readonly pending: string[] }> {
-  const titles = await page
-    .locator('header li[title]')
-    .evaluateAll((items) => items.map((item) => item.getAttribute('title') ?? ''));
-  const you = templateOf('playerList.you');
-  const nicknameIn = (name: string) => you.exec(name)?.groups?.name ?? name;
-  const namesOf = (key: string) =>
-    titles.flatMap((title) => {
-      const name = templateOf(key).exec(title)?.groups?.name;
-      return name === undefined ? [] : [nicknameIn(name)];
-    });
-  return {
-    answered: namesOf('progressStrip.playerAnswered'),
-    pending: namesOf('progressStrip.playerPending'),
-  };
 }
 
 /** The lines of a ranking of the week, from the first. */
