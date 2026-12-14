@@ -57,10 +57,10 @@ import {
 import type { AnswerDraft, DidNotVoteReason, GameDilemma } from './game.ts';
 import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS, MINIMUM_PLAYERS_FOR_THE_GAP } from './room.ts';
 
-/** How long a sent game gives its members to answer: 2 hours, 8 hours or 24 hours (glossary, «Plazo»). */
-export const DEADLINES_IN_HOURS = [2, 8, 24] as const;
+/** How long a sent game gives its members to answer: 24 hours, 3 days or 1 week (glossary, «Plazo»). */
+export const DEADLINES_IN_HOURS = [24, 72, 168] as const;
 export type DeadlineHours = (typeof DEADLINES_IN_HOURS)[number];
-export const DEFAULT_DEADLINE_HOURS: DeadlineHours = 8;
+export const DEFAULT_DEADLINE_HOURS: DeadlineHours = 72;
 
 /** How long the data of a sent game are kept once it closes. */
 export const KEPT_AFTER_CLOSING_MS = 24 * 60 * 60 * 1000;
@@ -301,7 +301,7 @@ export class SentGame {
 
   /**
    * What a game can be sent with: from 2 members, or 3 if anonymous, up to 50, the sender too,
-   * without two with the same nickname, a deadline of 2 hours, 8 hours or 24 hours, 3 predictions per
+   * without two with the same nickname, a deadline of 24 hours, 3 days or 1 week, 3 predictions per
    * dilemma only if nominal, and no dilemmas for adults if the sender is under 18. The nicknames, the sender first.
    */
   static ensureCanBeSent({

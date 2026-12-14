@@ -26,7 +26,7 @@ const LUIS_SEAL = {
 
 /**
  * Ana sends a game of No filter of three dilemmas, the second with the gap, to Luis, Marta and
- * Pablo, with a deadline of 2 hours; not the defaults, so a repository that loses them fails.
+ * Pablo, with a deadline of 1 week; not the defaults, so a repository that loses them fails.
  */
 export function sentGame(id = 'TestSentGameId'): SentGame {
   return SentGame.send(
@@ -45,7 +45,7 @@ export function sentGame(id = 'TestSentGameId'): SentGame {
           dilemmaLanguage: 'ca',
           newDilemmas: false,
         }).toSnapshot(),
-        deadlineHours: 2,
+        deadlineHours: 168,
         deadlineText: 'mañana a las 16:00',
         name: 'Cena del viernes',
         predictions: 'everyone',
@@ -91,7 +91,7 @@ export function describeSentGameRepositoryContract(
               dilemmaLanguage: 'es',
               newDilemmas: true,
             }).toSnapshot(),
-            deadlineHours: 8,
+            deadlineHours: 72,
             deadlineText: 'hoy a las 23:00',
             name: null,
             predictions: 'three-per-dilemma',
@@ -150,7 +150,7 @@ export function describeSentGameRepositoryContract(
       game.recordReport(ana, 'TestDilemma3', false);
       game.sitOut(ana, LATER);
       game.takeOut(ana, game.members[2]!.id, LATER);
-      game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 2 * HOUR));
+      game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 168 * HOUR));
 
       await repository.save(game);
 
@@ -191,7 +191,7 @@ export function describeSentGameRepositoryContract(
       const repository = await create();
       const game = sentGame();
       await repository.save(game);
-      const deadline = new Date(SENT_AT.getTime() + 2 * HOUR);
+      const deadline = new Date(SENT_AT.getTime() + 168 * HOUR);
 
       expect(await repository.findIdsDueToClose(new Date(deadline.getTime() - 1))).toEqual([]);
       expect(await repository.findIdsDueToClose(deadline)).toEqual([game.id]);

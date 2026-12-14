@@ -220,7 +220,7 @@ describe('Sending a game to the group', () => {
           newDilemmas: false,
           rounds: Array.from({ length: rounds }, () => random),
         },
-        deadlineHours: 8,
+        deadlineHours: 72,
         predictions: 'everyone',
         deadlineText: 'hoy a las 22:00',
         dilemmaLanguage: 'es',
@@ -258,7 +258,7 @@ describe('Sending a game to the group', () => {
       senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
       memberNicknames: ['Luis'],
       ambience: 'classic',
-      deadlineHours: 8,
+      deadlineHours: 72,
       predictions: 'everyone',
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
@@ -298,7 +298,7 @@ describe('Sending a game with the settings the sender changed', () => {
       memberNicknames: ['Luis'],
       ambience: 'classic',
       settings: changed,
-      deadlineHours: 2,
+      deadlineHours: 72,
       predictions: 'everyone',
       deadlineText: 'mañana a las 16:00',
       dilemmaLanguage: 'es',
@@ -308,7 +308,7 @@ describe('Sending a game with the settings the sender changed', () => {
     expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)[0]).toBe('TestHonesty1');
     expect(game?.dilemmas).toHaveLength(2);
     expect(game?.settings.play.rounds[1]).toMatchObject({ content: { age: 'any' } });
-    expect(game?.settings.deadlineHours).toBe(2);
+    expect(game?.settings.deadlineHours).toBe(72);
   });
 
   it('has no round of the players', async () => {
@@ -712,9 +712,9 @@ describe('The sent games of a device', () => {
 
   it('puts first the games where it is their turn, then those with the result, then those that wait', async () => {
     const arranged = arrange();
-    const waiting = await anaSends(arranged, { deadlineHours: 2 });
-    const result = await anaSends(arranged, { deadlineHours: 2 });
-    const yourTurn = await anaSends(arranged, { deadlineHours: 24 });
+    const waiting = await anaSends(arranged, { deadlineHours: 24 });
+    const result = await anaSends(arranged, { deadlineHours: 24 });
+    const yourTurn = await anaSends(arranged, { deadlineHours: 168 });
     await finishes(arranged, waiting.sentGameId, 'TestAnaIdentity');
     await finishes(arranged, result.sentGameId, 'TestAnaIdentity');
     for (const nickname of ['Luis', 'Marta', 'Pablo']) {
