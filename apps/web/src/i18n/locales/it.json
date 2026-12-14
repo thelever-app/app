@@ -1319,9 +1319,9 @@
         },
         "deadline": "Scadenza",
         "deadlines": {
-          "2": "2 ore",
-          "8": "8 ore",
-          "24": "24 ore"
+          "24": "24 ore",
+          "72": "3 giorni",
+          "168": "1 settimana"
         },
         "deadlineHint": "Si chiude {{when}}, o prima se votate tutti.",
         "submit": "Crea e invia al gruppo",

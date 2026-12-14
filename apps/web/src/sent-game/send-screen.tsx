@@ -92,7 +92,7 @@ const PREDICTIONS: readonly SentGamePredictionsDto[] = ['everyone', 'three-per-d
 
 type SentRound = NonNullable<SendGameRequestDto['settings']>['rounds'][number];
 
-const DEADLINES: readonly DeadlineHoursDto[] = [2, 8, 24];
+const DEADLINES: readonly DeadlineHoursDto[] = [24, 72, 168];
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
@@ -508,7 +508,7 @@ function SettingsStep({
       adultsOnly: preset.adultsOnly,
       compromisingDilemmas: preset.compromisingDilemmas,
       newDilemmas: true,
-      deadlineHours: 8 as DeadlineHoursDto,
+      deadlineHours: 72 as DeadlineHoursDto,
       predictions: (people >= MEMBERS_TO_PREDICT_THREE_PER_DILEMMA
         ? 'three-per-dilemma'
         : 'everyone') as SentGamePredictionsDto,

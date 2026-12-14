@@ -96,14 +96,14 @@ describe('SendScreen', () => {
 
   it('should send the ambience as it is, share its link and ask the sender to vote', async () => {
     // Arrange
-    // At 9:00 on the device, the deadline of 8 hours ends the same day, at 17:00.
+    // At 9:00 on the device, the deadline of 3 days ends on Sunday, at 9:00.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 3, 9, 0));
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
     vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
     const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
       sentGameId: 'test-sent-game-id',
-      deadlineAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
     }));
     const { location } = await renderSend(fakeRoomApi({ sendGame }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
@@ -124,16 +124,16 @@ describe('SendScreen', () => {
         nickname: 'Ana',
         members: ['Luis'],
         ambience: 'classic',
-        deadlineHours: 8,
+        deadlineHours: 72,
         predictions: 'everyone',
-        deadlineText: 'hoy a las 17:00',
+        deadlineText: 'el domingo a las 9:00',
         dilemmaLanguage: 'es',
       }),
     );
     expect(sendGame.mock.calls[0]![0]).not.toHaveProperty('settings');
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0]![0]).toMatch(
-      /^Ana os ha enviado una partida de TheLever\. Votad hoy antes de las 17:00\n.+\/sent\/test-sent-game-id$/,
+      /^Ana os ha enviado una partida de TheLever\. Votad antes del domingo a las 9:00\n.+\/sent\/test-sent-game-id$/,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Votar ahora' }));
     expect(location()).toBe('/sent/test-sent-game-id');
@@ -191,7 +191,7 @@ describe('SendScreen', () => {
     vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
     const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
       sentGameId: 'test-sent-game-id',
-      deadlineAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
     }));
     await renderSend(fakeRoomApi({ sendGame }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
@@ -218,7 +218,7 @@ describe('SendScreen', () => {
     vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
     const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
       sentGameId: 'test-sent-game-id',
-      deadlineAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
     }));
     await renderSend(fakeRoomApi({ sendGame }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Nombre de la partida (opcional)' }), {
@@ -240,7 +240,7 @@ describe('SendScreen', () => {
     expect(sendGame).toHaveBeenCalledWith(expect.objectContaining({ name: 'Cena del viernes' }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0]![0]).toMatch(
-      /^Ana os ha enviado «Cena del viernes», una partida de TheLever\. Votad hoy antes de las 17:00\n/,
+      /^Ana os ha enviado «Cena del viernes», una partida de TheLever\. Votad antes del domingo a las 9:00\n/,
     );
   });
 
@@ -279,7 +279,7 @@ describe('SendScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act
-    fireEvent.click(screen.getByRole('radio', { name: '2 horas' }));
+    fireEvent.click(screen.getByRole('radio', { name: '1 semana' }));
     fireEvent.click(screen.getByRole('switch', { name: /Incluir dilemas nuevos/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
 
@@ -287,7 +287,7 @@ describe('SendScreen', () => {
     await screen.findByRole('heading', { name: 'Ahora vota tú' });
     expect(sendGame).toHaveBeenCalledWith(
       expect.objectContaining({
-        deadlineHours: 2,
+        deadlineHours: 168,
         settings: expect.objectContaining({ newDilemmas: false, variant: 'nominal' }),
       }),
     );
@@ -325,7 +325,7 @@ describe('SendScreen', () => {
     // Arrange
     const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
       sentGameId: 'test-sent-game-id',
-      deadlineAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
     }));
     vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
     await toTheSettingsWith(3, fakeRoomApi({ sendGame }));
@@ -349,7 +349,7 @@ describe('SendScreen', () => {
     // Arrange
     const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
       sentGameId: 'test-sent-game-id',
-      deadlineAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
     }));
     vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
     await renderSend(fakeRoomApi({ sendGame }));
