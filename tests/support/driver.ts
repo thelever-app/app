@@ -1625,6 +1625,23 @@ export interface GameDriver {
   memberJoinsTheLeague(member: string): Promise<void>;
   /** `member` opens their league, the one of the scenario unless named. */
   openTheLeague(member: string, name?: string): Promise<void>;
+  /** `member` opens the league of the scenario from its row on the home of the app. */
+  openTheLeagueFromTheHome(member: string): Promise<void>;
+  /** `member` opens the league of the scenario on that day of the week of the clock (0 Monday), today or after. */
+  openTheLeagueOn(member: string, weekday: number): Promise<void>;
+  /** What the home of the league of the scenario shows `member`; none if they are elsewhere. */
+  leagueHomeSeenBy(member: string): Promise<LeagueHomeView | undefined>;
+  /** `member` leaves the reveal of today's dilemma of their league, by its way back. */
+  leaveTheLeagueReveal(member: string): Promise<void>;
+  /**
+   * `member` goes on from the reveal of today's dilemma of their league: the daily dilemma of today
+   * it opens to answer, none if it leads back to the league.
+   */
+  goOnFromTheLeagueReveal(member: string): Promise<DailyAmbience | undefined>;
+  /** `member` opens the reveal of the day that closed from the home of their league. */
+  openTheClosedLeagueDay(member: string): Promise<void>;
+  /** The curation team scheduled no daily dilemma for today. */
+  noDailyDilemmaToday(): Promise<void>;
   /** `member` starts answering today's dilemma of their league. */
   startTheLeagueDay(member: string, name?: string): Promise<void>;
   /** The nicknames `member` is asked to predict, in order. */
@@ -1687,6 +1704,13 @@ export interface GameDriver {
   lastWeekRankingSeenBy(member: string): Promise<readonly RankingLineView[]>;
   /** The Mentalists of last week `member` sees. */
   mentalistsOfTheWeekSeenBy(member: string): Promise<readonly string[]>;
+  /**
+   * The days of this week from Monday closed, with what each member voted on each: with the
+   * minority, the majority or nothing, when they did not answer it; no points.
+   */
+  weekVotedInTheLeague(sides: Readonly<Record<string, readonly WeekSide[]>>): Promise<void>;
+  /** The titles of last week `member` sees, in their order. */
+  titlesOfTheWeekSeenBy(member: string): Promise<readonly WeekTitleView[]>;
   /** The clock moves until the week of the league closes, on Sunday at midnight. */
   untilTheWeekCloses(): Promise<void>;
   /** `member` shares the Mentalist of the week. */
@@ -1706,7 +1730,9 @@ export interface GameDriver {
   /** Whether `member` may take members out. */
   canManageTheLeague(member: string): Promise<boolean>;
   /** What is kept of the first day of the league of the scenario; none if not kept at all. */
-  keptOfTheLeagueDay(): Promise<{ readonly answers: number; readonly points: number } | undefined>;
+  keptOfTheLeagueDay(): Promise<
+    { readonly answers: number; readonly points: number; readonly titles: number } | undefined
+  >;
 }
 
 export type DailyAmbience = 'classic' | 'spicy';
@@ -1761,6 +1787,20 @@ export interface LeagueDayView {
   readonly missing: readonly string[];
 }
 
+/** The home of a league, as its member sees it. */
+export interface LeagueHomeView {
+  /** Each daily dilemma of today, classic first, and what it offers. */
+  readonly today: readonly {
+    readonly ambience: DailyAmbience;
+    readonly offers: 'answer' | 'predict' | 'reveal';
+  }[];
+  /** Whether it says that there is no daily dilemma today. */
+  readonly noDailyDilemma: boolean;
+  readonly ranking: readonly RankingLineView[];
+  /** The Mentalists of the week that has just closed it shows. */
+  readonly mentalists: readonly string[];
+}
+
 /** A daily dilemma of today a league plays, as its member sees it. */
 export interface LeagueDailyDilemmaView {
   readonly ambience: DailyAmbience;
@@ -1784,6 +1824,17 @@ export interface LeagueRevealView {
   readonly yourPoints: number | null;
   /** Whether it shows how the world voted. */
   readonly showsTheWorld: boolean;
+}
+
+/** What a member voted on a day of the league, as the titles of the week count it. */
+export type WeekSide = 'minority' | 'majority' | null;
+
+/** A title of the week: who holds it, and the fact of the first of them, how many of how many. */
+export interface WeekTitleView {
+  readonly title: string;
+  readonly members: readonly string[];
+  readonly count: number;
+  readonly of: number | null;
 }
 
 export interface RankingLineView {

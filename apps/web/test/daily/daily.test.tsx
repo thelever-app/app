@@ -104,10 +104,10 @@ describe('DailyDilemmas, on the home', () => {
     expect(league!.textContent).toContain('Te toca responder');
     expect(league!.textContent).toContain('Juega el Clásico · faltan 3');
     expect(league!.dataset.yourTurn).toBe('true');
-    expect(league!.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+    expect(league!.getAttribute('href')).toBe('/league/league-1');
     expect(family!.textContent).toContain('Predice a Pablo');
     expect(family!.textContent).toContain('Juega el Clásico y el Picante · Pablo ha entrado');
-    expect(family!.getAttribute('href')).toBe('/league/league-2?dilemma=spicy');
+    expect(family!.getAttribute('href')).toBe('/league/league-2');
     expect(family!.dataset.yourTurn).toBe('false');
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');
   });
@@ -230,7 +230,8 @@ describe('DailyDilemmas, on the home', () => {
       }
       expect(league.textContent).toContain(line);
       expect(league.textContent).not.toContain(`${line} ·`);
-      expect(league.getAttribute('href')).toBe(`/league/league-1?dilemma=${opens}`);
+      expect(league.getAttribute('href')).toBe('/league/league-1');
+      expect(league.dataset.ambience).toBe(opens);
       expect(league.dataset.toAnswer).toBe(toAnswer);
       expect(league.dataset.plays).toBe('classic spicy');
     },
@@ -249,7 +250,7 @@ describe('DailyDilemmas, on the home', () => {
     const league = await screen.findByTestId('your-league');
     expect(league.textContent).toContain('Juega el Clásico y el Picante');
     expect(league.textContent).not.toContain('·');
-    expect(league.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+    expect(league.getAttribute('href')).toBe('/league/league-1');
   });
 
   it('should put the turn of today before the reveal of yesterday', async () => {

@@ -8253,6 +8253,19 @@ export class E2eDriver implements GameDriver {
     this.#daily.answerCountsInTheClosedLeagueDay();
   readonly joinTheLeagueOn: GameDriver['joinTheLeagueOn'] = (...args) =>
     this.#daily.joinTheLeagueOn(...args);
+  readonly openTheLeagueFromTheHome: GameDriver['openTheLeagueFromTheHome'] = (...args) =>
+    this.#daily.openTheLeagueFromTheHome(...args);
+  readonly openTheLeagueOn: GameDriver['openTheLeagueOn'] = () => this.#daily.openTheLeagueOn();
+  readonly leagueHomeSeenBy: GameDriver['leagueHomeSeenBy'] = (...args) =>
+    this.#daily.leagueHomeSeenBy(...args);
+  readonly leaveTheLeagueReveal: GameDriver['leaveTheLeagueReveal'] = (...args) =>
+    this.#daily.leaveTheLeagueReveal(...args);
+  readonly goOnFromTheLeagueReveal: GameDriver['goOnFromTheLeagueReveal'] = (...args) =>
+    this.#daily.goOnFromTheLeagueReveal(...args);
+  readonly openTheClosedLeagueDay: GameDriver['openTheClosedLeagueDay'] = (...args) =>
+    this.#daily.openTheClosedLeagueDay(...args);
+  readonly noDailyDilemmaToday: GameDriver['noDailyDilemmaToday'] = (...args) =>
+    this.#daily.noDailyDilemmaToday(...args);
   readonly openTheLeague: GameDriver['openTheLeague'] = (...args) =>
     this.#daily.openTheLeague(...args);
   readonly startTheLeagueDay: GameDriver['startTheLeagueDay'] = (...args) =>
@@ -8326,6 +8339,10 @@ export class E2eDriver implements GameDriver {
     this.#daily.takenOutOfTheLeagueBy(...args);
   readonly canManageTheLeague: GameDriver['canManageTheLeague'] = (...args) =>
     this.#daily.canManageTheLeague(...args);
+  readonly weekVotedInTheLeague: GameDriver['weekVotedInTheLeague'] = (...args) =>
+    this.#daily.weekVotedInTheLeague(...args);
+  readonly titlesOfTheWeekSeenBy: GameDriver['titlesOfTheWeekSeenBy'] = (...args) =>
+    this.#daily.titlesOfTheWeekSeenBy(...args);
   readonly keptOfTheLeagueDay: GameDriver['keptOfTheLeagueDay'] = () =>
     this.#daily.keptOfTheLeagueDay();
   readonly nicknameInTheLeague: GameDriver['nicknameInTheLeague'] = () =>

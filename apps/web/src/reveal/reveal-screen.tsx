@@ -92,8 +92,8 @@ interface RevealScreenProps {
   readonly stage?: string | undefined;
   /** In a league: its own menu in place of that of a game. */
   readonly menu?: ReactNode;
-  /** In a league: the daily dilemmas of the day, to go from one to the other. */
-  readonly tabs?: ReactNode;
+  /** In a league: the way back to its home, in the header. */
+  readonly back?: { readonly label: string; readonly onClick: () => void } | undefined;
   /** In a league: what comes before the result, who came in and who is still to answer. */
   readonly before?: ReactNode;
   /** In a league: what follows the votes, who is still to predict and who guessed whom. */
@@ -138,7 +138,7 @@ export function RevealScreen({
   label,
   stage,
   menu,
-  tabs,
+  back,
   before,
   after,
   pointsUnit,
@@ -169,6 +169,7 @@ export function RevealScreen({
   return (
     <div className={styles.screen}>
       <GameHeader
+        back={back}
         label={
           label ??
           (!strip &&
@@ -207,7 +208,6 @@ export function RevealScreen({
             onOpen={(player) => setReporting({ step: 'menu', player })}
           />
         )}
-        {tabs}
       </GameHeader>
       <main
         className={styles.main}

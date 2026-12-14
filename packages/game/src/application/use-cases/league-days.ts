@@ -50,18 +50,32 @@ export async function daysOfLeague(
   return found;
 }
 
-/** The weekly ranking of the league with the points of the closed days from monday to sunday. */
+/**
+ * The weekly ranking of the league with the points of the closed days from monday to sunday and, of
+ * those still open, the points so far as the member sees them in the reveal: only with the votes
+ * they predicted, so nothing gives away a vote; none before they answer.
+ */
 export async function weeklyRankingOf(
   league: League,
   { monday, sunday }: { readonly monday: string; readonly sunday: string },
   days: LeagueDayRepository,
+  { memberId, open }: { readonly memberId: string; readonly open: readonly LeagueDay[] },
 ): Promise<RankedPlayer[]> {
+  const closed = (await days.findBetween(league.id, monday, sunday)).flatMap((day) => {
+    const points = day.points;
+    return points ? [{ day: day.day, points }] : [];
+  });
+  const soFar = open
+    .filter((day) => day.closedAt === null && day.day >= monday && day.day <= sunday)
+    .flatMap((day) => {
+      const reveal = day.revealFor(memberId);
+      return reveal
+        ? [{ day: day.day, points: new Map(reveal.points.map((p) => [p.memberId, p.points])) }]
+        : [];
+    });
   return weeklyRanking({
     memberIds: league.members.map(({ id }) => id),
-    days: (await days.findBetween(league.id, monday, sunday)).flatMap((day) => {
-      const points = day.points;
-      return points ? [{ day: day.day, points }] : [];
-    }),
+    days: [...closed, ...soFar],
   });
 }
 

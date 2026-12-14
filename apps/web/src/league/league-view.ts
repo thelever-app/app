@@ -11,51 +11,57 @@ import type { SentPlay } from '../game/play-state.ts';
 export type Today = LeagueTodayDto;
 type Member = LeagueDto['members'][number];
 
-/** What the league shows: the reveal of a daily dilemma, one to play, or nothing today. */
+/** Where the league is: its home, or a daily dilemma of today or of the day before. */
+export interface LeaguePlace {
+  readonly dilemma: LeagueAmbienceDto | undefined;
+  /** The daily dilemma of the day before, closed, in place of today's. */
+  readonly yesterday: boolean;
+}
+
+/** What the league shows: its home, a daily dilemma to play, or the reveal of one. */
 export type LeagueStep =
+  | { readonly kind: 'home' }
   | {
       readonly kind: 'reveal';
       readonly reveal: LeagueRevealDto;
       /** Today’s, still open or closed; none for the reveal of the day before. */
       readonly today: Today | undefined;
     }
-  | { readonly kind: 'play'; readonly today: Today }
-  | { readonly kind: 'none' };
+  | { readonly kind: 'play'; readonly today: Today };
 
 /**
- * Where the league opens: the reveals of the day before while the member has answered nothing today
- * and has not seen them; otherwise the daily dilemma chosen, or the first one still to answer, to
- * play it or, once answered, in its reveal.
+ * What the league shows at that place: today's daily dilemma chosen, to play it or, once answered,
+ * in its reveal; the reveal of the day before of the one chosen; otherwise, or if it is not there,
+ * the home of the league.
  */
-export function stepOf(
-  league: LeagueDto,
-  previousSeen: boolean,
-  chosen: LeagueAmbienceDto | undefined,
-): LeagueStep {
-  const { today, previous } = league;
-  if (!previousSeen && previous.length > 0 && today.every(({ yourAnswer }) => !yourAnswer)) {
-    const reveal = previous.find(({ ambience }) => ambience === chosen) ?? previous[0]!;
-    return { kind: 'reveal', reveal, today: undefined };
+export function stepOf(league: LeagueDto, { dilemma, yesterday }: LeaguePlace): LeagueStep {
+  if (dilemma === undefined) return { kind: 'home' };
+  if (yesterday) {
+    const reveal = league.previous.find(({ ambience }) => ambience === dilemma);
+    return reveal ? { kind: 'reveal', reveal, today: undefined } : { kind: 'home' };
   }
-  const shown =
-    today.find(({ ambience }) => ambience === chosen) ??
-    today.find(({ yourAnswer }) => !yourAnswer) ??
-    today[0];
-  if (!shown) return { kind: 'none' };
+  const shown = league.today.find(({ ambience }) => ambience === dilemma);
+  if (!shown) return { kind: 'home' };
   return shown.reveal
     ? { kind: 'reveal', reveal: shown.reveal, today: shown }
     : { kind: 'play', today: shown };
 }
 
-/** The daily dilemmas between which the step goes, each one still to answer or not. */
-export function tabsOf(
-  league: LeagueDto,
-  step: LeagueStep,
-): readonly { readonly ambience: LeagueAmbienceDto; readonly toAnswer: boolean }[] {
-  if (step.kind !== 'reveal') return [];
-  return step.today
-    ? league.today.map(({ ambience, yourAnswer }) => ({ ambience, toAnswer: !yourAnswer }))
-    : league.previous.map(({ ambience }) => ({ ambience, toAnswer: false }));
+/** The other daily dilemma of today, while the member still has to answer it. */
+export function nextOf(league: LeagueDto, shown: Today): LeagueAmbienceDto | undefined {
+  return league.today.find(
+    ({ ambience, yourAnswer }) => ambience !== shown.ambience && yourAnswer === null,
+  )?.ambience;
+}
+
+/**
+ * What a daily dilemma of today offers on the home of the league: answering it, predicting who came
+ * in after the member answered, or its reveal, which everyone sees once it closed.
+ */
+export function cardOf(today: Today): 'answer' | 'predict' | 'reveal' {
+  if (today.reveal?.final) return 'reveal';
+  if (!today.yourAnswer) return 'answer';
+  return today.toPredict.length > 0 ? 'predict' : 'reveal';
 }
 
 /** The members whose vote the member predicts today: the others who play, inactive ones aside. */

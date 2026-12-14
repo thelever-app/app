@@ -19,6 +19,16 @@ export interface LeaguesData {
       readonly vote: string | null;
       readonly votePredictions: readonly { readonly nickname: string; readonly vote: string }[];
       readonly points: number | null;
+      /**
+       * What the titles of the week count of them, once it closed: whether they voted with the
+       * minority or the majority, whom they guessed right and who guessed them right.
+       */
+      readonly titles: {
+        readonly minority: boolean;
+        readonly majority: boolean;
+        readonly predictions: readonly { readonly nickname: string; readonly right: boolean }[];
+        readonly predictedBy: readonly { readonly nickname: string; readonly right: boolean }[];
+      } | null;
     }[];
   }[];
 }
@@ -54,16 +64,32 @@ export class ExportLeaguesUseCase {
           const answer = day.answerOf(member.id);
           const points = day.points?.get(member.id) ?? null;
           if (!answer && points === null) return [];
+          const tally = day.tally;
+          const counted = tally?.votes.find(({ memberId }) => memberId === member.id);
+          const nicknameOf = (memberId: string) => nicknames.get(memberId) ?? memberId;
           return [
             {
               day: day.day,
               ambience: day.ambience,
               vote: answer?.vote ?? null,
               votePredictions: (answer?.votePredictions ?? []).map(({ playerId, vote }) => ({
-                nickname: nicknames.get(playerId) ?? playerId,
+                nickname: nicknameOf(playerId),
                 vote,
               })),
               points,
+              titles:
+                tally && counted
+                  ? {
+                      minority: counted.minority,
+                      majority: counted.majority,
+                      predictions: tally.hits
+                        .filter(({ memberId }) => memberId === member.id)
+                        .map(({ aboutId, right }) => ({ nickname: nicknameOf(aboutId), right })),
+                      predictedBy: tally.hits
+                        .filter(({ aboutId }) => aboutId === member.id)
+                        .map(({ memberId, right }) => ({ nickname: nicknameOf(memberId), right })),
+                    }
+                  : null,
             },
           ];
         }),

@@ -80,6 +80,48 @@ Feature: Play the daily dilemma with the league
       When the player opens a link that does not match any league
       Then the player is told that the league is no longer there
 
+  Rule: The league home
+
+    Background:
+      Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
+
+    @ui
+    Scenario: The league opens in its home
+      When "Luis" opens the league from the home
+      Then "Luis" sees the league home
+      And sees today's dilemma to answer and the ranking of the week
+
+    @ui
+    Scenario: The league home shows where each dilemma of the day is
+      Given the league "Familia" of "Ana" with "Luis" that plays the classic and the spicy dilemma
+      And "Luis" has answered today's classic dilemma in the league
+      When "Luis" opens the league
+      Then "Luis" sees the reveal in progress of today's classic dilemma
+      And sees today's spicy dilemma to answer
+
+    @ui
+    Scenario: The reveal leads back to the league home
+      Given "Luis" has answered today's dilemma in the league
+      When "Luis" leaves the reveal of today's dilemma
+      Then "Luis" sees the league home
+
+    Scenario: The league home shows the Mentalist of the week on Monday
+      Given the week has closed with "Marta" as the Mentalist of the week
+      When "Luis" opens the league on Monday
+      Then "Luis" sees that "Marta" is the Mentalist of the week
+
+    Scenario: The league home shows the Mentalist of the week only on Monday
+      Given the week has closed with "Marta" as the Mentalist of the week
+      When "Luis" opens the league on Tuesday
+      Then "Luis" does not see the Mentalist of the week
+
+    @ui
+    Scenario: The league home on a day without daily dilemma
+      Given there is no daily dilemma today
+      When "Luis" opens the league
+      Then "Luis" is told that there is no daily dilemma today
+      And sees the ranking of the week
+
   Rule: Playing the day
 
     Background:
@@ -136,7 +178,7 @@ Feature: Play the daily dilemma with the league
       Given the league "Familia" of "Ana" with "Luis" that plays the classic and the spicy dilemma
       When "Luis" answers today's classic dilemma in the league
       Then "Luis" sees the reveal of today's classic dilemma in the league
-      And "Luis" still has to answer today's spicy dilemma in the league
+      And from the reveal "Luis" goes on to answer today's spicy dilemma in the league
 
     @ui
     Scenario: A player who joins during the day plays it
@@ -200,7 +242,7 @@ Feature: Play the daily dilemma with the league
     @ui
     Scenario: The members see the reveal of the day
       Given the day of the league has closed
-      When "Luis" opens the league
+      When "Luis" opens the reveal of that day from the league home
       Then "Luis" sees what each member voted and who guessed whom
       And the points "Luis" got that day
 
@@ -259,6 +301,17 @@ Feature: Play the daily dilemma with the league
       And sees the final ranking of the week
       And the ranking of the new week starts at 0
 
+    @ui
+    Scenario: The week closes with the titles of the week
+      Given "Marta" voted with the minority in 3 of the 4 dilemmas of the week and the others always with the majority
+      When the week closes on Sunday at midnight in the time zone of the league
+      Then every member sees that "Marta" is the Verso suelto of the week, with the minority in 3 of 4 dilemmas
+
+    Scenario: Only who answered at least 3 dilemmas of the week gets a title of the week
+      Given "Marta" answered only 2 dilemmas of the week, both with the minority, and the others always with the majority
+      When the week closes on Sunday at midnight in the time zone of the league
+      Then "Marta" has no title of the week
+
     @ui @screen @todo
     Scenario: The Mentalist of the week shows a banner ad
       Given the week has closed with "Marta" as the Mentalist of the week
@@ -266,8 +319,8 @@ Feature: Play the daily dilemma with the league
       Then a 320 x 100 banner ad appears on the screen
 
     @ui @screen @todo
-    Scenario: The ranking of the week in progress shows no ad
-      When "Luis" sees the ranking of the week
+    Scenario: The league home shows no ad
+      When "Luis" opens the league
       Then no ad is shown
 
     @ui
@@ -324,7 +377,7 @@ Feature: Play the daily dilemma with the league
 
     Scenario: The answers of a day are deleted 24 hours after it closes
       Given the day of the league closed 24 hours ago
-      Then nothing of the answers of that day is kept in the league but the points
+      Then nothing of the answers of that day is kept in the league but the points and what the titles of the week count
 
     Scenario: The points of a week are deleted when the next week closes
       Given the week after a week has closed

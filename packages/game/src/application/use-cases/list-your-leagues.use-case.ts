@@ -1,4 +1,5 @@
 import type { League, LeagueAmbience } from '../../domain/entities/league.ts';
+import type { LeagueDay } from '../../domain/entities/league-day.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import { addDays, dayOf, weekOf } from '../../domain/services/calendar.ts';
 import type { DailyDilemmas } from '../ports/daily-dilemmas.port.ts';
@@ -25,8 +26,9 @@ export interface YourLeague {
   /** Whether the reveal of the day before is ready, closed with answers. */
   readonly revealReady: boolean;
   /**
-   * Where the device stands in the ranking of the week of the last day revealed, with its points;
-   * closed when that week is over, as on a Monday with the reveal of the Sunday.
+   * Where the device stands in the ranking of the week of the last day revealed, with its points
+   * and those of today so far as it sees them; closed when that week is over, as on a Monday with
+   * the reveal of the Sunday.
    */
   readonly week: { readonly position: number; readonly points: number; readonly closed: boolean };
 }
@@ -96,6 +98,7 @@ export class ListYourLeaguesUseCase {
           revealReady ? addDays(todayIs, -1) : todayIs,
           todayIs,
           this.#days,
+          today,
         ),
       });
     }
@@ -109,9 +112,10 @@ async function placeOf(
   revealedDay: string,
   todayIs: string,
   days: LeagueDayRepository,
+  open: readonly LeagueDay[],
 ): Promise<YourLeague['week']> {
   const week = weekOf(revealedDay);
-  const ranking = await weeklyRankingOf(league, week, days);
+  const ranking = await weeklyRankingOf(league, week, days, { memberId, open });
   const { position, points } = ranking.find(({ playerId }) => playerId === memberId)!;
   return { position, points, closed: week.monday !== weekOf(todayIs).monday };
 }

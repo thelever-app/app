@@ -134,7 +134,7 @@ describe('HomeScreen', () => {
 
     // Assert
     const league = await screen.findByTestId('your-league');
-    expect(league.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
+    expect(league.getAttribute('href')).toBe('/league/league-1');
     expect(screen.getByRole('link', { name: t('daily.createLeague') })).toBeDefined();
     expect(screen.queryByTestId('daily-dilemma')).toBeNull();
     expect(
@@ -158,13 +158,13 @@ describe('HomeScreen', () => {
     fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${t('daily.tabs.spicy')}`) }));
 
     // Assert
-    expect(before).toEqual(['/league/league-1?dilemma=classic', '/league/league-2?dilemma=spicy']);
+    expect(before).toEqual(['/league/league-1', '/league/league-2']);
     expect(card.dataset.ambience).toBe('spicy');
     expect(within(card).getByText('¿Más años de vida o mejor sexo?')).toBeDefined();
     expect(within(card).getByTestId('adults-badge')).toBeDefined();
     const [insti, family] = screen.getAllByTestId('your-league');
-    expect(insti!.getAttribute('href')).toBe('/league/league-1?dilemma=classic');
-    expect(family!.getAttribute('href')).toBe('/league/league-2?dilemma=spicy');
+    expect(insti!.getAttribute('href')).toBe('/league/league-1');
+    expect(family!.getAttribute('href')).toBe('/league/league-2');
     expect(family!.textContent).toContain('Predice a Pablo');
     expect(family!.textContent).toContain('Juega el Clásico y el Picante · Pablo ha entrado');
     expect(screen.getByRole('link', { name: t('daily.createLeague') }).getAttribute('href')).toBe(

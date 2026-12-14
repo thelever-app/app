@@ -11,8 +11,8 @@ type Today = YourLeague['today'][number];
 
 /**
  * A league of the device, in one row: at one of its daily dilemmas, as on the result of that
- * dilemma, or for its whole day, as on the home, where a league that plays both says what is
- * missing in either and opens at the one that asks for the player.
+ * dilemma, where it opens at that dilemma, or for its whole day, as on the home, where a league
+ * that plays both says what is missing in either and it opens at its home.
  */
 export function YourLeagueRow({
   league,
@@ -58,7 +58,7 @@ export function YourLeagueRow({
   return (
     <Link
       className={rows.row}
-      to={leaguePath(league.leagueId, opens)}
+      to={leaguePath(league.leagueId, at && opens)}
       data-testid="your-league"
       data-ambience={opens}
       data-plays={league.dailyDilemmas.join(' ')}

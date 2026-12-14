@@ -5,89 +5,123 @@ import {
   leaguePlayOf,
   leagueRevealOf,
   lockedOf,
+  cardOf,
+  nextOf,
   stepOf,
-  tabsOf,
   toPredictOf,
 } from '../../src/league/league-view.ts';
 import { AVATAR, league, reveal, today } from './league-fixtures.ts';
 
 describe('the league on opening it', () => {
-  it('should show the reveal of the day before first, until the member has seen it', () => {
+  it('should open on its home unless a daily dilemma is chosen', () => {
     // Arrange
     const withYesterday = league({ previous: [reveal()] });
 
     // Act
-    const first = stepOf(withYesterday, false, undefined);
-    const then = stepOf(withYesterday, true, undefined);
+    const home = stepOf(withYesterday, { dilemma: undefined, yesterday: false });
 
     // Assert
-    expect(first).toMatchObject({
-      kind: 'reveal',
-      reveal: { day: '2026-12-02' },
-      today: undefined,
-    });
-    expect(then.kind).toBe('play');
+    expect(home).toEqual({ kind: 'home' });
   });
 
-  it('should show the reveal of today so far once answered', () => {
+  it('should play the daily dilemma chosen, or show its reveal so far once answered', () => {
     // Arrange
     const answer = { vote: 'lie', votePredictions: [] };
     const sofar = reveal({ day: '2026-12-03', final: false });
-
-    // Act
-    const answered = stepOf(
-      league({ previous: [reveal()], today: [today({ yourAnswer: answer, reveal: sofar })] }),
-      false,
-      undefined,
-    );
-
-    // Assert
-    expect(answered).toMatchObject({ kind: 'reveal', reveal: { day: '2026-12-03', final: false } });
-  });
-
-  it('should open on the daily dilemma still to answer, or on the one chosen', () => {
-    // Arrange
-    const answer = { vote: 'lie', votePredictions: [] };
     const both = league({
       dailyDilemmas: ['classic', 'spicy'],
-      today: [
-        today({ yourAnswer: answer, reveal: reveal({ day: '2026-12-03', final: false }) }),
-        today({ ambience: 'spicy' }),
-      ],
+      today: [today({ yourAnswer: answer, reveal: sofar }), today({ ambience: 'spicy' })],
     });
 
     // Act
-    const first = stepOf(both, false, undefined);
-    const chosen = stepOf(both, false, 'classic');
+    const classic = stepOf(both, { dilemma: 'classic', yesterday: false });
+    const spicy = stepOf(both, { dilemma: 'spicy', yesterday: false });
 
     // Assert
-    expect(first).toMatchObject({ kind: 'play', today: { ambience: 'spicy' } });
-    expect(chosen).toMatchObject({ kind: 'reveal', today: { ambience: 'classic' } });
-    expect(tabsOf(both, chosen)).toEqual([
-      { ambience: 'classic', toAnswer: false },
-      { ambience: 'spicy', toAnswer: true },
-    ]);
+    expect(classic).toMatchObject({
+      kind: 'reveal',
+      reveal: { day: '2026-12-03', final: false },
+      today: { ambience: 'classic' },
+    });
+    expect(spicy).toMatchObject({ kind: 'play', today: { ambience: 'spicy' } });
   });
 
-  it('should have no tabs with one daily dilemma, but the reveal of each one of the day before', () => {
+  it('should show the reveal of the day before of the daily dilemma chosen', () => {
     // Arrange
-    const one = league({ previous: [reveal()] });
     const both = league({
       dailyDilemmas: ['classic', 'spicy'],
       previous: [reveal(), reveal({ ambience: 'spicy' })],
     });
 
     // Act
-    const tabsOfOne = tabsOf(one, stepOf(one, false, undefined));
-    const tabsOfBoth = tabsOf(both, stepOf(both, false, 'spicy'));
+    const spicy = stepOf(both, { dilemma: 'spicy', yesterday: true });
 
     // Assert
-    expect(tabsOfOne).toEqual([{ ambience: 'classic', toAnswer: false }]);
-    expect(tabsOfBoth).toEqual([
-      { ambience: 'classic', toAnswer: false },
-      { ambience: 'spicy', toAnswer: false },
-    ]);
-    expect(stepOf(both, false, 'spicy')).toMatchObject({ reveal: { ambience: 'spicy' } });
+    expect(spicy).toMatchObject({
+      kind: 'reveal',
+      reveal: { ambience: 'spicy' },
+      today: undefined,
+    });
+  });
+
+  it('should go back to its home when what was chosen is not there', () => {
+    // Arrange
+    const classicOnly = league();
+
+    // Act
+    const spicy = stepOf(classicOnly, { dilemma: 'spicy', yesterday: false });
+    const yesterday = stepOf(classicOnly, { dilemma: 'classic', yesterday: true });
+
+    // Assert
+    expect(spicy).toEqual({ kind: 'home' });
+    expect(yesterday).toEqual({ kind: 'home' });
+  });
+
+  it('should lead from a reveal to the other daily dilemma of today while it is to answer', () => {
+    // Arrange
+    const answer = { vote: 'lie', votePredictions: [] };
+    const sofar = reveal({ day: '2026-12-03', final: false });
+    const one = today({ yourAnswer: answer, reveal: sofar });
+    const pending = league({
+      dailyDilemmas: ['classic', 'spicy'],
+      today: [one, today({ ambience: 'spicy' })],
+    });
+    const done = league({
+      dailyDilemmas: ['classic', 'spicy'],
+      today: [one, today({ ambience: 'spicy', yourAnswer: answer, reveal: sofar })],
+    });
+
+    // Act
+    const next = nextOf(pending, one);
+    const none = nextOf(done, one);
+
+    // Assert
+    expect(next).toBe('spicy');
+    expect(none).toBeUndefined();
+  });
+});
+
+describe('a daily dilemma on the home of the league', () => {
+  it('should be to answer, to predict who came in after, or to see its reveal', () => {
+    // Arrange
+    const answer = { vote: 'lie', votePredictions: [] };
+    const sofar = reveal({ day: '2026-12-03', final: false });
+
+    // Act
+    const toAnswer = cardOf(today());
+    const toPredict = cardOf(today({ yourAnswer: answer, reveal: sofar, toPredict: ['pablo'] }));
+    const toSee = cardOf(today({ yourAnswer: answer, reveal: sofar }));
+
+    // Assert
+    expect([toAnswer, toPredict, toSee]).toEqual(['answer', 'predict', 'reveal']);
+  });
+
+  it('should lead to its reveal once closed, also for whoever did not answer', () => {
+    // Act
+    const closed = cardOf(today({ reveal: reveal({ day: '2026-12-03', final: true }) }));
+
+    // Assert
+    expect(closed).toBe('reveal');
   });
 });
 

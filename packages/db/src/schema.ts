@@ -478,6 +478,20 @@ export interface Database {
     ambience: 'classic' | 'spicy';
     member_id: string;
     points: number;
+    /** For the titles of the week: their option had fewer votes than the most voted. */
+    minority: boolean;
+    /** For the titles of the week: their option was the most voted, alone. */
+    majority: boolean;
+  };
+  /** For the titles of the week: each prediction about one who answered, right or not, never the vote. */
+  league_day_hits: {
+    league_id: string;
+    day: string;
+    ambience: 'classic' | 'spicy';
+    member_id: string;
+    about_id: string;
+    right: boolean;
+    points: number;
   };
   /** Who reported the dilemma of each day, in the order they did. */
   league_day_reports: {
@@ -744,6 +758,7 @@ export type GameTables = Pick<
   | 'league_day_answers'
   | 'league_day_predictions'
   | 'league_day_points'
+  | 'league_day_hits'
   | 'league_day_reports'
 >;
 

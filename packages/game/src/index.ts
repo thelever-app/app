@@ -515,6 +515,7 @@ export {
   type LeagueDayAnswer,
   type LeagueDayDilemma,
   type LeagueDaySnapshot,
+  type LeagueDayTally,
 } from './domain/entities/league-day.ts';
 export { addDays, dayOf, isTimeZone, startOfDay, weekOf } from './domain/services/calendar.ts';
 export { AdultsOnlyLeagueError } from './domain/errors/adults-only-league.error.ts';

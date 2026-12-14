@@ -36,6 +36,25 @@ export interface LeagueDayReveal {
   readonly points: readonly { readonly memberId: string; readonly points: number }[];
 }
 
+/**
+ * What the titles of the week count of a closed day, never a vote: with the members who counted
+ * when it closed, whether the option of each one who answered had fewer votes than the most voted or
+ * was the most voted alone among two or more, and each prediction about one who answered, whether right and its points.
+ */
+export interface LeagueDayTally {
+  readonly votes: readonly {
+    readonly memberId: string;
+    readonly minority: boolean;
+    readonly majority: boolean;
+  }[];
+  readonly hits: readonly {
+    readonly memberId: string;
+    readonly aboutId: string;
+    readonly right: boolean;
+    readonly points: number;
+  }[];
+}
+
 export interface LeagueDaySnapshot {
   readonly leagueId: string;
   readonly day: string;
@@ -47,6 +66,8 @@ export interface LeagueDaySnapshot {
   readonly closedAt: Date | null;
   /** The points of each member who counted when it closed; null until then. */
   readonly points: readonly { readonly memberId: string; readonly points: number }[] | null;
+  /** What the titles of the week count, kept with the points; null until it closes. */
+  readonly tally: LeagueDayTally | null;
   /** The members who reported its dilemma, in the order they did. */
   readonly reportedBy: readonly string[];
   readonly version: number;
@@ -69,6 +90,7 @@ export class LeagueDay {
   readonly #answers = new Map<string, LeagueDayAnswer>();
   #closedAt: Date | null = null;
   #points: Map<string, number> | null = null;
+  #tally: LeagueDayTally | null = null;
   readonly #reportedBy = new Set<string>();
   /** Goes up with every change, so two devices that answer at once do not overwrite each other. */
   #version = 0;
@@ -118,6 +140,7 @@ export class LeagueDay {
     day.#closedAt = snapshot.closedAt && new Date(snapshot.closedAt);
     day.#points =
       snapshot.points && new Map(snapshot.points.map(({ memberId, points }) => [memberId, points]));
+    day.#tally = snapshot.tally && copyOfTally(snapshot.tally);
     for (const memberId of snapshot.reportedBy) day.#reportedBy.add(memberId);
     day.#version = snapshot.version;
     return day;
@@ -167,6 +190,11 @@ export class LeagueDay {
   /** The points of each member who counted when it closed; null while it is open. */
   get points(): ReadonlyMap<string, number> | null {
     return this.#points && new Map(this.#points);
+  }
+
+  /** What the titles of the week count of it; null while it is open. */
+  get tally(): LeagueDayTally | null {
+    return this.#tally && copyOfTally(this.#tally);
   }
 
   /**
@@ -301,8 +329,9 @@ export class LeagueDay {
 
   /**
    * Closes it and keeps the points of each member in the league who answered: those of the
-   * predictions they got right about the votes of the others in the league. Whoever is not in the
-   * league when it closes does not count, though their answer is kept.
+   * predictions they got right about the votes of the others in the league, with what the titles of
+   * the week count. Whoever is not in the league when it closes does not count, though their answer
+   * is kept.
    */
   close(at: Date, memberIdsInTheLeague: readonly string[]): void {
     if (this.#closedAt !== null) return;
@@ -319,6 +348,27 @@ export class LeagueDay {
         ),
       ]),
     );
+    const tallied = new Map<string, number>();
+    for (const vote of votes.values()) tallied.set(vote, (tallied.get(vote) ?? 0) + 1);
+    const most = Math.max(0, ...tallied.values());
+    const tops = [...tallied.values()].filter((count) => count === most).length;
+    this.#tally = {
+      votes: counted.map(({ memberId, vote }) => ({
+        memberId,
+        minority: tallied.get(vote)! < most,
+        majority: votes.size > 1 && tallied.get(vote) === most && tops === 1,
+      })),
+      hits: counted.flatMap(({ memberId, votePredictions }) =>
+        votePredictions
+          .filter(({ playerId }) => votes.has(playerId))
+          .map((prediction) => ({
+            memberId,
+            aboutId: prediction.playerId,
+            right: votes.get(prediction.playerId) === prediction.vote,
+            points: pointsOfVotePrediction(votes, prediction),
+          })),
+      ),
+    };
     this.#closedAt = new Date(Math.min(at.getTime(), this.endsAt.getTime()));
     this.#version++;
   }
@@ -356,11 +406,19 @@ export class LeagueDay {
       });
     }
     this.#points?.delete(memberId);
+    if (this.#tally) {
+      this.#tally = {
+        votes: this.#tally.votes.filter((vote) => vote.memberId !== memberId),
+        hits: this.#tally.hits.filter(
+          (hit) => hit.memberId !== memberId && hit.aboutId !== memberId,
+        ),
+      };
+    }
     this.#reportedBy.delete(memberId);
     this.#version++;
   }
 
-  /** Forgets every answer and who reported, a day after it closed; the points stay. */
+  /** Forgets every answer and who reported, a day after it closed; the points and the tally stay. */
   forgetAnswers(): void {
     if (this.#answers.size === 0 && this.#reportedBy.size === 0) return;
     this.#answers.clear();
@@ -382,6 +440,7 @@ export class LeagueDay {
         [...this.#points]
           .map(([memberId, points]) => ({ memberId, points }))
           .sort((a, b) => a.memberId.localeCompare(b.memberId)),
+      tally: this.#tally && copyOfTally(this.#tally),
       reportedBy: [...this.#reportedBy],
       version: this.#version,
     };
@@ -394,5 +453,17 @@ function copyOf(answer: LeagueDayAnswer): LeagueDayAnswer {
     vote: answer.vote,
     votePredictions: answer.votePredictions.map(({ playerId, vote }) => ({ playerId, vote })),
     answeredAt: new Date(answer.answeredAt),
+  };
+}
+
+/** A copy, by member and then by whom they predicted, as the points. */
+function copyOfTally(tally: LeagueDayTally): LeagueDayTally {
+  return {
+    votes: tally.votes
+      .map((vote) => ({ ...vote }))
+      .sort((a, b) => a.memberId.localeCompare(b.memberId)),
+    hits: tally.hits
+      .map((hit) => ({ ...hit }))
+      .sort((a, b) => a.memberId.localeCompare(b.memberId) || a.aboutId.localeCompare(b.aboutId)),
   };
 }

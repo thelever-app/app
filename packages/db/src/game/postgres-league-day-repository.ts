@@ -9,7 +9,9 @@ import type { GameTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 
 /**
- * A day of a league in its rows: its answers, with their predictions, and its points once closed.
+ * A day of a league in its rows: its answers, with their predictions, and its points once closed,
+ * with what the titles of the week count: who voted with the minority or the majority, beside their
+ * points, and whether each prediction was right.
  * Inside a command, reading it locks it, so two members who answer at once never overwrite each
  * other.
  */
@@ -60,7 +62,7 @@ export class PostgresLeagueDayRepository implements LeagueDayRepository {
   }
 
   async deleteBefore(leagueId: string, day: string): Promise<void> {
-    // Its answers, their predictions and its points hang from it and go with it.
+    // Its answers, their predictions, its points and its hits hang from it and go with it.
     await (currentTransaction<GameTables>() ?? this.#db)
       .deleteFrom('league_days')
       .where('league_id', '=', leagueId)
@@ -71,7 +73,7 @@ export class PostgresLeagueDayRepository implements LeagueDayRepository {
 
 type DayRow = GameTables['league_days'];
 
-/** The days with their answers, predictions and points. */
+/** The days with their answers, predictions, points and what the titles of the week count. */
 async function withWhatHangs(
   db: Kysely<GameTables>,
   rows: readonly DayRow[],
@@ -79,7 +81,7 @@ async function withWhatHangs(
   if (rows.length === 0) return [];
   const leagueId = rows[0]!.league_id;
   const days = rows.map(({ day }) => day);
-  const [answers, predictions, points, reports] = await Promise.all([
+  const [answers, predictions, points, hits, reports] = await Promise.all([
     db
       .selectFrom('league_day_answers')
       .selectAll()
@@ -102,6 +104,14 @@ async function withWhatHangs(
       .orderBy('member_id')
       .execute(),
     db
+      .selectFrom('league_day_hits')
+      .selectAll()
+      .where('league_id', '=', leagueId)
+      .where('day', 'in', days)
+      .orderBy('member_id')
+      .orderBy('about_id')
+      .execute(),
+    db
       .selectFrom('league_day_reports')
       .selectAll()
       .where('league_id', '=', leagueId)
@@ -110,6 +120,8 @@ async function withWhatHangs(
       .execute(),
   ]);
   return rows.map((row) => {
+    const ofTheDay = <T extends { day: string; ambience: string }>(entries: readonly T[]) =>
+      entries.filter((entry) => entry.day === row.day && entry.ambience === row.ambience);
     const snapshot: LeagueDaySnapshot = {
       leagueId: row.league_id,
       day: row.day,
@@ -139,9 +151,26 @@ async function withWhatHangs(
       points:
         row.closed_at === null
           ? null
-          : points
-              .filter((point) => point.day === row.day && point.ambience === row.ambience)
-              .map(({ member_id, points: got }) => ({ memberId: member_id, points: got })),
+          : ofTheDay(points).map(({ member_id, points: got }) => ({
+              memberId: member_id,
+              points: got,
+            })),
+      tally:
+        row.closed_at === null
+          ? null
+          : {
+              votes: ofTheDay(points).map(({ member_id, minority, majority }) => ({
+                memberId: member_id,
+                minority,
+                majority,
+              })),
+              hits: ofTheDay(hits).map(({ member_id, about_id, right, points: got }) => ({
+                memberId: member_id,
+                aboutId: about_id,
+                right,
+                points: got,
+              })),
+            },
       reportedBy: reports
         .filter((report) => report.day === row.day && report.ambience === row.ambience)
         .map(({ member_id }) => member_id),
@@ -176,6 +205,12 @@ async function save(db: Transaction<GameTables>, snapshot: LeagueDaySnapshot): P
     .execute();
   await db
     .deleteFrom('league_day_points')
+    .where('league_id', '=', snapshot.leagueId)
+    .where('day', '=', snapshot.day)
+    .where('ambience', '=', snapshot.ambience)
+    .execute();
+  await db
+    .deleteFrom('league_day_hits')
     .where('league_id', '=', snapshot.leagueId)
     .where('day', '=', snapshot.day)
     .where('ambience', '=', snapshot.ambience)
@@ -225,10 +260,31 @@ async function save(db: Transaction<GameTables>, snapshot: LeagueDaySnapshot): P
     }
   }
   if (snapshot.points && snapshot.points.length > 0) {
+    const sides = new Map(snapshot.tally?.votes.map((vote) => [vote.memberId, vote]));
     await db
       .insertInto('league_day_points')
       .values(
-        snapshot.points.map(({ memberId, points }) => ({ ...key, member_id: memberId, points })),
+        snapshot.points.map(({ memberId, points }) => ({
+          ...key,
+          member_id: memberId,
+          points,
+          minority: sides.get(memberId)?.minority ?? false,
+          majority: sides.get(memberId)?.majority ?? false,
+        })),
+      )
+      .execute();
+  }
+  if (snapshot.tally && snapshot.tally.hits.length > 0) {
+    await db
+      .insertInto('league_day_hits')
+      .values(
+        snapshot.tally.hits.map(({ memberId, aboutId, right, points }) => ({
+          ...key,
+          member_id: memberId,
+          about_id: aboutId,
+          right,
+          points,
+        })),
       )
       .execute();
   }

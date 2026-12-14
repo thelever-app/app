@@ -3,7 +3,9 @@ import type { LeagueDay, LeagueDayDilemma } from '../../domain/entities/league-d
 import { NotInTheLeagueError } from '../../domain/errors/not-in-the-league.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import { addDays, dayOf, weekOf } from '../../domain/services/calendar.ts';
+import type { GameTitle } from '../../domain/services/game-results.ts';
 import type { RankedPlayer } from '../../domain/services/rank-by-points.ts';
+import { weeklyTitles } from '../../domain/services/weekly-titles.ts';
 import type { VotePrediction } from '../../domain/vos/answer.vo.ts';
 import type { DailyDilemmaReading, DailyDilemmas } from '../ports/daily-dilemmas.port.ts';
 import type { LeagueDayRepository } from '../ports/league-day-repository.port.ts';
@@ -84,16 +86,21 @@ export interface LeagueView {
   readonly today: readonly LeagueTodayView[];
   /** Those of the day before, closed, while their answers are kept. */
   readonly previous: readonly LeagueDayRevealView[];
+  /** This week, with the points of today so far as the device sees them in the reveal. */
   readonly week: {
     readonly monday: string;
     readonly sunday: string;
     readonly ranking: readonly RankedPlayer[];
   };
-  /** The week before, closed: its ranking and Mentalist of the week. */
+  /** The week before, closed: its ranking, Mentalist of the week and titles of the week. */
   readonly lastWeek: {
     readonly monday: string;
     readonly sunday: string;
     readonly ranking: readonly RankedPlayer[];
+    /** Closed at the last midnight: today is Monday, the day the league shows its Mentalist. */
+    readonly justClosed: boolean;
+    /** Its titles won, in their order, with the members in the league. */
+    readonly titles: readonly GameTitle[];
   };
 }
 
@@ -156,7 +163,10 @@ export class GetLeagueUseCase {
     const rankingOf = async ({ monday, sunday }: { monday: string; sunday: string }) => ({
       monday,
       sunday,
-      ranking: await weeklyRankingOf(league, { monday, sunday }, this.#days),
+      ranking: await weeklyRankingOf(league, { monday, sunday }, this.#days, {
+        memberId: you.id,
+        open: today,
+      }),
     });
 
     const todayViews: LeagueTodayView[] = [];
@@ -205,7 +215,16 @@ export class GetLeagueUseCase {
       today: todayViews,
       previous,
       week: await rankingOf(week),
-      lastWeek: await rankingOf(lastWeek),
+      lastWeek: {
+        ...(await rankingOf(lastWeek)),
+        justClosed: week.monday === todayIs,
+        titles: weeklyTitles({
+          memberIds,
+          tallies: (
+            await this.#days.findBetween(league.id, lastWeek.monday, lastWeek.sunday)
+          ).flatMap(({ tally }) => (tally ? [tally] : [])),
+        }),
+      },
     };
   }
 

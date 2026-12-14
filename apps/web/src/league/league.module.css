@@ -291,3 +291,100 @@
   line-height: var(--type-caption-line-height);
   color: var(--color-ink-muted);
 }
+
+/* The titles of the week, between its Mentalist and its final ranking. */
+.weekTitles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: calc(var(--space-6) + var(--space-1));
+}
+
+.titleRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+/* Its symbol, as the badge of a title in the ranking, larger. */
+.titleSign {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.titleBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.titleLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.titleName {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+/* Who holds it: their avatars, overlapping, and their names. */
+.titleWho {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-soft);
+}
+
+.titleAvatars {
+  flex: none;
+  display: flex;
+}
+
+.titleAvatars > * {
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+.titleAvatars > * + * {
+  margin-left: -4px;
+}
+
+.titleNames {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titleFact {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}

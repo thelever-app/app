@@ -1500,8 +1500,6 @@
     },
     "menu": {
       "title": "Menu of “{{name}}”",
-      "members": "Members",
-      "membersSubtitle": "Only whoever manages the league",
       "tell": "Remind the league",
       "tellSubtitle": "Whoever has not answered today",
       "reportSubtitle": "Nobody in the league will know",
@@ -1560,28 +1558,28 @@
       "whoGuessedWhom": "Who guessed whom",
       "guessedOf": "Guessed {{names}}",
       "guessedNobodyOf": "Guessed nobody",
-      "playToday": "Play today’s dilemma",
       "plus": "+{{count, number}}",
       "soFar": "so far",
-      "tabs": "Today’s dilemmas",
-      "toAnswer": "{{name}} · To answer",
-      "stillToAnswer": "To answer",
       "missing": "Still to answer",
       "missingRegion": "Who is still to answer",
       "inProgress": "The reveal fills in as you all answer. It closes at midnight, and then the points are final.",
-      "locked": "· predict their vote to see it"
+      "locked": "· predict their vote to see it",
+      "answerNext": {
+        "classic": "Answer the Classic",
+        "spicy": "Answer the Spicy"
+      },
+      "stageOf": "Reveal of {{date}}"
     },
     "week": {
-      "title": "Ranking of the week",
       "dates": "{{dates}}. It closes on Sunday at midnight.",
       "mentalist": "Mentalist of the week",
       "mentalistLine_one": "{{count}} point · {{dates}}. Knows the league best.",
       "mentalistLine_other": "{{count, number}} points · {{dates}}. Knows the league best.",
       "final": "Final ranking",
+      "titles": "Titles of the week",
       "points_one": "{{count}} point",
       "points_other": "{{count, number}} points",
-      "share": "Share",
-      "see": "Ranking of the week"
+      "share": "Share"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
@@ -1616,7 +1614,24 @@
       "question_other": "What do you think {{names}} voted?",
       "see_one": "See their vote",
       "see_other": "See their votes"
-    }
+    },
+    "home": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "members_one": "{{count}} member",
+      "members_other": "{{count, number}} members",
+      "whoAnswered": "Who has answered today",
+      "answer": "Answer",
+      "seeReveal": "See the reveal",
+      "closesAtMidnight": "Closes at midnight",
+      "yesterdayRow": "{{name}} · See the reveal",
+      "weekStarts": "{{dates}}. It starts today and closes on Sunday at midnight.",
+      "mentalistPoints_one": "{{count}} point · {{dates}}",
+      "mentalistPoints_other": "{{count, number}} points · {{dates}}",
+      "finalRanking": "See the final ranking"
+    },
+    "back": "Back to the league"
   },
   "world": {
     "question": "How do you think the world will split?",

@@ -22,6 +22,7 @@ import type {
   DailyResultView,
   LeagueDailyDilemmaView,
   LeagueDayView,
+  LeagueHomeView,
   LeagueRefusal,
   LeagueRevealView,
   LeagueSetup,
@@ -30,6 +31,8 @@ import type {
   ReportedDilemma,
   ReportReason,
   SharedLink,
+  WeekSide,
+  WeekTitleView,
 } from './driver.ts';
 import {
   spanish,
@@ -98,7 +101,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Where a device is in a league, by what its screen shows. */
 type LeagueStep =
-  'join' | 'refused' | 'vote' | 'predict' | 'previous' | 'reveal' | 'week' | 'none' | 'consent';
+  'join' | 'refused' | 'vote' | 'predict' | 'home' | 'reveal' | 'week' | 'none' | 'consent';
 
 /**
  * The time zone of the browsers of the run, which Playwright gives them from this machine, so the
@@ -420,6 +423,12 @@ export class E2eLeagues {
     if ((await league.count()) > 0) {
       await league.first().click();
       await untilTheLeagueShows(page);
+      // The row opens the home of the league, whose card of today's classic dilemma plays it.
+      const card = page.locator('[data-testid="league-today"][data-ambience="classic"]');
+      if (await page.getByTestId('league-home').isVisible()) {
+        await card.getByRole('button', { name: spanish('league.home.answer') }).click();
+        await untilTheLeagueShows(page);
+      }
       return;
     }
     await page.getByRole('link', { name: spanish('daily.createLeague') }).click();
@@ -480,7 +489,7 @@ export class E2eLeagues {
     const device = this.#deviceOf(member);
     await this.openTheHome(device);
     const { page } = await this.#parts.screenOf(device);
-    const ofTheLeague = `[data-testid="your-league"][href*="/league/${encodeURIComponent(this.#scenarioLeagueId())}?"]`;
+    const ofTheLeague = `[data-testid="your-league"][href="/league/${encodeURIComponent(this.#scenarioLeagueId())}"]`;
     const row = page.locator(ofTheLeague).first();
     await row.waitFor();
     const listOf = async (attribute: string) =>
@@ -636,10 +645,136 @@ export class E2eLeagues {
     await this.#open(this.#deviceOf(member), this.#leagueIdOf(name));
   }
 
+  /** From «Tus ligas» on the home of the app: the row of the league, to its home. */
+  async openTheLeagueFromTheHome(member: string): Promise<void> {
+    const device = this.#deviceOf(member);
+    await this.openTheHome(device);
+    const { page } = await this.#parts.screenOf(device);
+    await page
+      .locator(
+        `[data-testid="your-league"][href="/league/${encodeURIComponent(this.#scenarioLeagueId())}"]`,
+      )
+      .first()
+      .click();
+    await page.getByTestId('league-home').waitFor();
+  }
+
+  async openTheLeagueOn(): Promise<void> {
+    throw new Error('The clock of the room server does not move: the scenario must not be @ui');
+  }
+
+  /** The home of the league on screen: each card of today, the ranking and the Mentalist. */
+  async leagueHomeSeenBy(member: string): Promise<LeagueHomeView | undefined> {
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    if ((await stepOn(page)) !== 'home') return undefined;
+    const home = page.getByTestId('league-home');
+    const today = await home.getByTestId('league-today').evaluateAll((cards) =>
+      cards.map((card) => ({
+        ambience: card.getAttribute('data-ambience') as DailyAmbience,
+        offers: card.getAttribute('data-card') as 'answer' | 'predict' | 'reveal',
+      })),
+    );
+    const mentalist = home.getByTestId('league-mentalist');
+    return {
+      today,
+      noDailyDilemma: await home.getByTestId('league-no-dilemma').isVisible(),
+      ranking: await rankingOn(home.getByTestId('league-this-week-ranking')),
+      mentalists: (await mentalist.isVisible())
+        ? [(await mentalist.getAttribute('data-member')) ?? '']
+        : [],
+    };
+  }
+
+  /** The arrow of the reveal of today's dilemma, back to the home of the league. */
+  async leaveTheLeagueReveal(member: string): Promise<void> {
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    const reveal = page.getByTestId('league-reveal');
+    if (!(await reveal.isVisible())) await this.#toTheFirstDailyDilemma(member);
+    await reveal
+      .locator('header')
+      .getByRole('button', { name: spanish('league.back') })
+      .click();
+    await page.getByTestId('league-home').waitFor();
+  }
+
+  /** The way on of the reveal on screen: «Responder el …», to that daily dilemma, or «Volver a la liga». */
+  async goOnFromTheLeagueReveal(member: string): Promise<DailyAmbience | undefined> {
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    await page.getByTestId('league-reveal').waitFor();
+    for (const ambience of ['classic', 'spicy'] as const) {
+      const next = page.getByRole('button', {
+        name: spanish(`league.reveal.answerNext.${ambience}`),
+        exact: true,
+      });
+      if (!(await next.isVisible())) continue;
+      await next.click();
+      await waitUntilAsync(async () => {
+        const step = await stepOn(page);
+        return step === 'vote' || step === 'predict';
+      });
+      return new URL(page.url()).searchParams.get('dilemma') === ambience ? ambience : undefined;
+    }
+    return undefined;
+  }
+
+  /**
+   * From the home of the league: the row of yesterday's reveal or, as the room server cannot be told
+   * the time and today's day closes in its place, «Ver la revelación» on today's.
+   */
+  async openTheClosedLeagueDay(member: string): Promise<void> {
+    await this.openTheLeague(member);
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    const yesterday = page.getByTestId('league-yesterday');
+    if ((await yesterday.count()) > 0) await yesterday.first().click();
+    else {
+      await page
+        .getByTestId('league-today')
+        .first()
+        .getByRole('button', { name: spanish('league.home.seeReveal'), exact: true })
+        .click();
+    }
+    await page.getByTestId('league-reveal').waitFor();
+  }
+
+  /** As the curation team leaves today out of the schedule, and the league has not drawn it yet. */
+  async noDailyDilemmaToday(): Promise<void> {
+    const today = dayOf(new Date(), deviceTimeZone());
+    const scheduled: { day: string; ambience: DailyAmbience; dilemmaId: string }[] = [];
+    for (
+      let offset = -SCHEDULED_DAYS_AROUND_TODAY;
+      offset <= SCHEDULED_DAYS_AROUND_TODAY;
+      offset++
+    ) {
+      const day = addDays(today, offset);
+      if (day === today) continue;
+      for (const ambience of ['classic', 'spicy'] as const) {
+        scheduled.push({ day, ambience, dilemmaId: dailyIdOf(ambience, day) });
+      }
+    }
+    const leagueId = this.#scenarioLeague;
+    await this.#parts.withDatabase(async (db) => {
+      await new PostgresDailySchedule(db).replace(scheduled);
+      if (leagueId) {
+        await db
+          .deleteFrom('league_days')
+          .where('league_id', '=', leagueId)
+          .where('day', '=', today)
+          .execute();
+      }
+    });
+  }
+
+  /** From the home of the league: «Responder» on its first daily dilemma still to answer. */
   async startTheLeagueDay(member: string, name?: string): Promise<void> {
     await this.openTheLeague(member, name);
     const { page } = await this.#parts.screenOf(this.#deviceOf(member));
-    if ((await stepOn(page)) === 'previous') await playTodayOn(page);
+    await toAnswerOn(page)
+      .getByRole('button', { name: spanish('league.home.answer') })
+      .click();
+    await waitUntilAsync(async () => {
+      const step = await stepOn(page);
+      return step === 'vote' || step === 'predict';
+    });
   }
 
   /** On the predictions, past the vote: the second option, as answerTheLeagueDay votes. */
@@ -671,26 +806,40 @@ export class E2eLeagues {
   /** On screen: the second option unless the vote of the day is given, and the second predicted of everyone. */
   async answerTheLeagueDay(member: string, name?: string, ambience?: DailyAmbience): Promise<void> {
     const device = this.#deviceOf(member);
-    await this.#open(device, this.#leagueIdOf(name), ambience);
+    if (ambience) await this.#open(device, this.#leagueIdOf(name), ambience);
+    else await this.startTheLeagueDay(member, name);
     await answerOn((await this.#parts.screenOf(device)).page, member);
   }
 
-  /** Those the reveal says came in after the member answered, to predict them. */
+  /** Those the home of the league says came in after the member answered, to predict them. */
   async toPredictInTheLeagueBy(member: string): Promise<readonly string[]> {
     await this.openTheLeague(member);
     const { page } = await this.#parts.screenOf(this.#deviceOf(member));
-    if ((await stepOn(page)) !== 'reveal') return [];
-    const newcomers = page.getByTestId('league-newcomers');
-    if (!(await newcomers.isVisible())) return [];
-    return ((await newcomers.getAttribute('data-members')) ?? '').split(',').filter(Boolean);
+    if ((await stepOn(page)) !== 'home') return [];
+    const newcomers = page.getByTestId('league-today').getByTestId('league-newcomers');
+    if ((await newcomers.count()) === 0) return [];
+    return ((await newcomers.first().getAttribute('data-members')) ?? '')
+      .split(',')
+      .filter(Boolean);
   }
 
-  /** From the reveal: «Predice a …», the second option of each and «Ver su voto». */
+  /**
+   * «Predecir a …», from the reveal on screen or else from the home of the league, the second
+   * option of each and «Ver su voto».
+   */
   async predictWhoJoinedTheLeague(member: string): Promise<void> {
     const { page } = await this.#parts.screenOf(this.#deviceOf(member));
-    const newcomers = page.getByTestId('league-newcomers');
-    if (!(await newcomers.isVisible())) await this.openTheLeague(member);
-    await newcomers.getByRole('button').click();
+    const inTheReveal = page.getByTestId('league-reveal').getByTestId('league-newcomers');
+    if (await inTheReveal.isVisible()) {
+      await inTheReveal.getByRole('button').click();
+    } else {
+      await this.openTheLeague(member);
+      await page
+        .locator('[data-testid="league-today"][data-card="predict"]')
+        .getByRole('button')
+        .first()
+        .click();
+    }
     const groups = page.getByRole('radiogroup', { name: unanchored(templateOf('predict.voteOf')) });
     await groups.first().waitFor();
     const count = await groups.count();
@@ -728,15 +877,18 @@ export class E2eLeagues {
     return row && row.option_ids.indexOf(row.vote);
   }
 
-  /** Whether opening the league again lets them answer. */
+  /** Whether the home of the league, opened again, offers to answer a daily dilemma of today. */
   async canChangeTheLeagueAnswer(member: string): Promise<boolean> {
     await this.openTheLeague(member);
     const { page } = await this.#parts.screenOf(this.#deviceOf(member));
-    const step = await stepOn(page);
-    return step === 'vote' || step === 'predict';
+    await page.getByTestId('league-home').waitFor();
+    return (await toAnswerOn(page).count()) > 0;
   }
 
-  /** What the screen of the league shows of today: on the dilemma, who answered in the strip; once answered, who is missing. */
+  /**
+   * What the screen of the league shows of today: on the dilemma, who answered in the strip; once
+   * answered, who is missing; on its home, what its members say of each one.
+   */
   async leagueDaySeenBy(member: string): Promise<LeagueDayView | undefined> {
     const device = this.#deviceOf(member);
     const { page } = await this.#parts.screenOf(device);
@@ -746,11 +898,20 @@ export class E2eLeagues {
     if (step === 'none' || step === 'join' || step === 'refused' || step === 'consent') {
       return undefined;
     }
+    if (step === 'home') {
+      const members = await this.#membersSeenOn(page);
+      return {
+        leagueName: (await page.getByTestId('league-home').getAttribute('data-league')) ?? '',
+        dilemmaId: '',
+        answered: members.answered,
+        missing: members.missing,
+      };
+    }
     const playing = step === 'vote' || step === 'predict';
     const label = templateOf('league.play.label');
     const leagueName = playing
       ? (label.exec((await page.getByText(label).first().textContent()) ?? '')?.groups?.name ?? '')
-      : step === 'reveal' || step === 'previous'
+      : step === 'reveal'
         ? await revealedLeagueNameOn(page)
         : ((await page.getByTestId('league-week').getAttribute('data-league')) ?? '');
     const strip = playing ? await stripOn(page) : { answered: [], pending: [] };
@@ -781,8 +942,7 @@ export class E2eLeagues {
   /** «Avisar a la liga» once they answered. */
   async reportTheLeagueDilemma(member: string, reason: ReportReason): Promise<ReportedDilemma> {
     this.#parts.moderated();
-    await this.openTheLeague(member);
-    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    const page = await this.#toTheFirstDailyDilemma(member);
     await this.#fromTheMenu(page, spanish('gameMenu.report'));
     await page
       .getByRole('radio', { name: spanish(`report.reasons.${reason}`), exact: true })
@@ -813,13 +973,12 @@ export class E2eLeagues {
     return knowing;
   }
 
-  /** Whether the menu of the league of `member` says that the dilemma of today was reported. */
+  /** Whether the menu of today's dilemma of the league of `member` says that it was reported. */
   async #reportedOnScreen(member: string): Promise<boolean> {
-    await this.openTheLeague(member);
-    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    const page = await this.#toTheFirstDailyDilemma(member);
     await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
     const menu = page.getByRole('dialog');
-    await menu.getByRole('button', { name: spanish('league.week.see') }).waitFor();
+    await menu.getByRole('button', { name: spanish('league.back') }).waitFor();
     const reported = await menu.getByText(spanish('gameMenu.reported')).isVisible();
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'hidden' });
@@ -830,7 +989,10 @@ export class E2eLeagues {
     const { page, shares } = await this.#parts.screenOf(this.#deviceOf(member));
     if (!(await page.getByTestId('league-missing').isVisible())) await this.openTheLeague(member);
     const before = shares.length;
-    await page.getByRole('button', { name: spanish('league.menu.tell') }).click();
+    await page
+      .getByRole('button', { name: spanish('league.menu.tell') })
+      .first()
+      .click();
     await waitUntil(() => shares[before], `${member} tells the league`);
     this.#reminders.set(member, before);
   }
@@ -881,16 +1043,28 @@ export class E2eLeagues {
     throw new Error('The clock of the room server does not move: the scenario must not be @ui');
   }
 
-  /** The reveal on the screen of the league, opened again: of that daily dilemma if said. */
+  /**
+   * The reveal on the screen of the league, opened again: of that daily dilemma of today if said;
+   * else of its first one, or of yesterday's while today's is to answer.
+   */
   async revealOfTheLeagueDay(
     member?: string,
     ambience?: DailyAmbience,
   ): Promise<LeagueRevealView | undefined> {
     const viewer = member ?? (await this.#founderOfTheScenario());
     const device = this.#deviceOf(viewer);
-    await this.#open(device, this.#scenarioLeagueId(), ambience);
+    const leagueId = this.#scenarioLeagueId();
+    const first =
+      ambience ??
+      (await this.#parts.withDatabase(
+        async (db) => (await leagueIn(db, leagueId)).dailyDilemmas[0]!,
+      ));
+    await this.#open(device, leagueId, first);
     const { page } = await this.#parts.screenOf(device);
     const reveal = page.getByTestId('league-reveal');
+    if (!(await reveal.isVisible()) && ambience === undefined) {
+      await this.#open(device, leagueId, first, 'yesterday');
+    }
     if (!(await reveal.isVisible())) return undefined;
     const order = await this.membersOfTheLeague(this.#scenarioLeagueName());
     const voted = (
@@ -982,6 +1156,7 @@ export class E2eLeagues {
           answers: [...(kept?.answers ?? []), answer],
           closedAt,
           points: [...(kept?.points ?? []), { memberId, points }],
+          tally: kept?.tally ?? { votes: [], hits: [] },
           reportedBy: [],
           version: (kept?.version ?? 0) + 1,
         }),
@@ -989,9 +1164,11 @@ export class E2eLeagues {
     });
   }
 
+  /** On the home of the league, «Esta semana». */
   async weeklyRankingSeenBy(member: string): Promise<readonly RankingLineView[]> {
-    const page = await this.#toTheWeek(member);
-    return rankingOn(page.getByTestId('league-this-week-ranking'));
+    await this.openTheLeague(member);
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    return rankingOn(page.getByTestId('league-home').getByTestId('league-this-week-ranking'));
   }
 
   async lastWeekRankingSeenBy(member: string): Promise<readonly RankingLineView[]> {
@@ -1012,6 +1189,70 @@ export class E2eLeagues {
    * The room server cannot be told the time: the days the league kept go back a week in the
    * database of the run, so this week closed with them and the new one has none.
    */
+  async weekVotedInTheLeague(sides: Readonly<Record<string, readonly WeekSide[]>>): Promise<void> {
+    const leagueId = this.#scenarioLeagueId();
+    await this.#parts.withDatabase(async (db) => {
+      const league = await leagueIn(db, leagueId);
+      const days = new PostgresLeagueDayRepository(db);
+      const played = league.dailyDilemmas[0]!;
+      const memberIdOf = (nickname: string) => {
+        const memberId = league.members.find((member) => member.nickname === nickname)?.id;
+        if (!memberId) throw new Error(`${nickname} is not in the league`);
+        return memberId;
+      };
+      const weekdays = Math.max(...Object.values(sides).map(({ length }) => length));
+      for (let weekday = 0; weekday < weekdays; weekday++) {
+        const day = weekdayOf(league.timeZone, weekday);
+        const voted = Object.entries(sides).flatMap(([nickname, each]) => {
+          const side = each[weekday];
+          return side ? [{ memberId: memberIdOf(nickname), side }] : [];
+        });
+        const midnight = startOfDay(addDays(day, 1), league.timeZone);
+        await days.save(
+          LeagueDay.fromSnapshot({
+            leagueId,
+            day,
+            ambience: played,
+            timeZone: league.timeZone,
+            dilemma: await scheduledDilemmaOf(db, day, played),
+            answers: [],
+            closedAt: new Date(Math.min(Date.now(), midnight.getTime())),
+            points: voted.map(({ memberId }) => ({ memberId, points: 0 })),
+            tally: {
+              votes: voted.map(({ memberId, side }) => ({
+                memberId,
+                minority: side === 'minority',
+                majority: side === 'majority',
+              })),
+              hits: [],
+            },
+            reportedBy: [],
+            version: 1,
+          }),
+        );
+      }
+    });
+  }
+
+  /** On the screen of the week that closed, «Títulos de la semana». */
+  async titlesOfTheWeekSeenBy(member: string): Promise<readonly WeekTitleView[]> {
+    const page = await this.#toTheWeek(member);
+    const section = page.getByTestId('league-week-titles');
+    if (!(await section.isVisible())) return [];
+    const rows = await section.getByRole('listitem').all();
+    return Promise.all(
+      rows.map(async (row) => {
+        const of = await row.getAttribute('data-of');
+        return {
+          title: (await row.getAttribute('data-title')) ?? '',
+          members: ((await row.getAttribute('data-members')) ?? '').split(','),
+          count: Number(await row.getAttribute('data-count')),
+          of: of === null ? null : Number(of),
+        };
+      }),
+    );
+  }
+
   async untilTheWeekCloses(): Promise<void> {
     const leagueId = this.#scenarioLeagueId();
     await this.#parts.withDatabase(async (db) => {
@@ -1140,24 +1381,21 @@ export class E2eLeagues {
     return templateOf('league.refused.taken-outTitle').exec(title ?? '')?.groups?.founder;
   }
 
-  /** Whether its menu offers «Miembros», to take members out. */
+  /** Whether «Miembros de la liga» offers «Sacar», to take members out. */
   async canManageTheLeague(member: string): Promise<boolean> {
-    await this.openTheLeague(member);
+    const sheet = await this.#membersSheetOf(member);
     const { page } = await this.#parts.screenOf(this.#deviceOf(member));
-    await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
-    const menu = page.getByRole('dialog');
-    await menu.waitFor();
     const manages =
-      (await menu
-        .getByRole('button', { name: spanish('league.menu.members'), exact: true })
+      (await sheet
+        .getByRole('button', { name: spanish('league.members.takeOut'), exact: true })
         .count()) > 0;
     await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'hidden' });
+    await sheet.waitFor({ state: 'hidden' });
     return manages;
   }
 
   async keptOfTheLeagueDay(): Promise<
-    { readonly answers: number; readonly points: number } | undefined
+    { readonly answers: number; readonly points: number; readonly titles: number } | undefined
   > {
     throw new Error(
       'What is kept of a past day needs the clock to move: the scenario must not be @ui',
@@ -1214,34 +1452,77 @@ export class E2eLeagues {
     return true;
   }
 
-  /** The league on that device, at that daily dilemma if said, as the rows of the home open it. */
-  async #open(user: string, leagueId: string, dilemma?: DailyAmbience): Promise<void> {
+  /**
+   * The league on that device: its home or, as its home and the rows of the result of the daily
+   * dilemma open it, today's daily dilemma said, or yesterday's.
+   */
+  async #open(
+    user: string,
+    leagueId: string,
+    dilemma?: DailyAmbience,
+    day?: 'yesterday',
+  ): Promise<void> {
     const { page } = await this.#parts.screenOf(user);
-    const path = `/league/${encodeURIComponent(leagueId)}${dilemma ? `?dilemma=${dilemma}` : ''}`;
+    const at = dilemma ? `?dilemma=${dilemma}${day ? `&day=${day}` : ''}` : '';
+    const path = `/league/${encodeURIComponent(leagueId)}${at}`;
     await page.goto(`${this.#parts.stack.webUrl}${path}`);
     await untilTheLeagueShows(page);
   }
 
   /**
-   * The week of the league, from its screen opened again: «Clasificación de la semana», which the
-   * menu of the league offers at any step of the day.
+   * The week that has just closed, at its own address: the home of the league leads to it only on
+   * Monday, and the room server cannot be told the day.
    */
   async #toTheWeek(member: string): Promise<Page> {
-    await this.openTheLeague(member);
     const { page } = await this.#parts.screenOf(this.#deviceOf(member));
-    if ((await stepOn(page)) === 'week') return page;
-    await this.#fromTheMenu(page, spanish('league.week.see'));
+    const path = `/league/${encodeURIComponent(this.#scenarioLeagueId())}?week=last`;
+    await page.goto(`${this.#parts.stack.webUrl}${path}`);
     await page.getByTestId('league-week').waitFor();
     return page;
   }
 
-  async #membersSheetOf(founder: string): Promise<Locator> {
-    await this.openTheLeague(founder);
-    const { page } = await this.#parts.screenOf(this.#deviceOf(founder));
-    await this.#fromTheMenu(page, spanish('league.menu.members'));
+  /** «Miembros de la liga», from the row of the members on the home of the league. */
+  async #membersSheetOf(member: string): Promise<Locator> {
+    await this.openTheLeague(member);
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    await page.getByTestId('league-members-row').click();
     const sheet = page.getByTestId('league-members');
     await sheet.waitFor();
     return sheet;
+  }
+
+  /** Who the members of the league have answered today, as its sheet says; closed after. */
+  async #membersSeenOn(
+    page: Page,
+  ): Promise<{ readonly answered: string[]; readonly missing: string[] }> {
+    await page.getByTestId('league-members-row').click();
+    const sheet = page.getByTestId('league-members');
+    await sheet.waitFor();
+    const lines = await sheet.locator('[data-member]').evaluateAll((items) =>
+      items.map((item) => ({
+        nickname: item.getAttribute('data-member') ?? '',
+        text: item.textContent ?? '',
+      })),
+    );
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    const saying = (key: string) =>
+      lines.filter(({ text }) => text.includes(spanish(key))).map(({ nickname }) => nickname);
+    return {
+      answered: saying('league.members.answered'),
+      missing: saying('league.members.missing'),
+    };
+  }
+
+  /** Today's first daily dilemma of the league of `member`, from its home. */
+  async #toTheFirstDailyDilemma(member: string): Promise<Page> {
+    await this.openTheLeague(member);
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    const first = page.getByTestId('league-today').first();
+    await first.waitFor();
+    const ambience = (await first.getAttribute('data-ambience')) as DailyAmbience;
+    await this.#open(this.#deviceOf(member), this.#scenarioLeagueId(), ambience);
+    return page;
   }
 
   async #fromTheMenu(page: Page, item: string): Promise<void> {
@@ -1380,6 +1661,7 @@ async function untilTheLeagueShows(page: Page): Promise<void> {
     page.getByTestId('league-refused'),
     page.getByTestId('league-reveal'),
     page.getByTestId('league-week'),
+    page.getByTestId('league-home'),
     voteButtonOn(page),
     page.getByRole('button', { name: spanish('predict.next'), exact: true }),
     page.getByRole('radiogroup', { name: unanchored(templateOf('predict.voteOf')) }),
@@ -1402,9 +1684,7 @@ async function stepOn(page: Page): Promise<LeagueStep> {
     if (await visible(page.getByTestId('join-league'))) return 'join';
     if (await visible(page.getByTestId('league-refused'))) return 'refused';
     if (await visible(page.getByTestId('league-week'))) return 'week';
-    if (await visible(page.getByRole('button', { name: spanish('league.reveal.playToday') }))) {
-      return 'previous';
-    }
+    if (await visible(page.getByTestId('league-home'))) return 'home';
     if (await visible(page.getByTestId('league-reveal'))) return 'reveal';
     if (await visible(voteButtonOn(page))) {
       return 'vote';
@@ -1428,13 +1708,9 @@ function voteButtonOn(page: Page): Locator {
     .or(page.getByRole('button', { name: spanish('dilemma.continue'), exact: true }));
 }
 
-/** «Jugar el dilema de hoy», from the reveal of the day before. */
-async function playTodayOn(page: Page): Promise<void> {
-  await page.getByRole('button', { name: spanish('league.reveal.playToday') }).click();
-  await waitUntilAsync(async () => {
-    const step = await stepOn(page);
-    return step === 'vote' || step === 'predict';
-  });
+/** The daily dilemmas of today the home of the league offers to answer, the first one first. */
+function toAnswerOn(page: Page): Locator {
+  return page.locator('[data-testid="league-today"][data-card="answer"]').first();
 }
 
 /** The second option and «Continuar». */
@@ -1449,11 +1725,7 @@ async function voteOn(page: Page): Promise<void> {
  * when there is nobody to predict.
  */
 async function answerOn(page: Page, member: string): Promise<void> {
-  let step = await stepOn(page);
-  if (step === 'previous') {
-    await playTodayOn(page);
-    step = await stepOn(page);
-  }
+  const step = await stepOn(page);
   if (step === 'vote') await voteOn(page);
   else if (step !== 'predict') throw new Error(`${member} has nothing to answer in the league`);
   const done = page.getByRole('button', { name: spanish('predict.next'), exact: true });

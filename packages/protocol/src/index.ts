@@ -169,6 +169,7 @@ export {
   PredictLeagueDayRequestDto,
   YourLeaguesResponseDto,
   type LeagueRankingDto,
+  type LeagueWeekTitleDto,
   type LeagueRevealDto,
   type LeagueTodayDto,
 } from './http/league.ts';

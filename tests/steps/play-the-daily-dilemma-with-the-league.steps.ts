@@ -1,6 +1,6 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
-import type { DailyAmbience } from '../support/driver.ts';
+import type { DailyAmbience, LeagueHomeView, WeekSide } from '../support/driver.ts';
 import type { GameWorld } from '../support/world.ts';
 import { timeZoneOf } from './play-the-daily-dilemma.steps.ts';
 
@@ -24,6 +24,13 @@ function weekdayOf(name: string): number {
 /** The member answers today's dilemma of their league, predicting what the driver chooses. */
 async function answers(world: GameWorld, member: string): Promise<void> {
   await world.driver.answerTheLeagueDay(member);
+}
+
+/** What the home of the league shows the member, who must be on it. */
+async function leagueHomeOf(world: GameWorld, member: string): Promise<LeagueHomeView> {
+  const home = await world.driver.leagueHomeSeenBy(member);
+  assert.ok(home, `${member} sees the home of the league`);
+  return home;
 }
 
 // Creating and joining a league
@@ -317,16 +324,9 @@ Then(
 );
 
 Then(
-  "{string} still has to answer today's spicy dilemma in the league",
+  "from the reveal {string} goes on to answer today's spicy dilemma in the league",
   async function (this: GameWorld, member: string) {
-    const seen = await this.driver.dailyDilemmasOfTheLeagueSeenBy(member);
-    assert.deepEqual(
-      seen.map(({ ambience, yourTurn }) => ({ ambience, yourTurn })),
-      [
-        { ambience: 'classic', yourTurn: false },
-        { ambience: 'spicy', yourTurn: true },
-      ],
-    );
+    assert.equal(await this.driver.goOnFromTheLeagueReveal(member), 'spicy');
   },
 );
 
@@ -418,6 +418,91 @@ When('{string} opens the league', async function (this: GameWorld, member: strin
   await this.driver.openTheLeague(member);
 });
 
+// The league home
+
+When('{string} opens the league from the home', async function (this: GameWorld, member: string) {
+  await this.driver.openTheLeagueFromTheHome(member);
+});
+
+Then('{string} sees the league home', async function (this: GameWorld, member: string) {
+  await leagueHomeOf(this, member);
+});
+
+Then(
+  "sees today's dilemma to answer and the ranking of the week",
+  async function (this: GameWorld) {
+    const home = await leagueHomeOf(this, 'Luis');
+    assert.deepEqual(home.today, [{ ambience: 'classic', offers: 'answer' }]);
+    assert.deepEqual(home.ranking.map(({ nickname }) => nickname).sort(), ['Ana', 'Luis', 'Marta']);
+  },
+);
+
+Given(
+  "{string} has answered today's classic dilemma in the league",
+  async function (this: GameWorld, member: string) {
+    await this.driver.answerTheLeagueDay(member, undefined, 'classic');
+  },
+);
+
+Then(
+  "{string} sees the reveal in progress of today's classic dilemma",
+  async function (this: GameWorld, member: string) {
+    const home = await leagueHomeOf(this, member);
+    assert.deepEqual(home.today[0], { ambience: 'classic', offers: 'reveal' });
+  },
+);
+
+Then("sees today's spicy dilemma to answer", async function (this: GameWorld) {
+  const home = await leagueHomeOf(this, 'Luis');
+  assert.deepEqual(home.today[1], { ambience: 'spicy', offers: 'answer' });
+});
+
+When(
+  "{string} leaves the reveal of today's dilemma",
+  async function (this: GameWorld, member: string) {
+    await this.driver.leaveTheLeagueReveal(member);
+  },
+);
+
+When(
+  '{string} opens the league on {word}',
+  async function (this: GameWorld, member: string, day: string) {
+    await this.driver.openTheLeagueOn(member, weekdayOf(day));
+  },
+);
+
+Then(
+  '{string} sees that {string} is the Mentalist of the week',
+  async function (this: GameWorld, member: string, mentalist: string) {
+    assert.deepEqual((await leagueHomeOf(this, member)).mentalists, [mentalist]);
+  },
+);
+
+Then(
+  '{string} does not see the Mentalist of the week',
+  async function (this: GameWorld, member: string) {
+    assert.deepEqual((await leagueHomeOf(this, member)).mentalists, []);
+  },
+);
+
+Given('there is no daily dilemma today', async function (this: GameWorld) {
+  await this.driver.noDailyDilemmaToday();
+});
+
+Then(
+  '{string} is told that there is no daily dilemma today',
+  async function (this: GameWorld, member: string) {
+    const home = await leagueHomeOf(this, member);
+    assert.equal(home.noDailyDilemma, true);
+    assert.deepEqual(home.today, []);
+  },
+);
+
+Then('sees the ranking of the week', async function (this: GameWorld) {
+  const home = await leagueHomeOf(this, 'Luis');
+  assert.deepEqual(home.ranking.map(({ nickname }) => nickname).sort(), ['Ana', 'Luis', 'Marta']);
+});
+
 Then(
   '{string} sees that {string} has answered',
   async function (this: GameWorld, member: string, other: string) {
@@ -476,6 +561,13 @@ Then(
     const day = await this.driver.leagueDaySeenBy(member);
     assert.ok(day);
     assert.notEqual(day.dilemmaId, this.dailyDilemmaBefore);
+  },
+);
+
+When(
+  '{string} opens the reveal of that day from the league home',
+  async function (this: GameWorld, member: string) {
+    await this.driver.openTheClosedLeagueDay(member);
   },
 );
 
@@ -690,6 +782,44 @@ Then('the ranking of the new week starts at 0', async function (this: GameWorld)
 });
 
 Given(
+  '{string} voted with the minority in {int} of the {int} dilemmas of the week and the others always with the majority',
+  async function (this: GameWorld, member: string, minority: number, dilemmas: number) {
+    await votedInTheWeek(this, member, [
+      ...Array<WeekSide>(minority).fill('minority'),
+      ...Array<WeekSide>(dilemmas - minority).fill('majority'),
+    ]);
+  },
+);
+
+Given(
+  '{string} answered only {int} dilemmas of the week, both with the minority, and the others always with the majority',
+  async function (this: GameWorld, member: string, dilemmas: number) {
+    await votedInTheWeek(this, member, [
+      ...Array<WeekSide>(dilemmas).fill('minority'),
+      ...Array<WeekSide>(4 - dilemmas).fill(null),
+    ]);
+  },
+);
+
+Then(
+  'every member sees that {string} is the Verso suelto of the week, with the minority in {int} of {int} dilemmas',
+  async function (this: GameWorld, member: string, count: number, of: number) {
+    for (const viewer of ['Ana', 'Luis', 'Marta']) {
+      const titles = await this.driver.titlesOfTheWeekSeenBy(viewer);
+      assert.deepEqual(
+        titles.find(({ title }) => title === 'verso-suelto'),
+        { title: 'verso-suelto', members: [member], count, of },
+      );
+    }
+  },
+);
+
+Then('{string} has no title of the week', async function (this: GameWorld, member: string) {
+  const titles = await this.driver.titlesOfTheWeekSeenBy(member);
+  assert.ok(titles.every(({ members }) => !members.includes(member)));
+});
+
+Given(
   'the week has closed with {string} as the Mentalist of the week',
   async function (this: GameWorld, member: string) {
     await this.driver.pointsInTheLeague(member, 0, 90);
@@ -835,9 +965,13 @@ Given(
 );
 
 Then(
-  'nothing of the answers of that day is kept in the league but the points',
+  'nothing of the answers of that day is kept in the league but the points and what the titles of the week count',
   async function (this: GameWorld) {
-    assert.deepEqual(await this.driver.keptOfTheLeagueDay(), { answers: 0, points: 3 });
+    assert.deepEqual(await this.driver.keptOfTheLeagueDay(), {
+      answers: 0,
+      points: 3,
+      titles: 3,
+    });
   },
 );
 
@@ -868,3 +1002,17 @@ Then('its link says that the league is no longer there', async function (this: G
   await this.driver.openTheLeagueLink('Ana');
   assert.equal(await this.driver.leagueRefusalSeenBy('Ana'), 'gone');
 });
+
+/** Four days of the week closed, where `member` voted as `sides` says and the others always with the majority. */
+async function votedInTheWeek(
+  world: GameWorld,
+  member: string,
+  sides: readonly WeekSide[],
+): Promise<void> {
+  const others = Array<WeekSide>(4).fill('majority');
+  await world.driver.weekVotedInTheLeague(
+    Object.fromEntries(
+      ['Ana', 'Luis', 'Marta'].map((nickname) => [nickname, nickname === member ? sides : others]),
+    ),
+  );
+}

@@ -1500,8 +1500,6 @@
     },
     "menu": {
       "title": "Menü von „{{name}}“",
-      "members": "Mitglieder",
-      "membersSubtitle": "Nur wer die Liga verwaltet",
       "tell": "Liga erinnern",
       "tellSubtitle": "Wer heute noch nicht geantwortet hat",
       "reportSubtitle": "Niemand in der Liga erfährt es",
@@ -1560,28 +1558,28 @@
       "whoGuessedWhom": "Wer wen erraten hat",
       "guessedOf": "Richtig bei {{names}}",
       "guessedNobodyOf": "Bei niemandem richtig",
-      "playToday": "Heutiges Dilemma spielen",
       "plus": "+{{count, number}}",
       "soFar": "bisher",
-      "tabs": "Dilemmas von heute",
-      "toAnswer": "{{name}} · Noch offen",
-      "stillToAnswer": "Noch offen",
       "missing": "Fehlen noch",
       "missingRegion": "Wer noch antworten muss",
       "inProgress": "Die Auflösung füllt sich, während ihr antwortet. Sie schließt um Mitternacht, dann sind die Punkte endgültig.",
-      "locked": "· sag die Stimme voraus, um sie zu sehen"
+      "locked": "· sag die Stimme voraus, um sie zu sehen",
+      "answerNext": {
+        "classic": "Klassisch beantworten",
+        "spicy": "Pikant beantworten"
+      },
+      "stageOf": "Auflösung vom {{date}}"
     },
     "week": {
-      "title": "Wochenwertung",
       "dates": "{{dates}}. Schließt am Sonntag um Mitternacht.",
       "mentalist": "Mentalist der Woche",
       "mentalistLine_one": "{{count}} Punkt · {{dates}}. Kennt die Liga am besten.",
       "mentalistLine_other": "{{count, number}} Punkte · {{dates}}. Kennt die Liga am besten.",
       "final": "Endwertung",
+      "titles": "Titel der Woche",
       "points_one": "{{count}} Punkt",
       "points_other": "{{count, number}} Punkte",
-      "share": "Teilen",
-      "see": "Wochenwertung"
+      "share": "Teilen"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
@@ -1616,7 +1614,24 @@
       "question_other": "Was haben {{names}} wohl gewählt?",
       "see_one": "Stimme ansehen",
       "see_other": "Stimmen ansehen"
-    }
+    },
+    "home": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "thisWeek": "Diese Woche",
+      "members_one": "{{count}} Mitglied",
+      "members_other": "{{count, number}} Mitglieder",
+      "whoAnswered": "Wer heute geantwortet hat",
+      "answer": "Antworten",
+      "seeReveal": "Auflösung ansehen",
+      "closesAtMidnight": "Schließt um Mitternacht",
+      "yesterdayRow": "{{name}} · Auflösung ansehen",
+      "weekStarts": "{{dates}}. Beginnt heute und schließt am Sonntag um Mitternacht.",
+      "mentalistPoints_one": "{{count}} Punkt · {{dates}}",
+      "mentalistPoints_other": "{{count, number}} Punkte · {{dates}}",
+      "finalRanking": "Endwertung ansehen"
+    },
+    "back": "Zurück zur Liga"
   },
   "world": {
     "question": "Wie wird sich die Welt deiner Meinung nach aufteilen?",
