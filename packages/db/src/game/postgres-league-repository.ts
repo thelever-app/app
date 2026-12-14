@@ -50,7 +50,7 @@ export class PostgresLeagueRepository implements LeagueRepository {
       members: members.map((member) => ({
         id: member.id,
         nickname: member.nickname,
-        avatar: { face: member.avatar_face, color: member.avatar_color },
+        avatar: { face: member.avatar_face, hair: member.avatar_hair, color: member.avatar_color },
         identity: member.identity,
         joinedAt: new Date(member.joined_at),
         lastAnsweredOn: member.last_answered_on,
@@ -114,6 +114,7 @@ async function save(db: Transaction<GameTables>, snapshot: LeagueSnapshot): Prom
         position,
         nickname: member.nickname,
         avatar_face: member.avatar.face,
+        avatar_hair: member.avatar.hair,
         avatar_color: member.avatar.color,
         identity: member.identity,
         joined_at: member.joinedAt,

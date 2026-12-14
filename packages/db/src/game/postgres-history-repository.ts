@@ -43,6 +43,7 @@ export class PostgresHistoryRepository implements HistoryRepository {
           position: ranked.position,
           nickname: ranked.nickname,
           avatar_face: ranked.avatar.face,
+          avatar_hair: ranked.avatar.hair,
           avatar_color: ranked.avatar.color,
         })),
       );
@@ -77,7 +78,11 @@ export class PostgresHistoryRepository implements HistoryRepository {
         .map((ranked) => ({
           playerId: ranked.player_id,
           nickname: ranked.nickname,
-          avatar: { face: ranked.avatar_face, color: ranked.avatar_color },
+          avatar: {
+            face: ranked.avatar_face,
+            hair: ranked.avatar_hair,
+            color: ranked.avatar_color,
+          },
           position: ranked.position,
         })),
       dilemmas: entry.dilemmas,

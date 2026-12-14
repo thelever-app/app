@@ -12,6 +12,7 @@ import type {
   DilemmaType as RoomDilemmaType,
   Scale as RoomScale,
   AvatarFace,
+  AvatarHair,
   DilemmaLanguage,
   DilemmaOrigin,
   PlayerColor,
@@ -146,6 +147,7 @@ export interface Database {
     nickname: string;
     identity: string;
     avatar_face: AvatarFace;
+    avatar_hair: AvatarHair;
     avatar_color: PlayerColor;
     has_left: Generated<boolean>;
     /** The dilemmas the device of the player says they played, which the room puts games together with. */
@@ -162,6 +164,7 @@ export interface Database {
     player_id: string | null;
     nickname: string | null;
     avatar_face: string | null;
+    avatar_hair: string | null;
     avatar_color: string | null;
     /** The host did not let them back in this game. */
     refused: boolean;
@@ -366,6 +369,7 @@ export interface Database {
     position: number;
     nickname: string;
     avatar_face: string;
+    avatar_hair: string;
     avatar_color: string;
     identity: string | null;
     /** Whether the member sits out: the group no longer waits for them. */
@@ -374,6 +378,7 @@ export interface Database {
     taken_out: boolean;
     /** The avatar the device chose on claiming the nickname, over the one sent; both or neither. */
     chosen_avatar_face: string | null;
+    chosen_avatar_hair: string | null;
     chosen_avatar_color: string | null;
   };
   /** Each dilemma as each member plays it: the order of its options, and whether they reported or skipped it. */
@@ -436,6 +441,7 @@ export interface Database {
     position: number;
     nickname: string;
     avatar_face: string;
+    avatar_hair: string;
     avatar_color: string;
     identity: string;
     joined_at: Date;
@@ -643,6 +649,7 @@ export interface Database {
     position: number;
     nickname: string | null;
     avatar_face: string;
+    avatar_hair: string;
     avatar_color: string;
   };
   /** Who each identity was in the games whose room is gone. */
