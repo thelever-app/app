@@ -31,6 +31,8 @@ export interface YourLeague {
    * the reveal of the Sunday.
    */
   readonly week: { readonly position: number; readonly points: number; readonly closed: boolean };
+  /** The last day the device answered in the league, if it ever did. */
+  readonly lastAnsweredOn: string | null;
 }
 
 /**
@@ -100,11 +102,15 @@ export class ListYourLeaguesUseCase {
           this.#days,
           today,
         ),
+        lastAnsweredOn: member.lastAnsweredOn,
       });
     }
     return yours;
   }
 }
+
+/** The leagues of a device, for another context. */
+export type ListYourLeagues = Pick<ListYourLeaguesUseCase, 'execute'>;
 
 async function placeOf(
   memberId: string,

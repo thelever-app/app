@@ -25,3 +25,7 @@ export type {
   HistoryEntry,
   HistoryRankedPlayer,
 } from './application/history-entry.ts';
+export type {
+  ListYourLeagues,
+  YourLeague,
+} from './application/use-cases/list-your-leagues.use-case.ts';

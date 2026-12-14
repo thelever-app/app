@@ -821,6 +821,7 @@ describe('a league', () => {
           today: [{ ambience: 'classic', answered: false, missing: 3, toPredict: [] }],
           revealReady: false,
           week: { position: 1, points: 0, closed: false },
+          lastAnsweredOn: null,
         }),
       ]);
     });
@@ -867,6 +868,7 @@ describe('a league', () => {
         expect.objectContaining({
           revealReady: true,
           week: { position: 2, points: 70, closed: false },
+          lastAnsweredOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
     });

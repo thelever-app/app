@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-memory-daily-reminder-repository.ts';
 import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
 import { InMemoryDailyVoteRepository } from '../../../adapters/in-memory/in-memory-daily-vote-repository.ts';
 import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
@@ -89,7 +90,14 @@ async function today() {
     get: new GetDailyDilemmasUseCase(dilemmas, schedule, votes, results, clock),
     classicOnly: new GetDailyClassicDilemmaUseCase(dilemmas, schedule, clock),
     schedule,
-    cast: new CastDailyVoteUseCase(dilemmas, schedule, votes, results, clock),
+    cast: new CastDailyVoteUseCase(
+      dilemmas,
+      schedule,
+      votes,
+      results,
+      clock,
+      new InMemoryDailyReminderRepository(),
+    ),
     publish: new PublishWorldResultsUseCase(results),
     publishDaily: new PublishDailyWorldResultsUseCase(schedule, dilemmas, results, clock),
     dilemmas,
