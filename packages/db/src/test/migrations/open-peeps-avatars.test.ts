@@ -95,7 +95,7 @@ describe(THIS, () => {
     expect(ranking).toEqual([{ avatar_hair: 'hair-07' }, { avatar_hair: '' }]);
   });
 
-  it('should let a player of a room have the face 30 and the hair 48, and no face or hair after them', async () => {
+  it('should let a player of a room have the face 30 and the hair 60, and no face or hair after them', async () => {
     // Arrange
     const db = await databaseAt(BEFORE);
     await keptBefore(db);
@@ -105,10 +105,10 @@ describe(THIS, () => {
     await expect(luisJoinsWith(db, 'face-31', 'hair-01')).rejects.toThrow(
       'room_players_avatar_face',
     );
-    await expect(luisJoinsWith(db, 'face-01', 'hair-49')).rejects.toThrow(
+    await expect(luisJoinsWith(db, 'face-01', 'hair-61')).rejects.toThrow(
       'room_players_avatar_hair',
     );
-    await luisJoinsWith(db, 'face-30', 'hair-48');
+    await luisJoinsWith(db, 'face-30', 'hair-60');
   });
 
   it('should give every colour kept its vivid name, and an empty colour none', async () => {

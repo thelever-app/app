@@ -1,6 +1,6 @@
 import { type Kysely, sql } from 'kysely';
 
-// The avatar is a face, a hair and a colour, each chosen apart: thirty faces, forty-eight hairs and
+// The avatar is a face, a hair and a colour, each chosen apart: thirty faces, sixty hairs (twelve with a beard) and
 // eight vivid colours. Every avatar kept so far gets the hair with the number of its face and the
 // vivid colour that takes the place of its own; an empty face and colour (a ranking that lost its
 // player) stay empty. A direct migration, with no expand and contract.
@@ -24,7 +24,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         VIVID.map((color) => sql.lit(color)),
       )})),
       add constraint room_players_avatar_face check (avatar_face ~ '^face-(0[1-9]|[12][0-9]|30)$'),
-      add constraint room_players_avatar_hair check (avatar_hair ~ '^hair-(0[1-9]|[1-3][0-9]|4[0-8])$')
+      add constraint room_players_avatar_hair check (avatar_hair ~ '^hair-(0[1-9]|[1-5][0-9]|60)$')
   `.execute(db);
 
   await sql`alter table room_expelled_identities add column avatar_hair text`.execute(db);
