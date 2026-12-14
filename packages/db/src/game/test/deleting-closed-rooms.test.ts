@@ -60,6 +60,7 @@ const KEPT = [
   'world_vote_receipts',
   'daily_dilemma_schedule',
   'daily_votes',
+  'daily_reminders',
   'leagues',
   'league_members',
   'league_days',

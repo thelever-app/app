@@ -413,6 +413,17 @@ export interface Database {
     ambience: 'classic' | 'spicy';
     dilemma_id: string;
   };
+  /** The daily reminder of each identity, once offered; off while it has no endpoint. */
+  daily_reminders: {
+    identity: string;
+    endpoint: string | null;
+    p256dh: string | null;
+    auth: string | null;
+    time_zone: string;
+    language: string;
+    last_notified_on: string | null;
+    unopened_in_a_row: number;
+  };
   /** The vote of each identity to each daily dilemma, until a day after its day ends everywhere. */
   daily_votes: {
     identity: string;
@@ -731,6 +742,7 @@ export type DilemmasTables = Pick<
   | 'world_vote_receipts'
   | 'daily_dilemma_schedule'
   | 'daily_votes'
+  | 'daily_reminders'
 >;
 
 /** The tables of Game: its adapters see only these, never those of another context (ADR 0001). */
