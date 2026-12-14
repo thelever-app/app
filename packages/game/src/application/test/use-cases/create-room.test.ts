@@ -18,7 +18,7 @@ const ANA = {
   ambience: 'classic',
   hostNickname: 'Ana',
   hostIdentity: 'TestAnaIdentity',
-  hostAvatar: { face: 'face-05', color: 'cyan' },
+  hostAvatar: { face: 'face-05', hair: 'hair-05', color: 'sky' },
   dilemmaLanguage: 'en',
 };
 
@@ -44,7 +44,7 @@ describe('CreateRoomUseCase', () => {
       const room = await roomRepository.findById(roomId);
       expect(room?.host.id).toBe(hostId);
       expect(room?.host.nickname).toBe('Ana');
-      expect(room?.host.avatar).toMatchObject({ face: 'face-05', color: 'cyan' });
+      expect(room?.host.avatar).toMatchObject({ face: 'face-05', hair: 'hair-05', color: 'sky' });
       expect(room?.code).toBe(code);
       expect(room?.settings.dilemmaLanguage).toBe('en');
       expect(room?.settings.variant).toBe('nominal');
@@ -221,7 +221,10 @@ describe('CreateRoomUseCase', () => {
 
       // Act & Assert
       await expect(
-        createRoom.execute({ ...ANA, hostAvatar: { face: 'face-99', color: 'cyan' } }),
+        createRoom.execute({
+          ...ANA,
+          hostAvatar: { face: 'face-99', hair: 'hair-99', color: 'sky' },
+        }),
       ).rejects.toThrow(InvalidAvatarError);
     });
 

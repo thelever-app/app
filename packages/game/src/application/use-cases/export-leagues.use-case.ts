@@ -8,7 +8,7 @@ export interface LeaguesData {
     /** The daily dilemmas it plays. */
     readonly dailyDilemmas: readonly ('classic' | 'spicy')[];
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     readonly founder: boolean;
     readonly takenOut: boolean;
     readonly joinedAt: string;

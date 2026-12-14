@@ -14,7 +14,7 @@ import { MergeIdentityUseCase } from '../../use-cases/merge-identity.use-case.ts
 import { lobbyOfThree } from '../support/game-in-decision-phase.ts';
 
 const AT = new Date('2026-12-10T10:00:00Z');
-const AVATAR = new AvatarVO('face-01', 'teal');
+const AVATAR = new AvatarVO('face-01', 'hair-01', 'turquoise');
 
 async function setUp() {
   const lobby = await lobbyOfThree();

@@ -29,7 +29,7 @@ function roomAndGame(): { room: Room; game: Game } {
       ambience: 'classic',
       hostNickname: 'Ana',
       hostIdentity: 'TestAnaIdentity',
-      hostAvatar: new AvatarVO('face-01', 'khaki'),
+      hostAvatar: new AvatarVO('face-01', 'hair-01', 'mustard'),
       dilemmaLanguage: 'es',
       code: 'K7M2Q',
       createdAt: NOW,

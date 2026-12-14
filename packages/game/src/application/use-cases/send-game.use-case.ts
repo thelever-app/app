@@ -37,7 +37,7 @@ export interface SendGameInput {
   /** Who sends it, from their verified token. */
   readonly identity: string;
   readonly senderNickname: string;
-  readonly senderAvatar: { readonly face: string; readonly color: string };
+  readonly senderAvatar: { readonly face: string; readonly hair: string; readonly color: string };
   /** The nicknames of the others, in the order the sender wrote them. */
   readonly memberNicknames: readonly string[];
   /** The ambience the sender chose. */
@@ -135,7 +135,11 @@ export class SendGameUseCase {
     const { underEighteen } = await this.#sealProvider.sealFor(input.identity);
     const sender = {
       nickname: input.senderNickname,
-      avatar: new AvatarVO(input.senderAvatar.face, input.senderAvatar.color),
+      avatar: new AvatarVO(
+        input.senderAvatar.face,
+        input.senderAvatar.hair,
+        input.senderAvatar.color,
+      ),
       identity: input.identity,
       underEighteen,
     };

@@ -140,7 +140,7 @@ export interface ExpelledSnapshot {
   /** The player they were, which names their request to come back. */
   readonly playerId: string;
   readonly nickname: string;
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   /** The host did not let them back in: they may not ask again in this game. */
   readonly refused: boolean;
   /** While they wait to be let back in: when they asked, and when they last asked about it. */
@@ -958,7 +958,11 @@ export class Room {
         identity,
         playerId: expelled.playerId,
         nickname: expelled.nickname,
-        avatar: { face: expelled.avatar.face, color: expelled.avatar.color },
+        avatar: {
+          face: expelled.avatar.face,
+          hair: expelled.avatar.hair,
+          color: expelled.avatar.color,
+        },
         refused: expelled.refused,
         request: expelled.request && {
           requestedAt: new Date(expelled.request.requestedAt),
@@ -990,7 +994,7 @@ export class Room {
     for (const { identity, avatar, request, ...expelled } of snapshot.expelled) {
       room.#expelled.set(identity, {
         ...expelled,
-        avatar: new AvatarVO(avatar.face, avatar.color),
+        avatar: new AvatarVO(avatar.face, avatar.hair, avatar.color),
         request: request && {
           requestedAt: new Date(request.requestedAt),
           seenAt: new Date(request.seenAt),
@@ -1025,7 +1029,7 @@ export class Room {
   /** Two players never share both the nickname and the avatar, so they can always be told apart. */
   #ensureNobodyLooksTheSame(nickname: NicknameVO, avatar: AvatarVO, playerId?: string): void {
     if (this.#looksLikeAnother(nickname, avatar, playerId)) {
-      throw new NicknameAndAvatarTakenError(nickname.value, avatar.face, avatar.color);
+      throw new NicknameAndAvatarTakenError(nickname.value, avatar.face, avatar.hair, avatar.color);
     }
   }
 

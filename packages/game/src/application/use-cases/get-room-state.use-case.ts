@@ -104,7 +104,7 @@ export interface GetRoomStateOutput {
   readonly players: readonly {
     readonly playerId: string;
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     readonly connected: boolean;
   }[];
   readonly currentGameId: string | null;
@@ -116,7 +116,7 @@ export interface GetRoomStateOutput {
 export interface RequestToComeBackView {
   readonly playerId: string;
   readonly nickname: string;
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
 }
 
 /** The requests to come back the host sees, in the order they came; nobody else sees any. */
@@ -125,7 +125,7 @@ export function requestsToComeBackFor(room: Room, playerId: string): RequestToCo
   return room.requestsToComeBack.map((request) => ({
     playerId: request.playerId,
     nickname: request.nickname,
-    avatar: { face: request.avatar.face, color: request.avatar.color },
+    avatar: { face: request.avatar.face, hair: request.avatar.hair, color: request.avatar.color },
   }));
 }
 
@@ -330,7 +330,7 @@ function viewOf(
     players: room.players.map((player) => ({
       playerId: player.id,
       nickname: player.nickname,
-      avatar: { face: player.avatar.face, color: player.avatar.color },
+      avatar: { face: player.avatar.face, hair: player.avatar.hair, color: player.avatar.color },
       connected: room.isConnected(player.id),
     })),
     currentGameId: room.currentGameId,

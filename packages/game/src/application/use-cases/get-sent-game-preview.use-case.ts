@@ -10,7 +10,7 @@ export interface SentGamePreview {
   /** The name its sender gave it, if any. */
   readonly name: string | null;
   readonly senderNickname: string;
-  readonly senderAvatar: { readonly face: string; readonly color: string };
+  readonly senderAvatar: { readonly face: string; readonly hair: string; readonly color: string };
   readonly ambience: AmbienceOrCustom;
   readonly dilemmaCount: number;
   readonly adultsOnly: boolean;

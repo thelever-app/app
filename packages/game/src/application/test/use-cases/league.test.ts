@@ -49,7 +49,7 @@ const ADULT: Seal = {
 const MINOR: Seal = { ...ADULT, underEighteen: true };
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const AVATAR = { face: 'face-01', color: 'teal' };
+const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' };
 /** Thursday 10 December 2026, 10:00 in Madrid. */
 const THURSDAY_MORNING = new Date('2026-12-10T09:00:00Z');
 const DILEMMA = { dilemmaId: 'truth', version: 1, optionIds: ['a', 'b'] };

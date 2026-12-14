@@ -72,7 +72,7 @@ export interface LeagueView {
   readonly members: readonly {
     readonly memberId: string;
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     /** 7 days or more without answering: the day does not wait for them nor anyone predicts them. */
     readonly inactive: boolean;
   }[];
@@ -80,7 +80,7 @@ export interface LeagueView {
   readonly takenOut: readonly {
     readonly memberId: string;
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   }[];
   /** Each daily dilemma the league plays now, classic first, if the curation team scheduled it. */
   readonly today: readonly LeagueTodayView[];

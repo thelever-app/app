@@ -108,7 +108,7 @@ export interface GetGameStateOutput {
   readonly players: readonly {
     readonly playerId: string;
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     /** Whether they answered the dilemma of the round; null in an anonymous room, which never tells who. */
     readonly answered: boolean | null;
     readonly connected: boolean;
@@ -254,7 +254,7 @@ export class GetGameStateUseCase {
       .map((player) => ({
         playerId: player.id,
         nickname: player.nickname,
-        avatar: { face: player.avatar.face, color: player.avatar.color },
+        avatar: { face: player.avatar.face, hair: player.avatar.hair, color: player.avatar.color },
         answered: anonymous ? null : game.hasAnswered(player.id),
         connected: room.isConnected(player.id),
         left: room.hasLeft(player.id),

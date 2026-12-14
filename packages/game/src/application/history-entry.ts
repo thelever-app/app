@@ -10,7 +10,7 @@ export interface HistoryRankedPlayer {
   readonly playerId: string;
   /** Null once whoever was behind it deleted their data or withdrew the game consent. */
   readonly nickname: string | null;
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   readonly position: number;
 }
 
@@ -72,7 +72,11 @@ export function historyEntryOf(
       return {
         playerId: rankedId,
         nickname: player && !player.forgotten ? player.nickname : null,
-        avatar: { face: player?.avatar.face ?? '', color: player?.avatar.color ?? '' },
+        avatar: {
+          face: player?.avatar.face ?? '',
+          hair: player?.avatar.hair ?? '',
+          color: player?.avatar.color ?? '',
+        },
         position,
       };
     }),

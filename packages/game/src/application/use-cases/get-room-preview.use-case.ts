@@ -13,6 +13,7 @@ export interface GetRoomPreviewInput {
 
 interface PreviewAvatar {
   readonly face: string;
+  readonly hair: string;
   readonly color: string;
 }
 
@@ -49,12 +50,16 @@ export class GetRoomPreviewUseCase {
     // A closed room keeps its code until it is deleted, but lets nobody in with it.
     if (!room?.isOpenAt(this.#clock.now())) throw new RoomCodeNotFoundError(code);
 
-    const { face, color } = room.suggestAvatar(this.#randomness);
+    const { face, hair, color } = room.suggestAvatar(this.#randomness);
     return {
       roomId: room.id,
       ambience: ambienceOf(room.settings),
       hostNickname: room.host.nickname,
-      hostAvatar: { face: room.host.avatar.face, color: room.host.avatar.color },
+      hostAvatar: {
+        face: room.host.avatar.face,
+        hair: room.host.avatar.hair,
+        color: room.host.avatar.color,
+      },
       variant: room.settings.variant,
       adultsOnly: room.settings.adultsOnly,
       compromisingDilemmas: room.settings.compromisingDilemmas,
@@ -62,9 +67,9 @@ export class GetRoomPreviewUseCase {
         .filter((player) => player.identity !== identity)
         .map(({ nickname, avatar }) => ({
           nickname,
-          avatar: { face: avatar.face, color: avatar.color },
+          avatar: { face: avatar.face, hair: avatar.hair, color: avatar.color },
         })),
-      suggestedAvatar: { face, color },
+      suggestedAvatar: { face, hair, color },
     };
   }
 }

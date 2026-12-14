@@ -19,7 +19,7 @@ export interface YourSentGame {
   readonly name: string | null;
   readonly sender: {
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   };
   readonly state: YourSentGameState;
   readonly dilemmaCount: number;

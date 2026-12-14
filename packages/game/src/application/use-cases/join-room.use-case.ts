@@ -20,7 +20,7 @@ export interface JoinRoomInput {
   /** Who joins, from their verified token. */
   readonly identity: string;
   /** The avatar the player chose before entering. */
-  readonly avatar: { readonly face: string; readonly color: string };
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   /** The dilemmas the device of the player says they played, for the room to put games together with. */
   readonly playedDilemmaIds?: readonly string[];
   /**
@@ -86,7 +86,7 @@ export class JoinRoomUseCase {
   }: JoinRoomInput): Promise<JoinRoomOutput> {
     const room = await findRoom(this.#roomRepository, roomId);
 
-    const chosen = new AvatarVO(avatar.face, avatar.color);
+    const chosen = new AvatarVO(avatar.face, avatar.hair, avatar.color);
     const playedBefore = room.playerWith(identity)?.playedDilemmaIds;
     const { underEighteen } = await this.#sealProvider.sealFor(identity);
     const player = room.join(

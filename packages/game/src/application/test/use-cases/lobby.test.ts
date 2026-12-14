@@ -106,9 +106,9 @@ describe('GetRoomPreviewUseCase', () => {
 
     // Assert
     expect(players).toEqual([
-      { nickname: 'Ana', avatar: { face: 'face-01', color: 'khaki' } },
-      { nickname: 'Luis', avatar: { face: 'face-02', color: 'teal' } },
-      { nickname: 'Marta', avatar: { face: 'face-03', color: 'brown' } },
+      { nickname: 'Ana', avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' } },
+      { nickname: 'Luis', avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' } },
+      { nickname: 'Marta', avatar: { face: 'face-03', hair: 'hair-03', color: 'cinnamon' } },
     ]);
   });
 
@@ -138,7 +138,11 @@ describe('GetRoomPreviewUseCase', () => {
 
     // Assert
     const [, second] = AvatarVO.all();
-    expect(suggestedAvatar).toEqual({ face: second?.face, color: second?.color });
+    expect(suggestedAvatar).toEqual({
+      face: second?.face,
+      hair: second?.hair,
+      color: second?.color,
+    });
   });
 
   it('should throw an error if no open room has that code', async () => {
@@ -163,13 +167,14 @@ describe('ChangeProfileUseCase', () => {
       playerId: luisId,
       nickname: 'Lucho',
       face: 'face-12',
-      color: 'stone',
+      hair: 'hair-12',
+      color: 'pink',
     });
 
     // Assert
     const luis = (await roomRepository.findById(roomId))?.players.find(({ id }) => id === luisId);
     expect(luis?.nickname).toBe('Lucho');
-    expect(luis?.avatar).toMatchObject({ face: 'face-12', color: 'stone' });
+    expect(luis?.avatar).toMatchObject({ face: 'face-12', hair: 'hair-12', color: 'pink' });
     expect(notifier.receivedBy(martaId)).toEqual([
       new LobbyChangedEvent(roomId, 'profile-changed', 3),
     ]);
@@ -185,12 +190,13 @@ describe('ChangeProfileUseCase', () => {
       playerId: luisId,
       nickname: 'Luis',
       face: 'face-01',
-      color: 'khaki',
+      hair: 'hair-01',
+      color: 'mustard',
     });
 
     // Assert
     const luis = (await roomRepository.findById(roomId))?.players.find(({ id }) => id === luisId);
-    expect(luis?.avatar).toMatchObject({ face: 'face-01', color: 'khaki' });
+    expect(luis?.avatar).toMatchObject({ face: 'face-01', hair: 'hair-01', color: 'mustard' });
   });
 
   it('should throw an error if someone with the same nickname has that avatar', async () => {
@@ -200,12 +206,19 @@ describe('ChangeProfileUseCase', () => {
       roomId,
       nickname: 'ana',
       identity: 'TestOtherAnaIdentity',
-      avatar: { face: 'face-04', color: 'slate' },
+      avatar: { face: 'face-04', hair: 'hair-04', color: 'lilac' },
     });
 
     // Act & Assert
     await expect(
-      changeProfile.execute({ roomId, playerId, nickname: 'ana', face: 'face-01', color: 'khaki' }),
+      changeProfile.execute({
+        roomId,
+        playerId,
+        nickname: 'ana',
+        face: 'face-01',
+        hair: 'hair-01',
+        color: 'mustard',
+      }),
     ).rejects.toThrow(NicknameAndAvatarTakenError);
   });
 });

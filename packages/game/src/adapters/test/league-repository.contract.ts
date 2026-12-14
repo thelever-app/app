@@ -24,7 +24,7 @@ export function league(id = 'TestLeagueId'): League {
       memberId: `${id}-ana`,
       identity: `TestAnaIdentity${id}`,
       nickname: 'Ana',
-      avatar: new AvatarVO('face-03', 'rust'),
+      avatar: new AvatarVO('face-03', 'hair-03', 'coral'),
       underEighteen: false,
     },
     at: FOUNDED_AT,
@@ -34,7 +34,7 @@ export function league(id = 'TestLeagueId'): League {
       memberId: `${id}-${nickname.toLowerCase()}`,
       identity: `Test${nickname}Identity${id}`,
       nickname,
-      avatar: new AvatarVO('face-01', 'teal'),
+      avatar: new AvatarVO('face-01', 'hair-01', 'turquoise'),
       underEighteen: false,
       at: JOINED_AT,
     });

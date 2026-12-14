@@ -41,7 +41,7 @@ const SETTINGS = {
   dilemmaLanguage: 'es',
   timePerDilemmaSeconds: 60,
 } as const;
-const AVATAR = new AvatarVO('face-01', 'khaki');
+const AVATAR = new AvatarVO('face-01', 'hair-01', 'mustard');
 const AT = new Date('2026-11-09T10:00:00Z');
 const KEEP_ORDER = new KeepOrderRandomness();
 const LATER = new Date('2026-11-09T10:00:40Z');

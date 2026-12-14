@@ -22,7 +22,7 @@ export interface CreateRoomInput {
   /** The ambience the host chose, which sets up the room. */
   readonly ambience: string;
   /** The avatar the host chose before creating the room. */
-  readonly hostAvatar: { readonly face: string; readonly color: string };
+  readonly hostAvatar: { readonly face: string; readonly hair: string; readonly color: string };
   /** The language of the device of the host or, with a first dilemma, the language of that dilemma. */
   readonly dilemmaLanguage: string;
   /** A dilemma of the general catalog in that language, for the first round, specific. */
@@ -77,8 +77,8 @@ export class CreateRoomUseCase {
             firstRoundDilemmaId,
           ]);
     const code = await this.#freeCode();
-    const { face, color } = input.hostAvatar;
-    const hostAvatar = new AvatarVO(face, color);
+    const { face, hair, color } = input.hostAvatar;
+    const hostAvatar = new AvatarVO(face, hair, color);
     const createdAt = this.#clock.now();
     const { underEighteen: hostUnderEighteen } = await this.#sealProvider.sealFor(
       input.hostIdentity,

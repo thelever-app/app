@@ -13,7 +13,7 @@ export interface LeaguePreview {
   readonly founder: string;
   readonly members: readonly {
     readonly nickname: string;
-    readonly avatar: { readonly face: string; readonly color: string };
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   }[];
   /** Whether it has the most members a league takes. */
   readonly full: boolean;

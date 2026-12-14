@@ -191,7 +191,7 @@ describe('Closing the room', () => {
         roomId: arranged.roomId,
         nickname: 'Pedro',
         identity: 'TestPedroIdentity',
-        avatar: { face: 'face-04', color: 'teal' },
+        avatar: { face: 'face-04', hair: 'hair-04', color: 'turquoise' },
       });
 
       // Assert
@@ -210,7 +210,7 @@ describe('Closing the room', () => {
         roomId: arranged.roomId,
         nickname: 'Luis',
         identity: 'TestLuisIdentity',
-        avatar: { face: 'face-02', color: 'teal' },
+        avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
       });
 
       // Assert
@@ -351,7 +351,7 @@ describe('Closing the room', () => {
         ambience: 'classic',
         hostNickname: 'Pedro',
         hostIdentity: 'TestPedroIdentity',
-        hostAvatar: { face: 'face-04', color: 'teal' },
+        hostAvatar: { face: 'face-04', hair: 'hair-04', color: 'turquoise' },
         dilemmaLanguage: 'es',
       });
       arranged.clock.advance(15 * MINUTE_MS);

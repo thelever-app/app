@@ -97,7 +97,7 @@ describe('GetGameStateUseCase', () => {
       const room = await roomRepository.findById(roomId);
       const avatarOf = (playerId: string) => {
         const avatar = room?.players.find(({ id }) => id === playerId)?.avatar;
-        return avatar && { face: avatar.face, color: avatar.color };
+        return avatar && { face: avatar.face, hair: avatar.hair, color: avatar.color };
       };
       await answerDilemma.execute({
         language: 'es',

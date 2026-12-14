@@ -568,7 +568,7 @@ describe('The end of the game', () => {
         roomId,
         nickname: 'Pedro',
         identity: 'TestPedroIdentity',
-        avatar: { face: 'face-04', color: 'teal' },
+        avatar: { face: 'face-04', hair: 'hair-04', color: 'turquoise' },
       });
 
       // Assert
@@ -590,7 +590,7 @@ describe('The end of the game', () => {
         roomId,
         nickname: 'Pedro',
         identity: 'TestPedroIdentity',
-        avatar: { face: 'face-04', color: 'teal' },
+        avatar: { face: 'face-04', hair: 'hair-04', color: 'turquoise' },
       });
 
       // Assert
