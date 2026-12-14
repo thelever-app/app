@@ -51,7 +51,7 @@ describe('InstanceKeeper', () => {
           ambience: 'classic',
           hostNickname: 'Ana',
           hostIdentity: 'TestAna',
-          hostAvatar: new AvatarVO('face-01', 'khaki'),
+          hostAvatar: new AvatarVO('face-01', 'hair-01', 'mustard'),
           dilemmaLanguage: 'es',
           code: 'K7M2Q',
           createdAt: new Date(),

@@ -36,8 +36,8 @@ export function lobbyCommandHandlers(
   return [
     new RoomCommandHandler(
       'change-profile',
-      ({ nickname, face, color }, { roomId, playerId }) =>
-        useCases.changeProfile.execute({ roomId, playerId, nickname, face, color }),
+      ({ nickname, face, hair, color }, { roomId, playerId }) =>
+        useCases.changeProfile.execute({ roomId, playerId, nickname, face, hair, color }),
       roomLock,
       runCommand,
     ),

@@ -36,7 +36,7 @@ function entry(gameId: string, playedAt: string) {
       {
         playerId: `${gameId}-ana`,
         nickname: 'Ana',
-        avatar: { face: 'face-01', color: 'khaki' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
         position: 1,
       },
     ],

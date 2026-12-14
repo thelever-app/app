@@ -68,7 +68,7 @@ describe('the routes of my data', () => {
     expect(await response.json()).toMatchObject({ step: 'documents', pending: ['game-consent'] });
     const joining = await call(http, `/rooms/${roomId}/players`, 'pedro', {
       nickname: 'Pedro',
-      avatar: { face: 'face-02', color: 'teal' },
+      avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
     });
     expect(joining.status).toBe(403);
     const mine = (await (await call(http, '/my-data', 'pedro')).json()) as Record<string, unknown>;

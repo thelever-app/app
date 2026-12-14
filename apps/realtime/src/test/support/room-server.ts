@@ -26,12 +26,12 @@ export const WEB_ORIGIN = 'http://localhost:5173';
 /** What a test room is created with when the test does not say. */
 export const ROOM_CHOICES = {
   ambience: 'classic',
-  avatar: { face: 'face-01', color: 'khaki' },
+  avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
   dilemmaLanguage: 'es',
 };
 
 /** The avatar every test player chooses before joining, which nobody else with their nickname has. */
-export const JOIN_AVATAR = { face: 'face-02', color: 'teal' };
+export const JOIN_AVATAR = { face: 'face-02', hair: 'hair-02', color: 'turquoise' };
 
 /**
  * The players of the tests, who have finished the first access as adults before anything else:
