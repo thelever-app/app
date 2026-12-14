@@ -17,6 +17,7 @@ import { PublishDailyWorldResultsUseCase } from '../../use-cases/publish-daily-w
 import { FindDailyVoteUseCase } from '../../use-cases/find-daily-vote.use-case.ts';
 import { FindScheduledDailyDilemmaUseCase } from '../../use-cases/find-scheduled-daily-dilemma.use-case.ts';
 import { ReadDailyDilemmaUseCase } from '../../use-cases/read-daily-dilemma.use-case.ts';
+import { GetDailyClassicDilemmaUseCase } from '../../use-cases/get-daily-classic-dilemma.use-case.ts';
 import { GetDailyDilemmasUseCase } from '../../use-cases/get-daily-dilemmas.use-case.ts';
 import { PublishWorldResultsUseCase } from '../../use-cases/publish-world-results.use-case.ts';
 
@@ -86,6 +87,8 @@ async function today() {
     votes,
     results,
     get: new GetDailyDilemmasUseCase(dilemmas, schedule, votes, results, clock),
+    classicOnly: new GetDailyClassicDilemmaUseCase(dilemmas, schedule, clock),
+    schedule,
     cast: new CastDailyVoteUseCase(dilemmas, schedule, votes, results, clock),
     publish: new PublishWorldResultsUseCase(results),
     publishDaily: new PublishDailyWorldResultsUseCase(schedule, dilemmas, results, clock),
@@ -181,6 +184,48 @@ describe('GetDailyDilemmasUseCase', () => {
 });
 
 /** A prediction of the world of that many for the first option of the dilemma read with that prefix, the rest for the second. */
+describe('GetDailyClassicDilemmaUseCase', () => {
+  it('should give the classic dilemma of the day in that language, with its options and nothing else', async () => {
+    const { classicOnly } = await today();
+
+    const classic = await classicOnly.execute({ day: '2026-12-10', language: 'en' });
+
+    expect(classic).toEqual({
+      language: 'en',
+      text: 'TestTextEn',
+      options: [
+        { optionId: 'classic-en-a', text: 'TestOptionAEn' },
+        { optionId: 'classic-en-b', text: 'TestOptionBEn' },
+      ],
+    });
+  });
+
+  it('should give the original when it has no translation to that language', async () => {
+    const { classicOnly } = await today();
+
+    const classic = await classicOnly.execute({ day: '2026-12-10', language: 'fr' });
+
+    expect(classic).toMatchObject({ language: 'es', text: 'TestText classic' });
+  });
+
+  it('should give none on a day without a classic dilemma', async () => {
+    const { classicOnly } = await today();
+
+    await expect(classicOnly.execute({ day: '2026-12-11', language: 'es' })).resolves.toBeNull();
+  });
+
+  it('should give the day of any place of the planet, and no other', async () => {
+    const { classicOnly } = await today();
+
+    await expect(classicOnly.execute({ day: '2026-12-09', language: 'es' })).rejects.toThrow(
+      NotTodayError,
+    );
+    await expect(classicOnly.execute({ day: '2026-12-12', language: 'es' })).rejects.toThrow(
+      NotTodayError,
+    );
+  });
+});
+
 function split(prefix: string, first: number) {
   return [
     { optionId: `${prefix}a`, share: first },
