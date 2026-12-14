@@ -27,14 +27,17 @@ import { SILENT_AFTER_MS } from '../rooms/silent-instances.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
 import { startTelemetry } from '../telemetry/telemetry.ts';
 import { privacyDependenciesIn } from './privacy-dependencies.ts';
+import { noticeKeysFrom, sendDailyReminders } from './send-daily-reminders.ts';
 import { sweepRooms } from './sweep-rooms.ts';
 
 // The Cloud Run job close-rooms, which Cloud Scheduler runs every hour: no closed room lasts more
 // than an hour and a quarter. It also records the sent games whose deadline ended as closed, which
 // anyone opening them already sees, and deletes those closed a day before or more. It closes the
 // days of the leagues that are due and forgets what they no longer keep, publishes the world result
-// of the daily dilemmas being played, and forgets the votes of the day kept until now. It ends with an error if anything could not be handled, so the
-// next run tries again and the alert of the job fires.
+// of the daily dilemmas being played, sends the notices of the daily reminder due this hour, at
+// 19:00 on the clock of each device, and forgets the votes of the day kept until now. It ends with
+// an error if anything could not be handled, so the next run tries again and the alert of the job
+// fires; a notice already sent is never sent again.
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error('FIREBASE_PROJECT_ID is not set');
 const logger = new CloudLoggingLogger({ projectId });
@@ -116,6 +119,17 @@ try {
   logger.info('the world results of the daily dilemmas were published', {});
 } catch (error) {
   logger.error('publishing the world results of the daily dilemmas failed', error);
+  process.exitCode = 1;
+}
+// The keys of the notices, only where the deploy gives them; locally the reminder sends nothing.
+const noticeKeys = noticeKeysFrom(process.env);
+try {
+  if (noticeKeys) {
+    const { sent, turnedOff } = await sendDailyReminders(db, noticeKeys, clock);
+    logger.info('notices of the daily reminder sent', { sent, turnedOff });
+  }
+} catch (error) {
+  logger.error('sending the notices of the daily reminder failed', error);
   process.exitCode = 1;
 }
 try {

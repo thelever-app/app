@@ -28,12 +28,14 @@ import {
   PostgresLeagueRepository,
   PostgresLeagueDayRepository,
   PostgresDailySchedule,
+  PostgresDailyReminderRepository,
   PostgresDailyVoteRepository,
   PostgresWorldResultRepository,
   type openListenClient,
 } from '@thelever-app/db';
 import type {
   DailySchedule,
+  DailyReminderRepository,
   DailyVoteRepository,
   DilemmaQueries,
   DilemmaRepository,
@@ -41,6 +43,7 @@ import type {
 } from '@thelever-app/dilemmas';
 import {
   InMemoryDailySchedule,
+  InMemoryDailyReminderRepository,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
   InMemoryWorldResultRepository,
@@ -118,6 +121,8 @@ export interface StorageAdapters {
   /** The lists of daily dilemmas and the votes of the day. */
   readonly dailySchedule: DailySchedule;
   readonly dailyVotes: DailyVoteRepository;
+  /** The daily reminder of each identity, once offered. */
+  readonly dailyReminders: DailyReminderRepository;
   /** The likes, which outlive the rooms. */
   readonly likes: DilemmaLikes;
   /** The first access of each identity, which outlives the rooms too. */
@@ -167,6 +172,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       leagueDayRepository,
       dailySchedule,
       dailyVotes: new InMemoryDailyVoteRepository(),
+      dailyReminders: new InMemoryDailyReminderRepository(),
       likes: new InMemoryDilemmaLikes(),
       firstAccesses: new InMemoryFirstAccessRepository(),
       acceptances: new InMemoryAcceptanceRepository(),
@@ -195,6 +201,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     leagueDayRepository: new PostgresLeagueDayRepository(db),
     dailySchedule: new PostgresDailySchedule(db),
     dailyVotes: new PostgresDailyVoteRepository(db),
+    dailyReminders: new PostgresDailyReminderRepository(db),
     likes: new PostgresDilemmaLikes(db),
     firstAccesses: new PostgresFirstAccessRepository(db),
     acceptances: new PostgresAcceptanceRepository(db),

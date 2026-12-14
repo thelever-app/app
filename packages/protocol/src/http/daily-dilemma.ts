@@ -59,6 +59,9 @@ export const DailyDilemmasResponseDto = z.strictObject({
   dilemmas: z.array(DailyDilemmaDto).max(2),
 });
 
+/** A time zone as IANA names it, such as `Europe/Madrid`. */
+export const TimeZoneDto = z.string().min(1).max(64);
+
 /**
  * GET /daily-dilemmas/classic?day=…&language=…: the classic daily dilemma of the day of a device, as
  * anyone sees it without playing, for the widget of other websites: no vote nor world result.
@@ -81,7 +84,7 @@ export const DailyClassicDilemmaResponseDto = z.strictObject({
 
 /**
  * POST /daily-dilemmas/votes: the device votes a daily dilemma alone and predicts the share of the
- * world for each option, as in an anonymous room.
+ * world for each option, as in an anonymous room. Its time zone, which the daily reminder follows.
  */
 export const CastDailyVoteRequestDto = z.strictObject({
   day: DayDto,
@@ -89,6 +92,12 @@ export const CastDailyVoteRequestDto = z.strictObject({
   language: LanguageDto,
   optionId: z.string().min(1),
   worldPrediction: DistributionPredictionDto,
+  timeZone: TimeZoneDto.optional(),
+});
+
+/** The daily dilemmas of the day after the vote, and whether to offer the daily reminder. */
+export const CastDailyVoteResponseDto = DailyDilemmasResponseDto.extend({
+  offerReminder: z.boolean(),
 });
 
 export type DailyAmbienceDto = z.infer<typeof DailyAmbienceDto>;
@@ -99,3 +108,4 @@ export type DailyDilemmasResponseDto = z.infer<typeof DailyDilemmasResponseDto>;
 export type DailyClassicDilemmaQueryDto = z.infer<typeof DailyClassicDilemmaQueryDto>;
 export type DailyClassicDilemmaResponseDto = z.infer<typeof DailyClassicDilemmaResponseDto>;
 export type CastDailyVoteRequestDto = z.infer<typeof CastDailyVoteRequestDto>;
+export type CastDailyVoteResponseDto = z.infer<typeof CastDailyVoteResponseDto>;

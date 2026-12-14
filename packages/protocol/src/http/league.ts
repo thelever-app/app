@@ -7,7 +7,7 @@ import {
   ReportReasonDto,
 } from '../client-messages.ts';
 import { TitleHolderDto } from '../server-messages.ts';
-import { DailyAmbienceDto, DayDto } from './daily-dilemma.ts';
+import { DailyAmbienceDto, DayDto, TimeZoneDto } from './daily-dilemma.ts';
 
 /** The longest name a league takes. */
 export const MAXIMUM_LEAGUE_NAME_LENGTH = 40;
@@ -59,7 +59,13 @@ export const AnswerLeagueDayRequestDto = z.strictObject({
   /** Null when the device already gave its vote of the day, alone or in another league. */
   optionId: z.string().min(1).nullable(),
   votePredictions: z.array(VotePredictionDto).max(49),
+  /** The time zone and the language of the device, which the daily reminder follows. */
+  timeZone: TimeZoneDto.optional(),
+  language: LanguageDto.optional(),
 });
+
+/** Whether to offer the daily reminder: the first vote of the day of the player, in a league. */
+export const AnswerLeagueDayResponseDto = z.strictObject({ offerReminder: z.boolean() });
 
 /**
  * POST /leagues/:leagueId/predictions: a member who answered a daily dilemma of the day predicts
@@ -252,6 +258,7 @@ export type JoinLeagueRequestDto = z.infer<typeof JoinLeagueRequestDto>;
 export type ChangeLeagueProfileRequestDto = z.infer<typeof ChangeLeagueProfileRequestDto>;
 export type LeagueQueryDto = z.infer<typeof LeagueQueryDto>;
 export type AnswerLeagueDayRequestDto = z.infer<typeof AnswerLeagueDayRequestDto>;
+export type AnswerLeagueDayResponseDto = z.infer<typeof AnswerLeagueDayResponseDto>;
 export type PredictLeagueDayRequestDto = z.infer<typeof PredictLeagueDayRequestDto>;
 export type LeagueDailyDilemmasDto = z.infer<typeof LeagueDailyDilemmasDto>;
 export type ReportLeagueDilemmaRequestDto = z.infer<typeof ReportLeagueDilemmaRequestDto>;

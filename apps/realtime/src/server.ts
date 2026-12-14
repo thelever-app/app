@@ -91,7 +91,12 @@ const mailTransport = smtpHost
   : outboxTransport(outbox);
 if (!smtpHost) logger.info('the emails go to the outbox', { outbox });
 
+// The public key of the notices of the daily reminder, which the jobs send with its private key;
+// none locally, where the app does not offer the reminder.
+const noticesPublicKey = process.env.VAPID_PUBLIC_KEY;
+
 const server = await composeRealtimeServer({
+  ...(noticesPublicKey && { noticesPublicKey }),
   tokenVerifier,
   identityProvider: new FirebaseAuthUsers(getAuth(firebase)),
   signInLinks: new FirebaseSignInLinks(getAuth(firebase)),

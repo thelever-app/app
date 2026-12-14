@@ -190,7 +190,8 @@ describe('The routes of the leagues', () => {
       .post(`/leagues/${leagueId}/reminders`)
       .set('Authorization', bearer('luis'));
 
-    expect(answered.status).toBe(204);
+    expect(answered.status).toBe(200);
+    expect(answered.body).toEqual({ offerReminder: false });
     expect(again.body.code).toBe('already-answered-the-day');
     expect(seenByAna.body.today[0].answered).toEqual([league.youId]);
     expect(seenByAna.body.today[0].yourAnswer).toBeNull();

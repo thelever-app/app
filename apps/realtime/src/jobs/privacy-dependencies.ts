@@ -17,6 +17,7 @@ import {
   PostgresSentGameRepository,
   PostgresLeagueRepository,
   PostgresLeagueDayRepository,
+  PostgresDailyReminderRepository,
   PostgresDailyVoteRepository,
   PostgresWorldResultRepository,
 } from '@thelever-app/db';
@@ -40,6 +41,7 @@ export function privacyDependenciesIn(db: DatabaseClient, jobName: string): Priv
     history: new PostgresHistoryRepository(db),
     worldResults: new PostgresWorldResultRepository(db),
     dailyVotes: new PostgresDailyVoteRepository(db),
+    dailyReminders: new PostgresDailyReminderRepository(db),
     likes: new PostgresDilemmaLikes(db),
     roomRepository: new PostgresRoomRepository(db, jobName),
     gameRepository: new PostgresGameRepository(db),

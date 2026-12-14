@@ -3,7 +3,13 @@ import type { LeagueUseCases } from '../leagues/league.endpoints.ts';
 
 import {
   CastDailyVoteUseCase,
+  type DailyReminderRepository,
   type DailySchedule,
+  GetDailyReminderUseCase,
+  OfferDailyReminderUseCase,
+  RecordDailyReminderOpenedUseCase,
+  TurnOffDailyReminderUseCase,
+  TurnOnDailyReminderUseCase,
   type DailyVoteRepository,
   FindDailyVoteUseCase,
   FindScheduledDailyDilemmaUseCase,
@@ -440,6 +446,7 @@ export interface LeagueDependencies {
   readonly worldResults: WorldResultRepository;
   readonly dailySchedule: DailySchedule;
   readonly dailyVotes: DailyVoteRepository;
+  readonly dailyReminders: DailyReminderRepository;
   readonly leagueRepository: LeagueRepository;
   readonly leagueDayRepository: LeagueDayRepository;
   /** The likes, which the reveal of a day of a league tells each member of. */
@@ -457,6 +464,13 @@ export interface DailyDilemmaUseCases {
   readonly getDailyDilemmas: GetDailyDilemmasUseCase;
   readonly getDailyClassicDilemma: GetDailyClassicDilemmaUseCase;
   readonly castDailyVote: CastDailyVoteUseCase;
+  /** The daily reminder, which the first vote offers and the settings turn on and off. */
+  readonly getDailyReminder: GetDailyReminderUseCase;
+  readonly turnOnDailyReminder: TurnOnDailyReminderUseCase;
+  readonly turnOffDailyReminder: TurnOffDailyReminderUseCase;
+  readonly recordDailyReminderOpened: RecordDailyReminderOpenedUseCase;
+  /** The first answer in a league offers it too, and each one makes it follow the device. */
+  readonly offerDailyReminder: OfferDailyReminderUseCase;
 }
 
 /**
@@ -468,6 +482,7 @@ export function leagueUseCases({
   worldResults,
   dailySchedule,
   dailyVotes,
+  dailyReminders,
   leagueRepository: leagues,
   leagueDayRepository: days,
   likes,
@@ -484,6 +499,7 @@ export function leagueUseCases({
     dailyVotes,
     worldResults,
     clock,
+    dailyReminders,
   );
   const dailyDilemmas = new DilemmasDailyDilemmas({
     findScheduled: new FindScheduledDailyDilemmaUseCase(dilemmaRepository, dailySchedule),
@@ -506,6 +522,11 @@ export function leagueUseCases({
         clock,
       ),
       castDailyVote,
+      getDailyReminder: new GetDailyReminderUseCase(dailyReminders),
+      turnOnDailyReminder: new TurnOnDailyReminderUseCase(dailyReminders),
+      turnOffDailyReminder: new TurnOffDailyReminderUseCase(dailyReminders),
+      recordDailyReminderOpened: new RecordDailyReminderOpenedUseCase(dailyReminders),
+      offerDailyReminder: new OfferDailyReminderUseCase(dailyReminders),
     },
     leagues: {
       foundLeague: new FoundLeagueUseCase(

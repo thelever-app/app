@@ -16,6 +16,7 @@ import type {
 } from '@thelever-app/game';
 import {
   AnswerLeagueDayRequestDto,
+  AnswerLeagueDayResponseDto,
   FoundLeagueRequestDto,
   FoundLeagueResponseDto,
   ChangeLeagueProfileRequestDto,
@@ -29,6 +30,7 @@ import {
   TakeOutOfLeagueRequestDto,
   YourLeaguesResponseDto,
 } from '@thelever-app/protocol';
+import type { OfferDailyReminderUseCase } from '@thelever-app/dilemmas';
 import type { Request, Response } from 'express';
 import { identityOf } from '../http/authentication.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
@@ -97,10 +99,17 @@ export class ListYourLeaguesEndpoint implements HttpEndpoint {
     );
     res.status(200).json(
       YourLeaguesResponseDto.parse({
-        leagues: leagues.map((league) => ({
-          ...league,
-          endsAt: league.endsAt?.toISOString() ?? null,
-        })),
+        leagues: leagues.map(
+          ({ leagueId, name, dailyDilemmas, today, endsAt, revealReady, week }) => ({
+            leagueId,
+            name,
+            dailyDilemmas,
+            today,
+            endsAt: endsAt?.toISOString() ?? null,
+            revealReady,
+            week,
+          }),
+        ),
       }),
     );
   }
@@ -187,29 +196,43 @@ export class JoinLeagueEndpoint implements HttpEndpoint {
   }
 }
 
-/** POST /leagues/:leagueId/answers: a member answers a daily dilemma of the league, once. */
+/**
+ * POST /leagues/:leagueId/answers: a member answers a daily dilemma of the league, once; it says
+ * whether to offer the daily reminder, when the device brings its time zone and language.
+ */
 export class AnswerLeagueDayEndpoint implements HttpEndpoint {
   readonly method = 'post';
   readonly path = '/leagues/:leagueId/answers';
   readonly authenticated = true;
   readonly #answerLeagueDay: AnswerLeagueDayUseCase;
+  readonly #offerDailyReminder: OfferDailyReminderUseCase;
   readonly #runCommand: RunCommand;
 
-  constructor(answerLeagueDay: AnswerLeagueDayUseCase, runCommand: RunCommand) {
+  constructor(
+    answerLeagueDay: AnswerLeagueDayUseCase,
+    offerDailyReminder: OfferDailyReminderUseCase,
+    runCommand: RunCommand,
+  ) {
     this.#answerLeagueDay = answerLeagueDay;
+    this.#offerDailyReminder = offerDailyReminder;
     this.#runCommand = runCommand;
   }
 
   async handle(req: Request, res: Response): Promise<void> {
-    const body = parseBody(AnswerLeagueDayRequestDto, req.body);
-    await this.#runCommand(() =>
-      this.#answerLeagueDay.execute({
+    const { timeZone, language, ...answer } = parseBody(AnswerLeagueDayRequestDto, req.body);
+    const identity = identityOf(res);
+    const { offerReminder } = await this.#runCommand(async () => {
+      await this.#answerLeagueDay.execute({
         leagueId: String(req.params.leagueId),
-        identity: identityOf(res),
-        ...body,
-      }),
-    );
-    res.status(204).end();
+        identity,
+        ...answer,
+      });
+      // The vote of the day is given now, here or before: the reminder is offered once anyway.
+      return timeZone === undefined || language === undefined
+        ? { offerReminder: false }
+        : this.#offerDailyReminder.execute({ identity, timeZone, language });
+    });
+    res.status(200).json(AnswerLeagueDayResponseDto.parse({ offerReminder }));
   }
 }
 

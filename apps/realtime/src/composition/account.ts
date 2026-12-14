@@ -72,7 +72,11 @@ export function accountUseCases(
           ),
         ),
         followsTheAccount(
-          new MergeDilemmasUseCase(dependencies.worldResults, dependencies.dailyVotes),
+          new MergeDilemmasUseCase(
+            dependencies.worldResults,
+            dependencies.dailyVotes,
+            dependencies.dailyReminders,
+          ),
         ),
         followsTheAccount(
           new MergeModerationUseCase({
