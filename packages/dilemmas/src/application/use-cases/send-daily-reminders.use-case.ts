@@ -11,6 +11,8 @@ export interface SendDailyRemindersOutput {
   readonly sent: number;
   /** The reminders turned off, after too many notices unopened or as the browser takes none. */
   readonly turnedOff: number;
+  /** The notices that could not go out, which do not stop the others. */
+  readonly failed: number;
 }
 
 /**
@@ -49,6 +51,7 @@ export class SendDailyRemindersUseCase {
     const now = this.#clock.now();
     let sent = 0;
     let turnedOff = 0;
+    let failed = 0;
     for (const reminder of await this.#reminders.findOn()) {
       const day = reminder.dayDueAt(now);
       if (day === undefined) continue;
@@ -70,11 +73,12 @@ export class SendDailyRemindersUseCase {
           league: (await this.#leagues.waitingFor(reminder.identity)) ?? null,
         });
         if (outcome === 'sent') sent++;
-        else reminder.turnOff();
+        else if (outcome === 'gone') reminder.turnOff();
+        else failed++;
       }
       if (!reminder.isOn) turnedOff++;
-      await this.#reminders.save(reminder);
+      await this.#reminders.saveNotified(reminder, subscription.endpoint);
     }
-    return { sent, turnedOff };
+    return { sent, turnedOff, failed };
   }
 }

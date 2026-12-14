@@ -42,16 +42,34 @@ describe('WebPushNotifier', () => {
     ]);
   });
 
-  it('should tell a subscription that is no more from a failure to try again', async () => {
-    expect(await new WebPushNotifier(KEYS, failingWith(410)).send(SUBSCRIPTION, NOTICE)).toBe(
-      'gone',
-    );
-    expect(await new WebPushNotifier(KEYS, failingWith(404)).send(SUBSCRIPTION, NOTICE)).toBe(
-      'gone',
-    );
-    await expect(
-      new WebPushNotifier(KEYS, failingWith(500)).send(SUBSCRIPTION, NOTICE),
-    ).rejects.toThrow(WebPushError);
+  it.each([400, 403, 404, 410])(
+    'should tell a subscription the push service no longer takes (%i)',
+    async (statusCode) => {
+      const notifier = new WebPushNotifier(KEYS, failingWith(statusCode));
+
+      expect(await notifier.send(SUBSCRIPTION, NOTICE)).toBe('gone');
+    },
+  );
+
+  it.each([
+    ['a failure of the push service', failingWith(500)],
+    ['too many notices at once', failingWith(429)],
+    [
+      'keys the notice cannot be encrypted with',
+      async () => {
+        throw new Error('TestEncryptionFailure');
+      },
+    ],
+  ])('should say the notice failed, to try another day, with %s', async (_, send) => {
+    const notifier = new WebPushNotifier(KEYS, send as typeof sendNotification);
+
+    expect(await notifier.send(SUBSCRIPTION, NOTICE)).toBe('failed');
+  });
+
+  it('should give up a notice the push service takes too long to take', async () => {
+    const notifier = new WebPushNotifier(KEYS, () => new Promise(() => undefined), 10);
+
+    expect(await notifier.send(SUBSCRIPTION, NOTICE)).toBe('failed');
   });
 
   it('should write the notice in the language of the device, with the league waiting in the title', () => {
@@ -62,6 +80,9 @@ describe('WebPushNotifier', () => {
       body: 'TestQuestion',
       url: '/app?from=daily-reminder',
     });
+    expect(payloadOf({ language: 'en', question: 'TestQuestion', league: 'A$&B' }).title).toBe(
+      'A$&B is waiting for you',
+    );
     expect(payloadOf({ language: 'pt-BR', question: 'TestQuestion', league: null }).title).toBe(
       'Dilema do dia',
     );

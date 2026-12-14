@@ -11,19 +11,10 @@ export class PostgresDailyReminderRepository implements DailyReminderRepository 
   }
 
   async save(reminder: DailyReminder): Promise<void> {
-    const snapshot = reminder.toSnapshot();
-    const row = {
-      endpoint: snapshot.subscription?.endpoint ?? null,
-      p256dh: snapshot.subscription?.keys.p256dh ?? null,
-      auth: snapshot.subscription?.keys.auth ?? null,
-      time_zone: snapshot.timeZone,
-      language: snapshot.language,
-      last_notified_on: snapshot.lastNotifiedOn,
-      unopened_in_a_row: snapshot.unopenedInARow,
-    };
+    const { identity, ...row } = rowOf(reminder);
     await (currentTransaction<DilemmasTables>() ?? this.#db)
       .insertInto('daily_reminders')
-      .values({ identity: snapshot.identity, ...row })
+      .values({ identity, ...row })
       .onConflict((conflict) => conflict.column('identity').doUpdateSet(row))
       .execute();
   }
@@ -47,12 +38,45 @@ export class PostgresDailyReminderRepository implements DailyReminderRepository 
     return rows.map(reminderOf);
   }
 
+  async findOnWith(endpoint: string): Promise<DailyReminder[]> {
+    const rows = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .selectFrom('daily_reminders')
+      .selectAll()
+      .where('endpoint', '=', endpoint)
+      .execute();
+    return rows.map(reminderOf);
+  }
+
+  async saveNotified(reminder: DailyReminder, endpoint: string): Promise<void> {
+    const { identity, ...row } = rowOf(reminder);
+    await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .updateTable('daily_reminders')
+      .set(row)
+      .where('identity', '=', identity)
+      .where('endpoint', '=', endpoint)
+      .execute();
+  }
+
   async forget(identity: string): Promise<void> {
     await (currentTransaction<DilemmasTables>() ?? this.#db)
       .deleteFrom('daily_reminders')
       .where('identity', '=', identity)
       .execute();
   }
+}
+
+function rowOf(reminder: DailyReminder): DilemmasTables['daily_reminders'] {
+  const snapshot = reminder.toSnapshot();
+  return {
+    identity: snapshot.identity,
+    endpoint: snapshot.subscription?.endpoint ?? null,
+    p256dh: snapshot.subscription?.keys.p256dh ?? null,
+    auth: snapshot.subscription?.keys.auth ?? null,
+    time_zone: snapshot.timeZone,
+    language: snapshot.language,
+    last_notified_on: snapshot.lastNotifiedOn,
+    unopened_in_a_row: snapshot.unopenedInARow,
+  };
 }
 
 function reminderOf(row: DilemmasTables['daily_reminders']): DailyReminder {

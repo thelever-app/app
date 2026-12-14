@@ -8,8 +8,8 @@ type Server = Awaited<ReturnType<typeof composedHttpServer>>;
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const SUBSCRIPTION = {
-  endpoint: 'https://push.example/TestEndpoint',
-  keys: { p256dh: 'TestP256dh', auth: 'TestAuth' },
+  endpoint: 'https://fcm.googleapis.com/fcm/send/TestEndpoint',
+  keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) },
 };
 
 async function votesTheClassic(server: Server, identity: string, timeZone?: string) {
@@ -131,7 +131,10 @@ describe('The routes of the daily reminder', () => {
       .put('/daily-reminder')
       .set('Authorization', bearer('ana'))
       .send({
-        subscription: { ...SUBSCRIPTION, endpoint: 'http://push.example/TestEndpoint' },
+        subscription: {
+          ...SUBSCRIPTION,
+          endpoint: 'http://fcm.googleapis.com/fcm/send/TestEndpoint',
+        },
         timeZone: 'Europe/Madrid',
         language: 'es',
       });

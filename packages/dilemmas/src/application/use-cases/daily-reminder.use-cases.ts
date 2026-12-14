@@ -15,7 +15,8 @@ export interface TurnOnDailyReminderInput {
 
 /**
  * The player turns on the daily reminder, when it is offered or from the settings: the notices go
- * to the browser of that device, on its clock and in its language.
+ * to the browser of that device, on its clock and in its language, and no longer to another
+ * identity that turned it on in that browser before.
  */
 export class TurnOnDailyReminderUseCase {
   readonly #reminders: DailyReminderRepository;
@@ -34,6 +35,12 @@ export class TurnOnDailyReminderUseCase {
       (await this.#reminders.find(identity)) ??
       DailyReminder.offer({ identity, timeZone, language });
     reminder.turnOn({ subscription, timeZone, language });
+    // A browser takes the notices of one identity: the last one to turn them on in it.
+    for (const other of await this.#reminders.findOnWith(subscription.endpoint)) {
+      if (other.identity === identity) continue;
+      other.turnOff();
+      await this.#reminders.save(other);
+    }
     await this.#reminders.save(reminder);
   }
 }

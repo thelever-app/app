@@ -19,4 +19,8 @@ export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`create index daily_reminders_on on daily_reminders (identity) where endpoint is not null`.execute(
     db,
   );
+  // Who turned the notices on in a browser, as after signing out on it.
+  await sql`create index daily_reminders_endpoint on daily_reminders (endpoint) where endpoint is not null`.execute(
+    db,
+  );
 }

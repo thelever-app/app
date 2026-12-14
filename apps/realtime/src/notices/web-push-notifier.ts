@@ -1,4 +1,9 @@
-import type { DailyNotice, Notifier, PushSubscriptionSnapshot } from '@thelever-app/dilemmas';
+import type {
+  DailyNotice,
+  NoticeOutcome,
+  Notifier,
+  PushSubscriptionSnapshot,
+} from '@thelever-app/dilemmas';
 import { sendNotification, WebPushError, type RequestOptions } from 'web-push';
 import { noticeTextsIn } from './notice-texts.ts';
 
@@ -20,8 +25,14 @@ export interface NoticePayload {
   readonly url: string;
 }
 
-/** Statuses with which the push service says the subscription is no more. */
-const GONE = new Set([404, 410]);
+/**
+ * Statuses with which the push service says it no longer takes that subscription: gone, or made
+ * for other keys, or not one of its own.
+ */
+const GONE = new Set([400, 403, 404, 410]);
+
+/** How long a notice may take to go out before the next one: the job sends them one by one. */
+const DEADLINE_MS = 15_000;
 
 /**
  * Sends the notices with the Web Push protocol to the push service of each browser. A notice not
@@ -30,8 +41,13 @@ const GONE = new Set([404, 410]);
 export class WebPushNotifier implements Notifier {
   readonly #options: RequestOptions;
   readonly #send: typeof sendNotification;
+  readonly #deadlineMs: number;
 
-  constructor(keys: NoticeKeys, send: typeof sendNotification = sendNotification) {
+  constructor(
+    keys: NoticeKeys,
+    send: typeof sendNotification = sendNotification,
+    deadlineMs = DEADLINE_MS,
+  ) {
     this.#options = {
       vapidDetails: keys,
       TTL: 4 * 60 * 60,
@@ -40,18 +56,23 @@ export class WebPushNotifier implements Notifier {
       timeout: 10_000,
     };
     this.#send = send;
+    this.#deadlineMs = deadlineMs;
   }
 
-  async send(
-    subscription: PushSubscriptionSnapshot,
-    notice: DailyNotice,
-  ): Promise<'sent' | 'gone'> {
+  async send(subscription: PushSubscriptionSnapshot, notice: DailyNotice): Promise<NoticeOutcome> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<'failed'>((resolve) => {
+      timer = setTimeout(() => resolve('failed'), this.#deadlineMs);
+    });
+    const sending = this.#send(subscription, JSON.stringify(payloadOf(notice)), this.#options).then(
+      () => 'sent' as const,
+      (error: unknown) =>
+        error instanceof WebPushError && GONE.has(error.statusCode) ? 'gone' : 'failed',
+    );
     try {
-      await this.#send(subscription, JSON.stringify(payloadOf(notice)), this.#options);
-      return 'sent';
-    } catch (error) {
-      if (error instanceof WebPushError && GONE.has(error.statusCode)) return 'gone';
-      throw error;
+      return await Promise.race([sending, late]);
+    } finally {
+      clearTimeout(timer);
     }
   }
 }
@@ -60,7 +81,7 @@ export class WebPushNotifier implements Notifier {
 export function payloadOf({ language, question, league }: DailyNotice): NoticePayload {
   const texts = noticeTextsIn(language);
   return {
-    title: league === null ? texts.title : texts.leagueWaiting.replace('{league}', league),
+    title: league === null ? texts.title : texts.leagueWaiting.replace('{league}', () => league),
     body: question,
     url: OPENED_FROM_A_NOTICE_PATH,
   };

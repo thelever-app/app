@@ -11,12 +11,20 @@ export const DailyReminderResponseDto = z.strictObject({
   publicKey: z.string().min(1).nullable(),
 });
 
+/**
+ * The push services of the browsers: Chrome and those built on it, Firefox, Safari and Edge. The
+ * server sends its notices only there, never to an address a device made up.
+ */
+const PUSH_SERVICE =
+  /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+
 /** How the browser of the device takes notices, as PushSubscription.toJSON() gives it. */
 export const PushSubscriptionDto = z.strictObject({
-  endpoint: z.url({ protocol: /^https$/ }).max(2048),
+  endpoint: z.url({ protocol: /^https$/, hostname: PUSH_SERVICE }).max(2048),
+  // In base64url: the public key of the browser, 65 bytes, and its secret, 16.
   keys: z.strictObject({
-    p256dh: z.string().min(1).max(256),
-    auth: z.string().min(1).max(256),
+    p256dh: z.string().regex(/^[A-Za-z0-9_-]{87}=?$/),
+    auth: z.string().regex(/^[A-Za-z0-9_-]{22}(==)?$/),
   }),
 });
 

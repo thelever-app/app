@@ -8941,9 +8941,9 @@ interface DeviceLog {
 }
 
 /**
- * The notices of the browser in the run: the player allows them, and a push service of test, which
- * never leaves the run, subscribes the browser. The room server keeps the subscription and sends
- * nothing to it: the clock of the run never reaches the hour of the notices.
+ * The notices of the browser in the run: the player allows them, and the browser gets a made-up
+ * subscription, at the address of a push service the room server takes. The room server keeps it
+ * and sends nothing to it: the run has no private key to send with.
  */
 const NOTICES_OF_TEST = `
 if ('Notification' in window && 'PushManager' in window) {
@@ -8951,8 +8951,9 @@ if ('Notification' in window && 'PushManager' in window) {
   Notification.requestPermission = async () => 'granted';
   PushManager.prototype.getSubscription = async () => null;
   PushManager.prototype.subscribe = async () => {
-    const endpoint = 'https://push.example/e2e/' + crypto.randomUUID();
-    return { endpoint, toJSON: () => ({ endpoint, keys: { p256dh: 'test-p256dh', auth: 'test-auth' } }) };
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/e2e-' + crypto.randomUUID();
+    const keys = { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) };
+    return { endpoint, toJSON: () => ({ endpoint, keys }) };
   };
 }
 `;

@@ -19,6 +19,15 @@ export class InMemoryDailyReminderRepository implements DailyReminderRepository 
       .map((snapshot) => DailyReminder.fromSnapshot(snapshot));
   }
 
+  async findOnWith(endpoint: string): Promise<DailyReminder[]> {
+    return (await this.findOn()).filter(({ subscription }) => subscription?.endpoint === endpoint);
+  }
+
+  async saveNotified(reminder: DailyReminder, endpoint: string): Promise<void> {
+    const kept = this.#reminders.get(reminder.identity);
+    if (kept?.subscription?.endpoint === endpoint) await this.save(reminder);
+  }
+
   async forget(identity: string): Promise<void> {
     this.#reminders.delete(identity);
   }

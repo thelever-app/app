@@ -194,7 +194,7 @@ export { ForgetDailyVotesOfUseCase } from './application/use-cases/forget-daily-
 export { PublishDailyWorldResultsUseCase } from './application/use-cases/publish-daily-world-results.use-case.ts';
 export { MergeIdentityUseCase } from './application/use-cases/merge-identity.use-case.ts';
 export type { DailyReminderRepository } from './application/ports/daily-reminder-repository.port.ts';
-export type { DailyNotice, Notifier } from './application/ports/notifier.port.ts';
+export type { DailyNotice, NoticeOutcome, Notifier } from './application/ports/notifier.port.ts';
 export type { LeaguesWaiting } from './application/ports/leagues-waiting.port.ts';
 export {
   GetDailyReminderUseCase,

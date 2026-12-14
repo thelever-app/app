@@ -260,6 +260,22 @@ describe('TurnOnDailyReminderUseCase and TurnOffDailyReminderUseCase', () => {
   });
 });
 
+describe('a browser shared by two identities', () => {
+  it('should take the notices only for the last identity that turned the reminder on in it', async () => {
+    const { turnOn, get } = await reminders();
+    await turnOn.execute(on('account', 'Europe/Madrid'));
+
+    // Signed out, the same browser turns it on again as a new identity.
+    await turnOn.execute({
+      ...on('device', 'Europe/Madrid'),
+      subscription: on('account', '').subscription,
+    });
+
+    expect(await get.execute({ identity: 'account' })).toEqual({ on: false });
+    expect(await get.execute({ identity: 'device' })).toEqual({ on: true });
+  });
+});
+
 describe('SendDailyRemindersUseCase', () => {
   it('should notify at 19:00 on their clock whoever has not voted a daily dilemma that day', async () => {
     const { turnOn, cast, send, notifier } = await reminders();
@@ -285,7 +301,7 @@ describe('SendDailyRemindersUseCase', () => {
         league: null,
       },
     ]);
-    expect(outcome).toEqual({ sent: 2, turnedOff: 0 });
+    expect(outcome).toEqual({ sent: 2, turnedOff: 0, failed: 0 });
   });
 
   it('should notify once a day, however often it runs within the hour', async () => {
@@ -322,7 +338,7 @@ describe('SendDailyRemindersUseCase', () => {
       outcome = await send.execute();
     }
 
-    expect(outcome).toEqual({ sent: 0, turnedOff: 1 });
+    expect(outcome).toEqual({ sent: 0, turnedOff: 1, failed: 0 });
     expect(await get.execute({ identity: 'ana' })).toEqual({ on: false });
   });
 
@@ -348,8 +364,41 @@ describe('SendDailyRemindersUseCase', () => {
 
     const outcome = await send.execute();
 
-    expect(outcome).toEqual({ sent: 0, turnedOff: 1 });
+    expect(outcome).toEqual({ sent: 0, turnedOff: 1, failed: 0 });
     expect(await get.execute({ identity: 'ana' })).toEqual({ on: false });
+  });
+
+  it('should go on with the others when a notice cannot go out now, and not turn it off', async () => {
+    const { turnOn, send, notifier, get } = await reminders();
+    await turnOn.execute(on('ana', 'Europe/Madrid'));
+    await turnOn.execute(on('bea', 'Europe/Madrid'));
+    notifier.failing('https://push.example/ana');
+
+    const outcome = await send.execute();
+
+    expect(outcome).toEqual({ sent: 1, turnedOff: 0, failed: 1 });
+    expect(notifier.sent().map(({ endpoint }) => endpoint)).toEqual(['https://push.example/bea']);
+    expect(await get.execute({ identity: 'ana' })).toEqual({ on: true });
+  });
+
+  it('should not turn on again a reminder turned off while its notice went out', async () => {
+    const { turnOn, turnOff, send, notifier, get } = await reminders();
+    await turnOn.execute(on('ana', 'Europe/Madrid'));
+    notifier.whileSending(() => turnOff.execute({ identity: 'ana' }));
+
+    await send.execute();
+
+    expect(await get.execute({ identity: 'ana' })).toEqual({ on: false });
+  });
+
+  it('should not keep again a reminder erased while its notice went out', async () => {
+    const { turnOn, send, notifier, repository } = await reminders();
+    await turnOn.execute(on('ana', 'Europe/Madrid'));
+    notifier.whileSending(() => repository.forget('ana'));
+
+    await send.execute();
+
+    expect(await repository.find('ana')).toBeUndefined();
   });
 
   it('should notify nobody on a day with no classic dilemma scheduled', async () => {

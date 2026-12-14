@@ -125,8 +125,8 @@ try {
 const noticeKeys = noticeKeysFrom(process.env);
 try {
   if (noticeKeys) {
-    const { sent, turnedOff } = await sendDailyReminders(db, noticeKeys, clock);
-    logger.info('notices of the daily reminder sent', { sent, turnedOff });
+    const { sent, turnedOff, failed } = await sendDailyReminders(db, noticeKeys, clock);
+    logger.info('notices of the daily reminder sent', { sent, turnedOff, failed });
   }
 } catch (error) {
   logger.error('sending the notices of the daily reminder failed', error);

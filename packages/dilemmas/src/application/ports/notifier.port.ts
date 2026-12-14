@@ -9,8 +9,13 @@ export interface DailyNotice {
   readonly league: string | null;
 }
 
+/**
+ * Whether a notice went out; or the browser no longer takes notices there and never will; or it
+ * could not go out now, as when the push service fails or takes too long.
+ */
+export type NoticeOutcome = 'sent' | 'gone' | 'failed';
+
 /** Sends the notices to the browser of a device. */
 export interface Notifier {
-  /** Whether it went out, or the browser no longer takes notices there and never will. */
-  send(subscription: PushSubscriptionSnapshot, notice: DailyNotice): Promise<'sent' | 'gone'>;
+  send(subscription: PushSubscriptionSnapshot, notice: DailyNotice): Promise<NoticeOutcome>;
 }
