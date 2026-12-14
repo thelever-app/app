@@ -25,7 +25,7 @@ import { z } from 'zod';
  * being expelled (`answer-request-to-come-back`), whom the room state gives them. 18 since an
  * anonymous room has titles of its own (`ojo-de-halcon`, with the dilemma of its points, and
  * `el-rayo`) and the results give the dilemma that united the group the most. 19 since the avatar
- * is a face, a hair and a colour: thirty faces and forty-eight hairs, and `change-profile` carries
+ * is a face, a hair and a colour: thirty faces and sixty hairs, and `change-profile` carries
  * the hair.
  */
 export const CONTRACT_VERSION = 19;
@@ -143,6 +143,18 @@ export const AvatarHairDto = z.enum([
   'hair-46',
   'hair-47',
   'hair-48',
+  'hair-49',
+  'hair-50',
+  'hair-51',
+  'hair-52',
+  'hair-53',
+  'hair-54',
+  'hair-55',
+  'hair-56',
+  'hair-57',
+  'hair-58',
+  'hair-59',
+  'hair-60',
 ]);
 
 /** The colours of the players, the `player-*` colours of the design. */

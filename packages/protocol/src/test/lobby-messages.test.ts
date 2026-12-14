@@ -192,7 +192,7 @@ describe('RoomStateDto', () => {
     };
     const badHair = {
       ...roomState,
-      players: [{ ...ana, avatar: { face: 'face-01', hair: 'hair-49', color: 'mustard' } }, luis],
+      players: [{ ...ana, avatar: { face: 'face-01', hair: 'hair-61', color: 'mustard' } }, luis],
     };
     const noHair = {
       ...roomState,
