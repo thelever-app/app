@@ -48,7 +48,7 @@ describe('DailyWidget', () => {
       'No, diría la verdad',
     ]);
     expect(options[0]!.getAttribute('href')).toBe(
-      'https://thelever.app/daily/classic?option=lie&lang=es&utm_source=eldiestro&utm_medium=widget',
+      'https://thelever.app/daily/classic?option=1&lang=es&utm_source=eldiestro&utm_medium=widget',
     );
     expect(
       options.map((option) => [option.getAttribute('target'), option.getAttribute('rel')]),
@@ -60,7 +60,7 @@ describe('DailyWidget', () => {
     expect(dailyClassic).toHaveBeenCalledWith(today(), 'es');
   });
 
-  it('should ask in the language it is embedded with, and link in the language of the dilemma it shows', async () => {
+  it('should ask and link in the language it is embedded with, even when the dilemma has no translation to it', async () => {
     // Arrange
     const dailyClassic = vi.fn(async () => ({ ...CLASSIC, language: 'es' as const }));
 
@@ -70,7 +70,7 @@ describe('DailyWidget', () => {
     // Assert
     const widget = screen.getByRole('region', { name: 'Dilemme du jour de TheLever' });
     const [option] = await within(widget).findAllByRole('link', { name: /mentiría/ });
-    expect(new URL(option!.getAttribute('href')!).searchParams.get('lang')).toBe('es');
+    expect(new URL(option!.getAttribute('href')!).searchParams.get('lang')).toBe('fr');
     expect(within(widget).getByText('Vote et devine combien pensent comme toi.')).toBeDefined();
     expect(dailyClassic).toHaveBeenCalledWith(today(), 'fr');
   });

@@ -164,12 +164,19 @@ export class AcceptanceLeagues {
   /** What the widget each visitor sees shows: today's classic dilemma, or none. */
   readonly #widgets = new Map<
     string,
-    { readonly shown: DailyClassicDilemmaOutput | null; readonly source: string | undefined }
+    {
+      readonly shown: DailyClassicDilemmaOutput | null;
+      readonly language: string;
+      readonly source: string | undefined;
+    }
   >();
-  /** The link of the widget each visitor followed: the option it chose, in its language, and from where. */
+  /**
+   * The link of the widget each visitor followed: the position of the option it chose, from 1, the
+   * language of the widget and where it was embedded.
+   */
   readonly #fromTheWidget = new Map<
     string,
-    { readonly optionId: string; readonly language: string; readonly source: string | undefined }
+    { readonly position: number; readonly language: string; readonly source: string | undefined }
   >();
   /** The first day someone answered in the league of the scenario, and the last. */
   #firstAnsweredDay: string | undefined;
@@ -397,12 +404,13 @@ export class AcceptanceLeagues {
   }
 
   async seeTheWidget(embedding: WidgetEmbedding = {}, visitor = VISITOR): Promise<void> {
+    const language = embedding.language ?? 'es';
     const shown = await new GetDailyClassicDilemmaUseCase(
       this.#dilemmas,
       this.#schedule,
       this.#parts.clock,
-    ).execute({ day: this.#todayOf(visitor), language: embedding.language ?? 'es' });
-    this.#widgets.set(visitor, { shown, source: embedding.source });
+    ).execute({ day: this.#todayOf(visitor), language });
+    this.#widgets.set(visitor, { shown, language, source: embedding.source });
   }
 
   async widgetSeenBy(visitor = VISITOR): Promise<WidgetView> {
@@ -421,16 +429,13 @@ export class AcceptanceLeagues {
   }
 
   async chooseInTheWidget(option: number, visitor = VISITOR): Promise<void> {
-    const { shown, source } = this.#widgetOf(visitor);
-    const chosen = shown?.options[option];
-    if (!shown || !chosen) throw new Error(`The widget of ${visitor} has no option ${option}`);
-    // The link opens the app in the language of the dilemma, unless the device chose one.
-    if (!this.#languages.has(visitor)) this.#languages.set(visitor, shown.language);
-    this.#fromTheWidget.set(visitor, {
-      optionId: chosen.optionId,
-      language: shown.language,
-      source,
-    });
+    const { shown, language, source } = this.#widgetOf(visitor);
+    if (!shown?.options[option]) {
+      throw new Error(`The widget of ${visitor} has no option ${option}`);
+    }
+    // The link opens the app in the language of the widget, unless the device chose one.
+    if (!this.#languages.has(visitor)) this.#languages.set(visitor, language);
+    this.#fromTheWidget.set(visitor, { position: option + 1, language, source });
     await this.#parts.openTheAppFromALink(visitor);
   }
 
@@ -449,10 +454,11 @@ export class AcceptanceLeagues {
     }
     const classic = (await this.#dailyOf(visitor)).find(({ ambience }) => ambience === 'classic');
     if (!classic) return undefined;
-    const chosen = classic.options.findIndex(({ optionId }) => optionId === opened.optionId);
+    // The app chooses the option at that position, the same in every translation.
+    const chosen = opened.position - 1;
     return {
       dilemmaId: classic.dilemmaId,
-      chosen: chosen === -1 ? null : chosen,
+      chosen: classic.options[chosen] ? chosen : null,
       readyToPredict: classic.yours === null,
     };
   }
@@ -471,6 +477,7 @@ export class AcceptanceLeagues {
 
   #widgetOf(visitor: string): {
     readonly shown: DailyClassicDilemmaOutput | null;
+    readonly language: string;
     readonly source: string | undefined;
   } {
     const seen = this.#widgets.get(visitor);

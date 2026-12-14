@@ -77,7 +77,7 @@ export function DailyWidget({
                       key={option.optionId}
                       className={styles.option}
                       style={{ '--option': optionColorOf(index, all.length) } as CSSProperties}
-                      href={links.option(option.optionId, loaded.dilemma.language)}
+                      href={links.option(index + 1, language)}
                       target="_blank"
                       rel="noopener"
                     >

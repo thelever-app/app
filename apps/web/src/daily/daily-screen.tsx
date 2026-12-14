@@ -125,10 +125,13 @@ function DailyVote({
   const { t } = useTranslation();
   const api = useRoomApi();
   const [searchParams] = useSearchParams();
-  // The option chosen in the widget of another website arrives chosen, if it is one of today's.
+  // The option chosen in the widget of another website arrives chosen, by its position from 1,
+  // which is the same in every translation, if today's dilemma has it.
   const [optionId, setOptionId] = useState(() => {
-    const chosen = searchParams.get('option');
-    return dilemma.options.some((option) => option.optionId === chosen) ? chosen! : undefined;
+    const position = searchParams.get('option') ?? '';
+    return /^[1-9]\d*$/.test(position)
+      ? dilemma.options[Number(position) - 1]?.optionId
+      : undefined;
   });
   const [predicting, setPredicting] = useState(false);
   const [prediction, setPrediction] = useState<readonly PredictedShare[]>(

@@ -1,8 +1,8 @@
 import { type RefObject, useLayoutEffect } from 'react';
 
-/** The smallest share of its size the text can shrink to. */
-const SMALLEST = 0.5;
-const STEP = 0.05;
+/** The steps the text shrinks by, in twentieths of its size, down to half of it. */
+const WHOLE = 20;
+const SMALLEST = 10;
 
 /**
  * Shrinks the text of the element, through its `--fit` variable, until it fits its box: the dilemma
@@ -15,8 +15,8 @@ export function useFittingText(ref: RefObject<HTMLElement | null>, text: string 
     if (!element) return;
 
     const fit = () => {
-      for (let share = 1; share >= SMALLEST; share -= STEP) {
-        element.style.setProperty('--fit', share.toFixed(2));
+      for (let step = WHOLE; step >= SMALLEST; step--) {
+        element.style.setProperty('--fit', (step / WHOLE).toFixed(2));
         if (element.scrollHeight <= element.clientHeight) return;
       }
     };

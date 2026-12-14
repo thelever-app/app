@@ -276,15 +276,15 @@ describe('DailyScreen', () => {
     return renderAtRoute(<DailyScreen />, { api, at, path: '/daily/:ambience' });
   }
 
-  it('should arrive with the option chosen in the widget of another website, ready to predict', async () => {
+  it('should arrive with the option chosen in the widget of another website, by its position, ready to predict', async () => {
     // Arrange
     const api = fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] });
 
     // Act
-    await renderDaily(api, '/daily/classic?option=lie&utm_source=eldiestro&utm_medium=widget');
+    await renderDaily(api, '/daily/classic?option=2&utm_source=eldiestro&utm_medium=widget');
 
     // Assert
-    const chosen = await screen.findByRole('radio', { name: 'Mentir por él' });
+    const chosen = await screen.findByRole('radio', { name: 'Decir la verdad' });
     expect(chosen.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(
@@ -292,20 +292,23 @@ describe('DailyScreen', () => {
     ).toBeDefined();
   });
 
-  it('should ignore an option that is not of the dilemma of the day', async () => {
-    // Act
-    await renderDaily(
-      fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] }),
-      '/daily/classic?option=yesterday',
-    );
+  it.each([['0'], ['3'], ['1.5'], ['lie']])(
+    'should ignore an option that is not one of the dilemma of the day (%s)',
+    async (option) => {
+      // Act
+      await renderDaily(
+        fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] }),
+        `/daily/classic?option=${option}`,
+      );
 
-    // Assert
-    await screen.findByRole('radio', { name: 'Mentir por él' });
-    expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-checked'))).toEqual(
-      ['false', 'false'],
-    );
-    expect(screen.getByRole('button', { name: 'Elige una opción' })).toBeDefined();
-  });
+      // Assert
+      await screen.findByRole('radio', { name: 'Mentir por él' });
+      expect(
+        screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-checked')),
+      ).toEqual(['false', 'false']);
+      expect(screen.getByRole('button', { name: 'Elige una opción' })).toBeDefined();
+    },
+  );
 
   it('should vote alone, then predict how the world will split as in an anonymous room, and show how it voted', async () => {
     // Arrange

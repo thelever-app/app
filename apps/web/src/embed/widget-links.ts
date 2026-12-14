@@ -2,8 +2,11 @@ import { HOME_PATH } from '../home-path.ts';
 
 /** Where the widget takes the visitor: always to a new tab of the app, saying where they came from. */
 export interface WidgetLinks {
-  /** The classic daily dilemma with that option chosen, in the language it was read in. */
-  option(optionId: string, language: string): string;
+  /**
+   * The classic daily dilemma with the option at that position chosen, from 1: the position is the
+   * same in every translation, whichever the app opens in.
+   */
+  option(position: number, language: string): string;
   /** The home of the app, when there is no dilemma to show. */
   home(language: string): string;
 }
@@ -21,7 +24,8 @@ export function widgetLinks(origin: string, search: string): WidgetLinks {
     `${origin}${path}?${new URLSearchParams({ ...params, ...campaign }).toString()}`;
 
   return {
-    option: (optionId, language) => link('/daily/classic', { option: optionId, lang: language }),
+    option: (position, language) =>
+      link('/daily/classic', { option: String(position), lang: language }),
     home: (language) => link(HOME_PATH, { lang: language }),
   };
 }
