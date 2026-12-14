@@ -18,6 +18,7 @@ import {
 } from '@thelever-app/consent/in-memory';
 import { EraseDilemmasDataUseCase, ExportDilemmasDataUseCase } from '@thelever-app/dilemmas';
 import {
+  InMemoryDailyReminderRepository,
   InMemoryDailyVoteRepository,
   InMemoryWorldResultRepository,
 } from '@thelever-app/dilemmas/in-memory';
@@ -99,8 +100,16 @@ function setUp() {
       new EraseConsentDataUseCase(objections),
     ),
     dilemmasPersonalData(
-      new ExportDilemmasDataUseCase(worldResults, new InMemoryDailyVoteRepository()),
-      new EraseDilemmasDataUseCase(worldResults, new InMemoryDailyVoteRepository()),
+      new ExportDilemmasDataUseCase(
+        worldResults,
+        new InMemoryDailyVoteRepository(),
+        new InMemoryDailyReminderRepository(),
+      ),
+      new EraseDilemmasDataUseCase(
+        worldResults,
+        new InMemoryDailyVoteRepository(),
+        new InMemoryDailyReminderRepository(),
+      ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
     moderationPersonalData(

@@ -13,6 +13,7 @@ import { Icon } from '../components/icon.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
 import { ScreenNote } from '../components/screen-note.tsx';
 import { SelfPlayerIdProvider } from '../components/self-player.tsx';
+import { deviceTimeZone } from '../daily/device-day.ts';
 import { leaguePath } from '../daily/daily-paths.ts';
 import { ProfileSheet } from '../lobby/profile-sheet.tsx';
 import type { Shared } from '../game/game-menu.tsx';
@@ -22,6 +23,8 @@ import { ReportSheet } from '../game/report-sheet.tsx';
 import toast from '../screens/dilemma-screen.module.css';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useGoHome } from '../navigation/app-history.ts';
+import { useBrowserNotices } from '../reminder/browser-notices.tsx';
+import { DailyReminderOffer } from '../reminder/daily-reminder-sheets.tsx';
 import type { AnswerDraft } from '../room/room-provider.tsx';
 import { type RoomApi, RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
@@ -237,6 +240,9 @@ function MemberLeague({
     if (justCopied) void navigate(location, { replace: true, state: null });
   }, [justCopied, navigate, location]);
   const held = useRef<AnswerDraft>(undefined);
+  const notices = useBrowserNotices();
+  // The first vote of the day, here too, offers the daily reminder where the browser can take it.
+  const [offeringReminder, setOfferingReminder] = useState(false);
   const founder = league.founderId === league.youId;
   const you = league.members.find(({ memberId }) => memberId === league.youId);
   // The daily dilemma of today on screen: to play, or in its reveal.
@@ -329,6 +335,7 @@ function MemberLeague({
 
   const sheets = (
     <>
+      {offeringReminder && <DailyReminderOffer onClose={() => setOfferingReminder(false)} />}
       <ReportSheet
         target={{ kind: 'dilemma' }}
         open={reporting}
@@ -487,8 +494,14 @@ function MemberLeague({
                 ambience: today.ambience,
                 optionId: given ? null : (answer.vote ?? null),
                 votePredictions: [...(answer.votePredictions ?? [])],
+                timeZone: deviceTimeZone(),
+                language: deviceLanguage(i18n),
               })
-              .catch(() => setAttempt((count) => count + 1))
+              .then(
+                ({ offerReminder }) =>
+                  setOfferingReminder(offerReminder && notices.here() !== 'unavailable'),
+                () => setAttempt((count) => count + 1),
+              )
               .finally(() => onChange());
           }}
         />

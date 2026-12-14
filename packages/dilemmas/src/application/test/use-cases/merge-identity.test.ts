@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-memory-daily-reminder-repository.ts';
 import { InMemoryDailyVoteRepository } from '../../../adapters/in-memory/in-memory-daily-vote-repository.ts';
 import { InMemoryWorldResultRepository } from '../../../adapters/in-memory/in-memory-world-result-repository.ts';
 import type { DailyVote } from '../../ports/daily-vote-repository.port.ts';
@@ -23,7 +24,11 @@ function setUp() {
   return {
     dailyVotes,
     worldResults,
-    merge: new MergeIdentityUseCase(worldResults, dailyVotes),
+    merge: new MergeIdentityUseCase(
+      worldResults,
+      dailyVotes,
+      new InMemoryDailyReminderRepository(),
+    ),
   };
 }
 

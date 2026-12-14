@@ -7,6 +7,10 @@ import { createI18n } from '../../src/i18n/i18n.ts';
 import type { FirstAccessResponseDto } from '@thelever-app/protocol';
 import type { RoomApi } from '../../src/room/room-api.ts';
 import { RoomApiProvider } from '../../src/room/room-api-context.tsx';
+import {
+  type BrowserNotices,
+  BrowserNoticesProvider,
+} from '../../src/reminder/browser-notices.tsx';
 import { DonationUrlProvider } from '../../src/config/donation-url.tsx';
 import { SoundProvider } from '../../src/sound/sound-context.tsx';
 import { SILENT } from '../../src/sound/sound-effects.ts';
@@ -52,6 +56,11 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     // No daily dilemma nor league on the home, unless the test says otherwise.
     dailyDilemmas: vi.fn(async () => []),
     castDailyVote: unexpected('castDailyVote'),
+    // No notices from the room server, which hides the daily reminder, unless the test says otherwise.
+    dailyReminder: vi.fn(async () => ({ on: false, publicKey: null })),
+    turnOnDailyReminder: unexpected('turnOnDailyReminder'),
+    turnOffDailyReminder: unexpected('turnOffDailyReminder'),
+    dailyReminderOpened: unexpected('dailyReminderOpened'),
     foundLeague: unexpected('foundLeague'),
     yourLeagues: vi.fn(async () => []),
     leaguePreview: unexpected('leaguePreview'),
@@ -123,7 +132,16 @@ interface RouteOptions {
   readonly inPlayApp?: boolean;
   /** The account of the device: anonymous and without history by default. */
   readonly account?: AccountOptions;
+  /** How the browser takes notices: as jsdom, never, by default. */
+  readonly notices?: BrowserNotices;
 }
+
+/** A browser that takes no notices, as jsdom. */
+export const NO_NOTICES: BrowserNotices = {
+  here: () => 'unavailable',
+  ask: () => Promise.reject(new Error('the test did not expect the browser to ask')),
+  subscribe: () => Promise.reject(new Error('the test did not expect a subscription')),
+};
 
 /**
  * Renders `ui` in Spanish, at an address of a router in memory, with the routes of the room
@@ -131,26 +149,35 @@ interface RouteOptions {
  */
 export async function renderAtRoute(
   ui: ReactNode,
-  { api, at = '/', path = '*', inPlayApp = false, account = {} }: RouteOptions = {},
+  {
+    api,
+    at = '/',
+    path = '*',
+    inPlayApp = false,
+    account = {},
+    notices = NO_NOTICES,
+  }: RouteOptions = {},
 ) {
   const i18n = await createI18n('es');
   const preference = soundPreference();
   const rendered = render(
     <I18nextProvider i18n={i18n}>
       <RoomApiProvider api={api ?? fakeRoomApi()}>
-        <SoundProvider effects={SILENT} preference={preference}>
-          <DonationUrlProvider donationUrl={inPlayApp ? undefined : TEST_DONATION_URL}>
-            <TestAccount {...account}>
-              <MemoryRouter initialEntries={[at]}>
-                <Routes>
-                  <Route path={path} element={ui} />
-                  {path !== '*' && <Route path="*" element={null} />}
-                </Routes>
-                <Location />
-              </MemoryRouter>
-            </TestAccount>
-          </DonationUrlProvider>
-        </SoundProvider>
+        <BrowserNoticesProvider notices={notices}>
+          <SoundProvider effects={SILENT} preference={preference}>
+            <DonationUrlProvider donationUrl={inPlayApp ? undefined : TEST_DONATION_URL}>
+              <TestAccount {...account}>
+                <MemoryRouter initialEntries={[at]}>
+                  <Routes>
+                    <Route path={path} element={ui} />
+                    {path !== '*' && <Route path="*" element={null} />}
+                  </Routes>
+                  <Location />
+                </MemoryRouter>
+              </TestAccount>
+            </DonationUrlProvider>
+          </SoundProvider>
+        </BrowserNoticesProvider>
       </RoomApiProvider>
     </I18nextProvider>,
   );

@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '11 December 2026';
-const COOKIES_UPDATED = '11 December 2026';
-const PRIVACY_UPDATED = '11 December 2026';
+const COOKIES_UPDATED = '14 December 2026';
+const PRIVACY_UPDATED = '14 December 2026';
 
 /** The terms of use of the app, version 2, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -120,6 +120,7 @@ export const appPrivacy: OwnPage = {
         '- To keep your history of games, with the same consent: at the end of each game in a room, the date, the variant, the ranking with the nickname, avatar and position of each player, your votes and, in a nominal room, how many chose each option, without what each of the others voted. It is kept on your phone and, if you have an account, also in your account, which keeps it even if the room is deleted. In a nominal room, that split also stays in the history of the other players and, in a small group or if you all voted the same, it shows what each one voted, as you all saw it in the game.',
         '- To recognise you, under the terms of use (art. 6.1.b): an anonymous identifier of your device and when you last opened the app.',
         '- If you create an account, to give you the account, under the terms of use (art. 6.1.b): your email, which Firebase Authentication (Google) keeps, and which anonymous identifiers of your devices have been joined in it. We use your email to send you the link to sign in, from noreply@thelever.app through Hostinger; to tell you about your data; to check it is you if you ask us something about them; and to tell you what we decide about your reports or your content. When you sign in to your account from a device, what that device had passes to the account, we delete its anonymous identifier from Firebase Authentication and the account keeps that it was yours.',
+        '- For the daily reminder: each time you vote the daily dilemma, the time zone and language of your phone and that we already offered you the reminder, to offer it only once and to notify you at your time and in your language, on the basis of legitimate interest (art. 6.1.f), which you can object to by writing to us with your request code; and, if you turn it on, because you ask us to (art. 6.1.b), the notice address your browser gives us with its keys, the last day we notified you and how many notices in a row you have not opened. Each notice goes encrypted through the notice service of your browser (Google, Apple or Mozilla, depending on which one you use), which cannot read what it says. You can turn it off whenever you want in Settings, and it turns itself off after 7 notices in a row not opened or if your browser stops accepting them.',
         '- To send you news or advertising by email, only with your consent (art. 6.1.a GDPR and art. 21 LSSI), which we would ask you for separately and you could withdraw whenever you wanted. Today we send none.',
         '- To protect the service from abuse and automated programs, on the basis of legitimate interest (art. 6.1.f): each time you come in, Firebase App Check checks with Google’s reCAPTCHA Enterprise that the request comes from the real app; to do so, Google analyses technical data of your browser and of how you use the page, and keeps a token and a cookie in it, as the cookies policy of the app explains.',
         '- To comply with the law on age (art. 6.1.c): your year of birth and, if you turn 18 this year or later, the month; and your region (European Economic Area, rest of the world or a country where TheLever is not available), which we work out from your IP address with a database on our own server, IP Geolocation by DB-IP (db-ip.com, CC BY 4.0 licence). TheLever does not keep your IP; our sign-in provider, Firebase Authentication (Google), logs it for a few weeks for security.',
@@ -165,7 +166,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Transfers outside the European Economic Area',
       paragraphs: [
-        'Google and Anthropic may process data in the United States: Google under the EU-US Data Privacy Framework and the standard contractual clauses of the European Commission; Anthropic under those same clauses, which are part of its contract. Hostinger keeps our email in the European Union.',
+        'Google and Anthropic may process data in the United States: Google under the EU-US Data Privacy Framework and the standard contractual clauses of the European Commission; Anthropic under those same clauses, which are part of its contract. Hostinger keeps our email in the European Union. The notice services of browsers may be outside the European Union, and they only receive the notice address of your browser and the encrypted notice.',
       ],
     },
     {
@@ -175,6 +176,7 @@ export const appPrivacy: OwnPage = {
         '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished, when its deadline ends, which is 24 hours at most, or when whoever sends it closes it earlier.',
         '- Your vote on the daily dilemma: until 24 hours after that day ends everywhere in the world; then it only stays in the world count, without names, together with the mark that you already voted it.',
         '- What you answer in a league: between 24 and 25 hours after each day closes, at its midnight. The points of each day and what the titles of the week count, until the next week closes. The league, with its name and the nicknames and avatars of its members, until 30 days go by without anyone answering. If you leave a league, your nickname and your answer of that day are deleted at once.',
+        '- The daily reminder: until you delete your data or go 24 months without opening the app. The notice address of your browser, until you turn the reminder off or it turns itself off.',
         '- Your “Good dilemma” likes and the mark that you voted alone: until you ask to delete your data, object or spend 24 months without opening the app.',
         '- Your age, your region, your request code and what you accepted: while you use the app and, if you delete your data, a minimal record of what you accepted for 3 years.',
         '- Your account, with its email and the identifiers joined in it: until you delete your data or spend 24 months without opening the app.',
@@ -327,6 +329,12 @@ export const appCookies: OwnPage = {
             'TheLever',
             'When you closed the offer to install the app and when you finished your last game, so it is not repeated too soon',
             'The same',
+          ],
+          [
+            'sw.js and the notice subscription',
+            'TheLever',
+            'The program that shows the notices of the daily reminder and the notice address of your browser, only if you turn it on',
+            'Until you delete the browser data',
           ],
           [
             'thelever.supportCardClosed',

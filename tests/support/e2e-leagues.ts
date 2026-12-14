@@ -19,6 +19,7 @@ import type {
   DailyAmbience,
   DailyCardView,
   DailyDilemmaView,
+  DailyReminderRefusal,
   DailyResultView,
   LeagueDailyDilemmaView,
   LeagueDayView,
@@ -27,6 +28,7 @@ import type {
   LeagueRevealView,
   LeagueSetup,
   MentalistCardView,
+  NoticeView,
   RankingLineView,
   ReportedDilemma,
   ReportReason,
@@ -96,6 +98,10 @@ const DAILY_TEXTS: ReadonlyMap<string, string> = new Map(
  */
 const SCHEDULED_DAYS_AROUND_TODAY = 14;
 
+/** Test data: Safari on an iPhone. */
+const IPHONE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+
 /** Test data: the id of a link that leads to no league. */
 const UNKNOWN_LEAGUE_ID = 'TestUnknownLeague';
 
@@ -141,6 +147,8 @@ export class E2eLeagues {
   #lastViewer: string | undefined;
   /** Today's daily dilemma of each ambience the scenario changed: another one, or none. */
   readonly #today = new Map<DailyAmbience, string | null>();
+  /** Whether the last vote of each device offered the daily reminder. */
+  readonly #reminderOffers = new Map<string, boolean>();
 
   constructor(parts: E2eLeaguesParts) {
     this.#parts = parts;
@@ -276,7 +284,10 @@ export class E2eLeagues {
     });
   }
 
-  /** On the screen of today's classic dilemma: the option, the prediction and «Ver cómo votó el mundo». */
+  /**
+   * On the screen of today's classic dilemma: the option, the prediction and «Ver cómo votó el
+   * mundo». The offer of the daily reminder it may bring stays open, for the next step to answer.
+   */
   async voteTheDailyDilemma(
     user: string,
     {
@@ -284,8 +295,17 @@ export class E2eLeagues {
       option = 0,
     }: { readonly worldPrediction: readonly number[]; readonly option?: number },
   ): Promise<void> {
+    await this.#voteTheDailyDilemma(user, 'classic', worldPrediction, option);
+  }
+
+  async #voteTheDailyDilemma(
+    user: string,
+    ambience: DailyAmbience,
+    worldPrediction: readonly number[],
+    option: number,
+  ): Promise<void> {
     const { page } = await this.#parts.screenOf(user);
-    await page.goto(`${this.#parts.stack.webUrl}/daily/classic`);
+    await page.goto(`${this.#parts.stack.webUrl}/daily/${ambience}`);
     const form = page.getByTestId('daily-vote');
     await form.waitFor();
     const text = OPTION_TEXTS[option];
@@ -299,6 +319,8 @@ export class E2eLeagues {
     }
     await form.getByRole('button', { name: spanish('daily.see') }).click();
     await page.getByTestId('daily-result').waitFor();
+    // The result and the offer arrive together, from the answer to the vote.
+    this.#reminderOffers.set(user, await reminderOfferOn(page).isVisible());
   }
 
   /** From the home, «Votar» of today's classic dilemma, if the app gets there. */
@@ -345,6 +367,7 @@ export class E2eLeagues {
   async shareTheDailyResult(user: string): Promise<void> {
     const { page } = await this.#parts.screenOf(user);
     if (!(await page.getByTestId('daily-result').isVisible())) await this.dailyResultSeenBy(user);
+    await notNowToTheReminder(page);
     await page.getByRole('button', { name: spanish('daily.share') }).click();
     await untilTheCardIsDrawn(page);
   }
@@ -407,6 +430,85 @@ export class E2eLeagues {
 
   async sweep(): Promise<void> {
     throw new Error('The hourly job runs in the application: the scenario must not be @ui');
+  }
+
+  // The daily reminder
+
+  /** On today's spicy dilemma, the vote and «Ahora no» to the offer it brings. */
+  async turnDownTheDailyReminder(user: string): Promise<void> {
+    await this.#voteTheDailyDilemma(user, 'spicy', [50, 50], 0);
+    const { page } = await this.#parts.screenOf(user);
+    await notNowToTheReminder(page);
+  }
+
+  async dailyReminderOfferedTo(user: string): Promise<boolean> {
+    return this.#reminderOffers.get(this.#deviceOf(user)) ?? false;
+  }
+
+  /** «Activar el recordatorio» on the offer, until it closes or says why the device cannot. */
+  async acceptTheDailyReminder(user: string): Promise<void> {
+    const { page } = await this.#parts.screenOf(user);
+    const offer = reminderOfferOn(page);
+    await offer.getByRole('button', { name: spanish('dailyReminder.offer.turnOn') }).click();
+    await offer.waitFor({ state: 'hidden' });
+  }
+
+  /** As the switch of Settings shows it, once it has loaded. */
+  async dailyReminderOnFor(user: string): Promise<boolean> {
+    return (await this.#reminderSwitchOf(user)).isChecked();
+  }
+
+  /** The switch of Settings, until it shows what was asked or the sheet that says why it cannot. */
+  async switchTheDailyReminderInSettings(user: string, on: boolean): Promise<void> {
+    const toggle = await this.#reminderSwitchOf(user);
+    if ((await toggle.isChecked()) === on) return;
+    await toggle.click();
+    const { page } = await this.#parts.screenOf(user);
+    await waitUntilAsync(
+      async () => (await toggle.isChecked()) === on || (await refusalOn(page)) !== undefined,
+    );
+  }
+
+  async dailyReminderRefusalSeenBy(user: string): Promise<DailyReminderRefusal | undefined> {
+    const { page } = await this.#parts.screenOf(user);
+    return refusalOn(page);
+  }
+
+  async untilTheHourIn(): Promise<void> {
+    throw new Error('The clock of the room server does not move: the scenario must not be @ui');
+  }
+
+  async noticesOf(): Promise<readonly NoticeView[]> {
+    throw new Error('The notices go out from the hourly job: the scenario must not be @ui');
+  }
+
+  async openTheLastNotice(): Promise<void> {
+    throw new Error('The notices go out from the hourly job: the scenario must not be @ui');
+  }
+
+  /**
+   * From the next page it opens, the browser of `user` cannot take the notices: Safari on an iPhone
+   * that opened the web outside the home screen, or a browser where the player blocked them.
+   */
+  async deviceWithoutNotices(user: string, why: DailyReminderRefusal): Promise<void> {
+    const { page } = await this.#parts.screenOf(user);
+    await page.context().addInitScript({
+      content:
+        why === 'blocked'
+          ? `Object.defineProperty(Notification, 'permission', { get: () => 'denied', configurable: true });
+             Notification.requestPermission = async () => 'denied';`
+          : `Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ${JSON.stringify(IPHONE_USER_AGENT)}, configurable: true });`,
+    });
+  }
+
+  /** The switch of the daily reminder in Settings, once it says how the room server keeps it. */
+  async #reminderSwitchOf(user: string): Promise<Locator> {
+    const { page } = await this.#parts.screenOf(user);
+    await page.goto(`${this.#parts.stack.webUrl}/settings`);
+    const toggle = page.getByRole('switch', { name: spanish('dailyReminder.settings.title') });
+    await toggle.waitFor();
+    await waitUntilAsync(() => toggle.isEnabled());
+    return toggle;
   }
 
   // The leagues
@@ -841,7 +943,11 @@ export class E2eLeagues {
     const device = this.#deviceOf(member);
     if (ambience) await this.#open(device, this.#leagueIdOf(name), ambience);
     else await this.startTheLeagueDay(member, name);
-    await answerOn((await this.#parts.screenOf(device)).page, member);
+    const { page } = await this.#parts.screenOf(device);
+    await answerOn(page, member);
+    // The answer and the offer arrive together; «Ahora no» leaves the league on screen.
+    this.#reminderOffers.set(device, await reminderOfferOn(page).isVisible());
+    await notNowToTheReminder(page);
   }
 
   /** Those the home of the league says came in after the member answered, to predict them. */
@@ -1845,4 +1951,25 @@ function rankingLineOf(text: string): RankingLineView {
     nickname: templateOf('league.you').exec(row.name)?.groups?.nickname ?? row.name,
     points: Number(row.points.replaceAll('.', '')),
   };
+}
+
+/** The offer of the daily reminder, over the result of the vote. */
+function reminderOfferOn(page: Page): Locator {
+  return page.getByRole('dialog', { name: spanish('dailyReminder.offer.title') });
+}
+
+/** «Ahora no» to the offer of the daily reminder, if it is open. */
+async function notNowToTheReminder(page: Page): Promise<void> {
+  const offer = reminderOfferOn(page);
+  if (!(await offer.isVisible())) return;
+  await offer.getByRole('button', { name: spanish('dailyReminder.offer.notNow') }).click();
+  await offer.waitFor({ state: 'hidden' });
+}
+
+/** The sheet that says why the device takes no notices, if one is open. */
+async function refusalOn(page: Page): Promise<DailyReminderRefusal | undefined> {
+  const sheet = (key: string) => page.getByRole('dialog', { name: spanish(key) });
+  if (await sheet('dailyReminder.iphone.title').isVisible()) return 'not-on-the-home-screen';
+  if (await sheet('dailyReminder.blocked.title').isVisible()) return 'blocked';
+  return undefined;
 }

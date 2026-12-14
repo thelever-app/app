@@ -86,6 +86,12 @@ import {
   GetDailyDilemmasEndpoint,
 } from '../daily-dilemmas/daily-dilemma.endpoints.ts';
 import {
+  GetDailyReminderEndpoint,
+  RecordDailyReminderOpenedEndpoint,
+  TurnOffDailyReminderEndpoint,
+  TurnOnDailyReminderEndpoint,
+} from '../daily-dilemmas/daily-reminder.endpoints.ts';
+import {
   AnswerLeagueDayEndpoint,
   PredictLeagueDayEndpoint,
   BringBackToLeagueEndpoint,
@@ -183,6 +189,11 @@ export interface RealtimeConfiguration {
    * origin serves unless a test says otherwise.
    */
   readonly appPage?: AppPage;
+  /**
+   * The public key of the notices of the daily reminder (VAPID), which the browsers subscribe
+   * with; none where this server sends no notices.
+   */
+  readonly noticesPublicKey?: string;
 }
 
 /** The HTTP server, not listening yet, and the room sockets attached to it. */
@@ -312,7 +323,14 @@ export async function composeRealtimeServer(
         ),
         ...moderationEndpoints(moderation, runCommand),
         ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
-        ...leagueEndpoints(daily, leagues, firstAccess.sealProvider, runCommand, firstAccess.gate),
+        ...leagueEndpoints(
+          daily,
+          leagues,
+          firstAccess.sealProvider,
+          runCommand,
+          firstAccess.gate,
+          configuration.noticesPublicKey ?? null,
+        ),
         new SentGamePageEndpoint(
           sentGames.getSentGamePreview,
           configuration.appPage ?? new FetchedAppPage(`${webOrigin}/app.html`),
@@ -552,10 +570,15 @@ function leagueEndpoints(
   sealProvider: FirstAccessSealProvider,
   runCommand: RunCommand,
   gate: FirstAccessGate,
+  noticesPublicKey: string | null,
 ): HttpEndpoint[] {
   return (
     [
       new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
+      new GetDailyReminderEndpoint(daily.getDailyReminder, noticesPublicKey),
+      new TurnOnDailyReminderEndpoint(daily.turnOnDailyReminder, runCommand),
+      new TurnOffDailyReminderEndpoint(daily.turnOffDailyReminder, runCommand),
+      new RecordDailyReminderOpenedEndpoint(daily.recordDailyReminderOpened, runCommand),
       new CastDailyVoteEndpoint(
         daily.castDailyVote,
         daily.getDailyDilemmas,
@@ -567,7 +590,7 @@ function leagueEndpoints(
       new LeaguePreviewEndpoint(leagues.getLeaguePreview),
       new GetLeagueEndpoint(leagues.getLeague, runCommand),
       new JoinLeagueEndpoint(leagues.joinLeague, runCommand),
-      new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, runCommand),
+      new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, daily.offerDailyReminder, runCommand),
       new PredictLeagueDayEndpoint(leagues.predictLeagueDay, runCommand),
       new LeaveLeagueEndpoint(leagues.leaveLeague, runCommand),
       new ChangeLeagueProfileEndpoint(leagues.changeLeagueProfile, runCommand),

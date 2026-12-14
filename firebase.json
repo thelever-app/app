@@ -71,7 +71,7 @@
         ]
       },
       {
-        "source": "/config.json",
+        "source": "/@(config.json|sw.js)",
         "headers": [
           {
             "key": "Cache-Control",

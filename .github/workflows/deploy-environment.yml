@@ -95,7 +95,12 @@ jobs:
       # players: no code, and the mount of the secret is cleared, as --set-secrets sets them all.
       # Both send the links to sign in from noreply@thelever.app at Hostinger, whose password
       # Secret Manager keeps as noreply-smtp-password.
+      # The browsers subscribe to the notices of the daily reminder with the public key of the
+      # environment, a variable of its GitHub environment; the hourly job signs them with the
+      # private one, which Secret Manager keeps as vapid-private-key.
       - name: Deploy the room server
+        env:
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
         run: |
           mail_secret="SMTP_PASSWORD=noreply-smtp-password:latest"
           gate_env=",ACCESS_CODE_FILE=/secrets/access-code/value"
@@ -107,7 +112,7 @@ jobs:
           gcloud run deploy realtime --project "$PROJECT" --region europe-southwest1 \
             --image "$(cat image.txt)" \
             --service-account "realtime@$PROJECT.iam.gserviceaccount.com" \
-            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam,DB_POOL_SIZE=3,APP_CHECK=required${gate_env},WEB_ORIGINS=https://$WEB_DOMAIN https://$PROJECT.web.app https://$PROJECT.firebaseapp.com,SMTP_HOST=smtp.hostinger.com,SMTP_USER=noreply@thelever.app" \
+            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam,DB_POOL_SIZE=3,APP_CHECK=required${gate_env},WEB_ORIGINS=https://$WEB_DOMAIN https://$PROJECT.web.app https://$PROJECT.firebaseapp.com,SMTP_HOST=smtp.hostinger.com,SMTP_USER=noreply@thelever.app,VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY" \
             --set-secrets "$secrets" \
             --timeout 3600 --session-affinity --min-instances 0 --max-instances 2 --concurrency 250 \
             --no-cpu-throttling \
@@ -214,13 +219,17 @@ jobs:
       # the room server, which may already do it; a failed run is tried once more, and the next hour
       # tries again. Last, after the web: if it fails, the room server and the web it serves are
       # already in step. The schedules are only for prod (.github/scripts/schedule-job.sh).
+      # The same run sends the notices of the daily reminder due that hour, in its connection.
       - name: Deploy the job that deletes the closed rooms, and its schedule
+        env:
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
         run: |
           gcloud run jobs deploy close-rooms --project "$PROJECT" --region europe-southwest1 \
             --image "$(cat image.txt)" \
             --service-account "realtime@$PROJECT.iam.gserviceaccount.com" \
             --command node --args apps/realtime/src/jobs/close-rooms.ts \
-            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam" \
+            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam,VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY" \
+            --set-secrets "VAPID_PRIVATE_KEY=vapid-private-key:latest" \
             --max-retries 1 --task-timeout 10m \
             --quiet
           .github/scripts/schedule-job.sh close-rooms "0 * * * *"

@@ -14,6 +14,7 @@ import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { YourSentGames } from '../sent-game/your-sent-games.tsx';
 import { DailyDilemmas } from '../daily/daily-dilemmas.tsx';
 import { ModerationNotices } from '../moderation/moderation-notices.tsx';
+import { useOpenedFromANotice } from '../reminder/opened-from-a-notice.ts';
 import { SETTINGS_PATH } from '../settings/settings-paths.ts';
 import screen from './screen.module.css';
 import styles from './home-screen.module.css';
@@ -33,6 +34,7 @@ export function HomeScreen() {
   const install = useInstallOffer();
   const support = useSupportCard();
   const { email } = useAccount();
+  useOpenedFromANotice();
 
   // The start spans the whole window, with the header of the public web, so the app reads as part
   // of it; what is below it keeps the column of the app.

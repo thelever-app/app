@@ -705,6 +705,27 @@
     "label": "Sonido",
     "hint": "Efectos de sonido y vibración"
   },
+  "dailyReminder": {
+    "offer": {
+      "title": "Recordatorio diario",
+      "text": "Un aviso a las 19:00 los días que aún no hayas votado el dilema del día. Se cambia en Ajustes.",
+      "turnOn": "Activar el recordatorio",
+      "notNow": "Ahora no"
+    },
+    "iphone": {
+      "title": "Añade TheLever a tu pantalla de inicio",
+      "text": "En iPhone los avisos solo llegan a la app de la pantalla de inicio. Toca Compartir y después «Añadir a pantalla de inicio». Abre TheLever desde ahí y activa el recordatorio en Ajustes."
+    },
+    "blocked": {
+      "title": "Tu navegador bloquea los avisos de TheLever",
+      "text": "Permite las notificaciones de thelever.app en los ajustes del navegador y vuelve a activar el recordatorio en Ajustes."
+    },
+    "close": "Cerrar",
+    "settings": {
+      "title": "Recordatorio diario",
+      "hint": "Aviso a las 19:00 si no has votado el dilema del día"
+    }
+  },
   "playDilemma": {
     "title": "Nueva sala",
     "firstDilemma": "Empezáis por este dilema",

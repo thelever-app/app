@@ -146,6 +146,7 @@ export {
 } from './http/history.ts';
 export {
   CastDailyVoteRequestDto,
+  CastDailyVoteResponseDto,
   DailyAmbienceDto,
   DailyDilemmaDto,
   DailyDilemmasQueryDto,
@@ -153,10 +154,17 @@ export {
   DailyClassicDilemmaQueryDto,
   DailyClassicDilemmaResponseDto,
   DayDto,
+  TimeZoneDto,
   WorldOutcomeDto,
 } from './http/daily-dilemma.ts';
 export {
+  DailyReminderResponseDto,
+  PushSubscriptionDto,
+  TurnOnDailyReminderRequestDto,
+} from './http/daily-reminder.ts';
+export {
   AnswerLeagueDayRequestDto,
+  AnswerLeagueDayResponseDto,
   ChangeLeagueProfileRequestDto,
   FoundLeagueRequestDto,
   FoundLeagueResponseDto,

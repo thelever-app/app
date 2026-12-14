@@ -1,4 +1,6 @@
 import { type PredictedShare, WorldPrediction } from '../../domain/vos/world-prediction.vo.ts';
+import { InvalidTimeZoneError } from '../../domain/errors/invalid-time-zone.error.ts';
+import { isTimeZone } from '../../domain/services/local-time.ts';
 import { MINIMUM_DAILY_WORLD_ANSWERS } from '../../domain/vos/world-result.vo.ts';
 import type { DailyAmbience } from '../../domain/services/daily-dilemma.ts';
 import { ballotOf } from '../ballot.ts';
@@ -7,7 +9,9 @@ import { inLanguage, scheduledOriginal, today } from '../daily-dilemma-of.ts';
 import { AlreadyVotedError } from '../errors/already-voted.error.ts';
 import { DilemmaOnlyForAdultsError } from '../errors/dilemma-only-for-adults.error.ts';
 import { NoDailyDilemmaError } from '../errors/no-daily-dilemma.error.ts';
+import { OfferDailyReminderUseCase } from './daily-reminder.use-cases.ts';
 import type { Clock } from '../ports/clock.port.ts';
+import type { DailyReminderRepository } from '../ports/daily-reminder-repository.port.ts';
 import type { DailySchedule } from '../ports/daily-schedule.port.ts';
 import type { DailyVoteRepository } from '../ports/daily-vote-repository.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
@@ -29,6 +33,11 @@ export interface CastDailyVoteInput {
   readonly underEighteen: boolean;
   /** The version a league plays, the one of when its day opened; the current one if none. */
   readonly version?: number;
+  /**
+   * The time zone of the device, as IANA names it, when it votes alone: the daily reminder follows
+   * it. A vote given in a league brings none.
+   */
+  readonly timeZone?: string | undefined;
 }
 
 export interface CastDailyVoteOutput {
@@ -36,6 +45,8 @@ export interface CastDailyVoteOutput {
   readonly version: number;
   /** The position of the option voted, the same in every translation. */
   readonly position: number;
+  /** Whether to offer the daily reminder: the first time the player votes alone from a device. */
+  readonly offerReminder: boolean;
 }
 
 /**
@@ -43,7 +54,9 @@ export interface CastDailyVoteOutput {
  * the vote counts once in the world result and is kept a day after the day ends everywhere, then
  * only its count stays. The vote that brings the answers to MINIMUM_DAILY_WORLD_ANSWERS publishes
  * the world result of that version for the first time, without waiting for the hour: there was no
- * result before to compare it with. Never the spicy one from someone under 18.
+ * result before to compare it with. Never the spicy one from someone under 18. The first vote alone
+ * of the player offers the daily reminder, and every vote alone makes it follow the clock and the
+ * language of the device.
  */
 export class CastDailyVoteUseCase {
   readonly #dilemmaRepository: DilemmaRepository;
@@ -51,6 +64,7 @@ export class CastDailyVoteUseCase {
   readonly #votes: DailyVoteRepository;
   readonly #worldResults: WorldResultRepository;
   readonly #clock: Clock;
+  readonly #offerReminder: OfferDailyReminderUseCase;
 
   constructor(
     dilemmaRepository: DilemmaRepository,
@@ -58,12 +72,14 @@ export class CastDailyVoteUseCase {
     votes: DailyVoteRepository,
     worldResults: WorldResultRepository,
     clock: Clock,
+    reminders: DailyReminderRepository,
   ) {
     this.#dilemmaRepository = dilemmaRepository;
     this.#schedule = schedule;
     this.#votes = votes;
     this.#worldResults = worldResults;
     this.#clock = clock;
+    this.#offerReminder = new OfferDailyReminderUseCase(reminders);
   }
 
   async execute({
@@ -75,8 +91,10 @@ export class CastDailyVoteUseCase {
     worldPrediction,
     underEighteen,
     version,
+    timeZone,
   }: CastDailyVoteInput): Promise<CastDailyVoteOutput> {
     today(day, this.#clock);
+    if (timeZone !== undefined && !isTimeZone(timeZone)) throw new InvalidTimeZoneError(timeZone);
     const original = await scheduledOriginal(
       this.#dilemmaRepository,
       this.#schedule,
@@ -123,7 +141,15 @@ export class CastDailyVoteUseCase {
         { dilemmaId, version: voted },
       ]);
     }
-    return { dilemmaId: ballot.dilemmaId, version: ballot.version, position: ballot.position };
+    const offerReminder =
+      timeZone !== undefined &&
+      (await this.#offerReminder.execute({ identity, timeZone, language })).offerReminder;
+    return {
+      dilemmaId: ballot.dilemmaId,
+      version: ballot.version,
+      position: ballot.position,
+      offerReminder,
+    };
   }
 }
 

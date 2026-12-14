@@ -705,6 +705,27 @@
     "label": "Suono",
     "hint": "Effetti sonori e vibrazione"
   },
+  "dailyReminder": {
+    "offer": {
+      "title": "Promemoria quotidiano",
+      "text": "Una notifica alle 19:00 nei giorni in cui non hai ancora votato il dilemma del giorno. Si cambia in Impostazioni.",
+      "turnOn": "Attiva il promemoria",
+      "notNow": "Non ora"
+    },
+    "iphone": {
+      "title": "Aggiungi TheLever alla schermata Home",
+      "text": "Su iPhone le notifiche arrivano solo all’app della schermata Home. Tocca Condividi e poi «Aggiungi alla schermata Home». Apri TheLever da lì e attiva il promemoria in Impostazioni."
+    },
+    "blocked": {
+      "title": "Il tuo browser blocca le notifiche di TheLever",
+      "text": "Consenti le notifiche di thelever.app nelle impostazioni del browser e riattiva il promemoria in Impostazioni."
+    },
+    "close": "Chiudi",
+    "settings": {
+      "title": "Promemoria quotidiano",
+      "hint": "Notifica alle 19:00 se non hai votato il dilemma del giorno"
+    }
+  },
   "playDilemma": {
     "title": "Nuova stanza",
     "firstDilemma": "Iniziate con questo dilemma",

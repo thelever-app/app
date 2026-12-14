@@ -1,5 +1,5 @@
 import type { LanguageDto } from '@thelever-app/protocol';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { useAccount } from '../account/account-context.tsx';
@@ -12,6 +12,13 @@ import { useDonationUrl } from '../config/donation-url.tsx';
 import { legalPathsIn } from '../first-access/legal-links.ts';
 import { HOME_PATH } from '../home-path.ts';
 import screen from '../screens/screen.module.css';
+import { useBrowserNotices } from '../reminder/browser-notices.tsx';
+import { DailyReminderRefusal } from '../reminder/daily-reminder-sheets.tsx';
+import {
+  type ReminderRefusal,
+  useTurnOnTheDailyReminder,
+} from '../reminder/turn-on-the-daily-reminder.ts';
+import { useRoomApi } from '../room/room-api-context.tsx';
 import { useMuted } from '../sound/sound-context.tsx';
 import { LANGUAGE_NAMES, LanguageSheet } from './language-sheet.tsx';
 import { SettingsHeader } from './settings-header.tsx';
@@ -60,6 +67,89 @@ function Block({ title, children }: { readonly title: string; readonly children:
       <h2 className={styles.blockTitle}>{title}</h2>
       <div className={styles.rows}>{children}</div>
     </section>
+  );
+}
+
+/**
+ * «Recordatorio diario»: on or off, as the room server keeps it for the device. Turning it on asks
+ * the browser for the notices, and says why if this device cannot take them. Not where the browser
+ * never takes notices, nor where the room server sends none.
+ */
+function DailyReminderRow() {
+  const { t } = useTranslation();
+  const api = useRoomApi();
+  const notices = useBrowserNotices();
+  const turnOn = useTurnOnTheDailyReminder();
+  const titleId = useId();
+  const detailId = useId();
+  // Undefined while it is asked for; null where there is no daily reminder to change.
+  const [on, setOn] = useState<boolean | null | undefined>(undefined);
+  const [changing, setChanging] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [refusal, setRefusal] = useState<ReminderRefusal>();
+
+  const takesNotices = notices.here() !== 'unavailable';
+
+  useEffect(() => {
+    if (!takesNotices) return;
+    let active = true;
+    api.dailyReminder().then(
+      (reminder) => active && setOn(reminder.publicKey === null ? null : reminder.on),
+      () => active && setOn(null),
+    );
+    return () => {
+      active = false;
+    };
+  }, [api, takesNotices]);
+
+  if (!takesNotices || on === null) return null;
+
+  // From the touch itself, so the browser may ask for the notices.
+  const change = async (next: boolean) => {
+    setChanging(true);
+    setFailed(false);
+    try {
+      if (!next) {
+        await api.turnOffDailyReminder();
+        setOn(false);
+      } else {
+        const turned = await turnOn();
+        if (turned === 'on') setOn(true);
+        else if (turned !== 'unanswered') setRefusal(turned);
+      }
+    } catch {
+      setFailed(true);
+    }
+    setChanging(false);
+  };
+
+  return (
+    <>
+      <label className={styles.row}>
+        <Icon name={on ? 'notificationsActive' : 'notificationsOff'} size={22} />
+        <span className={styles.rowText}>
+          <span id={titleId}>{t('dailyReminder.settings.title')}</span>
+          {failed ? (
+            <span id={detailId} role="alert" className={styles.rowDetail}>
+              {t('roomErrors.unknown')}
+            </span>
+          ) : (
+            <span id={detailId} className={styles.rowDetail}>
+              {t('dailyReminder.settings.hint')}
+            </span>
+          )}
+        </span>
+        <Switch
+          checked={on === true}
+          disabled={on === undefined || changing}
+          aria-labelledby={titleId}
+          aria-describedby={detailId}
+          data-testid="daily-reminder-switch"
+          onChange={(event) => void change(event.target.checked)}
+        />
+      </label>
+      {refusal && <DailyReminderRefusal refusal={refusal} onClose={() => setRefusal(undefined)} />}
+    </>
   );
 }
 
@@ -174,6 +264,7 @@ export function SettingsScreen({
               onChange={(event) => setMuted(!event.target.checked)}
             />
           </label>
+          <DailyReminderRow />
         </Block>
         <Block title={t('appSettings.myGames')}>
           {screenOf(

@@ -59,6 +59,16 @@ export class GameWorld extends World {
   /** The daily dilemma the players had before a step moved the clock. */
   dailyDilemmaBefore: string | undefined;
 
+  /**
+   * Whether the player voted today's dilemma and the vote waits for the step that says what they
+   * predict; the next step that needs it casts it with an even prediction.
+   */
+  dailyVotePending = false;
+  dailyReminderSwitched = false;
+
+  /** How many notices each user had got before the clock struck the hour of the reminder. */
+  noticesBefore = new Map<string, number>();
+
   /** The answers the world result counted of the daily dilemma before a step voted it. */
   worldAnswersBefore: number | undefined;
 

@@ -22,6 +22,7 @@ import {
   EraseDilemmasDataUseCase,
   ExportDilemmasDataUseCase,
   ForgetDailyVotesOfUseCase,
+  type DailyReminderRepository,
   type DailyVoteRepository,
   type WorldResultRepository,
 } from '@thelever-app/dilemmas';
@@ -94,6 +95,7 @@ export interface PrivacyDependencies {
   readonly history: HistoryRepository;
   readonly worldResults: WorldResultRepository;
   readonly dailyVotes: DailyVoteRepository;
+  readonly dailyReminders: DailyReminderRepository;
   readonly likes: DilemmaLikes;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
@@ -219,8 +221,8 @@ export function personalDataUseCases(
       new EraseConsentDataUseCase(analyticsObjections),
     ),
     dilemmasPersonalData(
-      new ExportDilemmasDataUseCase(worldResults, dailyVotes),
-      new EraseDilemmasDataUseCase(worldResults, dailyVotes),
+      new ExportDilemmasDataUseCase(worldResults, dailyVotes, dependencies.dailyReminders),
+      new EraseDilemmasDataUseCase(worldResults, dailyVotes, dependencies.dailyReminders),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
     leaguePersonalData(

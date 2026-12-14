@@ -1,6 +1,12 @@
 import {
   CastDailyVoteUseCase,
   Dilemma,
+  GetDailyReminderUseCase,
+  OfferDailyReminderUseCase,
+  RecordDailyReminderOpenedUseCase,
+  SendDailyRemindersUseCase,
+  TurnOffDailyReminderUseCase,
+  TurnOnDailyReminderUseCase,
   FindDailyVoteUseCase,
   FindScheduledDailyDilemmaUseCase,
   ForgetEndedDailyVotesUseCase,
@@ -12,10 +18,12 @@ import {
   type DailyDilemmaOutput,
 } from '@thelever-app/dilemmas';
 import {
+  InMemoryDailyReminderRepository,
   InMemoryDailySchedule,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
   InMemoryWorldResultRepository,
+  RecordingNotifier,
 } from '@thelever-app/dilemmas/in-memory';
 import {
   AdultsOnlyLeagueError,
@@ -59,12 +67,14 @@ import {
   SequentialIdGenerator,
   SequentialLinkIdGenerator,
 } from '@thelever-app/game/in-memory';
+import { LeaguesWaitingInGame } from '@thelever-app/integrations/dilemmas';
 import { DilemmasDailyDilemmas } from '@thelever-app/integrations/game';
 import { FirstAccessRequiredError } from '@thelever-app/integrations/first-access';
 import type {
   DailyAmbience,
   DailyCardView,
   DailyDilemmaView,
+  DailyReminderRefusal,
   DailyResultView,
   DailyVoteFromTheWidgetView,
   LeagueDailyDilemmaView,
@@ -74,6 +84,7 @@ import type {
   LeagueRevealView,
   LeagueSetup,
   MentalistCardView,
+  NoticeView,
   RankingLineView,
   ReportedDilemma,
   ReportReason,
@@ -87,6 +98,7 @@ import type {
 import { NEW_LEAGUE_AVATAR } from './driver.ts';
 
 const MADRID = 'Europe/Madrid';
+const QUARTER_OF_AN_HOUR_MS = 15 * 60 * 1000;
 /** How far into its day a member opens the league on another day of the week: 10:00. */
 const MORNING_MS = 10 * 60 * 60 * 1000;
 /** The visitor of the public web, who votes alone or creates a room from it, or sees the widget. */
@@ -143,6 +155,11 @@ export class AcceptanceLeagues {
   readonly #dilemmas = new InMemoryDilemmaRepository();
   readonly #schedule = new InMemoryDailySchedule();
   readonly #dailyVotes = new InMemoryDailyVoteRepository();
+  readonly #dailyReminders = new InMemoryDailyReminderRepository();
+  /** Where the notices of the daily reminder go, instead of the browsers. */
+  readonly #notifier = new RecordingNotifier();
+  /** Whether the last vote of each user offered them the daily reminder. */
+  readonly #reminderOffers = new Map<string, boolean>();
   #world = this.#newWorld();
   readonly #days = new InMemoryLeagueDayRepository();
   readonly #leagues = new InMemoryLeagueRepository(this.#days);
@@ -197,6 +214,11 @@ export class AcceptanceLeagues {
   /** The votes of the day, which deleting the data of a player forgets. */
   get dailyVotes(): InMemoryDailyVoteRepository {
     return this.#dailyVotes;
+  }
+
+  /** The daily reminders, which deleting the data of a player forgets. */
+  get dailyReminders(): InMemoryDailyReminderRepository {
+    return this.#dailyReminders;
   }
 
   /** The leagues and their days, which deleting the data of a player forgets. */
@@ -320,23 +342,138 @@ export class AcceptanceLeagues {
       option = 0,
     }: { readonly worldPrediction: readonly number[]; readonly option?: number },
   ): Promise<void> {
+    await this.#voteAlone(user, 'classic', { worldPrediction, option });
+  }
+
+  /** As the screen of the daily dilemma votes it alone, with the clock of the device. */
+  async #voteAlone(
+    user: string,
+    ambience: DailyAmbience,
+    {
+      worldPrediction,
+      option,
+    }: { readonly worldPrediction: readonly number[]; readonly option: number },
+  ): Promise<void> {
     await this.#parts.ensureDevice(user);
     await this.#parts.ensureFirstAccess(user);
-    const [classic] = await this.#dailyOf(user);
-    if (!classic) throw new Error('No daily dilemma today');
-    this.#votedDilemmas.set(user, classic.dilemmaId);
-    await this.#castDailyVote().execute({
+    const daily = (await this.#dailyOf(user)).find((each) => each.ambience === ambience);
+    if (!daily) throw new Error(`No ${ambience} daily dilemma today`);
+    if (ambience === 'classic') this.#votedDilemmas.set(user, daily.dilemmaId);
+    const { offerReminder } = await this.#castDailyVote().execute({
       identity: this.#parts.identityOf(user),
       day: this.#todayOf(user),
-      ambience: 'classic',
-      language: classic.language,
-      optionId: classic.options[option]!.optionId,
-      worldPrediction: classic.options.map(({ optionId }, at) => ({
+      ambience,
+      language: daily.language,
+      optionId: daily.options[option]!.optionId,
+      worldPrediction: daily.options.map(({ optionId }, at) => ({
         optionId,
         share: worldPrediction[at] ?? 0,
       })),
       underEighteen: await this.#underEighteen(user),
+      timeZone: this.#timeZoneOf(user),
     });
+    this.#reminderOffers.set(user, offerReminder);
+  }
+
+  // The daily reminder
+
+  async turnDownTheDailyReminder(user: string): Promise<void> {
+    await this.#voteAlone(user, 'spicy', { worldPrediction: [50, 50], option: 0 });
+    if (!this.#reminderOffers.get(user)) throw new Error(`${user} was not offered the reminder`);
+    this.#reminderOffers.set(user, false);
+  }
+
+  async dailyReminderOfferedTo(user: string): Promise<boolean> {
+    return this.#reminderOffers.get(this.#devices.get(user) ?? user) ?? false;
+  }
+
+  async acceptTheDailyReminder(user: string): Promise<void> {
+    if (!this.#reminderOffers.get(user)) throw new Error(`${user} was not offered the reminder`);
+    this.#reminderOffers.set(user, false);
+    await this.#turnOnTheDailyReminder(user);
+  }
+
+  async dailyReminderOnFor(user: string): Promise<boolean> {
+    const { on } = await new GetDailyReminderUseCase(this.#dailyReminders).execute({
+      identity: this.#parts.identityOf(user),
+    });
+    return on;
+  }
+
+  async switchTheDailyReminderInSettings(user: string, on: boolean): Promise<void> {
+    await this.#parts.ensureDevice(user);
+    if (on) await this.#turnOnTheDailyReminder(user);
+    else {
+      await new TurnOffDailyReminderUseCase(this.#dailyReminders).execute({
+        identity: this.#parts.identityOf(user),
+      });
+    }
+  }
+
+  async dailyReminderRefusalSeenBy(): Promise<DailyReminderRefusal | undefined> {
+    throw new Error('Only the browser refuses the notices: the scenario must be @screen');
+  }
+
+  async untilTheHourIn(timeZone: string, hour: number): Promise<void> {
+    const clock = this.#parts.clock;
+    // To the next quarter of an hour, and on by quarters until the clock there strikes that hour.
+    clock.advance(QUARTER_OF_AN_HOUR_MS - (clock.now().getTime() % QUARTER_OF_AN_HOUR_MS));
+    while (!strikes(clock.now(), timeZone, hour)) clock.advance(QUARTER_OF_AN_HOUR_MS);
+  }
+
+  async noticesOf(user: string): Promise<readonly NoticeView[]> {
+    const endpoint = this.#endpointOf(user);
+    const notices: NoticeView[] = [];
+    for (const { endpoint: to, question, league } of this.#notifier.sent()) {
+      if (to === endpoint) {
+        notices.push({ dilemmaId: await this.#dailyDilemmaAsking(question), league });
+      }
+    }
+    return notices;
+  }
+
+  async deviceWithoutNotices(): Promise<void> {
+    throw new Error('Only the browser refuses the notices: the scenario must be @screen');
+  }
+
+  /** The classic daily dilemma that asks that, in any language. */
+  async #dailyDilemmaAsking(question: string): Promise<string> {
+    for (const { ambience, dilemmaId } of this.#scheduled) {
+      if (ambience !== 'classic') continue;
+      const original = await this.#dilemmas.findById(dilemmaId);
+      if (!original) continue;
+      const english = await this.#dilemmas.findTranslation(
+        { dilemmaId, version: original.version },
+        'en',
+      );
+      if (original.text === question || english?.text === question) return dilemmaId;
+    }
+    throw new Error(`No daily dilemma asks "${question}"`);
+  }
+
+  async openTheLastNotice(user: string): Promise<void> {
+    if ((await this.noticesOf(user)).length === 0) throw new Error(`${user} got no notice`);
+    await new RecordDailyReminderOpenedUseCase(this.#dailyReminders).execute({
+      identity: this.#parts.identityOf(user),
+    });
+  }
+
+  /** As the browser of the device subscribes when the player allows the notices. */
+  async #turnOnTheDailyReminder(user: string): Promise<void> {
+    await new TurnOnDailyReminderUseCase(this.#dailyReminders).execute({
+      identity: this.#parts.identityOf(user),
+      subscription: {
+        endpoint: this.#endpointOf(user),
+        keys: { p256dh: 'TestP256dh', auth: 'TestAuth' },
+      },
+      timeZone: this.#timeZoneOf(user),
+      language: this.#languages.get(user) ?? 'es',
+    });
+  }
+
+  /** Where the push service of the browser of `user` takes their notices. */
+  #endpointOf(user: string): string {
+    return `https://push.example/${encodeURIComponent(this.#parts.identityOf(user))}`;
   }
 
   async tryToVoteTheDailyDilemma(user: string): Promise<void> {
@@ -499,6 +636,22 @@ export class AcceptanceLeagues {
 
   async sweep(): Promise<void> {
     await new SweepLeaguesUseCase(this.#leagues, this.#days, this.#parts.clock).execute();
+    await new SendDailyRemindersUseCase(
+      this.#dailyReminders,
+      this.#dailyVotes,
+      this.#schedule,
+      this.#dilemmas,
+      new LeaguesWaitingInGame(
+        new ListYourLeaguesUseCase(
+          this.#leagues,
+          this.#days,
+          this.#dailyDilemmas(),
+          this.#parts.clock,
+        ),
+      ),
+      this.#notifier,
+      this.#parts.clock,
+    ).execute();
     await new ForgetEndedDailyVotesUseCase(this.#dailyVotes, this.#parts.clock).execute();
     await new PublishDailyWorldResultsUseCase(
       this.#schedule,
@@ -821,6 +974,14 @@ export class AcceptanceLeagues {
         .filter(({ memberId, inactive }) => memberId !== view.youId && !inactive)
         .map(({ memberId }) => ({ playerId: memberId, vote: today.dilemma.optionIds[1]! })),
     });
+    // As the route of the answer does after it, with the clock and the language of the device.
+    const device = this.#devices.get(member) ?? member;
+    const { offerReminder } = await new OfferDailyReminderUseCase(this.#dailyReminders).execute({
+      identity: this.#deviceIdentityOf(member),
+      timeZone: this.#timeZoneOf(device),
+      language: 'es',
+    });
+    this.#reminderOffers.set(device, offerReminder);
     this.#memberIds.set(member, view.youId);
     if (view.leagueId === this.#scenarioLeague) {
       this.#firstAnsweredDay ??= today.day;
@@ -1220,7 +1381,11 @@ export class AcceptanceLeagues {
   }
 
   #todayOf(user: string): string {
-    return dayOf(this.#parts.clock.now(), this.#timeZones.get(user) ?? MADRID);
+    return dayOf(this.#parts.clock.now(), this.#timeZoneOf(user));
+  }
+
+  #timeZoneOf(user: string): string {
+    return this.#timeZones.get(user) ?? MADRID;
   }
 
   async #underEighteen(user: string): Promise<boolean> {
@@ -1249,6 +1414,7 @@ export class AcceptanceLeagues {
       this.#dailyVotes,
       this.#world,
       this.#parts.clock,
+      this.#dailyReminders,
     );
   }
 
@@ -1387,4 +1553,16 @@ function nicknamesOf(view: LeagueView): (memberId: string) => string {
 function rankingLines(view: LeagueView, ranking: LeagueView['week']['ranking']): RankingLineView[] {
   const nicknameOf = nicknamesOf(view);
   return ranking.map(({ playerId, points }) => ({ nickname: nicknameOf(playerId), points }));
+}
+
+/** Whether the clock of that time zone shows that hour, on the hour, at that instant. */
+function strikes(at: Date, timeZone: string, hour: number): boolean {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(at);
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return value('hour') === hour && value('minute') === 0;
 }

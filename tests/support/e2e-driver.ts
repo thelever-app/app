@@ -5749,6 +5749,8 @@ export class E2eDriver implements GameDriver {
     await context.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true });
     });
+    // A browser that takes the notices of TheLever from a push service of test.
+    await context.addInitScript({ content: NOTICES_OF_TEST });
     const screen: PlayerScreen = {
       context,
       page: await context.newPage(),
@@ -8387,6 +8389,25 @@ export class E2eDriver implements GameDriver {
   readonly untilMidnightIn: GameDriver['untilMidnightIn'] = () => this.#daily.untilMidnightIn();
   readonly timePasses: GameDriver['timePasses'] = () => this.#daily.timePasses();
   readonly sweep: GameDriver['sweep'] = () => this.#daily.sweep();
+  readonly turnDownTheDailyReminder: GameDriver['turnDownTheDailyReminder'] = (...args) =>
+    this.#daily.turnDownTheDailyReminder(...args);
+  readonly dailyReminderOfferedTo: GameDriver['dailyReminderOfferedTo'] = (...args) =>
+    this.#daily.dailyReminderOfferedTo(...args);
+  readonly acceptTheDailyReminder: GameDriver['acceptTheDailyReminder'] = (...args) =>
+    this.#daily.acceptTheDailyReminder(...args);
+  readonly dailyReminderOnFor: GameDriver['dailyReminderOnFor'] = (...args) =>
+    this.#daily.dailyReminderOnFor(...args);
+  readonly switchTheDailyReminderInSettings: GameDriver['switchTheDailyReminderInSettings'] = (
+    ...args
+  ) => this.#daily.switchTheDailyReminderInSettings(...args);
+  readonly dailyReminderRefusalSeenBy: GameDriver['dailyReminderRefusalSeenBy'] = (...args) =>
+    this.#daily.dailyReminderRefusalSeenBy(...args);
+  readonly untilTheHourIn: GameDriver['untilTheHourIn'] = () => this.#daily.untilTheHourIn();
+  readonly noticesOf: GameDriver['noticesOf'] = () => this.#daily.noticesOf();
+  readonly openTheLastNotice: GameDriver['openTheLastNotice'] = () =>
+    this.#daily.openTheLastNotice();
+  readonly deviceWithoutNotices: GameDriver['deviceWithoutNotices'] = (...args) =>
+    this.#daily.deviceWithoutNotices(...args);
   readonly leagueOf: GameDriver['leagueOf'] = (...args) => this.#daily.leagueOf(...args);
   readonly leagueTimeZone: GameDriver['leagueTimeZone'] = (...args) =>
     this.#daily.leagueTimeZone(...args);
@@ -8918,6 +8939,24 @@ interface DeviceLog {
   readonly vibrations: number;
   readonly moved: string[];
 }
+
+/**
+ * The notices of the browser in the run: the player allows them, and the browser gets a made-up
+ * subscription, at the address of a push service the room server takes. The room server keeps it
+ * and sends nothing to it: the run has no private key to send with.
+ */
+const NOTICES_OF_TEST = `
+if ('Notification' in window && 'PushManager' in window) {
+  Object.defineProperty(Notification, 'permission', { get: () => 'granted', configurable: true });
+  Notification.requestPermission = async () => 'granted';
+  PushManager.prototype.getSubscription = async () => null;
+  PushManager.prototype.subscribe = async () => {
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/e2e-' + crypto.randomUUID();
+    const keys = { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) };
+    return { endpoint, toJSON: () => ({ endpoint, keys }) };
+  };
+}
+`;
 
 /**
  * Installed in every page before the web loads, as plain JavaScript run in the browser: it names

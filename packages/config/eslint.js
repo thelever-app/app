@@ -182,6 +182,11 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
     extends: [reactHooks.configs.flat.recommended],
   },
+  // The worker that shows the notices of the daily reminder, served as it is written.
+  {
+    files: ['apps/web/public/sw.js'],
+    languageOptions: { globals: globals.serviceworker },
+  },
   {
     files: ['apps/web/**/*.{ts,tsx}'],
     ignores: ['apps/web/src/room/simulated-room-connection.ts'],

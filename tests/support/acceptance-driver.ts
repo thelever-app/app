@@ -4417,8 +4417,16 @@ export class AcceptanceDriver implements GameDriver {
         new EraseConsentDataUseCase(this.#analyticsObjections),
       ),
       dilemmasPersonalData(
-        new ExportDilemmasDataUseCase(this.#worldResults, this.#daily.dailyVotes),
-        new EraseDilemmasDataUseCase(this.#worldResults, this.#daily.dailyVotes),
+        new ExportDilemmasDataUseCase(
+          this.#worldResults,
+          this.#daily.dailyVotes,
+          this.#daily.dailyReminders,
+        ),
+        new EraseDilemmasDataUseCase(
+          this.#worldResults,
+          this.#daily.dailyVotes,
+          this.#daily.dailyReminders,
+        ),
       ),
       gamePersonalData(
         new ExportLikesUseCase(this.#likes),
@@ -4640,7 +4648,13 @@ export class AcceptanceDriver implements GameDriver {
               new AnalyticsEventsInAnalytics(new EraseAnalyticsDataUseCase(this.#analyticsEvents)),
             ),
           ),
-          followsTheAccount(new MergeDilemmasUseCase(this.#worldResults, this.#daily.dailyVotes)),
+          followsTheAccount(
+            new MergeDilemmasUseCase(
+              this.#worldResults,
+              this.#daily.dailyVotes,
+              this.#daily.dailyReminders,
+            ),
+          ),
           followsTheAccount(new MergeModerationUseCase({ issues, notices })),
           followsTheAccount(
             new MergeGameUseCase({
@@ -5988,6 +6002,62 @@ export class AcceptanceDriver implements GameDriver {
       this.#daily.widgetLayoutSeenBy as (
         ...each: unknown[]
       ) => ReturnType<GameDriver['widgetLayoutSeenBy']>
+    )(...args);
+  readonly turnDownTheDailyReminder: GameDriver['turnDownTheDailyReminder'] = (...args) =>
+    (
+      this.#daily.turnDownTheDailyReminder as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['turnDownTheDailyReminder']>
+    )(...args);
+  readonly dailyReminderOfferedTo: GameDriver['dailyReminderOfferedTo'] = (...args) =>
+    (
+      this.#daily.dailyReminderOfferedTo as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyReminderOfferedTo']>
+    )(...args);
+  readonly acceptTheDailyReminder: GameDriver['acceptTheDailyReminder'] = (...args) =>
+    (
+      this.#daily.acceptTheDailyReminder as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['acceptTheDailyReminder']>
+    )(...args);
+  readonly dailyReminderOnFor: GameDriver['dailyReminderOnFor'] = (...args) =>
+    (
+      this.#daily.dailyReminderOnFor as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyReminderOnFor']>
+    )(...args);
+  readonly switchTheDailyReminderInSettings: GameDriver['switchTheDailyReminderInSettings'] = (
+    ...args
+  ) =>
+    (
+      this.#daily.switchTheDailyReminderInSettings as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['switchTheDailyReminderInSettings']>
+    )(...args);
+  readonly dailyReminderRefusalSeenBy: GameDriver['dailyReminderRefusalSeenBy'] = (...args) =>
+    (
+      this.#daily.dailyReminderRefusalSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['dailyReminderRefusalSeenBy']>
+    )(...args);
+  readonly untilTheHourIn: GameDriver['untilTheHourIn'] = (...args) =>
+    (
+      this.#daily.untilTheHourIn as (...each: unknown[]) => ReturnType<GameDriver['untilTheHourIn']>
+    )(...args);
+  readonly noticesOf: GameDriver['noticesOf'] = (...args) =>
+    (this.#daily.noticesOf as (...each: unknown[]) => ReturnType<GameDriver['noticesOf']>)(...args);
+  readonly deviceWithoutNotices: GameDriver['deviceWithoutNotices'] = (...args) =>
+    (
+      this.#daily.deviceWithoutNotices as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['deviceWithoutNotices']>
+    )(...args);
+  readonly openTheLastNotice: GameDriver['openTheLastNotice'] = (...args) =>
+    (
+      this.#daily.openTheLastNotice as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['openTheLastNotice']>
     )(...args);
   readonly leagueOf: GameDriver['leagueOf'] = (...args) =>
     (this.#daily.leagueOf as (...each: unknown[]) => ReturnType<GameDriver['leagueOf']>)(...args);

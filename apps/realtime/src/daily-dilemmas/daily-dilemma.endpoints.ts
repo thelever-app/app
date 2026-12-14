@@ -6,6 +6,7 @@ import type {
 import type { SealProvider } from '@thelever-app/game';
 import {
   CastDailyVoteRequestDto,
+  CastDailyVoteResponseDto,
   DailyClassicDilemmaQueryDto,
   DailyClassicDilemmaResponseDto,
   DailyDilemmasQueryDto,
@@ -69,7 +70,8 @@ export class GetDailyClassicDilemmaEndpoint implements HttpEndpoint {
 
 /**
  * POST /daily-dilemmas/votes: the device votes a daily dilemma alone, with its prediction of the
- * world; it answers with the daily dilemmas of the day, the one voted with its result.
+ * world; it answers with the daily dilemmas of the day, the one voted with its result, and whether
+ * to offer the daily reminder.
  */
 export class CastDailyVoteEndpoint implements HttpEndpoint {
   readonly method = 'post';
@@ -96,7 +98,9 @@ export class CastDailyVoteEndpoint implements HttpEndpoint {
     const body = parseBody(CastDailyVoteRequestDto, req.body);
     const identity = identityOf(res);
     const { underEighteen } = await this.#seals.sealFor(identity);
-    await this.#runCommand(() => this.#castDailyVote.execute({ identity, ...body, underEighteen }));
+    const { offerReminder } = await this.#runCommand(() =>
+      this.#castDailyVote.execute({ identity, ...body, underEighteen }),
+    );
     instruments().dailyVotes.add(1, { ambience: body.ambience });
     const dilemmas = await this.#getDailyDilemmas.execute({
       identity,
@@ -104,6 +108,6 @@ export class CastDailyVoteEndpoint implements HttpEndpoint {
       language: body.language,
       underEighteen,
     });
-    res.status(201).json(DailyDilemmasResponseDto.parse({ dilemmas }));
+    res.status(201).json(CastDailyVoteResponseDto.parse({ dilemmas, offerReminder }));
   }
 }

@@ -100,6 +100,8 @@ import {
   NoDailyDilemmaError,
   NotTodayError,
   UnknownOptionError,
+  InvalidTimeZoneError as InvalidDeviceTimeZoneError,
+  InvalidPushSubscriptionError,
 } from '@thelever-app/dilemmas';
 import { NotCurrentVersionError } from '@thelever-app/consent';
 import {
@@ -195,6 +197,9 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   // Dilemmas' own, from the daily dilemmas.
   [NoDailyDilemmaError, 'no-daily-dilemma'],
   [NotTodayError, 'not-today'],
+  // Dilemmas' own, from the daily reminder.
+  [InvalidDeviceTimeZoneError, 'invalid-time-zone'],
+  [InvalidPushSubscriptionError, 'invalid-message'],
   // The leagues (glossary, «Liga»).
   [LeagueNotFoundError, 'league-not-found'],
   [NotInTheLeagueError, 'not-in-the-league'],

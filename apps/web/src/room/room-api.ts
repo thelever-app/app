@@ -31,8 +31,12 @@ import {
   WorldResultResponseDto,
   predictionQueryOf,
   type CastDailyVoteRequestDto,
+  CastDailyVoteResponseDto,
+  AnswerLeagueDayResponseDto,
   type DailyDilemmaDto,
   DailyDilemmasResponseDto,
+  DailyReminderResponseDto,
+  type TurnOnDailyReminderRequestDto,
   type FoundLeagueRequestDto,
   FoundLeagueResponseDto,
   type AnswerLeagueDayRequestDto,
@@ -96,8 +100,18 @@ export interface RoomApi {
   ): Promise<WorldResultResponseDto>;
   /** The daily dilemmas of the day of the device, in its language, with what it voted. */
   dailyDilemmas(day: string, language: string): Promise<readonly DailyDilemmaDto[]>;
-  /** Votes a daily dilemma alone, predicting the world; the daily dilemmas again, the voted one with its result. */
-  castDailyVote(request: CastDailyVoteRequestDto): Promise<readonly DailyDilemmaDto[]>;
+  /**
+   * Votes a daily dilemma alone, predicting the world; the daily dilemmas again, the voted one with
+   * its result, and whether the daily reminder is offered, which happens once.
+   */
+  castDailyVote(request: CastDailyVoteRequestDto): Promise<CastDailyVoteResponseDto>;
+  /** Whether the daily reminder of the device is on, and the key its browser subscribes with. */
+  dailyReminder(): Promise<DailyReminderResponseDto>;
+  /** Turns the daily reminder on, with how the browser takes the notices. */
+  turnOnDailyReminder(request: TurnOnDailyReminderRequestDto): Promise<void>;
+  turnOffDailyReminder(): Promise<void>;
+  /** The player opened a notice of the daily reminder. */
+  dailyReminderOpened(): Promise<void>;
   /** Founds a league; its id, the secret of its link. */
   foundLeague(request: FoundLeagueRequestDto): Promise<FoundLeagueResponseDto>;
   /** The leagues of the device, for the home. */
@@ -107,7 +121,10 @@ export interface RoomApi {
   /** What a member sees of the league, the daily dilemma in that language. */
   league(leagueId: string, language: string): Promise<LeagueDto>;
   joinLeague(leagueId: string, nickname: string, avatar: AvatarDto): Promise<void>;
-  answerLeagueDay(leagueId: string, answer: AnswerLeagueDayRequestDto): Promise<void>;
+  answerLeagueDay(
+    leagueId: string,
+    answer: AnswerLeagueDayRequestDto,
+  ): Promise<AnswerLeagueDayResponseDto>;
   /** A member who answered a daily dilemma of the day predicts who came in after. */
   predictLeagueDay(leagueId: string, prediction: PredictLeagueDayRequestDto): Promise<void>;
   leaveLeague(leagueId: string): Promise<void>;
@@ -447,8 +464,12 @@ export function httpRoomApi({
           DailyDilemmasResponseDto,
         )
       ).dilemmas,
-    castDailyVote: async (request) =>
-      (await call('POST', '/daily-dilemmas/votes', DailyDilemmasResponseDto, request)).dilemmas,
+    castDailyVote: (request) =>
+      call('POST', '/daily-dilemmas/votes', CastDailyVoteResponseDto, request),
+    dailyReminder: () => call('GET', '/daily-reminder', DailyReminderResponseDto),
+    turnOnDailyReminder: (request) => call('PUT', '/daily-reminder', NO_CONTENT, request),
+    turnOffDailyReminder: () => call('DELETE', '/daily-reminder', NO_CONTENT),
+    dailyReminderOpened: () => call('POST', '/daily-reminder/opened', NO_CONTENT),
     foundLeague: (request) => call('POST', '/leagues', FoundLeagueResponseDto, request),
     yourLeagues: async () => (await call('GET', '/leagues', YourLeaguesResponseDto)).leagues,
     leaguePreview: (leagueId) =>
@@ -465,7 +486,12 @@ export function httpRoomApi({
         avatar,
       }),
     answerLeagueDay: (leagueId, answer) =>
-      call('POST', `/leagues/${encodeURIComponent(leagueId)}/answers`, NO_CONTENT, answer),
+      call(
+        'POST',
+        `/leagues/${encodeURIComponent(leagueId)}/answers`,
+        AnswerLeagueDayResponseDto,
+        answer,
+      ),
     predictLeagueDay: (leagueId, prediction) =>
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/predictions`, NO_CONTENT, prediction),
     reportLeagueDilemma: (leagueId, report) =>

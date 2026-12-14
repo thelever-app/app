@@ -12,7 +12,8 @@
     "./moderation": "./src/moderation/index.ts",
     "./consent": "./src/consent/index.ts",
     "./analytics": "./src/analytics/index.ts",
-    "./identity": "./src/identity/index.ts"
+    "./identity": "./src/identity/index.ts",
+    "./dilemmas": "./src/dilemmas/index.ts"
   },
   "dependencies": {
     "@thelever-app/analytics": "workspace:*",

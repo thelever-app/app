@@ -312,9 +312,14 @@ describe('DailyScreen', () => {
 
   it('should vote alone, then predict how the world will split as in an anonymous room, and show how it voted', async () => {
     // Arrange
-    const castDailyVote = vi.fn(async () => [
-      dailyDilemma({ yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN } }),
-    ]);
+    const castDailyVote = vi.fn(async () => ({
+      dilemmas: [
+        dailyDilemma({
+          yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+        }),
+      ],
+      offerReminder: false,
+    }));
     await renderDaily(fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()], castDailyVote }));
 
     // Act
@@ -344,6 +349,7 @@ describe('DailyScreen', () => {
       language: 'es',
       optionId: 'lie',
       worldPrediction: PREDICTION,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
 

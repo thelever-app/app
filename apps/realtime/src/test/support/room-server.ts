@@ -82,9 +82,13 @@ export async function finishFirstAccess(
  * The HTTP server of the room server, as the composition root builds it but with the fake token
  * verifier, where the players of the tests have finished the first access.
  */
-export async function composedHttpServer({ appPage }: { readonly appPage?: AppPage } = {}) {
+export async function composedHttpServer({
+  appPage,
+  noticesPublicKey,
+}: { readonly appPage?: AppPage; readonly noticesPublicKey?: string } = {}) {
   const { http } = await composeRealtimeServer({
     ...(appPage && { appPage }),
+    ...(noticesPublicKey && { noticesPublicKey }),
     tokenVerifier: new FakeTokenVerifier(),
     identityProvider: new FakeIdentityProvider(),
     signInLinks: new FakeSignInLinks(),
