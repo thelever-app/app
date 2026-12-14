@@ -160,11 +160,11 @@ When('the sender reaches the settings of the game', async function (this: GameWo
 });
 
 Then(
-  'the deadline is {int} hours, with {int} hours and {int} hours as the other options',
-  async function (this: GameWorld, chosen: number, shorter: number, longer: number) {
+  'the deadline is {int} days, with {int} hours and {int} week as the other options',
+  async function (this: GameWorld, days: number, hours: number, weeks: number) {
     assert.deepEqual(await this.driver.deadlinesToSendWith(this.player), {
-      chosen,
-      offered: [shorter, chosen, longer],
+      chosen: days * 24,
+      offered: [hours, days * 24, weeks * 7 * 24],
     });
   },
 );

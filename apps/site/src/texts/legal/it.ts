@@ -174,7 +174,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Per quanto tempo conserviamo i tuoi dati',
       paragraphs: [
         '- Ciò che rispondi in una partita: meno di 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia.',
-        '- Una partita inviata al gruppo, con i soprannomi dei suoi membri e ciò che rispondete: tra 24 e 25 ore dopo la sua chiusura, quando finiscono tutti, quando scade il suo termine, che è al massimo di 24 ore, o quando chi la invia la chiude prima.',
+        '- Una partita inviata al gruppo, con i soprannomi dei suoi membri e ciò che rispondete: tra 24 e 25 ore dopo la sua chiusura, quando finiscono tutti, quando scade il suo termine, che è al massimo di una settimana, o quando chi la invia la chiude prima.',
         '- Il tuo voto al dilemma del giorno: fino a 24 ore dopo che quel giorno finisce in tutto il mondo; poi resta solo nel conteggio del mondo, senza nomi, insieme al segno che lo hai già votato.',
         '- Ciò che rispondete in una lega: tra 24 e 25 ore dopo la chiusura di ogni giorno, alla sua mezzanotte. I punti di ogni giorno e ciò che contano i titoli della settimana, finché non si chiude la settimana successiva. La lega, con il suo nome e i nickname e gli avatar dei membri, finché non passano 30 giorni senza che nessuno risponda. Se esci da una lega, il tuo nickname e la tua risposta di quel giorno si cancellano subito.',
         '- Il promemoria quotidiano: finché non cancelli i tuoi dati o passi 24 mesi senza aprire l’app. L’indirizzo per le notifiche del tuo browser, finché non lo disattivi o si disattiva da solo.',

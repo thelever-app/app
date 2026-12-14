@@ -20,8 +20,8 @@ import {
   TitleHolderDto,
 } from '../server-messages.ts';
 
-/** How long a sent game gives its members to answer: 2 hours, 8 hours or 24 hours. */
-export const DeadlineHoursDto = z.union([z.literal(2), z.literal(8), z.literal(24)]);
+/** How long a sent game gives its members to answer: 24 hours, 3 days or 1 week. */
+export const DeadlineHoursDto = z.union([z.literal(24), z.literal(72), z.literal(168)]);
 
 /** How many each member of a sent game predicts (glossary, «Predicciones»). */
 export const SentGamePredictionsDto = z.enum(['everyone', 'three-per-dilemma']);

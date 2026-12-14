@@ -1278,9 +1278,9 @@
         },
         "deadline": "Deadline",
         "deadlines": {
-          "2": "2 hours",
-          "8": "8 hours",
-          "24": "24 hours"
+          "24": "24 hours",
+          "72": "3 days",
+          "168": "1 week"
         },
         "deadlineHint": "Closes {{when}}, or earlier if you all vote.",
         "submit": "Create and send to the group",

@@ -1278,9 +1278,9 @@
         },
         "deadline": "Frist",
         "deadlines": {
-          "2": "2 Stunden",
-          "8": "8 Stunden",
-          "24": "24 Stunden"
+          "24": "24 Stunden",
+          "72": "3 Tage",
+          "168": "1 Woche"
         },
         "deadlineHint": "Schließt {{when}} oder früher, wenn alle abgestimmt haben.",
         "submit": "Erstellen und an die Gruppe senden",

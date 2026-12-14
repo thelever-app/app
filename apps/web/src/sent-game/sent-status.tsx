@@ -6,7 +6,7 @@ import { Avatar } from '../avatar/avatar.tsx';
 import { Icon } from '../components/icon.tsx';
 import { PeopleSection } from '../components/player-list.tsx';
 import playerList from '../components/player-list.module.css';
-import { whenOf } from './when.ts';
+import { whenOf, whenPartsOf } from './when.ts';
 import styles from './sent-status.module.css';
 
 type Member = SentGameDto['members'][number];
@@ -76,11 +76,15 @@ export function eyebrowOf(
   ].join(' · ');
 }
 
-/** When the game closes, short for the header: the hour today, the day and the hour otherwise. */
+/**
+ * When the game closes, short for the header: the hour today, the day and the hour this week, and
+ * the day of the month too a week or more away, which would otherwise read as this same day.
+ */
 export function closingOf(at: Date, now: Date, t: TFunction, language: string): Closing {
-  const today = at.toDateString() === now.toDateString();
+  const { kind } = whenPartsOf(at, now, language);
   const short = new Intl.DateTimeFormat(language, {
-    ...(!today && { weekday: 'short' }),
+    ...(kind !== 'today' && { weekday: 'short' }),
+    ...(kind === 'date' && { day: 'numeric' }),
     hour: 'numeric',
     minute: '2-digit',
   }).format(at);

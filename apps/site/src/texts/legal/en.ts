@@ -173,7 +173,7 @@ export const appPrivacy: OwnPage = {
       heading: 'How long we keep your data',
       paragraphs: [
         '- What you answer in a game: less than 24 hours from the room closing, except what your history keeps.',
-        '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished, when its deadline ends, which is 24 hours at most, or when whoever sends it closes it earlier.',
+        '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished, when its deadline ends, which is one week at most, or when whoever sends it closes it earlier.',
         '- Your vote on the daily dilemma: until 24 hours after that day ends everywhere in the world; then it only stays in the world count, without names, together with the mark that you already voted it.',
         '- What you answer in a league: between 24 and 25 hours after each day closes, at its midnight. The points of each day and what the titles of the week count, until the next week closes. The league, with its name and the nicknames and avatars of its members, until 30 days go by without anyone answering. If you leave a league, your nickname and your answer of that day are deleted at once.',
         '- The daily reminder: until you delete your data or go 24 months without opening the app. The notice address of your browser, until you turn the reminder off or it turns itself off.',

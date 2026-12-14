@@ -28,7 +28,7 @@ describe('MeteredUsage', () => {
         identity: 'TestAnaIdentity',
         sentGameId: 'TestSentGame',
         members: 4,
-        deadlineHours: 8,
+        deadlineHours: 72,
         fromAnother: false,
       },
       { kind: 'sent-game-claimed', identity: 'TestLuisIdentity', sentGameId: 'TestSentGame' },
@@ -61,7 +61,7 @@ describe('MeteredUsage', () => {
     expect(counts).toHaveLength(5);
     expect(counts).toEqual(
       expect.arrayContaining([
-        { attributes: { fact: 'sent', 'deadline.hours': '8' }, value: 1 },
+        { attributes: { fact: 'sent', 'deadline.hours': '72' }, value: 1 },
         { attributes: { fact: 'claimed' }, value: 2 },
         { attributes: { fact: 'finished' }, value: 1 },
         { attributes: { fact: 'shared', what: 'reminder' }, value: 1 },

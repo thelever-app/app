@@ -151,7 +151,7 @@ describe('A sent game', () => {
       expect(sentGame().deadlineAt).toEqual(AFTER_THE_DEADLINE);
     });
 
-    it('lasts 2 hours, 8 hours or 24 hours only', () => {
+    it('lasts 24 hours, 3 days or 1 week only', () => {
       expect(() =>
         SentGame.send(
           {
@@ -163,7 +163,7 @@ describe('A sent game', () => {
               underEighteen: false,
             },
             memberNicknames: ['Luis'],
-            settings: { ...settings(), deadlineHours: 48 as 24 },
+            settings: { ...settings(), deadlineHours: 8 as 24 },
             dilemmas: dilemmas(),
             at: SENT_AT,
             memberIds: ['Ana', 'Luis'],

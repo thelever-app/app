@@ -64,6 +64,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { currentVersionOf, PUBLISHED_VERSIONS, versionRequiredOf } from '@thelever-app/consent';
 import {
   AvatarVO,
+  DEADLINES_IN_HOURS,
   DEFAULT_DEADLINE_HOURS,
   SentGame,
   DistributionPredictionVO,
@@ -7052,7 +7053,7 @@ export class E2eDriver implements GameDriver {
     let chosen = 0;
     for (const radio of await deadlines.getByRole('radio').all()) {
       const name = (await radio.locator('xpath=..').textContent()) ?? '';
-      const hours = [2, 8, 24].find(
+      const hours = DEADLINES_IN_HOURS.find(
         (candidate) => name.trim() === spanish(`sentGame.send.settings.deadlines.${candidate}`),
       );
       if (hours === undefined) throw new Error(`The screen offers a deadline of "${name}"`);

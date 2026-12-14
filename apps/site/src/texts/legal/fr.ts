@@ -174,7 +174,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Combien de temps nous gardons tes données',
       paragraphs: [
         '- Ce que tu réponds dans une partie : moins de 24 heures après la fermeture de la salle, sauf ce que garde ton historique.',
-        '- Une partie envoyée au groupe, avec les pseudos de ses membres et ce que vous répondez : entre 24 et 25 heures après sa fermeture, quand tout le monde a terminé, quand sa date limite arrive, qui est de 24 heures au maximum, ou quand la personne qui l’envoie la ferme plus tôt.',
+        '- Une partie envoyée au groupe, avec les pseudos de ses membres et ce que vous répondez : entre 24 et 25 heures après sa fermeture, quand tout le monde a terminé, quand sa date limite arrive, qui est d’une semaine au maximum, ou quand la personne qui l’envoie la ferme plus tôt.',
         '- Ton vote au dilemme du jour : jusqu’à 24 heures après la fin de ce jour partout dans le monde ; ensuite il ne reste que dans le décompte du monde, sans noms, avec la marque que tu l’as déjà voté.',
         '- Ce que vous répondez dans une ligue : entre 24 et 25 heures après la clôture de chaque jour, à son minuit. Les points de chaque jour et ce que comptent les titres de la semaine, jusqu’à la clôture de la semaine suivante. La ligue, avec son nom et les pseudos et avatars de ses membres, jusqu’à ce que 30 jours passent sans que personne ne réponde. Si tu quittes une ligue, ton pseudo et ta réponse de ce jour sont supprimés aussitôt.',
         '- Le rappel quotidien : jusqu’à ce que tu effaces tes données ou que tu passes 24 mois sans ouvrir l’app. L’adresse de notifications de ton navigateur, jusqu’à ce que tu le désactives ou qu’il se désactive tout seul.',
