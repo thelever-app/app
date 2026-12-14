@@ -22,10 +22,11 @@ function svgOf(uri: string): string {
 }
 
 describe('faces', () => {
-  it('should have thirty faces and sixty hairs, the last twelve with a beard or a moustache', () => {
+  it('should have forty-six faces and sixty hairs, the last twelve with a beard or a moustache', () => {
     // Assert
-    expect(Object.keys(FACES)).toHaveLength(30);
-    expect(new Set(Object.values(FACES)).size).toBe(30);
+    expect(Object.keys(FACES)).toHaveLength(46);
+    expect(Object.keys(FACES)[45]).toBe('face-46');
+    expect(new Set(Object.values(FACES).map((face) => JSON.stringify(face))).size).toBe(46);
     expect(Object.keys(HAIRS)).toHaveLength(60);
     expect(Object.keys(HAIRS)[59]).toBe('hair-60');
     expect(Object.keys(BEARDS)).toEqual(Object.keys(HAIRS).slice(48));
@@ -64,6 +65,18 @@ describe('avatarSvg', () => {
     expect(one).not.toBe(other);
   });
 
+  it('should draw a face of Notionists on the head, in the place and with the stroke of Open Peeps', () => {
+    // Act
+    const notionists = avatarSvg({ face: 'face-31', hair: 'hair-49', color: 'coral' });
+    const openPeeps = avatarSvg({ face: 'face-01', hair: 'hair-49', color: 'coral' });
+
+    // Assert
+    expect(notionists).toContain('<g transform="translate(286 205) scale(0.62)">');
+    expect(notionists).toContain('stroke-width="8"');
+    expect(notionists).toContain('#ff7a59');
+    expect(openPeeps).not.toContain('scale(0.62)');
+  });
+
   it('should give the same drawing as a data URI', () => {
     // Act
     const avatar = { face: 'face-05', hair: 'hair-12', color: 'lime' } as const;
@@ -74,15 +87,17 @@ describe('avatarSvg', () => {
 });
 
 describe('the layers of the picker', () => {
-  it('should draw thirty different faces without the colour of the player', () => {
+  it('should draw forty-six different faces without the colour of the player', () => {
     // Act
     const faces = Object.keys(FACES).map((face) =>
       svgOf(faceLayerDataUri(face as keyof typeof FACES)),
     );
 
     // Assert
-    expect(new Set(faces).size).toBe(30);
+    expect(new Set(faces).size).toBe(46);
     expect(faces.every((svg) => svg.startsWith('<svg'))).toBe(true);
+    expect(faces[30]).toContain('scale(0.62)');
+    expect(faces[30]).not.toContain('#ffc93c');
   });
 
   it('should draw sixty different hairs on the skin of the colour of the player', () => {

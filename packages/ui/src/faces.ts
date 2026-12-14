@@ -1,11 +1,29 @@
 import { createAvatar, type Style } from '@dicebear/core';
+import * as notionistsNeutral from '@dicebear/notionists-neutral';
+import type { Options as NotionistsOptions } from '@dicebear/notionists-neutral';
 import * as openPeeps from '@dicebear/open-peeps';
 import type { Options } from '@dicebear/open-peeps';
 
 type Variant<K extends keyof Options> =
   NonNullable<Options[K]> extends readonly (infer V)[] ? V : never;
 
-/** The thirty faces a player can choose, as expressions of Open Peeps, in the order the picker shows them. */
+type NotionistsVariant<K extends keyof NotionistsOptions> =
+  NonNullable<NotionistsOptions[K]> extends readonly (infer V)[] ? V : never;
+
+/** A face of Notionists, by its parts: the faces the avatars had before Open Peeps, and four more. */
+interface NotionistsFace {
+  readonly brows: NotionistsVariant<'brows'>;
+  readonly eyes: NotionistsVariant<'eyes'>;
+  readonly lips: NotionistsVariant<'lips'>;
+  readonly nose: NotionistsVariant<'nose'>;
+  readonly glasses?: NotionistsVariant<'glasses'>;
+}
+
+/**
+ * The forty-six faces a player can choose, in the order the picker shows them: thirty expressions
+ * of Open Peeps, then the twelve faces of Notionists the avatars had before and four more made of
+ * the same parts, drawn on the head of Open Peeps.
+ */
 export const FACES = {
   'face-01': 'smile',
   'face-02': 'smileBig',
@@ -37,7 +55,47 @@ export const FACES = {
   'face-28': 'veryAngry',
   'face-29': 'cyclops',
   'face-30': 'monster',
-} as const satisfies Readonly<Record<string, Variant<'face'>>>;
+  'face-31': { brows: 'variant09', eyes: 'variant01', lips: 'variant21', nose: 'variant09' },
+  'face-32': {
+    brows: 'variant05',
+    eyes: 'variant04',
+    lips: 'variant05',
+    nose: 'variant06',
+    glasses: 'variant09',
+  },
+  'face-33': { brows: 'variant09', eyes: 'variant03', lips: 'variant14', nose: 'variant18' },
+  'face-34': { brows: 'variant03', eyes: 'variant05', lips: 'variant18', nose: 'variant17' },
+  'face-35': { brows: 'variant04', eyes: 'variant01', lips: 'variant21', nose: 'variant12' },
+  'face-36': { brows: 'variant12', eyes: 'variant01', lips: 'variant24', nose: 'variant05' },
+  'face-37': { brows: 'variant12', eyes: 'variant03', lips: 'variant21', nose: 'variant03' },
+  'face-38': { brows: 'variant03', eyes: 'variant02', lips: 'variant11', nose: 'variant19' },
+  'face-39': { brows: 'variant03', eyes: 'variant05', lips: 'variant21', nose: 'variant12' },
+  'face-40': { brows: 'variant08', eyes: 'variant04', lips: 'variant24', nose: 'variant04' },
+  'face-41': { brows: 'variant11', eyes: 'variant02', lips: 'variant20', nose: 'variant03' },
+  'face-42': {
+    brows: 'variant11',
+    eyes: 'variant04',
+    lips: 'variant06',
+    nose: 'variant11',
+    glasses: 'variant08',
+  },
+  'face-43': {
+    brows: 'variant13',
+    eyes: 'variant02',
+    lips: 'variant12',
+    nose: 'variant15',
+    glasses: 'variant05',
+  },
+  'face-44': {
+    brows: 'variant02',
+    eyes: 'variant03',
+    lips: 'variant30',
+    nose: 'variant07',
+    glasses: 'variant11',
+  },
+  'face-45': { brows: 'variant10', eyes: 'variant05', lips: 'variant29', nose: 'variant20' },
+  'face-46': { brows: 'variant01', eyes: 'variant03', lips: 'variant25', nose: 'variant08' },
+} as const satisfies Readonly<Record<string, Variant<'face'> | NotionistsFace>>;
 
 /**
  * The sixty hairs (hats and scarves among them) a player can choose, in the order the picker shows
@@ -179,27 +237,66 @@ function groupsOf(body: string): string[] {
   return groups;
 }
 
-/** Open Peeps drawing only the groups kept: the picker shows each layer on its own. */
-function keeping(kept: readonly number[]): Style<Options> {
+/**
+ * Where a face of Notionists goes on the head of Open Peeps: its drawing of 560 scaled into the
+ * place of the faces of Open Peeps, in their drawing of 704, with an outline that gives its lines
+ * their weight once scaled.
+ */
+const NOTIONISTS_ON_THE_HEAD = 'translate(286 205) scale(0.62)';
+const NOTIONISTS_OUTLINE = 'stroke="#000" stroke-width="8" stroke-linejoin="round"';
+
+/** The parts of a face of Notionists as Notionists places them, outlined, on the head. */
+function notionistsFace({ glasses, ...parts }: NotionistsFace): string {
+  let body = '';
+  createAvatar(
+    {
+      ...notionistsNeutral,
+      create: (input) => {
+        const drawn = notionistsNeutral.create(input);
+        body = drawn.body;
+        return drawn;
+      },
+    },
+    {
+      backgroundColor: ['transparent'],
+      brows: [parts.brows],
+      eyes: [parts.eyes],
+      lips: [parts.lips],
+      nose: [parts.nose],
+      ...(glasses ? { glasses: [glasses], glassesProbability: 100 } : { glassesProbability: 0 }),
+    },
+  );
+  const outlined = body.replaceAll('fill="#000"', `fill="#000" ${NOTIONISTS_OUTLINE}`);
+  return `<g transform="${NOTIONISTS_ON_THE_HEAD}">${outlined}</g>`;
+}
+
+/**
+ * Open Peeps with the face chosen, one of Notionists in the place of its own if so, drawing only
+ * the groups kept: the picker shows each layer on its own.
+ */
+function styleOf(face: Face, kept?: readonly number[]): Style<Options> {
+  const chosen: Variant<'face'> | NotionistsFace = FACES[face];
   return {
     ...openPeeps,
     create: (input) => {
       const drawn = openPeeps.create(input);
-      drawn.body = groupsOf(drawn.body)
-        .filter((_, index) => kept.includes(index))
-        .join('');
+      const groups = groupsOf(drawn.body);
+      if (typeof chosen !== 'string') groups[FACE] = notionistsFace(chosen);
+      drawn.body = groups.filter((_, index) => !kept || kept.includes(index)).join('');
       return drawn;
     },
   };
 }
 
-function drawn(style: Style<Options>, face: Face, hair: Hair, color: PlayerColor) {
+function drawn(face: Face, hair: Hair, color: PlayerColor, kept?: readonly number[]) {
   const hex = PLAYER_COLOR_HEX[color].slice(1);
   const beard = (BEARDS as Partial<Record<Hair, Variant<'facialHair'>>>)[hair];
-  return createAvatar(style, {
+  const chosen: Variant<'face'> | NotionistsFace = FACES[face];
+  return createAvatar(styleOf(face, kept), {
     // The circle behind the avatar is painted by whoever shows it, in the colour of the player.
     backgroundColor: ['transparent'],
-    face: [FACES[face]],
+    // A face of Notionists takes the place of the one of Open Peeps drawn under it.
+    face: [typeof chosen === 'string' ? chosen : 'smile'],
     head: [HAIRS[hair]],
     skinColor: [hex],
     clothingColor: [hex],
@@ -212,20 +309,20 @@ function drawn(style: Style<Options>, face: Face, hair: Hair, color: PlayerColor
 
 /** The avatar as an SVG file, for the public web: it draws the same as in the app. */
 export function avatarSvg({ face, hair, color }: Avatar): string {
-  return drawn(openPeeps, face, hair, color).toString();
+  return drawn(face, hair, color).toString();
 }
 
 /** The avatar as an address an image can show, for the app. */
 export function avatarDataUri({ face, hair, color }: Avatar): string {
-  return drawn(openPeeps, face, hair, color).toDataUri();
+  return drawn(face, hair, color).toDataUri();
 }
 
 /** Only the face, for its tile in the picker: it has no colour of the player. */
 export function faceLayerDataUri(face: Face): string {
-  return drawn(keeping([FACE]), face, 'hair-01', 'mustard').toDataUri();
+  return drawn(face, 'hair-01', 'mustard', [FACE]).toDataUri();
 }
 
 /** Only the hair and its beard, on the head in the colour of the player, for its tile in the picker. */
 export function hairLayerDataUri(hair: Hair, color: PlayerColor): string {
-  return drawn(keeping([HEAD, BEARD]), 'face-01', hair, color).toDataUri();
+  return drawn('face-01', hair, color, [HEAD, BEARD]).toDataUri();
 }
