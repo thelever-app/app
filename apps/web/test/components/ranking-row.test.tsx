@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type RankingBadge, RankingRow, RankingRows } from '../../src/components/ranking-row.tsx';
 import { renderWithProviders } from '../support/render.tsx';
 
-const AVATAR = { face: 'face-01', color: 'teal' } as const;
+const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
 
 const BADGES: readonly RankingBadge[] = [
   { key: 'el-mentalista', icon: 'psychology', label: 'El Mentalista' },

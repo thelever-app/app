@@ -10,7 +10,7 @@ const PLAYERS: GameStateDto['players'] = ['Luis', 'Ana', 'Marta', 'Pablo', 'Sara
   (nickname) => ({
     playerId: `test-${nickname.toLowerCase()}-id`,
     nickname,
-    avatar: { face: 'face-01', color: 'teal' } as const,
+    avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const,
     answered: nickname === 'Luis' || nickname === 'Pablo',
     connected: nickname !== 'Marta',
     left: false,

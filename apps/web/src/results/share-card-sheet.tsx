@@ -82,7 +82,7 @@ export function ShareCardSheet({
             aria-label={describeCard(content, t)}
             data-testid="share-card"
             data-avatars={peopleOn(content)
-              .map(({ avatar }) => `${avatar.face}:${avatar.color}`)
+              .map(({ avatar }) => `${avatar.face}:${avatar.hair}:${avatar.color}`)
               .join(' ')}
           />
           {children}

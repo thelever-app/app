@@ -52,7 +52,7 @@ const GAME_STATE: GameStateDto = {
     {
       playerId: 'test-ana-id',
       nickname: 'Ana',
-      avatar: { face: 'face-01', color: 'teal' },
+      avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
       answered: false,
       connected: true,
       left: false,

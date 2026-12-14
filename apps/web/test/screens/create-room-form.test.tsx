@@ -11,7 +11,7 @@ const CREATED = { roomId: 'test-room-id', code: 'K7M2Q', playerId: 'test-ana-id'
 /** The avatar the form shows, as its button tells it. */
 function shownAvatar() {
   const button = document.querySelector<HTMLElement>('button[data-face]');
-  return { face: button?.dataset.face, color: button?.dataset.color };
+  return { face: button?.dataset.face, hair: button?.dataset.hair, color: button?.dataset.color };
 }
 
 function submitButton(): HTMLElement {
@@ -115,9 +115,13 @@ describe('CreateRoomForm', () => {
     const picker = screen.getByRole('dialog');
 
     // Act
-    fireEvent.click(within(picker).getByRole('button', { name: t('avatarPicker.colors.olive') }));
+    fireEvent.click(within(picker).getByRole('button', { name: t('avatarPicker.colors.lime') }));
     fireEvent.click(
       within(picker).getByRole('button', { name: t('avatarPicker.face', { number: 7 }) }),
+    );
+    fireEvent.click(within(picker).getByRole('tab', { name: t('avatarPicker.parts.hair') }));
+    fireEvent.click(
+      within(picker).getByRole('button', { name: t('avatarPicker.hair', { number: 7 }) }),
     );
     fireEvent.click(within(picker).getByRole('button', { name: t('avatarPicker.use') }));
     submit();
@@ -125,7 +129,7 @@ describe('CreateRoomForm', () => {
     // Assert
     await waitFor(() => expect(api.createRoom).toHaveBeenCalled());
     expect(api.createRoom).toHaveBeenCalledWith(
-      expect.objectContaining({ avatar: { face: 'face-07', color: 'olive' } }),
+      expect.objectContaining({ avatar: { face: 'face-07', hair: 'hair-07', color: 'lime' } }),
     );
   });
 

@@ -42,7 +42,7 @@ export function aGame(overrides: Partial<GameStateDto> = {}): GameStateDto {
       {
         playerId: 'test-ana-id',
         nickname: 'Ana',
-        avatar: { face: 'face-01', color: 'teal' },
+        avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         answered: false,
         connected: true,
         left: false,
@@ -50,7 +50,7 @@ export function aGame(overrides: Partial<GameStateDto> = {}): GameStateDto {
       {
         playerId: 'test-luis-id',
         nickname: 'Luis',
-        avatar: { face: 'face-02', color: 'rust' },
+        avatar: { face: 'face-02', hair: 'hair-02', color: 'coral' },
         answered: false,
         connected: true,
         left: false,

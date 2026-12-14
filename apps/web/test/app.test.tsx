@@ -18,12 +18,25 @@ describe('App', () => {
       roomId: 'test-room-id',
       ambience: 'classic' as const,
       hostNickname: 'Ana',
-      hostAvatar: { face: 'face-01', color: 'teal' } as const,
+      hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const,
       variant: 'nominal' as const,
       adultsOnly: false,
       compromisingDilemmas: false,
-      players: [{ nickname: 'Ana', avatar: { face: 'face-01' as const, color: 'teal' as const } }],
-      suggestedAvatar: { face: 'face-02' as const, color: 'teal' as const },
+      players: [
+        {
+          nickname: 'Ana',
+          avatar: {
+            face: 'face-01' as const,
+            hair: 'hair-01' as const,
+            color: 'turquoise' as const,
+          },
+        },
+      ],
+      suggestedAvatar: {
+        face: 'face-02' as const,
+        hair: 'hair-02' as const,
+        color: 'turquoise' as const,
+      },
     }));
 
     // Act

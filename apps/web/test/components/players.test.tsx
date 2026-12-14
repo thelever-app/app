@@ -13,7 +13,7 @@ import { providersFor } from '../support/render.tsx';
 const ANA: GameStateDto['players'][number] = {
   playerId: 'test-ana-id',
   nickname: 'Ana',
-  avatar: { face: 'face-01', color: 'teal' },
+  avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
   answered: false,
   connected: true,
   left: false,
@@ -21,7 +21,7 @@ const ANA: GameStateDto['players'][number] = {
 const LUIS: GameStateDto['players'][number] = {
   playerId: 'test-luis-id',
   nickname: 'Luis',
-  avatar: { face: 'face-02', color: 'rust' },
+  avatar: { face: 'face-02', hair: 'hair-02', color: 'coral' },
   answered: true,
   connected: true,
   left: false,

@@ -4,15 +4,50 @@
   gap: var(--space-3);
 }
 
-.faces {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-2);
+/* Face or hair, as the tabs of the daily dilemmas. */
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
-.face {
-  aspect-ratio: 1;
+.tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+
+/* Five rows in sight; the rest scroll inside. */
+.tiles {
+  height: 264px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: 48px;
+  align-content: start;
+  gap: 6px;
+}
+
+.tile {
+  position: relative;
   padding: 0;
+  overflow: hidden;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
@@ -20,17 +55,30 @@
   cursor: pointer;
 }
 
-.face img {
+/* Each layer framed to fill its tile: the face drawn close, the hair with the top of the head. */
+.tile img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.face[aria-pressed='true'] {
+.tiles[data-part='face'] .tile img {
+  transform-origin: 64% 46%;
+  transform: scale(1.7);
+}
+
+.tiles[data-part='hair'] .tile img {
+  transform-origin: 50% 22%;
+  transform: scale(1.1);
+}
+
+.tile[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--color-ink);
 }
 
-.face:disabled {
+.tile:disabled {
   opacity: 0.3;
   cursor: default;
 }

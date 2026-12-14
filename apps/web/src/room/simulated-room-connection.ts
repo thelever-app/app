@@ -58,7 +58,9 @@ import {
   type Randomness,
   type RoomSettingsChanges,
   type RoundChange,
-  AvatarVO,
+  AVATAR_FACES,
+  AVATAR_HAIRS,
+  PLAYER_COLORS,
 } from '@thelever-app/game';
 import { PublishedDilemmasCatalog } from '@thelever-app/integrations/game';
 import {
@@ -158,11 +160,20 @@ const MATH_RANDOMNESS: Randomness = {
 /** The clock of the browser, as the room server reads its own. */
 const BROWSER_CLOCK: Clock = { now: () => new Date() };
 
-/** The host wears the first avatar and each fake player the next one, so all of them look apart. */
-function avatarNumber(index: number): { readonly face: string; readonly color: string } {
-  const avatar = AvatarVO.all()[index];
-  if (!avatar) throw new Error(`There is no avatar number ${index}`);
-  return { face: avatar.face, color: avatar.color };
+/**
+ * The host wears the first avatar and each fake player another face, hair and colour, so all of
+ * them look apart: the steps through the lists share no factor with their lengths.
+ */
+function avatarNumber(index: number): {
+  readonly face: string;
+  readonly hair: string;
+  readonly color: string;
+} {
+  return {
+    face: AVATAR_FACES[(index * 7) % AVATAR_FACES.length]!,
+    hair: AVATAR_HAIRS[(index * 11) % AVATAR_HAIRS.length]!,
+    color: PLAYER_COLORS[index % PLAYER_COLORS.length]!,
+  };
 }
 
 /**
@@ -554,6 +565,7 @@ export class SimulatedRoomConnection implements RoomConnection {
           playerId,
           nickname: message.nickname,
           face: message.face,
+          hair: message.hair,
           color: message.color,
         });
         return;

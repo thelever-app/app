@@ -10,7 +10,7 @@ import {
   type SendWizard,
 } from '../../src/sent-game/send-wizard.ts';
 
-const AVATAR = { face: 'face-01', color: 'teal' } as const;
+const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
 
 function after(
   actions: readonly SendAction[],

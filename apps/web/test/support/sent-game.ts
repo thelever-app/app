@@ -5,7 +5,7 @@ type Member = SentGameDto['members'][number];
 const member = (memberId: string, nickname: string, claimed = false): Member => ({
   memberId,
   nickname,
-  avatar: { face: 'face-01', color: 'teal' },
+  avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
   claimed,
   finished: false,
   dilemmasLeft: 2,

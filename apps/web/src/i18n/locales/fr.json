@@ -671,22 +671,28 @@
   },
   "avatarPicker": {
     "title": "Choisis ton avatar",
+    "parts": {
+      "label": "Que changer",
+      "face": "Visage",
+      "hair": "Cheveux"
+    },
     "face": "Visage {{number}}",
-    "hint": "Ceux que porte déjà quelqu’un qui a le même pseudo que toi sont désactivés.",
+    "hair": "Cheveux {{number}}",
+    "hint": "Les avatars que porte déjà quelqu’un qui a le même pseudo que toi sont désactivés.",
     "use": "Choisir celui-ci",
     "close": "Fermer",
     "colors": {
-      "khaki": "Kaki",
-      "teal": "Bleu canard",
-      "brown": "Marron",
-      "slate": "Ardoise",
-      "cyan": "Cyan",
-      "rust": "Rouille",
-      "olive": "Olive",
-      "stone": "Pierre"
+      "mustard": "Moutarde",
+      "turquoise": "Turquoise",
+      "cinnamon": "Cannelle",
+      "lilac": "Lilas",
+      "sky": "Ciel",
+      "coral": "Corail",
+      "lime": "Citron vert",
+      "pink": "Rose bonbon"
     },
     "change": "Changer d’avatar",
-    "changeCurrent": "Changer d’avatar : visage {{face}}, {{color}}"
+    "changeCurrent": "Changer d’avatar, visage {{face}}, cheveux {{hair}}, {{color}}"
   },
   "qr": {
     "title": "Vise avec l’appareil photo pour entrer",
@@ -1059,7 +1065,7 @@
     },
     "avatars": {
       "title": "Avatars",
-      "text": "Visages « Notionists » de Zoish, sous licence CC0, générés avec DiceBear."
+      "text": "Illustrations « Open Peeps » de Pablo Stanley, sous licence CC0, générées avec DiceBear."
     },
     "mascot": {
       "title": "Mascotte",

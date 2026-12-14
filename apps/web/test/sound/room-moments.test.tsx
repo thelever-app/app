@@ -47,7 +47,7 @@ describe('RoomMoments', () => {
     const pablo = {
       playerId: 'test-pablo-id',
       nickname: 'Pablo',
-      avatar: { face: 'face-04', color: 'olive' },
+      avatar: { face: 'face-04', hair: 'hair-04', color: 'lime' },
       connected: true,
     } as const;
 

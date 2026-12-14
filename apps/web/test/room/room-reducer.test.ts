@@ -9,8 +9,8 @@ import type {
 import { INITIAL_ROOM_STATE, roomReducer, type RoomState } from '../../src/room/room-reducer.ts';
 import { aRoom } from '../support/room.ts';
 
-const ANA_AVATAR = { face: 'face-01', color: 'teal' } as const;
-const LUIS_AVATAR = { face: 'face-02', color: 'rust' } as const;
+const ANA_AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
+const LUIS_AVATAR = { face: 'face-02', hair: 'hair-02', color: 'coral' } as const;
 
 const GAME_STATE: GameStateDto = {
   type: 'game-state',

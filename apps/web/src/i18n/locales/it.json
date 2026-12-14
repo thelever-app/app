@@ -671,22 +671,28 @@
   },
   "avatarPicker": {
     "title": "Scegli il tuo avatar",
+    "parts": {
+      "label": "Cosa cambiare",
+      "face": "Faccia",
+      "hair": "Capelli"
+    },
     "face": "Faccia {{number}}",
-    "hint": "Quelle che ha già qualcuno con il tuo stesso nome sono disattivate.",
+    "hair": "Capelli {{number}}",
+    "hint": "Gli avatar che ha già qualcuno con il tuo stesso nome sono disattivati.",
     "use": "Usa questo",
     "close": "Chiudi",
     "colors": {
-      "khaki": "Cachi",
-      "teal": "Verde acqua",
-      "brown": "Marrone",
-      "slate": "Ardesia",
-      "cyan": "Ciano",
-      "rust": "Ruggine",
-      "olive": "Oliva",
-      "stone": "Pietra"
+      "mustard": "Senape",
+      "turquoise": "Turchese",
+      "cinnamon": "Cannella",
+      "lilac": "Lilla",
+      "sky": "Cielo",
+      "coral": "Corallo",
+      "lime": "Lime",
+      "pink": "Rosa"
     },
     "change": "Cambia avatar",
-    "changeCurrent": "Cambia avatar: faccia {{face}}, {{color}}"
+    "changeCurrent": "Cambia avatar, faccia {{face}}, capelli {{hair}}, {{color}}"
   },
   "qr": {
     "title": "Inquadra con la fotocamera per entrare",
@@ -1059,7 +1065,7 @@
     },
     "avatars": {
       "title": "Avatar",
-      "text": "Volti «Notionists» di Zoish, con licenza CC0, generati con DiceBear."
+      "text": "Illustrazioni «Open Peeps» di Pablo Stanley, con licenza CC0, generate con DiceBear."
     },
     "mascot": {
       "title": "Mascotte",

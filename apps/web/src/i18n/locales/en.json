@@ -641,22 +641,28 @@
   },
   "avatarPicker": {
     "title": "Pick your avatar",
+    "parts": {
+      "label": "What to change",
+      "face": "Face",
+      "hair": "Hair"
+    },
     "face": "Face {{number}}",
-    "hint": "Faces already taken by someone with your name are greyed out.",
+    "hair": "Hair {{number}}",
+    "hint": "Avatars already taken by someone with your name are greyed out.",
     "use": "Use this one",
     "close": "Close",
     "colors": {
-      "khaki": "Khaki",
-      "teal": "Teal",
-      "brown": "Brown",
-      "slate": "Slate",
-      "cyan": "Cyan",
-      "rust": "Rust",
-      "olive": "Olive",
-      "stone": "Stone"
+      "mustard": "Mustard",
+      "turquoise": "Turquoise",
+      "cinnamon": "Cinnamon",
+      "lilac": "Lilac",
+      "sky": "Sky",
+      "coral": "Coral",
+      "lime": "Lime",
+      "pink": "Bubblegum"
     },
     "change": "Change avatar",
-    "changeCurrent": "Change avatar: face {{face}}, {{color}}"
+    "changeCurrent": "Change avatar, face {{face}}, hair {{hair}}, {{color}}"
   },
   "qr": {
     "title": "Point your camera to join",
@@ -1018,7 +1024,7 @@
     },
     "avatars": {
       "title": "Avatars",
-      "text": "“Notionists” faces by Zoish, under CC0, generated with DiceBear."
+      "text": "“Open Peeps” illustrations by Pablo Stanley, under CC0, generated with DiceBear."
     },
     "mascot": {
       "title": "Mascot",
