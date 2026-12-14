@@ -32,6 +32,22 @@ export const AVATAR_FACES = [
   'face-28',
   'face-29',
   'face-30',
+  'face-31',
+  'face-32',
+  'face-33',
+  'face-34',
+  'face-35',
+  'face-36',
+  'face-37',
+  'face-38',
+  'face-39',
+  'face-40',
+  'face-41',
+  'face-42',
+  'face-43',
+  'face-44',
+  'face-45',
+  'face-46',
 ] as const;
 
 /** The hairs of the avatars, hats included: each one names an Open Peeps head the web draws. */

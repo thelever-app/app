@@ -13,17 +13,17 @@ describe('AvatarVO', () => {
     expect(avatar.color).toBe('turquoise');
   });
 
-  it('should have thirty faces and sixty hairs', () => {
+  it('should have forty-six faces and sixty hairs', () => {
     // Assert
-    expect(AVATAR_FACES).toHaveLength(30);
-    expect(AVATAR_FACES[29]).toBe('face-30');
+    expect(AVATAR_FACES).toHaveLength(46);
+    expect(AVATAR_FACES[45]).toBe('face-46');
     expect(AVATAR_HAIRS).toHaveLength(60);
     expect(AVATAR_HAIRS[59]).toBe('hair-60');
   });
 
   it('should throw an error for a face that does not exist', () => {
     // Act & Assert
-    expect(() => new AvatarVO('face-31', 'hair-01', 'turquoise')).toThrow(InvalidAvatarError);
+    expect(() => new AvatarVO('face-47', 'hair-01', 'turquoise')).toThrow(InvalidAvatarError);
   });
 
   it('should throw an error for a hair that does not exist', () => {
