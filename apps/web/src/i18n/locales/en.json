@@ -675,6 +675,27 @@
     "label": "Sound",
     "hint": "Sound effects and vibration"
   },
+  "dailyReminder": {
+    "offer": {
+      "title": "Daily reminder",
+      "text": "A notice at 7 pm on the days you have not voted the daily dilemma yet. You can change it in Settings.",
+      "turnOn": "Turn on the reminder",
+      "notNow": "Not now"
+    },
+    "iphone": {
+      "title": "Add TheLever to your Home Screen",
+      "text": "On iPhone, notices only reach the app on the Home Screen. Tap Share and then “Add to Home Screen”. Open TheLever from there and turn on the reminder in Settings."
+    },
+    "blocked": {
+      "title": "Your browser blocks the notices of TheLever",
+      "text": "Allow notifications from thelever.app in the settings of your browser and turn on the reminder again in Settings."
+    },
+    "close": "Close",
+    "settings": {
+      "title": "Daily reminder",
+      "hint": "A notice at 7 pm if you have not voted the daily dilemma"
+    }
+  },
   "playDilemma": {
     "title": "New room",
     "firstDilemma": "You start with this dilemma",

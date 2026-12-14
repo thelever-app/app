@@ -675,6 +675,27 @@
     "label": "Ton",
     "hint": "Soundeffekte und Vibration"
   },
+  "dailyReminder": {
+    "offer": {
+      "title": "Tägliche Erinnerung",
+      "text": "Eine Mitteilung um 19 Uhr an den Tagen, an denen du noch nicht über das Dilemma des Tages abgestimmt hast. Änderbar in den Einstellungen.",
+      "turnOn": "Erinnerung einschalten",
+      "notNow": "Jetzt nicht"
+    },
+    "iphone": {
+      "title": "Füge TheLever zu deinem Home-Bildschirm hinzu",
+      "text": "Auf dem iPhone kommen Mitteilungen nur bei der App auf dem Home-Bildschirm an. Tippe auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne TheLever von dort und schalte die Erinnerung in den Einstellungen ein."
+    },
+    "blocked": {
+      "title": "Dein Browser blockiert die Mitteilungen von TheLever",
+      "text": "Erlaube Mitteilungen von thelever.app in den Einstellungen des Browsers und schalte die Erinnerung in den Einstellungen wieder ein."
+    },
+    "close": "Schließen",
+    "settings": {
+      "title": "Tägliche Erinnerung",
+      "hint": "Mitteilung um 19 Uhr, wenn du nicht über das Dilemma des Tages abgestimmt hast"
+    }
+  },
   "playDilemma": {
     "title": "Neuer Raum",
     "firstDilemma": "Ihr startet mit diesem Dilemma",

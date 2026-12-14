@@ -705,6 +705,27 @@
     "label": "So",
     "hint": "Efectes de so i vibració"
   },
+  "dailyReminder": {
+    "offer": {
+      "title": "Recordatori diari",
+      "text": "Un avís a les 19:00 els dies que encara no hagis votat el dilema del dia. Es canvia a Configuració.",
+      "turnOn": "Activa el recordatori",
+      "notNow": "Ara no"
+    },
+    "iphone": {
+      "title": "Afegeix TheLever a la pantalla d’inici",
+      "text": "A l’iPhone els avisos només arriben a l’app de la pantalla d’inici. Toca Comparteix i després «Afegeix a la pantalla d’inici». Obre TheLever des d’allà i activa el recordatori a Configuració."
+    },
+    "blocked": {
+      "title": "El teu navegador bloqueja els avisos de TheLever",
+      "text": "Permet les notificacions de thelever.app a la configuració del navegador i torna a activar el recordatori a Configuració."
+    },
+    "close": "Tanca",
+    "settings": {
+      "title": "Recordatori diari",
+      "hint": "Avís a les 19:00 si no has votat el dilema del dia"
+    }
+  },
   "playDilemma": {
     "title": "Sala nova",
     "firstDilemma": "Comenceu per aquest dilema",

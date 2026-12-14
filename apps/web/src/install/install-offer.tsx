@@ -5,7 +5,7 @@ import { closeOffer, mayOffer } from './install-offer-state.ts';
 import { installPrompt, type InstallPromptEvent } from './install-prompt.ts';
 
 /** Whether the app already runs from the home screen of the device. */
-function isInstalled(): boolean {
+export function isInstalled(): boolean {
   return (
     window.matchMedia?.('(display-mode: standalone)').matches === true ||
     (navigator as { standalone?: boolean }).standalone === true
@@ -13,7 +13,7 @@ function isInstalled(): boolean {
 }
 
 /** Safari on iOS makes no offer: it only installs from its Share menu. */
-function isIos(): boolean {
+export function isIos(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent);
 }
 

@@ -86,6 +86,10 @@ import ad from '@material-symbols/svg-500/rounded/ad-fill.svg?url';
 import autoDelete from '@material-symbols/svg-500/rounded/auto_delete-fill.svg?url';
 import cookie from '@material-symbols/svg-500/rounded/cookie-fill.svg?url';
 import mobileArrowDown from '@material-symbols/svg-500/rounded/mobile_arrow_down.svg?url';
+import mobileArrowUpRight from '@material-symbols/svg-500/rounded/mobile_arrow_up_right-fill.svg?url';
+import notifications from '@material-symbols/svg-500/rounded/notifications-fill.svg?url';
+import notificationsActive from '@material-symbols/svg-500/rounded/notifications_active-fill.svg?url';
+import notificationsOff from '@material-symbols/svg-500/rounded/notifications_off-fill.svg?url';
 import publicOff from '@material-symbols/svg-500/rounded/public_off-fill.svg?url';
 import science from '@material-symbols/svg-500/rounded/science-fill.svg?url';
 import sportsEsports from '@material-symbols/svg-500/rounded/sports_esports-fill.svg?url';
@@ -231,6 +235,10 @@ const ICONS = {
   visibilityOutline,
   volumeOff,
   volumeUp,
+  mobileArrowUpRight,
+  notifications,
+  notificationsActive,
+  notificationsOff,
 } as const;
 
 export type IconName = keyof typeof ICONS;

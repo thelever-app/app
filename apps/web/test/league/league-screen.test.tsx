@@ -303,7 +303,7 @@ describe('LeagueScreen, for a member', () => {
 
   it('should vote and predict every other member who plays, and answer the day, from its home', async () => {
     // Arrange
-    const answerLeagueDay = vi.fn(async () => {});
+    const answerLeagueDay = vi.fn(async () => ({ offerReminder: false }));
     await renderLeague(fakeRoomApi({ ...asMember(), answerLeagueDay }));
     fireEvent.click(await screen.findByRole('button', { name: 'Responder' }));
     await screen.findByText('Los del insti · Dilema del día');
@@ -329,13 +329,55 @@ describe('LeagueScreen, for a member', () => {
           { playerId: 'ana', vote: 'truth' },
           { playerId: 'marta', vote: 'truth' },
         ],
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        language: 'es',
       }),
     );
   });
 
+  it.each([
+    ['offers the daily reminder', true, 'available' as const, true],
+    ['does not offer it', false, 'available' as const, false],
+    ['offers it but the browser never takes notices', true, 'unavailable' as const, false],
+  ])(
+    'should offer the daily reminder after the answer when the room server %s',
+    async (_, offerReminder, here, offered) => {
+      // Arrange
+      const notices = { here: () => here, ask: vi.fn(), subscribe: vi.fn() };
+      const answerLeagueDay = vi.fn(async () => ({ offerReminder }));
+      const { t } = await renderAtRoute(<LeagueScreen />, {
+        api: fakeRoomApi({ ...asMember(), answerLeagueDay }),
+        notices,
+        at: '/league/league-1?dilemma=classic',
+        path: '/league/:leagueId',
+      });
+
+      // Act
+      fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+      for (const name of ['Ana', 'Marta']) {
+        fireEvent.click(
+          within(screen.getByRole('radiogroup', { name: `El voto de ${name}` })).getByRole(
+            'radio',
+            { name: 'Decir la verdad' },
+          ),
+        );
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+
+      // Assert
+      const offer = { name: t('dailyReminder.offer.title') };
+      if (offered) expect(await screen.findByRole('dialog', offer)).toBeDefined();
+      else {
+        await waitFor(() => expect(answerLeagueDay).toHaveResolved());
+        expect(screen.queryByRole('dialog', offer)).toBeNull();
+      }
+    },
+  );
+
   it('should only predict with the vote of the day given alone, under the question', async () => {
     // Arrange
-    const answerLeagueDay = vi.fn(async () => {});
+    const answerLeagueDay = vi.fn(async () => ({ offerReminder: false }));
     await renderLeague(
       fakeRoomApi({
         ...asMember({ today: [today({ yourVoteOfTheDay: 'truth' })] }),
@@ -371,6 +413,8 @@ describe('LeagueScreen, for a member', () => {
           { playerId: 'ana', vote: 'lie' },
           { playerId: 'marta', vote: 'lie' },
         ],
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        language: 'es',
       }),
     );
   });
@@ -444,7 +488,7 @@ describe('LeagueScreen, for a member', () => {
 
   it('should go from the reveal of one daily dilemma to the other still to answer, then back to the league', async () => {
     // Arrange
-    const answerLeagueDay = vi.fn(async () => {});
+    const answerLeagueDay = vi.fn(async () => ({ offerReminder: false }));
     await renderLeague(
       fakeRoomApi({
         answerLeagueDay,
