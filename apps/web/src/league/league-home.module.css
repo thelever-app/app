@@ -333,10 +333,18 @@
 
 .onInkPrimary {
   composes: primary full from '../styles/buttons.module.css';
-  box-shadow: none;
 }
 
 .onInkSecondary {
   composes: secondary full from '../styles/buttons.module.css';
+}
+
+/* Within the card, so that they win over the common buttons whatever order the styles load in. */
+.mentalist .onInkPrimary {
+  box-shadow: none;
+}
+
+.mentalist .onInkSecondary {
   color: var(--color-on-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-on-ink-muted);
 }
