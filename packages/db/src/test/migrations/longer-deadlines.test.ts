@@ -31,15 +31,21 @@ async function databaseAt(migration: string): Promise<Kysely<Database>> {
   return db;
 }
 
-/** Test data: a sent game of a classic ambience with that deadline, sent by someone. */
-async function sentGameWith(db: Kysely<Database>, id: string, hours: number): Promise<void> {
+/** Test data: a sent game of a classic ambience with that deadline, sent by someone that long ago. */
+async function sentGameWith(
+  db: Kysely<Database>,
+  id: string,
+  hours: number,
+  hoursAgo = 0,
+): Promise<void> {
   await sql`
     insert into sent_games (
       id, sender_member_id, version, ambience, variant, adults_only, compromising_dilemmas,
       dilemma_language, new_dilemmas, rounds, deadline_hours, deadline_text, created_at
     ) values (
       ${id}, 'TestAna', 1, 'classic', 'nominal', false, false,
-      'es', true, '[]'::jsonb, ${hours}, 'hoy a las 18:00', now()
+      'es', true, '[]'::jsonb, ${hours}, 'hoy a las 18:00',
+      now() - ${hoursAgo} * interval '1 hour'
     )
   `.execute(db);
 }
@@ -48,7 +54,7 @@ describe(`Migration ${THIS}`, () => {
   it('should leave a sent game of 2 or 8 hours with 24, and take only 24 hours, 3 days or a week from then on', async () => {
     // Arrange
     const db = await databaseAt(BEFORE);
-    await sentGameWith(db, 'TestTwoHours', 2);
+    await sentGameWith(db, 'TestTwoHours', 2, 1);
     await sentGameWith(db, 'TestEightHours', 8);
     await sentGameWith(db, 'TestDay', 24);
 
@@ -69,5 +75,29 @@ describe(`Migration ${THIS}`, () => {
     );
     await sentGameWith(db, 'TestThreeDays', 72);
     await sentGameWith(db, 'TestWeek', 168);
+  });
+
+  it('should record as closed by its deadline, when it ended, a game whose deadline ended before', async () => {
+    // Arrange
+    const db = await databaseAt(BEFORE);
+    await sentGameWith(db, 'TestEnded', 2, 3);
+    await sentGameWith(db, 'TestOpen', 8, 3);
+
+    // Act
+    await migrateTo(db, THIS);
+
+    // Assert
+    const { rows } = await sql<{
+      id: string;
+      closed_by: string | null;
+      closed_after: string | null;
+    }>`
+      select id, closed_by, (closed_at - created_at)::text as closed_after
+      from sent_games order by id
+    `.execute(db);
+    expect(rows).toEqual([
+      { id: 'TestEnded', closed_by: 'deadline', closed_after: '02:00:00' },
+      { id: 'TestOpen', closed_by: null, closed_after: null },
+    ]);
   });
 });
