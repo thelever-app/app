@@ -1,7 +1,7 @@
 import type { DailyDilemmaDto, YourLeaguesResponseDto } from '@thelever-app/protocol';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import {
   DistributionPredictionVO,
   type PredictedShare,
@@ -124,7 +124,12 @@ function DailyVote({
 }) {
   const { t } = useTranslation();
   const api = useRoomApi();
-  const [optionId, setOptionId] = useState<string>();
+  const [searchParams] = useSearchParams();
+  // The option chosen in the widget of another website arrives chosen, if it is one of today's.
+  const [optionId, setOptionId] = useState(() => {
+    const chosen = searchParams.get('option');
+    return dilemma.options.some((option) => option.optionId === chosen) ? chosen! : undefined;
+  });
   const [predicting, setPredicting] = useState(false);
   const [prediction, setPrediction] = useState<readonly PredictedShare[]>(
     () => DistributionPredictionVO.even(dilemma.options.map(({ optionId: id }) => id)).shares,
