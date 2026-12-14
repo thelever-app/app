@@ -81,7 +81,7 @@ import type {
 const MADRID = 'Europe/Madrid';
 /** How far into its day a member opens the league on another day of the week: 10:00. */
 const MORNING_MS = 10 * 60 * 60 * 1000;
-const AVATAR = { face: 'face-01', color: 'teal' } as const;
+const AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
 /** The days the scenarios may reach from the clock, which starts on Monday 9 November 2026. */
 const SCHEDULED_FROM = '2026-11-01';
 const SCHEDULED_DAYS = 92;

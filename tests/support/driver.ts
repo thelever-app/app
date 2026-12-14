@@ -153,7 +153,7 @@ export interface RoomPreview {
 /** A player of the room as another one sees them in the lobby. */
 export interface PlayerView {
   readonly nickname: string;
-  /** Face and colour, as one text: two players with the same one would look the same. */
+  /** Face, hair and colour, as one text: two players with the same one would look the same. */
   readonly avatar: string;
 }
 
@@ -1906,7 +1906,7 @@ export interface SentGameReminderView {
 /** A member of a sent game as kept. */
 export interface SentMemberKept {
   readonly nickname: string;
-  /** Face and colour, as one text, as `PlayerView` writes them. */
+  /** Face, hair and colour, as one text, as `PlayerView` writes them. */
   readonly avatar: string;
   readonly claimed: boolean;
 }
@@ -1914,7 +1914,7 @@ export interface SentMemberKept {
 /** A member of a sent game as the screen to choose a nickname shows them. */
 export interface SentMemberView {
   readonly nickname: string;
-  /** Face and colour, as one text, as `PlayerView` writes them. */
+  /** Face, hair and colour, as one text, as `PlayerView` writes them. */
   readonly avatar: string;
   readonly claimable: boolean;
 }

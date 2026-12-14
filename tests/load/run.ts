@@ -210,7 +210,7 @@ async function completeFirstAccess(target: Target, token: string): Promise<void>
 }
 
 /** Every player of the load test wears the same avatar: their nicknames already tell them apart. */
-const LOAD_AVATAR: AvatarDto = { face: 'face-01', color: 'khaki' };
+const LOAD_AVATAR: AvatarDto = { face: 'face-01', hair: 'hair-01', color: 'mustard' };
 
 /** Sets up one room with every player in it, in the lobby; returns the room. */
 async function setUpRoom(target: Target, players: readonly LoadPlayer[]): Promise<string> {
