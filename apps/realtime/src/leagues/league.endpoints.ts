@@ -4,6 +4,7 @@ import type {
   FoundLeagueUseCase,
   GetLeaguePreviewUseCase,
   GetLeagueUseCase,
+  ChangeLeagueProfileUseCase,
   JoinLeagueUseCase,
   LeaveLeagueUseCase,
   ListYourLeaguesUseCase,
@@ -17,6 +18,7 @@ import {
   AnswerLeagueDayRequestDto,
   FoundLeagueRequestDto,
   FoundLeagueResponseDto,
+  ChangeLeagueProfileRequestDto,
   JoinLeagueRequestDto,
   LeagueDto,
   LeaguePreviewDto,
@@ -42,6 +44,7 @@ export interface LeagueUseCases {
   readonly answerLeagueDay: AnswerLeagueDayUseCase;
   readonly predictLeagueDay: PredictLeagueDayUseCase;
   readonly leaveLeague: LeaveLeagueUseCase;
+  readonly changeLeagueProfile: ChangeLeagueProfileUseCase;
   readonly takeOutOfLeague: TakeOutOfLeagueUseCase;
   readonly bringBackToLeague: BringBackToLeagueUseCase;
   readonly listYourLeagues: ListYourLeaguesUseCase;
@@ -257,6 +260,32 @@ export class LeaveLeagueEndpoint implements HttpEndpoint {
       this.#leaveLeague.execute({
         leagueId: String(req.params.leagueId),
         identity: identityOf(res),
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** PATCH /leagues/:leagueId/members/me: whoever calls changes the nickname and the avatar the league sees. */
+export class ChangeLeagueProfileEndpoint implements HttpEndpoint {
+  readonly method = 'patch';
+  readonly path = '/leagues/:leagueId/members/me';
+  readonly authenticated = true;
+  readonly #changeLeagueProfile: ChangeLeagueProfileUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(changeLeagueProfile: ChangeLeagueProfileUseCase, runCommand: RunCommand) {
+    this.#changeLeagueProfile = changeLeagueProfile;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const body = parseBody(ChangeLeagueProfileRequestDto, req.body);
+    await this.#runCommand(() =>
+      this.#changeLeagueProfile.execute({
+        leagueId: String(req.params.leagueId),
+        identity: identityOf(res),
+        ...body,
       }),
     );
     res.status(204).end();
