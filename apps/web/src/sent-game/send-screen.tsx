@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { randomAvatar } from '../avatar/random-avatar.ts';
+import { FailedNotice } from '../components/failed-notice.tsx';
 import { Icon } from '../components/icon.tsx';
 import { StatusScreen } from '../components/status-screen.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
@@ -57,6 +58,7 @@ import {
   type SendWizard,
   type Sent,
 } from './send-wizard.ts';
+import { CloseNowDialog, ManageSheet, TakeOutDialog } from './manage-sheet.tsx';
 import { sentGameLink, sentGamePath } from './sent-game-paths.ts';
 import { shareWithLink } from './share-sent-game.ts';
 import {
@@ -701,18 +703,30 @@ function SentScreen({
   // The group as the room server made it, with the avatars it gave each one: they come once asked.
   const [game, setGame] = useState<SentGameDto>();
   const language = deviceLanguage(i18n);
+  // From the menu, as on every screen of the game before its result: only the sender manages it.
+  const [managing, setManaging] = useState(false);
+  const [confirming, setConfirming] = useState<
+    | { readonly kind: 'take-out'; readonly member: SentGameDto['members'][number] }
+    | { readonly kind: 'close-now' }
+  >();
+  const [failed, setFailed] = useState(false);
+  const reload = useCallback(
+    () =>
+      api.sentGame(sentGameId, language).then(
+        (found) => found,
+        () => undefined,
+      ),
+    [api, sentGameId, language],
+  );
   useEffect(() => {
     let active = true;
-    api.sentGame(sentGameId, language).then(
-      (found) => {
-        if (active) setGame(found);
-      },
-      () => undefined,
-    );
+    void reload().then((found) => {
+      if (active && found) setGame(found);
+    });
     return () => {
       active = false;
     };
-  }, [api, sentGameId, language]);
+  }, [reload]);
   const link = sentGameLink(sentGameId);
   const deadline = new Date(deadlineAt);
   const parts = whenPartsOf(deadline, now, i18n.language);
@@ -738,7 +752,13 @@ function SentScreen({
           )}
           closing={closingOf(deadline, now, t, i18n.language)}
           onHome={onHome}
-          menu={<GameMenu onShareLink={share} onHome={onHome} />}
+          menu={
+            <GameMenu
+              onShareLink={share}
+              onManage={game && !game.closed ? () => setManaging(true) : undefined}
+              onHome={onHome}
+            />
+          }
         />
       }
       title={t('sentGame.sent.title')}
@@ -761,6 +781,50 @@ function SentScreen({
       }
     >
       {game && <SentPeople members={game.members} youId={game.sender.memberId} withDone={false} />}
+      {failed && <FailedNotice onDismiss={() => setFailed(false)} />}
+      {managing && game && (
+        <ManageSheet
+          game={game}
+          onTakeOut={(member) => {
+            setManaging(false);
+            setConfirming({ kind: 'take-out', member });
+          }}
+          onCloseNow={() => {
+            setManaging(false);
+            setConfirming({ kind: 'close-now' });
+          }}
+          onClose={() => setManaging(false)}
+        />
+      )}
+      {confirming?.kind === 'take-out' && (
+        <TakeOutDialog
+          member={confirming.member}
+          onConfirm={() => {
+            setConfirming(undefined);
+            void api
+              .takeOut(sentGameId, confirming.member.memberId)
+              .then(reload, () => {
+                setFailed(true);
+                return reload();
+              })
+              .then((found) => found && setGame(found));
+          }}
+          onClose={() => setConfirming(undefined)}
+        />
+      )}
+      {confirming?.kind === 'close-now' && game && (
+        <CloseNowDialog
+          game={game}
+          onConfirm={() => {
+            setConfirming(undefined);
+            void api.closeNow(sentGameId).then(
+              () => navigate(sentGamePath(sentGameId)),
+              () => setFailed(true),
+            );
+          }}
+          onClose={() => setConfirming(undefined)}
+        />
+      )}
     </StatusScreen>
   );
 }
