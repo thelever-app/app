@@ -334,6 +334,34 @@ describe('The routes of the leagues', () => {
     ]);
   });
 
+  it('should let a member change their nickname and their avatar, never to the nickname of another', async () => {
+    const server = await composedHttpServer();
+    const leagueId = await anaFounds(server);
+    await joins(server, leagueId, 'luis', 'Luis');
+    const avatar = { face: 'face-07', hair: 'hair-49', color: 'coral' };
+
+    const changed = await request(server)
+      .patch(`/leagues/${leagueId}/members/me`)
+      .set('Authorization', bearer('luis'))
+      .send({ nickname: 'Luisito', avatar });
+    const taken = await request(server)
+      .patch(`/leagues/${leagueId}/members/me`)
+      .set('Authorization', bearer('luis'))
+      .send({ nickname: 'ana', avatar });
+    const outsider = await request(server)
+      .patch(`/leagues/${leagueId}/members/me`)
+      .set('Authorization', bearer('marta'))
+      .send({ nickname: 'Marta', avatar });
+    const after = await leagueOf(server, leagueId, 'ana');
+
+    expect(changed.status).toBe(204);
+    expect(taken.body.code).toBe('nickname-in-the-league');
+    expect(outsider.body.code).toBe('not-in-the-league');
+    expect(after.body.members).toEqual(
+      expect.arrayContaining([expect.objectContaining({ nickname: 'Luisito', avatar })]),
+    );
+  });
+
   it('should say a league that does not exist is no longer there', async () => {
     const server = await composedHttpServer();
 

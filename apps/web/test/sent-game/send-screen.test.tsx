@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import type { RoomApi } from '../../src/room/room-api.ts';
 import { SendScreen } from '../../src/sent-game/send-screen.tsx';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
+import { aSentGame } from '../support/sent-game.ts';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -136,6 +137,52 @@ describe('SendScreen', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Votar ahora' }));
     expect(location()).toBe('/sent/test-sent-game-id');
+  });
+
+  it('should let the sender manage the game from the menu as soon as it is sent', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    }));
+    const sentGame = vi.fn(async () => aSentGame());
+    const takeOut = vi.fn(async () => {});
+    const closeNow = vi.fn(async () => {});
+    const { location } = await renderSend(fakeRoomApi({ sendGame, sentGame, takeOut, closeNow }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    addMember('Marta');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    await waitFor(() => expect(sentGame).toHaveBeenCalled());
+    const openManaging = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Gestionar la partida' }));
+      return screen.findByRole('dialog', { name: 'Gestionar la partida' });
+    };
+
+    // Act
+    fireEvent.click(within(await openManaging()).getByRole('button', { name: 'Sacar a Luis' }));
+    const takeOutDialog = await screen.findByRole('dialog', {
+      name: '¿Sacar a Luis de la partida?',
+    });
+    fireEvent.click(within(takeOutDialog).getByRole('button', { name: 'Sacar a Luis' }));
+    await waitFor(() => expect(takeOut).toHaveBeenCalledWith('test-sent-game-id', 'test-luis'));
+    fireEvent.click(
+      within(await openManaging()).getByRole('button', { name: 'Cerrar ya y ver el resultado' }),
+    );
+    const closeDialog = await screen.findByRole('dialog', { name: '¿Cerrar la partida ya?' });
+    fireEvent.click(within(closeDialog).getByRole('button', { name: 'Cerrar y ver el resultado' }));
+
+    // Assert
+    expect(sentGame.mock.calls.length).toBeGreaterThanOrEqual(3);
+    await waitFor(() => expect(closeNow).toHaveBeenCalledWith('test-sent-game-id'));
+    await waitFor(() => expect(location()).toBe('/sent/test-sent-game-id'));
   });
 
   it('should say the link was copied where the device has no share sheet', async () => {

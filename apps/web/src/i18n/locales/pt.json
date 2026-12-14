@@ -57,7 +57,7 @@
     "privacyAnonymous": "Ninguém verá o teu voto, nem na revelação."
   },
   "waiting": {
-    "position": "Dilema {{position, number}} de {{total, number}} · Respondido",
+    "position": "Dilema {{position, number}} de {{total, number}} · Respondeste",
     "title": "À espera dos outros",
     "subtitle": "É revelado quando todos responderem ou o tempo acabar.",
     "change": "Mudar a minha resposta",
@@ -1568,8 +1568,11 @@
       "title": "Membros da liga",
       "in": "Na liga",
       "answered": "Respondeu hoje",
+      "answeredYou": "Respondeste hoje",
       "missing": "Ainda não respondeu hoje",
-      "inactive": "7 dias sem responder",
+      "missingYou": "Ainda não respondeste hoje",
+      "inactive": "Respondeu pela última vez a {{date}}",
+      "inactiveNever": "Ainda não respondeu nenhum dia",
       "takeOut": "Tirar",
       "takenOut": "Tirados",
       "cannotComeBack": "Não pode voltar pelo link",
@@ -1579,7 +1582,7 @@
     },
     "takeOut": {
       "title": "Tirar {{nickname}} da liga?",
-      "body": "Deixa de jogar com a liga e de aparecer na classificação da semana. Não pode voltar pelo link, mas pode voltar a ser posto a partir de Membros. A resposta de hoje fica guardada e volta a contar se voltar antes da meia-noite.",
+      "body": "Sai da classificação da semana e não pode voltar pelo link. Pode voltar a ser posto a partir de Membros.",
       "confirm": "Tirar {{nickname}}",
       "cancel": "Cancelar"
     },

@@ -111,6 +111,8 @@ export interface RoomApi {
   /** A member who answered a daily dilemma of the day predicts who came in after. */
   predictLeagueDay(leagueId: string, prediction: PredictLeagueDayRequestDto): Promise<void>;
   leaveLeague(leagueId: string): Promise<void>;
+  /** The member changes the nickname and the avatar the league sees. */
+  changeLeagueProfile(leagueId: string, nickname: string, avatar: AvatarDto): Promise<void>;
   takeOutOfLeague(leagueId: string, memberId: string): Promise<void>;
   bringBackToLeague(leagueId: string, memberId: string): Promise<void>;
   /** Reports today’s dilemma of the league to the team, once. */
@@ -253,7 +255,7 @@ export function httpRoomApi({
   const base = realtimeUrl.replace(/^ws/, 'http');
 
   async function call<T>(
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
     schema: Schema<T>,
     body?: unknown,
@@ -474,6 +476,11 @@ export function httpRoomApi({
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/reminders`, NO_CONTENT),
     leaveLeague: (leagueId) =>
       call('DELETE', `/leagues/${encodeURIComponent(leagueId)}/members/me`, NO_CONTENT),
+    changeLeagueProfile: (leagueId, nickname, avatar) =>
+      call('PATCH', `/leagues/${encodeURIComponent(leagueId)}/members/me`, NO_CONTENT, {
+        nickname,
+        avatar,
+      }),
     takeOutOfLeague: (leagueId, memberId) =>
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/taken-out`, NO_CONTENT, { memberId }),
     bringBackToLeague: (leagueId, memberId) =>

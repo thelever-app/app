@@ -56,8 +56,8 @@ export interface LeagueSnapshot {
 
 interface MemberState {
   readonly id: string;
-  readonly nickname: NicknameVO;
-  readonly avatar: AvatarVO;
+  nickname: NicknameVO;
+  avatar: AvatarVO;
   identity: IdVO;
   readonly joinedAt: Date;
   lastAnsweredOn: string | null;
@@ -258,6 +258,26 @@ export class League {
     member.identity = new IdVO(into);
     this.#version++;
     return true;
+  }
+
+  /**
+   * The member changes their nickname and their avatar: any avatar, and a nickname no other member
+   * has, taken out or not, as when joining.
+   */
+  changeProfile(
+    identity: string,
+    profile: { readonly nickname: string; readonly avatar: AvatarVO },
+  ): void {
+    const member = this.#byIdentity(identity);
+    if (!member || member.takenOut) throw new NotInTheLeagueError(identity);
+    const wanted = new NicknameVO(profile.nickname);
+    const others = [...this.#members.values()].filter((other) => other !== member);
+    if (others.some((other) => other.nickname.sameAs(wanted))) {
+      throw new NicknameInTheLeagueError(wanted.value);
+    }
+    member.nickname = wanted;
+    member.avatar = profile.avatar;
+    this.#version++;
   }
 
   /** The founder takes a member out: they stop playing and cannot come back by the link. */

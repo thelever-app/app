@@ -517,7 +517,13 @@ describe('LeagueScreen, for a member', () => {
   it('should predict who came in after answering, from its home, to see their vote', async () => {
     // Arrange
     const predictLeagueDay = vi.fn(async () => {});
-    const pablo = { memberId: 'pablo', nickname: 'Pablo', avatar: AVATAR, inactive: false };
+    const pablo = {
+      memberId: 'pablo',
+      nickname: 'Pablo',
+      avatar: AVATAR,
+      inactive: false,
+      lastAnsweredOn: null,
+    };
     await renderLeague(
       fakeRoomApi({
         predictLeagueDay,
@@ -554,7 +560,13 @@ describe('LeagueScreen, for a member', () => {
 
   it('should predict who came in after answering from the reveal, whose vote is locked till then', async () => {
     // Arrange
-    const pablo = { memberId: 'pablo', nickname: 'Pablo', avatar: AVATAR, inactive: false };
+    const pablo = {
+      memberId: 'pablo',
+      nickname: 'Pablo',
+      avatar: AVATAR,
+      inactive: false,
+      lastAnsweredOn: null,
+    };
     await renderLeague(
       fakeRoomApi(
         asMember({
@@ -978,5 +990,107 @@ describe('LeagueScreen, for a member', () => {
     );
     expect(within(members).queryByRole('button', { name: 'Sacar' })).toBeNull();
     expect(within(members).queryByText('Solo lo ve quien gestiona la liga.')).toBeNull();
+    expect(within(members).queryByText('En la liga')).toBeNull();
+  });
+
+  it('should show the member first, and when those who stopped playing last answered', async () => {
+    // Arrange
+    const members = league().members;
+    await renderLeague(
+      fakeRoomApi(
+        asMember({
+          today: [answeredToday()],
+          members: [
+            members[0]!,
+            members[1]!,
+            { ...members[2]!, inactive: true, lastAnsweredOn: '2026-11-24' },
+            {
+              memberId: 'sara',
+              nickname: 'Sara',
+              avatar: AVATAR,
+              inactive: true,
+              lastAnsweredOn: null,
+            },
+          ],
+        }),
+      ),
+    );
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: /4 miembros/ }));
+
+    // Assert
+    const sheet = await screen.findByTestId('league-members');
+    const rows = [...sheet.querySelectorAll('[data-member]')];
+    expect(rows.map((row) => row.getAttribute('data-member'))).toEqual([
+      'Luis',
+      'Ana',
+      'Marta',
+      'Sara',
+    ]);
+    expect(rows[0]?.textContent).toContain('Has respondido hoy');
+    expect(rows[2]?.textContent).toContain('Respondió por última vez el 24 de noviembre');
+    expect(rows[3]?.textContent).toContain('Aún no ha respondido ningún día');
+  });
+
+  it('should let the member change their nickname and avatar from their own row', async () => {
+    // Arrange
+    const changeLeagueProfile = vi.fn(async () => {});
+    await renderLeague(fakeRoomApi({ ...asMember(), changeLeagueProfile }));
+    fireEvent.click(await screen.findByRole('button', { name: /3 miembros/ }));
+    const members = await screen.findByTestId('league-members');
+
+    const ownRow = within(members).getByRole('button', {
+      name: 'Luis (tú). Toca para cambiar tu nombre y tu avatar',
+    });
+    const described = document.getElementById(ownRow.getAttribute('aria-describedby') ?? '');
+
+    // Act
+    fireEvent.click(ownRow);
+    const sheet = await screen.findByRole('dialog', { name: 'Tu nombre y avatar' });
+    fireEvent.change(within(sheet).getByLabelText('Tu nombre'), { target: { value: 'Luisito' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Guardar' }));
+
+    // Assert
+    expect(described?.textContent).toBe('Te falta responder hoy');
+    await waitFor(() =>
+      expect(changeLeagueProfile).toHaveBeenCalledWith('league-1', 'Luisito', AVATAR),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Tu nombre y avatar' })).toBeNull(),
+    );
+  });
+
+  it('should not let the member take the nickname of another member, nor one the league refuses', async () => {
+    // Arrange
+    const changeLeagueProfile = vi.fn(async () => {
+      throw new RoomApiError('nickname-in-the-league');
+    });
+    await renderLeague(fakeRoomApi({ ...asMember(), changeLeagueProfile }));
+    fireEvent.click(await screen.findByRole('button', { name: /3 miembros/ }));
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Luis (tú). Toca para cambiar tu nombre y tu avatar',
+      }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Tu nombre y avatar' });
+    const field = within(sheet).getByLabelText('Tu nombre');
+
+    // Act
+    fireEvent.change(field, { target: { value: 'ana' } });
+    const withMember = within(sheet).getByRole('button', { name: 'Guardar' });
+    const memberMessage = within(sheet).queryByRole('alert')?.textContent;
+    fireEvent.change(field, { target: { value: 'Pablo' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Guardar' }));
+
+    // Assert
+    expect(withMember).toHaveProperty('disabled', true);
+    expect(memberMessage).toBe('ana ya está en la liga.');
+    expect(within(sheet).queryByText(/aparecen desactivados/)).toBeNull();
+    expect(await within(sheet).findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Pablo ya está en la liga.',
+    );
+    expect(changeLeagueProfile).toHaveBeenCalledTimes(1);
   });
 });

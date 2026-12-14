@@ -27,6 +27,9 @@ export type {
 
 /** What the host chooses on the screen to create a room; the driver picks test data for the rest. */
 /** The steps of an answer as the screen shows them: «Tu voto» and «Tu predicción». */
+/** The avatar a member of a league changes to, as `PlayerView` writes avatars. */
+export const NEW_LEAGUE_AVATAR = 'face-07/hair-49/coral';
+
 export interface AnswerStepsView {
   readonly steps: readonly ('vote' | 'prediction')[];
   readonly current: 'vote' | 'prediction';
@@ -1626,6 +1629,13 @@ export interface GameDriver {
   leagueInvitationSharedBy(user: string): Promise<SharedLink | undefined>;
   /** The nicknames of the members of the league with that name, in the order they joined. */
   membersOfTheLeague(name: string): Promise<readonly string[]>;
+  /**
+   * `member` changes, from the members of the league of the scenario, their nickname to `nickname`
+   * and their avatar to {@link NEW_LEAGUE_AVATAR}; whether the league took it.
+   */
+  changeTheLeagueProfile(member: string, nickname: string): Promise<boolean>;
+  /** The avatar `viewer` sees `member` with among the members of the league; none if not there. */
+  leagueMemberAvatarSeenBy(viewer: string, member: string): Promise<string | undefined>;
   /** The nickname the device of `user` has in the league with that name; none if not a member. */
   nicknameInTheLeague(user: string, name: string): Promise<string | undefined>;
   /** The names of the leagues the home of `user` lists. */

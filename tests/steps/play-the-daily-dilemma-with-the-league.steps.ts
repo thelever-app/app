@@ -1,6 +1,11 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
-import type { DailyAmbience, LeagueHomeView, WeekSide } from '../support/driver.ts';
+import {
+  type DailyAmbience,
+  type LeagueHomeView,
+  NEW_LEAGUE_AVATAR,
+  type WeekSide,
+} from '../support/driver.ts';
 import type { GameWorld } from '../support/world.ts';
 import { timeZoneOf } from './play-the-daily-dilemma.steps.ts';
 
@@ -140,6 +145,36 @@ When('the player tries to join as {string}', async function (this: GameWorld, ni
 
 Then('the player cannot join with that nickname', async function (this: GameWorld) {
   assert.equal(await this.driver.leagueRefusalSeenBy(this.player), 'nickname-taken');
+});
+
+When(
+  '{string} changes their nickname in the league to {string} and their avatar',
+  async function (this: GameWorld, member: string, nickname: string) {
+    assert.equal(await this.driver.changeTheLeagueProfile(member, nickname), true);
+  },
+);
+
+Then(
+  'the members of {string} see {string} with the new avatar',
+  async function (this: GameWorld, name: string, nickname: string) {
+    const founder = await this.driver.founderOfTheLeague(name);
+    assert.deepEqual(
+      await this.driver.leagueMemberAvatarSeenBy(founder!, nickname),
+      NEW_LEAGUE_AVATAR,
+    );
+  },
+);
+
+When(
+  '{string} tries to change their nickname in the league to {string}',
+  async function (this: GameWorld, member: string, nickname: string) {
+    this.leagueProfileChanged = await this.driver.changeTheLeagueProfile(member, nickname);
+  },
+);
+
+Then('{string} cannot change to that nickname', async function (this: GameWorld, member: string) {
+  assert.equal(this.leagueProfileChanged, false);
+  assert.ok((await this.driver.membersOfTheLeague('Los del insti')).includes(member));
 });
 
 /** The player creates «Los del insti» as «Ana» from today's dilemma, with those daily dilemmas. */

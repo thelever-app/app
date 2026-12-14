@@ -8428,6 +8428,10 @@ export class E2eDriver implements GameDriver {
     this.#daily.untilTheLeagueDayCloses(...args);
   readonly answerCountsInTheClosedLeagueDay: GameDriver['answerCountsInTheClosedLeagueDay'] = () =>
     this.#daily.answerCountsInTheClosedLeagueDay();
+  readonly changeTheLeagueProfile: GameDriver['changeTheLeagueProfile'] = (...args) =>
+    this.#daily.changeTheLeagueProfile(...args);
+  readonly leagueMemberAvatarSeenBy: GameDriver['leagueMemberAvatarSeenBy'] = (...args) =>
+    this.#daily.leagueMemberAvatarSeenBy(...args);
   readonly joinTheLeagueOn: GameDriver['joinTheLeagueOn'] = (...args) =>
     this.#daily.joinTheLeagueOn(...args);
   readonly openTheLeagueFromTheHome: GameDriver['openTheLeagueFromTheHome'] = (...args) =>
@@ -9176,4 +9180,23 @@ async function untilTheSentGameShows(page: Page): Promise<void> {
     .reduce((any, locator) => any.or(locator))
     .first()
     .waitFor();
+}
+
+/**
+ * In a picker where no avatar is left out, as in a league: the colour, the hair and the face of
+ * `avatar`, written «face/hair/colour».
+ */
+export async function chooseAvatarIn(picker: Locator, avatar: string): Promise<void> {
+  const [face = '', hair = '', color = ''] = avatar.split('/');
+  await picker
+    .getByRole('button', { name: SCREEN.colors[color as keyof typeof SCREEN.colors], exact: true })
+    .click();
+  await picker.getByRole('tab', { name: SCREEN.hairTab, exact: true }).click();
+  await picker
+    .getByRole('button', { name: SCREEN.hair(Number(hair.replace('hair-', ''))), exact: true })
+    .click();
+  await picker.getByRole('tab', { name: SCREEN.faceTab, exact: true }).click();
+  await picker
+    .getByRole('button', { name: SCREEN.face(Number(face.replace('face-', ''))), exact: true })
+    .click();
 }

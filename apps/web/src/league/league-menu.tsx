@@ -88,13 +88,13 @@ export function LeagueMenu({
                 </span>
               </li>
             )}
+            <SoundRow />
             <MenuItem
               icon="logout"
               title={t('league.menu.leave')}
               subtitle={t('league.menu.leaveSubtitle')}
               onSelect={onLeave}
             />
-            <SoundRow />
           </ul>
           {away && (
             <>
@@ -115,6 +115,8 @@ interface MembersSheetProps {
   readonly league: LeagueDto;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  /** From the own row: changing the nickname and the avatar the league sees. */
+  readonly onChangeProfile: () => void;
   /** Only for whoever manages the league: taking members out and bringing them back. */
   readonly manage:
     | {
@@ -125,18 +127,43 @@ interface MembersSheetProps {
 }
 
 /**
- * «Miembros de la liga»: who is in it and how they are doing today. Whoever manages it also takes
- * each one out with «Sacar», and brings back those taken out with «Volver a meter».
+ * «Miembros de la liga»: who is in it and how they are doing today, the member first, whose row
+ * changes their nickname and avatar. Whoever manages it also takes each one out with «Sacar», and
+ * brings back those taken out with «Volver a meter».
  */
-export function MembersSheet({ league, open, onOpenChange, manage }: MembersSheetProps) {
-  const { t } = useTranslation();
+export function MembersSheet({
+  league,
+  open,
+  onOpenChange,
+  onChangeProfile,
+  manage,
+}: MembersSheetProps) {
+  const { t, i18n } = useTranslation();
   const answered = new Set(league.today.flatMap((today) => today.answered));
-  const lineOf = ({ memberId, inactive }: LeagueDto['members'][number]) =>
-    inactive
-      ? t('league.members.inactive')
-      : answered.has(memberId)
-        ? t('league.members.answered')
-        : t('league.members.missing');
+  const day = new Intl.DateTimeFormat(i18n.language, {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+  const lineOf = ({ memberId, inactive, lastAnsweredOn }: LeagueDto['members'][number]) => {
+    if (memberId === league.youId) {
+      return answered.has(memberId)
+        ? t('league.members.answeredYou')
+        : t('league.members.missingYou');
+    }
+    if (inactive) {
+      return lastAnsweredOn === null
+        ? t('league.members.inactiveNever')
+        : t('league.members.inactive', {
+            date: day.format(new Date(`${lastAnsweredOn}T00:00:00Z`)),
+          });
+    }
+    return answered.has(memberId) ? t('league.members.answered') : t('league.members.missing');
+  };
+  const members = [
+    ...league.members.filter(({ memberId }) => memberId === league.youId),
+    ...league.members.filter(({ memberId }) => memberId !== league.youId),
+  ];
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -154,22 +181,59 @@ export function MembersSheet({ league, open, onOpenChange, manage }: MembersShee
               <Icon name="close" />
             </Dialog.Close>
           </div>
-          <section className={styles.members} aria-labelledby="league-members-in">
-            <span id="league-members-in" className={styles.signage}>
-              {t('league.members.in')}
-            </span>
+          <section
+            className={styles.members}
+            {...(manage
+              ? { 'aria-labelledby': 'league-members-in' }
+              : { 'aria-label': t('league.members.title') })}
+          >
+            {manage && (
+              <span id="league-members-in" className={styles.signage}>
+                {t('league.members.in')}
+              </span>
+            )}
             <ul className={styles.memberList}>
-              {league.members.map((member) => (
+              {members.map((member) => (
                 <li key={member.memberId} className={styles.member} data-member={member.nickname}>
-                  <Avatar avatar={member.avatar} size="md" />
-                  <span className={styles.memberText}>
-                    <span className={styles.nickname}>
-                      {member.memberId === league.youId
-                        ? t('league.you', { nickname: member.nickname })
-                        : member.nickname}
-                    </span>
-                    <span className={styles.detail}>{lineOf(member)}</span>
-                  </span>
+                  {member.memberId === league.youId ? (
+                    <button
+                      type="button"
+                      className={styles.ownMember}
+                      aria-describedby={`league-member-line-${member.memberId}`}
+                      aria-label={t('lobby.toChangeProfile', {
+                        name: t('league.you', { nickname: member.nickname }),
+                      })}
+                      onClick={onChangeProfile}
+                    >
+                      <span className={styles.ownAvatar}>
+                        <Avatar avatar={member.avatar} size="md" />
+                      </span>
+                      <span className={styles.memberText}>
+                        <span className={styles.ownNickname}>
+                          <span className={styles.nickname}>
+                            {t('league.you', { nickname: member.nickname })}
+                          </span>
+                          <span className={styles.editMark} aria-hidden="true">
+                            <Icon name="edit" size={16} />
+                          </span>
+                        </span>
+                        <span
+                          id={`league-member-line-${member.memberId}`}
+                          className={styles.detail}
+                        >
+                          {lineOf(member)}
+                        </span>
+                      </span>
+                    </button>
+                  ) : (
+                    <>
+                      <Avatar avatar={member.avatar} size="md" />
+                      <span className={styles.memberText}>
+                        <span className={styles.nickname}>{member.nickname}</span>
+                        <span className={styles.detail}>{lineOf(member)}</span>
+                      </span>
+                    </>
+                  )}
                   {manage && member.memberId !== league.youId && (
                     <button
                       type="button"

@@ -8,7 +8,7 @@ const ALLOWED_HEADERS =
   'Authorization, Content-Type, X-Firebase-AppCheck, X-Access-Code, traceparent';
 
 /** The methods of the routes the web calls: the browser asks before any but GET and POST. */
-const ALLOWED_METHODS = 'GET, POST, PUT, DELETE';
+const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE';
 
 /**
  * Lets the web, served from another origin than the room server, call its HTTP routes: the browser

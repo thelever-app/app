@@ -49,7 +49,7 @@
     "privacyAnonymous": "Niemand sieht deine Stimme, auch nicht bei der Auflösung."
   },
   "waiting": {
-    "position": "Dilemma {{position, number}} von {{total, number}} · Beantwortet",
+    "position": "Dilemma {{position, number}} von {{total, number}} · Du hast geantwortet",
     "title": "Warten auf die anderen",
     "subtitle": "Aufgedeckt wird, wenn alle geantwortet haben oder die Zeit abläuft.",
     "change": "Antwort ändern",
@@ -1516,8 +1516,11 @@
       "title": "Mitglieder der Liga",
       "in": "In der Liga",
       "answered": "Hat heute geantwortet",
+      "answeredYou": "Du hast heute geantwortet",
       "missing": "Hat heute noch nicht geantwortet",
-      "inactive": "Seit 7 Tagen keine Antwort",
+      "missingYou": "Du hast heute noch nicht geantwortet",
+      "inactive": "Zuletzt geantwortet am {{date}}",
+      "inactiveNever": "Hat noch an keinem Tag geantwortet",
       "takeOut": "Herausnehmen",
       "takenOut": "Herausgenommen",
       "cannotComeBack": "Kann nicht über den Link zurück",
@@ -1527,7 +1530,7 @@
     },
     "takeOut": {
       "title": "{{nickname}} aus der Liga nehmen?",
-      "body": "Spielt dann nicht mehr mit der Liga und steht nicht mehr in der Wochenwertung. Kann nicht über den Link zurück, lässt sich aber unter Mitglieder zurückholen. Die heutige Antwort bleibt und zählt wieder bei Rückkehr vor Mitternacht.",
+      "body": "Verlässt die Wochenwertung und kann nicht über den Link zurück. Lässt sich unter Mitglieder zurückholen.",
       "confirm": "{{nickname}} herausnehmen",
       "cancel": "Abbrechen"
     },

@@ -78,7 +78,7 @@ export function lockedOf(today: Today): readonly string[] {
 
 /**
  * A daily dilemma of the day as the screens of a game read it, as a sent game of one dilemma: the
- * members are its players, all of them there, and who has answered shows, never what. Predicting
+ * members are its players, all of them there, and who has answered is known, never what. Predicting
  * those who came after, only they are to predict.
  */
 export function leaguePlayOf(league: LeagueDto, today: Today, only?: readonly string[]): SentPlay {
@@ -87,7 +87,6 @@ export function leaguePlayOf(league: LeagueDto, today: Today, only?: readonly st
     type: 'sent-game',
     playerId: league.youId,
     round: { position: 0 },
-    whoAnswered: true,
     dilemmas: [
       {
         dilemmaId: today.dilemma.dilemmaId,

@@ -49,7 +49,7 @@
     "privacyAnonymous": "No one will see your vote, not even in the reveal."
   },
   "waiting": {
-    "position": "Dilemma {{position, number}} of {{total, number}} · Answered",
+    "position": "Dilemma {{position, number}} of {{total, number}} · You answered",
     "title": "Waiting for the others",
     "subtitle": "It’s revealed when you’ve all answered or time runs out.",
     "change": "Change my answer",
@@ -1516,8 +1516,11 @@
       "title": "Members of the league",
       "in": "In the league",
       "answered": "Answered today",
+      "answeredYou": "You answered today",
       "missing": "Has not answered today",
-      "inactive": "7 days without answering",
+      "missingYou": "You have not answered today",
+      "inactive": "Last answered on {{date}}",
+      "inactiveNever": "Has not answered any day yet",
       "takeOut": "Take out",
       "takenOut": "Taken out",
       "cannotComeBack": "Cannot come back from the link",
@@ -1527,7 +1530,7 @@
     },
     "takeOut": {
       "title": "Take {{nickname}} out of the league?",
-      "body": "They will stop playing with the league and being in the ranking of the week. They cannot come back from the link, but they can be brought back from Members. Their answer of today is kept and counts again if they come back before midnight.",
+      "body": "They leave the ranking of the week and cannot come back from the link. They can be brought back from Members.",
       "confirm": "Take {{nickname}} out",
       "cancel": "Cancel"
     },

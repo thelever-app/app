@@ -6120,6 +6120,10 @@ export class AcceptanceDriver implements GameDriver {
         ...each: unknown[]
       ) => ReturnType<GameDriver['answerCountsInTheClosedLeagueDay']>
     )(...args);
+  readonly changeTheLeagueProfile: GameDriver['changeTheLeagueProfile'] = (...args) =>
+    this.#daily.changeTheLeagueProfile(...args);
+  readonly leagueMemberAvatarSeenBy: GameDriver['leagueMemberAvatarSeenBy'] = (...args) =>
+    this.#daily.leagueMemberAvatarSeenBy(...args);
   readonly joinTheLeagueOn: GameDriver['joinTheLeagueOn'] = (...args) =>
     (
       this.#daily.joinTheLeagueOn as (

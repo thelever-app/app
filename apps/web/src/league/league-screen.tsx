@@ -14,6 +14,7 @@ import { ScreenHeader } from '../components/screen-header.tsx';
 import { ScreenNote } from '../components/screen-note.tsx';
 import { SelfPlayerIdProvider } from '../components/self-player.tsx';
 import { leaguePath } from '../daily/daily-paths.ts';
+import { ProfileSheet } from '../lobby/profile-sheet.tsx';
 import type { Shared } from '../game/game-menu.tsx';
 import { GameToast } from '../game/game-toast.tsx';
 import { MomentToast } from '../game/report-thanks.tsx';
@@ -214,6 +215,7 @@ function MemberLeague({
     yesterday: search.get('day') === 'yesterday',
   });
   const [membersOpen, setMembersOpen] = useState(false);
+  const [changingProfile, setChangingProfile] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [takingOut, setTakingOut] = useState<LeagueDto['members'][number]>();
   const [attempt, setAttempt] = useState(0);
@@ -236,6 +238,7 @@ function MemberLeague({
   }, [justCopied, navigate, location]);
   const held = useRef<AnswerDraft>(undefined);
   const founder = league.founderId === league.youId;
+  const you = league.members.find(({ memberId }) => memberId === league.youId);
   // The daily dilemma of today on screen: to play, or in its reveal.
   const shown = step.kind === 'home' || lastWeek ? undefined : step.today;
   // Who «Avisar a la liga» names: of the daily dilemma on screen or, on the home, of the first one
@@ -351,6 +354,7 @@ function MemberLeague({
         league={league}
         open={membersOpen}
         onOpenChange={setMembersOpen}
+        onChangeProfile={() => setChangingProfile(true)}
         manage={
           founder
             ? {
@@ -364,6 +368,32 @@ function MemberLeague({
             : undefined
         }
       />
+      {changingProfile && you && (
+        <ProfileSheet
+          current={you}
+          others={{
+            league: [...league.members, ...league.takenOut]
+              .filter(({ memberId }) => memberId !== league.youId)
+              .map(({ nickname }) => nickname),
+          }}
+          onSave={({ nickname, avatar }) =>
+            api.changeLeagueProfile(league.leagueId, nickname, avatar).then(
+              () => {
+                void onChange();
+                return true;
+              },
+              (error: unknown) => {
+                if (error instanceof RoomApiError && error.code === 'nickname-in-the-league') {
+                  return false;
+                }
+                failing();
+                return true;
+              },
+            )
+          }
+          onClose={() => setChangingProfile(false)}
+        />
+      )}
       <ConfirmDialog
         open={takingOut !== undefined}
         onOpenChange={(open) => !open && setTakingOut(undefined)}

@@ -75,6 +75,8 @@ export interface LeagueView {
     readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     /** 7 days or more without answering: the day does not wait for them nor anyone predicts them. */
     readonly inactive: boolean;
+    /** The last day the member answered in the league, if any. */
+    readonly lastAnsweredOn: string | null;
   }[];
   /** Those taken out, only for the founder, who may bring them back. */
   readonly takenOut: readonly {
@@ -202,11 +204,12 @@ export class GetLeagueUseCase {
       timeZone: league.timeZone,
       founderId: league.founderId,
       youId: you.id,
-      members: league.members.map(({ id, nickname, avatar }) => ({
+      members: league.members.map(({ id, nickname, avatar, lastAnsweredOn }) => ({
         memberId: id,
         nickname,
         avatar,
         inactive: !playing.includes(id),
+        lastAnsweredOn,
       })),
       takenOut:
         you.id === league.founderId
