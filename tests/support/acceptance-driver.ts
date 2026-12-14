@@ -6187,6 +6187,18 @@ export class AcceptanceDriver implements GameDriver {
         ...each: unknown[]
       ) => ReturnType<GameDriver['mentalistsOfTheWeekSeenBy']>
     )(...args);
+  readonly weekVotedInTheLeague: GameDriver['weekVotedInTheLeague'] = (...args) =>
+    (
+      this.#daily.weekVotedInTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['weekVotedInTheLeague']>
+    )(...args);
+  readonly titlesOfTheWeekSeenBy: GameDriver['titlesOfTheWeekSeenBy'] = (...args) =>
+    (
+      this.#daily.titlesOfTheWeekSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['titlesOfTheWeekSeenBy']>
+    )(...args);
   readonly untilTheWeekCloses: GameDriver['untilTheWeekCloses'] = (...args) =>
     (
       this.#daily.untilTheWeekCloses as (
@@ -6198,6 +6210,48 @@ export class AcceptanceDriver implements GameDriver {
       this.#daily.shareTheMentalistOfTheWeek as (
         ...each: unknown[]
       ) => ReturnType<GameDriver['shareTheMentalistOfTheWeek']>
+    )(...args);
+  readonly openTheLeagueFromTheHome: GameDriver['openTheLeagueFromTheHome'] = (...args) =>
+    (
+      this.#daily.openTheLeagueFromTheHome as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['openTheLeagueFromTheHome']>
+    )(...args);
+  readonly openTheLeagueOn: GameDriver['openTheLeagueOn'] = (...args) =>
+    (
+      this.#daily.openTheLeagueOn as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['openTheLeagueOn']>
+    )(...args);
+  readonly leagueHomeSeenBy: GameDriver['leagueHomeSeenBy'] = (...args) =>
+    (
+      this.#daily.leagueHomeSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueHomeSeenBy']>
+    )(...args);
+  readonly leaveTheLeagueReveal: GameDriver['leaveTheLeagueReveal'] = (...args) =>
+    (
+      this.#daily.leaveTheLeagueReveal as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leaveTheLeagueReveal']>
+    )(...args);
+  readonly goOnFromTheLeagueReveal: GameDriver['goOnFromTheLeagueReveal'] = (...args) =>
+    (
+      this.#daily.goOnFromTheLeagueReveal as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['goOnFromTheLeagueReveal']>
+    )(...args);
+  readonly openTheClosedLeagueDay: GameDriver['openTheClosedLeagueDay'] = (...args) =>
+    (
+      this.#daily.openTheClosedLeagueDay as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['openTheClosedLeagueDay']>
+    )(...args);
+  readonly noDailyDilemmaToday: GameDriver['noDailyDilemmaToday'] = (...args) =>
+    (
+      this.#daily.noDailyDilemmaToday as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['noDailyDilemmaToday']>
     )(...args);
   readonly mentalistCardOf: GameDriver['mentalistCardOf'] = (...args) =>
     (
