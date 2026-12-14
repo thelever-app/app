@@ -15,6 +15,11 @@
   gap: var(--space-1);
 }
 
+/* The way back, as on a screen outside the game: 44 px to touch, its icon on the edge. */
+.back {
+  composes: back from './screen-header.module.css';
+}
+
 /* Whole: at 320 px a label that does not fit goes on to a second line, and only past it is cut. */
 .position {
   composes: signage from '../styles/typography.module.css';

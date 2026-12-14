@@ -38,7 +38,13 @@ export function league(overrides: Partial<LeagueDto> = {}): LeagueDto {
     today: [today()],
     previous: [],
     week: { monday: '2026-11-30', sunday: '2026-12-06', ranking: [] },
-    lastWeek: { monday: '2026-11-23', sunday: '2026-11-29', ranking: [] },
+    lastWeek: {
+      monday: '2026-11-23',
+      sunday: '2026-11-29',
+      ranking: [],
+      justClosed: false,
+      titles: [],
+    },
     serverTime: '2026-12-03T10:00:00.000Z',
     ...overrides,
   };

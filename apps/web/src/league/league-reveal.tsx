@@ -1,4 +1,4 @@
-import type { LeagueAmbienceDto, LeagueDto, LeagueRevealDto } from '@thelever-app/protocol';
+import type { LeagueDto, LeagueRevealDto } from '@thelever-app/protocol';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
@@ -22,19 +22,18 @@ interface LeagueRevealProps {
   readonly reveal: LeagueRevealDto;
   /** Today’s daily dilemma whose reveal it is, still open or closed; none for the day before. */
   readonly today: Today | undefined;
-  /** The daily dilemmas between which it goes, when the league plays both. */
-  readonly tabs: readonly { readonly ambience: LeagueAmbienceDto; readonly toAnswer: boolean }[];
-  readonly onTab: (ambience: LeagueAmbienceDto) => void;
   /** The menu of the league, in the header. */
   readonly menu: ReactNode;
-  /** What the way on says and where it goes: today's dilemma, or the ranking of the week. */
+  /** Back to the home of the league, from the header. */
+  readonly onBack: () => void;
+  /** What the way on says and where it goes: the other daily dilemma of today, or the league. */
   readonly nextLabel: string;
   readonly onNext: () => void;
   readonly onLike: (liked: boolean) => Promise<void>;
   /** Predicts who came in after the member answered, while the day is open. */
   readonly onPredict: () => void;
-  /** «Avisar a la liga», while someone is still to answer. */
-  readonly onTell: () => Promise<Shared>;
+  /** «Avisar a la liga», while someone is still to answer today's dilemma. */
+  readonly onTell: (today: Today) => Promise<Shared>;
 }
 
 /**
@@ -47,17 +46,21 @@ export function LeagueReveal({
   league,
   reveal,
   today,
-  tabs,
-  onTab,
   menu,
+  onBack,
   nextLabel,
   onNext,
   onLike,
   onPredict,
   onTell,
 }: LeagueRevealProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const open = today !== undefined && !reveal.final;
+  const stage = open
+    ? t('league.reveal.stageOpen')
+    : today
+      ? t('league.reveal.stage')
+      : t('league.reveal.stageOf', { date: dateOf(reveal.day, i18n.language) });
   const membersOf = (memberIds: readonly string[]) =>
     memberIds.flatMap((memberId) => league.members.find((m) => m.memberId === memberId) ?? []);
   const toPredict = open ? membersOf(today.toPredict) : [];
@@ -80,24 +83,17 @@ export function LeagueReveal({
         onMoveEveryoneOn={undefined}
         nextLabel={nextLabel}
         label={league.name}
-        stage={open ? t('league.reveal.stageOpen') : t('league.reveal.stage')}
+        stage={stage}
         menu={menu}
-        tabs={
-          tabs.length > 1 && (
-            <DailyDilemmaTabs
-              tabs={tabs}
-              shown={reveal.ambience}
-              answering={today !== undefined}
-              onTab={onTab}
-            />
-          )
-        }
+        back={{ label: t('league.back'), onClick: onBack }}
         before={
           <>
             {toPredict.length > 0 && today && (
               <Newcomers members={toPredict} today={today} onPredict={onPredict} />
             )}
-            {missing.length > 0 && <Missing members={missing} onTell={onTell} />}
+            {missing.length > 0 && today && (
+              <Missing members={missing} onTell={() => onTell(today)} />
+            )}
           </>
         }
         pointsUnit={open ? t('league.reveal.soFar') : undefined}
@@ -131,58 +127,13 @@ export function LeagueReveal({
   );
 }
 
-/** «Clásico» and «Picante»: the one on screen, and whether the other is still to answer. */
-function DailyDilemmaTabs({
-  tabs,
-  shown,
-  answering,
-  onTab,
-}: {
-  readonly tabs: LeagueRevealProps['tabs'];
-  readonly shown: LeagueAmbienceDto;
-  /** Today’s, where each one is answered or still to answer. */
-  readonly answering: boolean;
-  readonly onTab: (ambience: LeagueAmbienceDto) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className={styles.tabs} role="tablist" aria-label={t('league.reveal.tabs')}>
-      {tabs.map(({ ambience, toAnswer }) => (
-        <button
-          key={ambience}
-          type="button"
-          role="tab"
-          className={styles.tab}
-          aria-selected={ambience === shown}
-          data-to-answer={toAnswer}
-          data-ambience={ambience}
-          aria-label={
-            toAnswer
-              ? t('league.reveal.toAnswer', { name: t(`league.dailyDilemmas.${ambience}.name`) })
-              : undefined
-          }
-          onClick={() => ambience !== shown && onTab(ambience)}
-        >
-          <Icon
-            name={
-              answering && !toAnswer
-                ? 'checkCircle'
-                : ambience === 'spicy'
-                  ? 'localFireDepartment'
-                  : 'diversity'
-            }
-            size={18}
-          />
-          <span className={styles.tabText}>
-            {t(`league.dailyDilemmas.${ambience}.name`)}
-            {toAnswer && (
-              <span className={styles.tabState}>{t('league.reveal.stillToAnswer')}</span>
-            )}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
+/** «9 de diciembre», as the language of the device says a day. */
+function dateOf(day: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T12:00:00Z`));
 }
 
 /** «Pablo ha entrado en la liga»: who came in after the member answered, to predict them. */

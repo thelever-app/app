@@ -1552,8 +1552,6 @@
     },
     "menu": {
       "title": "Menu de «{{name}}»",
-      "members": "Membros",
-      "membersSubtitle": "Só quem gere a liga",
       "tell": "Avisar a liga",
       "tellSubtitle": "Quem ainda não respondeu hoje",
       "reportSubtitle": "Ninguém da liga vai saber",
@@ -1614,30 +1612,30 @@
       "whoGuessedWhom": "Quem acertou em quem",
       "guessedOf": "Acertou em {{names}}",
       "guessedNobodyOf": "Não acertou em ninguém",
-      "playToday": "Jogar o dilema de hoje",
       "plus": "+{{count, number}}",
       "soFar": "por agora",
-      "tabs": "Dilemas de hoje",
-      "toAnswer": "{{name}} · Por responder",
-      "stillToAnswer": "Por responder",
       "missing": "Falta responder",
       "missingRegion": "Quem falta responder",
       "inProgress": "A revelação completa-se à medida que respondem. Fecha à meia-noite e aí os pontos são definitivos.",
-      "locked": "· prevê o voto para o ver"
+      "locked": "· prevê o voto para o ver",
+      "answerNext": {
+        "classic": "Responder ao Clássico",
+        "spicy": "Responder ao Picante"
+      },
+      "stageOf": "Revelação de {{date}}"
     },
     "week": {
-      "title": "Classificação da semana",
       "dates": "{{dates}}. Fecha no domingo à meia-noite.",
       "mentalist": "Mentalista da semana",
       "mentalistLine_one": "{{count}} ponto · {{dates}}. É quem melhor conhece a liga.",
       "mentalistLine_many": "{{count, number}} pontos · {{dates}}. É quem melhor conhece a liga.",
       "mentalistLine_other": "{{count, number}} pontos · {{dates}}. É quem melhor conhece a liga.",
       "final": "Classificação final",
+      "titles": "Títulos da semana",
       "points_one": "{{count}} ponto",
       "points_many": "{{count, number}} pontos",
       "points_other": "{{count, number}} pontos",
-      "share": "Partilhar",
-      "see": "Classificação da semana"
+      "share": "Partilhar"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
@@ -1678,7 +1676,26 @@
       "see_one": "Ver o voto",
       "see_other": "Ver os votos",
       "see_many": "Ver os votos"
-    }
+    },
+    "home": {
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "thisWeek": "Esta semana",
+      "members_one": "{{count}} membro",
+      "members_many": "{{count, number}} membros",
+      "members_other": "{{count, number}} membros",
+      "whoAnswered": "Quem respondeu hoje",
+      "answer": "Responder",
+      "seeReveal": "Ver a revelação",
+      "closesAtMidnight": "Fecha à meia-noite",
+      "yesterdayRow": "{{name}} · Ver a revelação",
+      "weekStarts": "{{dates}}. Começa hoje e fecha no domingo à meia-noite.",
+      "mentalistPoints_one": "{{count}} ponto · {{dates}}",
+      "mentalistPoints_many": "{{count, number}} pontos · {{dates}}",
+      "mentalistPoints_other": "{{count, number}} pontos · {{dates}}",
+      "finalRanking": "Ver a classificação final"
+    },
+    "back": "Voltar à liga"
   },
   "world": {
     "question": "Como achas que o mundo se vai repartir?",

@@ -14,29 +14,27 @@ import styles from './league.module.css';
 
 interface LeagueMenuProps {
   readonly league: LeagueDto;
-  /** Only for whoever manages the league: its members, to take them out or bring them back. */
-  readonly onMembers: (() => void) | undefined;
   /** While someone has not answered today: tells the league who is missing. */
   readonly onTell: (() => Promise<Shared>) | undefined;
   readonly onShareLink: () => Promise<Shared>;
   /** While today’s dilemma is on screen: reporting it, once. */
   readonly report: { readonly reported: boolean; readonly onReport: () => void } | undefined;
-  /** The ranking of the week, from any step of the day. */
-  readonly onWeek: () => void;
   readonly onLeave: () => void;
-  readonly onHome: () => void;
+  /** On a daily dilemma: back to the home of the league, and to the home of the app. */
+  readonly away?: { readonly onLeague: () => void; readonly onHome: () => void } | undefined;
 }
 
-/** «Más opciones» in a league and the menu it opens. */
+/**
+ * «Más opciones» in a league and the menu it opens: on its home, only what can be done with the
+ * league; on a daily dilemma, also reporting it and the ways back.
+ */
 export function LeagueMenu({
   league,
-  onMembers,
   onTell,
   onShareLink,
   report,
-  onWeek,
   onLeave,
-  onHome,
+  away,
 }: LeagueMenuProps) {
   const { t } = useTranslation();
   const { email } = useAccount();
@@ -66,14 +64,6 @@ export function LeagueMenu({
                 }
               />
             )}
-            {onMembers && (
-              <MenuItem
-                icon="groups"
-                title={t('league.menu.members')}
-                subtitle={t('league.menu.membersSubtitle')}
-                onSelect={onMembers}
-              />
-            )}
             {onTell && (
               <ShareRow
                 share={onTell}
@@ -98,7 +88,6 @@ export function LeagueMenu({
                 </span>
               </li>
             )}
-            <MenuItem icon="leaderboard" title={t('league.week.see')} onSelect={onWeek} />
             <MenuItem
               icon="logout"
               title={t('league.menu.leave')}
@@ -107,10 +96,15 @@ export function LeagueMenu({
             />
             <SoundRow />
           </ul>
-          <hr className={menu.divider} />
-          <ul className={menu.items}>
-            <MenuItem icon="home" title={t('gameMenu.home')} onSelect={onHome} />
-          </ul>
+          {away && (
+            <>
+              <hr className={menu.divider} />
+              <ul className={menu.items}>
+                <MenuItem icon="arrowBack" title={t('league.back')} onSelect={away.onLeague} />
+                <MenuItem icon="home" title={t('gameMenu.home')} onSelect={away.onHome} />
+              </ul>
+            </>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -121,21 +115,20 @@ interface MembersSheetProps {
   readonly league: LeagueDto;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly onTakeOut: (member: LeagueDto['members'][number]) => void;
-  readonly onBringBack: (memberId: string) => void;
+  /** Only for whoever manages the league: taking members out and bringing them back. */
+  readonly manage:
+    | {
+        readonly onTakeOut: (member: LeagueDto['members'][number]) => void;
+        readonly onBringBack: (memberId: string) => void;
+      }
+    | undefined;
 }
 
 /**
- * «Miembros de la liga», only for whoever manages it: who is in it and how they are doing today,
- * each with «Sacar», and those taken out, with «Volver a meter».
+ * «Miembros de la liga»: who is in it and how they are doing today. Whoever manages it also takes
+ * each one out with «Sacar», and brings back those taken out with «Volver a meter».
  */
-export function MembersSheet({
-  league,
-  open,
-  onOpenChange,
-  onTakeOut,
-  onBringBack,
-}: MembersSheetProps) {
+export function MembersSheet({ league, open, onOpenChange, manage }: MembersSheetProps) {
   const { t } = useTranslation();
   const answered = new Set(league.today.flatMap((today) => today.answered));
   const lineOf = ({ memberId, inactive }: LeagueDto['members'][number]) =>
@@ -177,11 +170,11 @@ export function MembersSheet({
                     </span>
                     <span className={styles.detail}>{lineOf(member)}</span>
                   </span>
-                  {member.memberId !== league.youId && (
+                  {manage && member.memberId !== league.youId && (
                     <button
                       type="button"
                       className={styles.memberAction}
-                      onClick={() => onTakeOut(member)}
+                      onClick={() => manage.onTakeOut(member)}
                     >
                       {t('league.members.takeOut')}
                     </button>
@@ -190,7 +183,7 @@ export function MembersSheet({
               ))}
             </ul>
           </section>
-          {league.takenOut.length > 0 && (
+          {manage && league.takenOut.length > 0 && (
             <section className={styles.members} aria-labelledby="league-members-taken-out">
               <span id="league-members-taken-out" className={styles.signage}>
                 {t('league.members.takenOut')}
@@ -210,7 +203,7 @@ export function MembersSheet({
                     <button
                       type="button"
                       className={styles.memberAction}
-                      onClick={() => onBringBack(member.memberId)}
+                      onClick={() => manage.onBringBack(member.memberId)}
                     >
                       {t('league.members.bringBack')}
                     </button>
@@ -219,7 +212,7 @@ export function MembersSheet({
               </ul>
             </section>
           )}
-          <p className={styles.sheetNote}>{t('league.members.onlyYou')}</p>
+          {manage && <p className={styles.sheetNote}>{t('league.members.onlyYou')}</p>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

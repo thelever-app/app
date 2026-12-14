@@ -1552,8 +1552,6 @@
     },
     "menu": {
       "title": "Menú de «{{name}}»",
-      "members": "Membres",
-      "membersSubtitle": "Només qui gestiona la lliga",
       "tell": "Avisar la lliga",
       "tellSubtitle": "Qui encara no ha respost avui",
       "reportSubtitle": "Ningú de la lliga no ho sabrà",
@@ -1614,30 +1612,30 @@
       "whoGuessedWhom": "Qui ha encertat qui",
       "guessedOf": "Ha encertat {{names}}",
       "guessedNobodyOf": "No ha encertat ningú",
-      "playToday": "Jugar el dilema d’avui",
       "plus": "+{{count, number}}",
       "soFar": "de moment",
-      "tabs": "Dilemes d’avui",
-      "toAnswer": "{{name}} · Per respondre",
-      "stillToAnswer": "Per respondre",
       "missing": "Falten per respondre",
       "missingRegion": "Qui falta per respondre",
       "inProgress": "La revelació es completa a mesura que respongueu. Tanca a mitjanit i aleshores els punts són definitius.",
-      "locked": "· prediu el seu vot per veure’l"
+      "locked": "· prediu el seu vot per veure’l",
+      "answerNext": {
+        "classic": "Respondre el Clàssic",
+        "spicy": "Respondre el Picant"
+      },
+      "stageOf": "Revelació del {{date}}"
     },
     "week": {
-      "title": "Classificació de la setmana",
       "dates": "{{dates}}. Es tanca diumenge a mitjanit.",
       "mentalist": "Mentalista de la setmana",
       "mentalistLine_one": "{{count}} punt · {{dates}}. És qui coneix millor la lliga.",
       "mentalistLine_many": "{{count, number}} punts · {{dates}}. És qui coneix millor la lliga.",
       "mentalistLine_other": "{{count, number}} punts · {{dates}}. És qui coneix millor la lliga.",
       "final": "Classificació final",
+      "titles": "Títols de la setmana",
       "points_one": "{{count}} punt",
       "points_many": "{{count, number}} punts",
       "points_other": "{{count, number}} punts",
-      "share": "Compartir",
-      "see": "Classificació de la setmana"
+      "share": "Compartir"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
@@ -1678,7 +1676,26 @@
       "see_one": "Veure el seu vot",
       "see_other": "Veure els seus vots",
       "see_many": "Veure els seus vots"
-    }
+    },
+    "home": {
+      "today": "Avui",
+      "yesterday": "Ahir",
+      "thisWeek": "Aquesta setmana",
+      "members_one": "{{count}} membre",
+      "members_many": "{{count, number}} membres",
+      "members_other": "{{count, number}} membres",
+      "whoAnswered": "Qui ha respost avui",
+      "answer": "Respondre",
+      "seeReveal": "Veure la revelació",
+      "closesAtMidnight": "Es tanca a mitjanit",
+      "yesterdayRow": "{{name}} · Veure la revelació",
+      "weekStarts": "{{dates}}. Comença avui i es tanca diumenge a mitjanit.",
+      "mentalistPoints_one": "{{count}} punt · {{dates}}",
+      "mentalistPoints_many": "{{count, number}} punts · {{dates}}",
+      "mentalistPoints_other": "{{count, number}} punts · {{dates}}",
+      "finalRanking": "Veure la classificació final"
+    },
+    "back": "Tornar a la lliga"
   },
   "world": {
     "question": "Com creus que es repartirà el món?",

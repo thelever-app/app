@@ -1552,8 +1552,6 @@
     },
     "menu": {
       "title": "Menu di «{{name}}»",
-      "members": "Membri",
-      "membersSubtitle": "Solo chi gestisce la lega",
       "tell": "Avvisa la lega",
       "tellSubtitle": "Chi non ha ancora risposto oggi",
       "reportSubtitle": "Nessuno della lega lo saprà",
@@ -1614,30 +1612,30 @@
       "whoGuessedWhom": "Chi ha indovinato chi",
       "guessedOf": "Ha indovinato {{names}}",
       "guessedNobodyOf": "Non ha indovinato nessuno",
-      "playToday": "Gioca il dilemma di oggi",
       "plus": "+{{count, number}}",
       "soFar": "per ora",
-      "tabs": "Dilemmi di oggi",
-      "toAnswer": "{{name}} · Da rispondere",
-      "stillToAnswer": "Da rispondere",
       "missing": "Devono ancora rispondere",
       "missingRegion": "Chi deve ancora rispondere",
       "inProgress": "La rivelazione si completa man mano che rispondete. Chiude a mezzanotte e allora i punti sono definitivi.",
-      "locked": "· prevedi il suo voto per vederlo"
+      "locked": "· prevedi il suo voto per vederlo",
+      "answerNext": {
+        "classic": "Rispondi al Classico",
+        "spicy": "Rispondi al Piccante"
+      },
+      "stageOf": "Rivelazione del {{date}}"
     },
     "week": {
-      "title": "Classifica della settimana",
       "dates": "{{dates}}. Chiude domenica a mezzanotte.",
       "mentalist": "Mentalista della settimana",
       "mentalistLine_one": "{{count}} punto · {{dates}}. Conosce meglio la lega.",
       "mentalistLine_many": "{{count, number}} punti · {{dates}}. Conosce meglio la lega.",
       "mentalistLine_other": "{{count, number}} punti · {{dates}}. Conosce meglio la lega.",
       "final": "Classifica finale",
+      "titles": "Titoli della settimana",
       "points_one": "{{count}} punto",
       "points_many": "{{count, number}} punti",
       "points_other": "{{count, number}} punti",
-      "share": "Condividi",
-      "see": "Classifica della settimana"
+      "share": "Condividi"
     },
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
@@ -1678,7 +1676,26 @@
       "see_one": "Vedi il suo voto",
       "see_other": "Vedi i loro voti",
       "see_many": "Vedi i loro voti"
-    }
+    },
+    "home": {
+      "today": "Oggi",
+      "yesterday": "Ieri",
+      "thisWeek": "Questa settimana",
+      "members_one": "{{count}} membro",
+      "members_many": "{{count, number}} membri",
+      "members_other": "{{count, number}} membri",
+      "whoAnswered": "Chi ha risposto oggi",
+      "answer": "Rispondi",
+      "seeReveal": "Vedi la rivelazione",
+      "closesAtMidnight": "Chiude a mezzanotte",
+      "yesterdayRow": "{{name}} · Vedi la rivelazione",
+      "weekStarts": "{{dates}}. Inizia oggi e chiude domenica a mezzanotte.",
+      "mentalistPoints_one": "{{count}} punto · {{dates}}",
+      "mentalistPoints_many": "{{count, number}} punti · {{dates}}",
+      "mentalistPoints_other": "{{count, number}} punti · {{dates}}",
+      "finalRanking": "Vedi la classifica finale"
+    },
+    "back": "Torna alla lega"
   },
   "world": {
     "question": "Come pensi che si dividerà il mondo?",
