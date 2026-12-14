@@ -755,7 +755,17 @@ function SentScreen({
           menu={
             <GameMenu
               onShareLink={share}
-              onManage={game && !game.closed ? () => setManaging(true) : undefined}
+              onManage={
+                game && !game.closed
+                  ? () =>
+                      // How each one is doing now, not when the screen opened.
+                      void reload().then((found) => {
+                        if (found) setGame(found);
+                        if (found?.closed) void navigate(sentGamePath(sentGameId));
+                        else setManaging(true);
+                      })
+                  : undefined
+              }
               onHome={onHome}
             />
           }

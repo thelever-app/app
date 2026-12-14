@@ -180,6 +180,7 @@ describe('SendScreen', () => {
     fireEvent.click(within(closeDialog).getByRole('button', { name: 'Cerrar y ver el resultado' }));
 
     // Assert
+    expect(sentGame.mock.calls.length).toBeGreaterThanOrEqual(3);
     await waitFor(() => expect(closeNow).toHaveBeenCalledWith('test-sent-game-id'));
     await waitFor(() => expect(location()).toBe('/sent/test-sent-game-id'));
   });

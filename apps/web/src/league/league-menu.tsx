@@ -199,6 +199,7 @@ export function MembersSheet({
                     <button
                       type="button"
                       className={styles.ownMember}
+                      aria-describedby={`league-member-line-${member.memberId}`}
                       aria-label={t('lobby.toChangeProfile', {
                         name: t('league.you', { nickname: member.nickname }),
                       })}
@@ -216,7 +217,12 @@ export function MembersSheet({
                             <Icon name="edit" size={16} />
                           </span>
                         </span>
-                        <span className={styles.detail}>{lineOf(member)}</span>
+                        <span
+                          id={`league-member-line-${member.memberId}`}
+                          className={styles.detail}
+                        >
+                          {lineOf(member)}
+                        </span>
                       </span>
                     </button>
                   ) : (

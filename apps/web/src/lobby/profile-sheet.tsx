@@ -81,8 +81,9 @@ export function ProfileSheet({ current, others, onSave, onClose }: ProfileSheetP
     }
   };
 
+  // While saving it stays open: a nickname the league refuses is said here.
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+    <Dialog.Root open onOpenChange={(open) => !open && !saving && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={sheet.overlay} />
         <Dialog.Content

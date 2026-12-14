@@ -1040,17 +1040,19 @@ describe('LeagueScreen, for a member', () => {
     fireEvent.click(await screen.findByRole('button', { name: /3 miembros/ }));
     const members = await screen.findByTestId('league-members');
 
+    const ownRow = within(members).getByRole('button', {
+      name: 'Luis (tú). Toca para cambiar tu nombre y tu avatar',
+    });
+    const described = document.getElementById(ownRow.getAttribute('aria-describedby') ?? '');
+
     // Act
-    fireEvent.click(
-      within(members).getByRole('button', {
-        name: 'Luis (tú). Toca para cambiar tu nombre y tu avatar',
-      }),
-    );
+    fireEvent.click(ownRow);
     const sheet = await screen.findByRole('dialog', { name: 'Tu nombre y avatar' });
     fireEvent.change(within(sheet).getByLabelText('Tu nombre'), { target: { value: 'Luisito' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Guardar' }));
 
     // Assert
+    expect(described?.textContent).toBe('Te falta responder hoy');
     await waitFor(() =>
       expect(changeLeagueProfile).toHaveBeenCalledWith('league-1', 'Luisito', AVATAR),
     );
