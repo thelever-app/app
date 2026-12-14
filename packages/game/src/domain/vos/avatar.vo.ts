@@ -84,6 +84,18 @@ export const AVATAR_HAIRS = [
   'hair-46',
   'hair-47',
   'hair-48',
+  'hair-49',
+  'hair-50',
+  'hair-51',
+  'hair-52',
+  'hair-53',
+  'hair-54',
+  'hair-55',
+  'hair-56',
+  'hair-57',
+  'hair-58',
+  'hair-59',
+  'hair-60',
 ] as const;
 
 /** The colours of the players in the design system. */
