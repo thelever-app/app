@@ -189,9 +189,18 @@ describe('the day of a league', () => {
       day.close(MIDNIGHT, ['ana', 'marta']);
 
       expect(day.tally).toEqual({
-        votes: [{ memberId: 'ana', minority: false, majority: true }],
+        votes: [{ memberId: 'ana', minority: false, majority: false }],
         hits: [],
       });
+    });
+
+    it('makes nobody the majority of a day only one answered', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+
+      day.close(MIDNIGHT, PLAYING);
+
+      expect(day.tally?.votes).toEqual([{ memberId: 'ana', minority: false, majority: false }]);
     });
 
     it('has nothing for the titles while open', () => {
@@ -354,7 +363,7 @@ describe('the day of a league', () => {
 
     expect(day.answeredMemberIds).toEqual([]);
     expect(day.points).toEqual(new Map([['ana', 0]]));
-    expect(day.tally?.votes).toEqual([{ memberId: 'ana', minority: false, majority: true }]);
+    expect(day.tally?.votes).toEqual([{ memberId: 'ana', minority: false, majority: false }]);
   });
 
   it('forgets what the titles count of a member whose player deleted their data', () => {

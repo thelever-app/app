@@ -39,7 +39,7 @@ export interface LeagueDayReveal {
 /**
  * What the titles of the week count of a closed day, never a vote: with the members who counted
  * when it closed, whether the option of each one who answered had fewer votes than the most voted or
- * was the most voted alone, and each prediction about one who answered, whether right and its points.
+ * was the most voted alone among two or more, and each prediction about one who answered, whether right and its points.
  */
 export interface LeagueDayTally {
   readonly votes: readonly {
@@ -356,7 +356,7 @@ export class LeagueDay {
       votes: counted.map(({ memberId, vote }) => ({
         memberId,
         minority: tallied.get(vote)! < most,
-        majority: tallied.get(vote) === most && tops === 1,
+        majority: votes.size > 1 && tallied.get(vote) === most && tops === 1,
       })),
       hits: counted.flatMap(({ memberId, votePredictions }) =>
         votePredictions
