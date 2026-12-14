@@ -69,4 +69,54 @@ describe('MeteredUsage', () => {
       ]),
     );
   });
+
+  it('should count each fact of a league, never with an id, and pass every fact on', async () => {
+    // Arrange
+    const kept = new KeptUsage();
+    const usage = new MeteredUsage(kept);
+    const facts: UsageFact[] = [
+      {
+        kind: 'league-founded',
+        identity: 'TestAnaIdentity',
+        leagueId: 'TestLeague',
+        dailyDilemmas: ['classic', 'spicy'],
+      },
+      {
+        kind: 'league-founded',
+        identity: 'TestLuisIdentity',
+        leagueId: 'TestOtherLeague',
+        dailyDilemmas: ['classic'],
+      },
+      { kind: 'league-joined', identity: 'TestMartaIdentity', leagueId: 'TestLeague' },
+      { kind: 'league-joined', identity: 'TestPedroIdentity', leagueId: 'TestLeague' },
+      {
+        kind: 'league-answered',
+        identity: 'TestMartaIdentity',
+        leagueId: 'TestLeague',
+        playing: 3,
+      },
+      { kind: 'league-reminded', identity: 'TestMartaIdentity', leagueId: 'TestLeague' },
+      { kind: 'league-left', identity: 'TestPedroIdentity', leagueId: 'TestLeague', by: 'member' },
+      { kind: 'league-left', identity: 'TestMartaIdentity', leagueId: 'TestLeague', by: 'founder' },
+    ];
+
+    // Act
+    for (const fact of facts) await usage.record(fact);
+
+    // Assert
+    expect(kept.facts).toEqual(facts);
+    const counts = await countsOf('thelever.leagues');
+    expect(counts).toHaveLength(7);
+    expect(counts).toEqual(
+      expect.arrayContaining([
+        { attributes: { fact: 'founded', 'daily.dilemmas': 'classic+spicy' }, value: 1 },
+        { attributes: { fact: 'founded', 'daily.dilemmas': 'classic' }, value: 1 },
+        { attributes: { fact: 'joined' }, value: 2 },
+        { attributes: { fact: 'answered' }, value: 1 },
+        { attributes: { fact: 'reminded' }, value: 1 },
+        { attributes: { fact: 'left', 'left.by': 'member' }, value: 1 },
+        { attributes: { fact: 'left', 'left.by': 'founder' }, value: 1 },
+      ]),
+    );
+  });
 });

@@ -1,6 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { recordMetrics } from '../support/recorded-metrics.ts';
 import { bearer, composedHttpServer } from '../support/room-server.ts';
+
+const recorded = recordMetrics();
 
 type Server = Awaited<ReturnType<typeof composedHttpServer>>;
 
@@ -37,7 +40,7 @@ async function leagueOf(server: Server, leagueId: string, identity: string) {
 }
 
 describe('The routes of the daily dilemma', () => {
-  it('should show the dilemmas of the day and take a vote alone, once', async () => {
+  it('should show the dilemmas of the day and take a vote alone, once, counted by its ambience', async () => {
     const server = await composedHttpServer();
 
     const before = await request(server)
@@ -77,6 +80,10 @@ describe('The routes of the daily dilemma', () => {
       world: { shown: false },
     });
     expect(again.status).toBe(409);
+    const counted = await recorded.pointsOf('thelever.daily_votes');
+    expect(counted.map(({ attributes, value }) => ({ attributes, value }))).toEqual([
+      { attributes: { ambience: 'classic' }, value: 1 },
+    ]);
   });
 
   it('should refuse a day that is not today anywhere', async () => {

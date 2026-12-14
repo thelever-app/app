@@ -458,6 +458,155 @@
             ]
           }
         }
+      },
+      {
+        "xPos": 0,
+        "yPos": 162,
+        "width": 48,
+        "height": 8,
+        "widget": {
+          "title": "Daily dilemma and leagues",
+          "text": {
+            "format": "MARKDOWN",
+            "content": "From the metric `thelever.daily_votes`, each vote of the day given alone and kept, never with an id nor an identity, by its ambience (*classic* or *spicy*): a vote rejected, the second of the day for instance, is not counted. A vote given in a league counts as *answered* of the leagues. From `thelever.leagues`, the facts of the leagues: *founded*, with the daily dilemmas it plays; *joined*, a member who joined or was brought back; *left*, by the member or because the founder took them out; *answered*, a member who answered the day of the league; and *reminded*, a member who told the league who is missing. The funnel per league is in `ops/analytics/leagues-funnel.sql`."
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 170,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Votes of the day alone, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.daily_votes\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 12,
+        "yPos": 170,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Votes of the day in a league, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.leagues\", fact=\"answered\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 170,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Leagues founded, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.leagues\", fact=\"founded\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 36,
+        "yPos": 170,
+        "width": 12,
+        "height": 8,
+        "widget": {
+          "title": "Members who joined a league, last 7 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": "sum(increase({\"thelever.leagues\", fact=\"joined\"}[7d])) or vector(0)"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 178,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Votes of the day alone, by ambience",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (ambience) (increase({\"thelever.daily_votes\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 178,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Leagues: founded, joined, answered, reminded and left",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (fact) (increase({\"thelever.leagues\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 194,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Leagues founded, by the daily dilemmas they play",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (\"daily.dilemmas\") (increase({\"thelever.leagues\", fact=\"founded\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 194,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Members who left a league, by who decided",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (\"left.by\") (increase({\"thelever.leagues\", fact=\"left\"}[${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
       }
     ]
   }

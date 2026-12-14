@@ -23,6 +23,16 @@ export interface Instruments {
   readonly sentGames: Counter;
   /** The sent games the home lists, each time it asks for them, by their `state`. */
   readonly sentGamesListed: Counter;
+  /**
+   * The votes of the day given alone, by `ambience` (classic or spicy): those given in a league
+   * count as the fact `answered` of `leagues`.
+   */
+  readonly dailyVotes: Counter;
+  /**
+   * The facts of the leagues, by `fact` (founded, joined, left, answered or reminded), with the
+   * `daily.dilemmas` of one founded and who took a member out (`left.by`).
+   */
+  readonly leagues: Counter;
 }
 
 /** Up to 2.5 s, finer below half a second. */
@@ -60,6 +70,12 @@ export function instruments(): Instruments {
     }),
     sentGamesListed: meter.createCounter('thelever.sent_games.listed', {
       description: 'Sent games the home lists, by where the member stands',
+    }),
+    dailyVotes: meter.createCounter('thelever.daily_votes', {
+      description: 'Votes of the day given alone',
+    }),
+    leagues: meter.createCounter('thelever.leagues', {
+      description: 'Facts of the leagues: founded, joined, left, answered, reminded',
     }),
   };
   return created;
