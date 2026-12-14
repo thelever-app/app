@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '11. Dezember 2026';
-const COOKIES_UPDATED = '11. Dezember 2026';
-const PRIVACY_UPDATED = '11. Dezember 2026';
+const COOKIES_UPDATED = '14. Dezember 2026';
+const PRIVACY_UPDATED = '14. Dezember 2026';
 
 /** The terms of use of the app, version 2, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -121,6 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Um den Verlauf deiner Spiele zu speichern, mit derselben Einwilligung: am Ende jedes Spiels in einem Raum das Datum, die Variante, die Wertung mit dem Spitznamen, dem Avatar und dem Platz jeder spielenden Person, deine Stimmen und, in einem namentlichen Raum, wie viele jede Option gewählt haben, ohne das, was jede der anderen Personen gewählt hat. Er wird auf deinem Handy gespeichert und, wenn du ein Konto hast, auch in deinem Konto, das ihn behält, auch wenn der Raum gelöscht wird. In einem namentlichen Raum bleibt diese Verteilung auch im Verlauf der anderen Spielenden, und in einer kleinen Gruppe oder wenn ihr alle gleich abgestimmt habt, lässt sie erkennen, was jede Person gewählt hat, so wie ihr es alle im Spiel gesehen habt.',
         '- Um dich wiederzuerkennen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): eine anonyme Kennung deines Geräts und wann du die App zuletzt geöffnet hast.',
         '- Wenn du ein Konto erstellst, um dir das Konto bereitzustellen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): deine E-Mail, die Firebase Authentication (Google) speichert, und welche anonymen Kennungen deiner Geräte darin zusammengeführt wurden. Wir nutzen deine E-Mail, um dir den Link zum Anmelden zu schicken, von noreply@thelever.app über Hostinger; um dich über deine Daten zu informieren; um zu prüfen, dass du es bist, wenn du uns etwas zu ihnen fragst; und um dir mitzuteilen, was wir zu deinen Meldungen oder deinen Inhalten entscheiden. Wenn du dich auf einem Gerät in deinem Konto anmeldest, geht das, was dieses Gerät hatte, in das Konto über, wir löschen seine anonyme Kennung aus Firebase Authentication, und das Konto speichert, dass sie dir gehörte.',
+        '- Für die tägliche Erinnerung: jedes Mal, wenn du über das Dilemma des Tages abstimmst, die Zeitzone und die Sprache deines Handys und dass wir dir die Erinnerung schon angeboten haben, um sie dir nur einmal anzubieten und dich zu deiner Uhrzeit und in deiner Sprache zu erinnern, auf Grundlage des berechtigten Interesses (Art. 6.1.f), dem du widersprechen kannst, indem du uns mit deinem Code für Anfragen schreibst; und, wenn du sie einschaltest, weil du uns darum bittest (Art. 6.1.b), die Mitteilungsadresse, die dein Browser uns gibt, mit ihren Schlüsseln, den letzten Tag, an dem wir dich erinnert haben, und wie viele Mitteilungen hintereinander du nicht geöffnet hast. Jede Mitteilung geht verschlüsselt über den Mitteilungsdienst deines Browsers (von Google, Apple oder Mozilla, je nachdem, welchen du nutzt), der nicht lesen kann, was sie sagt. Du schaltest sie in den Einstellungen aus, wann du willst, und sie schaltet sich von selbst aus nach 7 Mitteilungen hintereinander, die du nicht geöffnet hast, oder wenn dein Browser sie nicht mehr annimmt.',
         '- Um dir Neuigkeiten oder Werbung per E-Mail zu schicken, nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und Art. 21 LSSI), um die wir dich gesondert bitten würden und die du jederzeit widerrufen könntest. Heute schicken wir keine.',
         '- Um den Dienst vor Missbrauch und automatischen Programmen zu schützen, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): Jedes Mal, wenn du hereinkommst, prüft Firebase App Check mit reCAPTCHA Enterprise von Google, dass die Anfrage von der echten App kommt; dafür analysiert Google technische Daten deines Browsers und deiner Nutzung der Seite und speichert darin ein Token und ein Cookie, wie die Cookie-Richtlinie der App erklärt.',
         '- Um das Gesetz zum Alter einzuhalten (Art. 6 Abs. 1 lit. c): dein Geburtsjahr und, wenn du dieses Jahr oder später 18 wirst, der Monat; und deine Region (Europäischer Wirtschaftsraum, übrige Welt oder ein Land, in dem TheLever nicht verfügbar ist), die wir mit einer Datenbank auf unserem eigenen Server aus deiner IP-Adresse ableiten, IP Geolocation by DB-IP (db-ip.com, Lizenz CC BY 4.0). TheLever speichert deine IP nicht; unser Anmeldedienst, Firebase Authentication (Google), protokolliert sie einige Wochen lang zur Sicherheit.',
@@ -166,7 +167,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Übermittlungen außerhalb des Europäischen Wirtschaftsraums',
       paragraphs: [
-        'Google und Anthropic können Daten in den Vereinigten Staaten verarbeiten: Google auf Grundlage des Datenschutzrahmens EU-USA und der Standardvertragsklauseln der Europäischen Kommission; Anthropic auf Grundlage derselben Klauseln, die Teil seines Vertrags sind. Hostinger speichert unsere E-Mails in der Europäischen Union.',
+        'Google und Anthropic können Daten in den Vereinigten Staaten verarbeiten: Google auf Grundlage des Datenschutzrahmens EU-USA und der Standardvertragsklauseln der Europäischen Kommission; Anthropic auf Grundlage derselben Klauseln, die Teil seines Vertrags sind. Hostinger speichert unsere E-Mails in der Europäischen Union. Die Mitteilungsdienste der Browser können außerhalb der Europäischen Union sein und erhalten nur die Mitteilungsadresse deines Browsers und die verschlüsselte Mitteilung.',
       ],
     },
     {
@@ -176,6 +177,7 @@ export const appPrivacy: OwnPage = {
         '- Ein an die Gruppe gesendetes Spiel, mit den Spitznamen seiner Mitglieder und dem, was ihr antwortet: zwischen 24 und 25 Stunden, nachdem es geschlossen wird, wenn alle fertig sind, wenn seine Frist abläuft, die höchstens 24 Stunden beträgt, oder wenn die Person, die es sendet, es früher schließt.',
         '- Deine Stimme zum Dilemma des Tages: bis 24 Stunden nach dem Ende dieses Tages überall auf der Welt; danach bleibt sie nur in der Zählung der Welt, ohne Namen, zusammen mit der Markierung, dass du schon abgestimmt hast.',
         '- Was ihr in einer Liga antwortet: zwischen 24 und 25 Stunden nach dem Abschluss jedes Tages, um ihre Mitternacht. Die Punkte jedes Tages und was die Titel der Woche zählen, bis die folgende Woche abgeschlossen ist. Die Liga, mit ihrem Namen und den Spitznamen und Avataren ihrer Mitglieder, bis 30 Tage vergehen, ohne dass jemand antwortet. Wenn du eine Liga verlässt, werden dein Spitzname und deine Antwort dieses Tages sofort gelöscht.',
+        '- Die tägliche Erinnerung: bis du deine Daten löschst oder 24 Monate lang die App nicht öffnest. Die Mitteilungsadresse deines Browsers, bis du die Erinnerung ausschaltest oder sie sich von selbst ausschaltet.',
         '- Deine „Gutes Dilemma“ und der Vermerk, dass du allein abgestimmt hast: bis du die Löschung deiner Daten verlangst, widersprichst oder 24 Monate die App nicht öffnest.',
         '- Dein Alter, deine Region, dein Code für Anfragen und was du akzeptiert hast: solange du die App nutzt, und wenn du deine Daten löschst, ein minimaler Nachweis dessen, was du akzeptiert hast, für 3 Jahre.',
         '- Dein Konto, mit seiner E-Mail und den Kennungen, die darin zusammengeführt wurden: bis du deine Daten löschst oder 24 Monate die App nicht öffnest.',
@@ -328,6 +330,12 @@ export const appCookies: OwnPage = {
             'TheLever',
             'Wann du das Angebot, die App zu installieren, geschlossen und wann du dein letztes Spiel beendet hast, damit es nicht zu früh wiederkommt',
             'Ebenso',
+          ],
+          [
+            'sw.js und das Abo der Mitteilungen',
+            'TheLever',
+            'Das Programm, das die Mitteilungen der täglichen Erinnerung anzeigt, und die Mitteilungsadresse deines Browsers, nur wenn du sie einschaltest',
+            'Bis du die Browserdaten löschst',
           ],
           [
             'thelever.supportCardClosed',

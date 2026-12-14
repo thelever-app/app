@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '11 de desembre de 2026';
-const COOKIES_UPDATED = '11 de desembre de 2026';
-const PRIVACY_UPDATED = '11 de desembre de 2026';
+const COOKIES_UPDATED = '14 de desembre de 2026';
+const PRIVACY_UPDATED = '14 de desembre de 2026';
 
 /** The terms of use of the app, version 2, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -121,6 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Per guardar el teu historial de partides, amb el mateix consentiment: en acabar cada partida en una sala, la data, la variant, la classificació amb el sobrenom, l’avatar i el lloc de cada jugador, els teus vots i, en una sala nominal, quants han triat cada opció, sense el que ha votat cadascun dels altres. Es guarda al teu mòbil i, si tens compte, també al teu compte, que el conserva encara que s’esborri la sala. En una sala nominal, aquest repartiment queda també a l’historial dels altres jugadors i, en un grup petit o si tots vau votar el mateix, deixa veure què va votar cadascú, com ho vau veure tots a la partida.',
         '- Per reconèixer-te, per les condicions d’ús (art. 6.1.b): un identificador anònim del teu dispositiu i quan vas obrir l’app per última vegada.',
         '- Si crees un compte, per donar-te el compte, per les condicions d’ús (art. 6.1.b): el teu correu, que guarda Firebase Authentication (Google), i quins identificadors anònims dels teus dispositius s’hi han ajuntat. Fem servir el teu correu per enviar-te l’enllaç per entrar, des de noreply@thelever.app per mitjà d’Hostinger; per avisar-te sobre les teves dades; per comprovar que ets tu si ens demanes alguna cosa sobre elles; i per explicar-te què decidim sobre els teus informes o el teu contingut. Quan entres al teu compte des d’un dispositiu, el que tenia aquest dispositiu passa al compte, esborrem el seu identificador anònim de Firebase Authentication i el compte guarda que era teu.',
+        '- Per al recordatori diari: cada vegada que votes el dilema del dia, la zona horària i l’idioma del teu mòbil i que ja t’hem ofert el recordatori, per oferir-te’l una sola vegada i avisar-te a la teva hora i en el teu idioma, per interès legítim (art. 6.1.f), al qual et pots oposar escrivint-nos amb el teu codi per a peticions; i, si l’actives, perquè ens ho demanes (art. 6.1.b), l’adreça d’avisos que ens dona el teu navegador amb les seves claus, l’últim dia que et vam avisar i quants avisos seguits no has obert. Cada avís passa xifrat pel servei d’avisos del teu navegador (de Google, Apple o Mozilla, segons quin facis servir), que no pot llegir el que diu. El desactives quan vulguis a Configuració, i es desactiva sol després de 7 avisos seguits sense obrir o si el teu navegador deixa d’acceptar-los.',
         '- Per enviar-te novetats o publicitat per correu, només amb el teu consentiment (art. 6.1.a RGPD i art. 21 LSSI), que et demanaríem a part i podries retirar quan volguessis. Avui no n’enviem cap.',
         '- Per protegir el servei d’abusos i de programes automàtics, per interès legítim (art. 6.1.f): cada vegada que entres, Firebase App Check comprova amb reCAPTCHA Enterprise de Google que la petició ve de l’app de veritat; per fer-ho, Google analitza dades tècniques del teu navegador i de com fas servir la pàgina, i hi guarda un testimoni i una galeta, com explica la política de galetes de l’app.',
         '- Per complir la llei sobre l’edat (art. 6.1.c): el teu any de naixement i, si fas 18 anys aquest any o més endavant, el mes; i la teva regió (Espai Econòmic Europeu, resta del món o país on TheLever no està disponible), que deduïm de la teva adreça IP amb una base de dades al nostre propi servidor, IP Geolocation by DB-IP (db-ip.com, llicència CC BY 4.0). TheLever no guarda la teva IP; el nostre proveïdor d’accés, Firebase Authentication (Google), la registra unes setmanes per seguretat.',
@@ -166,7 +167,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Transferències fora de l’Espai Econòmic Europeu',
       paragraphs: [
-        'Google i Anthropic poden tractar dades als Estats Units: Google, emparat en el Marc de Privadesa de Dades UE-EUA i en les clàusules contractuals tipus de la Comissió Europea; Anthropic, en aquestes mateixes clàusules, que formen part del seu contracte. Hostinger guarda el nostre correu a la Unió Europea.',
+        'Google i Anthropic poden tractar dades als Estats Units: Google, emparat en el Marc de Privadesa de Dades UE-EUA i en les clàusules contractuals tipus de la Comissió Europea; Anthropic, en aquestes mateixes clàusules, que formen part del seu contracte. Hostinger guarda el nostre correu a la Unió Europea. Els serveis d’avisos dels navegadors poden ser fora de la Unió Europea, i només reben l’adreça d’avisos del teu navegador i l’avís xifrat.',
       ],
     },
     {
@@ -176,6 +177,7 @@ export const appPrivacy: OwnPage = {
         '- Una partida enviada al grup, amb els sobrenoms dels seus membres i el que responeu: entre 24 i 25 hores després que es tanqui, quan acaben tots, quan s’acaba el seu termini, que és com a màxim de 24 hores, o quan qui l’envia la tanca abans.',
         '- El teu vot del dilema del dia: fins a 24 hores després que aquell dia acabi a tot el món; després només queda al recompte del món, sense noms, amb la marca que ja l’has votat.',
         '- El que responeu en una lliga: entre 24 i 25 hores després que es tanqui cada dia, a la seva mitjanit. Els punts de cada dia i el que compten els títols de la setmana, fins que es tanca la setmana següent. La lliga, amb el seu nom i els sobrenoms i avatars dels membres, fins que passen 30 dies sense que ningú respongui. Si surts d’una lliga, el teu sobrenom i la teva resposta d’aquell dia s’esborren a l’instant.',
+        '- El recordatori diari: fins que esborris les teves dades o passis 24 mesos sense obrir l’app. L’adreça d’avisos del teu navegador, fins que el desactivis o es desactivi sol.',
         '- Els teus «Bon dilema» i la marca que has votat sol: fins que demanis esborrar les teves dades, t’hi oposis o passis 24 mesos sense obrir l’app.',
         '- La teva edat, la teva regió, el teu codi per a peticions i el que has acceptat: mentre facis servir l’app i, si esborres les teves dades, un registre mínim del que vas acceptar durant 3 anys.',
         '- El teu compte, amb el seu correu i els identificadors que s’hi van ajuntar: fins que esborris les teves dades o passis 24 mesos sense obrir l’app.',
@@ -328,6 +330,12 @@ export const appCookies: OwnPage = {
             'TheLever',
             'Quan vas tancar l’oferta d’instal·lar l’app i quan vas acabar la teva última partida, per no repetir-te-la abans d’hora',
             'Igual',
+          ],
+          [
+            'sw.js i la subscripció als avisos',
+            'TheLever',
+            'El programa que mostra els avisos del recordatori diari i l’adreça d’avisos del teu navegador, només si l’actives',
+            'Fins que esborris les dades del navegador',
           ],
           [
             'thelever.supportCardClosed',

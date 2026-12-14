@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '11 décembre 2026';
-const COOKIES_UPDATED = '11 décembre 2026';
-const PRIVACY_UPDATED = '11 décembre 2026';
+const COOKIES_UPDATED = '14 décembre 2026';
+const PRIVACY_UPDATED = '14 décembre 2026';
 
 /** The terms of use of the app, version 2, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -121,6 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Pour garder ton historique de parties, avec le même consentement : à la fin de chaque partie dans une salle, la date, la variante, le classement avec le pseudo, l’avatar et la place de chaque joueur, tes votes et, dans une salle nominative, combien ont choisi chaque option, sans ce qu’a voté chacun des autres. Il est gardé sur ton téléphone et, si tu as un compte, aussi dans ton compte, qui le conserve même si la salle est supprimée. Dans une salle nominative, cette répartition reste aussi dans l’historique des autres joueurs et, dans un petit groupe ou si vous avez tous voté la même chose, elle laisse voir ce qu’a voté chacun, comme vous l’avez tous vu dans la partie.',
         '- Pour te reconnaître, en vertu des conditions d’utilisation (art. 6.1.b) : un identifiant anonyme de ton appareil et la date de ta dernière ouverture de l’app.',
         '- Si tu crées un compte, pour te fournir ce compte, en vertu des conditions d’utilisation (art. 6.1.b) : ton e-mail, que garde Firebase Authentication (Google), et quels identifiants anonymes de tes appareils y ont été réunis. Nous utilisons ton e-mail pour t’envoyer le lien pour entrer, depuis noreply@thelever.app par l’intermédiaire de Hostinger ; pour te prévenir au sujet de tes données ; pour vérifier que c’est bien toi si tu nous demandes quelque chose à leur sujet ; et pour te dire ce que nous avons décidé sur tes signalements ou ton contenu. Quand tu entres dans ton compte depuis un appareil, ce que cet appareil avait passe au compte, nous supprimons son identifiant anonyme de Firebase Authentication et le compte garde qu’il était à toi.',
+        '- Pour le rappel quotidien : chaque fois que tu votes le dilemme du jour, le fuseau horaire et la langue de ton téléphone et le fait que nous t’avons déjà proposé le rappel, pour ne te le proposer qu’une fois et te prévenir à ton heure et dans ta langue, sur la base de l’intérêt légitime (art. 6.1.f), auquel tu peux t’opposer en nous écrivant avec ton code de demandes ; et, si tu l’actives, parce que tu nous le demandes (art. 6.1.b), l’adresse de notifications que te donne ton navigateur avec ses clés, le dernier jour où nous t’avons prévenu et combien de notifications d’affilée tu n’as pas ouvertes. Chaque notification passe chiffrée par le service de notifications de ton navigateur (de Google, Apple ou Mozilla, selon celui que tu utilises), qui ne peut pas lire ce qu’elle dit. Tu le désactives quand tu veux dans Réglages, et il se désactive tout seul après 7 notifications d’affilée non ouvertes ou si ton navigateur cesse de les accepter.',
         '- Pour t’envoyer des nouveautés ou de la publicité par e-mail, uniquement avec ton consentement (art. 6.1.a RGPD et art. 21 LSSI), que nous te demanderions à part et que tu pourrais retirer quand tu voudrais. Aujourd’hui, nous n’en envoyons aucune.',
         '- Pour protéger le service des abus et des programmes automatiques, sur la base de l’intérêt légitime (art. 6.1.f) : à chaque fois que tu entres, Firebase App Check vérifie avec reCAPTCHA Enterprise de Google que la requête vient de la vraie app ; pour cela, Google analyse des données techniques de ton navigateur et de ta façon d’utiliser la page, et y garde un jeton et un cookie, comme l’explique la politique de cookies de l’app.',
         '- Pour respecter la loi sur l’âge (art. 6.1.c) : ton année de naissance et, si tu as 18 ans cette année ou plus tard, le mois ; et ta région (Espace économique européen, reste du monde ou pays où TheLever n’est pas disponible), que nous déduisons de ton adresse IP avec une base de données sur notre propre serveur, IP Geolocation by DB-IP (db-ip.com, licence CC BY 4.0). TheLever ne garde pas ton IP ; notre fournisseur de connexion, Firebase Authentication (Google), l’enregistre quelques semaines pour la sécurité.',
@@ -166,7 +167,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Transferts hors de l’Espace économique européen',
       paragraphs: [
-        'Google et Anthropic peuvent traiter des données aux États-Unis : Google, en vertu du cadre de protection des données UE-États-Unis et des clauses contractuelles types de la Commission européenne ; Anthropic, sur la base de ces mêmes clauses, qui font partie de son contrat. Hostinger conserve notre messagerie dans l’Union européenne.',
+        'Google et Anthropic peuvent traiter des données aux États-Unis : Google, en vertu du cadre de protection des données UE-États-Unis et des clauses contractuelles types de la Commission européenne ; Anthropic, sur la base de ces mêmes clauses, qui font partie de son contrat. Hostinger conserve notre messagerie dans l’Union européenne. Les services de notifications des navigateurs peuvent se trouver hors de l’Union européenne, et ils ne reçoivent que l’adresse de notifications de ton navigateur et la notification chiffrée.',
       ],
     },
     {
@@ -176,6 +177,7 @@ export const appPrivacy: OwnPage = {
         '- Une partie envoyée au groupe, avec les pseudos de ses membres et ce que vous répondez : entre 24 et 25 heures après sa fermeture, quand tout le monde a terminé, quand sa date limite arrive, qui est de 24 heures au maximum, ou quand la personne qui l’envoie la ferme plus tôt.',
         '- Ton vote au dilemme du jour : jusqu’à 24 heures après la fin de ce jour partout dans le monde ; ensuite il ne reste que dans le décompte du monde, sans noms, avec la marque que tu l’as déjà voté.',
         '- Ce que vous répondez dans une ligue : entre 24 et 25 heures après la clôture de chaque jour, à son minuit. Les points de chaque jour et ce que comptent les titres de la semaine, jusqu’à la clôture de la semaine suivante. La ligue, avec son nom et les pseudos et avatars de ses membres, jusqu’à ce que 30 jours passent sans que personne ne réponde. Si tu quittes une ligue, ton pseudo et ta réponse de ce jour sont supprimés aussitôt.',
+        '- Le rappel quotidien : jusqu’à ce que tu effaces tes données ou que tu passes 24 mois sans ouvrir l’app. L’adresse de notifications de ton navigateur, jusqu’à ce que tu le désactives ou qu’il se désactive tout seul.',
         '- Tes « Bon dilemme » et la marque indiquant que tu as voté seul·e : jusqu’à ce que tu demandes la suppression de tes données, t’y opposes ou passes 24 mois sans ouvrir l’app.',
         '- Ton âge, ta région, ton code pour les demandes et ce que tu as accepté : tant que tu utilises l’app et, si tu supprimes tes données, une trace minimale de ce que tu as accepté pendant 3 ans.',
         '- Ton compte, avec son e-mail et les identifiants qui y ont été réunis : jusqu’à ce que tu supprimes tes données ou passes 24 mois sans ouvrir l’app.',
@@ -328,6 +330,12 @@ export const appCookies: OwnPage = {
             'TheLever',
             'Quand tu as fermé l’offre d’installer l’app et quand tu as fini ta dernière partie, pour ne pas te la reproposer trop tôt',
             'Idem',
+          ],
+          [
+            'sw.js et l’abonnement aux notifications',
+            'TheLever',
+            'Le programme qui affiche les notifications du rappel quotidien et l’adresse de notifications de ton navigateur, seulement si tu l’actives',
+            'Jusqu’à ce que tu effaces les données du navigateur',
           ],
           [
             'thelever.supportCardClosed',
