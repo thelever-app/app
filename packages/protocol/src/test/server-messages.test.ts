@@ -85,7 +85,7 @@ const gameState = {
     {
       playerId: 'player-1',
       nickname: 'Ana',
-      avatar: { face: 'face-01', color: 'khaki' },
+      avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
       answered: true,
       connected: false,
       left: false,
@@ -93,7 +93,7 @@ const gameState = {
     {
       playerId: 'player-2',
       nickname: 'Luis',
-      avatar: { face: 'face-12', color: 'teal' },
+      avatar: { face: 'face-12', hair: 'hair-12', color: 'turquoise' },
       answered: true,
       connected: true,
       left: false,
@@ -287,7 +287,7 @@ describe('GameStateDto', () => {
           {
             playerId: 'player-2',
             nickname: 'Bea',
-            avatar: { face: 'face-01', color: 'khaki' },
+            avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
             position: 1,
           },
         ],

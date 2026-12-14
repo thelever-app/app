@@ -14,8 +14,18 @@ const entry = {
   playerId: 'p-1',
   position: 1,
   ranking: [
-    { playerId: 'p-1', nickname: 'Ana', avatar: { face: 'face-01', color: 'khaki' }, position: 1 },
-    { playerId: 'p-2', nickname: null, avatar: { face: 'face-02', color: 'teal' }, position: 2 },
+    {
+      playerId: 'p-1',
+      nickname: 'Ana',
+      avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
+      position: 1,
+    },
+    {
+      playerId: 'p-2',
+      nickname: null,
+      avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
+      position: 2,
+    },
   ],
   dilemmas: [
     {

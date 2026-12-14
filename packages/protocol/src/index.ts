@@ -32,6 +32,7 @@ export {
   NicknameDto,
   withoutHiddenCharacters,
   AvatarFaceDto,
+  AvatarHairDto,
   CategoryDto,
   ChangeProfileDto,
   AnswerRequestToComeBackDto,

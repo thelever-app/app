@@ -6,15 +6,15 @@ describe('RoomPreviewResponseDto', () => {
     roomId: 'room-1',
     ambience: 'spicy',
     hostNickname: 'Ana',
-    hostAvatar: { face: 'face-01', color: 'khaki' },
+    hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
     variant: 'nominal',
     adultsOnly: true,
     compromisingDilemmas: false,
     players: [
-      { nickname: 'Ana', avatar: { face: 'face-01', color: 'khaki' } },
-      { nickname: 'Luis', avatar: { face: 'face-02', color: 'teal' } },
+      { nickname: 'Ana', avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' } },
+      { nickname: 'Luis', avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' } },
     ],
-    suggestedAvatar: { face: 'face-03', color: 'brown' },
+    suggestedAvatar: { face: 'face-03', hair: 'hair-03', color: 'cinnamon' },
   };
 
   it('should carry whose the room is, its type, whether it is for adults, who is in and a free avatar', () => {

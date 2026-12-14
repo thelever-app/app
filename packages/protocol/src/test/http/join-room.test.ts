@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { JoinRoomRequestDto, JoinRoomResponseDto } from '../../http/join-room.ts';
 
 describe('JoinRoomRequestDto', () => {
-  const request = { nickname: 'Luis', avatar: { face: 'face-02', color: 'teal' } };
+  const request = {
+    nickname: 'Luis',
+    avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
+  };
 
   it('should accept the nickname and the avatar of the player', () => {
     // Act & Assert
@@ -65,8 +68,8 @@ describe('JoinRoomRequestDto', () => {
     // Act & Assert
     expect(JoinRoomRequestDto.safeParse({ ...request, nickname: '' }).success).toBe(false);
     expect(JoinRoomRequestDto.safeParse({ nickname: 'Luis' }).success).toBe(false);
-    const pink = { face: 'face-02', color: 'pink' };
-    expect(JoinRoomRequestDto.safeParse({ ...request, avatar: pink }).success).toBe(false);
+    const teal = { face: 'face-02', hair: 'hair-02', color: 'teal' };
+    expect(JoinRoomRequestDto.safeParse({ ...request, avatar: teal }).success).toBe(false);
   });
 });
 

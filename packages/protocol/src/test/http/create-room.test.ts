@@ -5,7 +5,7 @@ describe('CreateRoomRequestDto', () => {
   const request = {
     nickname: 'Ana',
     ambience: 'classic',
-    avatar: { face: 'face-01', color: 'khaki' },
+    avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
     dilemmaLanguage: 'es',
   };
 

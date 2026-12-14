@@ -65,13 +65,13 @@ const roomState = {
     {
       playerId: 'player-1',
       nickname: 'Ana',
-      avatar: { face: 'face-01', color: 'khaki' },
+      avatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
       connected: true,
     },
     {
       playerId: 'player-2',
       nickname: 'Luis',
-      avatar: { face: 'face-02', color: 'teal' },
+      avatar: { face: 'face-02', hair: 'hair-02', color: 'turquoise' },
       connected: true,
     },
   ],
@@ -85,7 +85,11 @@ describe('RoomStateDto', () => {
     const forTheHost = {
       ...roomState,
       requestsToComeBack: [
-        { playerId: 'player-3', nickname: 'Sara', avatar: { face: 'face-05', color: 'rust' } },
+        {
+          playerId: 'player-3',
+          nickname: 'Sara',
+          avatar: { face: 'face-05', hair: 'hair-05', color: 'coral' },
+        },
       ],
     };
 
@@ -184,7 +188,15 @@ describe('RoomStateDto', () => {
     const [ana, luis] = roomState.players;
     const badFace = {
       ...roomState,
-      players: [{ ...ana, avatar: { face: 'face-13', color: 'khaki' } }, luis],
+      players: [{ ...ana, avatar: { face: 'face-31', hair: 'hair-01', color: 'mustard' } }, luis],
+    };
+    const badHair = {
+      ...roomState,
+      players: [{ ...ana, avatar: { face: 'face-01', hair: 'hair-49', color: 'mustard' } }, luis],
+    };
+    const noHair = {
+      ...roomState,
+      players: [{ ...ana, avatar: { face: 'face-01', color: 'mustard' } }, luis],
     };
     const badTime = { ...roomState, settings: { ...settings, timePerDilemmaSeconds: 5 } };
     const blankCategory = {
@@ -203,7 +215,16 @@ describe('RoomStateDto', () => {
     };
 
     // Act & Assert
-    for (const message of [badFace, badTime, blankCategory, noCategory, noRounds, tooManyRounds]) {
+    for (const message of [
+      badFace,
+      badHair,
+      noHair,
+      badTime,
+      blankCategory,
+      noCategory,
+      noRounds,
+      tooManyRounds,
+    ]) {
       expect(RoomStateDto.safeParse(message).success).toBe(false);
     }
   });
@@ -236,7 +257,13 @@ describe('the commands of the lobby', () => {
   it('should accept each well-formed command and tell them apart by their type', () => {
     // Arrange
     const commands = [
-      { type: 'change-profile', nickname: 'Lucho', face: 'face-03', color: 'rust' },
+      {
+        type: 'change-profile',
+        nickname: 'Lucho',
+        face: 'face-03',
+        hair: 'hair-03',
+        color: 'coral',
+      },
       {
         type: 'change-settings',
         changes: {
@@ -279,7 +306,8 @@ describe('the commands of the lobby', () => {
         type: 'change-profile',
         nickname: 'Luis',
         face: 'face-00',
-        color: 'rust',
+        hair: 'hair-01',
+        color: 'coral',
       }).success,
     ).toBe(false);
     expect(
@@ -287,14 +315,24 @@ describe('the commands of the lobby', () => {
         type: 'change-profile',
         nickname: 'Luis',
         face: 'face-01',
-        color: 'pink',
+        hair: 'hair-00',
+        color: 'coral',
+      }).success,
+    ).toBe(false);
+    expect(
+      ChangeProfileDto.safeParse({
+        type: 'change-profile',
+        nickname: 'Luis',
+        face: 'face-01',
+        hair: 'hair-01',
+        color: 'teal',
       }).success,
     ).toBe(false);
   });
 
   it('should take the nickname of a profile as when joining a room', () => {
     // Act & Assert
-    const profile = { type: 'change-profile', face: 'face-01', color: 'rust' };
+    const profile = { type: 'change-profile', face: 'face-01', hair: 'hair-01', color: 'coral' };
     expect(ChangeProfileDto.safeParse({ ...profile, nickname: '' }).success).toBe(false);
     expect(ChangeProfileDto.safeParse({ ...profile, nickname: 'a'.repeat(21) }).success).toBe(
       false,
