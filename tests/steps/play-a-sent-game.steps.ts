@@ -52,7 +52,7 @@ Given(
     third: string,
     hours: number,
   ) {
-    assert.ok(hours === 2 || hours === 8 || hours === 24, `${hours} hours is not a deadline`);
+    assert.ok(hours === 24 || hours === 72 || hours === 168, `${hours} hours is not a deadline`);
     this.setUpSentGame({ sender, members: [first, second, third], deadlineHours: hours });
   },
 );
