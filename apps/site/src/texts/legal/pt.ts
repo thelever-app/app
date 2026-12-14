@@ -174,7 +174,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Durante quanto tempo guardamos os teus dados',
       paragraphs: [
         '- O que respondes num jogo: menos de 24 horas desde que a sala fecha, exceto o que o teu histórico guarda.',
-        '- Um jogo enviado ao grupo, com as alcunhas dos seus membros e o que respondem: entre 24 e 25 horas depois de fechar, quando todos terminam, quando acaba o seu prazo, que é no máximo de 24 horas, ou quando quem o envia o fecha antes.',
+        '- Um jogo enviado ao grupo, com as alcunhas dos seus membros e o que respondem: entre 24 e 25 horas depois de fechar, quando todos terminam, quando acaba o seu prazo, que é no máximo de uma semana, ou quando quem o envia o fecha antes.',
         '- O teu voto no dilema do dia: até 24 horas depois de esse dia terminar em todo o mundo; depois só fica na contagem do mundo, sem nomes, com a marca de que já votaste.',
         '- O que respondem numa liga: entre 24 e 25 horas depois de cada dia fechar, à sua meia-noite. Os pontos de cada dia e o que contam os títulos da semana, até fechar a semana seguinte. A liga, com o seu nome e as alcunhas e avatares dos membros, até passarem 30 dias sem ninguém responder. Se saíres de uma liga, a tua alcunha e a tua resposta desse dia são apagadas de imediato.',
         '- O lembrete diário: até apagares os teus dados ou passares 24 meses sem abrir a app. O endereço de avisos do teu navegador, até desativares o lembrete ou ele se desativar sozinho.',

@@ -174,7 +174,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Quant de temps guardem les teves dades',
       paragraphs: [
         '- El que respons en una partida: menys de 24 hores des que es tanca la sala, excepte el que guarda el teu historial.',
-        '- Una partida enviada al grup, amb els sobrenoms dels seus membres i el que responeu: entre 24 i 25 hores després que es tanqui, quan acaben tots, quan s’acaba el seu termini, que és com a màxim de 24 hores, o quan qui l’envia la tanca abans.',
+        '- Una partida enviada al grup, amb els sobrenoms dels seus membres i el que responeu: entre 24 i 25 hores després que es tanqui, quan acaben tots, quan s’acaba el seu termini, que és com a màxim d’una setmana, o quan qui l’envia la tanca abans.',
         '- El teu vot del dilema del dia: fins a 24 hores després que aquell dia acabi a tot el món; després només queda al recompte del món, sense noms, amb la marca que ja l’has votat.',
         '- El que responeu en una lliga: entre 24 i 25 hores després que es tanqui cada dia, a la seva mitjanit. Els punts de cada dia i el que compten els títols de la setmana, fins que es tanca la setmana següent. La lliga, amb el seu nom i els sobrenoms i avatars dels membres, fins que passen 30 dies sense que ningú respongui. Si surts d’una lliga, el teu sobrenom i la teva resposta d’aquell dia s’esborren a l’instant.',
         '- El recordatori diari: fins que esborris les teves dades o passis 24 mesos sense obrir l’app. L’adreça d’avisos del teu navegador, fins que el desactivis o es desactivi sol.',
