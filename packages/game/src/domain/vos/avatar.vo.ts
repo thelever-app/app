@@ -1,6 +1,6 @@
 import { InvalidAvatarError } from '../errors/invalid-avatar.error.ts';
 
-/** The faces of the avatars: each one names an Open Peeps expression the web draws. */
+/** The faces of the avatars: up to 30 name an Open Peeps expression, from 31 a face of Notionists the web draws on the head. */
 export const AVATAR_FACES = [
   'face-01',
   'face-02',

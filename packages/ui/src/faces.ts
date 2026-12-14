@@ -295,7 +295,7 @@ function drawn(face: Face, hair: Hair, color: PlayerColor, kept?: readonly numbe
   return createAvatar(styleOf(face, kept), {
     // The circle behind the avatar is painted by whoever shows it, in the colour of the player.
     backgroundColor: ['transparent'],
-    // A face of Notionists takes the place of the one of Open Peeps drawn under it.
+    // A face of Notionists takes the place of the one of Open Peeps, which is never drawn.
     face: [typeof chosen === 'string' ? chosen : 'smile'],
     head: [HAIRS[hair]],
     skinColor: [hex],
