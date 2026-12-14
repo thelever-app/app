@@ -19,13 +19,17 @@
         }
       },
       {
+        "source": "/embed/**",
+        "destination": "/embed.html"
+      },
+      {
         "source": "**",
         "destination": "/app.html"
       }
     ],
     "headers": [
       {
-        "source": "!/__/**",
+        "source": "!{/__/**,/embed/**}",
         "headers": [
           {
             "key": "X-Content-Type-Options",
@@ -38,6 +42,27 @@
           {
             "key": "Content-Security-Policy",
             "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+          }
+        ]
+      },
+      {
+        "source": "/embed/**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors *; object-src 'none'; base-uri 'self'"
           },
           {
             "key": "Permissions-Policy",
