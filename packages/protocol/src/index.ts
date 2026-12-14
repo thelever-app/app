@@ -157,6 +157,7 @@ export {
 } from './http/daily-dilemma.ts';
 export {
   AnswerLeagueDayRequestDto,
+  ChangeLeagueProfileRequestDto,
   FoundLeagueRequestDto,
   FoundLeagueResponseDto,
   JoinLeagueRequestDto,

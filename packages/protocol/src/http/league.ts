@@ -39,6 +39,12 @@ export const FoundLeagueResponseDto = z.strictObject({ leagueId: z.string().min(
 /** POST /leagues/:leagueId/members: whoever opens its link joins with a nickname of their own. */
 export const JoinLeagueRequestDto = z.strictObject({ nickname: NicknameDto, avatar: AvatarDto });
 
+/** PATCH /leagues/:leagueId/members/me: a member changes the nickname and the avatar the league sees. */
+export const ChangeLeagueProfileRequestDto = z.strictObject({
+  nickname: NicknameDto,
+  avatar: AvatarDto,
+});
+
 /** GET /leagues/:leagueId?language=…: what a member sees of the league. */
 export const LeagueQueryDto = z.strictObject({ language: LanguageDto });
 
@@ -160,7 +166,13 @@ export const LeagueDto = z.strictObject({
   timeZone: z.string().min(1),
   founderId: z.string().min(1),
   youId: z.string().min(1),
-  members: z.array(MemberDto.extend({ inactive: z.boolean() })),
+  members: z.array(
+    MemberDto.extend({
+      inactive: z.boolean(),
+      /** The last day the member answered in the league, if any. */
+      lastAnsweredOn: DayDto.nullable(),
+    }),
+  ),
   takenOut: z.array(MemberDto),
   /** Each daily dilemma the league plays today and was scheduled, classic first. */
   today: z.array(
@@ -237,6 +249,7 @@ export type LeagueAmbienceDto = z.infer<typeof LeagueAmbienceDto>;
 export type FoundLeagueRequestDto = z.infer<typeof FoundLeagueRequestDto>;
 export type FoundLeagueResponseDto = z.infer<typeof FoundLeagueResponseDto>;
 export type JoinLeagueRequestDto = z.infer<typeof JoinLeagueRequestDto>;
+export type ChangeLeagueProfileRequestDto = z.infer<typeof ChangeLeagueProfileRequestDto>;
 export type LeagueQueryDto = z.infer<typeof LeagueQueryDto>;
 export type AnswerLeagueDayRequestDto = z.infer<typeof AnswerLeagueDayRequestDto>;
 export type PredictLeagueDayRequestDto = z.infer<typeof PredictLeagueDayRequestDto>;
