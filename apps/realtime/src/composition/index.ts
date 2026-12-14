@@ -82,6 +82,7 @@ import { DilemmaPreviewEndpoint } from '../rooms/http/dilemma-preview.endpoint.t
 import { VoteAloneEndpoint } from '../rooms/http/vote-alone.endpoint.ts';
 import {
   CastDailyVoteEndpoint,
+  GetDailyClassicDilemmaEndpoint,
   GetDailyDilemmasEndpoint,
 } from '../daily-dilemmas/daily-dilemma.endpoints.ts';
 import {
@@ -540,8 +541,9 @@ function sentGameEndpoints(
 }
 
 /**
- * The routes of the daily dilemmas and of the leagues. All after the first access: the game consent
- * and the age decide whether one votes and sees the spicy daily dilemma or a Spicy league.
+ * The routes of the daily dilemmas and of the leagues. All after the first access, but the classic
+ * daily dilemma for the widget: the game consent and the age decide whether one votes and sees the
+ * spicy daily dilemma or a Spicy league.
  */
 function leagueEndpoints(
   daily: DailyDilemmaUseCases,
@@ -550,28 +552,33 @@ function leagueEndpoints(
   runCommand: RunCommand,
   gate: FirstAccessGate,
 ): HttpEndpoint[] {
-  return [
-    new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
-    new CastDailyVoteEndpoint(
-      daily.castDailyVote,
-      daily.getDailyDilemmas,
-      sealProvider,
-      runCommand,
-    ),
-    new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
-    new ListYourLeaguesEndpoint(leagues.listYourLeagues, runCommand),
-    new LeaguePreviewEndpoint(leagues.getLeaguePreview),
-    new GetLeagueEndpoint(leagues.getLeague, runCommand),
-    new JoinLeagueEndpoint(leagues.joinLeague, runCommand),
-    new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, runCommand),
-    new PredictLeagueDayEndpoint(leagues.predictLeagueDay, runCommand),
-    new LeaveLeagueEndpoint(leagues.leaveLeague, runCommand),
-    new TakeOutOfLeagueEndpoint(leagues.takeOutOfLeague, runCommand),
-    new BringBackToLeagueEndpoint(leagues.bringBackToLeague, runCommand),
-    new RemindLeagueEndpoint(leagues.recordLeagueReminder),
-    new ReportLeagueDilemmaEndpoint(leagues.reportLeagueDilemma, runCommand),
-    new LikeLeagueDilemmaEndpoint(leagues.likeLeagueDilemma, runCommand),
-  ].map((endpoint) => requiringFirstAccess(endpoint, gate));
+  return (
+    [
+      new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
+      new CastDailyVoteEndpoint(
+        daily.castDailyVote,
+        daily.getDailyDilemmas,
+        sealProvider,
+        runCommand,
+      ),
+      new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
+      new ListYourLeaguesEndpoint(leagues.listYourLeagues, runCommand),
+      new LeaguePreviewEndpoint(leagues.getLeaguePreview),
+      new GetLeagueEndpoint(leagues.getLeague, runCommand),
+      new JoinLeagueEndpoint(leagues.joinLeague, runCommand),
+      new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, runCommand),
+      new PredictLeagueDayEndpoint(leagues.predictLeagueDay, runCommand),
+      new LeaveLeagueEndpoint(leagues.leaveLeague, runCommand),
+      new TakeOutOfLeagueEndpoint(leagues.takeOutOfLeague, runCommand),
+      new BringBackToLeagueEndpoint(leagues.bringBackToLeague, runCommand),
+      new RemindLeagueEndpoint(leagues.recordLeagueReminder),
+      new ReportLeagueDilemmaEndpoint(leagues.reportLeagueDilemma, runCommand),
+      new LikeLeagueDilemmaEndpoint(leagues.likeLeagueDilemma, runCommand),
+    ]
+      .map((endpoint) => requiringFirstAccess(endpoint, gate))
+      // Without a token: what the widget of other websites shows, before anyone opens the app.
+      .concat(new GetDailyClassicDilemmaEndpoint(daily.getDailyClassicDilemma))
+  );
 }
 
 /** What the handlers of the room sockets share. */

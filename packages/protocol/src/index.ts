@@ -150,6 +150,8 @@ export {
   DailyDilemmaDto,
   DailyDilemmasQueryDto,
   DailyDilemmasResponseDto,
+  DailyClassicDilemmaQueryDto,
+  DailyClassicDilemmaResponseDto,
   DayDto,
   WorldOutcomeDto,
 } from './http/daily-dilemma.ts';

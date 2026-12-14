@@ -98,6 +98,39 @@ describe('The routes of the daily dilemma', () => {
   });
 });
 
+describe('The route of the classic daily dilemma, for the widget of other websites', () => {
+  it('should show the classic dilemma of the day without a token, and nothing of any vote or of the world', async () => {
+    const server = await composedHttpServer();
+    const { body: daily } = await request(server)
+      .get(`/daily-dilemmas?day=${TODAY}&language=es`)
+      .set('Authorization', bearer('ana'));
+    const classic = daily.dilemmas.find(
+      ({ ambience }: { ambience: string }) => ambience === 'classic',
+    );
+
+    const response = await request(server)
+      .get(`/daily-dilemmas/classic?day=${TODAY}&language=es`)
+      .set('Origin', 'http://localhost:5173');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      dilemma: { language: 'es', text: classic.text, options: classic.options },
+    });
+    expect(response.get('Access-Control-Allow-Origin')).toBe('http://localhost:5173');
+  });
+
+  it('should refuse a day that is not today anywhere', async () => {
+    const server = await composedHttpServer();
+
+    const response = await request(server).get(
+      '/daily-dilemmas/classic?day=2001-01-01&language=es',
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe('not-today');
+  });
+});
+
 describe('The routes of the leagues', () => {
   it('should found a league whose link has 128 random bits, and let others join it from its link', async () => {
     const server = await composedHttpServer();
