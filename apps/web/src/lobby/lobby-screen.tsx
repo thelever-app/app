@@ -365,7 +365,7 @@ export function LobbyScreen() {
       {open.sheet === 'profile' && self && (
         <ProfileSheet
           current={self}
-          others={lobby.players.filter(({ playerId }) => playerId !== lobby.playerId)}
+          others={{ room: lobby.players.filter(({ playerId }) => playerId !== lobby.playerId) }}
           onSave={({ nickname, avatar: { face, hair, color } }) =>
             send({ type: 'change-profile', nickname, face, hair, color })
           }

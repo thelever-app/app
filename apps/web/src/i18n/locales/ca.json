@@ -57,7 +57,7 @@
     "privacyAnonymous": "Ningú veurà el teu vot, tampoc a la revelació."
   },
   "waiting": {
-    "position": "Dilema {{position, number}} de {{total, number}} · Respost",
+    "position": "Dilema {{position, number}} de {{total, number}} · Has respost",
     "title": "Esperant els altres",
     "subtitle": "Es revela quan respongueu tots o s’acabi el temps.",
     "change": "Canviar la meva resposta",
@@ -1568,8 +1568,11 @@
       "title": "Membres de la lliga",
       "in": "A la lliga",
       "answered": "Ha respost avui",
+      "answeredYou": "Has respost avui",
       "missing": "Encara no ha respost avui",
-      "inactive": "Fa 7 dies que no respon",
+      "missingYou": "Encara no has respost avui",
+      "inactive": "Va respondre per última vegada el {{date}}",
+      "inactiveNever": "Encara no ha respost cap dia",
       "takeOut": "Treure",
       "takenOut": "Trets",
       "cannotComeBack": "No pot tornar per l’enllaç",
@@ -1579,7 +1582,7 @@
     },
     "takeOut": {
       "title": "Treure {{nickname}} de la lliga?",
-      "body": "Deixarà de jugar amb la lliga i de sortir a la classificació de la setmana. No podrà tornar per l’enllaç, però se’l pot tornar a ficar des de Membres. La seva resposta d’avui es guarda i torna a comptar si torna abans de mitjanit.",
+      "body": "Surt de la classificació de la setmana i no pot tornar per l’enllaç. Se’l pot tornar a ficar des de Membres.",
       "confirm": "Treure {{nickname}}",
       "cancel": "Cancel·lar"
     },

@@ -57,7 +57,7 @@
     "privacyAnonymous": "Nadie verá tu voto, tampoco en la revelación."
   },
   "waiting": {
-    "position": "Dilema {{position, number}} de {{total, number}} · Respondido",
+    "position": "Dilema {{position, number}} de {{total, number}} · Has respondido",
     "title": "Esperando a los demás",
     "subtitle": "Se revela cuando respondáis todos o se acabe el tiempo.",
     "change": "Cambiar mi respuesta",
@@ -1568,8 +1568,11 @@
       "title": "Miembros de la liga",
       "in": "En la liga",
       "answered": "Ha respondido hoy",
+      "answeredYou": "Has respondido hoy",
       "missing": "Le falta responder hoy",
-      "inactive": "Lleva 7 días sin responder",
+      "missingYou": "Te falta responder hoy",
+      "inactive": "Respondió por última vez el {{date}}",
+      "inactiveNever": "Aún no ha respondido ningún día",
       "takeOut": "Sacar",
       "takenOut": "Sacados",
       "cannotComeBack": "No puede volver por el enlace",
@@ -1579,14 +1582,14 @@
     },
     "takeOut": {
       "title": "¿Sacar a {{nickname}} de la liga?",
-      "body": "Dejará de jugar con la liga y de salir en la clasificación de la semana. No podrá volver por el enlace, pero se le puede volver a meter desde Miembros. Su respuesta de hoy se guarda y vuelve a contar si vuelve antes de medianoche.",
+      "body": "Sale de la clasificación de la semana y no puede volver por el enlace. Se le puede volver a meter desde Miembros.",
       "confirm": "Sacar a {{nickname}}",
       "cancel": "Cancelar"
     },
     "leave": {
       "title": "¿Salir de «{{name}}»?",
-      "body": "Tu respuesta de hoy se borra y dejas de estar en la clasificación de la semana.",
-      "successor": "{{nickname}} pasará a ser quien gestiona la liga.",
+      "body": "La respuesta de hoy se borra y se sale de la clasificación de la semana.",
+      "successor": "{{nickname}} pasará a gestionar la liga.",
       "confirm": "Salir de la liga",
       "cancel": "Seguir en la liga"
     },

@@ -57,7 +57,7 @@
     "privacyAnonymous": "Nessuno vedrà il tuo voto, nemmeno nel risultato."
   },
   "waiting": {
-    "position": "Dilemma {{position, number}} di {{total, number}} · Risposto",
+    "position": "Dilemma {{position, number}} di {{total, number}} · Hai risposto",
     "title": "In attesa degli altri",
     "subtitle": "Si svela quando avrete risposto tutti o finisce il tempo.",
     "change": "Cambia la mia risposta",
@@ -1568,8 +1568,11 @@
       "title": "Membri della lega",
       "in": "Nella lega",
       "answered": "Ha risposto oggi",
+      "answeredYou": "Hai risposto oggi",
       "missing": "Deve ancora rispondere oggi",
-      "inactive": "7 giorni senza rispondere",
+      "missingYou": "Devi ancora rispondere oggi",
+      "inactive": "Ha risposto l’ultima volta il {{date}}",
+      "inactiveNever": "Non ha ancora risposto nessun giorno",
       "takeOut": "Togli",
       "takenOut": "Tolti",
       "cannotComeBack": "Non può tornare dal link",
@@ -1579,7 +1582,7 @@
     },
     "takeOut": {
       "title": "Togliere {{nickname}} dalla lega?",
-      "body": "Smetterà di giocare con la lega e di comparire nella classifica della settimana. Non potrà tornare dal link, ma si può far rientrare da Membri. La sua risposta di oggi resta e torna a contare se rientra prima di mezzanotte.",
+      "body": "Esce dalla classifica della settimana e non può tornare dal link. Si può far rientrare da Membri.",
       "confirm": "Togli {{nickname}}",
       "cancel": "Annulla"
     },

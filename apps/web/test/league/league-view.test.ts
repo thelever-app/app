@@ -139,7 +139,7 @@ describe('the predictions of the day', () => {
     expect(toPredict).toEqual(['ana']);
   });
 
-  it('should show who has answered today, as a game of one dilemma', () => {
+  it('should know who has answered today, as a game of one dilemma', () => {
     // Arrange
     const answeredByAna = league({
       today: [today({ answered: ['ana'], missing: ['luis', 'marta'] })],
@@ -149,7 +149,6 @@ describe('the predictions of the day', () => {
     const play = leaguePlayOf(answeredByAna, answeredByAna.today[0]!);
 
     // Assert
-    expect(play.whoAnswered).toBe(true);
     expect(play.players.map(({ playerId, answered }) => [playerId, answered])).toEqual([
       ['ana', true],
       ['luis', false],
@@ -163,7 +162,13 @@ describe('the predictions of the day', () => {
     const withPablo = league({
       members: [
         ...league().members,
-        { memberId: 'pablo', nickname: 'Pablo', avatar: AVATAR, inactive: false },
+        {
+          memberId: 'pablo',
+          nickname: 'Pablo',
+          avatar: AVATAR,
+          inactive: false,
+          lastAnsweredOn: null,
+        },
       ],
       today: [today({ answered: ['luis', 'pablo'], toPredict: ['pablo'] })],
     });

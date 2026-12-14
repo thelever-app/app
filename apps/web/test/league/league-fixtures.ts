@@ -30,9 +30,15 @@ export function league(overrides: Partial<LeagueDto> = {}): LeagueDto {
     founderId: 'ana',
     youId: 'luis',
     members: [
-      { memberId: 'ana', nickname: 'Ana', avatar: AVATAR, inactive: false },
-      { memberId: 'luis', nickname: 'Luis', avatar: AVATAR, inactive: false },
-      { memberId: 'marta', nickname: 'Marta', avatar: AVATAR, inactive: false },
+      { memberId: 'ana', nickname: 'Ana', avatar: AVATAR, inactive: false, lastAnsweredOn: null },
+      { memberId: 'luis', nickname: 'Luis', avatar: AVATAR, inactive: false, lastAnsweredOn: null },
+      {
+        memberId: 'marta',
+        nickname: 'Marta',
+        avatar: AVATAR,
+        inactive: false,
+        lastAnsweredOn: null,
+      },
     ],
     takenOut: [],
     today: [today()],

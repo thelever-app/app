@@ -57,7 +57,7 @@
     "privacyAnonymous": "Personne ne verra ton vote, même à la révélation."
   },
   "waiting": {
-    "position": "Dilemme {{position, number}} sur {{total, number}} · Répondu",
+    "position": "Dilemme {{position, number}} sur {{total, number}} · Tu as répondu",
     "title": "En attente des autres",
     "subtitle": "Il est révélé quand vous avez tous répondu ou que le temps est écoulé.",
     "change": "Changer ma réponse",
@@ -1568,8 +1568,11 @@
       "title": "Membres de la ligue",
       "in": "Dans la ligue",
       "answered": "A répondu aujourd’hui",
+      "answeredYou": "Tu as répondu aujourd’hui",
       "missing": "N’a pas encore répondu aujourd’hui",
-      "inactive": "7 jours sans répondre",
+      "missingYou": "Tu n’as pas encore répondu aujourd’hui",
+      "inactive": "A répondu pour la dernière fois le {{date}}",
+      "inactiveNever": "N’a encore répondu aucun jour",
       "takeOut": "Sortir",
       "takenOut": "Sortis",
       "cannotComeBack": "Ne peut pas revenir par le lien",
@@ -1579,7 +1582,7 @@
     },
     "takeOut": {
       "title": "Sortir {{nickname}} de la ligue ?",
-      "body": "Ne jouera plus avec la ligue et ne sera plus dans le classement de la semaine. Ne pourra pas revenir par le lien, mais peut être réintégré depuis Membres. Sa réponse d’aujourd’hui est gardée et compte à nouveau en cas de retour avant minuit.",
+      "body": "Quitte le classement de la semaine et ne peut pas revenir par le lien. Peut être réintégré depuis Membres.",
       "confirm": "Sortir {{nickname}}",
       "cancel": "Annuler"
     },

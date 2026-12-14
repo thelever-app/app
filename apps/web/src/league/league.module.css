@@ -245,6 +245,51 @@
   padding: 6px 0;
 }
 
+/* The own row is the one to touch, as in the lobby: a ring round the avatar and a pencil. */
+.ownMember {
+  composes: press from '../styles/motion.module.css';
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ownAvatar {
+  flex: none;
+  display: inline-flex;
+  border-radius: var(--radius-full);
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 3.5px var(--color-ink);
+}
+
+.ownNickname {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.editMark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
 /* The nickname on one line, and below it how the member is doing, whole. */
 .memberText {
   flex-grow: 1;
