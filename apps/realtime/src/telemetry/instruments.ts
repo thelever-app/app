@@ -24,8 +24,8 @@ export interface Instruments {
   /** The sent games the home lists, each time it asks for them, by their `state`. */
   readonly sentGamesListed: Counter;
   /**
-   * The votes of the day given alone, by `ambience` (classic or spicy): those given in a league
-   * count as the fact `answered` of `leagues`.
+   * The votes of the day given alone, by `ambience` (classic or spicy). The answers in a league are
+   * the fact `answered` of `leagues`: one per league, also when the vote was already given.
    */
   readonly dailyVotes: Counter;
   /**

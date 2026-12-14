@@ -468,7 +468,7 @@
           "title": "Daily dilemma and leagues",
           "text": {
             "format": "MARKDOWN",
-            "content": "From the metric `thelever.daily_votes`, each vote of the day given alone and kept, never with an id nor an identity, by its ambience (*classic* or *spicy*): a vote rejected, the second of the day for instance, is not counted. A vote given in a league counts as *answered* of the leagues. From `thelever.leagues`, the facts of the leagues: *founded*, with the daily dilemmas it plays; *joined*, a member who joined or was brought back; *left*, by the member or because the founder took them out; *answered*, a member who answered the day of the league; and *reminded*, a member who told the league who is missing. The funnel per league is in `ops/analytics/leagues-funnel.sql`."
+            "content": "From the metric `thelever.daily_votes`, each vote of the day given alone and kept, never with an id nor an identity, by its ambience (*classic* or *spicy*): a vote rejected, the second of the day for instance, is not counted. A vote given in a league is not in this metric. From `thelever.leagues`, the facts of the leagues: *founded*, with the daily dilemmas it plays; *joined*, a member who joined or was brought back; *left*, by the member or because the founder took them out; *answered*, a member who answered the day of a league, once per league they answer in: whoever had already voted that day, alone or in another league, answers with that vote, so the answers are not votes of the day and must not be added to them; and *reminded*, a member who told the league who is missing. The funnel per league is in `ops/analytics/leagues-funnel.sql`."
           }
         }
       },
@@ -492,7 +492,7 @@
         "width": 12,
         "height": 8,
         "widget": {
-          "title": "Votes of the day in a league, last 7 days",
+          "title": "Answers in a league, last 7 days",
           "scorecard": {
             "timeSeriesQuery": {
               "prometheusQuery": "sum(increase({\"thelever.leagues\", fact=\"answered\"}[7d])) or vector(0)"
