@@ -9,14 +9,14 @@ function svgOf(uri: string): string {
 }
 
 describe('avatarUri', () => {
-  it('should draw thirty faces and forty-eight hairs, each different', () => {
+  it('should draw thirty faces and sixty hairs, each different', () => {
     // Act
     const faces = new Set(FACE_IDS.map(faceLayerUri));
     const hairs = new Set(HAIR_IDS.map((hair) => hairLayerUri(hair, 'turquoise')));
 
     // Assert
     expect(faces.size).toBe(30);
-    expect(hairs.size).toBe(48);
+    expect(hairs.size).toBe(60);
   });
 
   it('should paint the avatar in the colour of the player and leave the background clear', () => {

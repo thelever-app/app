@@ -39,7 +39,10 @@ export const FACES = {
   'face-30': 'monster',
 } as const satisfies Readonly<Record<string, Variant<'face'>>>;
 
-/** The forty-eight hairs (hats and scarves among them) a player can choose, in the order the picker shows them. */
+/**
+ * The sixty hairs (hats and scarves among them) a player can choose, in the order the picker shows
+ * them: the last twelve repeat a short haircut with a beard or a moustache.
+ */
 export const HAIRS = {
   'hair-01': 'short1',
   'hair-02': 'short2',
@@ -89,7 +92,35 @@ export const HAIRS = {
   'hair-46': 'turban',
   'hair-47': 'twists',
   'hair-48': 'twists2',
+  'hair-49': 'short1',
+  'hair-50': 'short2',
+  'hair-51': 'short3',
+  'hair-52': 'short4',
+  'hair-53': 'short5',
+  'hair-54': 'pomp',
+  'hair-55': 'flatTop',
+  'hair-56': 'grayShort',
+  'hair-57': 'noHair1',
+  'hair-58': 'shaved1',
+  'hair-59': 'afro',
+  'hair-60': 'twists',
 } as const satisfies Readonly<Record<string, Variant<'head'>>>;
+
+/** The beard or the moustache that goes with a hair, drawn with it as one choice. */
+export const BEARDS = {
+  'hair-49': 'full',
+  'hair-50': 'goatee1',
+  'hair-51': 'moustache1',
+  'hair-52': 'full2',
+  'hair-53': 'chin',
+  'hair-54': 'moustache3',
+  'hair-55': 'goatee2',
+  'hair-56': 'full3',
+  'hair-57': 'full4',
+  'hair-58': 'moustache6',
+  'hair-59': 'full',
+  'hair-60': 'moustache9',
+} as const satisfies Readonly<Partial<Record<keyof typeof HAIRS, Variant<'facialHair'>>>>;
 
 /** The colours of the players, as their tokens give them: the skin and the clothes of the avatar. */
 export const PLAYER_COLOR_HEX = {
@@ -116,9 +147,13 @@ export interface Avatar {
 /** The dark of the hair and of the strokes, the same for everyone. */
 const HAIR_COLOR = '2c1b18';
 
-/** The groups of an Open Peeps drawing after the body, in its order: the head with its hair, and the face. */
+/**
+ * The groups of an Open Peeps drawing after the body, in its order: the head with its hair, the
+ * face, and the beard.
+ */
 const HEAD = 1;
 const FACE = 2;
+const BEARD = 3;
 
 /** The top-level groups of an SVG body, each with what it nests. */
 function groupsOf(body: string): string[] {
@@ -160,6 +195,7 @@ function keeping(kept: readonly number[]): Style<Options> {
 
 function drawn(style: Style<Options>, face: Face, hair: Hair, color: PlayerColor) {
   const hex = PLAYER_COLOR_HEX[color].slice(1);
+  const beard = (BEARDS as Partial<Record<Hair, Variant<'facialHair'>>>)[hair];
   return createAvatar(style, {
     // The circle behind the avatar is painted by whoever shows it, in the colour of the player.
     backgroundColor: ['transparent'],
@@ -169,7 +205,7 @@ function drawn(style: Style<Options>, face: Face, hair: Hair, color: PlayerColor
     clothingColor: [hex],
     headContrastColor: [HAIR_COLOR],
     accessoriesProbability: 0,
-    facialHairProbability: 0,
+    ...(beard ? { facialHair: [beard], facialHairProbability: 100 } : { facialHairProbability: 0 }),
     maskProbability: 0,
   });
 }
@@ -189,7 +225,7 @@ export function faceLayerDataUri(face: Face): string {
   return drawn(keeping([FACE]), face, 'hair-01', 'mustard').toDataUri();
 }
 
-/** Only the hair, on the head in the colour of the player, for its tile in the picker. */
+/** Only the hair and its beard, on the head in the colour of the player, for its tile in the picker. */
 export function hairLayerDataUri(hair: Hair, color: PlayerColor): string {
-  return drawn(keeping([HEAD]), 'face-01', hair, color).toDataUri();
+  return drawn(keeping([HEAD, BEARD]), 'face-01', hair, color).toDataUri();
 }

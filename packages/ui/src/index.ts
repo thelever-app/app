@@ -8,6 +8,7 @@
 export { tokensCss, type DesignTokens } from './tokens-css.ts';
 export {
   FACES,
+  BEARDS,
   HAIRS,
   PLAYER_COLOR_HEX,
   avatarDataUri,
