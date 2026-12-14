@@ -10,6 +10,7 @@ import { identityOf } from '../http/authentication.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
 import { parseBody } from '../http/parse-body.ts';
 import type { RunCommand } from '../rooms/run-command.ts';
+import { instruments } from '../telemetry/instruments.ts';
 
 /** GET /daily-dilemmas?day=…&language=…: the daily dilemmas of the day of the device that calls. */
 export class GetDailyDilemmasEndpoint implements HttpEndpoint {
@@ -68,6 +69,7 @@ export class CastDailyVoteEndpoint implements HttpEndpoint {
     const identity = identityOf(res);
     const { underEighteen } = await this.#seals.sealFor(identity);
     await this.#runCommand(() => this.#castDailyVote.execute({ identity, ...body, underEighteen }));
+    instruments().dailyVotes.add(1, { ambience: body.ambience });
     const dilemmas = await this.#getDailyDilemmas.execute({
       identity,
       day: body.day,
