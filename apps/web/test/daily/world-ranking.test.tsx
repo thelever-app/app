@@ -140,6 +140,59 @@ describe('WorldRankingScreen', () => {
     );
   });
 
+  it('should show the ranking of the tab chosen though the one left answers after it', async () => {
+    // Arrange
+    let answerClassic: (ranking: WorldRankingResponseDto) => void = () => undefined;
+    const worldRanking = vi.fn((_day: string, ambience: 'classic' | 'spicy') =>
+      ambience === 'classic'
+        ? new Promise<WorldRankingResponseDto>((resolve) => {
+            answerClassic = resolve;
+          })
+        : Promise.resolve(aRanking({ players: 96 })),
+    );
+    await renderAtRoute(
+      <UnderEighteenProvider underEighteen={false}>
+        <WorldRankingScreen />
+      </UnderEighteenProvider>,
+      {
+        api: fakeRoomApi({ worldRanking }),
+        at: '/world-ranking?ambience=classic',
+        path: '/world-ranking',
+      },
+    );
+
+    // Act
+    fireEvent.click(screen.getByRole('tab', { name: /Picante/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId('world-ranking-mine').dataset.players).toBe('96'),
+    );
+    answerClassic(aRanking());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Assert
+    expect(screen.getByTestId('world-ranking').dataset.ambience).toBe('spicy');
+    expect(screen.getByTestId('world-ranking-mine').dataset.players).toBe('96');
+  });
+
+  it('should say when a report could not be sent', async () => {
+    // Arrange
+    const reportWorldNickname = vi.fn(async () => Promise.reject(new Error('TestFailure')));
+    await openTheRanking(aRanking(), { reportWorldNickname });
+    const row = screen.getAllByTestId('world-ranking-row')[0]!;
+
+    // Act
+    fireEvent.pointerDown(within(row).getByRole('button', { name: 'Menú de Mar' }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Reportar el apodo' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /ofensivo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /enviar/i }));
+
+    // Assert
+    expect(await screen.findByRole('alert')).toBeDefined();
+  });
+
   it('should say when the player has no points this week yet', async () => {
     // Act
     await openTheRanking(aRanking({ mine: null, today: null, lastWeek: null, first: [] }));

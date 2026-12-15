@@ -6,7 +6,7 @@ import type {
   WorldRankingResponseDto,
 } from '@thelever-app/protocol';
 import { DropdownMenu } from 'radix-ui';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Avatar } from '../avatar/avatar.tsx';
@@ -56,19 +56,23 @@ export function WorldRankingScreen() {
   const [choosing, setChoosing] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(
-    () =>
-      api.worldRanking(day, ambience).then(
-        (loaded) => setArrived({ ambience, ranking: { status: 'loaded', ranking: loaded } }),
-        () =>
-          setArrived((shown) =>
-            shown?.ambience === ambience && shown.ranking.status === 'loaded'
-              ? shown
-              : { ambience, ranking: { status: 'failed' } },
-          ),
-      ),
-    [api, day, ambience],
-  );
+  // Only the last request is shown: one of a tab left before it answered would cover this one.
+  const asked = useRef(0);
+  const load = useCallback(() => {
+    const request = ++asked.current;
+    return api.worldRanking(day, ambience).then(
+      (loaded) =>
+        request === asked.current &&
+        setArrived({ ambience, ranking: { status: 'loaded', ranking: loaded } }),
+      () =>
+        request === asked.current &&
+        setArrived((shown) =>
+          shown?.ambience === ambience && shown.ranking.status === 'loaded'
+            ? shown
+            : { ambience, ranking: { status: 'failed' } },
+        ),
+    );
+  }, [api, day, ambience]);
 
   useEffect(() => {
     void load();
@@ -114,7 +118,11 @@ export function WorldRankingScreen() {
           <ScreenNote role="alert">{t('roomErrors.unknown')}</ScreenNote>
         )}
         {ranking.status === 'loaded' && (
-          <Standings ranking={ranking.ranking} onChoose={() => setChoosing(true)} />
+          <Standings
+            ranking={ranking.ranking}
+            onChoose={() => setChoosing(true)}
+            onFailed={() => setFailed(true)}
+          />
         )}
       </main>
       {choosing && ranking.status === 'loaded' && (
@@ -143,31 +151,41 @@ export function WorldRankingScreen() {
   );
 }
 
-/** «Del 14 al 20 de diciembre»: the month of the first day only when it is another. */
+/**
+ * «Del 14 al 20 de diciembre»: each end of the week as the language writes it in a range, so the
+ * month goes once and where it belongs («December 14 to 20», «14. bis 20. Dezember»).
+ */
 function weekOf(
   week: WorldRankingResponseDto['week'],
   language: string,
 ): { readonly from: string; readonly to: string } {
   const at = (day: string) => new Date(`${day}T12:00:00Z`);
-  const sameMonth = week.from.slice(0, 7) === week.to.slice(0, 7);
-  const withMonth = new Intl.DateTimeFormat(language, {
+  const parts = new Intl.DateTimeFormat(language, {
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
-  });
-  const dayOnly = new Intl.DateTimeFormat(language, { day: 'numeric', timeZone: 'UTC' });
+  }).formatRangeToParts(at(week.from), at(week.to));
+  const firstEnd = parts.findIndex(({ source }) => source === 'endRange');
+  const lastStart = parts.findLastIndex(({ source }) => source === 'startRange');
+  const text = (each: readonly { readonly value: string }[]) =>
+    each.map(({ value }) => value).join('');
+  // What sits between both ends; what comes before its dash or space still marks the first day.
+  const between = text(parts.slice(lastStart + 1, firstEnd));
   return {
-    from: (sameMonth ? dayOnly : withMonth).format(at(week.from)),
-    to: withMonth.format(at(week.to)),
+    from: text(parts.slice(0, lastStart + 1)) + (/^[^\s\p{Pd}]*/u.exec(between)?.[0] ?? ''),
+    to: text(parts.slice(firstEnd)),
   };
 }
 
 function Standings({
   ranking,
   onChoose,
+  onFailed,
 }: {
   readonly ranking: WorldRankingResponseDto;
   readonly onChoose: () => void;
+  /** A report that could not be sent. */
+  readonly onFailed: () => void;
 }) {
   const { t } = useTranslation();
   const api = useRoomApi();
@@ -185,7 +203,7 @@ function Standings({
         reason,
         ...(comment.trim() !== '' && { comment: comment.trim() }),
       })
-      .then(() => setThanked(true));
+      .then(() => setThanked(true), onFailed);
   };
 
   return (

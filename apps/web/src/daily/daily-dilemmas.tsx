@@ -192,14 +192,21 @@ function CardWorldRanking({ ambience }: { readonly ambience: DailyAmbience }) {
   const api = useRoomApi();
   const [arrived, setArrived] = useState<Arrived>();
 
+  // Asked again whenever the app comes back, as the card is: the day or the points may have changed.
   useEffect(() => {
     let active = true;
-    api.worldRanking(today(), ambience).then(
-      (ranking) => active && setArrived({ ambience, ranking }),
-      () => undefined,
-    );
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      api.worldRanking(today(), ambience).then(
+        (ranking) => active && setArrived({ ambience, ranking }),
+        () => undefined,
+      );
+    };
+    load();
+    document.addEventListener('visibilitychange', load);
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', load);
     };
   }, [api, ambience]);
 

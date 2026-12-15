@@ -1843,7 +1843,7 @@
     "points_one": "{{count}} punto esta semana.",
     "points_other": "{{count, number}} puntos esta semana.",
     "points_many": "{{count, number}} puntos esta semana.",
-    "today_one": "Tus {{count}} punto de hoy cuenta cuando acabe el día.",
+    "today_one": "Tu {{count}} punto de hoy cuenta cuando acabe el día.",
     "today_other": "Tus {{count, number}} puntos de hoy cuentan cuando acabe el día.",
     "today_many": "Tus {{count, number}} puntos de hoy cuentan cuando acabe el día.",
     "noPlace": "Aún sin puntos esta semana.",

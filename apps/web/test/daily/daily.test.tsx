@@ -318,6 +318,42 @@ describe('DailyDilemmas, on the home', () => {
     expect(screen.getByRole('link', { name: 'Votar' })).toBeTruthy();
   });
 
+  it('should ask again for the world ranking of the card when the app comes back', async () => {
+    // Arrange
+    const worldRanking = vi.fn(async () => ({
+      week: { from: '2026-12-14', to: '2026-12-20' },
+      players: 412,
+      mine: { place: 37, points: 312 },
+      today: null,
+      nickname: null,
+      first: [],
+      lastWeek: null,
+    }));
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()], worldRanking }),
+    });
+    await screen.findByTestId('home-world-ranking');
+    worldRanking.mockResolvedValueOnce({
+      week: { from: '2026-12-21', to: '2026-12-27' },
+      players: 15,
+      mine: { place: 3, points: 90 },
+      today: null,
+      nickname: null,
+      first: [],
+      lastWeek: null,
+    });
+
+    // Act
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    // Assert
+    await waitFor(() =>
+      expect(screen.getByTestId('home-world-ranking').textContent).toBe(
+        'Clasificación mundial3.º de 15 esta semana · 90 puntos',
+      ),
+    );
+  });
+
   it('should leave the world ranking out of the card when it cannot be asked for', async () => {
     // Act
     await renderAtRoute(<DailyDilemmas />, {
