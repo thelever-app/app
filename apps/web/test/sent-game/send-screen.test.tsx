@@ -420,6 +420,54 @@ describe('SendScreen', () => {
     expect(screen.getAllByText('Necesita 3 personas y sois 2.').length).toBeGreaterThan(0);
   });
 
+  it('should open with nobody else, the ambience of a result and its dilemma first, and send where it came from', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+    }));
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
+    await renderSend(fakeRoomApi({ sendGame }), {
+      pathname: '/send',
+      state: {
+        ambience: 'classic',
+        dilemma: { dilemmaId: 'test-dilemma', text: '¿Mentirías por un amigo?', from: 'daily' },
+      },
+    });
+    const nobodyElse = screen.queryByRole('button', { name: /^Quitar a/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    const classic = screen.getByRole('radio', { name: /^Clásica/, checked: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    const firstRound = screen.getByText(/¿Mentirías por un amigo\?/);
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(nobodyElse).toBeNull();
+    expect(classic).toBeDefined();
+    expect(firstRound).toBeDefined();
+    expect(sendGame).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ambience: 'classic',
+        fromDilemma: 'daily',
+        settings: expect.objectContaining({
+          rounds: expect.arrayContaining([{ origin: 'specific', dilemmaId: 'test-dilemma' }]),
+        }),
+      }),
+    );
+    expect(sendGame.mock.calls[0]![0].settings?.rounds[0]).toEqual({
+      origin: 'specific',
+      dilemmaId: 'test-dilemma',
+    });
+    expect(sendGame.mock.calls[0]![0].settings?.rounds).toHaveLength(5);
+  });
+
   it('should open with the same group from another sent game', async () => {
     // Act
     await renderSend(fakeRoomApi(), {

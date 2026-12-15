@@ -275,7 +275,11 @@
     "shareGroupCard": "Share the group card",
     "titles": "Game titles",
     "review": "See titles and ranking",
-    "reviewDilemmas": "Review the dilemmas"
+    "reviewDilemmas": "Review the dilemmas",
+    "sendDilemma": {
+      "button": "Send a dilemma to another group",
+      "title": "Choose a dilemma"
+    }
   },
   "notices": {
     "reconnecting": "Reconnecting… answers saved",
@@ -827,11 +831,10 @@
     "groupTitle": "The group’s card",
     "close": "Close",
     "share": "Share",
-    "myGame": "My TheLever game",
-    "ourGame": "Our TheLever game",
+    "ourGame": "Our game",
     "place": "#{{position, number}} of {{players, number}}",
-    "inAGameOf_one": "in a game of {{count}} moral dilemma",
-    "inAGameOf_other": "in a game of {{count, number}} moral dilemmas",
+    "position": "#{{position, number}}",
+    "ofPlayers": "of {{players, number}}",
     "dilemmas_one": "{{count}} dilemma",
     "dilemmas_other": "{{count, number}} dilemmas",
     "knowsMe": "Who knows me best",
@@ -839,7 +842,7 @@
     "myTitles": "My titles",
     "withPartner": "{{title}}, with {{name}}",
     "mostDivisive": "The one that split us most",
-    "footer": "Play at thelever.app",
+    "invitation": "And your group?",
     "showNames_one": "Show the nickname of {{names}}",
     "showNames_other": "Show the nicknames of {{names}}",
     "groupNote": "No names or votes."
@@ -1465,10 +1468,12 @@
     "card": {
       "eyebrow": "Daily dilemma",
       "thoughtLike": "{{percentage}} thought like me",
-      "world": "How the world voted",
       "yourVote": "{{option}} · my vote",
+      "myVote": "My vote",
+      "answers_one": "{{count}} answer around the world",
+      "answers_other": "{{count, number}} answers around the world",
+      "invitation": "What would you do?",
       "title": "The result card",
-      "footer": "Play today’s dilemma at thelever.app",
       "showVote": "Show my vote on the card",
       "warning": "Whoever sees the card will know what you voted.",
       "voteHidden": "Off, the card does not say what you voted."
@@ -1481,7 +1486,8 @@
     },
     "worldLikeYou": "<strong>{{percent}}</strong> of the world voted like you",
     "yourLeagues": "Your leagues",
-    "createLeague": "Create a league"
+    "createLeague": "Create a league",
+    "sendToGroup": "Send to a group"
   },
   "league": {
     "you": "{{nickname}} (you)",
@@ -1616,7 +1622,6 @@
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
       "ranking": "Ranking",
-      "footer": "One dilemma a day on thelever.app",
       "title": "The card of the week"
     },
     "reportNote": "Nobody in the league will know.",

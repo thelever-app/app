@@ -12,12 +12,16 @@ import screen from '../screens/screen.module.css';
 import styles from './league.module.css';
 import { mentalistOf, nicknameOf } from './league-view.ts';
 
-/** «Del 7 al 13 de diciembre», as the language of the device says a range of days. */
-export function datesOf(week: LeagueRankingDto, language: string): string {
+/** «Del 7 al 13 de diciembre», or «7–13 dic» on a card, as the language of the device says a range of days. */
+export function datesOf(
+  week: LeagueRankingDto,
+  language: string,
+  month: 'long' | 'short' = 'long',
+): string {
   const noonOf = (day: string) => new Date(`${day}T12:00:00Z`);
   return new Intl.DateTimeFormat(language, {
     day: 'numeric',
-    month: 'long',
+    month,
     timeZone: 'UTC',
   }).formatRange(noonOf(week.monday), noonOf(week.sunday));
 }
@@ -27,26 +31,38 @@ export function useMentalistCard(league: LeagueDto): CardContent | undefined {
   const { t, i18n } = useTranslation();
   const mentalist = mentalistOf(league.lastWeek);
   if (!mentalist) return undefined;
+  const avatarOf = (memberId: string) =>
+    [...league.members, ...league.takenOut].find((member) => member.memberId === memberId)?.avatar;
+  const headline = nicknameOf(league, mentalist.playerId, (nickname) => nickname) ?? '';
+  const avatar = avatarOf(mentalist.playerId);
   return {
-    eyebrow: t('league.card.eyebrow', {
-      name: league.name,
-      dates: datesOf(league.lastWeek, i18n.language),
-    }),
-    headline: nicknameOf(league, mentalist.playerId, (nickname) => nickname) ?? '',
+    design: 'league',
+    eyebrow: [league.name, datesOf(league.lastWeek, i18n.language, 'short')],
+    headline,
     subline: t('league.week.mentalist'),
+    ...(avatar && { person: { avatar, name: headline } }),
     sections: [
       {
         kind: 'ranking',
         label: t('league.card.ranking'),
         lines: league.lastWeek.ranking.flatMap(({ playerId, position, points }) => {
           const name = nicknameOf(league, playerId, (nickname) => nickname);
-          return name
-            ? [{ position, name, points: t('league.week.points', { count: points }) }]
+          const face = avatarOf(playerId);
+          return name && face
+            ? [
+                {
+                  position,
+                  name,
+                  points: t('league.week.points', { count: points }),
+                  score: new Intl.NumberFormat(i18n.language).format(points),
+                  avatar: face,
+                },
+              ]
             : [];
         }),
       },
     ],
-    footer: t('league.card.footer'),
+    invitation: t('card.invitation'),
   };
 }
 

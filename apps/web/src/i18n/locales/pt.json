@@ -298,7 +298,11 @@
     "shareGroupCard": "Partilhar o cartão do grupo",
     "titles": "Títulos da partida",
     "review": "Ver títulos e classificação",
-    "reviewDilemmas": "Rever os dilemas"
+    "reviewDilemmas": "Rever os dilemas",
+    "sendDilemma": {
+      "button": "Enviar um dilema a outro grupo",
+      "title": "Escolhe um dilema"
+    }
   },
   "notices": {
     "reconnecting": "A religar… respostas guardadas",
@@ -863,12 +867,10 @@
     "groupTitle": "O cartão do grupo",
     "close": "Fechar",
     "share": "Partilhar",
-    "myGame": "A minha partida do TheLever",
-    "ourGame": "A nossa partida do TheLever",
+    "ourGame": "A nossa partida",
     "place": "{{position, number}}.º de {{players, number}}",
-    "inAGameOf_one": "numa partida de {{count}} dilema moral",
-    "inAGameOf_many": "numa partida de {{count, number}} dilemas morais",
-    "inAGameOf_other": "numa partida de {{count, number}} dilemas morais",
+    "position": "{{position, number}}.º",
+    "ofPlayers": "de {{players, number}}",
     "dilemmas_one": "{{count}} dilema",
     "dilemmas_many": "{{count, number}} dilemas",
     "dilemmas_other": "{{count, number}} dilemas",
@@ -877,7 +879,7 @@
     "myTitles": "Os meus títulos",
     "withPartner": "{{title}}, com {{name}}",
     "mostDivisive": "O que mais nos dividiu",
-    "footer": "Joga em thelever.app",
+    "invitation": "E o teu grupo?",
     "showNames_one": "Mostrar a alcunha de {{names}}",
     "showNames_many": "Mostrar as alcunhas de {{names}}",
     "showNames_other": "Mostrar as alcunhas de {{names}}",
@@ -1515,10 +1517,13 @@
     "card": {
       "eyebrow": "Dilema do dia",
       "thoughtLike": "{{percentage}} pensou como eu",
-      "world": "Como votou o mundo",
       "yourVote": "{{option}} · o meu voto",
+      "myVote": "O meu voto",
+      "answers_one": "{{count}} resposta em todo o mundo",
+      "answers_many": "{{count, number}} respostas em todo o mundo",
+      "answers_other": "{{count, number}} respostas em todo o mundo",
+      "invitation": "E tu, o que farias?",
       "title": "O cartão do resultado",
-      "footer": "Joga o dilema de hoje em thelever.app",
       "showVote": "Mostrar o meu voto no cartão",
       "warning": "Quem vir o cartão vai saber o que votaste.",
       "voteHidden": "Desligado, o cartão não diz o que votaste."
@@ -1531,7 +1536,8 @@
     },
     "worldLikeYou": "<strong>{{percent}}</strong> do mundo votou como tu",
     "yourLeagues": "As tuas ligas",
-    "createLeague": "Criar uma liga"
+    "createLeague": "Criar uma liga",
+    "sendToGroup": "Enviar a um grupo"
   },
   "league": {
     "you": "{{nickname}} (tu)",
@@ -1672,7 +1678,6 @@
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
       "ranking": "Classificação",
-      "footer": "Um dilema por dia em thelever.app",
       "title": "O cartão da semana"
     },
     "reportNote": "Ninguém da liga vai saber.",

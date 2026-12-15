@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { describeCard, peopleOn, type CardContent } from './card-content.ts';
 import { CARD_HEIGHT, CARD_WIDTH, drawCard } from './draw-card.ts';
-import { shareImage } from './share-image.ts';
+import { cardLink, shareImage } from './share-image.ts';
 import sheet from '../components/sheet.module.css';
 import styles from './share-card-sheet.module.css';
 
@@ -42,17 +42,22 @@ export function ShareCardSheet({
     const context = canvas?.getContext('2d');
     if (!open || !context) return;
     let current = true;
-    void drawCard(context, content).then(() => {
+    void drawCard(context, content, t('daily.card.myVote')).then(() => {
       if (current) setDrawn(content);
     });
     return () => {
       current = false;
     };
-  }, [open, canvas, content]);
+  }, [open, canvas, content, t]);
 
   const share = () => {
     canvas?.toBlob((blob) => {
-      if (blob) void shareImage(blob, fileName, title);
+      if (blob) {
+        void shareImage(blob, fileName, title, {
+          text: content.invitation,
+          url: cardLink(content.design, window.location.origin),
+        });
+      }
     }, 'image/png');
   };
 

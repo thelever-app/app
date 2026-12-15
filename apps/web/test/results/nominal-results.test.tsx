@@ -461,8 +461,8 @@ describe('the cards', () => {
 
   it('should put on the card of the player their place, who knows them best and their titles with the partner', () => {
     // Act
-    const shown = personalCardOf(atStep(null), t, true);
-    const hidden = personalCardOf(atStep(null), t, false);
+    const shown = personalCardOf(atStep(null), t, true, 'es');
+    const hidden = personalCardOf(atStep(null), t, false, 'es');
 
     // Assert
     expect(shown.headline).toBe('card.place{"position":1,"players":3}');

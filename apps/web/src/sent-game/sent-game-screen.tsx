@@ -13,7 +13,7 @@ import { FailedNotice } from '../components/failed-notice.tsx';
 import { ScreenNote } from '../components/screen-note.tsx';
 import { GameMenu } from '../game/game-menu.tsx';
 import screen from '../screens/screen.module.css';
-import type { SendAnother } from './send-screen.tsx';
+import type { SendAnother, SendDilemma } from './send-screen.tsx';
 import {
   FinishedScreen,
   LastScreen,
@@ -252,6 +252,13 @@ export function SentGameScreen() {
             state: sendAnotherOf(game, you.nickname, you.avatar),
           })
         }
+        onSendDilemma={({ dilemmaId, text }) => {
+          const state: SendDilemma = {
+            ambience: game.settings.ambience,
+            dilemma: { dilemmaId, text, from: 'sent-game' },
+          };
+          void navigate(SEND_PATH, { state });
+        }}
       />
     );
   } else {

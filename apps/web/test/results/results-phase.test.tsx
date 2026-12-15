@@ -11,6 +11,7 @@ import { type AccountOptions, fakeSync } from '../support/account.tsx';
 import { aHistoryEntry } from '../support/history.ts';
 import { providersFor } from '../support/render.tsx';
 import { percentOf } from '../../src/i18n/format.ts';
+import { useLocation } from 'react-router';
 
 /** A text as Testing Library reads it from the page: every run of white space, a single space. */
 const asShown = (text: string) => text.replace(/\s+/g, ' ');
@@ -112,6 +113,16 @@ function atStage(
   });
 }
 
+/** Where the app is, as the router says it, with what the history keeps with it. */
+function LocationProbe() {
+  const { pathname, state } = useLocation();
+  return (
+    <output data-testid="location" data-state={JSON.stringify(state)}>
+      {pathname}
+    </output>
+  );
+}
+
 /** Renders the phase with the clock faked once the translations are loaded, and lets the passage go. */
 async function renderPhase(
   game: GameStateDto,
@@ -120,7 +131,13 @@ async function renderPhase(
   const fake = fakeConnection();
   const { Providers, t } = await providersFor({ connection: fake.connection, account });
   vi.useFakeTimers();
-  render(<ResultsPhase onShowQr={() => {}} />, { wrapper: Providers });
+  render(
+    <>
+      <ResultsPhase onShowQr={() => {}} />
+      <LocationProbe />
+    </>,
+    { wrapper: Providers },
+  );
   act(() => fake.deliver(game));
   if (pastTheIntro) act(() => vi.advanceTimersByTime(RESULTS_INTRO_MS));
   return { ...fake, t };
@@ -315,6 +332,32 @@ describe('ResultsPhase', () => {
   });
 
   describe('the end of the game', () => {
+    it('should let the player send a dilemma they played to another group, in the ambience of the room', async () => {
+      // Arrange
+      const { t } = await renderPhase({ ...atStage('ended'), ambience: 'spicy' });
+      fireEvent.click(screen.getByRole('button', { name: t('end.sendDilemma.button') }));
+      const sheet = screen.getByRole('dialog', { name: t('end.sendDilemma.title') });
+      const offered = within(sheet)
+        .getAllByRole('button')
+        .map((button) => button.textContent);
+
+      // Act
+      fireEvent.click(within(sheet).getByRole('button', { name: /Texto del dilema 2/ }));
+
+      // Assert
+      expect(offered).toEqual([
+        '1Texto del dilema 1',
+        '2Texto del dilema 2',
+        '3Texto del dilema 3',
+      ]);
+      const location = screen.getByTestId('location');
+      expect(location.textContent).toBe('/send');
+      expect(JSON.parse(location.dataset['state'] ?? 'null')).toEqual({
+        ambience: 'spicy',
+        dilemma: { dilemmaId: 'test-dilemma-2', text: 'Texto del dilema 2', from: 'room' },
+      });
+    });
+
     it('should keep the game in the history once, and offer to sign in to keep it', async () => {
       // Arrange
       const sync = fakeSync();

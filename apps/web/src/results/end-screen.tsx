@@ -15,6 +15,7 @@ import { GameMenu } from '../game/game-menu.tsx';
 import { playedIn, rememberPlayed } from '../game/played-dilemmas.ts';
 import { groupCardOf, personalCardOf, type CardContent } from './card-content.ts';
 import { RankingList } from './ranking-screen.tsx';
+import { type PlayedDilemma, SendDilemmaSheet } from './send-dilemma-sheet.tsx';
 import { ShareCardSheet } from './share-card-sheet.tsx';
 import cardStyles from './share-card-sheet.module.css';
 import { TITLE_ICONS, soulmatesOf, titlesOf } from './titles.ts';
@@ -29,6 +30,8 @@ interface EndScreenProps {
   readonly onRematch?: (() => void) | undefined;
   /** In a sent game: another one to the same group, instead of the rematch. */
   readonly onSendAnother?: (() => void) | undefined;
+  /** A dilemma the player played, chosen on a sheet, to another group in a sent game. */
+  readonly onSendDilemma?: ((dilemma: PlayedDilemma) => void) | undefined;
   /** In a sent game: when its result is deleted, instead of when the room closes. */
   readonly deletion?: string | undefined;
   /** Back to the titles and the ranking, on the player's own device. */
@@ -49,6 +52,7 @@ export function EndScreen({
   onLeave,
   onRematch,
   onSendAnother,
+  onSendDilemma,
   deletion,
   onReview,
   onReviewDilemmas,
@@ -61,6 +65,7 @@ export function EndScreen({
   const titlesId = useId();
   const liveId = useId();
   const [sharing, setSharing] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [showNames, setShowNames] = useState(false);
   const anonymous = isAnonymous(game);
   const list = (names: readonly string[]) =>
@@ -80,7 +85,9 @@ export function EndScreen({
   // came once it had ended played none of them.
   const gameId = room?.gameId ?? 'sent-game';
   const inGame = room?.inGame ?? true;
-  const played = inGame ? playedIn(game).join() : '';
+  const playedIds = inGame ? playedIn(game) : [];
+  const played = playedIds.join();
+  const playedDilemmas = game.dilemmas.filter(({ dilemmaId }) => playedIds.includes(dilemmaId));
   useEffect(() => {
     if (played === '') return;
     rememberPlayed(played.split(','));
@@ -101,7 +108,9 @@ export function EndScreen({
   // Each state of the game is a new object, also when nothing on the card changes, as someone
   // connects: the card stays the same object until what it says changes, so it is drawn only then.
   const said = JSON.stringify(
-    anonymous ? groupCardOf(game, t, i18n.language) : personalCardOf(game, t, showNames),
+    anonymous
+      ? groupCardOf(game, t, i18n.language)
+      : personalCardOf(game, t, showNames, i18n.language),
   );
   const card = useMemo(() => JSON.parse(said) as CardContent, [said]);
   const others = [
@@ -172,6 +181,12 @@ export function EndScreen({
             <button type="button" className={styles.shareCard} onClick={() => setSharing(true)}>
               <Icon name="iosShare" size={20} />
               {anonymous ? t('end.shareGroupCard') : t('end.shareCard')}
+            </button>
+          )}
+          {onSendDilemma && playedDilemmas.length > 0 && (
+            <button type="button" className={styles.shareCard} onClick={() => setChoosing(true)}>
+              <Icon name="groupAdd" size={20} />
+              {t('end.sendDilemma.button')}
             </button>
           )}
           {onReview && (
@@ -250,6 +265,14 @@ export function EndScreen({
           </button>
         )}
       </footer>
+      {onSendDilemma && (
+        <SendDilemmaSheet
+          open={choosing}
+          onOpenChange={setChoosing}
+          dilemmas={playedDilemmas}
+          onChoose={onSendDilemma}
+        />
+      )}
       {inGame && (
         <ShareCardSheet
           open={sharing}

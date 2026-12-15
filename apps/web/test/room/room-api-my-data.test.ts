@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deviceAccessCode } from '../../src/identity/access-code.ts';
+import { cardLink } from '../../src/results/share-image.ts';
 import { httpRoomApi } from '../../src/room/room-api.ts';
 
 const FIRST_ACCESS = {
@@ -44,6 +45,19 @@ describe('httpRoomApi, my data', () => {
     // Assert
     expect(calls[0]?.url).toBe(
       'https://realtime.example/first-access?utm_source=cartel&utm_campaign=bares&utm_content=tinder',
+    );
+  });
+
+  it('should send that the visit came from a card, and from which, on opening the app from its link', async () => {
+    // Arrange
+    const { api, calls } = apiAnswering(200, FIRST_ACCESS);
+
+    // Act
+    await api.openApp(new URL(cardLink('daily', 'https://thelever.app')).search);
+
+    // Assert
+    expect(calls[0]?.url).toBe(
+      'https://realtime.example/first-access?utm_source=card&utm_campaign=daily',
     );
   });
 

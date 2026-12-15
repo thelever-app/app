@@ -23,8 +23,17 @@ export interface SendWizard {
   readonly ambience: AmbienceDto | undefined;
   /** Another game to the same group, from the end of a sent game. */
   readonly fromAnother: boolean;
+  /** The dilemma of a result the sender sends to a group, which the first round plays; none else. */
+  readonly dilemma: ResultDilemma | undefined;
   /** Once sent: its link, when it closes and what it plays. */
   readonly sent: Sent | undefined;
+}
+
+/** A dilemma of a result, sent to a group from it: the daily dilemma, or one of a room or a sent game. */
+export interface ResultDilemma {
+  readonly dilemmaId: string;
+  readonly text: string;
+  readonly from: 'daily' | 'room' | 'sent-game';
 }
 
 /** A game once sent. */
@@ -102,6 +111,9 @@ export function startWizard(start: {
   readonly avatar: AvatarDto;
   readonly members?: readonly string[];
   readonly fromAnother?: boolean;
+  /** The ambience the result was played in, and its dilemma. */
+  readonly ambience?: AmbienceDto;
+  readonly dilemma?: ResultDilemma;
 }): SendWizard {
   return {
     step: 'who',
@@ -110,8 +122,9 @@ export function startWizard(start: {
     avatar: start.avatar,
     members: start.members ?? [],
     draft: '',
-    ambience: undefined,
+    ambience: start.ambience,
     fromAnother: start.fromAnother ?? false,
+    dilemma: start.dilemma,
     sent: undefined,
   };
 }

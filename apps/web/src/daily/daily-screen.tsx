@@ -5,26 +5,26 @@ import type {
 } from '@thelever-app/protocol';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
+import type { SendDilemma } from '../sent-game/send-screen.tsx';
 import {
   DistributionPredictionVO,
   type PredictedShare,
 } from '@thelever-app/game/distribution-prediction';
 import { AdultsBadge } from '../components/adults-badge.tsx';
-import { optionColorOf } from '../components/distribution-bars.tsx';
 import { Icon } from '../components/icon.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
 import { InlineAlert, ScreenNote } from '../components/screen-note.tsx';
 import { Switch } from '../components/switch.tsx';
-import { percentOf } from '../i18n/format.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useGoHome } from '../navigation/app-history.ts';
-import type { CardContent } from '../results/card-content.ts';
 import { ShareCardSheet } from '../results/share-card-sheet.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { useBrowserNotices } from '../reminder/browser-notices.tsx';
 import { DailyReminderOffer } from '../reminder/daily-reminder-sheets.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
+import { dailyCardOf } from './daily-card.ts';
 import { deviceTimeZone, today } from './device-day.ts';
 import rows from '../screens/home-rows.module.css';
 import { newLeaguePath } from './daily-paths.ts';
@@ -214,6 +214,7 @@ function DailyResult({
   leagues,
 }: {
   readonly dilemma: DailyDilemmaDto;
+  /** The day of the dilemma, as the card dates it. */
   readonly day: string;
   /** The leagues of the device that play this daily dilemma; undefined while they load. */
   readonly leagues: YourLeaguesResponseDto['leagues'] | undefined;
@@ -222,40 +223,20 @@ function DailyResult({
   const leaguesId = useId();
   const [sharing, setSharing] = useState(false);
   const [showVote, setShowVote] = useState(false);
+  const navigate = useNavigate();
   const yours = dilemma.yours!;
+  const sendToAGroup = () => {
+    const state: SendDilemma = {
+      ambience: dilemma.ambience,
+      dilemma: { dilemmaId: dilemma.dilemmaId, text: dilemma.text, from: 'daily' },
+    };
+    void navigate(SEND_PATH, { state });
+  };
   const world = yours.world;
   const textOf = (optionId: string) =>
     dilemma.options.find((option) => option.optionId === optionId)?.text ?? '';
 
-  const card: CardContent | undefined = world.shown
-    ? {
-        eyebrow: t('daily.card.eyebrow'),
-        headline: dilemma.name ?? dilemma.text,
-        subline:
-          showVote && world.yours
-            ? t('daily.card.thoughtLike', {
-                percentage: percentOf(world.yours.percentage, i18n.language),
-              })
-            : null,
-        sections: [
-          {
-            kind: 'dilemma',
-            label: t('daily.card.world'),
-            text: dilemma.text,
-            bars: world.options.map(({ optionId, percentage }, index) => ({
-              text:
-                showVote && optionId === yours.optionId
-                  ? t('daily.card.yourVote', { option: textOf(optionId) })
-                  : textOf(optionId),
-              percent: percentage,
-              shown: percentOf(percentage, i18n.language),
-              color: optionColorOf(index, world.options.length),
-            })),
-          },
-        ],
-        footer: t('daily.card.footer'),
-      }
-    : undefined;
+  const card = dailyCardOf(dilemma, day, showVote, t, i18n.language);
 
   return (
     <>
@@ -308,14 +289,18 @@ function DailyResult({
           </section>
         )}
       </main>
-      {card && (
-        <footer className={styles.footer}>
+      <footer className={styles.footer}>
+        <button type="button" className={styles.primary} onClick={sendToAGroup}>
+          <Icon name="groupAdd" size={20} />
+          {t('daily.sendToGroup')}
+        </button>
+        {card && (
           <button type="button" className={styles.secondary} onClick={() => setSharing(true)}>
             <Icon name="iosShare" size={20} />
             {t('daily.share')}
           </button>
-        </footer>
-      )}
+        )}
+      </footer>
       {card && (
         <ShareCardSheet
           open={sharing}
