@@ -16,6 +16,12 @@
   color: var(--color-ink);
 }
 
+@media (hover: hover) {
+  .code:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+}
+
 /* Ink once the code is complete; while focused too, so the focus is never lost. */
 .code[data-complete],
 .code:focus-visible {
