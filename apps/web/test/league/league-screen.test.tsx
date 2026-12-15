@@ -1001,7 +1001,7 @@ describe('LeagueScreen, for a member', () => {
     // Act
     fireEvent.click(
       within(members.querySelector('[data-member="Luis"]') as HTMLElement).getByRole('button', {
-        name: 'Sacar',
+        name: 'Sacar a Luis',
       }),
     );
     const dialog = await screen.findByRole('dialog', { name: '¿Sacar a Luis de la liga?' });
@@ -1010,7 +1010,7 @@ describe('LeagueScreen, for a member', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: '¿Sacar a Luis de la liga?' })).toBeNull(),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Volver a meter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a meter a Pablo' }));
 
     // Assert
     await waitFor(() => expect(takeOutOfLeague).toHaveBeenCalledWith('league-1', 'luis'));
@@ -1032,7 +1032,7 @@ describe('LeagueScreen, for a member', () => {
     expect(members.querySelector('[data-member="Marta"]')?.textContent).toContain(
       'Le falta responder hoy',
     );
-    expect(within(members).queryByRole('button', { name: 'Sacar' })).toBeNull();
+    expect(within(members).queryByRole('button', { name: /^Sacar/ })).toBeNull();
     expect(within(members).queryByText('Solo lo ve quien gestiona la liga.')).toBeNull();
     expect(within(members).queryByText('En la liga')).toBeNull();
   });
@@ -1136,5 +1136,248 @@ describe('LeagueScreen, for a member', () => {
       'Pablo ya está en la liga.',
     );
     expect(changeLeagueProfile).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('LeagueScreen, when the league changes while a member answers', () => {
+  const PABLO = {
+    memberId: 'pablo',
+    nickname: 'Pablo',
+    avatar: AVATAR,
+    inactive: false,
+    lastAnsweredOn: null,
+  };
+
+  function predict(name: string, option: string) {
+    fireEvent.click(
+      within(screen.getByRole('radiogroup', { name: `El voto de ${name}` })).getByRole('radio', {
+        name: option,
+      }),
+    );
+  }
+
+  function predicted(name: string, option: string) {
+    return within(screen.getByRole('radiogroup', { name: `El voto de ${name}` }))
+      .getByRole('radio', { name: option })
+      .getAttribute('aria-checked');
+  }
+
+  it('should keep the vote and the predictions when someone joined meanwhile, and ask only for theirs', async () => {
+    // Arrange
+    const answerLeagueDay = vi
+      .fn<() => Promise<{ offerReminder: boolean }>>()
+      .mockRejectedValueOnce(new RoomApiError('predictions-missing'))
+      .mockResolvedValue({ offerReminder: false });
+    const read = vi
+      .fn<() => Promise<ReturnType<typeof league>>>()
+      .mockResolvedValueOnce(league())
+      .mockResolvedValue(league({ members: [...league().members, PABLO] }));
+    await renderLeague(
+      fakeRoomApi({
+        leaguePreview: vi.fn(async () => preview({ member: true })),
+        league: read,
+        answerLeagueDay,
+      }),
+      '/league/league-1?dilemma=classic',
+    );
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    predict('Ana', 'Decir la verdad');
+    predict('Marta', 'Mentir por él');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+
+    // Assert
+    expect(await screen.findByRole('radiogroup', { name: 'El voto de Pablo' })).toBeDefined();
+    expect(predicted('Ana', 'Decir la verdad')).toBe('true');
+    expect(predicted('Marta', 'Mentir por él')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Falta 1 respuesta' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    predict('Pablo', 'Decir la verdad');
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    await waitFor(() =>
+      expect(answerLeagueDay).toHaveBeenLastCalledWith(
+        'league-1',
+        expect.objectContaining({
+          optionId: 'lie',
+          votePredictions: [
+            { playerId: 'ana', vote: 'truth' },
+            { playerId: 'marta', vote: 'lie' },
+            { playerId: 'pablo', vote: 'truth' },
+          ],
+        }),
+      ),
+    );
+  });
+
+  it('should keep the answer without who left meanwhile, ready to send again', async () => {
+    // Arrange
+    const answerLeagueDay = vi
+      .fn<() => Promise<{ offerReminder: boolean }>>()
+      .mockRejectedValueOnce(new RoomApiError('player-not-predictable'))
+      .mockResolvedValue({ offerReminder: false });
+    const read = vi
+      .fn<() => Promise<ReturnType<typeof league>>>()
+      .mockResolvedValueOnce(league())
+      .mockResolvedValue(
+        league({ members: league().members.filter(({ memberId }) => memberId !== 'marta') }),
+      );
+    await renderLeague(
+      fakeRoomApi({
+        leaguePreview: vi.fn(async () => preview({ member: true })),
+        league: read,
+        answerLeagueDay,
+      }),
+      '/league/league-1?dilemma=classic',
+    );
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    predict('Ana', 'Decir la verdad');
+    predict('Marta', 'Mentir por él');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('radiogroup', { name: 'El voto de Marta' })).toBeNull(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+
+    // Assert
+    expect(predicted('Ana', 'Decir la verdad')).toBe('true');
+    await waitFor(() =>
+      expect(answerLeagueDay).toHaveBeenLastCalledWith(
+        'league-1',
+        expect.objectContaining({
+          optionId: 'lie',
+          votePredictions: [{ playerId: 'ana', vote: 'truth' }],
+        }),
+      ),
+    );
+  });
+
+  it('should keep the answer and say so when the server fails for anything else', async () => {
+    // Arrange
+    const answerLeagueDay = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    await renderLeague(
+      fakeRoomApi({ ...asMember(), answerLeagueDay }),
+      '/league/league-1?dilemma=classic',
+    );
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    predict('Ana', 'Decir la verdad');
+    predict('Marta', 'Mentir por él');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+
+    // Assert
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(predicted('Ana', 'Decir la verdad')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Listo' })).toHaveProperty('disabled', false);
+  });
+
+  it('should ask what who came in will vote while they have not answered, with a way back to the reveal', async () => {
+    // Arrange
+    const predictLeagueDay = vi.fn(async () => {});
+    await renderLeague(
+      fakeRoomApi({
+        predictLeagueDay,
+        ...asMember({
+          members: [...league().members, PABLO],
+          today: [answeredToday({ missing: ['marta', 'pablo'], toPredict: ['pablo'] })],
+        }),
+      }),
+    );
+    const card = await screen.findByTestId('league-today');
+    expect(
+      within(card).getByText(
+        'Aún no ha respondido. Predice su voto para sumar puntos cuando responda.',
+      ),
+    ).toBeDefined();
+
+    // Act
+    fireEvent.click(within(card).getByRole('button', { name: 'Predecir a Pablo' }));
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { name: '¿Qué crees que votará Pablo?' }),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        'Pablo ha entrado en la liga después de que respondieras. Predice su voto para sumar puntos cuando responda.',
+      ),
+    ).toBeDefined();
+    predict('Pablo', 'Decir la verdad');
+    expect(screen.queryByRole('button', { name: 'Ver su voto' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Listo' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a la revelación' }));
+    expect(await screen.findByText(headLabel('Los del insti · Revelación en curso'))).toBeDefined();
+    expect(predictLeagueDay).not.toHaveBeenCalled();
+  });
+
+  it('should say that only some of those who came in have answered', async () => {
+    // Arrange
+    const quique = { ...PABLO, memberId: 'quique', nickname: 'Quique' };
+
+    // Act
+    await renderLeague(
+      fakeRoomApi(
+        asMember({
+          members: [...league().members, PABLO, quique],
+          today: [
+            answeredToday({
+              answered: ['ana', 'luis', 'quique'],
+              missing: ['marta', 'pablo'],
+              toPredict: ['pablo', 'quique'],
+            }),
+          ],
+        }),
+      ),
+    );
+
+    // Assert
+    const card = await screen.findByTestId('league-today');
+    expect(
+      within(card).getByText(
+        'Algunos ya han respondido. Predice sus votos para ver los suyos y sumar puntos.',
+      ),
+    ).toBeDefined();
+  });
+
+  it('should not say that a member guessed nobody while nobody they predicted has answered', async () => {
+    // Arrange, Act
+    await renderLeague(
+      fakeRoomApi(
+        asMember({
+          today: [
+            answeredToday({
+              answered: ['luis'],
+              missing: ['ana', 'marta'],
+              reveal: reveal({
+                day: '2026-12-03',
+                final: false,
+                votes: [{ memberId: 'luis', vote: 'lie' }],
+                votePredictions: [],
+                points: [{ memberId: 'luis', points: 0 }],
+              }),
+            }),
+          ],
+        }),
+      ),
+      '/league/league-1?dilemma=classic',
+    );
+
+    // Assert
+    const guesses = await screen.findByTestId('league-guesses');
+    expect(within(guesses).getByText('Aún no hay votos que acertar')).toBeDefined();
+    expect(within(guesses).queryByText('No acertó a nadie')).toBeNull();
   });
 });

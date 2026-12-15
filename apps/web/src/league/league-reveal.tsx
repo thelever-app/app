@@ -7,6 +7,7 @@ import type { Shared } from '../game/game-menu.tsx';
 import { RevealScreen } from '../reveal/reveal-screen.tsx';
 import styles from './league-reveal.module.css';
 import {
+  answeredAmong,
   guessesOf,
   leagueRevealOf,
   leagueRevealPlayOf,
@@ -151,7 +152,10 @@ function Newcomers({
     members.map(({ nickname }) => nickname),
   );
   const count = members.length;
-  const answered = members.every(({ memberId }) => today.answered.includes(memberId));
+  const answered = answeredAmong(
+    today,
+    members.map(({ memberId }) => memberId),
+  );
   const title = t('league.newcomers.title', { names, count });
   return (
     <section
@@ -169,9 +173,11 @@ function Newcomers({
         <div className={styles.newcomerText}>
           <p className={styles.newcomerTitle}>{title}</p>
           <p className={styles.newcomerBody}>
-            {answered
+            {answered === 'all'
               ? t('league.newcomers.answered', { count })
-              : t('league.newcomers.toAnswer', { count })}
+              : answered === 'some'
+                ? t('league.newcomers.someAnswered')
+                : t('league.newcomers.toAnswer', { count })}
           </p>
         </div>
       </div>
@@ -240,6 +246,14 @@ function WhoGuessedWhom({
         {guessesOf(league, reveal).map(({ memberId, right, points }) => {
           const member = memberOf(memberId);
           const own = memberId === league.youId;
+          // While the day is open, nobody they predicted may have answered yet: nothing to miss.
+          const nothingYet =
+            !reveal.final &&
+            !reveal.votePredictions.some(
+              (prediction) =>
+                prediction.memberId === memberId &&
+                reveal.votes.some((vote) => vote.memberId === prediction.playerId),
+            );
           return (
             <li
               key={memberId}
@@ -255,9 +269,11 @@ function WhoGuessedWhom({
                   {nameOf(memberId) ?? t('league.reveal.gone')}
                 </span>
                 <span className={styles.guessLine}>
-                  {right.length === 0
-                    ? t('league.reveal.guessedNobodyOf')
-                    : t('league.reveal.guessedOf', { names: list(right) })}
+                  {nothingYet
+                    ? t('league.reveal.nothingToGuessYet')
+                    : right.length === 0
+                      ? t('league.reveal.guessedNobodyOf')
+                      : t('league.reveal.guessedOf', { names: list(right) })}
                 </span>
               </span>
               <span className={styles.guessPoints}>

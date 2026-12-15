@@ -35,7 +35,15 @@ import { JoinLeague, type LeagueRefusal, LeagueRefused } from './join-league.tsx
 import { type LeagueDestination, LeagueHome } from './league-home.tsx';
 import { LeagueMenu, MembersSheet } from './league-menu.tsx';
 import { LeagueReveal } from './league-reveal.tsx';
-import { leaguePlayOf, nextOf, stepOf, type Today } from './league-view.ts';
+import {
+  answeredAmong,
+  leaguePlayOf,
+  nextOf,
+  predictionsAbout,
+  stepOf,
+  toPredictOf,
+  type Today,
+} from './league-view.ts';
 import { LeagueWeek } from './league-week.tsx';
 
 type Loaded =
@@ -167,6 +175,14 @@ export function LeagueScreen() {
   }
 }
 
+/** Whether the server refused an answer because who plays in the league changed meanwhile. */
+function leagueChanged(error: unknown): boolean {
+  return (
+    error instanceof RoomApiError &&
+    (error.code === 'predictions-missing' || error.code === 'player-not-predictable')
+  );
+}
+
 /** How often an open league is read again, while it is on screen: the reveal fills in meanwhile. */
 const REFRESH_MS = 30_000;
 
@@ -240,6 +256,8 @@ function MemberLeague({
     if (justCopied) void navigate(location, { replace: true, state: null });
   }, [justCopied, navigate, location]);
   const held = useRef<AnswerDraft>(undefined);
+  // The answer the server did not take, which the dilemma opens with again.
+  const [kept, setKept] = useState<Pick<AnswerDraft, 'vote' | 'votePredictions'>>();
   const notices = useBrowserNotices();
   // The first vote of the day, here too, offers the daily reminder where the browser can take it.
   const [offeringReminder, setOfferingReminder] = useState(false);
@@ -478,7 +496,8 @@ function MemberLeague({
       <>
         <DilemmaScreen
           key={`${attempt}-${today.ambience}`}
-          game={leaguePlayOf(league, today)}
+          game={leaguePlayOf(league, today, undefined, kept)}
+          atPredictions={kept !== undefined}
           label={t('league.play.label', { name: league.name })}
           menu={menu}
           privacy={t('league.play.privacy')}
@@ -493,16 +512,29 @@ function MemberLeague({
               .answerLeagueDay(league.leagueId, {
                 ambience: today.ambience,
                 optionId: given ? null : (answer.vote ?? null),
-                votePredictions: [...(answer.votePredictions ?? [])],
+                // Whoever left the league while the member predicted is no longer to predict.
+                votePredictions: predictionsAbout(
+                  answer.votePredictions ?? [],
+                  toPredictOf(league),
+                ),
                 timeZone: deviceTimeZone(),
                 language: deviceLanguage(i18n),
               })
               .then(
-                ({ offerReminder }) =>
-                  setOfferingReminder(offerReminder && notices.here() !== 'unavailable'),
-                () => setAttempt((count) => count + 1),
-              )
-              .finally(() => onChange());
+                ({ offerReminder }) => {
+                  setKept(undefined);
+                  setOfferingReminder(offerReminder && notices.here() !== 'unavailable');
+                  return onChange();
+                },
+                async (error: unknown) => {
+                  // The league as it is now first, so the answer comes back asking only for what
+                  // is missing: whoever joined meanwhile, and nobody who left.
+                  await onChange();
+                  setKept({ vote: answer.vote, votePredictions: answer.votePredictions });
+                  setAttempt((count) => count + 1);
+                  if (!leagueChanged(error)) failing();
+                },
+              );
           }}
         />
         {sheets}
@@ -526,6 +558,8 @@ function MemberLeague({
       newcomers.map(({ nickname }) => nickname),
     );
     const count = newcomers.length;
+    // Nobody of them has answered: there is no vote to see yet, only points to come.
+    const toAnswer = answeredAmong(today, today.toPredict) === 'none';
     return (
       <>
         <DilemmaScreen
@@ -534,9 +568,19 @@ function MemberLeague({
           label={t('league.play.label', { name: league.name })}
           menu={menu}
           givenVote={{ vote }}
-          predictNote={t('league.newcomers.note', { names, count })}
-          predictQuestion={t('league.newcomers.question', { names, count })}
-          nextLabel={t('league.newcomers.see', { count })}
+          predictNote={t(toAnswer ? 'league.newcomers.noteToAnswer' : 'league.newcomers.note', {
+            names,
+            count,
+          })}
+          predictQuestion={t(
+            toAnswer ? 'league.newcomers.questionToAnswer' : 'league.newcomers.question',
+            { names, count },
+          )}
+          nextLabel={toAnswer ? undefined : t('league.newcomers.see', { count })}
+          predictBack={{
+            label: t('league.newcomers.back'),
+            onClick: () => setPredicting(false),
+          }}
           onAnswer={(answer) => {
             held.current = answer;
           }}
@@ -550,7 +594,7 @@ function MemberLeague({
               .predictLeagueDay(league.leagueId, {
                 day: today.day,
                 ambience: today.ambience,
-                votePredictions: [...answer.votePredictions],
+                votePredictions: predictionsAbout(answer.votePredictions, today.toPredict),
               })
               .then(
                 () => setPredicting(false),

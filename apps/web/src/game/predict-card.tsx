@@ -40,6 +40,8 @@ interface PredictCardProps {
   readonly onChange: (predictions: Predictions) => void;
   /** Back to the vote; none for the person in the gap, who has none. */
   readonly onBack: (() => void) | undefined;
+  /** What the way back is called where it does not lead to the vote. */
+  readonly backLabel?: string | undefined;
   readonly onNext: () => void;
   /** What the way on says once every prediction is made; «Listo» in a room. */
   readonly nextLabel?: string | undefined;
@@ -80,6 +82,7 @@ export function PredictCard({
   isSending,
   onChange,
   onBack,
+  backLabel,
   onNext,
   nextLabel,
 }: PredictCardProps) {
@@ -149,7 +152,7 @@ export function PredictCard({
         </section>
       </main>
       <footer className={styles.footer}>
-        {onBack && <FooterBack label={t('predict.back')} onClick={onBack} />}
+        {onBack && <FooterBack label={backLabel ?? t('predict.back')} onClick={onBack} />}
         <button
           type="button"
           className={styles.next}

@@ -7,7 +7,7 @@ import { ScreenHeader } from '../components/screen-header.tsx';
 import type { Shared } from '../game/game-menu.tsx';
 import screen from '../screens/screen.module.css';
 import styles from './league-home.module.css';
-import { cardOf, mentalistOf, nicknameOf, type Today } from './league-view.ts';
+import { answeredAmong, cardOf, mentalistOf, nicknameOf, type Today } from './league-view.ts';
 import { datesOf, MentalistCardSheet, useMentalistCard, WeekRanking } from './league-week.tsx';
 
 type Member = LeagueDto['members'][number];
@@ -311,7 +311,10 @@ function Newcomers({
     members.map(({ nickname }) => nickname),
   );
   const count = members.length;
-  const answered = members.every(({ memberId }) => today.answered.includes(memberId));
+  const answered = answeredAmong(
+    today,
+    members.map(({ memberId }) => memberId),
+  );
   return (
     <div
       className={styles.newcomer}
@@ -328,9 +331,11 @@ function Newcomers({
           {t('league.newcomers.title', { names, count })}
         </span>
         <span className={styles.newcomerLine}>
-          {answered
+          {answered === 'all'
             ? t('league.newcomers.answered', { count })
-            : t('league.newcomers.toAnswer', { count })}
+            : answered === 'some'
+              ? t('league.newcomers.someAnswered')
+              : t('league.newcomers.toAnswer', { count })}
         </span>
       </span>
     </div>
