@@ -9,6 +9,17 @@
   box-sizing: border-box;
 }
 
+/* As in the app: with reduced motion --motion is 0, so the options do not give under the finger. */
+:root {
+  --motion: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0;
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-bg);
