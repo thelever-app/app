@@ -133,6 +133,7 @@ export class CastDailyVoteUseCase {
       version: ballot.version,
       position: ballot.position,
       worldPrediction: prediction?.shares ?? null,
+      worldSeen: false,
       keptUntil: keptUntilOf(day),
     });
     const { dilemmaId, version: voted } = ballot;

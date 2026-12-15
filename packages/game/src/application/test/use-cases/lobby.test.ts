@@ -25,7 +25,7 @@ import { NotHostError } from '../../../domain/errors/not-host.error.ts';
 import { PlayerNotInRoomError } from '../../../domain/errors/player-not-in-room.error.ts';
 import { LobbyChangedEvent } from '../../../domain/events/lobby-changed.event.ts';
 import { FixedRandomness } from '../../../domain/test/support/fixed-randomness.ts';
-import { AvatarVO } from '../../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { Room } from '../../../domain/entities/room.ts';
 import { lobbyOfThree } from '../support/game-in-decision-phase.ts';
 import { lobbyCatalog, testCatalogWithEnglishFor } from '../support/test-catalog.ts';

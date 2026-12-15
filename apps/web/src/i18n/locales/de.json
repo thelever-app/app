@@ -881,7 +881,7 @@
       "points": {
         "play": {
           "title": "Nur zum Spielen.",
-          "text": "Wir nutzen deine Stimmen, Vorhersagen und Reaktionen zum Spielen, in der Gruppe, in deiner Liga oder allein, und um das Ergebnis zu zeigen. Wenn du allein abstimmst, zählt deine Stimme ohne deinen Namen für das Weltergebnis dieses Dilemmas, und wir speichern nur, dass du darüber schon abgestimmt hast; deine Stimme zum Dilemma des Tages speichern wir außerdem bis einen Tag nach dessen Ende, um dir das Ergebnis zu zeigen und für deine Ligen."
+          "text": "Wir nutzen deine Stimmen, Vorhersagen und Reaktionen zum Spielen, in der Gruppe, in deiner Liga oder allein, und um das Ergebnis zu zeigen. Wenn du allein abstimmst, zählt deine Stimme ohne deinen Namen für das Weltergebnis dieses Dilemmas, und wir speichern nur, dass du darüber schon abgestimmt hast; deine Stimme zum Dilemma des Tages speichern wir außerdem bis einen Tag nach dessen Ende, um dir das Ergebnis zu zeigen und für deine Ligen. Die Punkte deiner Vorhersagen der Weltverteilung zählen in der Weltrangliste des Dilemmas des Tages."
         },
         "notSold": {
           "title": "Wir verkaufen sie nicht und nutzen sie nicht für Werbung.",
@@ -889,11 +889,11 @@
         },
         "group": {
           "title": "Nur deine Gruppe sieht sie,",
-          "text": "bei der Auflösung jedes Dilemmas, oder deine Liga, bei der Auflösung des Tages. In einem anonymen Raum nicht einmal das: nur die Verteilung, ohne Namen."
+          "text": "bei der Auflösung jedes Dilemmas, oder deine Liga, bei der Auflösung des Tages. In einem anonymen Raum nicht einmal das: nur die Verteilung, ohne Namen. In der Weltrangliste sehen alle die ersten 20 der Woche mit ihren Punkten, nie ihre Stimmen, unter dem gewählten Spitznamen oder anonym."
         },
         "deleted": {
           "title": "Sie werden innerhalb von 24 Stunden gelöscht",
-          "text": "nachdem der Raum, das Spiel oder der Tag der Liga geschlossen wurde, und deine Stimme zum Dilemma des Tages, nachdem dieser Tag überall auf der Welt geendet hat. Nur die Punkte deiner Liga bleiben, bis die folgende Woche abgeschlossen ist, und dein Verlauf, auf deinem Handy und, wenn du ein Konto hast, auch in deinem Konto, bis du ihn löschst. In einem namentlichen Raum bleibt die Verteilung auch im Verlauf der anderen."
+          "text": "nachdem der Raum, das Spiel oder der Tag der Liga geschlossen wurde, und deine Stimme zum Dilemma des Tages, nachdem dieser Tag überall auf der Welt geendet hat. Nur die Punkte deiner Liga bleiben, bis die folgende Woche abgeschlossen ist, deine Punkte in der Weltrangliste 8 Wochen lang und dein Verlauf, auf deinem Handy und, wenn du ein Konto hast, auch in deinem Konto, bis du ihn löschst. In einem namentlichen Raum bleibt die Verteilung auch im Verlauf der anderen."
         },
         "decide": {
           "title": "Du entscheidest.",
@@ -1764,5 +1764,36 @@
     "label": "Dilemma des Tages von TheLever",
     "hook": "Stimm ab und rate, wie viele so denken wie du.",
     "play": "Auf TheLever.app spielen"
+  },
+  "worldRanking": {
+    "eyebrow": "Dilemma des Tages · Diese Woche",
+    "title": "Weltrangliste",
+    "week": "Vom {{from}} bis {{to}}. Jeden Montag beginnt sie bei null.",
+    "yourPlace": "Dein Platz",
+    "place": "{{position, number}}. von {{players, number}}",
+    "points_one": "{{count}} Punkt diese Woche.",
+    "points_other": "{{count, number}} Punkte diese Woche.",
+    "today_one": "Dein {{count}} Punkt von heute zählt, wenn der Tag endet.",
+    "today_other": "Deine {{count, number}} Punkte von heute zählen, wenn der Tag endet.",
+    "noPlace": "Diese Woche noch keine Punkte.",
+    "goesAs": "Du erscheinst als",
+    "anonymous": "Anonym",
+    "choose": "Name und Avatar wählen",
+    "change": "Ändern",
+    "lastWeek": "Letzte Woche warst du {{position, number}}. von {{players, number}}.",
+    "first": "Die ersten 20",
+    "nobody": "Diese Woche noch niemand.",
+    "menuOf": "Menü von {{name}}",
+    "report": "Spitznamen melden",
+    "back": "Zurück",
+    "loading": "Rangliste wird geladen…",
+    "rank_one": "{{position, number}}. von {{players, number}} diese Woche · {{count}} Punkt",
+    "rank_other": "{{position, number}}. von {{players, number}} diese Woche · {{count, number}} Punkte",
+    "noRank": "Diese Woche noch kein Platz",
+    "pending": "Die Punkte deiner Vorhersage von heute zählen, wenn der Tag endet.",
+    "answered": "Du hast in der Liga geantwortet",
+    "offer": "Optional. Wenn du vorhersagst, wie sich die Welt aufteilt, zählen deine Punkte in der Weltrangliste.",
+    "notNow": "Jetzt nicht",
+    "add": "Zur Rangliste hinzufügen"
   }
 }

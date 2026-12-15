@@ -9,11 +9,10 @@ import { CreateRoomUseCase } from '../../use-cases/create-room.use-case.ts';
 import { JoinRoomUseCase } from '../../use-cases/join-room.use-case.ts';
 import { RoomNotFoundError } from '../../errors/room-not-found.error.ts';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
-import { InvalidAvatarError } from '../../../domain/errors/invalid-avatar.error.ts';
+import { AvatarVO, InvalidAvatarError } from '@thelever-app/avatar';
 import { NicknameAndAvatarTakenError } from '../../../domain/errors/nickname-and-avatar-taken.error.ts';
 import { LobbyChangedEvent } from '../../../domain/events/lobby-changed.event.ts';
 import { PlayerJoinedLateEvent } from '../../../domain/events/player-joined-late.event.ts';
-import { AvatarVO } from '../../../domain/vos/avatar.vo.ts';
 import { KeepOrderRandomness } from '../../../domain/test/support/keep-order-randomness.ts';
 import { gameInDecisionPhase, lobbyOfThree } from '../support/game-in-decision-phase.ts';
 

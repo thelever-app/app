@@ -7,7 +7,7 @@ import { InMemoryRoomRepository } from '../../../adapters/in-memory/in-memory-ro
 import { ManualClock } from '../../../adapters/in-memory/manual-clock.ts';
 import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id-generator.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
-import { InvalidAvatarError } from '../../../domain/errors/invalid-avatar.error.ts';
+import { InvalidAvatarError } from '@thelever-app/avatar';
 import { NicknameMissingError } from '../../../domain/errors/nickname-missing.error.ts';
 import { FixedRandomness } from '../../../domain/test/support/fixed-randomness.ts';
 import { DilemmaNotSuitableError } from '../../../domain/errors/dilemma-not-suitable.error.ts';

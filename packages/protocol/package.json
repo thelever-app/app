@@ -13,6 +13,7 @@
     "@thelever-app/config": "workspace:*"
   },
   "dependencies": {
+    "@thelever-app/avatar": "workspace:*",
     "zod": "^4.6.5"
   }
 }

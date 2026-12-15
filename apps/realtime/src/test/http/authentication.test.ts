@@ -6,9 +6,10 @@ import { OpenAccess } from '../../identity/access-gate.ts';
 import { UncheckedAppCheck } from '../../identity/app-check-verifier.ts';
 import { InvalidTokenError } from '../../identity/token-verifier.ts';
 import { accountTokenOf, FakeTokenVerifier, tokenOf } from '../support/fake-token-verifier.ts';
+import { onLoopback } from '../support/loopback.ts';
 
 /** An app with one route behind the authentication that answers with the identity, or with the error. */
-function appBehindAuthentication() {
+async function appBehindAuthentication() {
   const app = express();
   app.use(authentication(new FakeTokenVerifier(), new UncheckedAppCheck(), new OpenAccess()));
   app.get('/whoami', (_req, res) => {
@@ -21,13 +22,13 @@ function appBehindAuthentication() {
     }
     res.status(401).json({ invalidToken: true });
   }) as express.ErrorRequestHandler);
-  return app;
+  return onLoopback(app);
 }
 
 describe('authentication', () => {
   it('should leave the identity behind a valid bearer token for the route', async () => {
     // Act
-    const response = await request(appBehindAuthentication())
+    const response = await request(await appBehindAuthentication())
       .get('/whoami')
       .set('Authorization', `Bearer ${tokenOf('ana')}`);
 
@@ -37,7 +38,7 @@ describe('authentication', () => {
 
   it('should leave whether the identity has an account for the route', async () => {
     // Act
-    const response = await request(appBehindAuthentication())
+    const response = await request(await appBehindAuthentication())
       .get('/whoami')
       .set('Authorization', `Bearer ${accountTokenOf('ana')}`);
 
@@ -51,7 +52,7 @@ describe('authentication', () => {
     ['an invalid token', 'Bearer forged'],
   ])('should fail the request with %s', async (_case, header) => {
     // Arrange
-    const call = request(appBehindAuthentication()).get('/whoami');
+    const call = request(await appBehindAuthentication()).get('/whoami');
 
     // Act
     const response = await (header ? call.set('Authorization', header) : call);

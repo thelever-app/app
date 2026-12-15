@@ -2,7 +2,7 @@ import { Room } from '../../domain/entities/room.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { RoomCodeVO } from '../../domain/vos/room-code.vo.ts';
 import { RoomCodeUnavailableError } from '../errors/room-code-unavailable.error.ts';
 import type { DilemmaCatalog } from '../ports/dilemma-catalog.port.ts';

@@ -4,7 +4,16 @@ import {
   PostgresDilemmaRepository,
   PostgresLeagueDayRepository,
   PostgresLeagueRepository,
+  PostgresWorldNicknameRepository,
+  PostgresWorldPointsRepository,
 } from '@thelever-app/db';
+import {
+  lastDayOf,
+  previousWeekOf,
+  weekOf as worldWeekOf,
+  WorldNickname,
+} from '@thelever-app/dilemmas';
+import { randomUUID } from 'node:crypto';
 import {
   addDays,
   dayOf,
@@ -35,6 +44,9 @@ import type {
   SharedLink,
   WeekSide,
   WeekTitleView,
+  WorldPointsSetup,
+  WorldPointsView,
+  WorldRankingView,
 } from './driver.ts';
 import {
   chooseAvatarIn,
@@ -107,6 +119,18 @@ const UNKNOWN_LEAGUE_ID = 'TestUnknownLeague';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The most world points a daily dilemma gives. */
+const MOST_POINTS_A_DAY = 100;
+const HOUR_MS = 60 * 60 * 1000;
+
+/** When the day ends in the last place where it ends, at UTC−12, as Dilemas takes it. */
+function endsEverywhereOf(day: string): Date {
+  return new Date(Date.parse(`${addDays(day, 1)}T12:00:00Z`));
+}
+
+/** Test data: the avatar of the world nicknames the scenarios give others. */
+const WORLD_AVATAR = { face: 'face-01', hair: 'hair-01', color: 'turquoise' } as const;
+
 /** Where a device is in a league, by what its screen shows. */
 type LeagueStep =
   'join' | 'refused' | 'vote' | 'predict' | 'home' | 'reveal' | 'week' | 'none' | 'consent';
@@ -149,6 +173,8 @@ export class E2eLeagues {
   readonly #today = new Map<DailyAmbience, string | null>();
   /** Whether the last vote of each device offered the daily reminder. */
   readonly #reminderOffers = new Map<string, boolean>();
+  /** Whether the last answer in a league of each device offered to predict the world. */
+  readonly #worldOffers = new Map<string, boolean>();
 
   constructor(parts: E2eLeaguesParts) {
     this.#parts = parts;
@@ -293,9 +319,14 @@ export class E2eLeagues {
     {
       worldPrediction,
       option = 0,
-    }: { readonly worldPrediction: readonly number[]; readonly option?: number },
+      ambience = 'classic',
+    }: {
+      readonly worldPrediction: readonly number[];
+      readonly option?: number;
+      readonly ambience?: DailyAmbience;
+    },
   ): Promise<void> {
-    await this.#voteTheDailyDilemma(user, 'classic', worldPrediction, option);
+    await this.#voteTheDailyDilemma(user, ambience, worldPrediction, option);
   }
 
   async #voteTheDailyDilemma(
@@ -430,6 +461,207 @@ export class E2eLeagues {
 
   async sweep(): Promise<void> {
     throw new Error('The hourly job runs in the application: the scenario must not be @ui');
+  }
+
+  // The world ranking of the daily dilemma
+
+  /**
+   * As the hourly job would have kept them, in the database of the run: the week of the ambience
+   * starts with nobody else in it.
+   */
+  async worldPointsOfTheWeek({ ambience, week, players }: WorldPointsSetup): Promise<void> {
+    let today = dayOf(new Date(), deviceTimeZone());
+    // Last week is over once it ended everywhere, on Monday at noon UTC. Before, the devices of
+    // the players named stay on Sunday at 23:00, still today somewhere, whose last week is over.
+    if (
+      week === 'last' &&
+      endsEverywhereOf(lastDayOf(previousWeekOf(worldWeekOf(today)))) > new Date()
+    ) {
+      today = addDays(today, -1);
+      const sunday =
+        startOfDay(worldWeekOf(addDays(today, 1)), deviceTimeZone()).getTime() - HOUR_MS;
+      for (const { user } of players) {
+        if (user) await (await this.#parts.screenOf(user)).page.clock.setFixedTime(sunday);
+      }
+    }
+    const thisWeek = worldWeekOf(today);
+    const monday = week === 'this' ? thisWeek : previousWeekOf(thisWeek);
+    const rows: { identity: string; day: string; ambience: DailyAmbience; points: number }[] = [];
+    const nicknames: { identity: string; nickname: string }[] = [];
+    for (const { user, points, nickname } of players) {
+      const identity = user
+        ? await this.#parts.identityOf(user)
+        : `TestWorldPlayer-${randomUUID()}`;
+      for (let at = 0; at * MOST_POINTS_A_DAY < points; at++) {
+        rows.push({
+          identity,
+          day: addDays(monday, at),
+          ambience,
+          points: Math.min(MOST_POINTS_A_DAY, points - at * MOST_POINTS_A_DAY),
+        });
+      }
+      if (nickname) nicknames.push({ identity, nickname });
+    }
+    await this.#parts.withDatabase(async (db) => {
+      await db
+        .deleteFrom('world_points')
+        .where('ambience', '=', ambience)
+        .where('day', '>=', monday)
+        .where('day', '<=', lastDayOf(monday))
+        .execute();
+      await new PostgresWorldPointsRepository(db).keep(rows);
+      const repository = new PostgresWorldNicknameRepository(db);
+      for (const { identity, nickname } of nicknames) {
+        await repository.save(
+          WorldNickname.choose({ id: randomUUID(), identity, nickname, avatar: WORLD_AVATAR }),
+        );
+      }
+    });
+  }
+
+  async worldSplitOfToday(): Promise<void> {
+    throw new Error('The world ends the day only in the application: the scenario must not be @ui');
+  }
+
+  async endTodayEverywhere(): Promise<void> {
+    throw new Error(
+      'The day ends everywhere only in the application: the scenario must not be @ui',
+    );
+  }
+
+  async endTheWeekEverywhere(): Promise<void> {
+    throw new Error(
+      'The week ends everywhere only in the application: the scenario must not be @ui',
+    );
+  }
+
+  async weeksPassSinceLastWeekEnded(): Promise<void> {
+    throw new Error('The clock of the room server does not move: the scenario must not be @ui');
+  }
+
+  async worldPointsKeptOf(): Promise<readonly WorldPointsView[]> {
+    throw new Error('What is kept is read only in the application: the scenario must not be @ui');
+  }
+
+  /** From the card of the daily dilemma on the home, at the tab of that ambience. */
+  async openTheWorldRanking(user: string, ambience: DailyAmbience = 'classic'): Promise<void> {
+    const { page } = await this.#parts.screenOf(user);
+    await page.goto(`${this.#parts.stack.webUrl}/`);
+    const card = page.getByTestId('daily-dilemma');
+    await card.waitFor();
+    if (ambience === 'spicy') await card.locator('[role="tab"][data-ambience="spicy"]').click();
+    await page.locator(`[data-testid="home-world-ranking"][href$="ambience=${ambience}"]`).click();
+    await page.getByTestId('world-ranking-mine').waitFor();
+  }
+
+  async worldRankingSeenBy(user: string): Promise<WorldRankingView> {
+    const { page } = await this.#parts.screenOf(user);
+    const screen = page.getByTestId('world-ranking');
+    if (!(await screen.isVisible())) await this.openTheWorldRanking(user);
+    const mine = page.getByTestId('world-ranking-mine');
+    await mine.waitFor();
+    const tabs = await screen
+      .getByRole('tab')
+      .evaluateAll((each) => each.map((tab) => tab.getAttribute('data-ambience') ?? ''));
+    const place = page.getByTestId('world-ranking-place');
+    const placed = (await place.count()) > 0;
+    const face = mine.locator('[data-face]').first();
+    const named = (await face.count()) > 0;
+    const lastWeek = page.getByTestId('world-ranking-last-week');
+    const numberOf = async (locator: Locator, name: string) =>
+      Number(await locator.getAttribute(name));
+    return {
+      ambiences: (tabs.length > 0
+        ? tabs
+        : [(await screen.getAttribute('data-ambience')) ?? '']) as DailyAmbience[],
+      players: await numberOf(mine, 'data-players'),
+      place: placed ? await numberOf(place, 'data-place') : undefined,
+      points: placed ? await numberOf(place, 'data-points') : undefined,
+      nickname: named
+        ? {
+            nickname: (await page.getByTestId('world-ranking-nickname').textContent()) ?? '',
+            avatar: [
+              await face.getAttribute('data-face'),
+              await face.getAttribute('data-hair'),
+              await face.getAttribute('data-color'),
+            ].join('/'),
+          }
+        : null,
+      first: await page.getByTestId('world-ranking-row').evaluateAll((rows) =>
+        rows.map((row) => ({
+          place: Number(row.getAttribute('data-place')),
+          points: Number(row.getAttribute('data-points')),
+          nickname: row.getAttribute('data-nickname'),
+        })),
+      ),
+      lastWeek:
+        (await lastWeek.count()) > 0
+          ? {
+              place: await numberOf(lastWeek, 'data-place'),
+              players: await numberOf(lastWeek, 'data-players'),
+            }
+          : null,
+    };
+  }
+
+  /** «Elegir nombre y avatar», or «Cambiar», in the world ranking it has open, or the classic one. */
+  async chooseTheWorldNickname(user: string, nickname: string): Promise<void> {
+    const { page } = await this.#parts.screenOf(user);
+    if (!(await page.getByTestId('world-ranking').isVisible())) {
+      await this.openTheWorldRanking(user);
+    }
+    await page
+      .getByTestId('world-ranking-mine')
+      .getByRole('button', {
+        name: new RegExp(`^(${spanish('worldRanking.choose')}|${spanish('worldRanking.change')})$`),
+      })
+      .click();
+    const sheet = page.getByRole('dialog', { name: spanish('profile.title') });
+    await sheet.getByLabel(spanish('profile.nickname')).fill(nickname);
+    await chooseAvatarIn(sheet, NEW_LEAGUE_AVATAR);
+    await sheet.getByRole('button', { name: spanish('profile.save') }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    await page.getByTestId('world-ranking-nickname').getByText(nickname, { exact: true }).waitFor();
+  }
+
+  /** From «Menú de …» of its row among the first 20 of the classic world ranking, as offensive. */
+  async reportTheWorldNickname(user: string, nickname: string): Promise<void> {
+    this.#parts.moderated();
+    await this.openTheWorldRanking(user);
+    const { page } = await this.#parts.screenOf(user);
+    await page
+      .getByRole('button', {
+        name: spanish('worldRanking.menuOf', { name: nickname }),
+        exact: true,
+      })
+      .click();
+    await page.getByRole('menuitem', { name: spanish('worldRanking.report') }).click();
+    await page
+      .getByRole('radio', { name: spanish('report.reasons.offensive'), exact: true })
+      .click();
+    await page.getByRole('button', { name: spanish('report.send') }).click();
+    await page.getByRole('status').getByText(spanish('reportSent.thanks')).waitFor();
+  }
+
+  async worldPredictionOfferedTo(member: string): Promise<boolean> {
+    return this.#worldOffers.get(this.#deviceOf(member)) ?? false;
+  }
+
+  async predictTheWorldAfterTheLeague(): Promise<void> {
+    throw new Error('Predicting the world after the league is checked in the application');
+  }
+
+  async canPredictTheWorldAfterTheLeague(): Promise<boolean> {
+    throw new Error('Predicting the world after the league is checked in the application');
+  }
+
+  /** The line of the world ranking on the result of today's classic dilemma. */
+  async worldPointsPendingToldTo(user: string): Promise<boolean> {
+    const { page } = await this.#parts.screenOf(user);
+    if (!(await page.getByTestId('daily-result').isVisible())) await this.dailyResultSeenBy(user);
+    const pending = page.getByTestId('daily-world-ranking-pending');
+    await page.getByTestId('daily-world-ranking').waitFor();
+    return pending.isVisible();
   }
 
   // The daily reminder
@@ -945,9 +1177,15 @@ export class E2eLeagues {
     else await this.startTheLeagueDay(member, name);
     const { page } = await this.#parts.screenOf(device);
     await answerOn(page, member);
-    // The answer and the offer arrive together; «Ahora no» leaves the league on screen.
+    // The answer and the offers arrive together; «Ahora no» to each leaves the league on screen.
     this.#reminderOffers.set(device, await reminderOfferOn(page).isVisible());
     await notNowToTheReminder(page);
+    const world = page.getByTestId('league-world-prediction');
+    this.#worldOffers.set(device, await world.isVisible());
+    if (await world.isVisible()) {
+      await world.getByRole('button', { name: spanish('worldRanking.notNow') }).click();
+      await page.getByTestId('league-reveal').waitFor();
+    }
   }
 
   /** Those the home of the league says came in after the member answered, to predict them. */
@@ -1913,20 +2151,29 @@ async function answerOn(page: Page, member: string): Promise<void> {
   if (step === 'vote') await voteOn(page);
   else if (step !== 'predict') throw new Error(`${member} has nothing to answer in the league`);
   const done = page.getByRole('button', { name: spanish('predict.next'), exact: true });
-  const revealed = page.getByTestId('league-reveal');
+  // With nobody to predict the answer goes at once: to the reveal, or first to the offer to
+  // predict the world.
+  const answered = page
+    .getByTestId('league-reveal')
+    .or(page.getByTestId('league-world-prediction'));
   await done
     .or(page.getByRole('radiogroup', { name: unanchored(templateOf('predict.voteOf')) }))
-    .or(revealed)
+    .or(answered)
     .first()
     .waitFor();
-  if (await revealed.isVisible()) return;
+  if (await answered.first().isVisible()) return;
   for (const group of await page
     .getByRole('radiogroup', { name: unanchored(templateOf('predict.voteOf')) })
     .all()) {
     await group.getByRole('radio', { name: OPTION_TEXTS[1], exact: true }).click();
   }
   await done.click();
-  await page.getByTestId('league-reveal').waitFor();
+  // The reveal, or first the offer to predict the world.
+  await page
+    .getByTestId('league-reveal')
+    .or(page.getByTestId('league-world-prediction'))
+    .first()
+    .waitFor();
 }
 
 /** The name of the league the label of its reveal says: «… · Revelación en curso» or of the day. */

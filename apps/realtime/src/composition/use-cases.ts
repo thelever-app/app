@@ -22,6 +22,13 @@ import {
   FindCandidatesUseCase,
   GetDilemmasUseCase,
   SearchDilemmasUseCase as SearchCatalogUseCase,
+  CanPredictTheWorldUseCase,
+  ChooseWorldNicknameUseCase,
+  GetWorldRankingUseCase,
+  PredictTheWorldUseCase,
+  ReportWorldNicknameUseCase,
+  type WorldNicknameRepository,
+  type WorldRankingQueries,
 } from '@thelever-app/dilemmas';
 import {
   AnswerDilemmaUseCase,
@@ -111,6 +118,7 @@ import {
   ModerationNicknameReports,
   PublishedDilemmasCatalog,
 } from '@thelever-app/integrations/game';
+import { ModerationWorldNicknameReports } from '@thelever-app/integrations/dilemmas';
 import type {
   ReceiveDilemmaReport,
   ReceiveNicknameReport,
@@ -447,6 +455,9 @@ export interface LeagueDependencies {
   readonly dailySchedule: DailySchedule;
   readonly dailyVotes: DailyVoteRepository;
   readonly dailyReminders: DailyReminderRepository;
+  /** The weekly world ranking and the world nicknames it shows. */
+  readonly worldRanking: WorldRankingQueries;
+  readonly worldNicknames: WorldNicknameRepository;
   readonly leagueRepository: LeagueRepository;
   readonly leagueDayRepository: LeagueDayRepository;
   /** The likes, which the reveal of a day of a league tells each member of. */
@@ -456,7 +467,10 @@ export interface LeagueDependencies {
   readonly linkIdGenerator: LinkIdGenerator;
   readonly clock: Clock;
   readonly usage: Usage;
-  readonly moderation: { readonly receiveDilemmaReport: ReceiveDilemmaReport };
+  readonly moderation: {
+    readonly receiveDilemmaReport: ReceiveDilemmaReport;
+    readonly receiveNicknameReport: ReceiveNicknameReport;
+  };
 }
 
 /** The use cases of the daily dilemmas of Dilemas, which the leagues play too. */
@@ -471,6 +485,12 @@ export interface DailyDilemmaUseCases {
   readonly recordDailyReminderOpened: RecordDailyReminderOpenedUseCase;
   /** The first answer in a league offers it too, and each one makes it follow the device. */
   readonly offerDailyReminder: OfferDailyReminderUseCase;
+  /** The world ranking (glossary, «Clasificación mundial»), and predicting the world from a league. */
+  readonly getWorldRanking: GetWorldRankingUseCase;
+  readonly chooseWorldNickname: ChooseWorldNicknameUseCase;
+  readonly reportWorldNickname: ReportWorldNicknameUseCase;
+  readonly canPredictTheWorld: CanPredictTheWorldUseCase;
+  readonly predictTheWorld: PredictTheWorldUseCase;
 }
 
 /**
@@ -483,6 +503,8 @@ export function leagueUseCases({
   dailySchedule,
   dailyVotes,
   dailyReminders,
+  worldRanking,
+  worldNicknames,
   leagueRepository: leagues,
   leagueDayRepository: days,
   likes,
@@ -527,6 +549,22 @@ export function leagueUseCases({
       turnOffDailyReminder: new TurnOffDailyReminderUseCase(dailyReminders),
       recordDailyReminderOpened: new RecordDailyReminderOpenedUseCase(dailyReminders),
       offerDailyReminder: new OfferDailyReminderUseCase(dailyReminders),
+      getWorldRanking: new GetWorldRankingUseCase(
+        worldRanking,
+        worldNicknames,
+        dailyVotes,
+        dilemmaRepository,
+        worldResults,
+        clock,
+      ),
+      chooseWorldNickname: new ChooseWorldNicknameUseCase(worldNicknames, idGenerator),
+      reportWorldNickname: new ReportWorldNicknameUseCase(
+        worldNicknames,
+        new ModerationWorldNicknameReports(moderation.receiveNicknameReport),
+        clock,
+      ),
+      canPredictTheWorld: new CanPredictTheWorldUseCase(dailyVotes, clock),
+      predictTheWorld: new PredictTheWorldUseCase(dilemmaRepository, dailyVotes, clock),
     },
     leagues: {
       foundLeague: new FoundLeagueUseCase(

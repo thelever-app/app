@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Room } from '../../entities/room.ts';
 import { RoomClosedError } from '../../errors/room-closed.error.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';
 

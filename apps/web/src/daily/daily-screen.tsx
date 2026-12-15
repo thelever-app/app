@@ -31,6 +31,7 @@ import { newLeaguePath } from './daily-paths.ts';
 import styles from './alone.module.css';
 import { PredictTheWorld } from './predict-the-world.tsx';
 import { FewWorldAnswers, WorldResult } from './world-result.tsx';
+import { WorldRankingRow } from './world-ranking-row.tsx';
 import { YourLeagueRow } from './your-league-row.tsx';
 
 type Loaded =
@@ -98,6 +99,7 @@ export function DailyScreen() {
         ) : (
           <DailyResult
             dilemma={loaded.dilemma}
+            day={day}
             leagues={leagues?.filter((league) =>
               league.dailyDilemmas.includes(loaded.dilemma.ambience),
             )}
@@ -208,9 +210,11 @@ function DailyVote({
 
 function DailyResult({
   dilemma,
+  day,
   leagues,
 }: {
   readonly dilemma: DailyDilemmaDto;
+  readonly day: string;
   /** The leagues of the device that play this daily dilemma; undefined while they load. */
   readonly leagues: YourLeaguesResponseDto['leagues'] | undefined;
 }) {
@@ -276,6 +280,11 @@ function DailyResult({
             />
           )}
         </div>
+        <WorldRankingRow
+          day={day}
+          ambience={dilemma.ambience}
+          predicted={yours.worldPrediction !== null}
+        />
         {/* Where this vote also counts: each league that plays the dilemma, at it; none is picked. */}
         {leagues && (
           <section aria-labelledby={leaguesId} className={styles.leagues}>

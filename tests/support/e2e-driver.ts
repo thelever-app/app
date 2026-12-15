@@ -1,3 +1,4 @@
+import { AvatarVO } from '@thelever-app/avatar';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,12 +17,14 @@ import {
   PostgresOutbox,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
+  PostgresWorldNicknameRepository,
   PostgresWorldResultRepository,
 } from '@thelever-app/db';
 import {
   FindDilemmaOfReferenceUseCase,
   GetDilemmasUseCase,
   ModerateDilemmaUseCase,
+  WithdrawWorldNicknameUseCase,
 } from '@thelever-app/dilemmas';
 import { FindNicknameOfReferenceUseCase, WithdrawNicknameUseCase } from '@thelever-app/game';
 import {
@@ -63,7 +66,6 @@ import {
 import { isDeepStrictEqual } from 'node:util';
 import { currentVersionOf, PUBLISHED_VERSIONS, versionRequiredOf } from '@thelever-app/consent';
 import {
-  AvatarVO,
   DEADLINES_IN_HOURS,
   DEFAULT_DEADLINE_HOURS,
   SentGame,
@@ -5091,6 +5093,9 @@ export class E2eDriver implements GameDriver {
             new PostgresRoomRepository(db, 'sync-moderation'),
             new PostgresPlayerNotifier(db),
           ),
+          withdrawWorldNickname: new WithdrawWorldNicknameUseCase(
+            new PostgresWorldNicknameRepository(db),
+          ),
         }),
         idPrefix: randomUUID(),
         clock: { now: () => new Date() },
@@ -8390,6 +8395,34 @@ export class E2eDriver implements GameDriver {
   readonly untilMidnightIn: GameDriver['untilMidnightIn'] = () => this.#daily.untilMidnightIn();
   readonly timePasses: GameDriver['timePasses'] = () => this.#daily.timePasses();
   readonly sweep: GameDriver['sweep'] = () => this.#daily.sweep();
+  readonly worldPointsOfTheWeek: GameDriver['worldPointsOfTheWeek'] = (...args) =>
+    this.#daily.worldPointsOfTheWeek(...args);
+  readonly worldSplitOfToday: GameDriver['worldSplitOfToday'] = () =>
+    this.#daily.worldSplitOfToday();
+  readonly endTodayEverywhere: GameDriver['endTodayEverywhere'] = () =>
+    this.#daily.endTodayEverywhere();
+  readonly endTheWeekEverywhere: GameDriver['endTheWeekEverywhere'] = () =>
+    this.#daily.endTheWeekEverywhere();
+  readonly weeksPassSinceLastWeekEnded: GameDriver['weeksPassSinceLastWeekEnded'] = () =>
+    this.#daily.weeksPassSinceLastWeekEnded();
+  readonly worldPointsKeptOf: GameDriver['worldPointsKeptOf'] = () =>
+    this.#daily.worldPointsKeptOf();
+  readonly openTheWorldRanking: GameDriver['openTheWorldRanking'] = (...args) =>
+    this.#daily.openTheWorldRanking(...args);
+  readonly worldRankingSeenBy: GameDriver['worldRankingSeenBy'] = (...args) =>
+    this.#daily.worldRankingSeenBy(...args);
+  readonly chooseTheWorldNickname: GameDriver['chooseTheWorldNickname'] = (...args) =>
+    this.#daily.chooseTheWorldNickname(...args);
+  readonly reportTheWorldNickname: GameDriver['reportTheWorldNickname'] = (...args) =>
+    this.#daily.reportTheWorldNickname(...args);
+  readonly worldPredictionOfferedTo: GameDriver['worldPredictionOfferedTo'] = (...args) =>
+    this.#daily.worldPredictionOfferedTo(...args);
+  readonly predictTheWorldAfterTheLeague: GameDriver['predictTheWorldAfterTheLeague'] = () =>
+    this.#daily.predictTheWorldAfterTheLeague();
+  readonly canPredictTheWorldAfterTheLeague: GameDriver['canPredictTheWorldAfterTheLeague'] = () =>
+    this.#daily.canPredictTheWorldAfterTheLeague();
+  readonly worldPointsPendingToldTo: GameDriver['worldPointsPendingToldTo'] = (...args) =>
+    this.#daily.worldPointsPendingToldTo(...args);
   readonly turnDownTheDailyReminder: GameDriver['turnDownTheDailyReminder'] = (...args) =>
     this.#daily.turnDownTheDailyReminder(...args);
   readonly dailyReminderOfferedTo: GameDriver['dailyReminderOfferedTo'] = (...args) =>

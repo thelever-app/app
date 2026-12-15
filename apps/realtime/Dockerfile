@@ -2,17 +2,18 @@
 # Node runs the TypeScript sources by stripping types, but not under node_modules,
 # so the image keeps the workspace layout instead of using `pnpm deploy` (ADR 0003).
 # Every workspace package apps/realtime depends on is copied with its manifest, sources and, when it
-# has production dependencies, its node_modules (packages/game and packages/dilemmas have none: a
-# context depends on no other package, ADR 0001). packages/db also brings
-# its migrations, which the migrate job runs from this same image. The image carries the countries of
-# DB-IP Lite (CC BY 4.0) of the month it is built, which the room server reads for the region of the
-# first access; every deploy brings a newer one.
+# has production dependencies, its node_modules (those of packages/game and packages/dilemmas only
+# link packages/avatar, the avatar they share: a context depends on no other package, ADR 0001).
+# packages/db also brings its migrations, which the migrate job runs from this same image. The
+# image carries the countries of DB-IP Lite (CC BY 4.0) of the month it is built, which the room
+# server reads for the region of the first access; every deploy brings a newer one.
 
 FROM node:24.21.0-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS install
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/realtime/package.json apps/realtime/
+COPY packages/avatar/package.json packages/avatar/
 COPY packages/game/package.json packages/game/
 COPY packages/dilemmas/package.json packages/dilemmas/
 COPY packages/protocol/package.json packages/protocol/
@@ -39,9 +40,13 @@ COPY --from=install /app/apps/realtime/node_modules apps/realtime/node_modules
 COPY --from=install /app/packages/protocol/node_modules packages/protocol/node_modules
 COPY --from=install /app/packages/db/node_modules packages/db/node_modules
 COPY --from=install /app/packages/integrations/node_modules packages/integrations/node_modules
+COPY --from=install /app/packages/game/node_modules packages/game/node_modules
+COPY --from=install /app/packages/dilemmas/node_modules packages/dilemmas/node_modules
 COPY apps/realtime/package.json apps/realtime/
 COPY apps/realtime/src apps/realtime/src
+COPY packages/avatar/package.json packages/avatar/
 COPY packages/game/package.json packages/game/
+COPY packages/avatar/src packages/avatar/src
 COPY packages/game/src packages/game/src
 COPY packages/dilemmas/package.json packages/dilemmas/
 COPY packages/dilemmas/src packages/dilemmas/src

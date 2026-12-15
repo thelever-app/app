@@ -37,6 +37,7 @@ After(async function (this: GameWorld) {
 // A scenario whose game has ended plays it through once its Givens have set it up: at its first
 // When or Then. Playing every round and every screen of the results takes a while.
 BeforeStep({ timeout: 180_000 }, async function (this: GameWorld, { pickleStep }) {
+  this.settingUp = pickleStep.type === 'Context';
   if (pickleStep.type !== 'Context') await this.endIfRequested();
 });
 

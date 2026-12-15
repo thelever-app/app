@@ -1,4 +1,8 @@
-import type { DailyDilemmaDto, YourLeaguesResponseDto } from '@thelever-app/protocol';
+import type {
+  DailyDilemmaDto,
+  WorldRankingResponseDto,
+  YourLeaguesResponseDto,
+} from '@thelever-app/protocol';
 import { useEffect, useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -9,7 +13,7 @@ import { deviceLanguage } from '../i18n/i18n.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import rows from '../screens/home-rows.module.css';
 import { today } from './device-day.ts';
-import { dailyPath, newLeaguePath } from './daily-paths.ts';
+import { dailyPath, newLeaguePath, worldRankingPath } from './daily-paths.ts';
 import styles from './daily-dilemmas.module.css';
 import { YourLeagueRow } from './your-league-row.tsx';
 
@@ -25,7 +29,8 @@ type Dilemmas =
  * «Dilema del día» on the home: one card with today's daily dilemma of the device, the classic one
  * and, from 18, the spicy one behind a tab; its vote, or how much of the world voted alike. Below
  * it, «Tus ligas», which load on their own, so they show also without a daily dilemma or when it
- * cannot be asked for: each in one row for its whole day, whatever the tab.
+ * cannot be asked for: each in one row for its whole day, whatever the tab. The card also says where
+ * the device stands in the world ranking of the tab this week, voted or not.
  */
 export function DailyDilemmas() {
   const api = useRoomApi();
@@ -104,7 +109,10 @@ export function DailyDilemmas() {
   );
 }
 
-/** The card of the daily dilemma of the tab: the tabs, if there are two, its question and its vote. */
+/**
+ * The card of the daily dilemma of the tab: the tabs, if there are two, its question, its vote and
+ * the world ranking of its ambience.
+ */
 function DailyCard({
   dilemma,
   tabs,
@@ -167,7 +175,65 @@ function DailyCard({
             <Icon name="chevronRight" size={22} />
           </Link>
         )}
+        <CardWorldRanking ambience={dilemma.ambience} />
       </div>
     </div>
+  );
+}
+
+type Arrived = { readonly ambience: DailyAmbience; readonly ranking: WorldRankingResponseDto };
+
+/**
+ * «Clasificación mundial» at the foot of the card: the place and points of the week in the ranking of
+ * that ambience, which opens it. Nothing while it loads or if it cannot.
+ */
+function CardWorldRanking({ ambience }: { readonly ambience: DailyAmbience }) {
+  const { t } = useTranslation();
+  const api = useRoomApi();
+  const [arrived, setArrived] = useState<Arrived>();
+
+  // Asked again whenever the app comes back, as the card is: the day or the points may have changed.
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      api.worldRanking(today(), ambience).then(
+        (ranking) => active && setArrived({ ambience, ranking }),
+        () => undefined,
+      );
+    };
+    load();
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, [api, ambience]);
+
+  // What arrived for the other tab is not shown while this one's is on its way.
+  const ranking = arrived?.ambience === ambience ? arrived.ranking : undefined;
+  if (!ranking) return null;
+  const { mine } = ranking;
+  return (
+    <Link
+      className={styles.worldRanking}
+      to={worldRankingPath(ambience)}
+      data-testid="home-world-ranking"
+    >
+      <Icon name="leaderboard" size={22} />
+      <span className={styles.worldRankingText}>
+        <span className={styles.worldRankingTitle}>{t('worldRanking.title')}</span>
+        <span className={styles.worldRankingLine}>
+          {mine
+            ? t('worldRanking.rank', {
+                position: mine.place,
+                players: ranking.players,
+                count: mine.points,
+              })
+            : t('worldRanking.noRank')}
+        </span>
+      </span>
+      <Icon name="chevronRight" size={22} />
+    </Link>
   );
 }

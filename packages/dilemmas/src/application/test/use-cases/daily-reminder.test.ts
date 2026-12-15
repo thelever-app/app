@@ -3,6 +3,8 @@ import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-
 import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
 import { InMemoryDailyVoteRepository } from '../../../adapters/in-memory/in-memory-daily-vote-repository.ts';
 import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
+import { InMemoryWorldNicknameRepository } from '../../../adapters/in-memory/in-memory-world-nickname-repository.ts';
+import { InMemoryWorldPointsRepository } from '../../../adapters/in-memory/in-memory-world-points-repository.ts';
 import { InMemoryWorldResultRepository } from '../../../adapters/in-memory/in-memory-world-result-repository.ts';
 import { RecordingNotifier } from '../../../adapters/in-memory/recording-notifier.ts';
 import { Dilemma } from '../../../domain/entities/dilemma.ts';
@@ -416,8 +418,20 @@ describe('the daily reminder among the personal data', () => {
   it('should be exported and erased with the data of the player', async () => {
     const { turnOn, repository, votes, results } = await reminders();
     await turnOn.execute(on('ana', 'Europe/Madrid'));
-    const exported = new ExportDilemmasDataUseCase(results, votes, repository);
-    const erase = new EraseDilemmasDataUseCase(results, votes, repository);
+    const exported = new ExportDilemmasDataUseCase(
+      results,
+      votes,
+      repository,
+      new InMemoryWorldPointsRepository(),
+      new InMemoryWorldNicknameRepository(),
+    );
+    const erase = new EraseDilemmasDataUseCase(
+      results,
+      votes,
+      repository,
+      new InMemoryWorldPointsRepository(),
+      new InMemoryWorldNicknameRepository(),
+    );
 
     expect((await exported.execute('ana'))?.dailyReminder).toEqual({
       on: true,
@@ -433,7 +447,13 @@ describe('the daily reminder among the personal data', () => {
 
   it('should pass to the account the reminder of the device that signs in, if it is on', async () => {
     const { repository, votes, results } = await reminders();
-    const merge = new MergeIdentityUseCase(results, votes, repository);
+    const merge = new MergeIdentityUseCase(
+      results,
+      votes,
+      repository,
+      new InMemoryWorldPointsRepository(),
+      new InMemoryWorldNicknameRepository(),
+    );
     const device = DailyReminder.offer({
       identity: 'device',
       timeZone: 'Europe/Madrid',

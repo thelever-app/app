@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RoomNicknamesForModeration } from '../room-nicknames-for-moderation.ts';
 
-function nicknames(withdrawn: unknown[] = []) {
+function nicknames(withdrawn: unknown[] = [], withdrawnFromTheWorld: unknown[] = []) {
   return new RoomNicknamesForModeration({
     findNicknameOfReference: {
       execute: async (reference) =>
@@ -12,6 +12,11 @@ function nicknames(withdrawn: unknown[] = []) {
     withdrawNickname: {
       execute: async (input) => {
         withdrawn.push(input);
+      },
+    },
+    withdrawWorldNickname: {
+      execute: async (input) => {
+        withdrawnFromTheWorld.push(input);
       },
     },
   });
@@ -35,5 +40,16 @@ describe('RoomNicknamesForModeration', () => {
 
     // Assert
     expect(withdrawn).toEqual([{ identity: 'TestOwner', nickname: 'TestNickname' }]);
+  });
+
+  it('should withdraw it from the world ranking too, where that player may go by it', async () => {
+    // Arrange
+    const withdrawnFromTheWorld: unknown[] = [];
+
+    // Act
+    await nicknames([], withdrawnFromTheWorld).withdraw('TestOwner', 'TestNickname');
+
+    // Assert
+    expect(withdrawnFromTheWorld).toEqual([{ owner: 'TestOwner', nickname: 'TestNickname' }]);
   });
 });

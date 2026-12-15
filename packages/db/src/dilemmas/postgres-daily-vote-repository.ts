@@ -1,5 +1,5 @@
-import type { DailyVote, DailyVoteRepository } from '@thelever-app/dilemmas';
-import type { Kysely } from 'kysely';
+import type { DailyAmbience, DailyVote, DailyVoteRepository } from '@thelever-app/dilemmas';
+import { type Kysely, type Selectable, sql } from 'kysely';
 import type { DilemmasTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 
@@ -16,6 +16,7 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
       ambience: vote.ambience,
       position: vote.position,
       world_prediction: vote.worldPrediction && [...vote.worldPrediction],
+      world_seen: vote.worldSeen,
       kept_until: vote.keptUntil,
     };
     await (currentTransaction<DilemmasTables>() ?? this.#db)
@@ -26,8 +27,13 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
         dilemma_version: vote.version,
         ...row,
       })
+      // The same day keeps its prediction and its mark, which a copy read before them would undo.
       .onConflict((conflict) =>
-        conflict.columns(['identity', 'dilemma_id', 'dilemma_version']).doUpdateSet(row),
+        conflict.columns(['identity', 'dilemma_id', 'dilemma_version']).doUpdateSet({
+          ...row,
+          world_prediction: sql`case when daily_votes.day = excluded.day then coalesce(excluded.world_prediction, daily_votes.world_prediction) else excluded.world_prediction end`,
+          world_seen: sql`(daily_votes.day = excluded.day and daily_votes.world_seen) or excluded.world_seen`,
+        }),
       )
       .execute();
   }
@@ -54,6 +60,17 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
     return rows.map(voteOf);
   }
 
+  async findOfDay(day: string, ambience: DailyAmbience): Promise<DailyVote[]> {
+    const rows = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .selectFrom('daily_votes')
+      .selectAll()
+      .where('day', '=', day)
+      .where('ambience', '=', ambience)
+      .orderBy('identity')
+      .execute();
+    return rows.map(voteOf);
+  }
+
   async forgetKeptUntilBefore(at: Date): Promise<number> {
     const result = await (currentTransaction<DilemmasTables>() ?? this.#db)
       .deleteFrom('daily_votes')
@@ -70,7 +87,7 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
   }
 }
 
-function voteOf(row: DilemmasTables['daily_votes']): DailyVote {
+function voteOf(row: Selectable<DilemmasTables['daily_votes']>): DailyVote {
   return {
     identity: row.identity,
     day: row.day,
@@ -79,6 +96,7 @@ function voteOf(row: DilemmasTables['daily_votes']): DailyVote {
     version: row.dilemma_version,
     position: row.position,
     worldPrediction: row.world_prediction,
+    worldSeen: row.world_seen,
     keptUntil: new Date(row.kept_until),
   };
 }

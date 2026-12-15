@@ -30,6 +30,8 @@ import {
   PostgresDailySchedule,
   PostgresDailyReminderRepository,
   PostgresDailyVoteRepository,
+  PostgresWorldNicknameRepository,
+  PostgresWorldPointsRepository,
   PostgresWorldResultRepository,
   type openListenClient,
 } from '@thelever-app/db';
@@ -39,6 +41,9 @@ import type {
   DailyVoteRepository,
   DilemmaQueries,
   DilemmaRepository,
+  WorldNicknameRepository,
+  WorldPointsRepository,
+  WorldRankingQueries,
   WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import {
@@ -46,6 +51,8 @@ import {
   InMemoryDailyReminderRepository,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
+  InMemoryWorldNicknameRepository,
+  InMemoryWorldPointsRepository,
   InMemoryWorldResultRepository,
 } from '@thelever-app/dilemmas/in-memory';
 import type { ScheduledDailyDilemma } from '@thelever-app/dilemmas';
@@ -123,6 +130,11 @@ export interface StorageAdapters {
   readonly dailyVotes: DailyVoteRepository;
   /** The daily reminder of each identity, once offered. */
   readonly dailyReminders: DailyReminderRepository;
+  /** The world points of each day and the weekly world ranking they add up to. */
+  readonly worldPoints: WorldPointsRepository;
+  readonly worldRanking: WorldRankingQueries;
+  /** The nickname and avatar each player goes by in the world ranking. */
+  readonly worldNicknames: WorldNicknameRepository;
   /** The likes, which outlive the rooms. */
   readonly likes: DilemmaLikes;
   /** The first access of each identity, which outlives the rooms too. */
@@ -159,6 +171,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     const dailySchedule = new InMemoryDailySchedule();
     await dailySchedule.replace(await seedSchedule(dilemmaRepository, seeds, new Date()));
     const leagueDayRepository = new InMemoryLeagueDayRepository();
+    const worldPoints = new InMemoryWorldPointsRepository();
     return {
       dilemmaRepository,
       dilemmaQueries: dilemmaRepository,
@@ -173,6 +186,9 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       dailySchedule,
       dailyVotes: new InMemoryDailyVoteRepository(),
       dailyReminders: new InMemoryDailyReminderRepository(),
+      worldPoints,
+      worldRanking: worldPoints,
+      worldNicknames: new InMemoryWorldNicknameRepository(),
       likes: new InMemoryDilemmaLikes(),
       firstAccesses: new InMemoryFirstAccessRepository(),
       acceptances: new InMemoryAcceptanceRepository(),
@@ -202,6 +218,9 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     dailySchedule: new PostgresDailySchedule(db),
     dailyVotes: new PostgresDailyVoteRepository(db),
     dailyReminders: new PostgresDailyReminderRepository(db),
+    worldPoints: new PostgresWorldPointsRepository(db),
+    worldRanking: new PostgresWorldPointsRepository(db),
+    worldNicknames: new PostgresWorldNicknameRepository(db),
     likes: new PostgresDilemmaLikes(db),
     firstAccesses: new PostgresFirstAccessRepository(db),
     acceptances: new PostgresAcceptanceRepository(db),

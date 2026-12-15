@@ -1,11 +1,15 @@
 import type { PushSubscriptionSnapshot } from '../../domain/vos/push-subscription.vo.ts';
 import type { DailyReminderRepository } from '../ports/daily-reminder-repository.port.ts';
 import type { DailyVoteRepository } from '../ports/daily-vote-repository.port.ts';
+import type { WorldNicknameRepository } from '../ports/world-nickname-repository.port.ts';
+import type { WorldPointsRepository } from '../ports/world-points-repository.port.ts';
 import type { WorldResultRepository } from '../ports/world-result-repository.port.ts';
+import { weekOf } from '../../domain/services/world-week.ts';
 
 /**
  * What Dilemmas keeps of a player: the marks of the dilemmas they voted alone, never the option,
- * their votes to the daily dilemmas while they are kept and their daily reminder.
+ * their votes to the daily dilemmas while they are kept, their daily reminder and their place in
+ * the world ranking.
  */
 export interface DilemmasData {
   readonly votedAlone: readonly { readonly dilemmaId: string; readonly version: number }[];
@@ -27,6 +31,24 @@ export interface DilemmasData {
     readonly language: string;
     readonly lastNotifiedOn: string | null;
   } | null;
+  /** The world points of each day and of each week, and the world nickname, if it has any. */
+  readonly worldRanking: {
+    readonly points: readonly {
+      readonly day: string;
+      readonly ambience: string;
+      readonly points: number;
+    }[];
+    /** Each week by the Monday it starts on. */
+    readonly weeks: readonly {
+      readonly week: string;
+      readonly ambience: string;
+      readonly points: number;
+    }[];
+    readonly nickname: {
+      readonly nickname: string;
+      readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
+    } | null;
+  } | null;
 }
 
 export interface ExportDilemmasData {
@@ -37,15 +59,21 @@ export class ExportDilemmasDataUseCase implements ExportDilemmasData {
   readonly #worldResults: WorldResultRepository;
   readonly #dailyVotes: DailyVoteRepository;
   readonly #reminders: DailyReminderRepository;
+  readonly #worldPoints: WorldPointsRepository;
+  readonly #worldNicknames: WorldNicknameRepository;
 
   constructor(
     worldResults: WorldResultRepository,
     dailyVotes: DailyVoteRepository,
     reminders: DailyReminderRepository,
+    worldPoints: WorldPointsRepository,
+    worldNicknames: WorldNicknameRepository,
   ) {
     this.#worldResults = worldResults;
     this.#dailyVotes = dailyVotes;
     this.#reminders = reminders;
+    this.#worldPoints = worldPoints;
+    this.#worldNicknames = worldNicknames;
   }
 
   async execute(identity: string): Promise<DilemmasData | undefined> {
@@ -70,15 +98,37 @@ export class ExportDilemmasDataUseCase implements ExportDilemmasData {
           lastNotifiedOn: reminder.lastNotifiedOn,
         }
       : null;
-    return votedAlone.length === 0 && dailyVotes.length === 0 && !dailyReminder
+    const worldRanking = await this.#worldRankingOf(identity);
+    return votedAlone.length === 0 && dailyVotes.length === 0 && !dailyReminder && !worldRanking
       ? undefined
-      : { votedAlone, dailyVotes, dailyReminder };
+      : { votedAlone, dailyVotes, dailyReminder, worldRanking };
+  }
+
+  async #worldRankingOf(identity: string): Promise<DilemmasData['worldRanking']> {
+    const points = (await this.#worldPoints.findOf(identity)).map(
+      ({ day, ambience, points: scored }) => ({ day, ambience, points: scored }),
+    );
+    const chosen = (await this.#worldNicknames.findOf(identity))?.toSnapshot();
+    if (points.length === 0 && !chosen) return null;
+    const weeks = new Map<string, { week: string; ambience: string; points: number }>();
+    for (const { day, ambience, points: scored } of points) {
+      const week = weekOf(day);
+      const key = `${week} ${ambience}`;
+      const total = weeks.get(key) ?? { week, ambience, points: 0 };
+      weeks.set(key, { ...total, points: total.points + scored });
+    }
+    return {
+      points,
+      weeks: [...weeks.values()],
+      nickname: chosen ? { nickname: chosen.nickname, avatar: chosen.avatar } : null,
+    };
   }
 }
 
 /**
  * Deleting the data of a player forgets which dilemmas they voted alone, their votes to the daily
- * dilemmas and their daily reminder; the world result keeps the answers.
+ * dilemmas, their daily reminder and their world points and world nickname; the world result
+ * keeps the answers.
  */
 export interface EraseDilemmasData {
   execute(identity: string): Promise<void>;
@@ -88,20 +138,28 @@ export class EraseDilemmasDataUseCase implements EraseDilemmasData {
   readonly #worldResults: WorldResultRepository;
   readonly #dailyVotes: DailyVoteRepository;
   readonly #reminders: DailyReminderRepository;
+  readonly #worldPoints: WorldPointsRepository;
+  readonly #worldNicknames: WorldNicknameRepository;
 
   constructor(
     worldResults: WorldResultRepository,
     dailyVotes: DailyVoteRepository,
     reminders: DailyReminderRepository,
+    worldPoints: WorldPointsRepository,
+    worldNicknames: WorldNicknameRepository,
   ) {
     this.#worldResults = worldResults;
     this.#dailyVotes = dailyVotes;
     this.#reminders = reminders;
+    this.#worldPoints = worldPoints;
+    this.#worldNicknames = worldNicknames;
   }
 
   async execute(identity: string): Promise<void> {
     await this.#worldResults.forgetReceiptsOf(identity);
     await this.#dailyVotes.forgetOf(identity);
     await this.#reminders.forget(identity);
+    await this.#worldPoints.forgetOf(identity);
+    await this.#worldNicknames.forgetOf(identity);
   }
 }

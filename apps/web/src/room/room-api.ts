@@ -46,6 +46,11 @@ import {
   LeagueDto,
   LeaguePreviewDto,
   YourLeaguesResponseDto,
+  type DailyAmbienceDto,
+  type PredictTheWorldRequestDto,
+  type ReportWorldNicknameRequestDto,
+  WorldPredictionOfferResponseDto,
+  WorldRankingResponseDto,
 } from '@thelever-app/protocol';
 import type { AccessCode } from '../identity/access-code.ts';
 import type { PlayerIdentity } from '../identity/anonymous-player.ts';
@@ -105,6 +110,16 @@ export interface RoomApi {
    * its result, and whether the daily reminder is offered, which happens once.
    */
   castDailyVote(request: CastDailyVoteRequestDto): Promise<CastDailyVoteResponseDto>;
+  /** The world ranking of a daily dilemma in the week of the day of the device. */
+  worldRanking(day: string, ambience: DailyAmbienceDto): Promise<WorldRankingResponseDto>;
+  /** Chooses the world nickname and avatar of the device, or changes them. */
+  chooseWorldNickname(nickname: string, avatar: AvatarDto): Promise<void>;
+  /** Reports a world nickname of the first 20 to Moderation. */
+  reportWorldNickname(report: ReportWorldNicknameRequestDto): Promise<void>;
+  /** Whether to offer predicting the world after answering a daily dilemma in a league. */
+  worldPredictionOffered(day: string, ambience: DailyAmbienceDto): Promise<boolean>;
+  /** Predicts the world after answering a daily dilemma in a league, for its world points. */
+  predictTheWorld(request: PredictTheWorldRequestDto): Promise<void>;
   /** Whether the daily reminder of the device is on, and the key its browser subscribes with. */
   dailyReminder(): Promise<DailyReminderResponseDto>;
   /** Turns the daily reminder on, with how the browser takes the notices. */
@@ -466,6 +481,25 @@ export function httpRoomApi({
       ).dilemmas,
     castDailyVote: (request) =>
       call('POST', '/daily-dilemmas/votes', CastDailyVoteResponseDto, request),
+    worldRanking: (day, ambience) =>
+      call(
+        'GET',
+        `/world-ranking?${new URLSearchParams({ day, ambience }).toString()}`,
+        WorldRankingResponseDto,
+      ),
+    chooseWorldNickname: (nickname, avatar) =>
+      call('PUT', '/world-ranking/nickname', NO_CONTENT, { nickname, avatar }),
+    reportWorldNickname: (report) => call('POST', '/world-ranking/reports', NO_CONTENT, report),
+    worldPredictionOffered: async (day, ambience) =>
+      (
+        await call(
+          'GET',
+          `/daily-dilemmas/world-prediction?${new URLSearchParams({ day, ambience }).toString()}`,
+          WorldPredictionOfferResponseDto,
+        )
+      ).offered,
+    predictTheWorld: (request) =>
+      call('POST', '/daily-dilemmas/world-prediction', NO_CONTENT, request),
     dailyReminder: () => call('GET', '/daily-reminder', DailyReminderResponseDto),
     turnOnDailyReminder: (request) => call('PUT', '/daily-reminder', NO_CONTENT, request),
     turnOffDailyReminder: () => call('DELETE', '/daily-reminder', NO_CONTENT),

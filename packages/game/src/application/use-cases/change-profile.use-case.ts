@@ -1,4 +1,4 @@
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { NicknameVO } from '../../domain/vos/nickname.vo.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';

@@ -920,7 +920,7 @@
       "points": {
         "play": {
           "title": "Solo para jugar.",
-          "text": "Usamos tus votos, predicciones y reacciones para jugar, en grupo, en tu liga o a solas, y ver el resultado. Un voto a solas suma, sin tu nombre, al resultado mundial de ese dilema, y solo guardamos que ya lo votaste; el del dilema del día lo guardamos además hasta un día después de que termine, para enseñarte el resultado y para tus ligas."
+          "text": "Usamos tus votos, predicciones y reacciones para jugar, en grupo, en tu liga o a solas, y ver el resultado. Un voto a solas suma, sin tu nombre, al resultado mundial de ese dilema, y solo guardamos que ya lo votaste; el del dilema del día lo guardamos además hasta un día después de que termine, para enseñarte el resultado y para tus ligas. Los puntos de tus predicciones del reparto del mundo cuentan en la clasificación mundial del dilema del día."
         },
         "notSold": {
           "title": "No los vendemos ni los usamos para anuncios.",
@@ -928,11 +928,11 @@
         },
         "group": {
           "title": "Solo los ve tu grupo,",
-          "text": "en la revelación de cada dilema, o tu liga, en la revelación del día. En una sala anónima, ni eso: solo el reparto, sin nombres."
+          "text": "en la revelación de cada dilema, o tu liga, en la revelación del día. En una sala anónima, ni eso: solo el reparto, sin nombres. En la clasificación mundial, todos ven los 20 primeros de la semana con sus puntos, nunca sus votos, con el apodo que eligieron o como anónimos."
         },
         "deleted": {
           "title": "Se borran en 24 horas",
-          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, y tu historial, en tu móvil y, si tienes cuenta, también en ella, hasta que lo borres. En una sala nominal, el reparto queda también en el historial de los demás."
+          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, tus puntos de la clasificación mundial, 8 semanas, y tu historial, en tu móvil y, si tienes cuenta, también en ella, hasta que lo borres. En una sala nominal, el reparto queda también en el historial de los demás."
         },
         "decide": {
           "title": "Tú decides.",
@@ -1833,5 +1833,39 @@
     "label": "Dilema del día de TheLever",
     "hook": "Vota y adivina cuántos piensan como tú.",
     "play": "Jugar en TheLever.app"
+  },
+  "worldRanking": {
+    "eyebrow": "Dilema del día · Esta semana",
+    "title": "Clasificación mundial",
+    "week": "Del {{from}} al {{to}}. Cada lunes empieza de cero.",
+    "yourPlace": "Tu puesto",
+    "place": "{{position, number}}.º de {{players, number}}",
+    "points_one": "{{count}} punto esta semana.",
+    "points_other": "{{count, number}} puntos esta semana.",
+    "points_many": "{{count, number}} puntos esta semana.",
+    "today_one": "Tu {{count}} punto de hoy cuenta cuando acabe el día.",
+    "today_other": "Tus {{count, number}} puntos de hoy cuentan cuando acabe el día.",
+    "today_many": "Tus {{count, number}} puntos de hoy cuentan cuando acabe el día.",
+    "noPlace": "Aún sin puntos esta semana.",
+    "goesAs": "Sales como",
+    "anonymous": "Anónimo",
+    "choose": "Elegir nombre y avatar",
+    "change": "Cambiar",
+    "lastWeek": "La semana pasada quedaste {{position, number}}.º de {{players, number}}.",
+    "first": "Los 20 primeros",
+    "nobody": "Aún no hay nadie esta semana.",
+    "menuOf": "Menú de {{name}}",
+    "report": "Reportar el apodo",
+    "back": "Volver",
+    "loading": "Cargando la clasificación…",
+    "rank_one": "{{position, number}}.º de {{players, number}} esta semana · {{count}} punto",
+    "rank_other": "{{position, number}}.º de {{players, number}} esta semana · {{count, number}} puntos",
+    "rank_many": "{{position, number}}.º de {{players, number}} esta semana · {{count, number}} puntos",
+    "noRank": "Aún sin puesto esta semana",
+    "pending": "Los puntos de tu predicción de hoy cuentan cuando acabe el día.",
+    "answered": "Has respondido en la liga",
+    "offer": "Opcional. Si predices el reparto del mundo, tus puntos cuentan en la clasificación mundial.",
+    "notNow": "Ahora no",
+    "add": "Sumar a la clasificación"
   }
 }

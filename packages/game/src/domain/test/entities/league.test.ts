@@ -9,7 +9,7 @@ import { NicknameInTheLeagueError } from '../../errors/nickname-in-the-league.er
 import { NotInTheLeagueError } from '../../errors/not-in-the-league.error.ts';
 import { NotTheFounderError } from '../../errors/not-the-founder.error.ts';
 import { TakenOutOfTheLeagueError } from '../../errors/taken-out-of-the-league.error.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 
 const FOUNDED_AT = new Date('2026-12-07T09:00:00Z');
 const LATER = new Date('2026-12-08T09:00:00Z');

@@ -335,6 +335,48 @@ describe('LeagueScreen, for a member', () => {
     );
   });
 
+  it('should offer to predict the world after the answer, and add it to the world ranking', async () => {
+    // Arrange
+    const worldPredictionOffered = vi.fn(async () => true);
+    const predictTheWorld = vi.fn(async () => undefined);
+    await renderLeague(
+      fakeRoomApi({
+        ...asMember(),
+        answerLeagueDay: async () => ({ offerReminder: false }),
+        worldPredictionOffered,
+        predictTheWorld,
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Responder' }));
+    await screen.findByText('Los del insti · Dilema del día');
+    fireEvent.click(screen.getByRole('radio', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    for (const name of ['Ana', 'Marta']) {
+      fireEvent.click(
+        within(screen.getByRole('radiogroup', { name: `El voto de ${name}` })).getByRole('radio', {
+          name: 'Decir la verdad',
+        }),
+      );
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+
+    // Act
+    const offer = await screen.findByTestId('league-world-prediction');
+    fireEvent.click(within(offer).getByRole('button', { name: 'Sumar a la clasificación' }));
+
+    // Assert
+    expect(offer.textContent).toContain(
+      'Opcional. Si predices el reparto del mundo, tus puntos cuentan en la clasificación mundial.',
+    );
+    expect(worldPredictionOffered).toHaveBeenCalledWith(expect.any(String), 'classic');
+    await waitFor(() =>
+      expect(predictTheWorld).toHaveBeenCalledWith(
+        expect.objectContaining({ ambience: 'classic' }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByTestId('league-world-prediction')).toBeNull());
+  });
+
   it.each([
     ['offers the daily reminder', true, 'available' as const, true],
     ['does not offer it', false, 'available' as const, false],

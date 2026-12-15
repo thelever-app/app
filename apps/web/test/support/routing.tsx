@@ -56,6 +56,11 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     // No daily dilemma nor league on the home, unless the test says otherwise.
     dailyDilemmas: vi.fn(async () => []),
     castDailyVote: unexpected('castDailyVote'),
+    worldRanking: unexpected('worldRanking'),
+    chooseWorldNickname: unexpected('chooseWorldNickname'),
+    reportWorldNickname: unexpected('reportWorldNickname'),
+    worldPredictionOffered: unexpected('worldPredictionOffered'),
+    predictTheWorld: unexpected('predictTheWorld'),
     // No notices from the room server, which hides the daily reminder, unless the test says otherwise.
     dailyReminder: vi.fn(async () => ({ on: false, publicKey: null })),
     turnOnDailyReminder: unexpected('turnOnDailyReminder'),

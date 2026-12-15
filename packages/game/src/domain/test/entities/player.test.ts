@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Player } from '../../entities/player.ts';
 import { IdMissingError } from '../../errors/id-missing.error.ts';
 import { NicknameMissingError } from '../../errors/nickname-missing.error.ts';
-import { InvalidAvatarError } from '../../errors/invalid-avatar.error.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO, InvalidAvatarError } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 
 const AVATAR = new AvatarVO('face-01', 'hair-01', 'mustard');

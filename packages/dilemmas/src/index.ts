@@ -209,3 +209,43 @@ export {
   SendDailyRemindersUseCase,
   type SendDailyRemindersOutput,
 } from './application/use-cases/send-daily-reminders.use-case.ts';
+
+// World ranking
+export { WorldNickname, type WorldNicknameSnapshot } from './domain/entities/world-nickname.ts';
+export { WorldNicknameMissingError } from './domain/errors/world-nickname-missing.error.ts';
+export { weekOf, lastDayOf, previousWeekOf } from './domain/services/world-week.ts';
+export type {
+  WorldPoints,
+  WorldPointsRepository,
+} from './application/ports/world-points-repository.port.ts';
+export type {
+  WorldRankingQueries,
+  WorldStanding,
+} from './application/ports/world-ranking-queries.port.ts';
+export type { WorldNicknameRepository } from './application/ports/world-nickname-repository.port.ts';
+export {
+  WORLD_NICKNAME_REPORT_REASONS,
+  type WorldNicknameReport,
+  type WorldNicknameReportReason,
+  type WorldNicknameReports,
+} from './application/ports/world-nickname-reports.port.ts';
+export {
+  ChooseWorldNicknameUseCase,
+  ForgetClosedWorldWeeksUseCase,
+  GetWorldRankingUseCase,
+  type GetWorldRankingInput,
+  type GetWorldRankingOutput,
+  PredictTheWorldUseCase,
+  CanPredictTheWorldUseCase,
+  ReportWorldNicknameUseCase,
+  ScoreWorldPointsUseCase,
+  WithdrawWorldNicknameUseCase,
+  WORLD_RANKING_FIRST_PLACES,
+  type WorldNicknameOutput,
+} from './application/use-cases/world-ranking.use-cases.ts';
+export { ForgetWorldRankingOfUseCase } from './application/use-cases/forget-world-ranking-of.use-case.ts';
+export { NoDailyVoteError } from './application/errors/no-daily-vote.error.ts';
+export { WorldAlreadyPredictedError } from './application/errors/world-already-predicted.error.ts';
+export { WorldNicknameNotFoundError } from './application/errors/world-nickname-not-found.error.ts';
+export { WorldRankingOnlyForAdultsError } from './application/errors/world-ranking-only-for-adults.error.ts';
+export { WorldResultAlreadySeenError } from './application/errors/world-result-already-seen.error.ts';

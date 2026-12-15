@@ -12,8 +12,10 @@ import {
   PostgresWorldResultRepository,
 } from '@thelever-app/db';
 import {
+  ForgetClosedWorldWeeksUseCase,
   ForgetEndedDailyVotesUseCase,
   PublishDailyWorldResultsUseCase,
+  ScoreWorldPointsUseCase,
 } from '@thelever-app/dilemmas';
 import {
   CloseSentGamesUseCase,
@@ -34,8 +36,10 @@ import { sweepRooms } from './sweep-rooms.ts';
 // than an hour and a quarter. It also records the sent games whose deadline ended as closed, which
 // anyone opening them already sees, and deletes those closed a day before or more. It closes the
 // days of the leagues that are due and forgets what they no longer keep, publishes the world result
-// of the daily dilemmas being played, sends the notices of the daily reminder due this hour, at
-// 19:00 on the clock of each device, and forgets the votes of the day kept until now. It ends with
+// of the daily dilemmas being played, gives the world points of the days that ended everywhere and
+// forgets the weeks of the world ranking closed 8 weeks ago, sends the notices of the daily
+// reminder due this hour, at 19:00 on the clock of each device, and forgets the votes of the day
+// kept until now. It ends with
 // an error if anything could not be handled, so the next run tries again and the alert of the job
 // fires; a notice already sent is never sent again.
 const projectId = process.env.FIREBASE_PROJECT_ID;
@@ -119,6 +123,22 @@ try {
   logger.info('the world results of the daily dilemmas were published', {});
 } catch (error) {
   logger.error('publishing the world results of the daily dilemmas failed', error);
+  process.exitCode = 1;
+}
+// After publishing, so the points of a day that just ended go against its last world result, and
+// before forgetting the votes of the day, which they come from.
+try {
+  await new ScoreWorldPointsUseCase(
+    dependencies.dailyVotes,
+    new PostgresDilemmaRepository(db),
+    dependencies.worldResults,
+    dependencies.worldPoints,
+    clock,
+  ).execute();
+  await new ForgetClosedWorldWeeksUseCase(dependencies.worldPoints, clock).execute();
+  logger.info('the world points of the days that ended were given', {});
+} catch (error) {
+  logger.error('giving the world points failed', error);
   process.exitCode = 1;
 }
 // The keys of the notices, only where the deploy gives them; locally the reminder sends nothing.

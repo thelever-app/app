@@ -41,7 +41,8 @@ export interface DailyDilemmaOutput {
 /**
  * The daily dilemmas of the day of the device, in its language: the classic one and, from 18, the
  * spicy one, each with the vote of the player and the world result once they voted. A day with no
- * daily dilemma scheduled has none.
+ * daily dilemma scheduled has none. Showing the world result to a vote given in a league without a
+ * prediction of the world marks it seen.
  */
 export class GetDailyDilemmasUseCase {
   readonly #dilemmaRepository: DilemmaRepository;
@@ -88,6 +89,21 @@ export class GetDailyDilemmasUseCase {
       const vote = (await this.#votes.findOf(identity)).find(
         (given) => given.day === day && given.ambience === ambience,
       );
+      const world =
+        vote &&
+        worldOutcomeOf(
+          read,
+          {
+            published: await this.#worldResults.publishedCountsOf(original.id, original.version),
+            answers: await this.#worldResults.answersOf(original.id, original.version),
+          },
+          vote.position,
+          vote.worldPrediction,
+        );
+      // Once shown how the world voted, a vote given in a league can no longer predict it.
+      if (vote && world?.shown && !vote.worldPrediction && !vote.worldSeen) {
+        await this.#votes.save({ ...vote, worldSeen: true });
+      }
       daily.push({
         ambience,
         dilemmaId: original.id,
@@ -98,28 +114,18 @@ export class GetDailyDilemmasUseCase {
         language: read.language,
         text: read.text,
         options: read.options.map(({ id, text }) => ({ optionId: id, text })),
-        yours: vote
-          ? {
-              optionId: read.options[vote.position]!.id,
-              worldPrediction:
-                vote.worldPrediction &&
-                new WorldPrediction(vote.worldPrediction).sharesOf(
-                  read.options.map(({ id }) => id),
-                ),
-              world: worldOutcomeOf(
-                read,
-                {
-                  published: await this.#worldResults.publishedCountsOf(
-                    original.id,
-                    original.version,
+        yours:
+          vote && world
+            ? {
+                optionId: read.options[vote.position]!.id,
+                worldPrediction:
+                  vote.worldPrediction &&
+                  new WorldPrediction(vote.worldPrediction).sharesOf(
+                    read.options.map(({ id }) => id),
                   ),
-                  answers: await this.#worldResults.answersOf(original.id, original.version),
-                },
-                vote.position,
-                vote.worldPrediction,
-              ),
-            }
-          : null,
+                world,
+              }
+            : null,
       });
     }
     return daily;

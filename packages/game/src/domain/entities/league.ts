@@ -10,7 +10,7 @@ import { InvalidRoomSettingError } from '../errors/invalid-room-setting.error.ts
 import { TakenOutOfTheLeagueError } from '../errors/taken-out-of-the-league.error.ts';
 import { InvalidTimeZoneError } from '../errors/invalid-time-zone.error.ts';
 import { addDays, dayOf, isTimeZone } from '../services/calendar.ts';
-import { AvatarVO } from '../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { IdVO } from '../vos/id.vo.ts';
 import { NicknameVO } from '../vos/nickname.vo.ts';
 import { MAXIMUM_PLAYERS } from './room.ts';

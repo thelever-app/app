@@ -15,12 +15,15 @@ export function isTodaySomewhere(day: string, now: Date): boolean {
   );
 }
 
+/** When the day ends in the last place where it ends. */
+export function endsEverywhereOf(day: string): Date {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, date + 1) - WESTERNMOST_OFFSET_HOURS * MS_PER_HOUR);
+}
+
 /** A day after the day ends in the last place where it ends. */
 export function keptUntilOf(day: string): Date {
-  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
-  const endsEverywhere =
-    Date.UTC(year, month - 1, date + 1) - WESTERNMOST_OFFSET_HOURS * MS_PER_HOUR;
-  return new Date(endsEverywhere + KEPT_AFTER_THE_DAY_MS);
+  return new Date(endsEverywhereOf(day).getTime() + KEPT_AFTER_THE_DAY_MS);
 }
 
 function dayAtOffset(now: Date, offsetHours: number): string {

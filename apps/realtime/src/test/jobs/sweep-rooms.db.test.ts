@@ -1,3 +1,4 @@
+import { AvatarVO } from '@thelever-app/avatar';
 import {
   ConsoleLogger,
   type Database,
@@ -8,12 +9,7 @@ import {
   PostgresRoomRepository,
 } from '@thelever-app/db';
 import { emptyTables, useTestDatabase } from '@thelever-app/db/test';
-import {
-  AvatarVO,
-  DeleteClosedRoomsUseCase,
-  DisconnectConnectionsUseCase,
-  Room,
-} from '@thelever-app/game';
+import { DeleteClosedRoomsUseCase, DisconnectConnectionsUseCase, Room } from '@thelever-app/game';
 import {
   InMemoryGameRepository,
   InMemoryPlayerNotifier,

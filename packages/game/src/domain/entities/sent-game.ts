@@ -45,7 +45,7 @@ import { pickOne } from '../services/random-choice.ts';
 import { type PredictionsSpread, spreadPredictions } from '../services/spread-predictions.ts';
 import type { AmbienceOrCustom } from '../vos/ambience.vo.ts';
 import { AnswerVO, type AnswerProps, type Seal } from '../vos/answer.vo.ts';
-import { AvatarVO } from '../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { DilemmaVO } from '../vos/dilemma.vo.ts';
 import { IdVO } from '../vos/id.vo.ts';
 import { genericNickname, NicknameVO } from '../vos/nickname.vo.ts';

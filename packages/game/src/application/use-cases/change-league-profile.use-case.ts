@@ -1,4 +1,4 @@
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import type { LeagueRepository } from '../ports/league-repository.port.ts';
 import { leagueOf } from './league-days.ts';
 

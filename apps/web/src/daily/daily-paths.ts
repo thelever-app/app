@@ -16,3 +16,8 @@ export function leaguePath(leagueId: string, dilemma?: 'classic' | 'spicy'): str
   const path = `/league/${encodeURIComponent(leagueId)}`;
   return dilemma ? `${path}?dilemma=${dilemma}` : path;
 }
+
+/** The world ranking of the week, on the daily dilemma of that ambience. */
+export function worldRankingPath(ambience: 'classic' | 'spicy'): string {
+  return `/world-ranking?ambience=${ambience}`;
+}

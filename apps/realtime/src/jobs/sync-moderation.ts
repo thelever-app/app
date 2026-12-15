@@ -10,6 +10,7 @@ import {
   PostgresOutbox,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
+  PostgresWorldNicknameRepository,
 } from '@thelever-app/db';
 import {
   CONTACT_EMAIL,
@@ -94,7 +95,11 @@ try {
       outbox,
       tracker,
       dilemmas,
-      nicknames: roomNicknamesForModeration(rooms, new PostgresPlayerNotifier(db)),
+      nicknames: roomNicknamesForModeration(
+        rooms,
+        new PostgresPlayerNotifier(db),
+        new PostgresWorldNicknameRepository(db),
+      ),
       notices: new PostgresModerationNoticeRepository(db),
       translator: new AnthropicFactsTranslator(
         new Anthropic({ apiKey: required('ANTHROPIC_API_KEY') }).messages,

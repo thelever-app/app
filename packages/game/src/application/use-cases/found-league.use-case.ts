@@ -2,7 +2,7 @@ import { League, type LeagueAmbience } from '../../domain/entities/league.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
 import type { LinkIdGenerator } from '../../domain/ports/link-id-generator.port.ts';
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import type { LeagueRepository } from '../ports/league-repository.port.ts';
 import type { SealProvider } from '../ports/seal-provider.port.ts';
 import type { Usage } from '../ports/usage.port.ts';

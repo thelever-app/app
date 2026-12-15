@@ -5,7 +5,7 @@ import { InvalidEmojiError } from '../../errors/invalid-emoji.error.ts';
 import { NoVoteToReactToError } from '../../errors/no-vote-to-react-to.error.ts';
 import { GameStageChangedEvent } from '../../events/game-stage-changed.event.ts';
 import { ReactionsChangedEvent } from '../../events/reactions-changed.event.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
 

@@ -193,3 +193,135 @@ Feature: Daily dilemma
       Given the browser of the player blocks the notices of TheLever
       When the player accepts the daily reminder
       Then the player is told that the browser blocks the notices
+
+  Rule: The world ranking
+
+    @ui
+    Scenario: The result says when its points count in the world ranking
+      When the player votes today's dilemma
+      And predicts that 40 % and 60 % of the world will vote each option
+      Then the player is told that the points of the prediction count in the world ranking when the day ends
+
+    Scenario: The points of the world prediction count when the day ends
+      Given the player predicted how the world will split today's classic dilemma
+      And the prediction scores 77 points
+      When today's dilemma ends everywhere in the world
+      Then the player has 77 points this week in the classic world ranking
+
+    Scenario: The points of the day count only when the day ends
+      Given the player predicted how the world will split today's classic dilemma
+      When the player opens the world ranking
+      Then the points of today's prediction are not yet in the world ranking
+
+    Scenario: Each daily dilemma counts in its own world ranking
+      Given the player declared being 30
+      And the predictions of the player score 77 points in today's classic dilemma and 40 points in today's spicy dilemma
+      When today's dilemmas end everywhere in the world
+      Then the player has 77 points this week in the classic world ranking
+      And 40 points this week in the spicy world ranking
+
+    Scenario: A daily dilemma with fewer than 5 answers gives no points
+      Given today's classic dilemma ends with 4 answers
+      Then nobody gets points for it in the world ranking
+
+    @ui
+    Scenario: The player sees their place and the first 20
+      Given 412 players have points this week in the classic world ranking
+      And the player is 37th
+      When the player opens the world ranking
+      Then the player sees that they are 37th of 412
+      And sees the first 20 with their points
+
+    Scenario: Players with the same points share the place
+      Given "Lucía" and the player have 300 points this week in the classic world ranking
+      Then "Lucía" and the player have the same place
+
+    Scenario: The world ranking starts from zero every Monday
+      Given the player has 312 points this week in the classic world ranking
+      When the week ends everywhere in the world
+      Then the player has no points in the new week
+
+    @ui
+    Scenario: The player sees their final place of last week
+      Given the player finished 52nd of 380 last week in the classic world ranking
+      When the player opens the world ranking
+      Then the player sees that they finished 52nd of 380 last week
+
+    Scenario: A closed week is kept 8 weeks
+      Given a week of the world ranking ended 8 weeks ago
+      Then that week is no longer kept
+
+    @ui
+    Scenario: An adult sees the classic and the spicy world ranking
+      Given the player declared being 30
+      When the player opens the world ranking
+      Then the player can see the classic and the spicy world ranking
+
+    @ui
+    Scenario: A player under 18 only sees the classic world ranking
+      Given the player declared being 17
+      When the player opens the world ranking
+      Then the player sees the classic world ranking
+      And cannot see the spicy world ranking
+
+    @ui
+    Scenario: A player without a world nickname shows as anonymous
+      Given the player has points this week in the classic world ranking
+      And has not chosen a world nickname
+      When the player opens the world ranking
+      Then the player shows as anonymous
+
+    @ui
+    Scenario: The player chooses a world nickname and an avatar
+      Given the player has points this week in the classic world ranking
+      When the player chooses "Lucía" as world nickname and an avatar
+      Then the player shows as "Lucía" with that avatar in the world ranking
+
+    @ui
+    Scenario: A player reports a world nickname
+      Given "Lucía" is among the first 20 of the classic world ranking
+      When the player reports the world nickname "Lucía"
+      Then the team gets the report of the world nickname "Lucía"
+
+    Scenario: The team withdraws a reported world nickname
+      Given the world nickname "Lucía" was reported
+      When the team withdraws the world nickname
+      Then its player shows as anonymous in the world ranking
+      And its player sees the reason, the facts, the rule applied, that a person decided it and how to appeal the next time they open the app
+
+    Scenario: A vote in a league without a world prediction gives no points
+      Given the player answered today's classic dilemma in the league "Los del insti" without predicting the world
+      When today's dilemma ends everywhere in the world
+      Then the player has no points of today in the world ranking
+
+    @ui
+    Scenario: After answering in the league the player can predict the world
+      Given the player is in the league "Los del insti"
+      When the player answers today's classic dilemma in the league
+      Then the player is offered to predict how the world will split it
+
+    Scenario: A world prediction after answering in the league counts
+      Given the player answered today's classic dilemma in the league "Los del insti"
+      And then predicted how the world will split it, scoring 77 points
+      When today's dilemma ends everywhere in the world
+      Then the player has 77 points this week in the classic world ranking
+
+    Scenario: The world can no longer be predicted after seeing the world result
+      Given the player answered today's classic dilemma in the league "Los del insti" without predicting the world
+      And saw how the world voted it
+      Then the player can no longer predict how the world will split it
+
+    Scenario: Withdrawing the game consent takes the player out of the world ranking
+      Given the player has points this week in the classic world ranking
+      When the player withdraws the game consent
+      Then the player is no longer in the world ranking
+
+    Scenario: Erasing the personal data takes the player out of the world ranking
+      Given the player has points this week in the classic world ranking
+      When the personal data of the player is erased
+      Then the player is no longer in the world ranking
+
+    Scenario: The copy of the data has the points in the world ranking
+      Given the player has points this week in the classic world ranking
+      When the player asks for a copy of their data
+      Then the copy has the points of each day, each week, the world nickname and the avatar

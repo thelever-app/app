@@ -1,3 +1,4 @@
+import { InvalidAvatarError } from '@thelever-app/avatar';
 import {
   NotChooserError,
   RoundNotFoundError,
@@ -36,7 +37,6 @@ import {
   GameNotFoundError,
   HostCannotBeExpelledError,
   IdentityNotInRoomError,
-  InvalidAvatarError,
   InvalidPageError,
   InvalidRoomSettingError,
   NicknameAndAvatarTakenError,
@@ -102,6 +102,12 @@ import {
   UnknownOptionError,
   InvalidTimeZoneError as InvalidDeviceTimeZoneError,
   InvalidPushSubscriptionError,
+  NoDailyVoteError,
+  WorldAlreadyPredictedError,
+  WorldNicknameMissingError,
+  WorldNicknameNotFoundError,
+  WorldRankingOnlyForAdultsError,
+  WorldResultAlreadySeenError,
 } from '@thelever-app/dilemmas';
 import { NotCurrentVersionError } from '@thelever-app/consent';
 import {
@@ -200,6 +206,13 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   // Dilemmas' own, from the daily reminder.
   [InvalidDeviceTimeZoneError, 'invalid-time-zone'],
   [InvalidPushSubscriptionError, 'invalid-message'],
+  // Dilemmas' own, from the world ranking (glossary, «Clasificación mundial»).
+  [NoDailyVoteError, 'no-daily-vote'],
+  [WorldAlreadyPredictedError, 'world-already-predicted'],
+  [WorldResultAlreadySeenError, 'world-result-already-seen'],
+  [WorldNicknameNotFoundError, 'world-nickname-not-found'],
+  [WorldRankingOnlyForAdultsError, 'world-ranking-only-for-adults'],
+  [WorldNicknameMissingError, 'nickname-missing'],
   // The leagues (glossary, «Liga»).
   [LeagueNotFoundError, 'league-not-found'],
   [NotInTheLeagueError, 'not-in-the-league'],

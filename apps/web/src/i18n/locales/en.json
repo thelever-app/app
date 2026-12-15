@@ -881,7 +881,7 @@
       "points": {
         "play": {
           "title": "Only to play.",
-          "text": "We use your votes, predictions and reactions to play, with your group, your league or alone, and to show the result. When you vote alone, your vote adds, without your name, to the world result of that dilemma, and we only keep a record that you already voted on it; your vote on the daily dilemma is also kept until a day after that day ends, to show you the result and for your leagues."
+          "text": "We use your votes, predictions and reactions to play, with your group, your league or alone, and to show the result. When you vote alone, your vote adds, without your name, to the world result of that dilemma, and we only keep a record that you already voted on it; your vote on the daily dilemma is also kept until a day after that day ends, to show you the result and for your leagues. The points of your predictions of the world split count in the world ranking of the daily dilemma."
         },
         "notSold": {
           "title": "We do not sell them or use them for ads.",
@@ -889,11 +889,11 @@
         },
         "group": {
           "title": "Only your group sees them,",
-          "text": "in the reveal of each dilemma, or your league, in the reveal of the day. In an anonymous room, not even that: only the split, without names."
+          "text": "in the reveal of each dilemma, or your league, in the reveal of the day. In an anonymous room, not even that: only the split, without names. In the world ranking, everyone sees the top 20 of the week with their points, never their votes, under the nickname they chose or as anonymous."
         },
         "deleted": {
           "title": "They are deleted within 24 hours",
-          "text": "of the room, the game or the day of the league closing, and your vote on the daily dilemma, of that day ending everywhere in the world. Only the points of your league are kept, until the next week closes, and your history, on your phone and, if you have an account, also in your account, until you delete it. In a named room, the split also stays in the history of the others."
+          "text": "of the room, the game or the day of the league closing, and your vote on the daily dilemma, of that day ending everywhere in the world. Only the points of your league are kept, until the next week closes, your points in the world ranking, for 8 weeks, and your history, on your phone and, if you have an account, also in your account, until you delete it. In a named room, the split also stays in the history of the others."
         },
         "decide": {
           "title": "You decide.",
@@ -1764,5 +1764,36 @@
     "label": "TheLever daily dilemma",
     "hook": "Vote and guess how many think like you.",
     "play": "Play on TheLever.app"
+  },
+  "worldRanking": {
+    "eyebrow": "Daily dilemma · This week",
+    "title": "World ranking",
+    "week": "From {{from}} to {{to}}. It starts from zero every Monday.",
+    "yourPlace": "Your place",
+    "place": "#{{position, number}} of {{players, number}}",
+    "points_one": "{{count}} point this week.",
+    "points_other": "{{count, number}} points this week.",
+    "today_one": "Your {{count}} point from today counts when the day ends.",
+    "today_other": "Your {{count, number}} points from today count when the day ends.",
+    "noPlace": "No points this week yet.",
+    "goesAs": "You show as",
+    "anonymous": "Anonymous",
+    "choose": "Choose name and avatar",
+    "change": "Change",
+    "lastWeek": "Last week you came #{{position, number}} of {{players, number}}.",
+    "first": "The top 20",
+    "nobody": "Nobody yet this week.",
+    "menuOf": "{{name}} menu",
+    "report": "Report the nickname",
+    "back": "Back",
+    "loading": "Loading the ranking…",
+    "rank_one": "#{{position, number}} of {{players, number}} this week · {{count}} point",
+    "rank_other": "#{{position, number}} of {{players, number}} this week · {{count, number}} points",
+    "noRank": "No place this week yet",
+    "pending": "The points of your prediction today count when the day ends.",
+    "answered": "You answered in the league",
+    "offer": "Optional. If you predict how the world splits, your points count in the world ranking.",
+    "notNow": "Not now",
+    "add": "Add to the ranking"
   }
 }

@@ -253,6 +253,119 @@ describe('DailyDilemmas, on the home', () => {
     expect(league.getAttribute('href')).toBe('/league/league-1');
   });
 
+  it('should say in the card where the player stands in the world ranking of the tab, which opens it', async () => {
+    // Arrange
+    const worldRanking = vi.fn(async (_day: string, ambience: 'classic' | 'spicy') => ({
+      week: { from: '2026-12-14', to: '2026-12-20' },
+      players: ambience === 'classic' ? 412 : 96,
+      mine: ambience === 'classic' ? { place: 37, points: 312 } : { place: 12, points: 1 },
+      today: null,
+      nickname: null,
+      first: [],
+      lastWeek: null,
+    }));
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({
+        dailyDilemmas: async () => [
+          dailyDilemma({
+            yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+          }),
+          dailyDilemma({ ambience: 'spicy', dilemmaId: 'daily-spicy' }),
+        ],
+        worldRanking,
+      }),
+    });
+    const classic = await screen.findByTestId('home-world-ranking');
+    expect(classic.textContent).toBe('Clasificación mundial37.º de 412 esta semana · 312 puntos');
+    expect(classic.getAttribute('href')).toBe('/world-ranking?ambience=classic');
+    expect(worldRanking).toHaveBeenCalledWith(today(), 'classic');
+
+    // Act
+    fireEvent.click(screen.getByRole('tab', { name: /Picante/ }));
+
+    // Assert
+    await waitFor(() =>
+      expect(screen.getByTestId('home-world-ranking').textContent).toBe(
+        'Clasificación mundial12.º de 96 esta semana · 1 punto',
+      ),
+    );
+    expect(screen.getByTestId('home-world-ranking').getAttribute('href')).toBe(
+      '/world-ranking?ambience=spicy',
+    );
+    expect(worldRanking).toHaveBeenCalledWith(today(), 'spicy');
+  });
+
+  it('should say in the card that the player has no place this week yet, before voting too', async () => {
+    // Act
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({
+        dailyDilemmas: async () => [dailyDilemma()],
+        worldRanking: async () => ({
+          week: { from: '2026-12-14', to: '2026-12-20' },
+          players: 412,
+          mine: null,
+          today: null,
+          nickname: null,
+          first: [],
+          lastWeek: null,
+        }),
+      }),
+    });
+
+    // Assert
+    const row = await screen.findByTestId('home-world-ranking');
+    expect(row.textContent).toBe('Clasificación mundialAún sin puesto esta semana');
+    expect(screen.getByRole('link', { name: 'Votar' })).toBeTruthy();
+  });
+
+  it('should ask again for the world ranking of the card when the app comes back', async () => {
+    // Arrange
+    const worldRanking = vi.fn(async () => ({
+      week: { from: '2026-12-14', to: '2026-12-20' },
+      players: 412,
+      mine: { place: 37, points: 312 },
+      today: null,
+      nickname: null,
+      first: [],
+      lastWeek: null,
+    }));
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()], worldRanking }),
+    });
+    await screen.findByTestId('home-world-ranking');
+    worldRanking.mockResolvedValueOnce({
+      week: { from: '2026-12-21', to: '2026-12-27' },
+      players: 15,
+      mine: { place: 3, points: 90 },
+      today: null,
+      nickname: null,
+      first: [],
+      lastWeek: null,
+    });
+
+    // Act
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    // Assert
+    await waitFor(() =>
+      expect(screen.getByTestId('home-world-ranking').textContent).toBe(
+        'Clasificación mundial3.º de 15 esta semana · 90 puntos',
+      ),
+    );
+  });
+
+  it('should leave the world ranking out of the card when it cannot be asked for', async () => {
+    // Act
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] }),
+    });
+
+    // Assert
+    await screen.findByTestId('daily-dilemma');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByTestId('home-world-ranking')).toBeNull();
+  });
+
   it('should put the turn of today before the reveal of yesterday', async () => {
     // Act
     await renderAtRoute(<DailyDilemmas />, {
@@ -376,6 +489,36 @@ describe('DailyScreen', () => {
       '3 de las 5 respuestas necesarias para mostrar el resultado del mundo.',
     );
     expect(screen.queryByTestId('daily-bars')).toBeNull();
+  });
+
+  it('should say under the result where the player stands in the world ranking, and that the points of the prediction count when the day ends', async () => {
+    // Act
+    await renderDaily(
+      fakeRoomApi({
+        dailyDilemmas: async () => [
+          dailyDilemma({
+            yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+          }),
+        ],
+        worldRanking: async () => ({
+          week: { from: '2026-12-14', to: '2026-12-20' },
+          players: 412,
+          mine: { place: 37, points: 312 },
+          today: 77,
+          nickname: null,
+          first: [],
+          lastWeek: null,
+        }),
+      }),
+    );
+
+    // Assert
+    const row = await screen.findByTestId('daily-world-ranking');
+    expect(row.getAttribute('href')).toBe('/world-ranking?ambience=classic');
+    expect(row.textContent).toContain('37.º de 412 esta semana · 312 puntos');
+    expect(screen.getByTestId('daily-world-ranking-pending').textContent).toBe(
+      'Tus 77 puntos de hoy cuentan cuando acabe el día.',
+    );
   });
 
   it('should warn that the card shows the vote once the player chooses to show it', async () => {

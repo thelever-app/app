@@ -15,7 +15,7 @@ import { OptionNotInDilemmaError } from '../../errors/option-not-in-dilemma.erro
 import { DilemmaNotInRoundError } from '../../errors/dilemma-not-in-round.error.ts';
 import { OptionsMissingError } from '../../errors/options-missing.error.ts';
 import { InvalidDilemmaVersionError } from '../../errors/invalid-dilemma-version.error.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
 
 const OPTION_IDS = ['TestOption', 'TestOtherOption', 'TestSecretOption'];

@@ -92,6 +92,13 @@ import {
   TurnOnDailyReminderEndpoint,
 } from '../daily-dilemmas/daily-reminder.endpoints.ts';
 import {
+  ChooseWorldNicknameEndpoint,
+  GetWorldRankingEndpoint,
+  PredictTheWorldEndpoint,
+  ReportWorldNicknameEndpoint,
+  WorldPredictionOfferEndpoint,
+} from '../daily-dilemmas/world-ranking.endpoints.ts';
+import {
   AnswerLeagueDayEndpoint,
   PredictLeagueDayEndpoint,
   BringBackToLeagueEndpoint,
@@ -575,6 +582,11 @@ function leagueEndpoints(
   return (
     [
       new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
+      new GetWorldRankingEndpoint(daily.getWorldRanking, sealProvider),
+      new ChooseWorldNicknameEndpoint(daily.chooseWorldNickname, runCommand),
+      new ReportWorldNicknameEndpoint(daily.reportWorldNickname, runCommand),
+      new WorldPredictionOfferEndpoint(daily.canPredictTheWorld),
+      new PredictTheWorldEndpoint(daily.predictTheWorld, runCommand),
       new GetDailyReminderEndpoint(daily.getDailyReminder, noticesPublicKey),
       new TurnOnDailyReminderEndpoint(daily.turnOnDailyReminder, runCommand),
       new TurnOffDailyReminderEndpoint(daily.turnOffDailyReminder, runCommand),

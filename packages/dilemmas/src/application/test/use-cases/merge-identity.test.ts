@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-memory-daily-reminder-repository.ts';
 import { InMemoryDailyVoteRepository } from '../../../adapters/in-memory/in-memory-daily-vote-repository.ts';
+import { InMemoryWorldNicknameRepository } from '../../../adapters/in-memory/in-memory-world-nickname-repository.ts';
+import { InMemoryWorldPointsRepository } from '../../../adapters/in-memory/in-memory-world-points-repository.ts';
 import { InMemoryWorldResultRepository } from '../../../adapters/in-memory/in-memory-world-result-repository.ts';
 import type { DailyVote } from '../../ports/daily-vote-repository.port.ts';
 import { MergeIdentityUseCase } from '../../use-cases/merge-identity.use-case.ts';
@@ -14,6 +16,7 @@ function voteOf(identity: string, dilemmaId: string, position: number): DailyVot
     version: 1,
     position,
     worldPrediction: null,
+    worldSeen: false,
     keptUntil: new Date('2026-12-12T12:00:00Z'),
   };
 }
@@ -28,6 +31,8 @@ function setUp() {
       worldResults,
       dailyVotes,
       new InMemoryDailyReminderRepository(),
+      new InMemoryWorldPointsRepository(),
+      new InMemoryWorldNicknameRepository(),
     ),
   };
 }

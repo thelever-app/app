@@ -158,6 +158,16 @@ export {
   WorldOutcomeDto,
 } from './http/daily-dilemma.ts';
 export {
+  ChooseWorldNicknameRequestDto,
+  PredictTheWorldRequestDto,
+  ReportWorldNicknameRequestDto,
+  WorldNicknameDto,
+  WorldPredictionOfferQueryDto,
+  WorldPredictionOfferResponseDto,
+  WorldRankingQueryDto,
+  WorldRankingResponseDto,
+} from './http/world-ranking.ts';
+export {
   DailyReminderResponseDto,
   PushSubscriptionDto,
   TurnOnDailyReminderRequestDto,

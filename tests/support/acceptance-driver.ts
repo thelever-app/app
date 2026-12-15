@@ -1,3 +1,4 @@
+import { AvatarVO } from '@thelever-app/avatar';
 import { AcceptanceLeagues, VISITOR } from './acceptance-leagues.ts';
 import { createHash, randomInt } from 'node:crypto';
 import {
@@ -73,7 +74,6 @@ import {
   AdultsOnlyRoomError,
   SearchDilemmasUseCase,
   StartGameUseCase,
-  AvatarVO,
   type GetRoomStateOutput,
   type LobbyRound,
   type RoundChange,
@@ -171,7 +171,9 @@ import {
   EraseDilemmasDataUseCase,
   ForgetDailyVotesOfUseCase,
   ExportDilemmasDataUseCase,
+  ForgetWorldRankingOfUseCase,
   MergeIdentityUseCase as MergeDilemmasUseCase,
+  WithdrawWorldNicknameUseCase,
 } from '@thelever-app/dilemmas';
 import {
   EraseAnalyticsDataUseCase,
@@ -247,6 +249,7 @@ import {
   ModerationNicknameReports,
   PublishedDilemmasCatalog,
 } from '@thelever-app/integrations/game';
+import { ModerationWorldNicknameReports } from '@thelever-app/integrations/dilemmas';
 import { RoomNicknamesForModeration } from '@thelever-app/integrations/moderation';
 import {
   buildSite,
@@ -264,6 +267,8 @@ import {
   InMemoryCuratedCatalog,
   InMemoryDailySchedule,
   InMemoryDilemmaRepository,
+  InMemoryWorldNicknameRepository,
+  InMemoryWorldPointsRepository,
   InMemoryWorldResultRepository,
   LanguageTagTranslator,
   SequentialIdGenerator as SequentialDilemmaIds,
@@ -732,6 +737,9 @@ export class AcceptanceDriver implements GameDriver {
   readonly #moderationCatalog = new ModerationOfTheTestCatalog(this.#catalog, DILEMMAS);
   /** Kept with its concrete type to read the comments Moderation keeps. */
   readonly #moderationIssues = new InMemoryIssueRepository();
+  /** The world ranking of the daily dilemma, which Moderation and the data of a player reach too. */
+  readonly #worldPoints = new InMemoryWorldPointsRepository();
+  readonly #worldNicknames = new InMemoryWorldNicknameRepository();
   readonly #moderation = moderationInMemory({
     storage: {
       issues: this.#moderationIssues,
@@ -742,6 +750,7 @@ export class AcceptanceDriver implements GameDriver {
     nicknames: new RoomNicknamesForModeration({
       findNicknameOfReference: new FindNicknameOfReferenceUseCase(this.#roomRepository),
       withdrawNickname: new WithdrawNicknameUseCase(this.#roomRepository, this.#notifier),
+      withdrawWorldNickname: new WithdrawWorldNicknameUseCase(this.#worldNicknames),
     }),
     clock: this.#clock,
   });
@@ -4421,11 +4430,15 @@ export class AcceptanceDriver implements GameDriver {
           this.#worldResults,
           this.#daily.dailyVotes,
           this.#daily.dailyReminders,
+          this.#worldPoints,
+          this.#worldNicknames,
         ),
         new EraseDilemmasDataUseCase(
           this.#worldResults,
           this.#daily.dailyVotes,
           this.#daily.dailyReminders,
+          this.#worldPoints,
+          this.#worldNicknames,
         ),
       ),
       gamePersonalData(
@@ -4543,6 +4556,7 @@ export class AcceptanceDriver implements GameDriver {
       new GameDataInGame(
         this.#eraseGameData(),
         new ForgetDailyVotesOfUseCase(this.#daily.dailyVotes),
+        new ForgetWorldRankingOfUseCase(this.#worldPoints, this.#worldNicknames),
       ),
       new DeletionLogInIdentity(
         new LogGameConsentWithdrawalUseCase(
@@ -4653,6 +4667,8 @@ export class AcceptanceDriver implements GameDriver {
               this.#worldResults,
               this.#daily.dailyVotes,
               this.#daily.dailyReminders,
+              this.#worldPoints,
+              this.#worldNicknames,
             ),
           ),
           followsTheAccount(new MergeModerationUseCase({ issues, notices })),
@@ -5855,6 +5871,11 @@ export class AcceptanceDriver implements GameDriver {
       if (this.#devices.has(user)) await this.openApp(user);
     },
     dilemmaReports: new ModerationDilemmaReports(this.#moderation.receiveDilemmaReport),
+    worldNicknameReports: new ModerationWorldNicknameReports(
+      this.#moderation.receiveNicknameReport,
+    ),
+    worldPoints: this.#worldPoints,
+    worldNicknames: this.#worldNicknames,
     teachModeration: (dilemmaId, text) => this.#moderationCatalog.learn(dilemmaId, text),
   });
 
@@ -5953,6 +5974,92 @@ export class AcceptanceDriver implements GameDriver {
     );
   readonly sweep: GameDriver['sweep'] = (...args) =>
     (this.#daily.sweep as (...each: unknown[]) => ReturnType<GameDriver['sweep']>)(...args);
+  readonly worldPointsOfTheWeek: GameDriver['worldPointsOfTheWeek'] = (...args) =>
+    (
+      this.#daily.worldPointsOfTheWeek as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['worldPointsOfTheWeek']>
+    )(...args);
+  readonly worldSplitOfToday: GameDriver['worldSplitOfToday'] = (...args) =>
+    (
+      this.#daily.worldSplitOfToday as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['worldSplitOfToday']>
+    )(...args);
+  readonly endTodayEverywhere: GameDriver['endTodayEverywhere'] = (...args) =>
+    (
+      this.#daily.endTodayEverywhere as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['endTodayEverywhere']>
+    )(...args);
+  readonly endTheWeekEverywhere: GameDriver['endTheWeekEverywhere'] = (...args) =>
+    (
+      this.#daily.endTheWeekEverywhere as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['endTheWeekEverywhere']>
+    )(...args);
+  readonly weeksPassSinceLastWeekEnded: GameDriver['weeksPassSinceLastWeekEnded'] = (...args) =>
+    (
+      this.#daily.weeksPassSinceLastWeekEnded as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['weeksPassSinceLastWeekEnded']>
+    )(...args);
+  readonly worldPointsKeptOf: GameDriver['worldPointsKeptOf'] = (...args) =>
+    (
+      this.#daily.worldPointsKeptOf as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['worldPointsKeptOf']>
+    )(...args);
+  readonly openTheWorldRanking: GameDriver['openTheWorldRanking'] = (...args) =>
+    (
+      this.#daily.openTheWorldRanking as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['openTheWorldRanking']>
+    )(...args);
+  readonly worldRankingSeenBy: GameDriver['worldRankingSeenBy'] = (...args) =>
+    (
+      this.#daily.worldRankingSeenBy as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['worldRankingSeenBy']>
+    )(...args);
+  readonly chooseTheWorldNickname: GameDriver['chooseTheWorldNickname'] = (...args) =>
+    (
+      this.#daily.chooseTheWorldNickname as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['chooseTheWorldNickname']>
+    )(...args);
+  readonly reportTheWorldNickname: GameDriver['reportTheWorldNickname'] = (...args) =>
+    (
+      this.#daily.reportTheWorldNickname as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['reportTheWorldNickname']>
+    )(...args);
+  readonly worldPredictionOfferedTo: GameDriver['worldPredictionOfferedTo'] = (...args) =>
+    (
+      this.#daily.worldPredictionOfferedTo as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['worldPredictionOfferedTo']>
+    )(...args);
+  readonly predictTheWorldAfterTheLeague: GameDriver['predictTheWorldAfterTheLeague'] = (...args) =>
+    (
+      this.#daily.predictTheWorldAfterTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['predictTheWorldAfterTheLeague']>
+    )(...args);
+  readonly canPredictTheWorldAfterTheLeague: GameDriver['canPredictTheWorldAfterTheLeague'] = (
+    ...args
+  ) =>
+    (
+      this.#daily.canPredictTheWorldAfterTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['canPredictTheWorldAfterTheLeague']>
+    )(...args);
+  readonly worldPointsPendingToldTo: GameDriver['worldPointsPendingToldTo'] = (...args) =>
+    (
+      this.#daily.worldPointsPendingToldTo as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['worldPointsPendingToldTo']>
+    )(...args);
   readonly noClassicDilemmaToday: GameDriver['noClassicDilemmaToday'] = (...args) =>
     (
       this.#daily.noClassicDilemmaToday as (

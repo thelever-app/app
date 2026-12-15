@@ -1,3 +1,4 @@
+import type { DailyAmbience } from '../../domain/services/daily-dilemma.ts';
 import type {
   DailyVote,
   DailyVoteRepository,
@@ -7,7 +8,18 @@ export class InMemoryDailyVoteRepository implements DailyVoteRepository {
   readonly #votes = new Map<string, DailyVote>();
 
   async save(vote: DailyVote): Promise<void> {
-    this.#votes.set(keyOf(vote.identity, vote.dilemmaId, vote.version), copyOf(vote));
+    const key = keyOf(vote.identity, vote.dilemmaId, vote.version);
+    const kept = this.#votes.get(key);
+    const sameDay = kept?.day === vote.day;
+    this.#votes.set(
+      key,
+      copyOf({
+        ...vote,
+        worldPrediction:
+          sameDay && vote.worldPrediction === null ? kept.worldPrediction : vote.worldPrediction,
+        worldSeen: (sameDay && kept.worldSeen) || vote.worldSeen,
+      }),
+    );
   }
 
   async find(identity: string, dilemmaId: string, version: number): Promise<DailyVote | undefined> {
@@ -19,6 +31,12 @@ export class InMemoryDailyVoteRepository implements DailyVoteRepository {
     return [...this.#votes.values()]
       .filter((vote) => vote.identity === identity)
       .sort((a, b) => a.day.localeCompare(b.day))
+      .map(copyOf);
+  }
+
+  async findOfDay(day: string, ambience: DailyAmbience): Promise<DailyVote[]> {
+    return [...this.#votes.values()]
+      .filter((vote) => vote.day === day && vote.ambience === ambience)
       .map(copyOf);
   }
 

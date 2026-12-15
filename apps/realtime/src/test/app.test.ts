@@ -3,6 +3,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { HttpEndpoint, HttpMethod } from '../http/http-endpoint.ts';
+import { onLoopback } from './support/loopback.ts';
 
 /** An endpoint that answers with its body, or fails with `failure` if given one. */
 function echo(
@@ -44,8 +45,10 @@ describe('createApp', () => {
       webOrigins: [],
     });
 
+    const server = await onLoopback(app);
+
     // Act
-    const response = await request(app).post('/anything').send({ value: 1 });
+    const response = await request(server).post('/anything').send({ value: 1 });
 
     // Assert
     expect(response.body).toEqual({ body: { value: 1 }, guarded: false });
@@ -59,9 +62,11 @@ describe('createApp', () => {
     );
     const body = { text: 'a'.repeat(200 * 1024) };
 
+    const server = await onLoopback(app);
+
     // Act
-    const small = await request(app).post('/small').send(body);
-    const big = await request(app).post('/big').send(body);
+    const small = await request(server).post('/small').send(body);
+    const big = await request(server).post('/big').send(body);
 
     // Assert
     expect(small.status).toBe(413);
@@ -76,9 +81,11 @@ describe('createApp', () => {
       webOrigins: [],
     });
 
+    const server = await onLoopback(app);
+
     // Act
-    const open = await request(app).get('/open');
-    const closed = await request(app).get('/closed');
+    const open = await request(server).get('/open');
+    const closed = await request(server).get('/closed');
 
     // Assert
     expect(open.body.guarded).toBe(false);
@@ -93,8 +100,10 @@ describe('createApp', () => {
       webOrigins: [],
     });
 
+    const server = await onLoopback(app);
+
     // Act
-    const response = await request(app).get('/failing');
+    const response = await request(server).get('/failing');
 
     // Assert
     expect(response.status).toBe(418);
