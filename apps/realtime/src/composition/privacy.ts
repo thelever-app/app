@@ -22,8 +22,11 @@ import {
   EraseDilemmasDataUseCase,
   ExportDilemmasDataUseCase,
   ForgetDailyVotesOfUseCase,
+  ForgetWorldRankingOfUseCase,
   type DailyReminderRepository,
   type DailyVoteRepository,
+  type WorldNicknameRepository,
+  type WorldPointsRepository,
   type WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import {
@@ -96,6 +99,8 @@ export interface PrivacyDependencies {
   readonly worldResults: WorldResultRepository;
   readonly dailyVotes: DailyVoteRepository;
   readonly dailyReminders: DailyReminderRepository;
+  readonly worldPoints: WorldPointsRepository;
+  readonly worldNicknames: WorldNicknameRepository;
   readonly likes: DilemmaLikes;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
@@ -183,6 +188,7 @@ export function privacyUseCases(dependencies: PrivacyDependencies): PrivacyUseCa
       new GameDataInGame(
         eraseGameDataOf(dependencies),
         new ForgetDailyVotesOfUseCase(dependencies.dailyVotes),
+        new ForgetWorldRankingOfUseCase(dependencies.worldPoints, dependencies.worldNicknames),
       ),
       new DeletionLogInIdentity(
         new LogGameConsentWithdrawalUseCase(dataDeletions, idGenerator, clock),
@@ -213,6 +219,7 @@ export function personalDataUseCases(
     dependencies;
   const { worldResults, dailyVotes, likes, issues, moderationNotices, idGenerator, clock } =
     dependencies;
+  const { dailyReminders, worldPoints, worldNicknames } = dependencies;
   const eraseGameData = eraseGameDataOf(dependencies);
   const stores: PersonalDataStore[] = [
     new FirstAccessPersonalData(firstAccesses),
@@ -221,8 +228,20 @@ export function personalDataUseCases(
       new EraseConsentDataUseCase(analyticsObjections),
     ),
     dilemmasPersonalData(
-      new ExportDilemmasDataUseCase(worldResults, dailyVotes, dependencies.dailyReminders),
-      new EraseDilemmasDataUseCase(worldResults, dailyVotes, dependencies.dailyReminders),
+      new ExportDilemmasDataUseCase(
+        worldResults,
+        dailyVotes,
+        dailyReminders,
+        worldPoints,
+        worldNicknames,
+      ),
+      new EraseDilemmasDataUseCase(
+        worldResults,
+        dailyVotes,
+        dailyReminders,
+        worldPoints,
+        worldNicknames,
+      ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
     leaguePersonalData(

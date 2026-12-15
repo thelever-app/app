@@ -548,6 +548,11 @@ export const ErrorCodeDto = z.enum([
   'no-daily-dilemma-today',
   'no-daily-dilemma',
   'not-today',
+  'no-daily-vote',
+  'world-already-predicted',
+  'world-result-already-seen',
+  'world-nickname-not-found',
+  'world-ranking-only-for-adults',
 ]);
 
 /** The answer to a rejected message, on the same connection. */

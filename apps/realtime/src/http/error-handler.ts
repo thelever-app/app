@@ -55,6 +55,11 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'no-daily-dilemma-today': 404,
   'no-daily-dilemma': 404,
   'not-today': 400,
+  'no-daily-vote': 409,
+  'world-already-predicted': 409,
+  'world-result-already-seen': 409,
+  'world-nickname-not-found': 404,
+  'world-ranking-only-for-adults': 403,
 };
 
 /** Whether Express could not read the body as JSON. */

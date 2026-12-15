@@ -5,3 +5,4 @@
  * of them publishes (ADR 0001).
  */
 export { LeaguesWaitingInGame } from './leagues-waiting-in-game.ts';
+export { ModerationWorldNicknameReports } from './moderation-world-nickname-reports.ts';

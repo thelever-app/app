@@ -4,6 +4,8 @@ import {
   FindDilemmaOfReferenceUseCase,
   GetDilemmasUseCase,
   ModerateDilemmaUseCase,
+  WithdrawWorldNicknameUseCase,
+  type WorldNicknameRepository,
 } from '@thelever-app/dilemmas';
 import {
   FindNicknameOfReferenceUseCase,
@@ -40,6 +42,7 @@ export interface ModerationDependencies {
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
   readonly notifier: PlayerNotifier;
+  readonly worldNicknames: WorldNicknameRepository;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
   readonly logger: Logger;
@@ -70,14 +73,16 @@ export function catalogDilemmasForModeration(
   });
 }
 
-/** The nicknames of the players of the rooms as Moderation sees them. */
+/** The nicknames of the players of the rooms and of the world ranking as Moderation sees them. */
 export function roomNicknamesForModeration(
   roomRepository: RoomRepository,
   notifier: PlayerNotifier,
+  worldNicknames: WorldNicknameRepository,
 ): RoomNicknamesForModeration {
   return new RoomNicknamesForModeration({
     findNicknameOfReference: new FindNicknameOfReferenceUseCase(roomRepository),
     withdrawNickname: new WithdrawNicknameUseCase(roomRepository, notifier),
+    withdrawWorldNickname: new WithdrawWorldNicknameUseCase(worldNicknames),
   });
 }
 
@@ -88,6 +93,7 @@ export function moderationUseCases({
   dilemmaRepository,
   roomRepository,
   notifier,
+  worldNicknames,
   idGenerator,
   clock,
   logger,
@@ -96,7 +102,7 @@ export function moderationUseCases({
     issues,
     outbox,
     dilemmas: catalogDilemmasForModeration(dilemmaRepository),
-    nicknames: roomNicknamesForModeration(roomRepository, notifier),
+    nicknames: roomNicknamesForModeration(roomRepository, notifier, worldNicknames),
     idGenerator,
     clock,
   };

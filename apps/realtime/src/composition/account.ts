@@ -76,6 +76,8 @@ export function accountUseCases(
             dependencies.worldResults,
             dependencies.dailyVotes,
             dependencies.dailyReminders,
+            dependencies.worldPoints,
+            dependencies.worldNicknames,
           ),
         ),
         followsTheAccount(
