@@ -1553,12 +1553,17 @@ export interface GameDriver {
   /** The answers the world result counts of today's classic dilemma, published or not. */
   worldAnswersCountedOfTheDailyDilemma(): Promise<number>;
   /**
-   * `user` votes today's classic dilemma alone, the option in that position (from 0, the first if
-   * none), predicting the share of the world for each option, in their order.
+   * `user` votes today's dilemma of that ambience alone (the classic one if none), the option in
+   * that position (from 0, the first if none), predicting the share of the world for each option,
+   * in their order.
    */
   voteTheDailyDilemma(
     user: string,
-    vote: { readonly worldPrediction: readonly number[]; readonly option?: number },
+    vote: {
+      readonly worldPrediction: readonly number[];
+      readonly option?: number;
+      readonly ambience?: DailyAmbience;
+    },
   ): Promise<void>;
   /** `user` tries to vote today's classic dilemma from the home. */
   tryToVoteTheDailyDilemma(user: string): Promise<void>;
@@ -1578,6 +1583,46 @@ export interface GameDriver {
   timePasses(ms: number): Promise<void>;
   /** The hourly job runs: it closes what is due, sends the notices due and forgets what is no longer kept. */
   sweep(): Promise<void>;
+
+  // The world ranking of the daily dilemma: a week goes from Monday to Sunday by the date of the
+  // daily dilemma, the same everywhere.
+
+  /**
+   * World points of this week or of last week in the world ranking of that ambience, as if the
+   * days had ended everywhere: each player with their points of the week, a user by name or else
+   * someone the scenario does not name, with their world nickname if given.
+   */
+  worldPointsOfTheWeek(setup: WorldPointsSetup): Promise<void>;
+  /**
+   * The world ends today's dilemma of that ambience with 100 answers, `firstShare` of them to its
+   * first option, those counted so far included: counted, the job publishes them. Only in the
+   * application.
+   */
+  worldSplitOfToday(ambience: DailyAmbience, firstShare: number): Promise<void>;
+  /** Today's daily dilemmas end everywhere: the hourly job runs an hour before, and when they do. Only in the application. */
+  endTodayEverywhere(): Promise<void>;
+  /** The week of the world ranking ends everywhere, and the hourly job runs. Only in the application. */
+  endTheWeekEverywhere(): Promise<void>;
+  /** The clock moves until that many weeks after last week ended everywhere, and the hourly job runs. Only in the application. */
+  weeksPassSinceLastWeekEnded(weeks: number): Promise<void>;
+  /** The world points the room server keeps of `user`, by day. Only in the application. */
+  worldPointsKeptOf(user: string): Promise<readonly WorldPointsView[]>;
+  /** `user` opens the world ranking of that ambience, the classic one if none. */
+  openTheWorldRanking(user: string, ambience?: DailyAmbience): Promise<void>;
+  /** The world ranking `user` has open, or the classic one, as its screen shows it. */
+  worldRankingSeenBy(user: string): Promise<WorldRankingView>;
+  /** `user` chooses that world nickname, and {@link NEW_LEAGUE_AVATAR}, in the world ranking. */
+  chooseTheWorldNickname(user: string, nickname: string): Promise<void>;
+  /** `user` reports that world nickname of the first places of the classic world ranking, as offensive. */
+  reportTheWorldNickname(user: string, nickname: string): Promise<void>;
+  /** Whether `member`, having just answered in the league, was offered to predict how the world will split the dilemma. */
+  worldPredictionOfferedTo(member: string): Promise<boolean>;
+  /** `member` takes the offer after answering today's classic dilemma in the league and predicts the world. Only in the application. */
+  predictTheWorldAfterTheLeague(member: string, worldPrediction: readonly number[]): Promise<void>;
+  /** Whether `member` can still predict how the world will split today's classic dilemma they answered in the league. Only in the application. */
+  canPredictTheWorldAfterTheLeague(member: string): Promise<boolean>;
+  /** Whether the result of today's classic dilemma tells `user` the points of their prediction count in the world ranking when the day ends. */
+  worldPointsPendingToldTo(user: string): Promise<boolean>;
 
   // The daily dilemma widget other websites embed. A visitor is called by their name, which names
   // their browser too; the visitor of the public web if none. A visitor the scenario brings in for
@@ -1832,6 +1877,45 @@ export interface WidgetLayoutView {
   readonly layout: WidgetSize;
   /** Whether any of the question, its options or the brand is cut or out of the slot. */
   readonly cutsTheDilemma: boolean;
+}
+
+/** World points in the world ranking for a week: see {@link GameDriver.worldPointsOfTheWeek}. */
+export interface WorldPointsSetup {
+  readonly ambience: DailyAmbience;
+  readonly week: 'this' | 'last';
+  readonly players: readonly {
+    readonly user?: string;
+    readonly points: number;
+    readonly nickname?: string;
+  }[];
+}
+
+/** The world points of a player in a daily dilemma, as the room server keeps them. */
+export interface WorldPointsView {
+  readonly day: string;
+  readonly ambience: DailyAmbience;
+  readonly points: number;
+}
+
+/** The world ranking of an ambience, as its screen shows it. */
+export interface WorldRankingView {
+  /** The world rankings the screen lets the player see. */
+  readonly ambiences: readonly DailyAmbience[];
+  /** How many have world points this week. */
+  readonly players: number;
+  /** The place of the player this week, and their points; none without points in it. */
+  readonly place: number | undefined;
+  readonly points: number | undefined;
+  /** The world nickname the player shows as, and their avatar «face/hair/colour»; null for anonymous. */
+  readonly nickname: { readonly nickname: string; readonly avatar: string } | null;
+  /** The first places, ties included, each with its world nickname or null for anonymous. */
+  readonly first: readonly {
+    readonly place: number;
+    readonly points: number;
+    readonly nickname: string | null;
+  }[];
+  /** Where the player finished last week, and of how many; null if it says nothing. */
+  readonly lastWeek: { readonly place: number; readonly players: number } | null;
 }
 
 export interface DailyDilemmaView {

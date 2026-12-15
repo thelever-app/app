@@ -75,6 +75,15 @@ export class GameWorld extends World {
   /** The answers of the daily dilemma the hourly job published, which a single vote after it does not change. */
   worldAnswersPublishedByTheJob: number | undefined;
 
+  /** How many players have world points this week, before a step says where the player stands. */
+  worldRankingPlayers: number | undefined;
+
+  /** The copy of their data the player asked for. */
+  personalData: Readonly<Record<string, unknown>> | undefined;
+
+  /** Whether the step running sets the scenario up (a Given), or does or checks something. */
+  settingUp = false;
+
   /** Everyone in the room, by the name the scenario gives them, in the order they entered. */
   readonly inRoom = new Set<string>();
 

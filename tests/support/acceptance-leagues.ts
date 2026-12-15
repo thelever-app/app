@@ -16,12 +16,26 @@ import {
   ReadDailyDilemmaUseCase,
   type DailyClassicDilemmaOutput,
   type DailyDilemmaOutput,
+  CanPredictTheWorldUseCase,
+  ChooseWorldNicknameUseCase,
+  ForgetClosedWorldWeeksUseCase,
+  GetWorldRankingUseCase,
+  lastDayOf,
+  PredictTheWorldUseCase,
+  previousWeekOf,
+  ReportWorldNicknameUseCase,
+  ScoreWorldPointsUseCase,
+  weekOf as worldWeekOf,
+  WorldNickname,
+  type WorldNicknameReports,
 } from '@thelever-app/dilemmas';
 import {
   InMemoryDailyReminderRepository,
   InMemoryDailySchedule,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
+  InMemoryWorldNicknameRepository,
+  InMemoryWorldPointsRepository,
   InMemoryWorldResultRepository,
   RecordingNotifier,
 } from '@thelever-app/dilemmas/in-memory';
@@ -94,6 +108,9 @@ import type {
   WidgetEmbedding,
   WidgetLayoutView,
   WidgetView,
+  WorldPointsSetup,
+  WorldPointsView,
+  WorldRankingView,
 } from './driver.ts';
 import { NEW_LEAGUE_AVATAR } from './driver.ts';
 
@@ -110,9 +127,31 @@ function avatarOf(written: string): { face: string; hair: string; color: string 
   const [face = '', hair = '', color = ''] = written.split('/');
   return { face, hair, color };
 }
+
+/** An avatar as the views of the driver write it. */
+function writtenAvatarOf({
+  face,
+  hair,
+  color,
+}: {
+  face: string;
+  hair: string;
+  color: string;
+}): string {
+  return `${face}/${hair}/${color}`;
+}
 /** The days the scenarios may reach from the clock, which starts on Monday 9 November 2026. */
 const SCHEDULED_FROM = '2026-11-01';
 const SCHEDULED_DAYS = 92;
+const HOUR_MS = 60 * 60 * 1000;
+const WEEK_MS = 7 * 24 * HOUR_MS;
+/** The most world points a daily dilemma gives. */
+const MOST_POINTS_A_DAY = 100;
+
+/** When the day ends in the last place where it ends, at UTC−12, as Dilemas takes it. */
+function endsEverywhereOf(day: string): Date {
+  return new Date(Date.parse(`${addDays(day, 1)}T12:00:00Z`));
+}
 
 /** What the acceptance driver lends to the daily dilemma and the leagues. */
 export interface AcceptanceLeaguesParts {
@@ -129,6 +168,11 @@ export interface AcceptanceLeaguesParts {
   readonly dilemmaReports: DilemmaReports;
   /** Tells Moderation the text of a dilemma only the leagues know. */
   readonly teachModeration: (dilemmaId: string, text: string) => void;
+  /** Where the reports of the world nicknames go: the Moderation of the scenario. */
+  readonly worldNicknameReports: WorldNicknameReports;
+  /** The world ranking, which Moderation and the data of a player reach too. */
+  readonly worldPoints: InMemoryWorldPointsRepository;
+  readonly worldNicknames: InMemoryWorldNicknameRepository;
 }
 
 /** The id of the daily dilemma of that ambience and day, as the scenarios schedule them. */
@@ -206,6 +250,15 @@ export class AcceptanceLeagues {
   /** The first day someone answered in the league of the scenario, and the last. */
   #firstAnsweredDay: string | undefined;
   #lastAnsweredDay: string | undefined;
+  /** The world ranking each user has open. */
+  readonly #worldRankings = new Map<string, DailyAmbience>();
+  /** Whether the last answer in a league of each device offered to predict the world, and of what. */
+  readonly #worldOffers = new Map<
+    string,
+    { readonly day: string; readonly ambience: DailyAmbience; readonly offered: boolean }
+  >();
+  /** How many players the scenario does not name have world points. */
+  #worldPlayers = 0;
 
   constructor(parts: AcceptanceLeaguesParts) {
     this.#parts = parts;
@@ -340,9 +393,14 @@ export class AcceptanceLeagues {
     {
       worldPrediction,
       option = 0,
-    }: { readonly worldPrediction: readonly number[]; readonly option?: number },
+      ambience = 'classic',
+    }: {
+      readonly worldPrediction: readonly number[];
+      readonly option?: number;
+      readonly ambience?: DailyAmbience;
+    },
   ): Promise<void> {
-    await this.#voteAlone(user, 'classic', { worldPrediction, option });
+    await this.#voteAlone(user, ambience, { worldPrediction, option });
   }
 
   /** As the screen of the daily dilemma votes it alone, with the clock of the device. */
@@ -659,6 +717,214 @@ export class AcceptanceLeagues {
       this.#world,
       this.#parts.clock,
     ).execute();
+    await new ScoreWorldPointsUseCase(
+      this.#dailyVotes,
+      this.#dilemmas,
+      this.#world,
+      this.#parts.worldPoints,
+      this.#parts.clock,
+    ).execute();
+    await new ForgetClosedWorldWeeksUseCase(this.#parts.worldPoints, this.#parts.clock).execute();
+  }
+
+  // The world ranking of the daily dilemma
+
+  async worldPointsOfTheWeek({ ambience, week, players }: WorldPointsSetup): Promise<void> {
+    const thisWeek = worldWeekOf(dayOf(this.#parts.clock.now(), MADRID));
+    const monday = week === 'this' ? thisWeek : previousWeekOf(thisWeek);
+    // Last week is over once it ended everywhere: on Monday, at noon UTC.
+    const over = endsEverywhereOf(lastDayOf(monday)).getTime() - this.#parts.clock.now().getTime();
+    if (week === 'last' && over > 0) this.#parts.clock.advance(over);
+    for (const { user, points, nickname } of players) {
+      const identity = user
+        ? this.#parts.identityOf(user)
+        : `TestWorldPlayer${++this.#worldPlayers}`;
+      if (user) await this.#parts.ensureDevice(user);
+      await this.#parts.worldPoints.keep(
+        Array.from({ length: Math.ceil(points / MOST_POINTS_A_DAY) }, (_, at) => ({
+          identity,
+          day: addDays(monday, at),
+          ambience,
+          points: Math.min(MOST_POINTS_A_DAY, points - at * MOST_POINTS_A_DAY),
+        })),
+      );
+      if (nickname) {
+        await this.#parts.worldNicknames.save(
+          WorldNickname.choose({ id: this.#ids.generate(), identity, nickname, avatar: AVATAR }),
+        );
+      }
+    }
+  }
+
+  async worldSplitOfToday(ambience: DailyAmbience, firstShare: number): Promise<void> {
+    const dilemmaId = await this.dailyDilemmaOfToday(ambience);
+    const counted = [0, 1].map((position) =>
+      [...this.#world.records().counts]
+        .filter(([key]) => {
+          const [id, , at] = JSON.parse(key) as [string, number, number];
+          return id === dilemmaId && at === position;
+        })
+        .reduce((total, [, count]) => total + count, 0),
+    );
+    const wanted = [firstShare, 100 - firstShare];
+    for (const position of [0, 1]) {
+      const more = wanted[position]! - counted[position]!;
+      if (more < 0) throw new Error(`Already ${counted[position]} answers to option ${position}`);
+      for (let voter = 0; voter < more; voter++) {
+        await this.#world.countVote(`TestWorldSplit${position}-${voter}`, {
+          dilemmaId,
+          version: 1,
+          position,
+        });
+      }
+    }
+  }
+
+  async endTodayEverywhere(): Promise<void> {
+    const ends = endsEverywhereOf(dayOf(this.#parts.clock.now(), MADRID)).getTime();
+    this.#parts.clock.advance(ends - HOUR_MS - this.#parts.clock.now().getTime());
+    await this.sweep();
+    this.#parts.clock.advance(HOUR_MS);
+    await this.sweep();
+  }
+
+  async endTheWeekEverywhere(): Promise<void> {
+    const week = worldWeekOf(dayOf(this.#parts.clock.now(), MADRID));
+    const ends = endsEverywhereOf(lastDayOf(week)).getTime();
+    this.#parts.clock.advance(ends - this.#parts.clock.now().getTime());
+    await this.sweep();
+  }
+
+  async weeksPassSinceLastWeekEnded(weeks: number): Promise<void> {
+    const lastWeek = previousWeekOf(worldWeekOf(dayOf(this.#parts.clock.now(), MADRID)));
+    const at = endsEverywhereOf(lastDayOf(lastWeek)).getTime() + weeks * WEEK_MS;
+    this.#parts.clock.advance(at - this.#parts.clock.now().getTime());
+    await this.sweep();
+  }
+
+  async worldPointsKeptOf(user: string): Promise<readonly WorldPointsView[]> {
+    return (await this.#parts.worldPoints.findOf(this.#parts.identityOf(user))).map(
+      ({ day, ambience, points }) => ({ day, ambience, points }),
+    );
+  }
+
+  async openTheWorldRanking(user: string, ambience: DailyAmbience = 'classic'): Promise<void> {
+    await this.#parts.ensureDevice(user);
+    this.#worldRankings.set(user, ambience);
+  }
+
+  async worldRankingSeenBy(user: string): Promise<WorldRankingView> {
+    const underEighteen = await this.#underEighteen(user);
+    const ranking = await this.#getWorldRanking().execute({
+      identity: this.#parts.identityOf(user),
+      day: this.#todayOf(user),
+      ambience: this.#worldRankings.get(user) ?? 'classic',
+      underEighteen,
+    });
+    return {
+      ambiences: underEighteen ? ['classic'] : ['classic', 'spicy'],
+      players: ranking.players,
+      place: ranking.mine?.place,
+      points: ranking.mine?.points,
+      nickname: ranking.nickname && {
+        nickname: ranking.nickname.nickname,
+        avatar: writtenAvatarOf(ranking.nickname.avatar),
+      },
+      first: ranking.first.map(({ place, points, nickname }) => ({
+        place,
+        points,
+        nickname: nickname?.nickname ?? null,
+      })),
+      lastWeek: ranking.lastWeek,
+    };
+  }
+
+  async chooseTheWorldNickname(user: string, nickname: string): Promise<void> {
+    await this.#parts.ensureDevice(user);
+    await new ChooseWorldNicknameUseCase(this.#parts.worldNicknames, this.#ids).execute({
+      identity: this.#parts.identityOf(user),
+      nickname,
+      avatar: avatarOf(NEW_LEAGUE_AVATAR),
+    });
+  }
+
+  async reportTheWorldNickname(user: string, nickname: string): Promise<void> {
+    const ranking = await this.#getWorldRanking().execute({
+      identity: this.#parts.identityOf(user),
+      day: this.#todayOf(user),
+      ambience: 'classic',
+      underEighteen: await this.#underEighteen(user),
+    });
+    const reported = ranking.first.find((place) => place.nickname?.nickname === nickname);
+    if (!reported?.nickname) throw new Error(`${user} sees no world nickname ${nickname}`);
+    await new ReportWorldNicknameUseCase(
+      this.#parts.worldNicknames,
+      this.#parts.worldNicknameReports,
+      this.#parts.clock,
+    ).execute({
+      identity: this.#parts.identityOf(user),
+      nicknameId: reported.nickname.id,
+      reason: 'offensive',
+      comment: null,
+    });
+  }
+
+  async worldPredictionOfferedTo(member: string): Promise<boolean> {
+    return this.#worldOffers.get(this.#devices.get(member) ?? member)?.offered ?? false;
+  }
+
+  async predictTheWorldAfterTheLeague(
+    member: string,
+    worldPrediction: readonly number[],
+  ): Promise<void> {
+    const offer = this.#worldOffers.get(this.#devices.get(member) ?? member);
+    if (!offer?.offered) throw new Error(`${member} was not offered to predict the world`);
+    const today = todayOf(await this.#viewOf(member), offer.ambience);
+    await new PredictTheWorldUseCase(this.#dilemmas, this.#dailyVotes, this.#parts.clock).execute({
+      identity: this.#deviceIdentityOf(member),
+      day: offer.day,
+      ambience: offer.ambience,
+      worldPrediction: today.reading.options.map(({ optionId }, at) => ({
+        optionId,
+        share: worldPrediction[at] ?? 0,
+      })),
+    });
+  }
+
+  async canPredictTheWorldAfterTheLeague(member: string): Promise<boolean> {
+    const today = todayOf(await this.#viewOf(member), 'classic');
+    return this.#canPredictTheWorld(member, today.day, 'classic');
+  }
+
+  async worldPointsPendingToldTo(user: string): Promise<boolean> {
+    // The result says it whenever the vote of the day predicted the world.
+    const vote = (await this.#dailyVotes.findOf(this.#parts.identityOf(user))).find(
+      (given) => given.day === this.#todayOf(user) && given.ambience === 'classic',
+    );
+    return vote?.worldPrediction != null;
+  }
+
+  #getWorldRanking(): GetWorldRankingUseCase {
+    return new GetWorldRankingUseCase(
+      this.#parts.worldPoints,
+      this.#parts.worldNicknames,
+      this.#dailyVotes,
+      this.#dilemmas,
+      this.#world,
+      this.#parts.clock,
+    );
+  }
+
+  async #canPredictTheWorld(
+    member: string,
+    day: string,
+    ambience: DailyAmbience,
+  ): Promise<boolean> {
+    return new CanPredictTheWorldUseCase(this.#dailyVotes, this.#parts.clock).execute({
+      identity: this.#deviceIdentityOf(member),
+      day,
+      ambience,
+    });
   }
 
   // The leagues
@@ -982,6 +1248,12 @@ export class AcceptanceLeagues {
       language: 'es',
     });
     this.#reminderOffers.set(device, offerReminder);
+    // As the screen asks once the answer is given.
+    this.#worldOffers.set(device, {
+      day: today.day,
+      ambience: today.ambience,
+      offered: await this.#canPredictTheWorld(member, today.day, today.ambience),
+    });
     this.#memberIds.set(member, view.youId);
     if (view.leagueId === this.#scenarioLeague) {
       this.#firstAnsweredDay ??= today.day;
