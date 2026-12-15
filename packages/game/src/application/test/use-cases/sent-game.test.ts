@@ -196,6 +196,7 @@ describe('Sending a game to the group', () => {
       members: 4,
       deadlineHours: 24,
       fromAnother: false,
+      fromDilemma: null,
     });
   });
 
@@ -309,6 +310,49 @@ describe('Sending a game with the settings the sender changed', () => {
     expect(game?.dilemmas).toHaveLength(2);
     expect(game?.settings.play.rounds[1]).toMatchObject({ content: { age: 'any' } });
     expect(game?.settings.deadlineHours).toBe(72);
+  });
+
+  it('plays first a dilemma still in exploration, as a game played it', async () => {
+    const arranged = arrange();
+
+    const { sentGameId } = await arranged.send.execute({
+      identity: 'TestAnaIdentity',
+      senderNickname: 'Ana',
+      senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
+      memberNicknames: ['Luis'],
+      ambience: 'classic',
+      settings: { ...changed, rounds: [{ origin: 'specific', dilemmaId: 'TestNew1' }] },
+      deadlineHours: 24,
+      predictions: 'everyone',
+      deadlineText: 'mañana a las 16:00',
+      dilemmaLanguage: 'es',
+      fromDilemma: 'room',
+    });
+
+    const game = await arranged.repository.findById(sentGameId);
+    expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['TestNew1']);
+  });
+
+  it('records the result whose dilemma the sender sends to a group', async () => {
+    const arranged = arrange();
+
+    const { sentGameId } = await arranged.send.execute({
+      identity: 'TestAnaIdentity',
+      senderNickname: 'Ana',
+      senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
+      memberNicknames: ['Luis'],
+      ambience: 'classic',
+      settings: changed,
+      deadlineHours: 72,
+      predictions: 'everyone',
+      deadlineText: 'mañana a las 16:00',
+      dilemmaLanguage: 'es',
+      fromDilemma: 'daily',
+    });
+
+    expect(arranged.usage.facts).toContainEqual(
+      expect.objectContaining({ kind: 'sent-game-sent', sentGameId, fromDilemma: 'daily' }),
+    );
   });
 
   it('has no round of the players', async () => {

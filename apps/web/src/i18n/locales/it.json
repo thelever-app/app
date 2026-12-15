@@ -298,7 +298,11 @@
     "shareGroupCard": "Condividi la card del gruppo",
     "titles": "Titoli della partita",
     "review": "Vedi titoli e classifica",
-    "reviewDilemmas": "Rivedi i dilemmi"
+    "reviewDilemmas": "Rivedi i dilemmi",
+    "sendDilemma": {
+      "button": "Invia un dilemma a un altro gruppo",
+      "title": "Scegli un dilemma"
+    }
   },
   "notices": {
     "reconnecting": "Riconnessione… risposte salvate",
@@ -375,7 +379,8 @@
     "duplicate-dilemma": "Quel dilemma è già in un altro turno.",
     "first-access-required": "Prima di giocare, completa il primo accesso.",
     "adults-only-room": "Questa stanza è solo per maggiori di 18 anni.",
-    "minor-in-room": "Nella stanza c’è qualcuno con meno di 18 anni."
+    "minor-in-room": "Nella stanza c’è qualcuno con meno di 18 anni.",
+    "dilemma-not-suitable": "Uno dei dilemmi non è adatto a queste impostazioni. Cambialo o cambia le impostazioni."
   },
   "home": {
     "back": "Indietro",
@@ -863,12 +868,10 @@
     "groupTitle": "La card del gruppo",
     "close": "Chiudi",
     "share": "Condividi",
-    "myGame": "La mia partita a TheLever",
-    "ourGame": "La nostra partita a TheLever",
+    "ourGame": "La nostra partita",
     "place": "{{position, number}}º su {{players, number}}",
-    "inAGameOf_one": "in una partita di {{count}} dilemma morale",
-    "inAGameOf_many": "in una partita di {{count, number}} dilemmi morali",
-    "inAGameOf_other": "in una partita di {{count, number}} dilemmi morali",
+    "position": "{{position, number}}º",
+    "ofPlayers": "su {{players, number}}",
     "dilemmas_one": "{{count}} dilemma",
     "dilemmas_many": "{{count, number}} dilemmi",
     "dilemmas_other": "{{count, number}} dilemmi",
@@ -877,7 +880,7 @@
     "myTitles": "I miei titoli",
     "withPartner": "{{title}}, con {{name}}",
     "mostDivisive": "Quello che ci ha diviso di più",
-    "footer": "Gioca su thelever.app",
+    "invitation": "E il tuo gruppo?",
     "showNames_one": "Mostra il nickname di {{names}}",
     "showNames_many": "Mostra i nickname di {{names}}",
     "showNames_other": "Mostra i nickname di {{names}}",
@@ -1515,10 +1518,13 @@
     "card": {
       "eyebrow": "Dilemma del giorno",
       "thoughtLike": "Il {{percentage}} la pensa come me",
-      "world": "Come ha votato il mondo",
       "yourVote": "{{option}} · il mio voto",
+      "myVote": "Il mio voto",
+      "answers_one": "{{count}} risposta in tutto il mondo",
+      "answers_many": "{{count, number}} risposte in tutto il mondo",
+      "answers_other": "{{count, number}} risposte in tutto il mondo",
+      "invitation": "E tu cosa faresti?",
       "title": "La carta del risultato",
-      "footer": "Gioca il dilemma di oggi su thelever.app",
       "showVote": "Mostra il mio voto sulla carta",
       "warning": "Chi vede la carta saprà cosa hai votato.",
       "voteHidden": "Disattivato, la carta non dice cosa hai votato."
@@ -1531,7 +1537,8 @@
     },
     "worldLikeYou": "<strong>Il {{percent}}</strong> del mondo ha votato come te",
     "yourLeagues": "Le tue leghe",
-    "createLeague": "Crea una lega"
+    "createLeague": "Crea una lega",
+    "sendToGroup": "Invia a un gruppo"
   },
   "league": {
     "you": "{{nickname}} (tu)",
@@ -1672,7 +1679,6 @@
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
       "ranking": "Classifica",
-      "footer": "Un dilemma al giorno su thelever.app",
       "title": "La carta della settimana"
     },
     "reportNote": "Nessuno della lega lo saprà.",

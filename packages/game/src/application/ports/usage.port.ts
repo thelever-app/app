@@ -15,7 +15,10 @@ export type UsageFact =
       readonly roomId: string;
       readonly gameId: string;
     }
-  /** Someone sent a game to their group; another to the same group from the end of one, or not. */
+  /**
+   * Someone sent a game to their group; another to the same group from the end of one, or not; with
+   * the dilemma of a result (the daily dilemma, a room or a sent game), or not.
+   */
   | {
       readonly kind: 'sent-game-sent';
       readonly identity: string;
@@ -24,6 +27,7 @@ export type UsageFact =
       readonly members: number;
       readonly deadlineHours: number;
       readonly fromAnother: boolean;
+      readonly fromDilemma: 'daily' | 'room' | 'sent-game' | null;
     }
   /** Someone claimed a nickname of a sent game; someone finished its dilemmas. */
   | {

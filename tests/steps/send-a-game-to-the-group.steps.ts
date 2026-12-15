@@ -339,3 +339,145 @@ Then('{string} is the sender of the new game', async function (this: GameWorld, 
   await this.driver.sendAGame(device, { sender: seen.sender, members: seen.members });
   assert.equal(await this.driver.senderOfTheSentGame(), member);
 });
+
+// Sending a dilemma to a group
+
+/** The first step to send a game, as `device` sees it: nobody but the sender written. */
+async function seesTheFirstStepAlone(world: GameWorld, device: string): Promise<void> {
+  const seen = await world.driver.sendScreenSeenBy(device);
+  assert.ok(seen, `${device} is not on the steps to send a game`);
+  assert.equal(seen.step, 'who');
+  assert.deepEqual(seen.members, []);
+}
+
+/** The steps of `device` come with that ambience, and that dilemma as the first round. */
+async function setWith(
+  world: GameWorld,
+  device: string,
+  ambience: string,
+  dilemmaId: string | undefined,
+): Promise<void> {
+  assert.equal(await world.driver.ambienceToSendWith(device), ambienceNamed(ambience));
+  assert.deepEqual(await world.driver.firstRoundToSendWith(device), {
+    origin: 'specific',
+    dilemmaId,
+  });
+}
+
+Given("a player who has voted today's classic dilemma", async function (this: GameWorld) {
+  await this.driver.scheduleTheDailyDilemmas();
+  await this.driver.voteTheDailyDilemma(this.player, { worldPrediction: [50, 50] });
+});
+
+When('the player chooses to send it to a group from the result', async function (this: GameWorld) {
+  await this.driver.chooseToSendTheDailyDilemma(this.player);
+});
+
+Then(
+  'the player sees the first step of sending a game with no other nicknames written',
+  async function (this: GameWorld) {
+    await seesTheFirstStepAlone(this, this.player);
+  },
+);
+
+Then(
+  "the game is set to Classic with today's dilemma as its first round",
+  async function (this: GameWorld) {
+    await setWith(this, this.player, 'Classic', await this.driver.dailyDilemmaOfToday('classic'));
+  },
+);
+
+Given(
+  'a {word} room of {string} with {string} whose game has ended',
+  async function (this: GameWorld, ambience: string, host: string, guest: string) {
+    this.beginRoomCreation(host, { ambience: ambienceNamed(ambience) });
+    await this.isInTheRoom(guest);
+    // The game keeps the ambience the room was created with.
+    this.roundsOfTheAmbience = true;
+    this.requestEnd();
+  },
+);
+
+When(
+  '{string} chooses to send its second dilemma to a group',
+  async function (this: GameWorld, player: string) {
+    this.sending = {
+      device: player,
+      dilemmaId: await this.driver.chooseToSendADilemmaOfTheGame(player, 2),
+    };
+  },
+);
+
+Given(
+  'a {word} sent game of {string} with {string}, {string} and {string} that has closed',
+  async function (
+    this: GameWorld,
+    ambience: string,
+    sender: string,
+    first: string,
+    second: string,
+    third: string,
+  ) {
+    this.setUpSentGame({
+      sender,
+      members: [first, second, third],
+      ambience: ambienceNamed(ambience),
+    });
+    await this.closeSentGame();
+  },
+);
+
+When(
+  '{string} chooses to send its second dilemma to a group from the end of the result',
+  async function (this: GameWorld, member: string) {
+    const device = await this.claimed(member);
+    this.sending = {
+      device,
+      dilemmaId: await this.driver.chooseToSendADilemmaOfTheSentGame(device, 2),
+    };
+  },
+);
+
+Then(
+  '{string} sees the first step of sending a game with no other nicknames written',
+  async function (this: GameWorld, player: string) {
+    assert.ok(this.sending, `${player} chose no dilemma to send`);
+    await seesTheFirstStepAlone(this, this.sending.device);
+  },
+);
+
+Then(
+  'the game is set to {word} with that dilemma as its first round',
+  async function (this: GameWorld, ambience: string) {
+    assert.ok(this.sending, 'Nobody chose a dilemma to send');
+    await setWith(this, this.sending.device, ambience, this.sending.dilemmaId);
+  },
+);
+
+Given("a player sending today's classic dilemma to a group", async function (this: GameWorld) {
+  await this.driver.scheduleTheDailyDilemmas();
+  await this.driver.voteTheDailyDilemma(this.player, { worldPrediction: [50, 50] });
+  await this.driver.chooseToSendTheDailyDilemma(this.player);
+});
+
+When('the player reaches the settings of the game', async function (this: GameWorld) {
+  await withSomeoneWritten(this);
+  await this.driver.toTheAmbienceStep(this.player);
+  const ambience = await this.driver.ambienceToSendWith(this.player);
+  assert.ok(ambience, 'The steps come with no ambience');
+  await this.driver.toTheSettingsToSend(this.player, ambience);
+});
+
+Then(
+  "the first round has today's dilemma as its specific dilemma",
+  async function (this: GameWorld) {
+    assert.deepEqual(await this.driver.firstRoundToSendWith(this.player), {
+      origin: 'specific',
+      dilemmaId: await this.driver.dailyDilemmaOfToday('classic'),
+    });
+  },
+);
+
+Then('the player can change it like any other round', async function (this: GameWorld) {
+  assert.deepEqual(await this.driver.roundOriginsToSendWith(this.player), ['random', 'specific']);
+});

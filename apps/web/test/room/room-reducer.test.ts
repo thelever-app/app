@@ -19,6 +19,7 @@ const GAME_STATE: GameStateDto = {
   roomVersion: 2,
   playerId: 'TestAnaId',
   code: 'K7M2Q',
+  ambience: 'classic',
   requestsToComeBack: [],
   round: {
     position: 0,

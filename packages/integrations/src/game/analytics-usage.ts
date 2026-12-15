@@ -50,6 +50,7 @@ export class AnalyticsUsage implements Usage {
             members: fact.members,
             deadlineHours: fact.deadlineHours,
             fromAnother: fact.fromAnother,
+            fromDilemma: fact.fromDilemma,
           },
         });
         return;

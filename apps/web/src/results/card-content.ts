@@ -21,6 +21,18 @@ export interface CardChip {
   readonly people: readonly CardPerson[];
 }
 
+/** An option of a dilemma on a card: its text, its share and its colour. */
+export interface CardBar {
+  readonly text: string;
+  readonly percent: number;
+  /** The share as the language writes it: «67 %», «67%». */
+  readonly shown: string;
+  /** The token of its colour as on the dilemma: its name, or its `var()`. */
+  readonly color: string;
+  /** Only when the player shows what they voted: the option they voted. */
+  readonly mine?: true;
+}
+
 /** A part of a card under its label: people, chips of titles, a text or the bars of a distribution. */
 export type CardSection =
   | {
@@ -35,14 +47,9 @@ export type CardSection =
       readonly kind: 'dilemma';
       readonly label: string;
       readonly text: string;
-      /** Each option, with the token of its colour as on the dilemma: its name, or its `var()`. */
-      readonly bars: readonly {
-        readonly text: string;
-        readonly percent: number;
-        /** The share as the language writes it: «67 %», «67%». */
-        readonly shown: string;
-        readonly color: string;
-      }[];
+      readonly bars: readonly CardBar[];
+      /** How many answered, under the bars, where the card says it. */
+      readonly answers?: string;
     }
   | {
       readonly kind: 'ranking';
@@ -52,17 +59,33 @@ export type CardSection =
         readonly position: number;
         readonly name: string;
         readonly points: string;
+        /** The points as the card draws them, the number alone. */
+        readonly score: string;
+        readonly avatar: AvatarDto;
       }[];
     };
 
+/** Each card has its own design: the daily dilemma, the player's, the group's and the week of a league. */
+export type CardDesign = 'daily' | 'personal' | 'group' | 'league';
+
 /** What a card says, the same for the image and for who cannot see it. */
 export interface CardContent {
-  readonly eyebrow: string;
+  readonly design: CardDesign;
+  /** The sign on top, in parts the card writes with «·» between them, or breaks at them. */
+  readonly eyebrow: readonly string[];
   readonly headline: string;
   readonly subline: string | null;
+  /** On the card of the player, their place in two parts: «3.º» and «de 9 · 6 dilemas». */
+  readonly place?: { readonly position: string; readonly of: string };
+  /** Who the headline names, with their avatar: the Mentalist of the week. */
+  readonly person?: CardPerson;
   readonly sections: readonly CardSection[];
-  readonly footer: string;
+  /** The question at the foot of the card, which also goes with it when it is shared. */
+  readonly invitation: string;
 }
+
+/** Who answered a dilemma before a card shows how they split: fewer could be told apart. */
+export const FEWEST_VOTES_ON_THE_PLAYERS_CARD = 5;
 
 type Translate = TFunction;
 
@@ -70,7 +93,12 @@ type Translate = TFunction;
  * The card of a player of a nominal room: their place, who knows them best and their titles, with
  * the partner of Almas gemelas. The nicknames of the others only if the player shows them.
  */
-export function personalCardOf(game: PlayState, t: Translate, showNames: boolean): CardContent {
+export function personalCardOf(
+  game: PlayState,
+  t: Translate,
+  showNames: boolean,
+  language: string,
+): CardContent {
   const playerOf = (playerId: string) =>
     game.players.find((player) => player.playerId === playerId);
   const personOf = (playerId: string): CardPerson[] => {
@@ -92,12 +120,20 @@ export function personalCardOf(game: PlayState, t: Translate, showNames: boolean
       people,
     };
   });
+  const dilemmas = t('card.dilemmas', { count: game.dilemmas.length });
+  const players = game.ranking?.length ?? 0;
+  const divisive = divisiveSectionOf(game, t, language, FEWEST_VOTES_ON_THE_PLAYERS_CARD);
   return {
-    eyebrow: t('card.myGame'),
-    headline: mine
-      ? t('card.place', { position: mine.position, players: game.ranking?.length ?? 0 })
-      : t('card.dilemmas', { count: game.dilemmas.length }),
-    subline: mine ? t('card.inAGameOf', { count: game.dilemmas.length }) : null,
+    design: 'personal',
+    eyebrow: [],
+    headline: mine ? t('card.place', { position: mine.position, players }) : dilemmas,
+    subline: mine ? dilemmas : null,
+    ...(mine && {
+      place: {
+        position: t('card.position', { position: mine.position }),
+        of: `${t('card.ofPlayers', { players })} · ${dilemmas}`,
+      },
+    }),
     sections: [
       ...(knowers.length > 0
         ? [
@@ -110,8 +146,9 @@ export function personalCardOf(game: PlayState, t: Translate, showNames: boolean
           ]
         : []),
       ...(chips.length > 0 ? [{ kind: 'chips' as const, label: t('card.myTitles'), chips }] : []),
+      ...(divisive ? [divisive] : []),
     ],
-    footer: t('card.footer'),
+    invitation: t('card.invitation'),
   };
 }
 
@@ -120,36 +157,47 @@ export function personalCardOf(game: PlayState, t: Translate, showNames: boolean
  * it the most, with how it split; nothing of any player, the gap written as «alguien del grupo».
  */
 export function groupCardOf(game: PlayState, t: Translate, language: string): CardContent {
-  const divisive = game.results?.mostDivisiveDilemma;
-  const dilemma = game.dilemmas.find(({ dilemmaId }) => dilemmaId === divisive?.dilemmaId);
-  const someone = t('pickDilemmas.someone');
-  const plain = (text: string) => text.replaceAll(GAP_MARKER, someone);
-  const total = divisive?.distribution.reduce((sum, { count }) => sum + count, 0) ?? 0;
+  const divisive = divisiveSectionOf(game, t, language, 1);
   return {
-    eyebrow: t('card.ourGame'),
+    design: 'group',
+    eyebrow: [t('card.ourGame')],
     headline: t('card.dilemmas', { count: game.dilemmas.length }),
     subline: null,
-    sections:
-      divisive && dilemma && total > 0
-        ? [
-            {
-              kind: 'dilemma',
-              label: t('card.mostDivisive'),
-              text: plain(dilemma.text),
-              bars: divisive.distribution.map(({ optionId, count }) => {
-                const index = dilemma.options.findIndex((option) => option.optionId === optionId);
-                const percent = Math.round((count / total) * 100);
-                return {
-                  text: plain(dilemma.options[index]?.text ?? ''),
-                  percent,
-                  shown: percentOf(percent, language),
-                  color: optionColor(dilemma.options.length, index),
-                };
-              }),
-            },
-          ]
-        : [],
-    footer: t('card.footer'),
+    sections: divisive ? [divisive] : [],
+    invitation: t('card.invitation'),
+  };
+}
+
+/**
+ * The dilemma that divided the group the most, with how it split, once at least `fewest` voted it;
+ * the gap written as «alguien del grupo», whoever it was.
+ */
+function divisiveSectionOf(
+  game: PlayState,
+  t: Translate,
+  language: string,
+  fewest: number,
+): CardSection | undefined {
+  const divisive = game.results?.mostDivisiveDilemma;
+  const dilemma = game.dilemmas.find(({ dilemmaId }) => dilemmaId === divisive?.dilemmaId);
+  const total = divisive?.distribution.reduce((sum, { count }) => sum + count, 0) ?? 0;
+  if (!divisive || !dilemma || total < fewest) return undefined;
+  const someone = t('pickDilemmas.someone');
+  const plain = (text: string) => text.replaceAll(GAP_MARKER, someone);
+  return {
+    kind: 'dilemma',
+    label: t('card.mostDivisive'),
+    text: plain(dilemma.text),
+    bars: divisive.distribution.map(({ optionId, count }) => {
+      const index = dilemma.options.findIndex((option) => option.optionId === optionId);
+      const percent = Math.round((count / total) * 100);
+      return {
+        text: plain(dilemma.options[index]?.text ?? ''),
+        percent,
+        shown: percentOf(percent, language),
+        color: optionColor(dilemma.options.length, index),
+      };
+    }),
   };
 }
 
@@ -160,18 +208,23 @@ function optionColor(count: number, index: number): string {
 
 /** Everyone whose avatar is on the card, in the order it draws them. */
 export function peopleOn(content: CardContent): CardPerson[] {
-  return content.sections.flatMap((section) =>
-    section.kind === 'people'
-      ? section.people
-      : section.kind === 'chips'
-        ? section.chips.flatMap(({ people }) => people)
-        : [],
-  );
+  return [
+    ...(content.person ? [content.person] : []),
+    ...content.sections.flatMap((section) =>
+      section.kind === 'people'
+        ? section.people
+        : section.kind === 'chips'
+          ? section.chips.flatMap(({ people }) => people)
+          : section.kind === 'ranking'
+            ? section.lines.map(({ avatar, name }) => ({ avatar, name }))
+            : [],
+    ),
+  ];
 }
 
 /** The card in words, for who cannot see the image: the same lines, in the same order. */
 export function describeCard(content: CardContent, t: Translate): string {
-  const lines = [content.eyebrow, content.headline, content.subline ?? ''];
+  const lines = [content.eyebrow.join(' · '), content.headline, content.subline ?? ''];
   for (const section of content.sections) {
     lines.push(section.label);
     if (section.kind === 'people') {
@@ -192,7 +245,14 @@ export function describeCard(content: CardContent, t: Translate): string {
         ...section.lines.map(({ position, name, points }) => `${position}. ${name}, ${points}`),
       );
     } else {
-      lines.push(section.text, ...section.bars.map(({ text, shown }) => `${text}, ${shown}`));
+      lines.push(
+        section.text,
+        ...section.bars.map(
+          ({ text, shown, mine }) =>
+            `${mine ? t('daily.card.yourVote', { option: text }) : text}, ${shown}`,
+        ),
+        section.answers ?? '',
+      );
     }
   }
   return lines.filter((line) => line !== '').join('. ');

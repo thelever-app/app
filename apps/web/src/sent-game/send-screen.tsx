@@ -7,6 +7,7 @@ import {
   SENT_GAME_DILEMMAS,
   type SentGamePredictionsDto,
   type AmbienceDto,
+  type AmbienceOrCustomDto,
   type AvatarDto,
   type DeadlineHoursDto,
   NICKNAME_MAX_LENGTH,
@@ -54,6 +55,7 @@ import {
   peopleOf,
   sendWizard,
   startWizard,
+  type ResultDilemma,
   type SendAction,
   type SendWizard,
   type Sent,
@@ -108,6 +110,25 @@ const STEPS = ['who', 'ambience', 'settings'] as const;
 /** The longest name of a sent game, as the room server takes it. */
 const GAME_NAME_MAX_LENGTH = 40;
 
+/**
+ * What «Enviar a un grupo» opens the steps with, from a result: the ambience it was played in, which
+ * a custom one leaves to choose, and its dilemma for the first round.
+ */
+export interface SendDilemma {
+  readonly ambience: AmbienceOrCustomDto;
+  readonly dilemma: ResultDilemma;
+}
+
+/** Whether the location state brings the dilemma of a result. */
+function isSendDilemma(state: unknown): state is SendDilemma {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'dilemma' in state &&
+    typeof (state as SendDilemma).dilemma?.dilemmaId === 'string'
+  );
+}
+
 /** Whether the location state brings the group of another sent game. */
 function isSendAnother(state: unknown): state is SendAnother {
   return (
@@ -131,7 +152,14 @@ export function SendScreen() {
   const [wizard, dispatch] = useReducer(sendWizard, another, (from: unknown) =>
     isSendAnother(from)
       ? startWizard({ ...from, fromAnother: true })
-      : startWizard({ nickname: lastNickname(), avatar: randomAvatar() }),
+      : startWizard({
+          nickname: lastNickname(),
+          avatar: randomAvatar(),
+          ...(isSendDilemma(from) && {
+            dilemma: from.dilemma,
+            ...(from.ambience !== 'custom' && { ambience: from.ambience }),
+          }),
+        }),
   );
   // Without a share sheet the link is copied, on sending or later: the screen says so.
   const [copied, setCopied] = useState(false);
@@ -464,6 +492,22 @@ function AmbienceStep({ wizard, dispatch }: StepProps) {
   );
 }
 
+/** The rounds of the ambience, the first with the dilemma of a result if the steps came with one. */
+function withDilemmaFirst(
+  rounds: readonly DraftRound[],
+  dilemma: ResultDilemma | undefined,
+): DraftRound[] {
+  if (!dilemma) return [...rounds];
+  const [first, ...rest] = rounds;
+  const specific: DraftRound = {
+    key: first?.key ?? -1,
+    id: undefined,
+    origin: 'specific',
+    dilemma: { dilemmaId: dilemma.dilemmaId, text: dilemma.text },
+  };
+  return [specific, ...rest];
+}
+
 /** The rounds as a sent game takes them; none of them a specific round without its dilemma. */
 function sentRoundsOf(rounds: readonly DraftRound[]): SentRound[] {
   return rounds.flatMap((round): SentRound[] =>
@@ -513,7 +557,7 @@ function SettingsStep({
         ? 'three-per-dilemma'
         : 'everyone') as SentGamePredictionsDto,
     },
-    rounds: presetRounds(preset.rounds),
+    rounds: withDilemmaFirst(presetRounds(preset.rounds), wizard.dilemma),
   }));
   const sourceFor = useCallback(
     (settings: SentSettings): DilemmaSource => ({
@@ -531,8 +575,13 @@ function SettingsStep({
 
   const send = async ({ settings, rounds, ambience: shown }: EditedSettings<SentSettings>) => {
     const { deadlineHours, predictions, ...play } = settings;
-    // Untouched, the server plays the ambience as it sets it.
-    const asTheAmbience = shown === ambience && play.newDilemmas;
+    // Untouched, the server plays the ambience as it sets it: never with the dilemma of a result.
+    const asTheAmbience = shown === ambience && play.newDilemmas && wizard.dilemma === undefined;
+    const [first] = sentRoundsOf(rounds);
+    const fromDilemma =
+      wizard.dilemma && first?.origin === 'specific' && first.dilemmaId === wizard.dilemma.dilemmaId
+        ? wizard.dilemma.from
+        : undefined;
     const request: SendGameRequestDto = {
       nickname: wizard.nickname.trim(),
       avatar: wizard.avatar,
@@ -545,6 +594,8 @@ function SettingsStep({
       dilemmaLanguage: language,
       playedDilemmaIds: playedDilemmas(),
       ...(wizard.fromAnother && { fromAnother: true }),
+      // Only while the first round still plays the dilemma of the result.
+      ...(fromDilemma && { fromDilemma }),
       ...(!asTheAmbience && { settings: { ...play, rounds: sentRoundsOf(rounds) } }),
     };
     setSending(true);

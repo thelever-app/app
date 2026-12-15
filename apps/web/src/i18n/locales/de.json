@@ -275,7 +275,11 @@
     "shareGroupCard": "Gruppenkarte teilen",
     "titles": "Titel der Partie",
     "review": "Titel und Rangliste ansehen",
-    "reviewDilemmas": "Dilemmas noch mal ansehen"
+    "reviewDilemmas": "Dilemmas noch mal ansehen",
+    "sendDilemma": {
+      "button": "Ein Dilemma an eine andere Gruppe senden",
+      "title": "Wähle ein Dilemma"
+    }
   },
   "notices": {
     "reconnecting": "Verbinde neu… Antworten gespeichert",
@@ -351,7 +355,8 @@
     "duplicate-dilemma": "Dieses Dilemma ist schon in einer anderen Runde.",
     "first-access-required": "Schließe vor dem Spielen die Ersteinrichtung ab.",
     "adults-only-room": "Dieser Raum ist nur für Personen ab 18.",
-    "minor-in-room": "Jemand im Raum ist unter 18."
+    "minor-in-room": "Jemand im Raum ist unter 18.",
+    "dilemma-not-suitable": "Eines der Dilemmas passt nicht zu diesen Einstellungen. Ändere es oder die Einstellungen."
   },
   "home": {
     "back": "Zurück",
@@ -827,11 +832,10 @@
     "groupTitle": "Die Karte der Gruppe",
     "close": "Schließen",
     "share": "Teilen",
-    "myGame": "Meine TheLever-Partie",
-    "ourGame": "Unsere TheLever-Partie",
+    "ourGame": "Unsere Partie",
     "place": "{{position, number}}. von {{players, number}}",
-    "inAGameOf_one": "in einer Partie mit {{count}} moralischen Dilemma",
-    "inAGameOf_other": "in einer Partie mit {{count, number}} moralischen Dilemmas",
+    "position": "{{position, number}}.",
+    "ofPlayers": "von {{players, number}}",
     "dilemmas_one": "{{count}} Dilemma",
     "dilemmas_other": "{{count, number}} Dilemmas",
     "knowsMe": "Wer mich am besten kennt",
@@ -839,7 +843,7 @@
     "myTitles": "Meine Titel",
     "withPartner": "{{title}}, mit {{name}}",
     "mostDivisive": "Was uns am meisten gespalten hat",
-    "footer": "Spiel auf thelever.app",
+    "invitation": "Und deine Gruppe?",
     "showNames_one": "Spitzname von {{names}} zeigen",
     "showNames_other": "Spitznamen von {{names}} zeigen",
     "groupNote": "Ohne Namen und Stimmen."
@@ -1465,10 +1469,12 @@
     "card": {
       "eyebrow": "Dilemma des Tages",
       "thoughtLike": "{{percentage}} dachten wie ich",
-      "world": "So hat die Welt abgestimmt",
       "yourVote": "{{option}} · meine Stimme",
+      "myVote": "Meine Stimme",
+      "answers_one": "{{count}} Antwort weltweit",
+      "answers_other": "{{count, number}} Antworten weltweit",
+      "invitation": "Und was würdest du tun?",
       "title": "Die Ergebniskarte",
-      "footer": "Spiel das Dilemma von heute auf thelever.app",
       "showVote": "Meine Stimme auf der Karte zeigen",
       "warning": "Wer die Karte sieht, weiß, wie du abgestimmt hast.",
       "voteHidden": "Aus, die Karte verrät nicht, wie du abgestimmt hast."
@@ -1481,7 +1487,8 @@
     },
     "worldLikeYou": "<strong>{{percent}}</strong> der Welt haben wie du abgestimmt",
     "yourLeagues": "Deine Ligen",
-    "createLeague": "Eine Liga gründen"
+    "createLeague": "Eine Liga gründen",
+    "sendToGroup": "An eine Gruppe senden"
   },
   "league": {
     "you": "{{nickname}} (du)",
@@ -1616,7 +1623,6 @@
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
       "ranking": "Wertung",
-      "footer": "Ein Dilemma am Tag auf thelever.app",
       "title": "Die Karte der Woche"
     },
     "reportNote": "Niemand in der Liga erfährt es.",

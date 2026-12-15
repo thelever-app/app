@@ -18,6 +18,9 @@ import type { PlayState } from '../game/play-state.ts';
 import styles from '../results/results.module.css';
 import { useGame } from '../room/room-provider.tsx';
 import { useGoHome } from '../navigation/app-history.ts';
+import { useNavigate } from 'react-router';
+import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
+import type { SendDilemma } from '../sent-game/send-screen.tsx';
 
 /**
  * After the last round, a brief passage and the game results, and then the end of the game. In a
@@ -31,6 +34,7 @@ import { useGoHome } from '../navigation/app-history.ts';
 export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   const { t } = useTranslation();
   const goHome = useGoHome();
+  const navigate = useNavigate();
   const { game, send } = useGame();
   const [isGroupOpen, setIsGroupOpen] = useState(false);
   const step = game.stage.step ?? 0;
@@ -68,6 +72,15 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
         game={game}
         onLeave={leave}
         onRematch={() => send({ type: 'start-rematch' })}
+        onSendDilemma={({ dilemmaId, text }) => {
+          // Who sends leaves the room, as from any other way out; its link brings them back.
+          send({ type: 'leave-room' });
+          const state: SendDilemma = {
+            ambience: game.ambience,
+            dilemma: { dilemmaId, text, from: 'room' },
+          };
+          void navigate(SEND_PATH, { state });
+        }}
         onReview={() => {
           setShown(ranking);
           setReviewing(true);

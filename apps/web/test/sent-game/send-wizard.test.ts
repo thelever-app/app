@@ -20,6 +20,42 @@ function after(
 }
 
 describe('sendWizard', () => {
+  it('should open with the ambience a result was played in and its dilemma, and nobody else written', () => {
+    // Arrange
+    const dilemma = {
+      dilemmaId: 'dilemma-1',
+      text: '¿Mentirías por un amigo?',
+      from: 'daily',
+    } as const;
+
+    // Act
+    const wizard = startWizard({ nickname: 'Ana', avatar: AVATAR, ambience: 'classic', dilemma });
+
+    // Assert
+    expect(wizard).toMatchObject({ step: 'who', members: [], ambience: 'classic', dilemma });
+    expect(after([{ type: 'draft', draft: 'Luis' }, { type: 'next' }], wizard)).toMatchObject({
+      step: 'ambience',
+      ambience: 'classic',
+      dilemma,
+    });
+  });
+
+  it('should keep the dilemma of a result when the group is too small for the ambience it was played in', () => {
+    // Arrange
+    const dilemma = {
+      dilemmaId: 'dilemma-1',
+      text: '¿Mentirías por un amigo?',
+      from: 'room',
+    } as const;
+    const wizard = startWizard({ nickname: 'Ana', avatar: AVATAR, ambience: 'no-filter', dilemma });
+
+    // Act
+    const reached = after([{ type: 'draft', draft: 'Luis' }, { type: 'next' }], wizard);
+
+    // Assert
+    expect(reached).toMatchObject({ step: 'ambience', ambience: undefined, dilemma });
+  });
+
   it('should add each nickname written once, never the sender’s nor one already there', () => {
     // Act
     const wizard = after([

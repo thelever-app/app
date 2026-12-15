@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
-import type { RoomApi } from '../../src/room/room-api.ts';
+import { RoomApiError, type RoomApi } from '../../src/room/room-api.ts';
 import { SendScreen } from '../../src/sent-game/send-screen.tsx';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 import { aSentGame } from '../support/sent-game.ts';
@@ -418,6 +418,116 @@ describe('SendScreen', () => {
       true,
     );
     expect(screen.getAllByText('Necesita 3 personas y sois 2.').length).toBeGreaterThan(0);
+  });
+
+  it('should open with nobody else, the ambience of a result and its dilemma first, and send where it came from', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+    }));
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
+    await renderSend(fakeRoomApi({ sendGame }), {
+      pathname: '/send',
+      state: {
+        ambience: 'classic',
+        dilemma: { dilemmaId: 'test-dilemma', text: '¿Mentirías por un amigo?', from: 'daily' },
+      },
+    });
+    const nobodyElse = screen.queryByRole('button', { name: /^Quitar a/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    const classic = screen.getByRole('radio', { name: /^Clásica/, checked: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    const firstRound = screen.getByText(/¿Mentirías por un amigo\?/);
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(nobodyElse).toBeNull();
+    expect(classic).toBeDefined();
+    expect(firstRound).toBeDefined();
+    expect(sendGame).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ambience: 'classic',
+        fromDilemma: 'daily',
+        settings: expect.objectContaining({
+          rounds: expect.arrayContaining([{ origin: 'specific', dilemmaId: 'test-dilemma' }]),
+        }),
+      }),
+    );
+    expect(sendGame.mock.calls[0]![0].settings?.rounds[0]).toEqual({
+      origin: 'specific',
+      dilemmaId: 'test-dilemma',
+    });
+    expect(sendGame.mock.calls[0]![0].settings?.rounds).toHaveLength(5);
+  });
+
+  it('should not say a result whose dilemma the sender took out of the first round', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+    }));
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
+    await renderSend(fakeRoomApi({ sendGame }), {
+      pathname: '/send',
+      state: {
+        ambience: 'classic',
+        dilemma: { dilemmaId: 'test-dilemma', text: '¿Mentirías por un amigo?', from: 'room' },
+      },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Ronda 1/ })[0]!);
+    fireEvent.click(screen.getAllByRole('radio', { name: /^Aleatorio/ })[0]!);
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(sendGame.mock.calls[0]![0].settings?.rounds[0]).toMatchObject({ origin: 'random' });
+    expect(sendGame.mock.calls[0]![0].fromDilemma).toBeUndefined();
+  });
+
+  it('should say how to go on when the dilemma of a result does not fit the settings', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => {
+      throw new RoomApiError('dilemma-not-suitable');
+    });
+    await renderSend(fakeRoomApi({ sendGame }), {
+      pathname: '/send',
+      state: {
+        ambience: 'spicy',
+        dilemma: { dilemmaId: 'test-dilemma', text: '¿Mentirías por un amigo?', from: 'room' },
+      },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    expect(
+      await screen.findByText(
+        'Uno de los dilemas no encaja con estos ajustes. Cámbialo o cambia los ajustes.',
+      ),
+    ).toBeDefined();
   });
 
   it('should open with the same group from another sent game', async () => {

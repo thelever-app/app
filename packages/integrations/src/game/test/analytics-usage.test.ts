@@ -59,6 +59,7 @@ describe('AnalyticsUsage with the sent games', () => {
       members: 3,
       deadlineHours: 24,
       fromAnother: true,
+      fromDilemma: null,
     });
     await usage.record({ kind: 'sent-game-claimed', identity: 'luis', sentGameId: 'sent-1' });
     await usage.record({ kind: 'sent-game-finished', identity: 'luis', sentGameId: 'sent-1' });
@@ -75,6 +76,23 @@ describe('AnalyticsUsage with the sent games', () => {
       ['luis', 'sent-game-finished'],
       ['luis', 'sent-game-shared'],
     ]);
+  });
+
+  it('records the result whose dilemma was sent to a group', async () => {
+    const { record, recorded } = recording();
+    const usage = new AnalyticsUsage(record, digestOfLink);
+
+    await usage.record({
+      kind: 'sent-game-sent',
+      identity: 'ana',
+      sentGameId: 'sent-1',
+      members: 2,
+      deadlineHours: 72,
+      fromAnother: false,
+      fromDilemma: 'room',
+    });
+
+    expect(recorded[0]?.fact).toMatchObject({ fromAnother: false, fromDilemma: 'room' });
   });
 
   it('keeps the digest of the id of the link, which ties the events together but never opens the game', async () => {

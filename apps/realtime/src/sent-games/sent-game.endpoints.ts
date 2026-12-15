@@ -92,6 +92,7 @@ export class SendGameEndpoint implements HttpEndpoint {
         dilemmaLanguage: body.dilemmaLanguage,
         playedDilemmaIds: body.playedDilemmaIds ?? [],
         fromAnother: body.fromAnother === true,
+        ...(body.fromDilemma && { fromDilemma: body.fromDilemma }),
       }),
     );
     res

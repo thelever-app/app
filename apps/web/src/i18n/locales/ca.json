@@ -298,7 +298,11 @@
     "shareGroupCard": "Compartir la targeta del grup",
     "titles": "Títols de la partida",
     "review": "Veure títols i classificació",
-    "reviewDilemmas": "Repassar els dilemes"
+    "reviewDilemmas": "Repassar els dilemes",
+    "sendDilemma": {
+      "button": "Enviar un dilema a un altre grup",
+      "title": "Tria un dilema"
+    }
   },
   "notices": {
     "reconnecting": "Reconnectant… respostes desades",
@@ -375,7 +379,8 @@
     "duplicate-dilemma": "Aquest dilema ja és en una altra ronda.",
     "first-access-required": "Abans de jugar, acaba la primera entrada.",
     "adults-only-room": "Aquesta sala és només per a majors de 18 anys.",
-    "minor-in-room": "Hi ha algú menor de 18 a la sala."
+    "minor-in-room": "Hi ha algú menor de 18 a la sala.",
+    "dilemma-not-suitable": "Un dels dilemes no encaixa amb aquests ajustos. Canvia'l o canvia els ajustos."
   },
   "home": {
     "back": "Tornar",
@@ -863,12 +868,10 @@
     "groupTitle": "La targeta del grup",
     "close": "Tancar",
     "share": "Compartir",
-    "myGame": "La meva partida de TheLever",
-    "ourGame": "La nostra partida de TheLever",
+    "ourGame": "La nostra partida",
     "place": "{{position, number}}. de {{players, number}}",
-    "inAGameOf_one": "en una partida de {{count}} dilema moral",
-    "inAGameOf_many": "en una partida de {{count, number}} dilemes morals",
-    "inAGameOf_other": "en una partida de {{count, number}} dilemes morals",
+    "position": "{{position, number}}.",
+    "ofPlayers": "de {{players, number}}",
     "dilemmas_one": "{{count}} dilema",
     "dilemmas_many": "{{count, number}} dilemes",
     "dilemmas_other": "{{count, number}} dilemes",
@@ -877,7 +880,7 @@
     "myTitles": "Els meus títols",
     "withPartner": "{{title}}, amb {{name}}",
     "mostDivisive": "El que més ens ha dividit",
-    "footer": "Juga a thelever.app",
+    "invitation": "I el teu grup?",
     "showNames_one": "Mostrar el sobrenom de {{names}}",
     "showNames_many": "Mostrar els sobrenoms de {{names}}",
     "showNames_other": "Mostrar els sobrenoms de {{names}}",
@@ -1515,10 +1518,13 @@
     "card": {
       "eyebrow": "Dilema del dia",
       "thoughtLike": "El {{percentage}} ha pensat com jo",
-      "world": "Així ha votat el món",
       "yourVote": "{{option}} · el meu vot",
+      "myVote": "El meu vot",
+      "answers_one": "{{count}} resposta a tot el món",
+      "answers_many": "{{count, number}} respostes a tot el món",
+      "answers_other": "{{count, number}} respostes a tot el món",
+      "invitation": "I tu, què faries?",
       "title": "La targeta del resultat",
-      "footer": "Juga el dilema d’avui a thelever.app",
       "showVote": "Mostrar el meu vot a la targeta",
       "warning": "Qui vegi la targeta sabrà què has votat.",
       "voteHidden": "Desactivat, la targeta no diu què has votat."
@@ -1531,7 +1537,8 @@
     },
     "worldLikeYou": "<strong>El {{percent}}</strong> del món ha votat com tu",
     "yourLeagues": "Les teves lligues",
-    "createLeague": "Crear una lliga"
+    "createLeague": "Crear una lliga",
+    "sendToGroup": "Enviar a un grup"
   },
   "league": {
     "you": "{{nickname}} (tu)",
@@ -1672,7 +1679,6 @@
     "card": {
       "eyebrow": "{{name}} · {{dates}}",
       "ranking": "Classificació",
-      "footer": "Un dilema al dia a thelever.app",
       "title": "La targeta de la setmana"
     },
     "reportNote": "Ningú de la lliga no ho sabrà.",

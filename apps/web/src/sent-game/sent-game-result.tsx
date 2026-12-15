@@ -5,6 +5,7 @@ import { isAnonymous } from '../components/players.ts';
 import type { Shared } from '../game/game-menu.tsx';
 import { ResultsScreenShown, ResultsStep } from '../phases/results-phase.tsx';
 import { EndScreen } from '../results/end-screen.tsx';
+import type { PlayedDilemma } from '../results/send-dilemma-sheet.tsx';
 import { RankingScreen } from '../results/ranking-screen.tsx';
 import { ResultsHeader } from '../results/results-header.tsx';
 import { ResultsStrip } from '../results/results-strip.tsx';
@@ -33,6 +34,8 @@ interface SentGameResultProps {
   ) => void | Promise<unknown>;
   readonly onShareLink: () => Promise<Shared>;
   readonly onSendAnother: () => void;
+  /** A dilemma of the game the member played, chosen on a sheet, to another group. */
+  readonly onSendDilemma: (dilemma: PlayedDilemma) => void;
   /** When the result is deleted, as the screen says it. */
   readonly deletion: string;
   readonly onHome: () => void;
@@ -51,6 +54,7 @@ export function SentGameResult({
   onReport,
   onShareLink,
   onSendAnother,
+  onSendDilemma,
   deletion,
   onHome,
 }: SentGameResultProps) {
@@ -136,6 +140,7 @@ export function SentGameResult({
         game={play}
         onLeave={onHome}
         onSendAnother={onSendAnother}
+        onSendDilemma={onSendDilemma}
         deletion={deletion}
         onReview={() => setStage({ kind: 'results', step: ranking })}
         onReviewDilemmas={() => setStage({ kind: 'reveal', position: 0, reviewing: true })}

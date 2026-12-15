@@ -678,6 +678,26 @@ describe('SentGameScreen', () => {
     expect(locationState()).toMatchObject({ nickname: 'Luis', members: ['Ana', 'Marta'] });
   });
 
+  it('should let the member send one of its dilemmas to another group from the end of the result', async () => {
+    // Arrange
+    localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');
+    const { rendered } = openLink([closedAsLuis()]);
+    const { location, locationState } = await rendered;
+    await screen.findByRole('heading', { name: 'Fin de trayecto' });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar un dilema a otro grupo' }));
+    const sheet = screen.getByRole('dialog', { name: 'Elige un dilema' });
+
+    // Act
+    fireEvent.click(within(sheet).getByRole('button', { name: /Texto del dilema 2/ }));
+
+    // Assert
+    expect(location()).toBe('/send');
+    expect(locationState()).toEqual({
+      ambience: 'classic',
+      dilemma: { dilemmaId: 'test-dilemma-2', text: 'Texto del dilema 2', from: 'sent-game' },
+    });
+  });
+
   it('should invite the group at the end of the result to play live when they are together', async () => {
     // Arrange
     localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');

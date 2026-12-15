@@ -26,13 +26,18 @@ export type AnalyticsFact =
       readonly gameId: string;
       readonly players: number;
     }
-  /** It sent a game to its group, with that many members and that deadline; another, or not. */
+  /**
+   * It sent a game to its group, with that many members and that deadline; another, or not; with
+   * the dilemma of a result (the daily dilemma, a room or a sent game), or not. Events from before
+   * it was recorded have no `fromDilemma`.
+   */
   | {
       readonly kind: 'sent-game-sent';
       readonly sentGameId: string;
       readonly members: number;
       readonly deadlineHours: number;
       readonly fromAnother: boolean;
+      readonly fromDilemma?: 'daily' | 'room' | 'sent-game' | null;
     }
   /** It claimed a nickname of a sent game; it finished its dilemmas. */
   | { readonly kind: 'sent-game-claimed' | 'sent-game-finished'; readonly sentGameId: string }

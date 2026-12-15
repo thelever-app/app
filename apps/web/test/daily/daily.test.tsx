@@ -521,6 +521,29 @@ describe('DailyScreen', () => {
     );
   });
 
+  it('should send the dilemma voted to a group as the first thing it offers, in its ambience', async () => {
+    // Arrange
+    const voted = dailyDilemma({
+      yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+    });
+    const { location, locationState } = await renderDaily(
+      fakeRoomApi({ dailyDilemmas: async () => [voted] }),
+    );
+    const send = await screen.findByRole('button', { name: 'Enviar a un grupo' });
+    const first = within(send.closest('footer')!).getAllByRole('button')[0];
+
+    // Act
+    fireEvent.click(send);
+
+    // Assert
+    expect(first).toBe(send);
+    expect(location()).toBe('/send');
+    expect(locationState()).toEqual({
+      ambience: 'classic',
+      dilemma: { dilemmaId: voted.dilemmaId, text: voted.text, from: 'daily' },
+    });
+  });
+
   it('should warn that the card shows the vote once the player chooses to show it', async () => {
     // Arrange
     await renderDaily(

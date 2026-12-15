@@ -111,6 +111,7 @@ import publicIcon from '@material-symbols/svg-500/rounded/public.svg?url';
 import history from '@material-symbols/svg-500/rounded/history.svg?url';
 import send from '@material-symbols/svg-500/rounded/send-fill.svg?url';
 import forum from '@material-symbols/svg-500/rounded/forum-fill.svg?url';
+import groupAdd from '@material-symbols/svg-500/rounded/group_add-fill.svg?url';
 import schedule from '@material-symbols/svg-500/rounded/schedule-fill.svg?url';
 import personOff from '@material-symbols/svg-500/rounded/person_off.svg?url';
 import homeIcon from '@material-symbols/svg-500/rounded/home.svg?url';
@@ -134,6 +135,7 @@ const ICONS = {
   history,
   send,
   forum,
+  groupAdd,
   schedule,
   personOff,
   doNotDisturbOn,
