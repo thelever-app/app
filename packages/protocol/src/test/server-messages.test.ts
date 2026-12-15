@@ -15,6 +15,7 @@ const gameState = {
   roomVersion: 2,
   playerId: 'player-2',
   code: 'K7M2Q',
+  ambience: 'classic',
   requestsToComeBack: [],
   round: {
     position: 0,
@@ -351,6 +352,13 @@ describe('GameStateDto', () => {
     }
     const unknown = { dilemmaId: 'dilemma-1', reason: 'away' };
     expect(GameStateDto.safeParse({ ...gameState, didNotVote: [unknown] }).success).toBe(false);
+  });
+
+  it('should reject a game without the ambience it started with, or with one that does not exist', () => {
+    // Act & Assert
+    expect(GameStateDto.safeParse({ ...gameState, ambience: 'custom' }).success).toBe(true);
+    expect(GameStateDto.safeParse({ ...gameState, ambience: 'party' }).success).toBe(false);
+    expect(GameStateDto.safeParse(without(gameState, 'ambience')).success).toBe(false);
   });
 
   it('should reject a room code that is not of 5 characters', () => {

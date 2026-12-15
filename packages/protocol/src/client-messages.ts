@@ -27,9 +27,10 @@ import { z } from 'zod';
  * anonymous room has titles of its own (`ojo-de-halcon`, with the dilemma of its points, and
  * `el-rayo`) and the results give the dilemma that united the group the most. 19 since the avatar
  * is a face, a hair and a colour: thirty faces and sixty hairs, and `change-profile` carries
- * the hair. 20 since sixteen more faces, those of Notionists on the head of Open Peeps.
+ * the hair. 20 since sixteen more faces, those of Notionists on the head of Open Peeps. 21
+ * since the state of the game says its ambience, for a dilemma of it to be sent to another group.
  */
-export const CONTRACT_VERSION = 20;
+export const CONTRACT_VERSION = 21;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a

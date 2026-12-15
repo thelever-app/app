@@ -82,6 +82,8 @@ export const GameStateDto = z.strictObject({
   playerId: z.string().min(1),
   /** The code of the room, so the players can invite others during the game. */
   code: z.string().length(5),
+  /** The ambience whose configuration the room had when the game started, or custom. */
+  ambience: AmbienceOrCustomDto,
   requestsToComeBack: RequestsToComeBackDto,
   /** The round in progress: one dilemma, played by everyone at the same time. */
   round: z.strictObject({
