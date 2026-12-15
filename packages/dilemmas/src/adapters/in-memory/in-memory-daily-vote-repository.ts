@@ -1,3 +1,4 @@
+import type { DailyAmbience } from '../../domain/services/daily-dilemma.ts';
 import type {
   DailyVote,
   DailyVoteRepository,
@@ -19,6 +20,12 @@ export class InMemoryDailyVoteRepository implements DailyVoteRepository {
     return [...this.#votes.values()]
       .filter((vote) => vote.identity === identity)
       .sort((a, b) => a.day.localeCompare(b.day))
+      .map(copyOf);
+  }
+
+  async findOfDay(day: string, ambience: DailyAmbience): Promise<DailyVote[]> {
+    return [...this.#votes.values()]
+      .filter((vote) => vote.day === day && vote.ambience === ambience)
       .map(copyOf);
   }
 

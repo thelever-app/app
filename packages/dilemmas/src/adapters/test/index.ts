@@ -7,3 +7,5 @@ export { describeDilemmaRepositoryContract } from './dilemma-repository.contract
 export { describeDilemmaQueriesContract } from './dilemma-queries.contract.ts';
 export { describeWorldResultRepositoryContract } from './world-result-repository.contract.ts';
 export { describeDailyReminderRepositoryContract } from './daily-reminder-repository.contract.ts';
+export { describeWorldPointsRepositoryContract } from './world-points-repository.contract.ts';
+export { describeWorldNicknameRepositoryContract } from './world-nickname-repository.contract.ts';

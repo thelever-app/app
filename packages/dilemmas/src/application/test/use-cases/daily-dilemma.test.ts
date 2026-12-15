@@ -265,6 +265,7 @@ describe('CastDailyVoteUseCase', () => {
         version: 1,
         position: 1,
         worldPrediction: [40, 60],
+        worldSeen: false,
         keptUntil: new Date('2026-12-12T12:00:00Z'),
       },
     ]);

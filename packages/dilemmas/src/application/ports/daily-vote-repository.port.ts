@@ -18,6 +18,11 @@ export interface DailyVote {
    * given in a league.
    */
   readonly worldPrediction: readonly number[] | null;
+  /**
+   * Whether the player was shown how the world voted it: from then on, a vote given in a league
+   * can no longer get a prediction of the world.
+   */
+  readonly worldSeen: boolean;
   /** Until when it is kept: a day after that day ends everywhere; then only the count stays. */
   readonly keptUntil: Date;
 }
@@ -28,6 +33,8 @@ export interface DailyVoteRepository {
   find(identity: string, dilemmaId: string, version: number): Promise<DailyVote | undefined>;
   /** Every vote of that identity it keeps, by day. */
   findOf(identity: string): Promise<DailyVote[]>;
+  /** Every vote it keeps of that day and ambience, of every identity. */
+  findOfDay(day: string, ambience: DailyAmbience): Promise<DailyVote[]>;
   /** Forgets the votes kept until before that instant; their counts stay in the world result. */
   forgetKeptUntilBefore(at: Date): Promise<number>;
   /** Forgets every vote of that identity. */
