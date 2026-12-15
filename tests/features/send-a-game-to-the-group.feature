@@ -104,3 +104,33 @@ Feature: Send a game to the group
     When "Luis" chooses to send another to the group from the end of the game
     Then "Luis" sees the first step with "Luis", "Ana", "Marta" and "Pablo" already written
     And "Luis" is the sender of the new game
+
+  Rule: Sending a dilemma to a group
+
+    @ui
+    Scenario: The player sends the daily dilemma to a group
+      Given a player who has voted today's classic dilemma
+      When the player chooses to send it to a group from the result
+      Then the player sees the first step of sending a game with no other nicknames written
+      And the game is set to Classic with today's dilemma as its first round
+
+    @ui
+    Scenario: A player sends a dilemma of the room to a group when the game has ended
+      Given a Spicy room of "Ana" with "Luis" whose game has ended
+      When "Luis" chooses to send its second dilemma to a group
+      Then "Luis" sees the first step of sending a game with no other nicknames written
+      And the game is set to Spicy with that dilemma as its first round
+
+    @ui
+    Scenario: A member sends a dilemma of a sent game to a group from its result
+      Given a Classic sent game of "Ana" with "Luis", "Marta" and "Pablo" that has closed
+      When "Marta" chooses to send its second dilemma to a group from the end of the result
+      Then "Marta" sees the first step of sending a game with no other nicknames written
+      And the game is set to Classic with that dilemma as its first round
+
+    @ui
+    Scenario: The sender can change the dilemma chosen from a result
+      Given a player sending today's classic dilemma to a group
+      When the player reaches the settings of the game
+      Then the first round has today's dilemma as its specific dilemma
+      And the player can change it like any other round

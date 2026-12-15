@@ -176,6 +176,9 @@ export class GameWorld extends World {
   /** How many rounds the game plays, besides those a step set; the room decides if unset. */
   dilemmaCount: number | undefined;
 
+  /** Whether the game plays the rounds of the ambience of the room as they are, random ones too. */
+  roundsOfTheAmbience = false;
+
   /** The variant a step said the room has; the room decides if unset. */
   variant: 'nominal' | 'anonymous' | undefined;
   /** The code of the room a player created apart from the room of the scenario, by its host. */
@@ -210,6 +213,9 @@ export class GameWorld extends World {
 
   /** The game a step set up to send, for a later step to send it. */
   sendSetup: SentGameSetup | undefined;
+
+  /** The dilemma of a result a step chose to send to a group, and the device that chose it. */
+  sending: { readonly device: string; readonly dilemmaId: string } | undefined;
 
   /** The avatar a member chose on claiming their nickname, as `PlayerView` writes it. */
   chosenAvatar: string | undefined;
@@ -333,7 +339,9 @@ export class GameWorld extends World {
   async game(): Promise<void> {
     if (this.#gameStarted) return;
     await this.host();
-    await this.driver.startDecisionPhase(this.dilemmaCount);
+    await this.driver.startDecisionPhase(this.dilemmaCount, {
+      roundsOfTheAmbience: this.roundsOfTheAmbience,
+    });
     this.#gameStarted = true;
   }
 

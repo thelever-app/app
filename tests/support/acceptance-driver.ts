@@ -1,5 +1,5 @@
 import { AvatarVO } from '@thelever-app/avatar';
-import { AcceptanceLeagues, VISITOR } from './acceptance-leagues.ts';
+import { AcceptanceLeagues, VISITOR, scheduledInTheCatalog } from './acceptance-leagues.ts';
 import { createHash, randomInt } from 'node:crypto';
 import {
   EraseModerationDataUseCase,
@@ -273,7 +273,12 @@ import {
   LanguageTagTranslator,
   SequentialIdGenerator as SequentialDilemmaIds,
 } from '@thelever-app/dilemmas/in-memory';
-import { ClientMessageDto, LanguageDto, type TitleDto } from '@thelever-app/protocol';
+import {
+  AMBIENCE_SETTINGS,
+  ClientMessageDto,
+  LanguageDto,
+  type TitleDto,
+} from '@thelever-app/protocol';
 import type {
   AnswerStepsView,
   Ambience,
@@ -549,6 +554,9 @@ interface SendScreen {
   name: string | undefined;
   /** Whether it is another one to the same group, from the end of a sent game. */
   fromAnother: boolean;
+  /** The dilemma of a result the steps came with, for the first round, and which result it is. */
+  dilemma:
+    { readonly dilemmaId: string; readonly from: 'daily' | 'room' | 'sent-game' } | undefined;
   /** Whether the sender closes the share sheet on sending, which only the device knows. */
   closesTheShareSheet: boolean;
   /** The game sent from these steps, and whether its link was shared. */
@@ -619,8 +627,29 @@ function newSendScreen(nickname: string): SendScreen {
     predictions: undefined,
     name: undefined,
     fromAnother: false,
+    dilemma: undefined,
     closesTheShareSheet: false,
     sent: undefined,
+  };
+}
+
+/**
+ * The settings the steps send with the dilemma of a result: those of the ambience, as the screen
+ * fills them in, with that dilemma as the first round.
+ */
+function settingsWithTheDilemma(ambience: Ambience, dilemmaId: string): SentGameSettingsInput {
+  const { variant, adultsOnly, compromisingDilemmas, rounds } = AMBIENCE_SETTINGS[ambience];
+  return {
+    variant,
+    adultsOnly,
+    compromisingDilemmas,
+    newDilemmas: true,
+    rounds: [
+      { origin: 'specific', dilemmaId },
+      ...rounds
+        .slice(1)
+        .map(({ content }) => ({ origin: 'random' as const, categories: null, content })),
+    ],
   };
 }
 
@@ -2218,10 +2247,13 @@ export class AcceptanceDriver implements GameDriver {
 
   // Rounds
 
-  async startDecisionPhase(dilemmaCount?: number): Promise<void> {
+  async startDecisionPhase(
+    dilemmaCount?: number,
+    { roundsOfTheAmbience = false }: { readonly roundsOfTheAmbience?: boolean } = {},
+  ): Promise<void> {
     const host = this.#hostName();
     const rounds =
-      dilemmaCount === undefined
+      dilemmaCount === undefined || roundsOfTheAmbience
         ? undefined
         : roundsForAGameOf(await this.roundsSeenBy(host), dilemmaCount);
     if (rounds) await this.setRounds(host, rounds);
@@ -5154,9 +5186,75 @@ export class AcceptanceDriver implements GameDriver {
       predictions: undefined,
       name: undefined,
       fromAnother: true,
+      dilemma: undefined,
       closesTheShareSheet: false,
       sent: undefined,
     });
+  }
+
+  /** The steps open from the result as the screen opens them: the ambience and the dilemma set. */
+  async #toSendFromAResult(
+    user: string,
+    ambience: Ambience | 'custom',
+    dilemma: NonNullable<SendScreen['dilemma']>,
+  ): Promise<void> {
+    const { identity } = this.#introduce(user);
+    if (this.#devices.has(user)) await this.#firstAccessGate.ensureDone(identity);
+    this.#sendScreens.set(user, {
+      ...newSendScreen(user),
+      ambience: ambience === 'custom' ? undefined : ambience,
+      dilemma,
+    });
+  }
+
+  async chooseToSendTheDailyDilemma(user: string): Promise<void> {
+    if (!(await this.dailyResultSeenBy(user))) throw new Error(`${user} sees no daily result`);
+    const dilemmaId = await this.dailyDilemmaOfToday('classic');
+    // The daily dilemma comes from the general catalog, which Dilemmas and Partida share.
+    this.#catalog.add(scheduledInTheCatalog(dilemmaId));
+    await this.#toSendFromAResult(user, 'classic', { dilemmaId, from: 'daily' });
+  }
+
+  async chooseToSendADilemmaOfTheGame(user: string, position: number): Promise<string> {
+    const { stage, ambience, dilemmas } = await this.#gameStateOf(user);
+    if (stage.kind !== 'ended') throw new Error(`${user} is not at the end of the game`);
+    const dilemma = dilemmas[position - 1];
+    if (!dilemma) throw new Error(`The game has no dilemma ${position}`);
+    await this.#toSendFromAResult(user, ambience, { dilemmaId: dilemma.dilemmaId, from: 'room' });
+    return dilemma.dilemmaId;
+  }
+
+  async chooseToSendADilemmaOfTheSentGame(user: string, position: number): Promise<string> {
+    const view = await this.#sentGameViewOf(user);
+    if (!view.you || !view.result) throw new Error(`${user} is not at the end of a sent game`);
+    const dilemma = view.you.dilemmas[position - 1];
+    if (!dilemma) throw new Error(`The sent game has no dilemma ${position}`);
+    await this.#toSendFromAResult(user, view.settings.ambience, {
+      dilemmaId: dilemma.dilemmaId,
+      from: 'sent-game',
+    });
+    return dilemma.dilemmaId;
+  }
+
+  async ambienceToSendWith(sender: string): Promise<Ambience | undefined> {
+    return this.#sendScreenOf(sender).ambience;
+  }
+
+  /** As the application would send the game the steps hold. */
+  async firstRoundToSendWith(
+    sender: string,
+  ): Promise<{ readonly origin: DilemmaOrigin; readonly dilemmaId: string | undefined }> {
+    const screen = this.#sendScreenOf(sender);
+    const game = await this.#tryToSend(
+      sender,
+      screen.members.length > 0 ? {} : { members: [SOMEONE_ELSE] },
+    );
+    const [first] = game.settings.play.rounds;
+    if (!first) throw new Error('The game to send has no rounds');
+    return {
+      origin: first.origin,
+      dilemmaId: first.origin === 'specific' ? first.dilemma.dilemmaId : undefined,
+    };
   }
 
   async sendScreenSeenBy(user: string): Promise<SendScreenView | undefined> {
@@ -5784,6 +5882,13 @@ export class AcceptanceDriver implements GameDriver {
       memberNicknames: screen.members,
       ambience: screen.ambience ?? DEFAULT_CHOICES.ambience,
       ...(screen.anonymous && { settings: { ...SETTINGS_TO_SEND, variant: 'anonymous' as const } }),
+      ...(screen.dilemma && {
+        settings: settingsWithTheDilemma(
+          screen.ambience ?? DEFAULT_CHOICES.ambience,
+          screen.dilemma.dilemmaId,
+        ),
+        fromDilemma: screen.dilemma.from,
+      }),
       deadlineHours: screen.deadlineHours,
       predictions: predictionsOf(screen),
       deadlineText: 'mañana a las 16:00',

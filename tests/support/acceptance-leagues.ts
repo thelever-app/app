@@ -72,6 +72,7 @@ import {
   type LeagueView,
   type SealProvider,
 } from '@thelever-app/game';
+import type { InMemoryDilemma } from '@thelever-app/game/in-memory';
 import {
   InMemoryDilemmaLikes,
   InMemoryLeagueDayRepository,
@@ -178,6 +179,24 @@ export interface AcceptanceLeaguesParts {
 /** The id of the daily dilemma of that ambience and day, as the scenarios schedule them. */
 function dailyIdOf(ambience: DailyAmbience, day: string): string {
   return `daily-${ambience}-${day}`;
+}
+
+/**
+ * A daily dilemma of those scheduled as the general catalog of Partida has it, for a game that plays
+ * it: «daily-classic-2026-11-09» reads «classic 2026-11-09», for adults in spicy.
+ */
+export function scheduledInTheCatalog(dilemmaId: string): InMemoryDilemma {
+  const [ambience, ...day] = dilemmaId.replace(/^daily-/, '').split('-');
+  return {
+    dilemmaId,
+    text: `${ambience} ${day.join('-')}`,
+    options: [
+      { optionId: `${dilemmaId}-a`, text: 'Sí' },
+      { optionId: `${dilemmaId}-b`, text: 'No' },
+    ],
+    category: 'honesty',
+    minimumAge: ambience === 'classic' ? 16 : 18,
+  };
 }
 
 /** The daily dilemma a text of the scheduled ones reads, in any language: «classic 2026-11-09 en». */

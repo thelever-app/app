@@ -695,6 +695,8 @@ export class E2eDriver implements GameDriver {
   #moderated = false;
   /** In the order the scenario introduced them: the host first. */
   readonly #players = new Map<string, E2ePlayer>();
+  /** The dilemma of a result each device chose to send, as the steps came with it. */
+  readonly #dilemmasToSend = new Map<string, ResultDilemmaToSend>();
   /** The votes each player cast, in order, to look for them where they must not be. */
   readonly #votes = new Map<string, { readonly dilemmaId: string; readonly vote: string }[]>();
   #host: string | undefined;
@@ -2620,11 +2622,14 @@ export class E2eDriver implements GameDriver {
    * options are not those the scenarios name: without a number of dilemmas, the game has as many
    * as the room has rounds, and the host makes specific the rounds no step set.
    */
-  async startDecisionPhase(dilemmaCount?: number): Promise<void> {
+  async startDecisionPhase(
+    dilemmaCount?: number,
+    { roundsOfTheAmbience = false }: { readonly roundsOfTheAmbience?: boolean } = {},
+  ): Promise<void> {
     const host = this.#hostName();
     const before = await this.roundsSeenBy(host);
     const rounds = roundsForAGameOf(before, dilemmaCount ?? before.length);
-    if (rounds) await this.setRounds(host, rounds);
+    if (rounds && !roundsOfTheAmbience) await this.setRounds(host, rounds);
     await this.startGame(host);
   }
 
@@ -7331,6 +7336,129 @@ export class E2eDriver implements GameDriver {
     await page.getByRole('heading', { name: SENT_SCREEN.who }).waitFor();
   }
 
+  // Sending a dilemma to a group
+
+  /** On the result of the daily dilemma, «Enviar a un grupo». */
+  async chooseToSendTheDailyDilemma(user: string): Promise<void> {
+    if (!(await this.dailyResultSeenBy(user))) throw new Error(`${user} sees no daily result`);
+    const { page } = screenOf(this.#playerCalled(user));
+    // The offer of the daily reminder the vote may bring goes first: «Ahora no».
+    const offer = page.getByRole('dialog', { name: spanish('dailyReminder.offer.title') });
+    if (await offer.isVisible()) {
+      await offer.getByRole('button', { name: spanish('dailyReminder.offer.notNow') }).click();
+      await offer.waitFor({ state: 'hidden' });
+    }
+    await page.getByRole('button', { name: spanish('daily.sendToGroup') }).click();
+    await this.#cameToSend(user, page);
+  }
+
+  async chooseToSendADilemmaOfTheGame(user: string, position: number): Promise<string> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('heading', { name: SCREEN.endTitle }).waitFor();
+    return this.#sendFromTheEnd(user, page, position);
+  }
+
+  /** As to send another: the device went through the result, so the link opens at the end. */
+  async chooseToSendADilemmaOfTheSentGame(user: string, position: number): Promise<string> {
+    const player = this.#playerCalled(user);
+    const { page } = screenOf(player);
+    const sentGameId = this.#sentGameIdOf(player);
+    await page.evaluate(([key, id]) => localStorage.setItem(`${key}${id}`, '1'), [
+      SENT_GAME_SEEN_KEY,
+      sentGameId,
+    ] as const);
+    await this.openTheSentGameLink(user);
+    await page.getByRole('heading', { name: SCREEN.endTitle }).waitFor();
+    return this.#sendFromTheEnd(user, page, position);
+  }
+
+  /** «Enviar un dilema a otro grupo» at the end, and the dilemma in that position of the sheet. */
+  async #sendFromTheEnd(user: string, page: Page, position: number): Promise<string> {
+    await page.getByRole('button', { name: spanish('end.sendDilemma.button') }).click();
+    const sheet = page.getByRole('dialog', { name: spanish('end.sendDilemma.title') });
+    const row = sheet
+      .getByRole('listitem')
+      .nth(position - 1)
+      .getByRole('button');
+    const chosen = (await row.textContent()) ?? '';
+    await row.click();
+    const { dilemmaId, text } = await this.#cameToSend(user, page);
+    if (!chosen.includes(onScreen(text))) {
+      throw new Error(`The sheet offered "${chosen}" and the steps came with "${text}"`);
+    }
+    return dilemmaId;
+  }
+
+  /**
+   * The first step, with the dilemma of the result the history keeps with its address, which the
+   * screen shows as text only, and the nickname of the device if it has none yet, as a player who
+   * never played writes it.
+   */
+  async #cameToSend(user: string, page: Page): Promise<ResultDilemmaToSend> {
+    await page.getByRole('heading', { name: SENT_SCREEN.who }).waitFor();
+    // The tests run in Node, which has no history: the page does.
+    const dilemma = await page.evaluate(() => {
+      const { state } = (globalThis as unknown as { history: { state: unknown } }).history;
+      return (state as { usr?: { dilemma?: ResultDilemmaToSend } } | null)?.usr?.dilemma;
+    });
+    if (!dilemma) throw new Error('The steps to send came with no dilemma of a result');
+    this.#dilemmasToSend.set(user, dilemma);
+    const nickname = page.getByRole('textbox', { name: SENT_SCREEN.nickname });
+    if ((await nickname.inputValue()) === '') await nickname.fill(user);
+    return dilemma;
+  }
+
+  /** The ambience checked on its step: past the first, with others written if nobody is. */
+  async ambienceToSendWith(sender: string): Promise<Ambience | undefined> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    if (await page.getByRole('heading', { name: SENT_SCREEN.who }).isVisible()) {
+      if ((await this.membersWrittenBy(sender)).length === 0) {
+        for (const other of OTHERS_TO_SEND_TO) await this.addMember(sender, other);
+      }
+      await this.toTheAmbienceStep(sender);
+    }
+    const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
+    await group.waitFor();
+    for (const radio of await group.locator('input[type="radio"]').all()) {
+      if (await radio.isChecked()) return (await radio.getAttribute('value')) as Ambience;
+    }
+    return undefined;
+  }
+
+  /** The first round of the settings, unfolded: its origin and, if specific, the dilemma it shows. */
+  async firstRoundToSendWith(
+    sender: string,
+  ): Promise<{ readonly origin: DilemmaOrigin; readonly dilemmaId: string | undefined }> {
+    const { page } = screenOf(this.#playerCalled(sender));
+    if (!(await page.getByRole('heading', { name: SENT_SCREEN.settings }).isVisible())) {
+      const ambience = await this.ambienceToSendWith(sender);
+      if (!ambience) throw new Error(`${sender} has no ambience checked`);
+      await this.toTheSettingsToSend(sender, ambience);
+    }
+    const head = page.getByRole('button', { name: roundHeadName(1) });
+    if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    const checked = page
+      .getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.origin(1) })
+      .getByRole('radio', { checked: true });
+    const name = ((await checked.textContent()) ?? '').trim();
+    const origin = (['random', 'specific', 'players'] as const).find(
+      (candidate) => name === ROUNDS_ON_SCREEN.origins[candidate](),
+    );
+    if (!origin) throw new Error(`The first round comes with the origin "${name}"`);
+    if (origin !== 'specific') return { origin, dilemmaId: undefined };
+    const shown = await page
+      .getByRole('button', { name: ROUNDS_ON_SCREEN.change(1), exact: true })
+      .locator('xpath=..')
+      .textContent();
+    const chosen = this.#dilemmasToSend.get(sender);
+    if (!chosen) throw new Error(`${sender} chose no dilemma of a result to send`);
+    const { dilemmaId, text } = chosen;
+    if (!shown?.includes(onScreen(text))) {
+      throw new Error(`The first round shows "${shown}", not the dilemma "${text}"`);
+    }
+    return { origin, dilemmaId };
+  }
+
   async sendScreenSeenBy(user: string): Promise<SendScreenView | undefined> {
     const { page } = screenOf(this.#playerCalled(user));
     if (
@@ -8698,6 +8826,23 @@ function sameRounds(
 
 /** Picks a single choice drawn as a card: its label, as the player taps it. */
 /** An ambience is a card: its radio is named after everything the card says, its name first. */
+/**
+ * Those the sender writes to get past the first step when the scenario writes nobody: two, as the
+ * ambiences played anonymously need three people.
+ */
+const OTHERS_TO_SEND_TO = ['Someone else', 'Someone more'];
+
+/** The dilemma of a result, as the steps to send a game come with it. */
+interface ResultDilemmaToSend {
+  readonly dilemmaId: string;
+  readonly text: string;
+}
+
+/** The text of a dilemma as a list shows it, with someone in its gap. */
+function onScreen(text: string): string {
+  return text.replaceAll(GAP_MARKER, spanish('pickDilemmas.someone'));
+}
+
 async function chooseAmbience(within: Page | Locator, name: string): Promise<void> {
   const radio = within.getByRole('radio', { name: new RegExp(`^${escaped(name)}`) });
   // The radio is not drawn: the card is its label.

@@ -776,9 +776,13 @@ export interface GameDriver {
   /**
    * The host starts the game and every player opens it. With a number of dilemmas, the game has
    * that many rounds: those a step set keep their setting, and the host makes the others specific
-   * with dilemmas of the test data with the two usual options.
+   * with dilemmas of the test data with the two usual options. With the rounds of the ambience, the
+   * game plays those the room has as they are, so it keeps its ambience.
    */
-  startDecisionPhase(dilemmaCount?: number): Promise<void>;
+  startDecisionPhase(
+    dilemmaCount?: number,
+    options?: { readonly roundsOfTheAmbience?: boolean },
+  ): Promise<void>;
   /** Everything every other player received, of any kind and about anyone. */
   messagesReceivedByOthers(player: string): Promise<object[]>;
   /** The votes the driver cast for `player`, to look for them where they must not be. */
@@ -1403,6 +1407,24 @@ export interface GameDriver {
   senderOfTheSentGame(): Promise<string>;
   /** From the end of the result of the sent game, `user` chooses to send another to the group. */
   chooseToSendAnother(user: string): Promise<void>;
+  /** From the result of today's classic dilemma, which they voted, `user` sends it to a group. */
+  chooseToSendTheDailyDilemma(user: string): Promise<void>;
+  /**
+   * At the end of the game of the room, `user` chooses the dilemma in that position (from 1) to
+   * send it to a group; the id of the dilemma.
+   */
+  chooseToSendADilemmaOfTheGame(user: string, position: number): Promise<string>;
+  /**
+   * At the end of the result of the sent game, `user` chooses its dilemma in that position (from 1)
+   * to send it to a group; the id of the dilemma.
+   */
+  chooseToSendADilemmaOfTheSentGame(user: string, position: number): Promise<string>;
+  /** The ambience the steps of `sender` come with; none to choose. */
+  ambienceToSendWith(sender: string): Promise<Ambience | undefined>;
+  /** The first round of the game `sender` would send: where its dilemma comes from, and which. */
+  firstRoundToSendWith(
+    sender: string,
+  ): Promise<{ readonly origin: DilemmaOrigin; readonly dilemmaId: string | undefined }>;
   /** Where `user` is on the steps to send a game, and what they have written; none out of them. */
   sendScreenSeenBy(user: string): Promise<SendScreenView | undefined>;
 
