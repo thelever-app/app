@@ -985,7 +985,11 @@ export class E2eLeagues {
     for (const group of await groups.all()) {
       await group.getByRole('radio', { name: OPTION_TEXTS[1], exact: true }).click();
     }
-    await page.getByRole('button', { name: spanish('league.newcomers.see', { count }) }).click();
+    // «Ver su voto» when any of them has answered; «Listo» while none has.
+    await page
+      .getByRole('button', { name: spanish('league.newcomers.see', { count }) })
+      .or(page.getByRole('button', { name: spanish('predict.next'), exact: true }))
+      .click();
     await page.getByTestId('league-reveal').waitFor();
   }
 
@@ -1492,6 +1496,7 @@ export class E2eLeagues {
       .click();
     const { page } = await this.#parts.screenOf(this.#deviceOf(founder));
     await page
+      .getByRole('dialog', { name: spanish('league.takeOut.title', { nickname: member }) })
       .getByRole('button', { name: spanish('league.takeOut.confirm', { nickname: member }) })
       .click();
     await sheet.locator(`[data-taken-out="${member}"]`).waitFor();
