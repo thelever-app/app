@@ -1,3 +1,4 @@
+import type { AmbienceOrCustom } from '../../domain/vos/ambience.vo.ts';
 import { requestsToComeBackFor, type RequestToComeBackView } from './get-room-state.use-case.ts';
 import type {
   DidNotVoteReason,
@@ -44,6 +45,8 @@ export interface GetGameStateOutput {
   readonly playerId: string;
   /** The code of the room, so the players can invite others during the game. */
   readonly code: string;
+  /** The ambience whose configuration the room had when the game started, or custom. */
+  readonly ambience: AmbienceOrCustom;
   /** Only for the host: who was expelled and asks to come back, in the order they asked. */
   readonly requestsToComeBack: readonly RequestToComeBackView[];
   /** The round in progress: which dilemma, its phase and when its time runs out. */
@@ -282,6 +285,7 @@ export class GetGameStateUseCase {
       roomVersion: room.version,
       playerId,
       code: room.code,
+      ambience: game.settings.ambience,
       requestsToComeBack: requestsToComeBackFor(room, playerId),
       round: {
         position: round.position,

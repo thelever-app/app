@@ -60,6 +60,8 @@ export interface SendGameInput {
   readonly playedDilemmaIds?: readonly string[];
   /** Whether it is another one to the same group, from the end of a sent game. */
   readonly fromAnother?: boolean;
+  /** The result whose dilemma the sender sends to a group, if from one. */
+  readonly fromDilemma?: 'daily' | 'room' | 'sent-game';
 }
 
 export interface SentGameSettingsInput {
@@ -200,6 +202,7 @@ export class SendGameUseCase {
       members,
       deadlineHours: gameSettings.deadlineHours,
       fromAnother: input.fromAnother === true,
+      fromDilemma: input.fromDilemma ?? null,
     });
     return { sentGameId: game.id, deadlineAt: game.deadlineAt };
   }
@@ -219,7 +222,9 @@ export class SendGameUseCase {
     const specificIds = changed.rounds.flatMap((round) =>
       round.origin === 'specific' ? [round.dilemmaId] : [],
     );
-    const found = await findRoundDilemmas(this.#dilemmaCatalog, dilemmaLanguage, specificIds);
+    const found = await findRoundDilemmas(this.#dilemmaCatalog, dilemmaLanguage, specificIds, {
+      alsoInExploration: true,
+    });
     const rounds = changed.rounds.map((change, index): RoundSnapshot => {
       const id = index + 1;
       if (change.origin === 'random') {

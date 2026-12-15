@@ -49,6 +49,7 @@ describe('PostgresAnalyticsEventRepository with the sent games', () => {
         members: 4,
         deadlineHours: 24,
         fromAnother: false,
+        fromDilemma: 'daily',
       },
       { kind: 'sent-game-claimed', sentGameId: 'sent-1' },
       { kind: 'sent-game-finished', sentGameId: 'sent-1' },

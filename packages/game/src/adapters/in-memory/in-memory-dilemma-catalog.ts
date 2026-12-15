@@ -52,24 +52,12 @@ export class InMemoryDilemmaCatalog implements DilemmaCatalog {
   readonly #dilemmas: Map<string, Required<InMemoryDilemma>>;
 
   constructor(dilemmas: readonly InMemoryDilemma[]) {
-    this.#dilemmas = new Map(
-      dilemmas.map((dilemma) => [
-        dilemma.dilemmaId,
-        {
-          language: 'es',
-          translations: [],
-          minimumAge: 16,
-          category: 'life-and-death',
-          tags: [],
-          status: 'in-catalog',
-          compromising: false,
-          type: 'standard',
-          scale: 'everyday',
-          fixedOrder: false,
-          ...dilemma,
-        },
-      ]),
-    );
+    this.#dilemmas = new Map(dilemmas.map((dilemma) => [dilemma.dilemmaId, withDefaults(dilemma)]));
+  }
+
+  /** Dilemmas brought a dilemma into the catalog: the tests play the part of Dilemmas. */
+  add(dilemma: InMemoryDilemma): void {
+    this.#dilemmas.set(dilemma.dilemmaId, withDefaults(dilemma));
   }
 
   /** Moderation took the dilemma out of the catalog, or brought it back: the tests play the part of Dilemmas. */
@@ -202,4 +190,20 @@ function hasGap({ text, options }: InMemoryDilemma): boolean {
   return [text, ...options.map((option) => option.text)].some((field) =>
     field.includes(GAP_MARKER),
   );
+}
+
+function withDefaults(dilemma: InMemoryDilemma): Required<InMemoryDilemma> {
+  return {
+    language: 'es',
+    translations: [],
+    minimumAge: 16,
+    category: 'life-and-death',
+    tags: [],
+    status: 'in-catalog',
+    compromising: false,
+    type: 'standard',
+    scale: 'everyday',
+    fixedOrder: false,
+    ...dilemma,
+  };
 }

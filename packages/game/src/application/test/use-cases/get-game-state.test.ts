@@ -71,6 +71,17 @@ describe('GetGameStateUseCase', () => {
       expect(state.playersToPredict).toEqual([]);
     });
 
+    it('should say the ambience the game started with, so a dilemma of it goes to another group with it', async () => {
+      // Arrange
+      const { getGameState, gameId, luisId } = await gameInDecisionPhase('nominal');
+
+      // Act
+      const state = await getGameState.execute({ gameId, playerId: luisId, language: 'es' });
+
+      // Assert
+      expect(state.ambience).toBe('classic');
+    });
+
     it('should return every other player to predict in a nominal room', async () => {
       // Arrange
       const { getGameState, gameId, anaId, luisId, martaId } = await gameInDecisionPhase('nominal');
