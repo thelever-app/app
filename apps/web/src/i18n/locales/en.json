@@ -355,7 +355,8 @@
     "duplicate-dilemma": "That dilemma is already in another round.",
     "first-access-required": "Before playing, finish setting up the app.",
     "adults-only-room": "This room is only for people 18 or over.",
-    "minor-in-room": "Someone in the room is under 18."
+    "minor-in-room": "Someone in the room is under 18.",
+    "dilemma-not-suitable": "One of the dilemmas doesn't fit these settings. Change it or change the settings."
   },
   "home": {
     "back": "Back",

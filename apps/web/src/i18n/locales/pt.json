@@ -379,7 +379,8 @@
     "duplicate-dilemma": "Esse dilema já está noutra ronda.",
     "first-access-required": "Antes de jogar, termina a primeira entrada.",
     "adults-only-room": "Esta sala é só para maiores de 18 anos.",
-    "minor-in-room": "Há alguém com menos de 18 anos na sala."
+    "minor-in-room": "Há alguém com menos de 18 anos na sala.",
+    "dilemma-not-suitable": "Um dos dilemas não encaixa nestas definições. Muda-o ou muda as definições."
   },
   "home": {
     "back": "Voltar",

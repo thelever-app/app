@@ -577,6 +577,11 @@ function SettingsStep({
     const { deadlineHours, predictions, ...play } = settings;
     // Untouched, the server plays the ambience as it sets it: never with the dilemma of a result.
     const asTheAmbience = shown === ambience && play.newDilemmas && wizard.dilemma === undefined;
+    const [first] = sentRoundsOf(rounds);
+    const fromDilemma =
+      wizard.dilemma && first?.origin === 'specific' && first.dilemmaId === wizard.dilemma.dilemmaId
+        ? wizard.dilemma.from
+        : undefined;
     const request: SendGameRequestDto = {
       nickname: wizard.nickname.trim(),
       avatar: wizard.avatar,
@@ -589,7 +594,8 @@ function SettingsStep({
       dilemmaLanguage: language,
       playedDilemmaIds: playedDilemmas(),
       ...(wizard.fromAnother && { fromAnother: true }),
-      ...(wizard.dilemma && { fromDilemma: wizard.dilemma.from }),
+      // Only while the first round still plays the dilemma of the result.
+      ...(fromDilemma && { fromDilemma }),
       ...(!asTheAmbience && { settings: { ...play, rounds: sentRoundsOf(rounds) } }),
     };
     setSending(true);

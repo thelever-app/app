@@ -379,7 +379,8 @@
     "duplicate-dilemma": "Quel dilemma è già in un altro turno.",
     "first-access-required": "Prima di giocare, completa il primo accesso.",
     "adults-only-room": "Questa stanza è solo per maggiori di 18 anni.",
-    "minor-in-room": "Nella stanza c’è qualcuno con meno di 18 anni."
+    "minor-in-room": "Nella stanza c’è qualcuno con meno di 18 anni.",
+    "dilemma-not-suitable": "Uno dei dilemmi non è adatto a queste impostazioni. Cambialo o cambia le impostazioni."
   },
   "home": {
     "back": "Indietro",

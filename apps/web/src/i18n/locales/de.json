@@ -355,7 +355,8 @@
     "duplicate-dilemma": "Dieses Dilemma ist schon in einer anderen Runde.",
     "first-access-required": "Schließe vor dem Spielen die Ersteinrichtung ab.",
     "adults-only-room": "Dieser Raum ist nur für Personen ab 18.",
-    "minor-in-room": "Jemand im Raum ist unter 18."
+    "minor-in-room": "Jemand im Raum ist unter 18.",
+    "dilemma-not-suitable": "Eines der Dilemmas passt nicht zu diesen Einstellungen. Ändere es oder die Einstellungen."
   },
   "home": {
     "back": "Zurück",

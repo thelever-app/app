@@ -129,16 +129,19 @@ function measureOn(context: CanvasRenderingContext2D, palette: Palette): Measure
  * Draws the card on the whole canvas: the stripes of the track on top, what it says between the
  * safe zones of a story and, at its foot, the invitation with «thelever.app» and La Palanca. The
  * fonts load first, to measure with them, and the images next, so it resolves once all is drawn.
+ * A card the player no longer wants by then, as when they hide their vote meanwhile, is not drawn.
  */
 export async function drawCard(
   context: CanvasRenderingContext2D,
   content: CardContent,
   myVote: string,
+  stillWanted: () => boolean = () => true,
 ): Promise<void> {
   const palette = paletteOf();
   await fontsFor(palette);
   const { paints } = layoutCard(content, myVote, measureOn(context, palette));
   const images = await imagesOf(paints);
+  if (!stillWanted()) return;
 
   context.save();
   context.fillStyle = palette.color('bg');

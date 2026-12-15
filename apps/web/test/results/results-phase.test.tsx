@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import type { GameStateDto } from '@thelever-app/protocol';
+import { GAP_MARKER, type GameStateDto } from '@thelever-app/protocol';
 import { playedDilemmas } from '../../src/game/played-dilemmas.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResultsPhase } from '../../src/phases/results-phase.tsx';
@@ -332,9 +332,32 @@ describe('ResultsPhase', () => {
   });
 
   describe('the end of the game', () => {
-    it('should let the player send a dilemma they played to another group, in the ambience of the room', async () => {
+    it('should offer to send to another group no dilemma about someone of the group, which a small group would not play', async () => {
       // Arrange
-      const { t } = await renderPhase({ ...atStage('ended'), ambience: 'spicy' });
+      const ended = atStage('ended');
+      const game = {
+        ...ended,
+        dilemmas: ended.dilemmas.map((dilemma, index) =>
+          index === 1 ? { ...dilemma, text: `¿Qué haría ${GAP_MARKER}?` } : dilemma,
+        ),
+      };
+      const { t } = await renderPhase(game);
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('end.sendDilemma.button') }));
+
+      // Assert
+      const sheet = screen.getByRole('dialog', { name: t('end.sendDilemma.title') });
+      expect(
+        within(sheet)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['1Texto del dilema 1', '2Texto del dilema 3']);
+    });
+
+    it('should let the player leave the room to send a dilemma they played to another group, in the ambience of the room', async () => {
+      // Arrange
+      const { connection, t } = await renderPhase({ ...atStage('ended'), ambience: 'spicy' });
       fireEvent.click(screen.getByRole('button', { name: t('end.sendDilemma.button') }));
       const sheet = screen.getByRole('dialog', { name: t('end.sendDilemma.title') });
       const offered = within(sheet)
@@ -356,6 +379,7 @@ describe('ResultsPhase', () => {
         ambience: 'spicy',
         dilemma: { dilemmaId: 'test-dilemma-2', text: 'Texto del dilema 2', from: 'room' },
       });
+      expect(connection.send).toHaveBeenCalledWith({ type: 'leave-room' });
     });
 
     it('should keep the game in the history once, and offer to sign in to keep it', async () => {

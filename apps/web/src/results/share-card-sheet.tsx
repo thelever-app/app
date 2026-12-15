@@ -42,7 +42,7 @@ export function ShareCardSheet({
     const context = canvas?.getContext('2d');
     if (!open || !context) return;
     let current = true;
-    void drawCard(context, content, t('daily.card.myVote')).then(() => {
+    void drawCard(context, content, t('daily.card.myVote'), () => current).then(() => {
       if (current) setDrawn(content);
     });
     return () => {

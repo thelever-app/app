@@ -73,6 +73,8 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
         onLeave={leave}
         onRematch={() => send({ type: 'start-rematch' })}
         onSendDilemma={({ dilemmaId, text }) => {
+          // Who sends leaves the room, as from any other way out; its link brings them back.
+          send({ type: 'leave-room' });
           const state: SendDilemma = {
             ambience: game.ambience,
             dilemma: { dilemmaId, text, from: 'room' },

@@ -379,7 +379,8 @@
     "duplicate-dilemma": "Aquest dilema ja és en una altra ronda.",
     "first-access-required": "Abans de jugar, acaba la primera entrada.",
     "adults-only-room": "Aquesta sala és només per a majors de 18 anys.",
-    "minor-in-room": "Hi ha algú menor de 18 a la sala."
+    "minor-in-room": "Hi ha algú menor de 18 a la sala.",
+    "dilemma-not-suitable": "Un dels dilemes no encaixa amb aquests ajustos. Canvia'l o canvia els ajustos."
   },
   "home": {
     "back": "Tornar",

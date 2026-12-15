@@ -1,3 +1,4 @@
+import { GAP_MARKER } from '@thelever-app/protocol';
 import { inRoom, type PlayState } from '../game/play-state.ts';
 import { rememberFinishedGame } from '../install/install-offer-state.ts';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -87,7 +88,14 @@ export function EndScreen({
   const inGame = room?.inGame ?? true;
   const playedIds = inGame ? playedIn(game) : [];
   const played = playedIds.join();
-  const playedDilemmas = game.dilemmas.filter(({ dilemmaId }) => playedIds.includes(dilemmaId));
+  // A dilemma about someone of the group is left out: a small group it is sent to would not play it.
+  const playedDilemmas = game.dilemmas.filter(
+    ({ dilemmaId, text, options }) =>
+      playedIds.includes(dilemmaId) &&
+      ![text, ...options.map((option) => option.text)].some((written) =>
+        written.includes(GAP_MARKER),
+      ),
+  );
   useEffect(() => {
     if (played === '') return;
     rememberPlayed(played.split(','));
