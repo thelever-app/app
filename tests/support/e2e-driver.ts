@@ -3248,8 +3248,10 @@ export class E2eDriver implements GameDriver {
     const divisive = game.dilemmas.findIndex(({ text }) =>
       lines.includes(text.replaceAll(GAP_MARKER, someone)),
     );
+    // The card of the group opens with «Nuestra partida» over its headline; the player's, with it.
+    const ofTheGroup = lines[0] === spanish('card.ourGame');
     return {
-      headline: lines[1] ?? '',
+      headline: (ofTheGroup ? lines[1] : lines[0]) ?? '',
       titles: TitleDto.options
         .map((title) => spanish(`results.titles.${title}`))
         .filter((name) => lines.some((line) => line === name || line.startsWith(`${name}, `))),
