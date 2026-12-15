@@ -1,3 +1,4 @@
+import type { AvatarFace, AvatarHair, PlayerColor } from '@thelever-app/avatar';
 import type {
   Category,
   DilemmaStatus,
@@ -11,11 +12,8 @@ import type {
   Category as RoomCategory,
   DilemmaType as RoomDilemmaType,
   Scale as RoomScale,
-  AvatarFace,
-  AvatarHair,
   DilemmaLanguage,
   DilemmaOrigin,
-  PlayerColor,
   RoomVariant,
   TimePerDilemmaSeconds,
   DidNotVoteReason,
@@ -434,7 +432,25 @@ export interface Database {
     position: number;
     /** The share predicted for each option, by its position; null for a vote given in a league. */
     world_prediction: number[] | null;
+    /** Whether its player saw how the world voted it, after which a league vote cannot predict it. */
+    world_seen: Generated<boolean>;
     kept_until: Date;
+  };
+  /** The world points of each identity in each daily dilemma, fixed when its day ends everywhere. */
+  world_points: {
+    identity: string;
+    day: string;
+    ambience: 'classic' | 'spicy';
+    points: number;
+  };
+  /** The world nickname and avatar each identity chose to show in the world ranking. */
+  world_nicknames: {
+    id: string;
+    identity: string;
+    nickname: string;
+    avatar_face: AvatarFace;
+    avatar_hair: AvatarHair;
+    avatar_color: PlayerColor;
   };
   leagues: {
     id: string;
@@ -743,6 +759,8 @@ export type DilemmasTables = Pick<
   | 'daily_dilemma_schedule'
   | 'daily_votes'
   | 'daily_reminders'
+  | 'world_points'
+  | 'world_nicknames'
 >;
 
 /** The tables of Game: its adapters see only these, never those of another context (ADR 0001). */

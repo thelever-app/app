@@ -58,6 +58,7 @@ describe('PostgresDailyVoteRepository', () => {
     version: 2,
     position: 1,
     worldPrediction: [40, 60],
+    worldSeen: false,
     keptUntil: new Date('2026-12-12T12:00:00.123Z'),
   };
 
@@ -70,6 +71,30 @@ describe('PostgresDailyVoteRepository', () => {
     expect(await votes.find('TestIdentity', 'TestClassic', 2)).toEqual(vote);
     expect(await votes.find('TestIdentity', 'TestClassic', 1)).toBeUndefined();
     expect(await votes.findOf('TestIdentity')).toEqual([vote]);
+  });
+
+  it('should keep whether its player saw how the world voted it', async () => {
+    await emptyTables(database.db());
+    const votes = new PostgresDailyVoteRepository(database.db());
+    await votes.save({ ...vote, worldPrediction: null });
+
+    await votes.save({ ...vote, worldPrediction: null, worldSeen: true });
+
+    expect((await votes.find('TestIdentity', 'TestClassic', 2))?.worldSeen).toBe(true);
+  });
+
+  it('should find every vote of a day and ambience', async () => {
+    await emptyTables(database.db());
+    const votes = new PostgresDailyVoteRepository(database.db());
+    await votes.save(vote);
+    await votes.save({ ...vote, identity: 'TestOther' });
+    await votes.save({ ...vote, identity: 'TestThird', day: '2026-12-11' });
+    await votes.save({ ...vote, identity: 'TestFourth', ambience: 'spicy' });
+
+    expect(await votes.findOfDay('2026-12-10', 'classic')).toEqual([
+      vote,
+      { ...vote, identity: 'TestOther' },
+    ]);
   });
 
   it('should forget the votes kept until before an instant, and those of an identity', async () => {

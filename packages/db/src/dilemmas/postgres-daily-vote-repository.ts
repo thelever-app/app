@@ -1,5 +1,5 @@
-import type { DailyVote, DailyVoteRepository } from '@thelever-app/dilemmas';
-import type { Kysely } from 'kysely';
+import type { DailyAmbience, DailyVote, DailyVoteRepository } from '@thelever-app/dilemmas';
+import type { Kysely, Selectable } from 'kysely';
 import type { DilemmasTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 
@@ -16,6 +16,7 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
       ambience: vote.ambience,
       position: vote.position,
       world_prediction: vote.worldPrediction && [...vote.worldPrediction],
+      world_seen: vote.worldSeen,
       kept_until: vote.keptUntil,
     };
     await (currentTransaction<DilemmasTables>() ?? this.#db)
@@ -54,6 +55,17 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
     return rows.map(voteOf);
   }
 
+  async findOfDay(day: string, ambience: DailyAmbience): Promise<DailyVote[]> {
+    const rows = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .selectFrom('daily_votes')
+      .selectAll()
+      .where('day', '=', day)
+      .where('ambience', '=', ambience)
+      .orderBy('identity')
+      .execute();
+    return rows.map(voteOf);
+  }
+
   async forgetKeptUntilBefore(at: Date): Promise<number> {
     const result = await (currentTransaction<DilemmasTables>() ?? this.#db)
       .deleteFrom('daily_votes')
@@ -70,7 +82,7 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
   }
 }
 
-function voteOf(row: DilemmasTables['daily_votes']): DailyVote {
+function voteOf(row: Selectable<DilemmasTables['daily_votes']>): DailyVote {
   return {
     identity: row.identity,
     day: row.day,
@@ -79,6 +91,7 @@ function voteOf(row: DilemmasTables['daily_votes']): DailyVote {
     version: row.dilemma_version,
     position: row.position,
     worldPrediction: row.world_prediction,
+    worldSeen: row.world_seen,
     keptUntil: new Date(row.kept_until),
   };
 }
