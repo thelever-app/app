@@ -594,6 +594,22 @@ const FIRST_AVATAR: Avatar = (() => {
 })();
 
 /** Test data: someone a player could send a game to. */
+/**
+ * Whether the sheet to send a dilemma to another group offers it: not one about someone of the
+ * group, which a small group would not play.
+ */
+function withoutTheGap({
+  text,
+  options,
+}: {
+  readonly text: string;
+  readonly options: readonly { readonly text: string }[];
+}): boolean {
+  return ![text, ...options.map((option) => option.text)].some((written) =>
+    written.includes(GAP_MARKER),
+  );
+}
+
 const SOMEONE_ELSE = 'Someone else';
 
 /** Test data: the id of a link that leads to no sent game. */
@@ -5218,7 +5234,7 @@ export class AcceptanceDriver implements GameDriver {
   async chooseToSendADilemmaOfTheGame(user: string, position: number): Promise<string> {
     const { stage, ambience, dilemmas } = await this.#gameStateOf(user);
     if (stage.kind !== 'ended') throw new Error(`${user} is not at the end of the game`);
-    const dilemma = dilemmas[position - 1];
+    const dilemma = dilemmas.filter(withoutTheGap)[position - 1];
     if (!dilemma) throw new Error(`The game has no dilemma ${position}`);
     await this.#toSendFromAResult(user, ambience, { dilemmaId: dilemma.dilemmaId, from: 'room' });
     return dilemma.dilemmaId;
@@ -5227,7 +5243,7 @@ export class AcceptanceDriver implements GameDriver {
   async chooseToSendADilemmaOfTheSentGame(user: string, position: number): Promise<string> {
     const view = await this.#sentGameViewOf(user);
     if (!view.you || !view.result) throw new Error(`${user} is not at the end of a sent game`);
-    const dilemma = view.you.dilemmas[position - 1];
+    const dilemma = view.you.dilemmas.filter(withoutTheGap)[position - 1];
     if (!dilemma) throw new Error(`The sent game has no dilemma ${position}`);
     await this.#toSendFromAResult(user, view.settings.ambience, {
       dilemmaId: dilemma.dilemmaId,
