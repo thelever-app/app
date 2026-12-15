@@ -920,7 +920,7 @@
       "points": {
         "play": {
           "title": "Seulement pour jouer.",
-          "text": "Nous utilisons tes votes, prédictions et réactions pour jouer, en groupe, dans ta ligue ou seul·e, et voir le résultat. Quand tu votes seul·e, ton vote s’ajoute, sans ton nom, au résultat mondial de ce dilemme, et nous gardons seulement une trace indiquant que tu y as déjà voté ; ton vote au dilemme du jour est aussi gardé jusqu’au lendemain de la fin de ce jour, pour te montrer le résultat et pour tes ligues."
+          "text": "Nous utilisons tes votes, prédictions et réactions pour jouer, en groupe, dans ta ligue ou seul·e, et voir le résultat. Quand tu votes seul·e, ton vote s’ajoute, sans ton nom, au résultat mondial de ce dilemme, et nous gardons seulement une trace indiquant que tu y as déjà voté ; ton vote au dilemme du jour est aussi gardé jusqu’au lendemain de la fin de ce jour, pour te montrer le résultat et pour tes ligues. Les points de tes prédictions de la répartition du monde comptent dans le classement mondial du dilemme du jour."
         },
         "notSold": {
           "title": "Nous ne les vendons pas et ne les utilisons pas pour la publicité.",
@@ -928,11 +928,11 @@
         },
         "group": {
           "title": "Seul ton groupe les voit,",
-          "text": "dans la révélation de chaque dilemme, ou ta ligue, dans la révélation du jour. Dans une salle anonyme, même pas : seulement la répartition, sans noms."
+          "text": "dans la révélation de chaque dilemme, ou ta ligue, dans la révélation du jour. Dans une salle anonyme, même pas : seulement la répartition, sans noms. Dans le classement mondial, tout le monde voit les 20 premiers de la semaine avec leurs points, jamais leurs votes, sous le pseudo choisi ou en anonyme."
         },
         "deleted": {
           "title": "Ils sont supprimés dans les 24 heures",
-          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, et ton historique, sur ton téléphone et, si tu as un compte, aussi dans ton compte, jusqu’à ce que tu le supprimes. Dans une salle nominative, la répartition reste aussi dans l’historique des autres."
+          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, tes points du classement mondial, 8 semaines, et ton historique, sur ton téléphone et, si tu as un compte, aussi dans ton compte, jusqu’à ce que tu le supprimes. Dans une salle nominative, la répartition reste aussi dans l’historique des autres."
         },
         "decide": {
           "title": "C’est toi qui décides.",
@@ -1833,5 +1833,39 @@
     "label": "Dilemme du jour de TheLever",
     "hook": "Vote et devine combien pensent comme toi.",
     "play": "Jouer sur TheLever.app"
+  },
+  "worldRanking": {
+    "eyebrow": "Dilemme du jour · Cette semaine",
+    "title": "Classement mondial",
+    "week": "Du {{from}} au {{to}}. Il repart de zéro chaque lundi.",
+    "yourPlace": "Ta place",
+    "place": "{{position, number}}e sur {{players, number}}",
+    "points_one": "{{count}} point cette semaine.",
+    "points_other": "{{count, number}} points cette semaine.",
+    "points_many": "{{count, number}} points cette semaine.",
+    "today_one": "Ton {{count}} point d'aujourd'hui compte quand la journée se termine.",
+    "today_other": "Tes {{count, number}} points d'aujourd'hui comptent quand la journée se termine.",
+    "today_many": "Tes {{count, number}} points d'aujourd'hui comptent quand la journée se termine.",
+    "noPlace": "Pas encore de points cette semaine.",
+    "goesAs": "Tu apparais comme",
+    "anonymous": "Anonyme",
+    "choose": "Choisir un nom et un avatar",
+    "change": "Changer",
+    "lastWeek": "La semaine dernière, tu as fini {{position, number}}e sur {{players, number}}.",
+    "first": "Les 20 premiers",
+    "nobody": "Personne pour l'instant cette semaine.",
+    "menuOf": "Menu de {{name}}",
+    "report": "Signaler le pseudo",
+    "back": "Retour",
+    "loading": "Chargement du classement…",
+    "rank_one": "{{position, number}}e sur {{players, number}} cette semaine · {{count}} point",
+    "rank_other": "{{position, number}}e sur {{players, number}} cette semaine · {{count, number}} points",
+    "rank_many": "{{position, number}}e sur {{players, number}} cette semaine · {{count, number}} points",
+    "noRank": "Pas encore de place cette semaine",
+    "pending": "Les points de ta prédiction d'aujourd'hui comptent quand la journée se termine.",
+    "answered": "Tu as répondu dans la ligue",
+    "offer": "Facultatif. Si tu prédis la répartition du monde, tes points comptent dans le classement mondial.",
+    "notNow": "Pas maintenant",
+    "add": "Ajouter au classement"
   }
 }

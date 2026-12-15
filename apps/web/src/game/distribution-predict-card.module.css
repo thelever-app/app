@@ -163,3 +163,10 @@
 .next {
   composes: next from './predict-card.module.css';
 }
+
+/* Leaving without predicting, next to the way on: «Ahora no». */
+.skip {
+  composes: secondary from '../styles/buttons.module.css';
+  flex: none;
+  padding: 0 var(--space-4);
+}

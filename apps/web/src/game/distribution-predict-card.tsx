@@ -3,7 +3,13 @@ import {
   type PredictedShare,
 } from '@thelever-app/game/distribution-prediction';
 import { GAP_MARKER, type GameStateDto } from '@thelever-app/protocol';
-import { type CSSProperties, type KeyboardEvent, type SyntheticEvent, useId } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type SyntheticEvent,
+  useId,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { FooterBack } from '../components/footer-back.tsx';
 import { Icon } from '../components/icon.tsx';
@@ -33,6 +39,13 @@ interface DistributionPredictCardProps {
   readonly nextLabel?: string | undefined;
   /** What it asks, where it is not the group but the world: voting alone. */
   readonly texts?: { readonly question: string; readonly hint: string } | undefined;
+  /**
+   * What goes first in place of the steps of the answer and the vote, where the prediction comes
+   * on its own after answering: the world after answering in a league.
+   */
+  readonly intro?: ReactNode;
+  /** In place of the way back, a way to leave without predicting: «Ahora no». */
+  readonly skip?: { readonly label: string; readonly onClick: () => void } | undefined;
 }
 
 /** The keys that move a bar; any other, a Tab that lands on it, changes nothing to send. */
@@ -70,6 +83,8 @@ export function DistributionPredictCard({
   onReady,
   nextLabel,
   texts,
+  intro,
+  skip,
 }: DistributionPredictCardProps) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -103,8 +118,8 @@ export function DistributionPredictCard({
   return (
     <>
       <main className={styles.main} tabIndex={0}>
-        <AnswerSteps current="prediction" withVote={vote !== null} />
-        {vote === null ? (
+        {intro ?? <AnswerSteps current="prediction" withVote={vote !== null} />}
+        {intro ? null : vote === null ? (
           <AboutYou
             dilemma={dilemma}
             personInTheGap={personInTheGap}
@@ -212,7 +227,13 @@ export function DistributionPredictCard({
         </section>
       </main>
       <footer className={styles.footer}>
-        {onBack && <FooterBack label={t('predict.back')} onClick={onBack} />}
+        {skip ? (
+          <button type="button" className={styles.skip} onClick={skip.onClick}>
+            {skip.label}
+          </button>
+        ) : (
+          onBack && <FooterBack label={t('predict.back')} onClick={onBack} />
+        )}
         <button type="button" className={styles.next} disabled={isSending} onClick={onReady}>
           {nextLabel ?? t('predict.next')}
         </button>

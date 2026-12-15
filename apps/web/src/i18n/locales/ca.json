@@ -920,7 +920,7 @@
       "points": {
         "play": {
           "title": "Només per jugar.",
-          "text": "Fem servir els teus vots, prediccions i reaccions per jugar, en grup, a la teva lliga o sol, i veure el resultat. Quan votes sol, el teu vot suma, sense el teu nom, al resultat mundial d’aquell dilema, i només guardem constància que ja l’has votat; el teu vot del dilema del dia, a més, el guardem fins a un dia després que acabi, per ensenyar-te el resultat i per a les teves lligues."
+          "text": "Fem servir els teus vots, prediccions i reaccions per jugar, en grup, a la teva lliga o sol, i veure el resultat. Quan votes sol, el teu vot suma, sense el teu nom, al resultat mundial d’aquell dilema, i només guardem constància que ja l’has votat; el teu vot del dilema del dia, a més, el guardem fins a un dia després que acabi, per ensenyar-te el resultat i per a les teves lligues. Els punts de les teves prediccions del repartiment del món compten a la classificació mundial del dilema del dia."
         },
         "notSold": {
           "title": "No els venem ni els fem servir per a anuncis.",
@@ -928,11 +928,11 @@
         },
         "group": {
           "title": "Només els veu el teu grup,",
-          "text": "a la revelació de cada dilema, o la teva lliga, a la revelació del dia. En una sala anònima, ni això: només el repartiment, sense noms."
+          "text": "a la revelació de cada dilema, o la teva lliga, a la revelació del dia. En una sala anònima, ni això: només el repartiment, sense noms. A la classificació mundial, tothom veu els 20 primers de la setmana amb els seus punts, mai els seus vots, amb el sobrenom que han triat o com a anònims."
         },
         "deleted": {
           "title": "S’esborren en 24 hores",
-          "text": "des que es tanca la sala, la partida o el dia de la lliga, i el teu vot del dilema del dia, des que aquell dia acaba a tot el món. Només queden els punts de la teva lliga, fins que es tanca la setmana següent, i el teu historial, al mòbil i, si tens compte, també en el compte, fins que l’esborris. En una sala nominal, el repartiment queda també a l’historial dels altres."
+          "text": "des que es tanca la sala, la partida o el dia de la lliga, i el teu vot del dilema del dia, des que aquell dia acaba a tot el món. Només queden els punts de la teva lliga, fins que es tanca la setmana següent, els teus punts de la classificació mundial, 8 setmanes, i el teu historial, al mòbil i, si tens compte, també en el compte, fins que l’esborris. En una sala nominal, el repartiment queda també a l’historial dels altres."
         },
         "decide": {
           "title": "Tu decideixes.",
@@ -1833,5 +1833,39 @@
     "label": "Dilema del dia de TheLever",
     "hook": "Vota i endevina quants pensen com tu.",
     "play": "Juga a TheLever.app"
+  },
+  "worldRanking": {
+    "eyebrow": "Dilema del dia · Aquesta setmana",
+    "title": "Classificació mundial",
+    "week": "Del {{from}} al {{to}}. Cada dilluns torna a començar de zero.",
+    "yourPlace": "El teu lloc",
+    "place": "{{position, number}}. de {{players, number}}",
+    "points_one": "{{count}} punt aquesta setmana.",
+    "points_other": "{{count, number}} punts aquesta setmana.",
+    "points_many": "{{count, number}} punts aquesta setmana.",
+    "today_one": "El teu {{count}} punt d'avui compta quan acabi el dia.",
+    "today_other": "Els teus {{count, number}} punts d'avui compten quan acabi el dia.",
+    "today_many": "Els teus {{count, number}} punts d'avui compten quan acabi el dia.",
+    "noPlace": "Encara sense punts aquesta setmana.",
+    "goesAs": "Surts com a",
+    "anonymous": "Anònim",
+    "choose": "Triar nom i avatar",
+    "change": "Canviar",
+    "lastWeek": "La setmana passada vas quedar {{position, number}}. de {{players, number}}.",
+    "first": "Els 20 primers",
+    "nobody": "Encara no hi ha ningú aquesta setmana.",
+    "menuOf": "Menú de {{name}}",
+    "report": "Reportar l'àlies",
+    "back": "Tornar",
+    "loading": "Carregant la classificació…",
+    "rank_one": "{{position, number}}. de {{players, number}} aquesta setmana · {{count}} punt",
+    "rank_other": "{{position, number}}. de {{players, number}} aquesta setmana · {{count, number}} punts",
+    "rank_many": "{{position, number}}. de {{players, number}} aquesta setmana · {{count, number}} punts",
+    "noRank": "Encara sense lloc aquesta setmana",
+    "pending": "Els punts de la teva predicció d'avui compten quan acabi el dia.",
+    "answered": "Has respost a la lliga",
+    "offer": "Opcional. Si predius el repartiment del món, els teus punts compten a la classificació mundial.",
+    "notNow": "Ara no",
+    "add": "Sumar a la classificació"
   }
 }

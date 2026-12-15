@@ -1,0 +1,48 @@
+/* The way to the world ranking from the result of a daily dilemma, as a row of the home. */
+.row {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px var(--space-3) 10px 10px;
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-on-accent);
+}
+
+.text {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  composes: label from '../styles/typography.module.css';
+}
+
+.line {
+  composes: body from '../styles/typography.module.css';
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-soft);
+}
+
+.pending {
+  composes: caption from '../styles/typography.module.css';
+  color: var(--color-ink-muted);
+}

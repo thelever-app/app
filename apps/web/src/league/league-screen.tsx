@@ -45,6 +45,7 @@ import {
   type Today,
 } from './league-view.ts';
 import { LeagueWeek } from './league-week.tsx';
+import { LeagueWorldPrediction } from './league-world-prediction.tsx';
 
 type Loaded =
   | { readonly status: 'loading' }
@@ -267,6 +268,11 @@ function MemberLeague({
   const notices = useBrowserNotices();
   // The first vote of the day, here too, offers the daily reminder where the browser can take it.
   const [offeringReminder, setOfferingReminder] = useState(false);
+  // Just answered without a prediction of the world: it is offered, for the world ranking.
+  const [worldOffer, setWorldOffer] = useState<{
+    readonly ambience: LeagueAmbienceDto;
+    readonly vote: string;
+  }>();
   const founder = league.founderId === league.youId;
   const you = league.members.find(({ memberId }) => memberId === league.youId);
   // The daily dilemma of today on screen: to play, or in its reveal.
@@ -474,6 +480,25 @@ function MemberLeague({
     );
   }
 
+  const offeredToday =
+    worldOffer && step.kind !== 'home' && step.today?.ambience === worldOffer.ambience
+      ? step.today
+      : undefined;
+  if (worldOffer && offeredToday) {
+    return (
+      <>
+        <LeagueWorldPrediction
+          league={league}
+          today={offeredToday}
+          vote={worldOffer.vote}
+          menu={menu}
+          onDone={() => setWorldOffer(undefined)}
+        />
+        {sheets}
+      </>
+    );
+  }
+
   if (step.kind === 'home') {
     return (
       <>
@@ -529,9 +554,18 @@ function MemberLeague({
                 language: deviceLanguage(i18n),
               })
               .then(
-                ({ offerReminder }) => {
+                async ({ offerReminder }) => {
                   setKept(undefined);
                   setOfferingReminder(offerReminder && notices.here() !== 'unavailable');
+                  // Before the league moves on, so the reveal does not show first and then give way.
+                  const vote = given ?? answer.vote;
+                  const offered =
+                    vote !== undefined &&
+                    vote !== null &&
+                    (await api
+                      .worldPredictionOffered(today.day, today.ambience)
+                      .catch(() => false));
+                  if (offered) setWorldOffer({ ambience: today.ambience, vote });
                   return onChange();
                 },
                 async (error: unknown) => {
