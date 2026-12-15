@@ -102,6 +102,7 @@
 
 /* The avatar of another player opens their menu: the touch reaches 44 px without moving the row. */
 .avatarButton {
+  composes: ring from '../styles/interaction.module.css';
   position: relative;
   display: inline-flex;
   padding: 0;

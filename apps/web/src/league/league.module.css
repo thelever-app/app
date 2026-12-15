@@ -247,7 +247,7 @@
 
 /* The own row is the one to touch, as in the lobby: a ring round the avatar and a pencil. */
 .ownMember {
-  composes: press from '../styles/motion.module.css';
+  composes: bleed from '../styles/interaction.module.css';
   flex-grow: 1;
   min-width: 0;
   display: flex;
@@ -314,7 +314,6 @@
 }
 
 .memberAction {
-  composes: press from '../styles/motion.module.css';
   flex: none;
   min-height: 40px;
   padding: 0 14px;

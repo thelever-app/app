@@ -290,7 +290,7 @@ export function LobbyScreen() {
                   {action ? (
                     <button
                       type="button"
-                      className={styles.player}
+                      className={styles.playerButton}
                       aria-label={label}
                       onClick={action}
                     >

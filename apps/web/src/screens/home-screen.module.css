@@ -8,6 +8,7 @@
 
 /* The logo of the public web: La Palanca waving before the name; the rest at the right end. */
 .brand {
+  composes: quiet from '../styles/interaction.module.css';
   margin-right: auto;
   display: inline-flex;
   align-items: center;
@@ -68,7 +69,6 @@
 }
 
 .way {
-  composes: press from '../styles/motion.module.css';
   flex: 1 1 0;
   min-width: 0;
   min-height: 140px;
@@ -158,7 +158,6 @@
 
 /* Over the form to create a room: who already has a room joins it with its code. */
 .joinRow {
-  composes: press from '../styles/motion.module.css';
   min-height: 52px;
   display: flex;
   align-items: center;

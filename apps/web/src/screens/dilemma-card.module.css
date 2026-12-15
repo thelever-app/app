@@ -61,6 +61,8 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  /* White on its colour: the veil under the mouse is ink, so it darkens as every other one. */
+  --hover-veil: color-mix(in srgb, var(--color-ink) 14%, transparent);
 }
 
 .options[data-layout='pair'] .option {
@@ -70,27 +72,27 @@
 }
 
 .options[data-layout='pair'] .option:nth-of-type(1) {
-  background: var(--color-option-a);
+  background-color: var(--color-option-a);
 }
 
 .options[data-layout='pair'] .option:nth-of-type(2) {
-  background: var(--color-option-b);
+  background-color: var(--color-option-b);
 }
 
 .options[data-layout='list'] .option:nth-of-type(1) {
-  background: var(--color-option-1);
+  background-color: var(--color-option-1);
 }
 
 .options[data-layout='list'] .option:nth-of-type(2) {
-  background: var(--color-option-2);
+  background-color: var(--color-option-2);
 }
 
 .options[data-layout='list'] .option:nth-of-type(3) {
-  background: var(--color-option-3);
+  background-color: var(--color-option-3);
 }
 
 .options[data-layout='list'] .option:nth-of-type(4) {
-  background: var(--color-option-4);
+  background-color: var(--color-option-4);
 }
 
 /* The chosen option gets an ink ring; the others are never dimmed, to keep their contrast. */

@@ -1,4 +1,5 @@
 .trigger {
+  composes: textLink from '../styles/interaction.module.css';
   display: inline-flex;
   align-items: center;
   gap: 2px;

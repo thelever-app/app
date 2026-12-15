@@ -92,6 +92,7 @@
 }
 
 .textButton {
+  composes: textLink from '../styles/interaction.module.css';
   min-height: 44px;
   border: 0;
   background: transparent;
@@ -104,6 +105,7 @@
 }
 
 .link {
+  composes: textLink from '../styles/interaction.module.css';
   align-self: flex-start;
   min-height: 44px;
   display: inline-flex;
@@ -195,6 +197,7 @@
 }
 
 .check {
+  composes: bleed from '../styles/interaction.module.css';
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);

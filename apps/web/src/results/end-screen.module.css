@@ -173,6 +173,7 @@
 }
 
 .leave {
+  composes: textLink from '../styles/interaction.module.css';
   flex: none;
   min-height: 44px;
   white-space: nowrap;

@@ -20,7 +20,6 @@
 }
 
 .chip {
-  composes: press from '../styles/motion.module.css';
   min-height: 44px;
   display: inline-flex;
   align-items: center;

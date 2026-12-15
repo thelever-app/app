@@ -451,6 +451,7 @@
 
 /* The whole chip of a voter reacts to their vote. */
 .voterButton {
+  composes: bleed from '../styles/interaction.module.css';
   display: inline-flex;
   align-items: center;
   gap: 6px;
