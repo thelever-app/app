@@ -1283,6 +1283,33 @@ describe('LeagueScreen, when the league changes while a member answers', () => {
     expect(screen.getByRole('button', { name: 'Listo' })).toHaveProperty('disabled', false);
   });
 
+  it('should keep the answer when the league cannot be read again either', async () => {
+    // Arrange
+    const answerLeagueDay = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const read = vi
+      .fn(async () => league())
+      .mockResolvedValueOnce(league())
+      .mockRejectedValue(new Error('offline'));
+    await renderLeague(
+      fakeRoomApi({ ...asMember(), league: read, answerLeagueDay }),
+      '/league/league-1?dilemma=classic',
+    );
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    predict('Ana', 'Decir la verdad');
+    predict('Marta', 'Mentir por él');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+
+    // Assert
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(predicted('Ana', 'Decir la verdad')).toBe('true');
+    expect(predicted('Marta', 'Mentir por él')).toBe('true');
+  });
+
   it('should ask what who came in will vote while they have not answered, with a way back to the reveal', async () => {
     // Arrange
     const predictLeagueDay = vi.fn(async () => {});

@@ -104,7 +104,11 @@ export function LeagueScreen() {
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
 
   const load = useCallback(
-    () => loadedOf(api, leagueId, language).then(setLoaded),
+    () =>
+      loadedOf(api, leagueId, language).then((next) => {
+        // A league on screen stays there when reading it again fails.
+        setLoaded((now) => (next.status === 'failed' && now.status === 'member' ? now : next));
+      }),
     [api, leagueId, language],
   );
 
@@ -257,7 +261,9 @@ function MemberLeague({
   }, [justCopied, navigate, location]);
   const held = useRef<AnswerDraft>(undefined);
   // The answer the server did not take, which the dilemma opens with again.
-  const [kept, setKept] = useState<Pick<AnswerDraft, 'vote' | 'votePredictions'>>();
+  const [kept, setKept] = useState<
+    Pick<AnswerDraft, 'vote' | 'votePredictions'> & { ambience: string }
+  >();
   const notices = useBrowserNotices();
   // The first vote of the day, here too, offers the daily reminder where the browser can take it.
   const [offeringReminder, setOfferingReminder] = useState(false);
@@ -492,12 +498,14 @@ function MemberLeague({
   if (step.kind === 'play') {
     const { today } = step;
     const given = today.yourVoteOfTheDay;
+    // An answer kept from the other daily dilemma is not of this one.
+    const keptHere = kept?.ambience === today.ambience ? kept : undefined;
     return (
       <>
         <DilemmaScreen
           key={`${attempt}-${today.ambience}`}
-          game={leaguePlayOf(league, today, undefined, kept)}
-          atPredictions={kept !== undefined}
+          game={leaguePlayOf(league, today, undefined, keptHere)}
+          atPredictions={keptHere !== undefined}
           label={t('league.play.label', { name: league.name })}
           menu={menu}
           privacy={t('league.play.privacy')}
@@ -529,8 +537,12 @@ function MemberLeague({
                 async (error: unknown) => {
                   // The league as it is now first, so the answer comes back asking only for what
                   // is missing: whoever joined meanwhile, and nobody who left.
+                  setKept({
+                    ambience: today.ambience,
+                    vote: answer.vote,
+                    votePredictions: answer.votePredictions,
+                  });
                   await onChange();
-                  setKept({ vote: answer.vote, votePredictions: answer.votePredictions });
                   setAttempt((count) => count + 1);
                   if (!leagueChanged(error)) failing();
                 },

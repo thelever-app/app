@@ -1530,7 +1530,7 @@ export class E2eLeagues {
     const { page } = await this.#parts.screenOf(this.#deviceOf(member));
     const manages =
       (await sheet
-        .getByRole('button', { name: spanish('league.members.takeOut'), exact: true })
+        .getByRole('button', { name: new RegExp(`^${spanish('league.members.takeOut')}`) })
         .count()) > 0;
     await page.keyboard.press('Escape');
     await sheet.waitFor({ state: 'hidden' });
