@@ -158,6 +158,7 @@
 }
 
 .change {
+  composes: textLink from '../styles/interaction.module.css';
   min-height: 40px;
   padding: 0 6px;
   border: 0;
@@ -324,7 +325,10 @@
   text-align: left;
 }
 
-button.player {
+/* A row that opens what can be done with that player, or with oneself. */
+.playerButton {
+  composes: player;
+  composes: bleed from '../styles/interaction.module.css';
   cursor: pointer;
 }
 

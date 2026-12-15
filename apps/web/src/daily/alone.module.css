@@ -110,6 +110,7 @@
 
 /* «Mostrar mi voto en la tarjeta», in the sheet to share it. */
 .showVote {
+  composes: bleed from '../styles/interaction.module.css';
   min-height: 48px;
   display: flex;
   align-items: center;

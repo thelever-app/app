@@ -1,0 +1,46 @@
+/* What the pieces that are pressed but have no box of their own say under the mouse, instead of the
+   veil every other one takes (global.css). To compose from each component: `composes: textLink from …`. */
+
+/* A piece that is only text: under the mouse, it underlines, or thickens the underline it has. */
+.textLink {
+  --hover-veil: transparent;
+}
+
+@media (hover: hover) {
+  .textLink:hover:not(:disabled) {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+}
+
+/* A piece whose content already answers the mouse, as a checkbox, or that is a mark, as the brand:
+   no veil over it. */
+.quiet {
+  --hover-veil: transparent;
+}
+
+/* A row with no box of its own, as a player of the list or a line with a switch: under the mouse, the
+   veil reaches a little beyond its edges, round, so it does not cut its content. */
+.bleed {
+  --hover-veil: transparent;
+  border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) {
+  .bleed:hover:not(:disabled, :has(input:disabled)) {
+    background-color: color-mix(in srgb, currentColor 8%, transparent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+
+/* An avatar that is pressed: it hides any veil behind it, so a ring of its own colour says it. */
+.ring {
+  --hover-veil: transparent;
+}
+
+@media (hover: hover) {
+  .ring:hover:not(:disabled) {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 20%, transparent);
+  }
+}

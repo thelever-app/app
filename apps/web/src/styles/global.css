@@ -64,6 +64,57 @@ button {
   color: inherit;
 }
 
+/*
+ * Everything that is pressed, whatever the device: a button, a link, a summary and a label that
+ * checks a radio or a box, while it can be pressed. Under the finger it gives a little; under the
+ * mouse, a veil of its own text colour lies over its background, so it darkens on a light surface
+ * and lightens on a dark one. A piece that is only text sets --hover-veil to transparent and says
+ * it otherwise (`composes: textLink from '…/interaction.module.css'`).
+ */
+@property --hover-veil {
+  syntax: '*';
+  inherits: false;
+}
+
+:where(button, a[href], summary, label:has(input[type='radio'], input[type='checkbox'])):where(
+  :not(:disabled, [aria-disabled='true'], [data-locked], :has(input:disabled))
+) {
+  cursor: pointer;
+  transition: scale var(--duration-fast) var(--ease-enter);
+}
+
+:where(button, a[href], summary, label:has(input[type='radio'], input[type='checkbox'])):where(
+    :not(:disabled, [aria-disabled='true'], [data-locked], :has(input:disabled))
+  ):active {
+  scale: calc(1 - 0.03 * var(--motion));
+}
+
+/* Only with a pointer that hovers, so a veil does not stay on a phone after the tap. */
+@media (hover: hover) {
+  :is(button, a[href], summary, label:has(input[type='radio'], input[type='checkbox'])):not(
+      :disabled,
+      [aria-disabled='true'],
+      [data-locked],
+      :has(input:disabled)
+    ):hover {
+    background-image: linear-gradient(
+      var(--hover-veil, color-mix(in srgb, currentColor 8%, transparent)),
+      var(--hover-veil, color-mix(in srgb, currentColor 8%, transparent))
+    );
+  }
+}
+
+/* A link inside a text, with no class of its own: as a text link of interaction.module.css. */
+a[href]:not([class]) {
+  --hover-veil: transparent;
+}
+
+@media (hover: hover) {
+  a[href]:not([class]):hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
 /* The focus ring is ink, visible on every surface. */
 :focus-visible {
   outline: 2px solid var(--color-ink);

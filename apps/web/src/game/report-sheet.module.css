@@ -85,6 +85,7 @@
 }
 
 .privacy {
+  composes: textLink from '../styles/interaction.module.css';
   color: var(--color-ink);
   font-weight: 500;
   text-underline-offset: 2px;

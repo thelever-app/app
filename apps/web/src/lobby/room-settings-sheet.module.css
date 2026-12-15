@@ -107,6 +107,7 @@ legend.legend {
 }
 
 .switch {
+  composes: bleed from '../styles/interaction.module.css';
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -419,6 +420,7 @@ legend.legend {
 }
 
 .change {
+  composes: textLink from '../styles/interaction.module.css';
   flex: none;
   min-height: 44px;
   padding: 0 var(--space-2);

@@ -449,8 +449,8 @@
   cursor: pointer;
 }
 
-/* The whole chip of a voter reacts to their vote. */
-.voterButton {
+/* The chip of a voter: their avatar, their name and their mark. */
+.voterChip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -459,6 +459,12 @@
   background: transparent;
   color: inherit;
   font: inherit;
+}
+
+/* Where the player can react, the whole chip of a voter reacts to their vote. */
+.voterButton {
+  composes: voterChip;
+  composes: bleed from '../styles/interaction.module.css';
   cursor: pointer;
 }
 

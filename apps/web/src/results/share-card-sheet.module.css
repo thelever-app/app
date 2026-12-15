@@ -22,6 +22,7 @@
 
 /* A setting of the card: what it shows, and its switch. */
 .switch {
+  composes: bleed from '../styles/interaction.module.css';
   min-height: 48px;
   display: flex;
   align-items: center;

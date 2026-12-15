@@ -46,6 +46,7 @@
 
 /* Back to change the answers: a link, not a button that competes with the actions. */
 .change {
+  composes: textLink from '../styles/interaction.module.css';
   align-self: flex-start;
   display: inline-flex;
   align-items: center;

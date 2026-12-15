@@ -123,6 +123,23 @@
   line-height: 20px;
   font-weight: 700;
   text-transform: uppercase;
+  transition:
+    background-color var(--duration-fast) var(--ease-enter),
+    color var(--duration-fast) var(--ease-enter),
+    scale var(--duration-fast) var(--ease-enter);
+}
+
+/* Under the mouse, the option fills with its colour; under the finger, it gives a little, as the
+   buttons of the app. */
+@media (hover: hover) {
+  .option:hover {
+    background-color: var(--option);
+    color: var(--color-on-option);
+  }
+}
+
+.option:active {
+  scale: calc(1 - 0.03 * var(--motion));
 }
 
 .option:focus-visible {

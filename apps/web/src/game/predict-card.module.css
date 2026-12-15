@@ -123,34 +123,36 @@
 /* The prediction chosen takes the colour of its option, by position, as on the dilemma. */
 .option[data-state='checked'] {
   color: var(--color-on-option);
+  /* White on its colour: the veil under the mouse is ink, as on the options of the dilemma. */
+  --hover-veil: color-mix(in srgb, var(--color-ink) 14%, transparent);
   box-shadow:
     0 0 0 2px var(--color-bg),
     0 0 0 4px var(--color-ink);
 }
 
 .options[data-count='2'] .option[data-state='checked']:nth-of-type(1) {
-  background: var(--color-option-a);
+  background-color: var(--color-option-a);
 }
 
 .options[data-count='2'] .option[data-state='checked']:nth-of-type(2) {
-  background: var(--color-option-b);
+  background-color: var(--color-option-b);
 }
 
 /* With three or four, the four colours of the list, as on the dilemma. */
 .options:not([data-count='2']) .option[data-state='checked']:nth-of-type(1) {
-  background: var(--color-option-1);
+  background-color: var(--color-option-1);
 }
 
 .options:not([data-count='2']) .option[data-state='checked']:nth-of-type(2) {
-  background: var(--color-option-2);
+  background-color: var(--color-option-2);
 }
 
 .options:not([data-count='2']) .option[data-state='checked']:nth-of-type(3) {
-  background: var(--color-option-3);
+  background-color: var(--color-option-3);
 }
 
 .options:not([data-count='2']) .option[data-state='checked']:nth-of-type(4) {
-  background: var(--color-option-4);
+  background-color: var(--color-option-4);
 }
 
 .footer {

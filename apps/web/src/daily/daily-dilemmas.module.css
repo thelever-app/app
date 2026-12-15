@@ -80,7 +80,6 @@
 
 /* Once voted: how much of the world voted alike, which opens the result. */
 .voted {
-  composes: press from '../styles/motion.module.css';
   min-height: 48px;
   display: flex;
   align-items: center;

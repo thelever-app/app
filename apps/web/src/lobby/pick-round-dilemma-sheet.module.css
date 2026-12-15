@@ -81,6 +81,12 @@
   box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
 }
 
+@media (hover: hover) {
+  .searchField:hover {
+    box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  }
+}
+
 .searchInput {
   flex-grow: 1;
   min-width: 0;

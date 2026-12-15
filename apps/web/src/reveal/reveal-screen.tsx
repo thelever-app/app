@@ -747,7 +747,7 @@ function NominalResult({
                           <VoterContent voter={voter} result={result} letter={letter} />
                         </button>
                       ) : (
-                        <span className={styles.voterButton}>
+                        <span className={styles.voterChip}>
                           <VoterContent voter={voter} result={result} letter={letter} />
                         </span>
                       )}

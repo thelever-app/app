@@ -9,6 +9,7 @@
 
 /* The logo of the public web: La Palanca waving before the name. */
 .brand {
+  composes: quiet from '../styles/interaction.module.css';
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -68,6 +69,7 @@
 }
 
 .goodFaith {
+  composes: bleed from '../styles/interaction.module.css';
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -93,6 +95,7 @@
 
 /* Another notice, from the start: a link, not an action that competes with sending. */
 .another {
+  composes: textLink from '../styles/interaction.module.css';
   align-self: flex-start;
   min-height: 44px;
   display: inline-flex;
