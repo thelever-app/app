@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, type GameSettings, type PlayedDilemma } from '../../entities/game.ts';
 import { Player } from '../../entities/player.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
 

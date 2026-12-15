@@ -1,4 +1,4 @@
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import type { SealProvider } from '../ports/seal-provider.port.ts';
 import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
 import type { Usage } from '../ports/usage.port.ts';

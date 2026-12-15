@@ -3,7 +3,7 @@ import type { GameRepository } from '../../application/ports/game-repository.por
 import type { RoomRepository } from '../../application/ports/room-repository.port.ts';
 import { Game, type GameDilemma, type GameSettings } from '../../domain/entities/game.ts';
 import { Room } from '../../domain/entities/room.ts';
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../../domain/test/support/fixed-id-generator.ts';
 import { FixedRandomness } from '../../domain/test/support/fixed-randomness.ts';
 

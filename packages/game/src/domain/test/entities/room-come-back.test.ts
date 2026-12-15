@@ -5,7 +5,7 @@ import { NotHostError } from '../../errors/not-host.error.ts';
 import { PlayerExpelledError } from '../../errors/player-expelled.error.ts';
 import { RequestToComeBackNotFoundError } from '../../errors/request-to-come-back-not-found.error.ts';
 import { RequestsToComeBackChangedEvent } from '../../events/requests-to-come-back-changed.event.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';
 

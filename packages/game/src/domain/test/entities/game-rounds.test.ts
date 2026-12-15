@@ -20,7 +20,7 @@ import { PlayerJoinedLateEvent } from '../../events/player-joined-late.event.ts'
 import { ProgressUpdatedEvent } from '../../events/progress-updated.event.ts';
 import { ReadyToMoveOnChangedEvent } from '../../events/ready-to-move-on-changed.event.ts';
 import { RoundStartedEvent } from '../../events/round-started.event.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';

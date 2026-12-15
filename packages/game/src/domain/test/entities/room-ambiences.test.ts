@@ -4,7 +4,7 @@ import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error
 import { MinorInRoomError } from '../../errors/minor-in-room.error.ts';
 import { LobbyChangedEvent } from '../../events/lobby-changed.event.ts';
 import { type Ambience, ambienceOf, configurationOf } from '../../vos/ambience.vo.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 
 const NOW = new Date('2026-11-19T10:00:00Z');

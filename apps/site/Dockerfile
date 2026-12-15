@@ -3,14 +3,16 @@
 # generate-site, which writes it from the database. Node runs the TypeScript sources by stripping
 # types, so the image keeps the workspace layout, as the image of the room server does (ADR 0003).
 # packages/db brings packages/game, packages/dilemmas, packages/identity and packages/consent,
-# whose types and tables it uses; the illustrations of La Palanca come from the web of the app, at
-# the same path next to apps/site; packages/ui draws the faces of the players the home shows.
+# whose types and tables it uses, and packages/avatar, the avatar the first two share and link in
+# their node_modules; the illustrations of La Palanca come from the web of the app, at the same
+# path next to apps/site; packages/ui draws the faces of the players the home shows.
 
 FROM node:24.21.0-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS install
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/site/package.json apps/site/
+COPY packages/avatar/package.json packages/avatar/
 COPY packages/game/package.json packages/game/
 COPY packages/dilemmas/package.json packages/dilemmas/
 COPY packages/identity/package.json packages/identity/
@@ -28,11 +30,15 @@ COPY --from=install /app/node_modules node_modules
 COPY --from=install /app/apps/site/node_modules apps/site/node_modules
 COPY --from=install /app/packages/db/node_modules packages/db/node_modules
 COPY --from=install /app/packages/ui/node_modules packages/ui/node_modules
+COPY --from=install /app/packages/game/node_modules packages/game/node_modules
+COPY --from=install /app/packages/dilemmas/node_modules packages/dilemmas/node_modules
 COPY apps/site/package.json apps/site/
 COPY apps/site/src apps/site/src
 COPY apps/site/assets apps/site/assets
 COPY apps/web/src/assets/brand apps/web/src/assets/brand
+COPY packages/avatar/package.json packages/avatar/
 COPY packages/game/package.json packages/game/
+COPY packages/avatar/src packages/avatar/src
 COPY packages/game/src packages/game/src
 COPY packages/dilemmas/package.json packages/dilemmas/
 COPY packages/dilemmas/src packages/dilemmas/src

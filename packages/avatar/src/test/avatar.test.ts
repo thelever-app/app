@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AVATAR_FACES, AVATAR_HAIRS, AvatarVO, PLAYER_COLORS } from '../../vos/avatar.vo.ts';
-import { InvalidAvatarError } from '../../errors/invalid-avatar.error.ts';
+import { AVATAR_FACES, AVATAR_HAIRS, AvatarVO, PLAYER_COLORS } from '../avatar.vo.ts';
+import { InvalidAvatarError } from '../invalid-avatar.error.ts';
 
 describe('AvatarVO', () => {
   it('should keep its face, its hair and its colour', () => {

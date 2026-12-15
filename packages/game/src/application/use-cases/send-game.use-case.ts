@@ -15,7 +15,7 @@ import {
   playSettingsOf,
   type Ambience,
 } from '../../domain/vos/ambience.vo.ts';
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { InvalidRoomSettingError } from '../../domain/errors/invalid-room-setting.error.ts';
 import type { RoundChange } from '../../domain/entities/room.ts';
 import { DilemmaNotSuitableError } from '../../domain/errors/dilemma-not-suitable.error.ts';

@@ -21,7 +21,7 @@ import { RoundNotFoundError } from '../../errors/round-not-found.error.ts';
 import { RoundTakenError } from '../../errors/round-taken.error.ts';
 import { ConnectionChangedEvent } from '../../events/connection-changed.event.ts';
 import { LobbyChangedEvent } from '../../events/lobby-changed.event.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { NicknameVO } from '../../vos/nickname.vo.ts';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';

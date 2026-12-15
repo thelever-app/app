@@ -31,7 +31,7 @@ import type { IdGenerator } from '../ports/id-generator.port.ts';
 import type { Randomness } from '../ports/randomness.port.ts';
 import { pickOne } from '../services/random-choice.ts';
 import { AMBIENCES, type Ambience, keptForANewRoom, settingsOf } from '../vos/ambience.vo.ts';
-import { AvatarVO } from '../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { IdVO } from '../vos/id.vo.ts';
 import { genericNickname, NicknameVO } from '../vos/nickname.vo.ts';
 import { RoomCodeVO } from '../vos/room-code.vo.ts';

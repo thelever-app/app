@@ -22,7 +22,7 @@ import { SentGameClosedError } from '../../errors/sent-game-closed.error.ts';
 import { SentGameNotClosedError } from '../../errors/sent-game-not-closed.error.ts';
 import { TooManyMembersError } from '../../errors/too-many-members.error.ts';
 import { playSettingsOf } from '../../vos/ambience.vo.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
 
 const SEAL = {

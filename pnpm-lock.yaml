@@ -95,6 +95,9 @@ importers:
       '@thelever-app/analytics':
         specifier: workspace:*
         version: link:../../packages/analytics
+      '@thelever-app/avatar':
+        specifier: workspace:*
+        version: link:../../packages/avatar
       '@thelever-app/consent':
         specifier: workspace:*
         version: link:../../packages/consent
@@ -229,6 +232,9 @@ importers:
       '@material-symbols/svg-500':
         specifier: ^0.47.6
         version: 0.47.6
+      '@thelever-app/avatar':
+        specifier: workspace:*
+        version: link:../../packages/avatar
       '@thelever-app/dilemmas':
         specifier: workspace:*
         version: link:../../packages/dilemmas
@@ -309,6 +315,12 @@ importers:
         specifier: workspace:*
         version: link:../config
 
+  packages/avatar:
+    devDependencies:
+      '@thelever-app/config':
+        specifier: workspace:*
+        version: link:../config
+
   packages/config: {}
 
   packages/consent:
@@ -328,6 +340,9 @@ importers:
       '@thelever-app/analytics':
         specifier: workspace:*
         version: link:../analytics
+      '@thelever-app/avatar':
+        specifier: workspace:*
+        version: link:../avatar
       '@thelever-app/consent':
         specifier: workspace:*
         version: link:../consent
@@ -367,6 +382,10 @@ importers:
         version: 8.23.1
 
   packages/dilemmas:
+    dependencies:
+      '@thelever-app/avatar':
+        specifier: workspace:*
+        version: link:../avatar
     devDependencies:
       '@thelever-app/config':
         specifier: workspace:*
@@ -385,6 +404,10 @@ importers:
         version: link:../config
 
   packages/game:
+    dependencies:
+      '@thelever-app/avatar':
+        specifier: workspace:*
+        version: link:../avatar
     devDependencies:
       '@thelever-app/config':
         specifier: workspace:*
@@ -429,6 +452,9 @@ importers:
 
   packages/protocol:
     dependencies:
+      '@thelever-app/avatar':
+        specifier: workspace:*
+        version: link:../avatar
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -458,6 +484,9 @@ importers:
 
   tests:
     dependencies:
+      '@thelever-app/avatar':
+        specifier: workspace:*
+        version: link:../packages/avatar
       '@thelever-app/db':
         specifier: workspace:*
         version: link:../packages/db
@@ -1672,8 +1701,8 @@ packages:
   '@material-symbols/svg-500@0.47.6':
     resolution: {integrity: sha512-3JktC4eI9wcU6mNasjezkU+wr/PtJL6Zzqr/Fd9kyN2OabU0lKUDHzymVB3lmnDMEIkz+WsaZ8JpPNAW00egDg==}
 
-  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261126':
-    resolution: {integrity: sha512-Yjr36SiWpNGBd3YzpbRjKJRJN1qtd19OrruN//lPy9XC6RkSGZZ6f73mjqXgqkSfcWPlld4usKUWq0yf/F0G7w==}
+  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261130':
+    resolution: {integrity: sha512-JcUN4GgOQ7biUNb5HFQUbx9TQnOtFBMbKlCboZR7Y38RpHhI44CYoABafiO4jZg6xTIvU0deHNbDh3h4mb+GFg==}
 
   '@maxim_mazurok/gapi.client.discovery-v1@0.7.20200806':
     resolution: {integrity: sha512-riyqpg72xKEGq/J0537prHI8MBKW7EnXrtoOkqWR+MJ+INP5v84GLIIt/NNZn8njtjO7UQyyisCa58YgQXJYGg==}
@@ -8078,7 +8107,7 @@ snapshots:
 
   '@material-symbols/svg-500@0.47.6': {}
 
-  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261126':
+  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261130':
     dependencies:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
@@ -9345,7 +9374,7 @@ snapshots:
 
   '@types/gapi.client.androidpublisher@3.0.2':
     dependencies:
-      '@maxim_mazurok/gapi.client.androidpublisher-v3': 0.5.20261126
+      '@maxim_mazurok/gapi.client.androidpublisher-v3': 0.5.20261130
 
   '@types/gapi.client.discovery-v1@0.0.4':
     dependencies:

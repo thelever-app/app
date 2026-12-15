@@ -70,15 +70,6 @@ export {
   type KnownBest,
   type GameResults,
 } from './domain/services/game-results.ts';
-export {
-  AvatarVO,
-  AVATAR_FACES,
-  AVATAR_HAIRS,
-  PLAYER_COLORS,
-  type AvatarFace,
-  type AvatarHair,
-  type PlayerColor,
-} from './domain/vos/avatar.vo.ts';
 export { NicknameVO } from './domain/vos/nickname.vo.ts';
 export { RoomCodeVO } from './domain/vos/room-code.vo.ts';
 export {
@@ -165,7 +156,6 @@ export { OptionNotInDilemmaError } from './domain/errors/option-not-in-dilemma.e
 export { DilemmaNotInRoundError } from './domain/errors/dilemma-not-in-round.error.ts';
 export { DilemmaNotRevealedError } from './domain/errors/dilemma-not-revealed.error.ts';
 export { PlayerLeftGameError } from './domain/errors/player-left-game.error.ts';
-export { InvalidAvatarError } from './domain/errors/invalid-avatar.error.ts';
 export { InvalidRoomCodeError } from './domain/errors/invalid-room-code.error.ts';
 export { InvalidRoomSettingError } from './domain/errors/invalid-room-setting.error.ts';
 export { NotHostError } from './domain/errors/not-host.error.ts';

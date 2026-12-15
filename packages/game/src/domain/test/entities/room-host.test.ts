@@ -3,7 +3,7 @@ import { Room } from '../../entities/room.ts';
 import { HostChangedEvent } from '../../events/host-changed.event.ts';
 import { PlayerLeftEvent } from '../../events/player-left.event.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 
 /** When everything in these tests happens, unless a test says otherwise. */

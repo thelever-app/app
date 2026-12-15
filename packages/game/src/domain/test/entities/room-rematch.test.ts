@@ -4,7 +4,7 @@ import { DilemmaAlreadyPlayedError } from '../../errors/dilemma-already-played.e
 import { GameNotInProgressError } from '../../errors/game-not-in-progress.error.ts';
 import { NotHostError } from '../../errors/not-host.error.ts';
 import { LobbyChangedEvent } from '../../events/lobby-changed.event.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import type { LobbyDilemma } from '../../vos/round.vo.ts';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';

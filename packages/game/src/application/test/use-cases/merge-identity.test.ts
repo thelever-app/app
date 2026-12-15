@@ -8,7 +8,7 @@ import { InMemorySentGameRepository } from '../../../adapters/in-memory/in-memor
 import { SEAL_BEFORE_FIRST_ACCESS } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
 import { League } from '../../../domain/entities/league.ts';
-import { AvatarVO } from '../../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { EraseGameDataUseCase } from '../../use-cases/erase-game-data.use-case.ts';
 import { MergeIdentityUseCase } from '../../use-cases/merge-identity.use-case.ts';
 import { lobbyOfThree } from '../support/game-in-decision-phase.ts';

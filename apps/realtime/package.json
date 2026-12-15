@@ -25,6 +25,7 @@
     "@opentelemetry/sdk-trace": "^3.0.0",
     "@opentelemetry/semantic-conventions": "^1.43.0",
     "@thelever-app/analytics": "workspace:*",
+    "@thelever-app/avatar": "workspace:*",
     "@thelever-app/consent": "workspace:*",
     "@thelever-app/db": "workspace:*",
     "@thelever-app/dilemmas": "workspace:*",

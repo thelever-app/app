@@ -1,3 +1,4 @@
+import { AVATAR_FACES, AVATAR_HAIRS, PLAYER_COLORS } from '@thelever-app/avatar';
 import { InMemoryUsage } from '@thelever-app/game/in-memory';
 import {
   Dilemma,
@@ -58,9 +59,6 @@ import {
   type Randomness,
   type RoomSettingsChanges,
   type RoundChange,
-  AVATAR_FACES,
-  AVATAR_HAIRS,
-  PLAYER_COLORS,
 } from '@thelever-app/game';
 import { PublishedDilemmasCatalog } from '@thelever-app/integrations/game';
 import {

@@ -1,4 +1,5 @@
-import { AvatarVO, Room, type GameSettings, type IdGenerator } from '@thelever-app/game';
+import { AvatarVO } from '@thelever-app/avatar';
+import { Room, type GameSettings, type IdGenerator } from '@thelever-app/game';
 import { SequentialRandomness } from '@thelever-app/game/in-memory';
 
 /** What a test game copies from its room. */

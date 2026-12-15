@@ -3,7 +3,7 @@ import type { SentGameRepository } from '../../application/ports/sent-game-repos
 import { SentGame } from '../../domain/entities/sent-game.ts';
 import { FixedRandomness } from '../../domain/test/support/fixed-randomness.ts';
 import { playSettingsOf } from '../../domain/vos/ambience.vo.ts';
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 
 /** With milliseconds, so a repository that rounds times fails. */
 const SENT_AT = new Date('2026-12-02T15:00:00.123Z');

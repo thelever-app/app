@@ -3,7 +3,7 @@ import { Game } from '../../entities/game.ts';
 import { Room } from '../../entities/room.ts';
 import { handOverHostIfAway } from '../../services/host-handover.ts';
 import { revealIfEveryoneAnswered } from '../../services/reveal-if-everyone-answered.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';

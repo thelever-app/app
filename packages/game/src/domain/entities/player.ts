@@ -1,5 +1,5 @@
 import type { IdGenerator } from '../ports/id-generator.port.ts';
-import { AvatarVO } from '../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { IdVO } from '../vos/id.vo.ts';
 import { NicknameVO } from '../vos/nickname.vo.ts';
 

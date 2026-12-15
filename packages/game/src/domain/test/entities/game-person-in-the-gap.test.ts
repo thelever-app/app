@@ -4,7 +4,7 @@ import { Player } from '../../entities/player.ts';
 import { PersonInTheGapVotesError } from '../../errors/person-in-the-gap-votes.error.ts';
 import { PlayerNotPredictableError } from '../../errors/player-not-predictable.error.ts';
 import { VoteMissingError } from '../../errors/vote-missing.error.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
 

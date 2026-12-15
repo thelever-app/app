@@ -16,5 +16,8 @@
   },
   "devDependencies": {
     "@thelever-app/config": "workspace:*"
+  },
+  "dependencies": {
+    "@thelever-app/avatar": "workspace:*"
   }
 }

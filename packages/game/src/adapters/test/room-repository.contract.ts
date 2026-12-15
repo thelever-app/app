@@ -4,7 +4,7 @@ import { Room, type RoomSnapshot } from '../../domain/entities/room.ts';
 import { FixedIdGenerator } from '../../domain/test/support/fixed-id-generator.ts';
 import { FixedRandomness } from '../../domain/test/support/fixed-randomness.ts';
 import { configurationOf } from '../../domain/vos/ambience.vo.ts';
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import { NicknameVO } from '../../domain/vos/nickname.vo.ts';
 
 /** When everything in these tests happens, unless a test says otherwise. */

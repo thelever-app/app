@@ -4,7 +4,7 @@ import type { LeagueRepository } from '../../application/ports/league-repository
 import { League } from '../../domain/entities/league.ts';
 import { LeagueDay } from '../../domain/entities/league-day.ts';
 import { startOfDay } from '../../domain/services/calendar.ts';
-import { AvatarVO } from '../../domain/vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 
 /** With milliseconds, so a repository that rounds times fails. */
 const FOUNDED_AT = new Date('2026-12-07T09:00:00.123Z');

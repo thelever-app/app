@@ -1,10 +1,8 @@
+import type { AvatarFace, AvatarHair, PlayerColor } from '@thelever-app/avatar';
 import {
-  type AvatarFace,
-  type AvatarHair,
   type DilemmaLanguage,
   genericNickname,
   type LobbyDilemma,
-  type PlayerColor,
   Room,
   type RoomRepository,
   type RoomSnapshot,

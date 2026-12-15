@@ -5,7 +5,7 @@ import { DistributionPredictionNotAllowedError } from '../../errors/distribution
 import { InvalidDistributionPredictionError } from '../../errors/invalid-distribution-prediction.error.ts';
 import { AnsweredCountChangedEvent } from '../../events/answered-count-changed.event.ts';
 import { GameStageChangedEvent } from '../../events/game-stage-changed.event.ts';
-import { AvatarVO } from '../../vos/avatar.vo.ts';
+import { AvatarVO } from '@thelever-app/avatar';
 import type { PredictedShare } from '../../vos/distribution-prediction.vo.ts';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
