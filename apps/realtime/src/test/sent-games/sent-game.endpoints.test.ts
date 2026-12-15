@@ -35,6 +35,16 @@ describe('The routes of the sent games', () => {
     expect(deadline - before).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
   });
 
+  it('should send a game with the dilemma of a result, and refuse a result it does not know', async () => {
+    const server = await composedHttpServer();
+
+    const fromTheDaily = await anaSends(server, { ...SEND, fromDilemma: 'daily' });
+    const fromNowhere = await anaSends(server, { ...SEND, fromDilemma: 'league' });
+
+    expect(fromTheDaily.status).toBe(201);
+    expect(fromNowhere.status).toBe(400);
+  });
+
   it('should show the members to who opens the link, and their part once they claim one with their avatar', async () => {
     const server = await composedHttpServer();
     const { sentGameId } = (await anaSends(server)).body;
