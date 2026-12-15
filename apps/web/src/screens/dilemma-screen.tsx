@@ -70,6 +70,10 @@ interface DilemmaScreenProps {
   readonly predictNote?: string | undefined;
   /** What predicting asks in place of «¿Qué crees que votó cada uno?»: whom, when it is one or two. */
   readonly predictQuestion?: string | undefined;
+  /** In a league: opens on the predictions, with the vote the answer of the game already has. */
+  readonly atPredictions?: boolean | undefined;
+  /** In a league, predicting with the vote given: the way back from the predictions. */
+  readonly predictBack?: { readonly label: string; readonly onClick: () => void } | undefined;
 }
 
 const NO_PREDICTIONS: Predictions = { votePredictions: [] };
@@ -114,6 +118,8 @@ export function DilemmaScreen({
   givenVote,
   predictNote,
   predictQuestion,
+  atPredictions,
+  predictBack,
   privacy,
 }: DilemmaScreenProps) {
   const { t } = useTranslation();
@@ -126,7 +132,9 @@ export function DilemmaScreen({
   const aboutYou = dilemma.personInTheGap === game.playerId;
   const total = game.dilemmas.length;
 
-  const [step, setStep] = useState<'vote' | 'predict'>(aboutYou || givenVote ? 'predict' : 'vote');
+  const [step, setStep] = useState<'vote' | 'predict'>(
+    aboutYou || givenVote || atPredictions ? 'predict' : 'vote',
+  );
   const [vote, setVote] = useState(givenVote?.vote ?? saved?.vote ?? undefined);
   // What the predictions go with: the vote, or none for the person in the gap.
   const answerVote = aboutYou ? null : (vote ?? '');
@@ -256,9 +264,14 @@ export function DilemmaScreen({
           personInTheGap={person}
           isSending={isSending}
           onChange={setPredictions}
+          backLabel={backToTheVote ? undefined : predictBack?.label}
           onBack={
-            backToTheVote &&
+            (backToTheVote ?? predictBack?.onClick) &&
             (() => {
+              if (!backToTheVote) {
+                predictBack?.onClick();
+                return;
+              }
               if (!samePredictions(predictions, saved ?? NO_PREDICTIONS)) {
                 onAnswer({
                   dilemmaId,

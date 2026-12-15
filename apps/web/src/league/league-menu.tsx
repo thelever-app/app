@@ -238,6 +238,7 @@ export function MembersSheet({
                     <button
                       type="button"
                       className={styles.memberAction}
+                      aria-label={t('league.takeOut.confirm', { nickname: member.nickname })}
                       onClick={() => manage.onTakeOut(member)}
                     >
                       {t('league.members.takeOut')}
@@ -267,6 +268,9 @@ export function MembersSheet({
                     <button
                       type="button"
                       className={styles.memberAction}
+                      aria-label={t('league.members.bringBackLabel', {
+                        nickname: member.nickname,
+                      })}
                       onClick={() => manage.onBringBack(member.memberId)}
                     >
                       {t('league.members.bringBack')}

@@ -10,6 +10,7 @@ import type { SentPlay } from '../game/play-state.ts';
 
 export type Today = LeagueTodayDto;
 type Member = LeagueDto['members'][number];
+type Predicted = readonly { readonly playerId: string; readonly vote: string }[];
 
 /** Where the league is: its home, or a daily dilemma of today or of the day before. */
 export interface LeaguePlace {
@@ -76,13 +77,38 @@ export function lockedOf(today: Today): readonly string[] {
   return today.toPredict.filter((memberId) => today.answered.includes(memberId));
 }
 
+/** Whether those still to predict have answered today's dilemma: all of them, some or none. */
+export function answeredAmong(today: Today, memberIds: readonly string[]): 'all' | 'some' | 'none' {
+  const answered = memberIds.filter((memberId) => today.answered.includes(memberId)).length;
+  if (answered === 0) return 'none';
+  return answered === memberIds.length ? 'all' : 'some';
+}
+
+/** The predictions of an answer about members who are to predict, as the league stands now. */
+export function predictionsAbout<T extends { readonly playerId: string }>(
+  votePredictions: readonly T[],
+  toPredict: readonly string[],
+): T[] {
+  return votePredictions.filter(({ playerId }) => toPredict.includes(playerId));
+}
+
 /**
  * A daily dilemma of the day as the screens of a game read it, as a sent game of one dilemma: the
  * members are its players, all of them there, and who has answered is known, never what. Predicting
- * those who came after, only they are to predict.
+ * those who came after, only they are to predict. An answer the server did not take stays on
+ * screen, but for what it predicted about who no longer plays.
  */
-export function leaguePlayOf(league: LeagueDto, today: Today, only?: readonly string[]): SentPlay {
+export function leaguePlayOf(
+  league: LeagueDto,
+  today: Today,
+  only?: readonly string[],
+  kept?: {
+    readonly vote?: string | null | undefined;
+    readonly votePredictions?: Predicted | undefined;
+  },
+): SentPlay {
   const { reading } = today;
+  const playersToPredict = [...(only ?? toPredictOf(league))];
   return {
     type: 'sent-game',
     playerId: league.youId,
@@ -96,7 +122,17 @@ export function leaguePlayOf(league: LeagueDto, today: Today, only?: readonly st
         personInTheGap: null,
       },
     ],
-    answers: [],
+    answers: kept
+      ? [
+          {
+            dilemmaId: today.dilemma.dilemmaId,
+            vote: kept.vote ?? null,
+            votePredictions: predictionsAbout(kept.votePredictions ?? [], playersToPredict),
+            distributionPrediction: null,
+            ready: false,
+          },
+        ]
+      : [],
     players: league.members.map(({ memberId, nickname, avatar }) => ({
       playerId: memberId,
       nickname,
@@ -105,7 +141,7 @@ export function leaguePlayOf(league: LeagueDto, today: Today, only?: readonly st
       connected: true,
       left: false,
     })),
-    playersToPredict: [...(only ?? toPredictOf(league))],
+    playersToPredict,
     reports: [],
     didNotVote: [],
     ranking: null,
