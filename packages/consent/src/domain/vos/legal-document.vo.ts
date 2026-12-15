@@ -26,8 +26,10 @@ export type PublishedVersions = readonly LegalDocumentVersion[];
  * third tells of the leagues and of the vote of the day, kept until a day after its day ends and
  * seen by the leagues: longer than 24 hours and seen by others, so it is given again too. The
  * fourth tells that the history of an account keeps its own votes and, in a nominal room, the
- * split of the group, beyond 24 hours: given again too. The second terms add the account, which
- * changes nothing for whoever plays without one, so who accepted the first need not accept them.
+ * split of the group, beyond 24 hours: given again too. The fifth tells of the world ranking of
+ * the daily dilemma, whose points of the predictions are kept 8 weeks and seen by everyone under
+ * the nickname chosen: given again too. The second terms add the account, which changes nothing
+ * for whoever plays without one, so who accepted the first need not accept them.
  */
 export const PUBLISHED_VERSIONS: PublishedVersions = [
   { document: 'terms-of-use', version: 1, asksAgain: true },
@@ -36,6 +38,7 @@ export const PUBLISHED_VERSIONS: PublishedVersions = [
   { document: 'game-consent', version: 2, asksAgain: true },
   { document: 'game-consent', version: 3, asksAgain: true },
   { document: 'game-consent', version: 4, asksAgain: true },
+  { document: 'game-consent', version: 5, asksAgain: true },
 ];
 
 /** The version that is accepted now. */
