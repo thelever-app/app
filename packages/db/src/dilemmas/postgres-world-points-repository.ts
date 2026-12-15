@@ -10,6 +10,9 @@ import { type Kysely, sql } from 'kysely';
 import type { DilemmasTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 
+/** The points each statement keeps. */
+const KEPT_AT_ONCE = 1000;
+
 export class PostgresWorldPointsRepository implements WorldPointsRepository, WorldRankingQueries {
   readonly #db: Kysely<DilemmasTables>;
 
@@ -18,19 +21,24 @@ export class PostgresWorldPointsRepository implements WorldPointsRepository, Wor
   }
 
   async keep(points: readonly WorldPoints[]): Promise<void> {
-    if (points.length === 0) return;
-    await (currentTransaction<DilemmasTables>() ?? this.#db)
-      .insertInto('world_points')
-      .values(
-        points.map(({ identity, day, ambience, points: scored }) => ({
-          identity,
-          day,
-          ambience,
-          points: scored,
-        })),
-      )
-      .onConflict((conflict) => conflict.columns(['identity', 'day', 'ambience']).doNothing())
-      .execute();
+    const db = currentTransaction<DilemmasTables>() ?? this.#db;
+    // In parts: one statement of PostgreSQL takes 65535 values at most, four for each.
+    for (let start = 0; start < points.length; start += KEPT_AT_ONCE) {
+      await db
+        .insertInto('world_points')
+        .values(
+          points
+            .slice(start, start + KEPT_AT_ONCE)
+            .map(({ identity, day, ambience, points: scored }) => ({
+              identity,
+              day,
+              ambience,
+              points: scored,
+            })),
+        )
+        .onConflict((conflict) => conflict.columns(['identity', 'day', 'ambience']).doNothing())
+        .execute();
+    }
   }
 
   async findOf(identity: string): Promise<WorldPoints[]> {
