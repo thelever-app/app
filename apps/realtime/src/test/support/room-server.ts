@@ -19,6 +19,7 @@ import type { PersonalDataStore, SignInLinkEmails } from '@thelever-app/identity
 import { FakeIdentityProvider } from './fake-identity-provider.ts';
 import { FakeSignInLinks, SentSignInLinkEmails } from './fake-sign-in-links.ts';
 import { FakeTokenVerifier, tokenOf } from './fake-token-verifier.ts';
+import { onLoopback } from './loopback.ts';
 
 /** The origin of the web in the tests, which may read the answers of the HTTP routes. */
 export const WEB_ORIGIN = 'http://localhost:5173';
@@ -80,7 +81,8 @@ export async function finishFirstAccess(
 
 /**
  * The HTTP server of the room server, as the composition root builds it but with the fake token
- * verifier, where the players of the tests have finished the first access.
+ * verifier, where the players of the tests have finished the first access; it listens on 127.0.0.1
+ * until the test finishes.
  */
 export async function composedHttpServer({
   appPage,
@@ -101,11 +103,10 @@ export async function composedHttpServer({
     webOrigins: [WEB_ORIGIN],
     countryLookup: new NoCountryLookup(),
   });
-  await new Promise<void>((resolve) => http.listen(0, resolve));
-  const { port } = http.address() as AddressInfo;
-  await finishFirstAccess(`http://localhost:${port}`);
-  await new Promise((resolve) => http.close(resolve));
-  return http;
+  const server = await onLoopback(http);
+  const { port } = server.address() as AddressInfo;
+  await finishFirstAccess(`http://127.0.0.1:${port}`);
+  return server;
 }
 
 /** The token header of an identity, as the fake verifier understands it. */
@@ -147,13 +148,13 @@ export async function startRoomServer({
     socketLimits,
   });
   const { http: server, sockets } = composed;
-  await new Promise<void>((resolve) => server.listen(0, resolve));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
-  await finishFirstAccess(`http://localhost:${port}`, PLAYERS, firstAccessHeaders);
+  await finishFirstAccess(`http://127.0.0.1:${port}`, PLAYERS, firstAccessHeaders);
 
   return {
-    url: `ws://localhost:${port}`,
-    http: `http://localhost:${port}`,
+    url: `ws://127.0.0.1:${port}`,
+    http: `http://127.0.0.1:${port}`,
     /** How many sockets the server still has open: a socket leaves as soon as the server handles its close. */
     openSockets: () => sockets.clients.size,
     async stop() {

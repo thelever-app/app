@@ -21,8 +21,8 @@ beforeAll(async () => {
   // Required after the instrumentation is on, as `node --import` arranges in Cloud Run.
   const http = createRequire(import.meta.url)('node:http') as typeof import('node:http');
   const server = http.createServer((_request, response) => response.end('ok'));
-  await new Promise<void>((resolve) => server.listen(0, resolve));
-  url = `http://localhost:${(server.address() as AddressInfo).port}`;
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   close = () => new Promise((resolve) => server.close(() => resolve()));
 });
 

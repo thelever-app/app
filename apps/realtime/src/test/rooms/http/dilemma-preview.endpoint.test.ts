@@ -8,6 +8,7 @@ import { httpErrorHandler } from '../../../http/error-handler.ts';
 import { errorCodeOf } from '../../../rooms/error-codes.ts';
 import { DilemmaPreviewEndpoint } from '../../../rooms/http/dilemma-preview.endpoint.ts';
 import { bearer, composedHttpServer } from '../../support/room-server.ts';
+import { onLoopback } from '../../support/loopback.ts';
 
 /** The endpoint over a repository with a dilemma for adults, where Ana is an adult and Luis is 17. */
 async function endpointWithADilemmaForAdults() {
@@ -51,7 +52,7 @@ async function askFor(identity: string, query: string) {
     endpoint.handle(req, res).catch(next);
   });
   app.use(httpErrorHandler(errorCodeOf));
-  return request(app).get(`/dilemmas/TestAdultsPublicId${query}`);
+  return request(await onLoopback(app)).get(`/dilemmas/TestAdultsPublicId${query}`);
 }
 
 describe('GET /dilemmas/:publicId', () => {

@@ -7,6 +7,7 @@ import { assetPath } from '../serve/assets.ts';
 import { cachedSite } from '../serve/cached-site.ts';
 import { createSiteApp } from '../serve/site-app.ts';
 import { LANGUAGES } from '../texts/index.ts';
+import { onLoopback } from './support/loopback.ts';
 
 async function appWithASite() {
   const files = new InMemorySiteFiles();
@@ -19,12 +20,14 @@ async function appWithASite() {
     }),
     files,
   );
-  return createSiteApp({
-    site: cachedSite(files, 60_000),
-    environment: 'prod',
-    languages: [...LANGUAGES.keys()],
-    origin: 'https://thelever.test',
-  });
+  return onLoopback(
+    createSiteApp({
+      site: cachedSite(files, 60_000),
+      environment: 'prod',
+      languages: [...LANGUAGES.keys()],
+      origin: 'https://thelever.test',
+    }),
+  );
 }
 
 describe('the service of the public web', () => {
@@ -79,12 +82,14 @@ describe('the service of the public web', () => {
 
   it('should answer 503 while no site has been generated', async () => {
     // Arrange
-    const app = createSiteApp({
-      site: cachedSite(new InMemorySiteFiles(), 60_000),
-      environment: 'prod',
-      languages: [...LANGUAGES.keys()],
-      origin: 'https://thelever.test',
-    });
+    const app = await onLoopback(
+      createSiteApp({
+        site: cachedSite(new InMemorySiteFiles(), 60_000),
+        environment: 'prod',
+        languages: [...LANGUAGES.keys()],
+        origin: 'https://thelever.test',
+      }),
+    );
 
     // Act
     const response = await request(app).get('/es/');
@@ -112,12 +117,14 @@ describe('the service of the public web', () => {
     };
     await publishSite(buildSite({ dilemmas: [], withdrawn: [] }, LANGUAGES, config), files);
     let now = 0;
-    const app = createSiteApp({
-      site: cachedSite(files, 300_000, () => now),
-      environment: 'prod',
-      languages: [...LANGUAGES.keys()],
-      origin: config.origin,
-    });
+    const app = await onLoopback(
+      createSiteApp({
+        site: cachedSite(files, 300_000, () => now),
+        environment: 'prod',
+        languages: [...LANGUAGES.keys()],
+        origin: config.origin,
+      }),
+    );
     await request(app).get('/es/');
     await publishSite(
       buildSite(
