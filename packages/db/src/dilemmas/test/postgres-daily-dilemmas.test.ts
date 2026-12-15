@@ -83,6 +83,33 @@ describe('PostgresDailyVoteRepository', () => {
     expect((await votes.find('TestIdentity', 'TestClassic', 2))?.worldSeen).toBe(true);
   });
 
+  it('should not lose the prediction nor the mark of the world result seen to a copy read before them', async () => {
+    await emptyTables(database.db());
+    const votes = new PostgresDailyVoteRepository(database.db());
+    const read = { ...vote, worldPrediction: null };
+    await votes.save(read);
+    await votes.save({ ...read, worldPrediction: [40, 60] });
+
+    await votes.save({ ...read, worldSeen: true });
+
+    expect(await votes.find('TestIdentity', 'TestClassic', 2)).toEqual({
+      ...vote,
+      worldPrediction: [40, 60],
+      worldSeen: true,
+    });
+  });
+
+  it('should take as it comes a new vote to the same version on another day', async () => {
+    await emptyTables(database.db());
+    const votes = new PostgresDailyVoteRepository(database.db());
+    await votes.save({ ...vote, worldSeen: true });
+    const again = { ...vote, day: '2026-12-17', worldPrediction: null, worldSeen: false };
+
+    await votes.save(again);
+
+    expect(await votes.find('TestIdentity', 'TestClassic', 2)).toEqual(again);
+  });
+
   it('should find every vote of a day and ambience', async () => {
     await emptyTables(database.db());
     const votes = new PostgresDailyVoteRepository(database.db());

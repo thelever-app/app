@@ -28,6 +28,10 @@ export interface DailyVote {
 }
 
 export interface DailyVoteRepository {
+  /**
+   * Saving again the vote of the same day never takes away its prediction of the world nor the mark
+   * that the world result was seen: a copy read before either was given cannot undo it.
+   */
   save(vote: DailyVote): Promise<void>;
   /** The vote of that identity to that version of a daily dilemma, if it gave one and it is kept. */
   find(identity: string, dilemmaId: string, version: number): Promise<DailyVote | undefined>;

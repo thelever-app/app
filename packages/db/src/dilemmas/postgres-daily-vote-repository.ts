@@ -1,5 +1,5 @@
 import type { DailyAmbience, DailyVote, DailyVoteRepository } from '@thelever-app/dilemmas';
-import type { Kysely, Selectable } from 'kysely';
+import { type Kysely, type Selectable, sql } from 'kysely';
 import type { DilemmasTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 
@@ -27,8 +27,13 @@ export class PostgresDailyVoteRepository implements DailyVoteRepository {
         dilemma_version: vote.version,
         ...row,
       })
+      // The same day keeps its prediction and its mark, which a copy read before them would undo.
       .onConflict((conflict) =>
-        conflict.columns(['identity', 'dilemma_id', 'dilemma_version']).doUpdateSet(row),
+        conflict.columns(['identity', 'dilemma_id', 'dilemma_version']).doUpdateSet({
+          ...row,
+          world_prediction: sql`case when daily_votes.day = excluded.day then coalesce(excluded.world_prediction, daily_votes.world_prediction) else excluded.world_prediction end`,
+          world_seen: sql`(daily_votes.day = excluded.day and daily_votes.world_seen) or excluded.world_seen`,
+        }),
       )
       .execute();
   }
