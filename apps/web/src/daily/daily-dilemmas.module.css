@@ -100,7 +100,6 @@
 
 /* At the foot of the card, under a hairline: the place of the week in the world ranking of the tab. */
 .worldRanking {
-  composes: press from '../styles/motion.module.css';
   min-height: 48px;
   display: flex;
   align-items: center;
