@@ -7035,10 +7035,10 @@ export class E2eDriver implements GameDriver {
     for (const { ambience, text, locked } of await ambiencesOnPicker(group)) {
       const lockedBecause = !locked
         ? null
-        : text.includes(spanish('sentGame.send.ambience.needs', { count: 3 }))
-          ? ('too-few-people' as const)
-          : text.includes(spanish('ambience.onlyAdults'))
-            ? ('only-adults' as const)
+        : text.includes(spanish('ambience.onlyAdults'))
+          ? ('only-adults' as const)
+          : text.includes(spanish('sentGame.send.ambience.needs', { count: 3 }))
+            ? ('too-few-people' as const)
             : undefined;
       if (lockedBecause === undefined) throw new Error(`${ambience} is locked and says no why`);
       offered.push({ ambience, lockedBecause });
