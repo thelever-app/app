@@ -32,9 +32,9 @@ Feature: Join a room
 
   @ui
   Scenario: The player sees the ambience of the room before joining
-    Given a room created with the ambience "No filter"
+    Given a room created with the ambience "Spicy no filter"
     When a player opens its invitation link
-    Then the player sees that the room is "No filter", anonymous, with adults-only dilemmas and with compromising dilemmas before entering
+    Then the player sees that the room is "Spicy no filter", anonymous, with adults-only dilemmas and with compromising dilemmas before entering
 
   @ui
   Scenario Outline: The player sees the minimum number of players before joining

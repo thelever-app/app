@@ -48,9 +48,17 @@ Feature: Create a room
   @ui
   Scenario: The player chooses an ambience to create a room
     Given a player creating a room
-    Then the player sees the ambiences "Classic", "Spicy" and "No filter", each with a description and an example dilemma
+    Then the player sees the ambiences "Classic" and "Spicy", each with a description and an example dilemma
+    And the switch "No filter" is off
     And no ambience is selected
     And the player cannot create the room without choosing one
+
+  @ui
+  Scenario: The switch "No filter" chooses the no filter version of an ambience
+    Given a player creating a room
+    When the player chooses "Classic" with the switch "No filter" on
+    And creates the room
+    Then everyone in the lobby sees that the room is "Classic no filter"
 
   @ui
   Scenario Outline: Each ambience shows the minimum number of players
@@ -58,22 +66,29 @@ Feature: Create a room
     Then the ambience "<ambience>" shows the badge "<badge>"
 
     Examples:
-      | ambience  | badge      |
-      | Classic   | 2+ players |
-      | Spicy     | 2+ players |
-      | No filter | 3+ players |
+      | ambience          | badge      |
+      | Classic           | 2+ players |
+      | Classic no filter | 3+ players |
+      | Spicy             | 2+ players |
+      | Spicy no filter   | 3+ players |
 
   @ui
-  Scenario: No filter is marked as anonymous
+  Scenario: The no filter ambiences are marked as anonymous
     Given a player creating a room
-    Then "No filter" shows the badge "Anonymous"
-    And "Classic" and "Spicy" do not
+    Then "Classic no filter" and "Spicy no filter" are marked as anonymous
+    And "Classic" and "Spicy" are not
+
+  @ui
+  Scenario: The spicy ambiences are marked as adults only
+    Given a player creating a room
+    Then "Spicy" and "Spicy no filter" show the badge "+18"
+    And "Classic" and "Classic no filter" do not
 
   @ui @screen
   Scenario: Each ambience says what it adds to the previous one
     Given a player creating a room
     Then "Spicy" says it has what "Classic" has, plus adult topics
-    And "No filter" says it has what "Spicy" has, plus compromising questions, and that it is anonymous
+    And the switch "No filter" says it is anonymous and has compromising questions
 
   @ui
   Scenario Outline: The settings show the minimum number of players of each variant
@@ -97,16 +112,18 @@ Feature: Create a room
     And it has 8 random rounds from every category with the contents <contents>
 
     Examples:
-      | ambience  | variant   | age         | compromising | contents                                                                                                                   |
-      | Classic   | nominal   | from 16     | off          | any, any, any, any, any, any, any, any                                                                                     |
-      | Spicy     | nominal   | adults only | off          | any, adults only, any, adults only, any, adults only, any, adults only                                                     |
-      | No filter | anonymous | adults only | on           | any, compromising, adults only, adults only and compromising, any, compromising, adults only, adults only and compromising |
+      | ambience          | variant   | age         | compromising | contents                                                                                                                   |
+      | Classic           | nominal   | from 16     | off          | any, any, any, any, any, any, any, any                                                                                     |
+      | Classic no filter | anonymous | from 16     | on           | any, compromising, any, compromising, any, compromising, any, compromising                                                 |
+      | Spicy             | nominal   | adults only | off          | any, adults only, any, adults only, any, adults only, any, adults only                                                     |
+      | Spicy no filter   | anonymous | adults only | on           | any, compromising, adults only, adults only and compromising, any, compromising, adults only, adults only and compromising |
 
   @ui
-  Scenario: Spicy and No filter are off for a player under 18
+  Scenario: Spicy and Spicy no filter are off for a player under 18
     Given a player who declared a birth year that makes them 17
     When the player creates a room
-    Then "Spicy" and "No filter" are turned off with the reason "Only for people 18 or over"
+    Then "Spicy" and "Spicy no filter" are turned off with the reason "Only for people 18 or over"
+    And the player can choose "Classic" and "Classic no filter"
 
   @ui
   Scenario Outline: The lobby shows the minimum number of players
@@ -126,17 +143,17 @@ Feature: Create a room
 
   @ui
   Scenario: Everything an ambience sets can be changed in the settings
-    Given a host who created a room with the ambience "No filter"
+    Given a host who created a room with the ambience "Spicy no filter"
     When the host sets round 2 to any content
     Then round 2 is random with any content
-    And the room keeps every other setting of "No filter"
+    And the room keeps every other setting of "Spicy no filter"
     And everyone in the lobby sees that the room is "Custom"
 
   @ui
   Scenario: Nothing adults-only can be turned on with a minor in the room
     Given a room with the ambience "Classic"
     And "Luis" declared a birth year that makes him 17 and is in the lobby
-    Then the host sees adults-only dilemmas, "Spicy" and "No filter" turned off with the reason "Someone in the room is under 18"
+    Then the host sees adults-only dilemmas, "Spicy" and "Spicy no filter" turned off with the reason "Someone in the room is under 18"
     When "Luis" leaves the room
     Then the host can turn on adults-only dilemmas
 
@@ -159,8 +176,8 @@ Feature: Create a room
     Given a host who created a room with the ambience "Classic"
     And has set the time per dilemma to 45 seconds
     And has chosen a specific dilemma for round 3
-    When the host chooses the ambience "No filter" in the settings and saves
-    Then the room has the configuration of "No filter"
+    When the host chooses the ambience "Spicy no filter" in the settings and saves
+    Then the room has the configuration of "Spicy no filter"
     And round 3 is random
     And the time per dilemma is 45 seconds
 
@@ -385,10 +402,11 @@ Feature: Create a room
     And the host <compromising> set whether the dilemma of a random round is compromising
 
     Examples:
-      | ambience  | age    | compromising |
-      | Classic   | cannot | cannot       |
-      | Spicy     | can    | cannot       |
-      | No filter | can    | can          |
+      | ambience          | age    | compromising |
+      | Classic           | cannot | cannot       |
+      | Classic no filter | cannot | can          |
+      | Spicy             | can    | cannot       |
+      | Spicy no filter   | can    | can          |
 
   @ui
   Scenario: A random round can be only for compromising dilemmas
@@ -416,8 +434,8 @@ Feature: Create a room
     Then round 2 plays a dilemma that is both adults-only and compromising
 
   @ui
-  Scenario: A random round can draw a mild dilemma in a No filter room
-    Given a host who created a room with the ambience "No filter"
+  Scenario: A random round can draw a mild dilemma in a Spicy no filter room
+    Given a host who created a room with the ambience "Spicy no filter"
     When the host sets round 2 to from 16 and not compromising content
     Then round 2 plays a dilemma suitable from 16 that is not compromising
 
