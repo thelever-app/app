@@ -48,7 +48,7 @@ describe('GetRoomStateUseCase, with the ambiences', () => {
     const forLuis = await getRoomState.execute({ roomId, playerId: luisId, language: 'es' });
 
     // Assert
-    expect(forAna.ambiences?.['no-filter']).toEqual({
+    expect(forAna.ambiences?.['spicy-no-filter']).toEqual({
       variant: 'anonymous',
       adultsOnly: true,
       compromisingDilemmas: true,
@@ -63,7 +63,12 @@ describe('GetRoomStateUseCase, with the ambiences', () => {
         random('adults-only', 'yes'),
       ],
     });
-    expect(Object.keys(forAna.ambiences ?? {})).toEqual(['classic', 'spicy', 'no-filter']);
+    expect(Object.keys(forAna.ambiences ?? {})).toEqual([
+      'classic',
+      'classic-no-filter',
+      'spicy',
+      'spicy-no-filter',
+    ]);
     expect(forLuis.ambiences).toBeNull();
   });
 
