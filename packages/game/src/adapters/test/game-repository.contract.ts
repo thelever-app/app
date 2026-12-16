@@ -33,7 +33,7 @@ const MINUTE = 60 * SECOND;
 
 /** Different from the defaults, so a repository that loses them fails. */
 const ANONYMOUS: GameSettings = {
-  ambience: 'no-filter',
+  ambience: 'spicy-no-filter',
   variant: 'anonymous',
   dilemmaLanguage: 'ca',
   timePerDilemmaSeconds: 60,

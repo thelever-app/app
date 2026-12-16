@@ -40,8 +40,8 @@ export function sentGame(id = 'TestSentGameId'): SentGame {
       },
       memberNicknames: ['Luis', 'Marta', 'Pablo'],
       settings: {
-        ambience: 'no-filter',
-        play: playSettingsOf('no-filter', {
+        ambience: 'spicy-no-filter',
+        play: playSettingsOf('spicy-no-filter', {
           dilemmaLanguage: 'ca',
           newDilemmas: false,
         }).toSnapshot(),

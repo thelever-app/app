@@ -13,7 +13,7 @@ import { randomRound, type RoundContent, type RoundSnapshot } from './round.vo.t
  * The presets of a room (glossary, «Ambiente»): nothing in them that the settings cannot set by
  * hand. The room does not keep which one it was made with: it is told from its configuration.
  */
-export const AMBIENCES = ['classic', 'spicy', 'no-filter'] as const;
+export const AMBIENCES = ['classic', 'classic-no-filter', 'spicy', 'spicy-no-filter'] as const;
 
 export type Ambience = (typeof AMBIENCES)[number];
 
@@ -60,6 +60,14 @@ const PRESETS: Readonly<Record<Ambience, AmbienceConfiguration>> = {
     compromisingDilemmas: false,
     contents: Array.from({ length: DEFAULT_ROUNDS }, () => ANY),
   },
+  'classic-no-filter': {
+    variant: 'anonymous',
+    adultsOnly: false,
+    compromisingDilemmas: true,
+    contents: Array.from({ length: DEFAULT_ROUNDS }, (_, index) =>
+      index % 2 === 1 ? COMPROMISING : ANY,
+    ),
+  },
   spicy: {
     variant: 'nominal',
     adultsOnly: true,
@@ -68,7 +76,7 @@ const PRESETS: Readonly<Record<Ambience, AmbienceConfiguration>> = {
       index % 2 === 1 ? ADULTS : ANY,
     ),
   },
-  'no-filter': {
+  'spicy-no-filter': {
     variant: 'anonymous',
     adultsOnly: true,
     compromisingDilemmas: true,

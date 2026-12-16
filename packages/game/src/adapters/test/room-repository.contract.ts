@@ -91,7 +91,7 @@ export function describeRoomRepositoryContract(
         // last one asks for a mild dilemma, from 16 and not compromising.
         const repository = await create();
         const saved = room();
-        const { contents, ...noFilter } = configurationOf('no-filter');
+        const { contents, ...noFilter } = configurationOf('spicy-no-filter');
         saved.changeSettings('TestAnaId', {
           ...noFilter,
           rounds: [

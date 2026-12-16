@@ -40,6 +40,22 @@ describe('settingsOf', () => {
       contents: ['any', 'any', 'any', 'any', 'any', 'any', 'any', 'any'],
     },
     {
+      ambience: 'classic-no-filter',
+      variant: 'anonymous',
+      adultsOnly: false,
+      compromisingDilemmas: true,
+      contents: [
+        'any',
+        'compromising',
+        'any',
+        'compromising',
+        'any',
+        'compromising',
+        'any',
+        'compromising',
+      ],
+    },
+    {
       ambience: 'spicy',
       variant: 'nominal',
       adultsOnly: true,
@@ -56,7 +72,7 @@ describe('settingsOf', () => {
       ],
     },
     {
-      ambience: 'no-filter',
+      ambience: 'spicy-no-filter',
       variant: 'anonymous',
       adultsOnly: true,
       compromisingDilemmas: true,
@@ -90,7 +106,7 @@ describe('settingsOf', () => {
 });
 
 describe('ambienceOf', () => {
-  it.each(['classic', 'spicy', 'no-filter'] as const)(
+  it.each(['classic', 'classic-no-filter', 'spicy', 'spicy-no-filter'] as const)(
     'should tell %s by its configuration, whatever the language, the time and the new dilemmas',
     (ambience) => {
       // Arrange
