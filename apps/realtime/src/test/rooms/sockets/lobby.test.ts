@@ -160,12 +160,12 @@ describe('the lobby over the room sockets', () => {
     const forAna = await ana.next('room-state');
 
     // Act
-    ana.send({ type: 'change-settings', changes: forAna.ambiences!['no-filter'] });
+    ana.send({ type: 'change-settings', changes: forAna.ambiences!['spicy-no-filter'] });
 
     // Assert
     expect(forLuis.ambiences).toBeNull();
     const { ambience, settings } = await ana.next('room-state');
-    expect(ambience).toBe('no-filter');
+    expect(ambience).toBe('spicy-no-filter');
     expect(settings).toMatchObject({ variant: 'anonymous', compromisingDilemmas: true });
   });
 
