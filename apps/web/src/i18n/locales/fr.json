@@ -739,7 +739,7 @@
     "notFound": "Ce dilemme n’est plus sur TheLever. Tu peux créer une salle avec d’autres dilemmes du catalogue.",
     "home": "Aller à l’accueil",
     "leftOut": "Pas dans cette salle",
-    "offInClassic": "Ce dilemme est +18 et n’entre pas dans une salle Classique. Choisis Épicée ou Sans filtre pour commencer par lui.",
+    "offInClassic": "Ce dilemme est +18 et n’entre pas dans Classique. Choisis Épicé pour commencer par lui.",
     "aboutForAdults": "{{category}} · +18 · Les 7 autres manches suivent l’ambiance que vous choisirez."
   },
   "voteAlone": {
@@ -1013,17 +1013,24 @@
     "classic": {
       "name": "Classique",
       "line": "Des dilemmes pour tous les groupes",
-      "example": "Par exemple : « Le levier »"
+      "example": "Par exemple : « Le levier »",
+      "exampleNoFilter": "Par exemple : « Le groupe qui critique »"
+    },
+    "classic-no-filter": {
+      "name": "Classique sans filtre"
     },
     "spicy": {
-      "name": "Épicée",
-      "line": "Ce qu’a Classique, plus des thèmes pour adultes. +18 seulement.",
-      "example": "Par exemple : « Plus d’années ou plus de plaisir »"
+      "name": "Épicé",
+      "line": "Ce qu’a Classique, plus des thèmes pour adultes.",
+      "example": "Par exemple : « Plus d’années ou plus de plaisir »",
+      "exampleNoFilter": "Par exemple : « La question de ton partenaire »"
     },
-    "no-filter": {
+    "spicy-no-filter": {
+      "name": "Épicé sans filtre"
+    },
+    "noFilter": {
       "name": "Sans filtre",
-      "line": "Ce qu’a Épicée, plus des questions compromettantes. Personne ne voit ce que tu votes.",
-      "example": "Par exemple : « La question de ton partenaire »"
+      "line": "Anonyme, avec des questions compromettantes."
     },
     "custom": {
       "name": "Personnalisée"

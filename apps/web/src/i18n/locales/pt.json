@@ -739,7 +739,7 @@
     "notFound": "Este dilema já não está no TheLever. Podes criar uma sala com outros do catálogo.",
     "home": "Ir para o início",
     "leftOut": "Fica fora desta sala",
-    "offInClassic": "Este dilema é +18 e não entra numa sala Clássica. Escolhe Picante ou Sem filtro para começar por ele.",
+    "offInClassic": "Este dilema é +18 e não entra no Clássico. Escolhe Picante para começar por ele.",
     "aboutForAdults": "{{category}} · +18 · As outras 7 rondas seguem o ambiente que escolherem."
   },
   "voteAlone": {
@@ -1011,19 +1011,26 @@
   },
   "ambience": {
     "classic": {
-      "name": "Clássica",
+      "name": "Clássico",
       "line": "Dilemas para qualquer grupo",
-      "example": "Por exemplo: «A alavanca»"
+      "example": "Por exemplo: «A alavanca»",
+      "exampleNoFilter": "Por exemplo: «O grupo que critica»"
+    },
+    "classic-no-filter": {
+      "name": "Clássico sem filtros"
     },
     "spicy": {
       "name": "Picante",
-      "line": "O da Clássica, mais temas para adultos. Só +18.",
-      "example": "Por exemplo: «Mais anos ou melhor sexo»"
+      "line": "O do Clássico, mais temas para adultos.",
+      "example": "Por exemplo: «Mais anos ou melhor sexo»",
+      "exampleNoFilter": "Por exemplo: «A pergunta do teu par»"
     },
-    "no-filter": {
-      "name": "Sem filtro",
-      "line": "O da Picante, mais perguntas comprometedoras. Ninguém vê o que votas.",
-      "example": "Por exemplo: «A pergunta do teu par»"
+    "spicy-no-filter": {
+      "name": "Picante sem filtros"
+    },
+    "noFilter": {
+      "name": "Sem filtros",
+      "line": "Anónimo e com perguntas comprometedoras."
     },
     "custom": {
       "name": "Personalizada"

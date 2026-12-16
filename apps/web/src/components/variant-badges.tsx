@@ -12,17 +12,16 @@ interface VariantBadgesProps {
 }
 
 /**
- * The badges a variant carries: the fewest players a game starts with and, where the screen asks
- * for it, that the room is anonymous. Those of an anonymous room stand out, dark.
+ * The badges a variant carries: the fewest players a game starts with, always light, and, where the
+ * screen asks for it, that the room is anonymous, which stands out, dark.
  */
 export function VariantBadges({ variant, withAnonymous = false, off = false }: VariantBadgesProps) {
   const { t } = useTranslation();
-  const tone = variant === 'anonymous' ? 'dark' : 'light';
   return (
     <span className={styles.badges}>
       <span
         className={styles.badge}
-        data-tone={tone}
+        data-tone="light"
         data-off={off || undefined}
         data-testid="minimum-players"
       >
@@ -32,7 +31,7 @@ export function VariantBadges({ variant, withAnonymous = false, off = false }: V
       {withAnonymous && variant === 'anonymous' && (
         <span
           className={styles.badge}
-          data-tone={tone}
+          data-tone="dark"
           data-off={off || undefined}
           data-testid="anonymous-badge"
         >

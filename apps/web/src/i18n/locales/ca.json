@@ -739,7 +739,7 @@
     "notFound": "Aquest dilema ja no és a TheLever. Pots crear una sala amb d’altres del catàleg.",
     "home": "Anar a l’inici",
     "leftOut": "No entra en aquesta sala",
-    "offInClassic": "Aquest dilema és +18 i no entra en una sala Clàssica. Tria Picant o Sense filtre per començar-hi.",
+    "offInClassic": "Aquest dilema és +18 i no entra a Clàssic. Tria Picant per començar-hi.",
     "aboutForAdults": "{{category}} · +18 · Les altres 7 rondes, segons l’ambient que trieu."
   },
   "voteAlone": {
@@ -1011,19 +1011,26 @@
   },
   "ambience": {
     "classic": {
-      "name": "Clàssica",
+      "name": "Clàssic",
       "line": "Dilemes per a qualsevol grup",
-      "example": "Per exemple: «La palanca»"
+      "example": "Per exemple: «La palanca»",
+      "exampleNoFilter": "Per exemple: «El grup que critica»"
+    },
+    "classic-no-filter": {
+      "name": "Clàssic sense filtres"
     },
     "spicy": {
       "name": "Picant",
-      "line": "El de Clàssica, més temes d’adults. Només +18.",
-      "example": "Per exemple: «Més anys o millor sexe»"
+      "line": "El de Clàssic, més temes d’adults.",
+      "example": "Per exemple: «Més anys o millor sexe»",
+      "exampleNoFilter": "Per exemple: «La pregunta de la teva parella»"
     },
-    "no-filter": {
-      "name": "Sense filtre",
-      "line": "El de Picant, més preguntes compromeses. Ningú no veu què votes.",
-      "example": "Per exemple: «La pregunta de la teva parella»"
+    "spicy-no-filter": {
+      "name": "Picant sense filtres"
+    },
+    "noFilter": {
+      "name": "Sense filtres",
+      "line": "Anònim i amb preguntes compromeses."
     },
     "custom": {
       "name": "Personalitzada"

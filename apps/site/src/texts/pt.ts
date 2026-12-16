@@ -232,9 +232,9 @@ export const pt: SiteTexts = {
         {
           heading: 'Que ambiente escolher',
           paragraphs: [
-            '- Clássica, com dilemas para qualquer grupo. É a melhor opção para começar ou para jogar com pessoas que não conheces bem.',
+            '- Clássico, com dilemas para qualquer grupo. É a melhor opção para começar ou para jogar com pessoas que não conheces bem.',
             '- Picante, que acrescenta temas para adultos. Só para maiores de 18 anos.',
-            '- Sem filtro, que junta perguntas comprometedoras. Nesta sala ninguém vê o que cada pessoa vota.',
+            '- Clássico sem filtros e Picante sem filtros, que juntam perguntas comprometedoras a cada um. Nestas salas ninguém vê o que cada pessoa vota, e são precisas pelo menos 3 pessoas.',
           ],
         },
         {

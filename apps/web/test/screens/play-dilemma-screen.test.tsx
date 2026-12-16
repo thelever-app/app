@@ -1,3 +1,4 @@
+import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type {
   CreateRoomRequestDto,
@@ -33,11 +34,17 @@ async function renderPlay(
   })),
 ) {
   const api = fakeRoomApi({ previewDilemma: vi.fn(previewDilemma), createRoom });
-  const rendered = await renderAtRoute(<PlayDilemmaScreen />, {
-    api,
-    at: '/new/TestPublicId',
-    path: '/new/:publicId',
-  });
+  // An adult, as the room server only previews a dilemma for adults to one.
+  const rendered = await renderAtRoute(
+    <UnderEighteenProvider underEighteen={false}>
+      <PlayDilemmaScreen />
+    </UnderEighteenProvider>,
+    {
+      api,
+      at: '/new/TestPublicId',
+      path: '/new/:publicId',
+    },
+  );
   return { ...rendered, api, createRoom };
 }
 
@@ -127,16 +134,14 @@ describe('PlayDilemmaScreen', () => {
       });
     }
 
-    const ambience = (t: Awaited<ReturnType<typeof renderPlay>>['t'], name: string) =>
-      screen.getByRole('radio', {
-        name: new RegExp(`^${t(`ambience.${name as 'classic'}.name`)}`),
-      });
+    const tone = (t: Awaited<ReturnType<typeof renderPlay>>['t'], name: 'classic' | 'spicy') =>
+      screen.getByRole('radio', { name: new RegExp(`^${t(`ambience.${name}.name`)}`) });
 
     it('should come with Spicy chosen and create a room that starts with it', async () => {
       // Arrange
       const { t, createRoom } = await renderPlay(async () => FOR_ADULTS);
       await fillIn(t);
-      const spicyChosen = (ambience(t, 'spicy') as HTMLInputElement).checked;
+      const spicyChosen = (tone(t, 'spicy') as HTMLInputElement).checked;
 
       // Act
       fireEvent.click(screen.getByRole('button', { name: t('createRoom.submit') }));
@@ -150,25 +155,33 @@ describe('PlayDilemmaScreen', () => {
       );
     });
 
-    it('should leave the dilemma out of a Classic room, and take it back with Spicy or No filter', async () => {
+    it('should leave the dilemma out of Classic and Classic no filter, and take it back with Spicy', async () => {
       // Arrange
       const { t, createRoom } = await renderPlay(async () => FOR_ADULTS);
       await fillIn(t);
       const card = () => screen.getByTestId('first-dilemma');
 
       // Act
-      fireEvent.click(ambience(t, 'classic'));
+      fireEvent.click(tone(t, 'classic'));
       const offWithClassic = card().getAttribute('aria-disabled');
       const reason = card().textContent;
-      fireEvent.click(ambience(t, 'no-filter'));
-      const backWithNoFilter = card().getAttribute('aria-disabled');
-      fireEvent.click(ambience(t, 'classic'));
+      fireEvent.click(
+        screen.getByRole('switch', { name: new RegExp(t('ambience.noFilter.name')) }),
+      );
+      const offWithClassicNoFilter = card().getAttribute('aria-disabled');
+      fireEvent.click(tone(t, 'spicy'));
+      const backWithSpicy = card().getAttribute('aria-disabled');
+      fireEvent.click(
+        screen.getByRole('switch', { name: new RegExp(t('ambience.noFilter.name')) }),
+      );
+      fireEvent.click(tone(t, 'classic'));
       fireEvent.click(screen.getByRole('button', { name: t('createRoom.submit') }));
 
       // Assert
       expect(offWithClassic).toBe('true');
       expect(reason).toContain(t('playDilemma.offInClassic'));
-      expect(backWithNoFilter).toBeNull();
+      expect(offWithClassicNoFilter).toBe('true');
+      expect(backWithSpicy).toBeNull();
       await waitFor(() => expect(createRoom).toHaveBeenCalled());
       expect(createRoom.mock.calls[0]![0]).toEqual(
         expect.objectContaining({ ambience: 'classic' }),

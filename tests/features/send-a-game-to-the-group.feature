@@ -34,14 +34,14 @@ Feature: Send a game to the group
   Scenario: An anonymous game needs 3 people
     Given a sender who has added only "Luis"
     When the sender reaches the ambience step
-    Then No filter is locked because it needs 3 people
+    Then Classic no filter and Spicy no filter are locked because they need 3 people
     And the settings do not allow an anonymous game
 
   @ui
   Scenario: A sender under 18 cannot choose dilemmas for adults
     Given a sender who declared being 17
     When the sender reaches the ambience step
-    Then Spicy and No filter are locked for being only for adults
+    Then Spicy and Spicy no filter are locked for being only for adults
 
   @ui
   Scenario: The settings have a deadline instead of time per dilemma

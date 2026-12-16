@@ -229,11 +229,8 @@ describe('RoomSettingsSheet', () => {
     fireEvent.click(
       screen.getByRole('button', { name: new RegExp(t('settings.ambience.change')) }),
     );
-    const ambiences = screen.getByRole('radiogroup', { name: t('settings.ambience.label') });
     fireEvent.click(
-      within(ambiences).getByRole('radio', {
-        name: new RegExp(`^${t('ambience.no-filter.name')}`),
-      }),
+      screen.getByRole('switch', { name: new RegExp(`^${t('ambience.noFilter.name')}`) }),
     );
 
     // Act
@@ -256,6 +253,25 @@ describe('RoomSettingsSheet', () => {
       name: new RegExp(t('settings.ambience.change')),
     });
     expect(ambience.textContent).toContain(t('ambience.custom.name'));
+  });
+
+  it('should keep dilemmas for adults when the switch without filters is turned on in a custom room for adults', async () => {
+    // Arrange: a room for adults whose rounds are of no ambience.
+    const { t } = await openSettings(
+      aRoom({ ambience: 'custom', settings: { ...aRoom().settings, adultsOnly: true } }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(t('settings.ambience.change')) }),
+    );
+
+    // Act
+    fireEvent.click(
+      screen.getByRole('switch', { name: new RegExp(`^${t('ambience.noFilter.name')}`) }),
+    );
+
+    // Assert
+    const shown = screen.getByRole('button', { name: new RegExp(t('settings.ambience.change')) });
+    expect(shown.textContent).toContain(t('ambience.spicy-no-filter.name'));
   });
 
   it('should not choose an ambience for adults with a minor in the room, but fill in Classic', async () => {
@@ -772,25 +788,47 @@ describe('RoomSettingsSheet', () => {
     expect(card().textContent).toContain(t('badges.anonymous'));
   });
 
-  it('should show the badges of each ambience the host can choose', async () => {
+  it('should show the badges of each tone the host can choose, and of the ambience chosen', async () => {
     // Arrange
-    const { t } = await openSettings();
-
-    // Act
+    const { t, send } = await openSettings();
     fireEvent.click(
       screen.getByRole('button', { name: new RegExp(t('settings.ambience.change')) }),
     );
+    const ambiences = screen.getByRole('radiogroup', { name: t('settings.ambience.label') });
+    const option = (tone: 'classic' | 'spicy') =>
+      within(ambiences)
+        .getByRole('radio', { name: new RegExp(`^${t(`ambience.${tone}.name`)}`) })
+        .closest('label')!.textContent;
+    const before = option('spicy');
+
+    // Act
+    fireEvent.click(
+      within(ambiences).getByRole('radio', { name: new RegExp(`^${t('ambience.spicy.name')}`) }),
+    );
+    fireEvent.click(
+      screen.getByRole('switch', { name: new RegExp(`^${t('ambience.noFilter.name')}`) }),
+    );
+    const classic = option('classic');
+    const card = screen.getByRole('button', {
+      name: new RegExp(t('settings.ambience.change')),
+    }).textContent;
+    fireEvent.click(screen.getByRole('button', { name: t('settings.save') }));
 
     // Assert
-    const ambiences = screen.getByRole('radiogroup', { name: t('settings.ambience.label') });
-    const option = (ambience: 'classic' | 'spicy' | 'no-filter') =>
-      within(ambiences).getByRole('radio', {
-        name: new RegExp(`^${t(`ambience.${ambience}.name`)}`),
-      }).textContent;
-    expect(option('classic')).toContain(t('badges.players', { minimum: 2 }));
-    expect(option('spicy')).toContain(t('badges.players', { minimum: 2 }));
-    expect(option('spicy')).not.toContain(t('badges.anonymous'));
-    expect(option('no-filter')).toContain(t('badges.players', { minimum: 3 }));
-    expect(option('no-filter')).toContain(t('badges.anonymous'));
+    expect(before).toContain(t('badges.players', { minimum: 2 }));
+    expect(before).toContain(t('badges.adults'));
+    expect(classic).toContain(t('badges.players', { minimum: 3 }));
+    expect(classic).not.toContain(t('badges.adults'));
+    expect(card).toContain(t('ambience.spicy-no-filter.name'));
+    expect(card).toContain(t('badges.anonymous'));
+    expect(card).toContain(t('badges.adults'));
+    expect(send).toHaveBeenCalledWith({
+      type: 'change-settings',
+      changes: expect.objectContaining({
+        variant: 'anonymous',
+        compromisingDilemmas: true,
+        rounds: AMBIENCES['spicy-no-filter'].rounds,
+      }),
+    });
   });
 });

@@ -236,7 +236,7 @@ export const de: SiteTexts = {
           paragraphs: [
             '- Klassisch bietet Dilemmas für jede Gruppe. Das ist die beste Wahl für den Anfang oder wenn du mit Leuten spielst, die du nicht gut kennst.',
             '- Pikant nimmt Themen für Erwachsene dazu. Nur ab 18 Jahren.',
-            '- Ohne Filter bringt zusätzlich heikle Fragen. In diesem Raum sieht niemand, wer was abstimmt.',
+            '- Klassisch ohne Filter und Pikant ohne Filter bringen zusätzlich heikle Fragen. In diesen Räumen sieht niemand, wer was abstimmt, und es braucht mindestens 3 Personen.',
           ],
         },
         {

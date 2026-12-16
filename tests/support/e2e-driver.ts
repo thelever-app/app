@@ -1211,7 +1211,7 @@ export class E2eDriver implements GameDriver {
         : []),
     ];
     await nickname.fill(host);
-    await chooseAmbience(page, textIn(language, `ambience.${choices.ambience ?? 'classic'}.name`));
+    await chooseAmbience(page, choices.ambience ?? 'classic', language);
     await page.getByRole('button', { name: textIn(language, 'createRoom.submit') }).click();
 
     await page.waitForURL(/\/rooms\//);
@@ -2165,7 +2165,10 @@ export class E2eDriver implements GameDriver {
 
   // Ambiences, compromising dilemmas and the content of the rounds
 
-  /** On the screen to create a room, which it opens if the player is not on it. */
+  /**
+   * On the screen to create a room, which it opens if the player is not on it: each tone with the
+   * switch «Sin filtros» off, and then on.
+   */
   async ambiencesToCreateWith(player: string): Promise<AmbienceOption[]> {
     const { page } = screenOf(this.#playerCalled(player));
     const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
@@ -2175,21 +2178,19 @@ export class E2eDriver implements GameDriver {
       await group.waitFor();
     }
     const offered: AmbienceOption[] = [];
-    for (const card of await group.locator('label').all()) {
-      const radio = card.locator('input[type="radio"]');
-      const ambience = (await radio.getAttribute('value')) as Ambience;
-      const text = (await card.textContent()) ?? '';
-      const off = await radio.isDisabled();
-      if (off && !text.includes(spanish('ambience.onlyAdults'))) {
+    for (const { ambience, text, locked, badges } of await ambiencesOnPicker(group)) {
+      if (locked && !text.includes(spanish('ambience.onlyAdults'))) {
         throw new Error(`${ambience} is off and the screen does not say why`);
       }
+      const tone = toneOf(ambience);
+      const example = isNoFilter(ambience) ? 'exampleNoFilter' : 'example';
       offered.push({
         ambience,
         described:
-          text.includes(spanish(`ambience.${ambience}.line`)) &&
-          (off || text.includes(spanish(`ambience.${ambience}.example`))),
-        offBecause: off ? 'only-adults' : null,
-        ...(await badgesOn(card)),
+          text.includes(spanish(`ambience.${tone}.line`)) &&
+          (locked || text.includes(spanish(`ambience.${tone}.${example}`))),
+        offBecause: locked ? 'only-adults' : null,
+        ...badges,
       });
     }
     return offered;
@@ -2202,6 +2203,12 @@ export class E2eDriver implements GameDriver {
       if (await radio.isChecked()) return true;
     }
     return false;
+  }
+
+  async noFilterOnBeforehand(player: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
+    return noFilterSwitchOn(group).isChecked();
   }
 
   /** With everything else filled in, the button still asks for an ambience and is off. */
@@ -2217,16 +2224,11 @@ export class E2eDriver implements GameDriver {
     return ambienceShownIn((await page.getByTestId('room-ambience').textContent()) ?? '');
   }
 
-  /** The card of the ambience opens on the three; choosing one leaves the settings open. */
+  /** The card of the ambience opens on the tones and the switch; choosing leaves the settings open. */
   async chooseAmbience(host: string, ambience: Ambience): Promise<void> {
     const sheet = await this.#openSettings(host);
-    const options = await this.#ambiencesOn(sheet);
-    const option = options.getByRole('radio', {
-      name: new RegExp(`^${escaped(spanish(`ambience.${ambience}.name`))}`),
-    });
-    await option.click();
-    // The sheet fills in what the ambience sets once it marks it.
-    await option.and(option.page().locator('[aria-checked="true"]')).waitFor();
+    await this.#ambiencesOn(sheet);
+    await chooseAmbience(sheet, ambience);
   }
 
   async saveAmbience(host: string, ambience: Ambience): Promise<void> {
@@ -2270,21 +2272,18 @@ export class E2eDriver implements GameDriver {
     };
   }
 
+  /** Each tone with the switch «Sin filtros» off and on, on settings it closes without saving. */
   async ambiencesInTheSettings(host: string): Promise<AmbienceOption[]> {
     const sheet = await this.#openSettings(host);
-    const options = await this.#ambiencesOn(sheet);
+    await this.#ambiencesOn(sheet);
     const offered: AmbienceOption[] = [];
-    for (const ambience of ['classic', 'spicy', 'no-filter'] as const) {
-      const radio = options.getByRole('radio', {
-        name: new RegExp(`^${escaped(spanish(`ambience.${ambience}.name`))}`),
-      });
-      const text = (await radio.textContent()) ?? '';
-      const off = await radio.isDisabled();
+    for (const { ambience, text, locked, badges } of await ambiencesOnPicker(sheet)) {
       offered.push({
         ambience,
         described: true,
-        offBecause: off && text.includes(spanish('ambience.minorInRoom')) ? 'minor-in-room' : null,
-        ...(await badgesOn(radio)),
+        offBecause:
+          locked && text.includes(spanish('ambience.minorInRoom')) ? 'minor-in-room' : null,
+        ...badges,
       });
     }
     await this.#closeSettings(sheet);
@@ -2327,26 +2326,30 @@ export class E2eDriver implements GameDriver {
     return (await badgesOn(page.getByTestId('room-ambience'))).minimumPlayers;
   }
 
-  /** On the screen to create a room, each one with the line that says what it adds. */
   /**
-   * Spicy names Classic, and No filter names Spicy and that nobody sees what you vote, with the
-   * badge of an anonymous room on its card.
+   * On the screen to create a room: the line of Spicy names Classic, and the switch «Sin filtros»
+   * says it is anonymous, with the mark of an anonymous room on each tone once it is on.
    */
   async ambiencesSayWhatTheyAdd(player: string): Promise<boolean> {
     const offered = await this.ambiencesToCreateWith(player);
     const { page } = screenOf(this.#playerCalled(player));
-    const lineOf = async (ambience: Ambience) =>
-      (await page
+    const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
+    const spicy =
+      (await group
         .locator('label')
-        .filter({ has: page.locator(`input[value="${ambience}"]`) })
+        .filter({ has: page.locator('input[value="spicy"]') })
         .getByTestId('ambience-line')
         .textContent()) ?? '';
-    const spicy = await lineOf('spicy');
-    const noFilter = await lineOf('no-filter');
+    const noFilter =
+      (await group
+        .locator('label')
+        .filter({ has: noFilterSwitchOn(page) })
+        .textContent()) ?? '';
     return (
       spicy.includes(spanish('ambience.classic.name')) &&
-      noFilter.includes(spanish('ambience.spicy.name')) &&
-      offered.some(({ ambience, markedAnonymous }) => ambience === 'no-filter' && markedAnonymous)
+      noFilter.includes(spanish('ambience.noFilter.line')) &&
+      noFilter.includes(spanish('badges.anonymous')) &&
+      offered.every(({ ambience, markedAnonymous }) => markedAnonymous === isNoFilter(ambience))
     );
   }
 
@@ -3907,7 +3910,9 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(this.#playerCalled(VISITOR));
     const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
     for (const radio of await group.locator('input[type="radio"]').all()) {
-      if (await radio.isChecked()) return (await radio.getAttribute('value')) as Ambience;
+      if (!(await radio.isChecked())) continue;
+      const tone = (await radio.getAttribute('value')) as Tone;
+      return ambienceWith(tone, await noFilterSwitchOn(group).isChecked());
     }
     return undefined;
   }
@@ -4007,7 +4012,7 @@ export class E2eDriver implements GameDriver {
     await page.getByRole('textbox', { name: SCREEN.nickname }).fill(VISITOR);
     // Without an ambience, the one the screen comes with, or Classic if it comes with none.
     const chosen = ambience ?? (await this.ambienceChosenToPlayTheDilemma()) ?? 'classic';
-    await chooseAmbience(page, textIn('es', `ambience.${chosen}.name`));
+    await chooseAmbience(page, chosen);
     this.#startingDilemmaLeftOut =
       (await page.getByTestId('first-dilemma').getAttribute('aria-disabled')) === 'true';
     await page.getByRole('button', { name: SCREEN.create }).click();
@@ -7021,23 +7026,19 @@ export class E2eDriver implements GameDriver {
     await page.getByRole('heading', { name: SENT_SCREEN.ambience }).waitFor();
   }
 
-  /** Each card of the step: locked, and the note that says why. */
+  /** Each tone of the step, with the switch «Sin filtros» off and on: locked, and the note that says why. */
   async ambiencesToSendWith(sender: string): Promise<readonly SendAmbienceOption[]> {
     const { page } = screenOf(this.#playerCalled(sender));
     const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
     await group.waitFor();
     const offered: SendAmbienceOption[] = [];
-    for (const card of await group.locator('label').all()) {
-      const radio = card.locator('input[type="radio"]');
-      const ambience = (await radio.getAttribute('value')) as Ambience;
-      const text = (await card.textContent()) ?? '';
-      const locked = await radio.isDisabled();
+    for (const { ambience, text, locked } of await ambiencesOnPicker(group)) {
       const lockedBecause = !locked
         ? null
-        : text.includes(spanish('sentGame.send.ambience.needs', { count: 3 }))
-          ? ('too-few-people' as const)
-          : text.includes(spanish('ambience.onlyAdults'))
-            ? ('only-adults' as const)
+        : text.includes(spanish('ambience.onlyAdults'))
+          ? ('only-adults' as const)
+          : text.includes(spanish('sentGame.send.ambience.needs', { count: 3 }))
+            ? ('too-few-people' as const)
             : undefined;
       if (lockedBecause === undefined) throw new Error(`${ambience} is locked and says no why`);
       offered.push({ ambience, lockedBecause });
@@ -7051,7 +7052,7 @@ export class E2eDriver implements GameDriver {
     if (await page.getByRole('heading', { name: SENT_SCREEN.who }).isVisible()) {
       await this.toTheAmbienceStep(sender);
     }
-    await chooseAmbience(page, spanish(`ambience.${ambience}.name`));
+    await chooseAmbience(page, ambience);
     await page.getByRole('button', { name: SENT_SCREEN.next, exact: true }).click();
     await page.getByRole('heading', { name: SENT_SCREEN.settings }).waitFor();
   }
@@ -7422,7 +7423,9 @@ export class E2eDriver implements GameDriver {
     const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
     await group.waitFor();
     for (const radio of await group.locator('input[type="radio"]').all()) {
-      if (await radio.isChecked()) return (await radio.getAttribute('value')) as Ambience;
+      if (!(await radio.isChecked())) continue;
+      const tone = (await radio.getAttribute('value')) as Tone;
+      return ambienceWith(tone, await noFilterSwitchOn(group).isChecked());
     }
     return undefined;
   }
@@ -7509,7 +7512,9 @@ export class E2eDriver implements GameDriver {
       predictions:
         setup.predictions ??
         SentGame.defaultPredictions(
-          setup.anonymous || setup.ambience === 'no-filter' ? 'anonymous' : 'nominal',
+          setup.anonymous || (setup.ambience !== undefined && isNoFilter(setup.ambience))
+            ? 'anonymous'
+            : 'nominal',
           setup.members.length + 1,
         ),
       deadlineText: 'mañana a las 16:00',
@@ -8845,13 +8850,111 @@ function onScreen(text: string): string {
   return text.replaceAll(GAP_MARKER, spanish('pickDilemmas.someone'));
 }
 
-async function chooseAmbience(within: Page | Locator, name: string): Promise<void> {
-  const radio = within.getByRole('radio', { name: new RegExp(`^${escaped(name)}`) });
+/** The two tones of an ambience, as the screens offer them next to the switch «Sin filtros». */
+type Tone = 'classic' | 'spicy';
+
+function toneOf(ambience: Ambience): Tone {
+  return ambience === 'spicy' || ambience === 'spicy-no-filter' ? 'spicy' : 'classic';
+}
+
+function isNoFilter(ambience: Ambience): boolean {
+  return ambience === 'classic-no-filter' || ambience === 'spicy-no-filter';
+}
+
+function ambienceWith(tone: Tone, noFilter: boolean): Ambience {
+  return noFilter ? `${tone}-no-filter` : tone;
+}
+
+/** The page of that part of the screen, whose locators a filter looks for within each element. */
+function pageOf(within: Page | Locator): Page {
+  return 'page' in within ? within.page() : within;
+}
+
+/** The switch «Sin filtros» within that part of the screen, in the language of the screen. */
+function noFilterSwitchOn(within: Page | Locator, language = 'es'): Locator {
+  return within.getByRole('switch', {
+    name: new RegExp(`^${escaped(textIn(language, 'ambience.noFilter.name'))}`),
+  });
+}
+
+/** The ambience as its tone and the switch «Sin filtros»: the switch first, then the card of the tone. */
+async function chooseAmbience(
+  within: Page | Locator,
+  ambience: Ambience,
+  language = 'es',
+): Promise<void> {
+  await noFilterSwitchOn(within, language).setChecked(isNoFilter(ambience));
+  const name = textIn(language, `ambience.${toneOf(ambience)}.name`);
+  // A locator of the page, so it is looked for within each label.
+  const radio = pageOf(within).getByRole('radio', { name: new RegExp(`^${escaped(name)}`) });
   // The radio is not drawn: the card is its label.
-  await within.locator('label').filter({ has: radio }).click();
-  if (!(await radio.isChecked())) {
-    throw new Error(`Choosing the ambience "${name}" did not check it`);
+  const card = within.locator('label').filter({ has: radio });
+  await card.click();
+  // The settings fill in what the ambience sets once they mark it.
+  await card.locator('input:checked').waitFor();
+}
+
+/** What a card of a tone says, as one of the four ambiences, with the switch as it is then. */
+interface AmbienceOnPicker {
+  readonly ambience: Ambience;
+  /** Everything the card says, and what the switch says too when it is locked. */
+  readonly text: string;
+  /** Whether the tone, or the switch for an ambience without filters, cannot be chosen. */
+  readonly locked: boolean;
+  readonly badges: {
+    readonly minimumPlayers: number;
+    readonly markedAnonymous: boolean;
+    readonly markedAdultsOnly: boolean;
+  };
+}
+
+/**
+ * The four ambiences on the tones within that part of the screen: with the switch «Sin filtros»
+ * off, and then on, which it leaves as it was. A locked switch is not turned on: the ambiences
+ * without filters are locked with what it says.
+ */
+async function ambiencesOnPicker(within: Page | Locator): Promise<AmbienceOnPicker[]> {
+  const toggle = noFilterSwitchOn(within);
+  const page = pageOf(within);
+  // Locators of the page, so they are looked for within each label or group.
+  const switchText =
+    (await within
+      .locator('label')
+      .filter({ has: noFilterSwitchOn(page) })
+      .textContent()) ?? '';
+  const tones = within
+    .getByRole('radiogroup')
+    .filter({ has: page.locator('input[type="radio"][value="classic"]') });
+  const wasOn = await toggle.isChecked();
+  const seen: AmbienceOnPicker[] = [];
+  const read = async (noFilter: boolean, switchLocked: boolean) => {
+    for (const card of await tones.locator('label').all()) {
+      const radio = card.locator('input[type="radio"]');
+      const tone = (await radio.getAttribute('value')) as Tone;
+      const text = (await card.textContent()) ?? '';
+      seen.push({
+        ambience: ambienceWith(tone, noFilter),
+        text: switchLocked ? `${text} ${switchText}` : text,
+        locked: (await radio.isDisabled()) || switchLocked,
+        badges: {
+          ...(await badgesOn(card)),
+          markedAnonymous: (await card.getByTestId('no-filter-mark').count()) > 0,
+          markedAdultsOnly: (await card.getByTestId('adults-badge').count()) > 0,
+        },
+      });
+    }
+  };
+  if (await toggle.isDisabled()) {
+    await read(false, false);
+    await read(true, true);
+    return seen;
   }
+  await toggle.setChecked(false);
+  await read(false, false);
+  await toggle.setChecked(true);
+  await read(true, false);
+  await toggle.setChecked(wasOn);
+  return seen;
 }
 
 /** The option of a radio group by the name of its radio, whose label may say more below it. */
@@ -9086,9 +9189,10 @@ async function badgesOn(
 }
 
 function ambienceShownIn(text: string): AmbienceOrCustom {
-  const ambience = (['classic', 'spicy', 'no-filter', 'custom'] as const).find((candidate) =>
-    text.includes(spanish(`ambience.${candidate}.name`)),
-  );
+  // The longest names first, as «Clásico» begins «Clásico sin filtros».
+  const ambience = (
+    ['classic-no-filter', 'spicy-no-filter', 'classic', 'spicy', 'custom'] as const
+  ).find((candidate) => text.includes(spanish(`ambience.${candidate}.name`)));
   if (!ambience) throw new Error(`The screen says no ambience in "${text}"`);
   return ambience;
 }

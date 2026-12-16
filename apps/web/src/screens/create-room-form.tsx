@@ -9,12 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { AvatarButton } from '../avatar/avatar-button.tsx';
 import { randomAvatar } from '../avatar/random-avatar.ts';
-import { Icon } from '../components/icon.tsx';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
-import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from '../lobby/ambiences.ts';
+import { AmbiencePicker } from '../lobby/ambience-picker.tsx';
+import { ambienceWith, type Tone } from '../lobby/ambiences.ts';
 import { AvatarPickerSheet } from '../lobby/avatar-picker-sheet.tsx';
 import { SubmitButton } from '../components/submit-button.tsx';
-import { VariantBadges } from '../components/variant-badges.tsx';
 import { FirstDilemmaCard } from './first-dilemma-card.tsx';
 import { playedDilemmas } from '../game/played-dilemmas.ts';
 import { lastNickname, rememberNickname } from '../identity/last-nickname.ts';
@@ -27,13 +26,20 @@ import styles from './form.module.css';
 /** What the room is created with, as the player fills it in. */
 interface CreateRoomChoices {
   readonly nickname: string;
-  readonly ambience: AmbienceDto | undefined;
+  readonly tone: Tone | undefined;
+  /** Whether the switch «Sin filtros» is on, which makes the tone its no filter ambience. */
+  readonly noFilter: boolean;
+}
+
+/** The ambience chosen, once a tone is. */
+function ambienceOf({ tone, noFilter }: CreateRoomChoices): AmbienceDto | undefined {
+  return tone && ambienceWith(tone, noFilter);
 }
 
 /** The first thing still to fill in, which the button asks for instead of creating the room. */
-function missingOf({ nickname, ambience }: CreateRoomChoices) {
-  if (nickname.trim() === '') return 'nickname';
-  if (ambience === undefined) return 'ambience';
+function missingOf(choices: CreateRoomChoices) {
+  if (choices.nickname.trim() === '') return 'nickname';
+  if (choices.tone === undefined) return 'ambience';
   return undefined;
 }
 
@@ -43,8 +49,9 @@ export interface CreateRoomFormProps {
 }
 
 /**
- * Creating a room: the avatar, the nickname and the ambience, a single choice, on the same screen; who declared they are under 18 cannot choose an
- * ambience for adults. The avatar starts at random and may be any: nobody is in the
+ * Creating a room: the avatar, the nickname and the ambience, a tone and the switch «Sin filtros»,
+ * on the same screen; who declared they are under 18 cannot choose the spicy tone. The avatar
+ * starts at random and may be any: nobody is in the
  * room yet. The dilemmas take the language of the device, or that of the dilemma of its first
  * round; the host changes it in the lobby. The button says what is still missing, and creates the
  * room once nothing is. Once created, the host enters its lobby.
@@ -60,18 +67,17 @@ export function CreateRoomForm({ firstDilemma }: CreateRoomFormProps = {}) {
   const forAdults = firstDilemma?.minimumAge === 18;
   const [choices, setChoices] = useState<CreateRoomChoices>(() => ({
     nickname: lastNickname(),
-    ambience: forAdults ? 'spicy' : undefined,
+    tone: forAdults ? 'spicy' : undefined,
+    noFilter: false,
   }));
-  const leftOut = forAdults && choices.ambience === 'classic';
+  const leftOut = forAdults && choices.tone === 'classic';
   const [avatar, setAvatar] = useState(() => randomAvatar());
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const missing = missingOf(choices);
-  // React resets the form once its action ends, and a radio goes back to its defaultChecked: the
-  // radios carry the choice there, and tell it with onChange, instead of being controlled.
-
   // Why the last attempt failed; what the player chose stays in the fields.
   const [error, formAction, isPending] = useActionState(async (): Promise<string | undefined> => {
-    const { nickname, ambience } = choices;
+    const { nickname } = choices;
+    const ambience = ambienceOf(choices);
     if (ambience === undefined) {
       return undefined;
     }
@@ -122,45 +128,18 @@ export function CreateRoomForm({ firstDilemma }: CreateRoomFormProps = {}) {
 
         <fieldset className={styles.choice}>
           <legend className={styles.legend}>{t('createRoom.ambience')}</legend>
-          <div className={styles.ambiences}>
-            {AMBIENCES.map((ambience) => {
-              const locked = underEighteen && isForAdults(ambience);
-              return (
-                <label key={ambience} className={styles.ambience} data-locked={locked || undefined}>
-                  <input
-                    className={styles.radio}
-                    type="radio"
-                    name="ambience"
-                    value={ambience}
-                    required
-                    disabled={locked}
-                    defaultChecked={choices.ambience === ambience}
-                    onChange={() => setChoices({ ...choices, ambience })}
-                  />
-                  <span className={styles.ambienceIcon}>
-                    <Icon name={locked ? 'lock' : AMBIENCE_ICONS[ambience]} size={22} />
-                  </span>
-                  <span className={styles.ambienceText}>
-                    <span className={styles.ambienceHead}>
-                      <span className={styles.ambienceName}>{t(`ambience.${ambience}.name`)}</span>
-                      <VariantBadges variant={variantOf(ambience)} withAnonymous off={locked} />
-                    </span>
-                    <span data-testid="ambience-line">{t(`ambience.${ambience}.line`)}</span>
-                    <span className={styles.ambienceNote}>
-                      {locked ? t('ambience.onlyAdults') : t(`ambience.${ambience}.example`)}
-                    </span>
-                  </span>
-                  {!locked && (
-                    <span className={styles.ambienceMark}>
-                      <Icon
-                        name={choices.ambience === ambience ? 'checkCircle' : 'radioUnchecked'}
-                      />
-                    </span>
-                  )}
-                </label>
-              );
-            })}
-          </div>
+          <AmbiencePicker
+            tone={choices.tone}
+            noFilter={choices.noFilter}
+            onTone={(tone) => setChoices({ ...choices, tone })}
+            onNoFilter={(noFilter) => setChoices({ ...choices, noFilter })}
+            toneLocked={(tone) =>
+              underEighteen && tone === 'spicy' ? t('ambience.onlyAdults') : undefined
+            }
+            size="card"
+            label={t('createRoom.ambience')}
+            uncontrolled
+          />
         </fieldset>
 
         {error && (

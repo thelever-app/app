@@ -238,9 +238,9 @@ export const ca: SiteTexts = {
         {
           heading: 'Quin ambient triar',
           paragraphs: [
-            '- Clàssica, amb dilemes per a qualsevol grup. És la millor opció per començar o per jugar amb gent que no coneixes gaire.',
+            '- Clàssic, amb dilemes per a qualsevol grup. És la millor opció per començar o per jugar amb gent que no coneixes gaire.',
             '- Picant, que afegeix temes d’adults. Només per a majors de 18 anys.',
-            '- Sense filtre, que hi suma preguntes compromeses. En aquesta sala ningú no veu què vota cadascú.',
+            '- Clàssic sense filtres i Picant sense filtres, que hi sumen preguntes compromeses. En aquestes sales ningú no veu què vota cadascú, i calen almenys 3 persones.',
           ],
         },
         {

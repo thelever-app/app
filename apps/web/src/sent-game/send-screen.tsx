@@ -23,13 +23,13 @@ import { randomAvatar } from '../avatar/random-avatar.ts';
 import { FailedNotice } from '../components/failed-notice.tsx';
 import { Icon } from '../components/icon.tsx';
 import { StatusScreen } from '../components/status-screen.tsx';
-import { VariantBadges } from '../components/variant-badges.tsx';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
 import { GameMenu } from '../game/game-menu.tsx';
 import { playedDilemmas } from '../game/played-dilemmas.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { lastNickname, rememberNickname } from '../identity/last-nickname.ts';
-import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from '../lobby/ambiences.ts';
+import { AmbiencePicker } from '../lobby/ambience-picker.tsx';
+import { ambienceWith, isNoFilter, toneOf } from '../lobby/ambiences.ts';
 import { AvatarPickerSheet } from '../lobby/avatar-picker-sheet.tsx';
 import {
   type DraftRound,
@@ -417,7 +417,10 @@ function WhoStep({ wizard, dispatch }: StepProps) {
 function AmbienceStep({ wizard, dispatch }: StepProps) {
   const { t } = useTranslation();
   const underEighteen = useUnderEighteen();
-  const people = peopleOf(wizard);
+  const few = !fitsPeople('classic-no-filter', peopleOf(wizard));
+  const tone = wizard.ambience && toneOf(wizard.ambience);
+  // The switch may be on before a tone is chosen: the ambience waits for the tone.
+  const [noFilter, setNoFilter] = useState(() => !!wizard.ambience && isNoFilter(wizard.ambience));
   return (
     <>
       <main className={styles.main} tabIndex={0}>
@@ -427,52 +430,25 @@ function AmbienceStep({ wizard, dispatch }: StepProps) {
         />
         <fieldset className={form.choice}>
           <legend className={settingsStyles.hidden}>{t('createRoom.ambience')}</legend>
-          <div className={form.ambiences}>
-            {AMBIENCES.map((ambience) => {
-              const few = !fitsPeople(ambience, people);
-              const minor = underEighteen && isForAdults(ambience);
-              const locked = few || minor;
-              return (
-                <label key={ambience} className={form.ambience} data-locked={locked || undefined}>
-                  <input
-                    className={form.radio}
-                    type="radio"
-                    name="ambience"
-                    value={ambience}
-                    disabled={locked}
-                    checked={wizard.ambience === ambience}
-                    onChange={() => dispatch({ type: 'ambience', ambience })}
-                  />
-                  <span className={form.ambienceIcon}>
-                    <Icon name={locked ? 'lock' : AMBIENCE_ICONS[ambience]} size={22} />
-                  </span>
-                  <span className={form.ambienceText}>
-                    <span className={form.ambienceHead}>
-                      <span className={form.ambienceName}>{t(`ambience.${ambience}.name`)}</span>
-                      <VariantBadges variant={variantOf(ambience)} withAnonymous off={locked} />
-                    </span>
-                    <span>{t(`ambience.${ambience}.line`)}</span>
-                    <span className={form.ambienceNote}>
-                      {few
-                        ? t('sentGame.send.ambience.needs', { count: 3 })
-                        : minor
-                          ? t('ambience.onlyAdults')
-                          : t(`ambience.${ambience}.example`)}
-                    </span>
-                  </span>
-                  {!locked && (
-                    <span className={form.ambienceMark}>
-                      <Icon
-                        name={wizard.ambience === ambience ? 'checkCircle' : 'radioUnchecked'}
-                      />
-                    </span>
-                  )}
-                </label>
-              );
-            })}
-          </div>
+          <AmbiencePicker
+            tone={tone}
+            noFilter={noFilter && !few}
+            onTone={(chosen) =>
+              dispatch({ type: 'ambience', ambience: ambienceWith(chosen, noFilter && !few) })
+            }
+            onNoFilter={(on) => {
+              setNoFilter(on);
+              if (tone) dispatch({ type: 'ambience', ambience: ambienceWith(tone, on) });
+            }}
+            toneLocked={(option) =>
+              underEighteen && option === 'spicy' ? t('ambience.onlyAdults') : undefined
+            }
+            noFilterLocked={few ? t('sentGame.send.ambience.needs', { count: 3 }) : undefined}
+            size="card"
+            label={t('createRoom.ambience')}
+          />
         </fieldset>
-        {wizard.ambience === 'no-filter' && (
+        {wizard.ambience && isNoFilter(wizard.ambience) && (
           <p className={styles.note}>{t('sentGame.send.ambience.anonymous')}</p>
         )}
       </main>

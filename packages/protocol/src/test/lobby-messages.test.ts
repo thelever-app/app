@@ -134,8 +134,9 @@ describe('RoomStateDto', () => {
       ...roomState,
       ambiences: {
         classic: ambience('nominal', false, false),
+        'classic-no-filter': ambience('anonymous', false, true),
         spicy: ambience('nominal', true, false),
-        'no-filter': ambience('anonymous', true, true),
+        'spicy-no-filter': ambience('anonymous', true, true),
       },
     };
 
@@ -295,7 +296,7 @@ describe('the commands of the lobby', () => {
   it('should reject choosing an ambience apart, which the host saves as settings', () => {
     // Act & Assert
     expect(
-      ClientMessageDto.safeParse({ type: 'choose-ambience', ambience: 'no-filter' }).success,
+      ClientMessageDto.safeParse({ type: 'choose-ambience', ambience: 'spicy-no-filter' }).success,
     ).toBe(false);
   });
 

@@ -18,9 +18,10 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     description: (ambience, dilemmas, adultsOnly) =>
       `${ambience} · ${dilemmas} dilemas${adultsOnly ? ' · Solo +18' : ''}. Se vota por separado.`,
     ambiences: {
-      classic: 'Clásica',
+      classic: 'Clásico',
+      'classic-no-filter': 'Clásico sin filtros',
       spicy: 'Picante',
-      'no-filter': 'Sin filtro',
+      'spicy-no-filter': 'Picante sin filtros',
       custom: 'Personalizada',
     },
     gone: 'Dilemas morales para jugar con tu grupo.',
@@ -31,9 +32,10 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     description: (ambience, dilemmas, adultsOnly) =>
       `${ambience} · ${dilemmas} dilemes${adultsOnly ? ' · Només +18' : ''}. Es vota per separat.`,
     ambiences: {
-      classic: 'Clàssica',
+      classic: 'Clàssic',
+      'classic-no-filter': 'Clàssic sense filtres',
       spicy: 'Picant',
-      'no-filter': 'Sense filtre',
+      'spicy-no-filter': 'Picant sense filtres',
       custom: 'Personalitzada',
     },
     gone: 'Dilemes morals per jugar amb el teu grup.',
@@ -43,7 +45,13 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     closes: (when) => `closes ${when}`,
     description: (ambience, dilemmas, adultsOnly) =>
       `${ambience} · ${dilemmas} dilemmas${adultsOnly ? ' · 18+ only' : ''}. Everyone votes separately.`,
-    ambiences: { classic: 'Classic', spicy: 'Spicy', 'no-filter': 'No filter', custom: 'Custom' },
+    ambiences: {
+      classic: 'Classic',
+      'classic-no-filter': 'Classic no filter',
+      spicy: 'Spicy',
+      'spicy-no-filter': 'Spicy no filter',
+      custom: 'Custom',
+    },
     gone: 'Moral dilemmas to play with your group.',
   },
   fr: {
@@ -53,8 +61,9 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
       `${ambience} · ${dilemmas} dilemmes${adultsOnly ? ' · +18 uniquement' : ''}. Chacun vote de son côté.`,
     ambiences: {
       classic: 'Classique',
-      spicy: 'Épicée',
-      'no-filter': 'Sans filtre',
+      'classic-no-filter': 'Classique sans filtre',
+      spicy: 'Épicé',
+      'spicy-no-filter': 'Épicé sans filtre',
       custom: 'Personnalisée',
     },
     gone: 'Des dilemmes moraux à jouer avec ton groupe.',
@@ -66,8 +75,9 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
       `${ambience} · ${dilemmas} Dilemmata${adultsOnly ? ' · Nur ab 18' : ''}. Jede Person stimmt für sich ab.`,
     ambiences: {
       classic: 'Klassisch',
+      'classic-no-filter': 'Klassisch ohne Filter',
       spicy: 'Pikant',
-      'no-filter': 'Ohne Filter',
+      'spicy-no-filter': 'Pikant ohne Filter',
       custom: 'Eigene',
     },
     gone: 'Moralische Dilemmata für deine Gruppe.',
@@ -78,9 +88,10 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     description: (ambience, dilemmas, adultsOnly) =>
       `${ambience} · ${dilemmas} dilemmi${adultsOnly ? ' · Solo +18' : ''}. Si vota separatamente.`,
     ambiences: {
-      classic: 'Classica',
+      classic: 'Classico',
+      'classic-no-filter': 'Classico senza filtri',
       spicy: 'Piccante',
-      'no-filter': 'Senza filtri',
+      'spicy-no-filter': 'Piccante senza filtri',
       custom: 'Personalizzata',
     },
     gone: 'Dilemmi morali da giocare con il tuo gruppo.',
@@ -91,9 +102,10 @@ const TEXTS: Readonly<Record<string, PreviewTexts>> = {
     description: (ambience, dilemmas, adultsOnly) =>
       `${ambience} · ${dilemmas} dilemas${adultsOnly ? ' · Só +18' : ''}. Vota-se em separado.`,
     ambiences: {
-      classic: 'Clássica',
+      classic: 'Clássico',
+      'classic-no-filter': 'Clássico sem filtros',
       spicy: 'Picante',
-      'no-filter': 'Sem filtro',
+      'spicy-no-filter': 'Picante sem filtros',
       custom: 'Personalizada',
     },
     gone: 'Dilemas morais para jogar com o teu grupo.',

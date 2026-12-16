@@ -93,7 +93,7 @@ describe('Room, leaving the lobby', () => {
 
 describe('Room with ambiences', () => {
   describe('create', () => {
-    it.each(['classic', 'spicy', 'no-filter'] as const)(
+    it.each(['classic', 'classic-no-filter', 'spicy', 'spicy-no-filter'] as const)(
       'should start with the configuration of %s',
       (ambience) => {
         // Act
@@ -112,7 +112,7 @@ describe('Room with ambiences', () => {
       expect(() => roomOfAna({ ambience: 'TestNoAmbience' })).toThrow(InvalidRoomSettingError);
     });
 
-    it.each(['spicy', 'no-filter'])(
+    it.each(['spicy', 'spicy-no-filter'])(
       'should not let a host under 18 create a room %s',
       (ambience) => {
         // Act & Assert
@@ -120,10 +120,13 @@ describe('Room with ambiences', () => {
       },
     );
 
-    it('should let a host under 18 create a classic room', () => {
-      // Act & Assert
-      expect(roomOfAna({ underEighteen: true }).settings.adultsOnly).toBe(false);
-    });
+    it.each(['classic', 'classic-no-filter'])(
+      'should let a host under 18 create a room %s',
+      (ambience) => {
+        // Act & Assert
+        expect(roomOfAna({ ambience, underEighteen: true }).settings.adultsOnly).toBe(false);
+      },
+    );
 
     it('should keep the ambience with the dilemma of the public web in round 1', () => {
       // Act
@@ -167,10 +170,10 @@ describe('Room with ambiences', () => {
       room.pullEvents();
 
       // Act
-      room.changeSettings('TestHostId', changesOf('no-filter'));
+      room.changeSettings('TestHostId', changesOf('spicy-no-filter'));
 
       // Assert
-      expect(ambienceOf(room.settings)).toBe('no-filter');
+      expect(ambienceOf(room.settings)).toBe('spicy-no-filter');
       expect(room.settings.rounds[1]).toMatchObject({ origin: 'random' });
       expect(room.settings.dilemmaLanguage).toBe('es');
       expect(room.settings.timePerDilemmaSeconds).toBe(45);
@@ -248,7 +251,7 @@ describe('Room with ambiences', () => {
       'should take $content back to any where $change rules it out',
       ({ content, change, left }) => {
         // Arrange
-        const room = roomOfAna({ ambience: 'no-filter' });
+        const room = roomOfAna({ ambience: 'spicy-no-filter' });
         room.changeSettings('TestHostId', {
           rounds: [
             {

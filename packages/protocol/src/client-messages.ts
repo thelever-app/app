@@ -102,8 +102,8 @@ export const AvatarDto = z.strictObject({
   color: PlayerColorDto,
 });
 
-/** The presets of a room: Classic, Spicy and No filter. */
-export const AmbienceDto = z.enum(['classic', 'spicy', 'no-filter']);
+/** The presets of a room: Classic, Classic no filter, Spicy and Spicy no filter. */
+export const AmbienceDto = z.enum(['classic', 'classic-no-filter', 'spicy', 'spicy-no-filter']);
 
 /** The ambience whose configuration a room has, or custom. */
 export const AmbienceOrCustomDto = z.enum([...AmbienceDto.options, 'custom']);
@@ -131,8 +131,9 @@ export const MINIMUM_PLAYERS: Readonly<Record<RoomSettingsDto['variant'], number
 /** The variant each ambience sets, whose minimum of players its badge shows. */
 export const VARIANT_OF_AMBIENCE: Readonly<Record<AmbienceDto, RoomSettingsDto['variant']>> = {
   classic: 'nominal',
+  'classic-no-filter': 'anonymous',
   spicy: 'nominal',
-  'no-filter': 'anonymous',
+  'spicy-no-filter': 'anonymous',
 };
 
 /** The id of a round in its room, which it keeps when the host adds or removes others. */

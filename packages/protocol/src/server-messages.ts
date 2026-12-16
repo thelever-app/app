@@ -381,8 +381,9 @@ export const RoomStateDto = z.strictObject({
   ambiences: z
     .strictObject({
       classic: AmbienceSettingsDto,
+      'classic-no-filter': AmbienceSettingsDto,
       spicy: AmbienceSettingsDto,
-      'no-filter': AmbienceSettingsDto,
+      'spicy-no-filter': AmbienceSettingsDto,
     })
     .nullable(),
   rounds: z.array(LobbyRoundDto).min(1).max(MAXIMUM_ROUNDS),

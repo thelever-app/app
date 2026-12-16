@@ -33,6 +33,16 @@ const CONTENTS: Readonly<Record<string, RoundContent>> = {
  */
 const CONTENTS_OF: Readonly<Record<Ambience, readonly RoundContent[]>> = {
   classic: ['any', 'any', 'any', 'any', 'any', 'any', 'any', 'any'].map(contentCalled),
+  'classic-no-filter': [
+    'any',
+    'compromising',
+    'any',
+    'compromising',
+    'any',
+    'compromising',
+    'any',
+    'compromising',
+  ].map(contentCalled),
   spicy: [
     'any',
     'adults-only',
@@ -43,7 +53,7 @@ const CONTENTS_OF: Readonly<Record<Ambience, readonly RoundContent[]>> = {
     'any',
     'adults-only',
   ].map(contentCalled),
-  'no-filter': [
+  'spicy-no-filter': [
     'any',
     'compromising',
     'adults-only',
@@ -115,17 +125,42 @@ function inTheLobby(world: GameWorld): string[] {
 // Creating a room with an ambience.
 
 Then(
-  'the player sees the ambiences {string}, {string} and {string}, each with a description and an example dilemma',
-  async function (this: GameWorld, first: string, second: string, third: string) {
+  'the player sees the ambiences {string} and {string}, each with a description and an example dilemma',
+  async function (this: GameWorld, first: string, second: string) {
     const offered = await this.driver.ambiencesToCreateWith(this.player);
+    const tones = offered.filter(({ ambience }) => !ambience.endsWith('-no-filter'));
     assert.deepEqual(
-      offered.map(({ ambience }) => ambience),
-      [first, second, third].map(ambienceNamed),
+      tones.map(({ ambience }) => ambience),
+      [first, second].map(ambienceNamed),
     );
     assert.ok(
-      offered.every(({ described }) => described),
+      tones.every(({ described }) => described),
       'an ambience is not described',
     );
+  },
+);
+
+Then('the switch {string} is off', async function (this: GameWorld, name: string) {
+  assert.equal(name, 'No filter');
+  assert.equal(await this.driver.noFilterOnBeforehand(this.player), false);
+});
+
+When(
+  'the player chooses {string} with the switch {string} on',
+  async function (this: GameWorld, tone: string, name: string) {
+    assert.equal(name, 'No filter');
+    this.beginRoomCreation(this.player, { ambience: ambienceNamed(`${tone} no filter`) });
+  },
+);
+
+Then(
+  'the player can choose {string} and {string}',
+  async function (this: GameWorld, first: string, second: string) {
+    const offered = await this.driver.ambiencesToCreateWith(this.player);
+    for (const name of [first, second]) {
+      const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
+      assert.equal(option?.offBecause, null, `${name} is off`);
+    }
   },
 );
 
@@ -238,8 +273,9 @@ const CONFIGURATION_OF: Readonly<
   Record<Ambience, { variant: string; adultsOnly: boolean; compromisingDilemmas: boolean }>
 > = {
   classic: { variant: 'nominal', adultsOnly: false, compromisingDilemmas: false },
+  'classic-no-filter': { variant: 'anonymous', adultsOnly: false, compromisingDilemmas: true },
   spicy: { variant: 'nominal', adultsOnly: true, compromisingDilemmas: false },
-  'no-filter': { variant: 'anonymous', adultsOnly: true, compromisingDilemmas: true },
+  'spicy-no-filter': { variant: 'anonymous', adultsOnly: true, compromisingDilemmas: true },
 };
 
 Then(
@@ -317,10 +353,8 @@ Then(
   async function (this: GameWorld, name: string) {
     const ambience = ambienceNamed(name);
     const host = await this.host();
-    const settings = await this.driver.settingsSeenBy(host);
-    assert.equal(settings.variant, ambience === 'no-filter' ? 'anonymous' : 'nominal');
-    assert.equal(settings.adultsOnly, ambience !== 'classic');
-    assert.equal(settings.compromisingDilemmas, ambience === 'no-filter');
+    const { variant, adultsOnly, compromisingDilemmas } = await this.driver.settingsSeenBy(host);
+    assert.deepEqual({ variant, adultsOnly, compromisingDilemmas }, CONFIGURATION_OF[ambience]);
     const rounds = await this.driver.roundsSeenBy(host);
     const contents = CONTENTS_OF[ambience];
     rounds.forEach((round, index) => {
@@ -399,7 +433,7 @@ Then(
 Given(
   'an anonymous adults-only room with compromising dilemmas turned on',
   async function (this: GameWorld) {
-    this.beginRoomCreation('Ana', { ambience: 'no-filter' });
+    this.beginRoomCreation('Ana', { ambience: 'spicy-no-filter' });
     await this.host();
   },
 );
@@ -848,24 +882,47 @@ Then(
   },
 );
 
-Then(
-  '{string} shows the badge {string}',
-  async function (this: GameWorld, name: string, badge: string) {
-    assert.equal(badge, 'Anonymous');
-    const offered = await this.driver.ambiencesToCreateWith(this.player);
+/** Whether those ambiences, among the ones to create a room with, carry a mark. */
+async function markedAs(
+  world: GameWorld,
+  names: readonly string[],
+  mark: 'markedAnonymous' | 'markedAdultsOnly',
+  marked: boolean,
+): Promise<void> {
+  const offered = await world.driver.ambiencesToCreateWith(world.player);
+  for (const name of names) {
     const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
-    assert.ok(option?.markedAnonymous, `${name} is not marked as anonymous`);
+    assert.ok(option, `${name} is not offered`);
+    assert.equal(option[mark], marked, `${name} is ${marked ? 'not ' : ''}${mark}`);
+  }
+}
+
+Then(
+  '{string} and {string} are marked as anonymous',
+  async function (this: GameWorld, first: string, second: string) {
+    await markedAs(this, [first, second], 'markedAnonymous', true);
+  },
+);
+
+Then(
+  '{string} and {string} are not',
+  async function (this: GameWorld, first: string, second: string) {
+    await markedAs(this, [first, second], 'markedAnonymous', false);
+  },
+);
+
+Then(
+  '{string} and {string} show the badge {string}',
+  async function (this: GameWorld, first: string, second: string, badge: string) {
+    assert.equal(badge, '+18');
+    await markedAs(this, [first, second], 'markedAdultsOnly', true);
   },
 );
 
 Then(
   '{string} and {string} do not',
   async function (this: GameWorld, first: string, second: string) {
-    const offered = await this.driver.ambiencesToCreateWith(this.player);
-    for (const name of [first, second]) {
-      const option = offered.find(({ ambience }) => ambience === ambienceNamed(name));
-      assert.equal(option?.markedAnonymous, false, `${name} is marked as anonymous`);
-    }
+    await markedAs(this, [first, second], 'markedAdultsOnly', false);
   },
 );
 
@@ -878,9 +935,9 @@ Then(
 );
 
 Then(
-  '{string} says it has what {string} has, plus compromising questions, and that it is anonymous',
-  async function (this: GameWorld, noFilter: string, spicy: string) {
-    assert.deepEqual([noFilter, spicy].map(ambienceNamed), ['no-filter', 'spicy']);
+  'the switch {string} says it is anonymous and has compromising questions',
+  async function (this: GameWorld, name: string) {
+    assert.equal(name, 'No filter');
     assert.ok(await this.driver.ambiencesSayWhatTheyAdd(this.player));
   },
 );

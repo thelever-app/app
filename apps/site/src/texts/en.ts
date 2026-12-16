@@ -233,7 +233,7 @@ export const en: SiteTexts = {
           paragraphs: [
             '- Classic, with dilemmas for any group. It is the best option to start with or to play with people you do not know well.',
             '- Spicy, which adds adult topics. Only for people 18 or over.',
-            '- No filter, which adds compromising questions. In this room nobody sees what anyone votes.',
+            '- Classic no filter and Spicy no filter, which add compromising questions to each. In these rooms nobody sees what anyone votes, and they need at least 3 people.',
           ],
         },
         {

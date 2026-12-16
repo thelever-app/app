@@ -346,5 +346,10 @@ function ambienceSettings(): Record<Ambience, AmbienceSettings> {
       rounds: contents.map((content) => ({ origin: 'random', categories: null, content })),
     };
   };
-  return { classic: of('classic'), spicy: of('spicy'), 'no-filter': of('no-filter') };
+  return {
+    classic: of('classic'),
+    'classic-no-filter': of('classic-no-filter'),
+    spicy: of('spicy'),
+    'spicy-no-filter': of('spicy-no-filter'),
+  };
 }

@@ -15,8 +15,9 @@ const LANGUAGES: Readonly<Record<string, DilemmaLanguage>> = {
 /** The ambiences by the name the scenarios give them. */
 export const AMBIENCE_NAMES: Readonly<Record<string, Ambience>> = {
   Classic: 'classic',
+  'Classic no filter': 'classic-no-filter',
   Spicy: 'spicy',
-  'No filter': 'no-filter',
+  'Spicy no filter': 'spicy-no-filter',
 };
 
 /** The reasons to report a dilemma as the scenarios write them. */
@@ -42,7 +43,7 @@ export function reportReasonNamed(text: string): ReportReason {
   return reason;
 }
 
-/** The ambience a scenario names, such as «No filter». */
+/** The ambience a scenario names, such as «Spicy no filter». */
 export function ambienceNamed(name: string): Ambience {
   const ambience = AMBIENCE_NAMES[name];
   assert.ok(ambience, `The steps do not know the ambience "${name}"`);

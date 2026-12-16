@@ -38,7 +38,7 @@ const AFTER_THE_DEADLINE = new Date('2026-12-03T15:00:00Z');
 const ANA_AVATAR = new AvatarVO('face-01', 'hair-01', 'turquoise');
 
 function settings(
-  ambience: 'classic' | 'spicy' | 'no-filter' = 'classic',
+  ambience: 'classic' | 'classic-no-filter' | 'spicy' | 'spicy-no-filter' = 'classic',
   deadlineHours: SentGameSettings['deadlineHours'] = 24,
   predictions: SentGameSettings['predictions'] = 'everyone',
 ): SentGameSettings {
@@ -71,7 +71,7 @@ function sentGame({
   underEighteen = false,
   predictions = 'everyone',
 }: {
-  readonly ambience?: 'classic' | 'spicy' | 'no-filter';
+  readonly ambience?: 'classic' | 'classic-no-filter' | 'spicy' | 'spicy-no-filter';
   readonly others?: readonly string[];
   readonly count?: number;
   readonly withGap?: readonly number[];
@@ -175,10 +175,13 @@ describe('A sent game', () => {
 
     it('needs someone else, and 3 people to be anonymous', () => {
       expect(() => sentGame({ others: [] })).toThrow(NotEnoughPlayersError);
-      expect(() => sentGame({ ambience: 'no-filter', others: ['Luis'] })).toThrow(
+      expect(() => sentGame({ ambience: 'spicy-no-filter', others: ['Luis'] })).toThrow(
         NotEnoughPlayersError,
       );
-      expect(sentGame({ ambience: 'no-filter', others: ['Luis', 'Marta'] }).variant).toBe(
+      expect(() => sentGame({ ambience: 'classic-no-filter', others: ['Luis'] })).toThrow(
+        NotEnoughPlayersError,
+      );
+      expect(sentGame({ ambience: 'spicy-no-filter', others: ['Luis', 'Marta'] }).variant).toBe(
         'anonymous',
       );
     });
@@ -200,6 +203,7 @@ describe('A sent game', () => {
         AdultsOnlySentGameError,
       );
       expect(() => sentGame({ underEighteen: true })).not.toThrow();
+      expect(() => sentGame({ ambience: 'classic-no-filter', underEighteen: true })).not.toThrow();
     });
 
     it('has no round of the players, as it has no lobby', () => {
@@ -245,7 +249,7 @@ describe('A sent game', () => {
         SentGame.ensureCanBeSent({
           sender: { nickname: 'Ana', underEighteen: false },
           memberNicknames: ['Luis', 'Marta'],
-          settings: settings('no-filter', 24, 'three-per-dilemma'),
+          settings: settings('spicy-no-filter', 24, 'three-per-dilemma'),
         }),
       ).toThrow(InvalidRoomSettingError);
     });
@@ -613,7 +617,7 @@ describe('A sent game', () => {
     });
 
     it('hides the distribution of a dilemma fewer than 3 voted in an anonymous game, which scores nothing', () => {
-      const game = sentGame({ ambience: 'no-filter' });
+      const game = sentGame({ ambience: 'spicy-no-filter' });
       game.claim('Luis', 'TestLuisIdentity', false);
       for (const memberId of ['Ana', 'Luis']) {
         game.answer(memberId, 'TestDilemma1', { vote: 'TestPull', ready: true }, SEAL, LATER);
@@ -646,7 +650,7 @@ describe('A sent game', () => {
     });
 
     it('has no El Rayo in an anonymous game, as no time is kept', () => {
-      const game = sentGame({ ambience: 'no-filter', count: 3 });
+      const game = sentGame({ ambience: 'spicy-no-filter', count: 3 });
       everyoneClaims(game);
       for (const memberId of ['Ana', 'Luis', 'Marta', 'Pablo']) {
         for (const { dilemmaId } of game.dilemmas) {

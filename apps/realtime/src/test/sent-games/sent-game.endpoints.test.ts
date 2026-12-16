@@ -198,7 +198,7 @@ describe('The routes of the sent games', () => {
     const anonymous = await anaSends(server, {
       ...SEND,
       members,
-      ambience: 'no-filter',
+      ambience: 'spicy-no-filter',
       predictions: 'three-per-dilemma',
     });
 
@@ -275,7 +275,7 @@ describe('GET /sent/:sentGameId', () => {
     );
     // The dilemmas of the catalog in memory are fewer than 8.
     expect(response.text).toMatch(
-      /<meta property="og:description" content="Clásica · \d+ dilemas\. Se vota por separado\.">/,
+      /<meta property="og:description" content="Clásico · \d+ dilemas\. Se vota por separado\.">/,
     );
     expect(response.text).toContain(
       `<meta property="og:image" content="${WEB_ORIGIN}/sent-game-preview.png">`,
@@ -293,7 +293,7 @@ describe('GET /sent/:sentGameId', () => {
       '<meta property="og:title" content="Cena del viernes · cierra mañana a las 16:00">',
     );
     expect(response.text).toMatch(
-      /<meta property="og:description" content="Partida de Ana · Clásica · \d+ dilemas\. Se vota por separado\.">/,
+      /<meta property="og:description" content="Partida de Ana · Clásico · \d+ dilemas\. Se vota por separado\.">/,
     );
   });
 
