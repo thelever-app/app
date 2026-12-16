@@ -454,9 +454,22 @@ interface Avatar {
   readonly color: string;
 }
 
-/** The badges of an ambience, which follow its variant: the fewest players and whether it is anonymous. */
-function badgesOf(variant: 'nominal' | 'anonymous') {
-  return { minimumPlayers: MINIMUM_PLAYERS[variant], markedAnonymous: variant === 'anonymous' };
+/**
+ * The badges of an ambience, which follow its configuration: the fewest players, whether it is
+ * anonymous and whether it is for adults.
+ */
+function badgesOf({
+  variant,
+  adultsOnly,
+}: {
+  variant: 'nominal' | 'anonymous';
+  adultsOnly: boolean;
+}) {
+  return {
+    minimumPlayers: MINIMUM_PLAYERS[variant],
+    markedAnonymous: variant === 'anonymous',
+    markedAdultsOnly: adultsOnly,
+  };
 }
 
 function avatarText({ face, hair, color }: Avatar): string {
@@ -1940,13 +1953,18 @@ export class AcceptanceDriver implements GameDriver {
         offBecause: (await this.#createsARoomOf(player, ambience))
           ? null
           : ('only-adults' as const),
-        ...badgesOf(configurationOf(ambience).variant),
+        ...badgesOf(configurationOf(ambience)),
       })),
     );
   }
 
   /** The application has no ambience it takes unless one is chosen. */
   async ambienceChosenBeforehand(): Promise<boolean> {
+    return false;
+  }
+
+  /** The application takes no ambience but the one chosen, so nothing is on beforehand. */
+  async noFilterOnBeforehand(): Promise<boolean> {
     return false;
   }
 
@@ -2143,7 +2161,7 @@ export class AcceptanceDriver implements GameDriver {
       AMBIENCES.map(async (ambience) => ({
         ambience,
         described: true,
-        ...badgesOf(configurationOf(ambience).variant),
+        ...badgesOf(configurationOf(ambience)),
         offBecause: (await this.#onACopyOfTheRoom(host, async (rooms, playerId) => {
           const { ambiences } = await this.#roomStateOf(host);
           return this.#changeSettingsOn(rooms, playerId, ambiences![ambience]);

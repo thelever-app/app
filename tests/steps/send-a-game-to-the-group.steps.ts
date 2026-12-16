@@ -128,29 +128,38 @@ When('the sender reaches the ambience step', async function (this: GameWorld) {
   await this.driver.toTheAmbienceStep(this.player);
 });
 
-Then('No filter is locked because it needs 3 people', async function (this: GameWorld) {
-  const offered = await this.driver.ambiencesToSendWith(this.player);
-  assert.equal(
-    offered.find(({ ambience }) => ambience === 'no-filter')?.lockedBecause,
-    'too-few-people',
-  );
-});
+Then(
+  'Classic no filter and Spicy no filter are locked because they need 3 people',
+  async function (this: GameWorld) {
+    const offered = await this.driver.ambiencesToSendWith(this.player);
+    for (const locked of ['classic-no-filter', 'spicy-no-filter']) {
+      assert.equal(
+        offered.find(({ ambience }) => ambience === locked)?.lockedBecause,
+        'too-few-people',
+        `${locked} is not locked for needing 3 people`,
+      );
+    }
+  },
+);
 
 Then('the settings do not allow an anonymous game', async function (this: GameWorld) {
   await this.driver.toTheSettingsToSend(this.player, 'classic');
   assert.equal(await this.driver.anonymousToSendWith(this.player), false);
 });
 
-Then('Spicy and No filter are locked for being only for adults', async function (this: GameWorld) {
-  const offered = await this.driver.ambiencesToSendWith(this.player);
-  for (const locked of ['spicy', 'no-filter']) {
-    assert.equal(
-      offered.find(({ ambience }) => ambience === locked)?.lockedBecause,
-      'only-adults',
-      `${locked} is not locked for being only for adults`,
-    );
-  }
-});
+Then(
+  'Spicy and Spicy no filter are locked for being only for adults',
+  async function (this: GameWorld) {
+    const offered = await this.driver.ambiencesToSendWith(this.player);
+    for (const locked of ['spicy', 'spicy-no-filter']) {
+      assert.equal(
+        offered.find(({ ambience }) => ambience === locked)?.lockedBecause,
+        'only-adults',
+        `${locked} is not locked for being only for adults`,
+      );
+    }
+  },
+);
 
 When('the sender reaches the settings of the game', async function (this: GameWorld) {
   await this.driver.openTheScreenToSend(this.player);
@@ -217,7 +226,7 @@ Then('no round can have the players origin', async function (this: GameWorld) {
 // The message
 
 Given(
-  /^a (Classic|Spicy|No filter) game of "([^"]*)" with a deadline that ends tomorrow at (\d{2}:\d{2})$/,
+  /^a (Classic|Classic no filter|Spicy|Spicy no filter) game of "([^"]*)" with a deadline that ends tomorrow at (\d{2}:\d{2})$/,
   async function (this: GameWorld, ambience: string, sender: string, time: string) {
     // Tomorrow, from today at that time: the deadline of 24 hours.
     this.sendSetup = {

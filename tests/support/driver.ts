@@ -64,7 +64,10 @@ export interface ContentChoices {
  */
 export type OffReason = 'only-adults' | 'minor-in-room' | 'only-anonymous';
 
-/** An ambience as a screen offers it: with its description and example, or off and why. */
+/**
+ * An ambience as a screen offers it, by its tone and the switch «Sin filtros»: with its
+ * description and example, or off and why.
+ */
 export interface AmbienceOption {
   readonly ambience: Ambience;
   /** Whether it shows a line that describes it and an example dilemma. */
@@ -72,8 +75,10 @@ export interface AmbienceOption {
   readonly offBecause: OffReason | null;
   /** The fewest players to start its badge says. */
   readonly minimumPlayers: number;
-  /** Whether it carries the badge of an anonymous room. */
+  /** Whether it carries the mark of an anonymous room. */
   readonly markedAnonymous: boolean;
+  /** Whether it carries the badge «+18». */
+  readonly markedAdultsOnly: boolean;
 }
 
 /** The card «Ambiente» of the settings: the ambience it names, or custom, and its badges. */
@@ -692,6 +697,8 @@ export interface GameDriver {
   ambiencesToCreateWith(player: string): Promise<AmbienceOption[]>;
   /** Whether one of them is chosen before the player chooses. */
   ambienceChosenBeforehand(player: string): Promise<boolean>;
+  /** Whether the switch «Sin filtros» of the screen to create a room is on before the player touches it. */
+  noFilterOnBeforehand(player: string): Promise<boolean>;
   /** Whether the room can be created with everything else filled in and no ambience. */
   canCreateRoomWithoutAmbience(player: string): Promise<boolean>;
   /** The ambience of the room the lobby says, or custom. */
