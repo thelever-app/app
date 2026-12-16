@@ -57,13 +57,28 @@ export const AMBIENCE_SETTINGS: Readonly<Record<z.infer<typeof AmbienceDto>, Amb
       compromisingDilemmas: false,
       rounds: randomRounds([ANY, ANY, ANY, ANY, ANY, ANY, ANY, ANY]),
     },
+    'classic-no-filter': {
+      variant: 'anonymous',
+      adultsOnly: false,
+      compromisingDilemmas: true,
+      rounds: randomRounds([
+        ANY,
+        COMPROMISING,
+        ANY,
+        COMPROMISING,
+        ANY,
+        COMPROMISING,
+        ANY,
+        COMPROMISING,
+      ]),
+    },
     spicy: {
       variant: 'nominal',
       adultsOnly: true,
       compromisingDilemmas: false,
       rounds: randomRounds([ANY, ADULTS, ANY, ADULTS, ANY, ADULTS, ANY, ADULTS]),
     },
-    'no-filter': {
+    'spicy-no-filter': {
       variant: 'anonymous',
       adultsOnly: true,
       compromisingDilemmas: true,
