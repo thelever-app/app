@@ -239,8 +239,8 @@ export const fr: SiteTexts = {
           heading: 'Quelle ambiance choisir',
           paragraphs: [
             '- Classique, avec des dilemmes pour tous les groupes. C’est la meilleure option pour commencer ou pour jouer avec des gens que tu connais peu.',
-            '- Épicée, qui ajoute des thèmes pour adultes. Réservée aux plus de 18 ans.',
-            '- Sans filtre, qui ajoute des questions compromettantes. Dans cette salle, personne ne voit ce que vote chacun.',
+            '- Épicé, qui ajoute des thèmes pour adultes. Réservé aux plus de 18 ans.',
+            '- Classique sans filtre et Épicé sans filtre, qui ajoutent des questions compromettantes à chacun. Dans ces salles, personne ne voit ce que vote chacun, et il faut au moins 3 personnes.',
           ],
         },
         {

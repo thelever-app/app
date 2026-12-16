@@ -234,9 +234,9 @@ export const it: SiteTexts = {
         {
           heading: 'Che atmosfera scegliere',
           paragraphs: [
-            '- Classica, con dilemmi per qualsiasi gruppo. È l’opzione migliore per iniziare o per giocare con persone che non conosci bene.',
+            '- Classico, con dilemmi per qualsiasi gruppo. È l’opzione migliore per iniziare o per giocare con persone che non conosci bene.',
             '- Piccante, che aggiunge temi per adulti. Solo per maggiori di 18 anni.',
-            '- Senza filtri, che aggiunge domande compromettenti. In questa stanza nessuno vede cosa vota ciascuno.',
+            '- Classico senza filtri e Piccante senza filtri, che aggiungono domande compromettenti. In queste stanze nessuno vede cosa vota ciascuno, e servono almeno 3 persone.',
           ],
         },
         {
