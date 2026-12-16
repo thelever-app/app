@@ -75,7 +75,7 @@ describe('SendScreen', () => {
     expect(add.getAttribute('aria-describedby')).toBe(notice.id);
   });
 
-  it('should lock the anonymous ambience for two people', async () => {
+  it('should lock the switch «Sin filtros» for two people', async () => {
     // Arrange
     await renderSend();
     fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
@@ -88,8 +88,11 @@ describe('SendScreen', () => {
 
     // Assert
     expect(screen.getByRole('heading', { name: '¿Qué ambiente queréis?' })).toBeDefined();
-    expect((screen.getByRole('radio', { name: /Sin filtro/ }) as HTMLInputElement).disabled).toBe(
-      true,
+    expect(
+      (screen.getByRole('switch', { name: /^Sin filtros/ }) as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect((screen.getByRole('radio', { name: /^Picante/ }) as HTMLInputElement).disabled).toBe(
+      false,
     );
     expect(screen.getByText('Necesita 3 personas')).toBeDefined();
   });
@@ -111,7 +114,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act
@@ -139,6 +142,35 @@ describe('SendScreen', () => {
     expect(location()).toBe('/sent/test-sent-game-id');
   });
 
+  it('should send Spicy no filter with the switch turned on before the tone', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+    }));
+    await renderSend(fakeRoomApi({ sendGame }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    addMember('Marta');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('switch', { name: /^Sin filtros/ }));
+    const waitsForTheTone = (
+      screen.getByRole('button', { name: 'Elige un ambiente' }) as HTMLButtonElement
+    ).disabled;
+    fireEvent.click(screen.getByRole('radio', { name: /^Picante/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    expect(waitsForTheTone).toBe(true);
+    await waitFor(() => expect(sendGame).toHaveBeenCalled());
+    expect(sendGame).toHaveBeenCalledWith(expect.objectContaining({ ambience: 'spicy-no-filter' }));
+  });
+
   it('should let the sender manage the game from the menu as soon as it is sent', async () => {
     // Arrange
     const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
@@ -155,7 +187,7 @@ describe('SendScreen', () => {
     addMember('Luis');
     addMember('Marta');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
     await screen.findByRole('heading', { name: 'Ahora vota tú' });
@@ -199,7 +231,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act
@@ -229,7 +261,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act
@@ -252,7 +284,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    await screen.findByRole('radio', { name: /^Clásica/ });
+    await screen.findByRole('radio', { name: /^Clásico/ });
 
     // Act
     fireEvent.click(screen.getByRole('button', { name: 'Paso anterior' }));
@@ -275,7 +307,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act
@@ -301,7 +333,7 @@ describe('SendScreen', () => {
     });
     for (let number = 1; number <= others; number++) addMember(`Persona ${number}`);
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
   }
 
@@ -358,7 +390,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     const opened = screen.getByText('Rondas · 5');
 
@@ -385,7 +417,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act
@@ -405,7 +437,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Clásica/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Clásico/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act
@@ -440,7 +472,7 @@ describe('SendScreen', () => {
     });
     addMember('Luis');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    const classic = screen.getByRole('radio', { name: /^Clásica/, checked: true });
+    const classic = screen.getByRole('radio', { name: /^Clásico/, checked: true });
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Act

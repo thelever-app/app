@@ -709,7 +709,7 @@
     "notFound": "Dieses Dilemma gibt es auf TheLever nicht mehr. Du kannst einen Raum mit anderen aus dem Katalog erstellen.",
     "home": "Zur Startseite",
     "leftOut": "Nicht in diesem Raum",
-    "offInClassic": "Dieses Dilemma ist ab 18 und passt nicht in einen klassischen Raum. Wähl Pikant oder Ohne Filter, um damit zu starten.",
+    "offInClassic": "Dieses Dilemma ist ab 18 und passt nicht zu Klassisch. Wähl Pikant, um damit zu starten.",
     "aboutForAdults": "{{category}} · Ab 18 · Die anderen 7 Runden folgen der Stimmung, die ihr wählt."
   },
   "voteAlone": {
@@ -975,17 +975,24 @@
     "classic": {
       "name": "Klassisch",
       "line": "Dilemmas für jede Gruppe",
-      "example": "Zum Beispiel: „Der Hebel“"
+      "example": "Zum Beispiel: „Der Hebel“",
+      "exampleNoFilter": "Zum Beispiel: „Die Gruppe, die lästert“"
+    },
+    "classic-no-filter": {
+      "name": "Klassisch ohne Filter"
     },
     "spicy": {
       "name": "Pikant",
-      "line": "Alles aus Klassisch, dazu Themen für Erwachsene. Nur ab 18.",
-      "example": "Zum Beispiel: „Mehr Jahre oder besserer Sex“"
+      "line": "Alles aus Klassisch, dazu Themen für Erwachsene.",
+      "example": "Zum Beispiel: „Mehr Jahre oder besserer Sex“",
+      "exampleNoFilter": "Zum Beispiel: „Die Frage deines Partners“"
     },
-    "no-filter": {
+    "spicy-no-filter": {
+      "name": "Pikant ohne Filter"
+    },
+    "noFilter": {
       "name": "Ohne Filter",
-      "line": "Alles aus Pikant, dazu heikle Fragen. Niemand sieht, was du wählst.",
-      "example": "Zum Beispiel: „Die Frage deines Partners“"
+      "line": "Anonym und mit heiklen Fragen."
     },
     "custom": {
       "name": "Eigene"

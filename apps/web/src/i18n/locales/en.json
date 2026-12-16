@@ -709,7 +709,7 @@
     "notFound": "This dilemma is no longer on TheLever. You can create a room with others from the catalog.",
     "home": "Go home",
     "leftOut": "Left out of this room",
-    "offInClassic": "This dilemma is 18+ and doesn’t fit a Classic room. Choose Spicy or No filter to start with it.",
+    "offInClassic": "This dilemma is 18+ and doesn’t fit Classic. Choose Spicy to start with it.",
     "aboutForAdults": "{{category}} · 18+ · The other 7 rounds follow the ambience you choose."
   },
   "voteAlone": {
@@ -975,17 +975,24 @@
     "classic": {
       "name": "Classic",
       "line": "Dilemmas for any group",
-      "example": "For example: “The lever”"
+      "example": "For example: “The lever”",
+      "exampleNoFilter": "For example: “The group that criticises”"
+    },
+    "classic-no-filter": {
+      "name": "Classic no filter"
     },
     "spicy": {
       "name": "Spicy",
-      "line": "What Classic has, plus adult topics. 18+ only.",
-      "example": "For example: “More years or better sex”"
+      "line": "What Classic has, plus adult topics.",
+      "example": "For example: “More years or better sex”",
+      "exampleNoFilter": "For example: “Your partner’s question”"
     },
-    "no-filter": {
+    "spicy-no-filter": {
+      "name": "Spicy no filter"
+    },
+    "noFilter": {
       "name": "No filter",
-      "line": "What Spicy has, plus compromising questions. Nobody sees what you vote.",
-      "example": "For example: “Your partner’s question”"
+      "line": "Anonymous, with compromising questions."
     },
     "custom": {
       "name": "Custom"

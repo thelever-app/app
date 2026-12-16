@@ -739,7 +739,7 @@
     "notFound": "Questo dilemma non è più su TheLever. Puoi creare una stanza con altri del catalogo.",
     "home": "Vai all’inizio",
     "leftOut": "Non entra in questa stanza",
-    "offInClassic": "Questo dilemma è +18 e non entra in una stanza Classica. Scegli Piccante o Senza filtri per iniziare con questo.",
+    "offInClassic": "Questo dilemma è +18 e non entra in Classico. Scegli Piccante per iniziare con questo.",
     "aboutForAdults": "{{category}} · +18 · Gli altri 7 round seguono l’atmosfera che sceglierete."
   },
   "voteAlone": {
@@ -1011,19 +1011,26 @@
   },
   "ambience": {
     "classic": {
-      "name": "Classica",
+      "name": "Classico",
       "line": "Dilemmi per qualsiasi gruppo",
-      "example": "Per esempio: «La leva»"
+      "example": "Per esempio: «La leva»",
+      "exampleNoFilter": "Per esempio: «Il gruppo che critica»"
+    },
+    "classic-no-filter": {
+      "name": "Classico senza filtri"
     },
     "spicy": {
       "name": "Piccante",
-      "line": "Quello di Classica, più temi per adulti. Solo +18.",
-      "example": "Per esempio: «Più anni o sesso migliore»"
+      "line": "Quello di Classico, più temi per adulti.",
+      "example": "Per esempio: «Più anni o sesso migliore»",
+      "exampleNoFilter": "Per esempio: «La domanda del tuo partner»"
     },
-    "no-filter": {
+    "spicy-no-filter": {
+      "name": "Piccante senza filtri"
+    },
+    "noFilter": {
       "name": "Senza filtri",
-      "line": "Quello di Piccante, più domande compromettenti. Nessuno vede cosa voti.",
-      "example": "Per esempio: «La domanda del tuo partner»"
+      "line": "Anonimo e con domande compromettenti."
     },
     "custom": {
       "name": "Personalizzata"

@@ -33,13 +33,19 @@ export const AMBIENCES: NonNullable<RoomStateDto['ambiences']> = {
     compromisingDilemmas: false,
     rounds: presetOf(Array.from({ length: 8 }, () => ANY)),
   },
+  'classic-no-filter': {
+    variant: 'anonymous',
+    adultsOnly: false,
+    compromisingDilemmas: true,
+    rounds: presetOf([ANY, COMPROMISING, ANY, COMPROMISING, ANY, COMPROMISING, ANY, COMPROMISING]),
+  },
   spicy: {
     variant: 'nominal',
     adultsOnly: true,
     compromisingDilemmas: false,
     rounds: presetOf([ANY, ADULTS, ANY, ADULTS, ANY, ADULTS, ANY, ADULTS]),
   },
-  'no-filter': {
+  'spicy-no-filter': {
     variant: 'anonymous',
     adultsOnly: true,
     compromisingDilemmas: true,

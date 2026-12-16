@@ -21,7 +21,7 @@
   white-space: nowrap;
 }
 
-/* The badges of an anonymous room, the exception, stand out. */
+/* «Anónimo» and «+18», the exceptions, stand out. */
 .badge[data-tone='dark'] {
   background: var(--color-accent);
   color: var(--color-on-accent);

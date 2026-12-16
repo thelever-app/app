@@ -17,8 +17,10 @@ import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { Switch } from '../components/switch.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
+import { AdultsBadge } from '../components/adults-badge.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
-import { AMBIENCE_ICONS, AMBIENCES, isForAdults, variantOf } from './ambiences.ts';
+import { AmbiencePicker } from './ambience-picker.tsx';
+import { AMBIENCE_ICONS, ambienceWith, isForAdults, isNoFilter, toneOf } from './ambiences.ts';
 import { CATEGORIES, type Category } from './categories.ts';
 import { PickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
 import { type DilemmaSource, roomDilemmas } from './use-dilemma-search.ts';
@@ -345,12 +347,13 @@ export function SettingsEditor<S extends PlaySettings>({
   const source = useMemo(() => sourceFor(draft), [sourceFor, draft]);
   const pickingIndex = draftRounds.findIndex(({ key }) => key === picking);
   const pickingRound = draftRounds[pickingIndex];
-  const lockedOf = (option: AmbienceDto) =>
-    isForAdults(option) && adultsLocked
-      ? adultsLocked
-      : variantOf(option) === 'anonymous'
-        ? anonymousLocked
-        : undefined;
+  // The tone and the switch of the ambience on screen; with none, the switch says whether the game
+  // is anonymous with compromising dilemmas, as the no filter ones are.
+  const shownTone = shownAmbience === 'custom' ? undefined : toneOf(shownAmbience);
+  const shownNoFilter =
+    shownAmbience === 'custom'
+      ? draft.variant === 'anonymous' && draft.compromisingDilemmas
+      : isNoFilter(shownAmbience);
 
   return (
     <>
@@ -368,7 +371,10 @@ export function SettingsEditor<S extends PlaySettings>({
             <span className={styles.ambienceNow}>
               <span className={styles.ambienceLabel}>{t('settings.ambience.label')}</span>
               <span className={styles.ambienceName}>{t(`ambience.${shownAmbience}.name`)}</span>
-              <VariantBadges variant={draft.variant} withAnonymous />
+              <span className={styles.ambienceBadges}>
+                <VariantBadges variant={draft.variant} withAnonymous />
+                {shownAmbience !== 'custom' && isForAdults(shownAmbience) && <AdultsBadge />}
+              </span>
             </span>
             <span className={styles.ambienceChange}>
               {t('settings.ambience.change')}
@@ -380,42 +386,16 @@ export function SettingsEditor<S extends PlaySettings>({
               <span className={sheet.hint}>
                 {texts.ambienceHint ?? t('settings.ambience.hint')}
               </span>
-              <div role="radiogroup" aria-label={t('settings.ambience.label')}>
-                {AMBIENCES.map((option) => {
-                  const locked = lockedOf(option);
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      role="radio"
-                      aria-checked={shownAmbience === option}
-                      disabled={locked !== undefined}
-                      className={styles.ambienceOption}
-                      onClick={() => chooseAmbience(option)}
-                    >
-                      <span className={styles.ambienceOptionIcon}>
-                        <Icon name={locked ? 'lock' : AMBIENCE_ICONS[option]} size={20} />
-                      </span>
-                      <span className={styles.ambienceOptionText}>
-                        <span className={styles.ambienceOptionHead}>
-                          <span className={styles.ambienceOptionName}>
-                            {t(`ambience.${option}.name`)}
-                          </span>
-                          <VariantBadges
-                            variant={variantOf(option)}
-                            withAnonymous
-                            off={locked !== undefined}
-                          />
-                        </span>
-                        <span className={sheet.hint}>{locked ?? t(`ambience.${option}.line`)}</span>
-                      </span>
-                      {!locked && (
-                        <Icon name={shownAmbience === option ? 'checkCircle' : 'radioUnchecked'} />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              <AmbiencePicker
+                tone={shownTone}
+                noFilter={shownNoFilter}
+                onTone={(tone) => chooseAmbience(ambienceWith(tone, shownNoFilter))}
+                onNoFilter={(on) => chooseAmbience(ambienceWith(shownTone ?? 'classic', on))}
+                toneLocked={(tone) => (tone === 'spicy' ? adultsLocked : undefined)}
+                noFilterLocked={anonymousLocked}
+                size="option"
+                label={t('settings.ambience.label')}
+              />
             </div>
           )}
         </div>

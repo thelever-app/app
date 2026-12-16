@@ -47,7 +47,12 @@ describe('sendWizard', () => {
       text: '¿Mentirías por un amigo?',
       from: 'room',
     } as const;
-    const wizard = startWizard({ nickname: 'Ana', avatar: AVATAR, ambience: 'no-filter', dilemma });
+    const wizard = startWizard({
+      nickname: 'Ana',
+      avatar: AVATAR,
+      ambience: 'spicy-no-filter',
+      dilemma,
+    });
 
     // Act
     const reached = after([{ type: 'draft', draft: 'Luis' }, { type: 'next' }], wizard);
@@ -135,7 +140,7 @@ describe('sendWizard', () => {
       { type: 'draft', draft: 'Marta' },
       { type: 'add' },
       { type: 'next' },
-      { type: 'ambience', ambience: 'no-filter' },
+      { type: 'ambience', ambience: 'spicy-no-filter' },
     ]);
 
     // Act
@@ -143,10 +148,10 @@ describe('sendWizard', () => {
       [{ type: 'back' }, { type: 'remove', nickname: 'Marta' }, { type: 'next' }],
       three,
     );
-    const refused = sendWizard(two, { type: 'ambience', ambience: 'no-filter' });
+    const refused = sendWizard(two, { type: 'ambience', ambience: 'spicy-no-filter' });
 
     // Assert
-    expect(three.ambience).toBe('no-filter');
+    expect(three.ambience).toBe('spicy-no-filter');
     expect(two.ambience).toBeUndefined();
     expect(refused.ambience).toBeUndefined();
   });

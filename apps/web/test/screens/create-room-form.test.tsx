@@ -20,18 +20,22 @@ function submitButton(): HTMLElement {
   return button;
 }
 
+/** The switch «Sin filtros». */
+function noFilterSwitch(t: (key: 'ambience.noFilter.name') => string): HTMLInputElement {
+  return screen.getByRole('switch', { name: new RegExp(`^${t('ambience.noFilter.name')}`) });
+}
+
 async function renderForm(createRoom: (request: CreateRoomRequestDto) => Promise<typeof CREATED>) {
   const api = fakeRoomApi({ createRoom: vi.fn(createRoom) });
   const rendered = await renderAtRoute(<CreateRoomForm />, { api });
   const { t } = rendered;
-  const fill = ({ nickname = 'Ana', ambience = 'classic' } = {}) => {
+  const fill = ({ nickname = 'Ana', noFilter = false } = {}) => {
     fireEvent.change(screen.getByRole('textbox', { name: t('createRoom.nickname') }), {
       target: { value: nickname },
     });
+    if (noFilter) fireEvent.click(noFilterSwitch(t));
     fireEvent.click(
-      screen.getByRole('radio', {
-        name: new RegExp(`^${t(`ambience.${ambience as 'classic'}.name`)}`),
-      }),
+      screen.getByRole('radio', { name: new RegExp(`^${t('ambience.classic.name')}`) }),
     );
   };
   const submit = () =>
@@ -44,17 +48,34 @@ describe('CreateRoomForm', () => {
     localStorage.clear();
   });
 
-  it('should offer the three ambiences, none chosen, with those for adults off for a minor', async () => {
+  it('should offer the two tones, none chosen, and the switch off, with Spicy off for a minor', async () => {
     // Act: below no first access, the device counts as under 18.
     const { t } = await renderForm(async () => CREATED);
 
     // Assert
     const ambiences = screen.getByRole('group', { name: t('createRoom.ambience') });
     const radios = [...ambiences.querySelectorAll('input[type="radio"]')] as HTMLInputElement[];
-    expect(radios.map(({ value }) => value)).toEqual(['classic', 'spicy', 'no-filter']);
+    expect(radios.map(({ value }) => value)).toEqual(['classic', 'spicy']);
     expect(radios.some(({ checked }) => checked)).toBe(false);
-    expect(radios.map(({ disabled }) => disabled)).toEqual([false, true, true]);
+    expect(radios.map(({ disabled }) => disabled)).toEqual([false, true]);
     expect(ambiences.textContent).toContain(t('ambience.onlyAdults'));
+    expect(noFilterSwitch(t)).toMatchObject({ checked: false, disabled: false });
+  });
+
+  it('should create the room Classic no filter with the switch on, also for a minor', async () => {
+    // Arrange
+    const { t, api, fill, submit } = await renderForm(async () => CREATED);
+    fill({ noFilter: true });
+
+    // Act
+    submit();
+
+    // Assert
+    await waitFor(() => expect(api.createRoom).toHaveBeenCalled());
+    expect(api.createRoom).toHaveBeenCalledWith(
+      expect.objectContaining({ ambience: 'classic-no-filter' }),
+    );
+    expect(noFilterSwitch(t).checked).toBe(true);
   });
 
   it('should start with the nickname the device last played with', async () => {
@@ -167,7 +188,7 @@ describe('CreateRoomForm', () => {
     const { fill, submit, t, location } = await renderForm(async () => {
       throw new RoomApiError('dilemmas-missing');
     });
-    fill({ nickname: 'Ana' });
+    fill({ nickname: 'Ana', noFilter: true });
 
     // Act
     submit();
@@ -177,6 +198,7 @@ describe('CreateRoomForm', () => {
       'textContent',
       t('roomErrors.dilemmas-missing'),
     );
+    expect(noFilterSwitch(t).checked).toBe(true);
     expect(screen.getByRole('textbox', { name: t('createRoom.nickname') })).toHaveProperty(
       'value',
       'Ana',
@@ -202,25 +224,40 @@ describe('CreateRoomForm', () => {
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', t('roomErrors.unknown'));
   });
 
-  it('should show the fewest players of each ambience, and that No filter is anonymous', async () => {
-    // Act
+  it('should show on each tone the badges of the ambience it would be, and its example', async () => {
+    // Arrange
     const { t } = await renderForm(async () => CREATED);
+    const card = (tone: 'classic' | 'spicy') =>
+      screen
+        .getByRole('radio', { name: new RegExp(`^${t(`ambience.${tone}.name`)}`) })
+        .closest('label')!;
+    const badges = (tone: 'classic' | 'spicy') =>
+      [
+        ...within(card(tone)).queryAllByTestId(
+          /^(minimum-players|anonymous-badge|adults-badge|no-filter-mark)$/,
+        ),
+      ].map((badge) => badge.dataset.testid);
+    const before = { classic: badges('classic'), spicy: badges('spicy') };
+    const exampleBefore = card('classic').textContent;
+
+    // Act
+    fireEvent.click(noFilterSwitch(t));
 
     // Assert
-    const card = (ambience: 'classic' | 'spicy' | 'no-filter') =>
-      screen
-        .getByRole('radio', { name: new RegExp(`^${t(`ambience.${ambience}.name`)}`) })
-        .closest('label')!;
-    const badges = (ambience: 'classic' | 'spicy' | 'no-filter') =>
-      [...within(card(ambience)).queryAllByTestId(/^(minimum-players|anonymous-badge)$/)].map(
-        (badge) => badge.textContent,
-      );
-    expect(badges('classic')).toEqual([t('badges.players', { minimum: 2 })]);
-    expect(badges('spicy')).toEqual([t('badges.players', { minimum: 2 })]);
-    expect(badges('no-filter')).toEqual([
+    expect(before).toEqual({
+      classic: ['minimum-players'],
+      spicy: ['minimum-players', 'adults-badge'],
+    });
+    expect(exampleBefore).toContain(t('ambience.classic.example'));
+    expect(badges('classic')).toEqual(['no-filter-mark', 'minimum-players']);
+    expect(within(card('classic')).getByTestId('minimum-players').textContent).toBe(
       t('badges.players', { minimum: 3 }),
-      t('badges.anonymous'),
-    ]);
-    expect(card('no-filter').textContent).toContain(t('ambience.no-filter.line'));
+    );
+    expect(card('classic').textContent).toContain(t('ambience.classic.exampleNoFilter'));
+    expect(
+      screen.getByRole('radio', {
+        name: new RegExp(`^${t('ambience.classic.name')}\\s*${t('badges.anonymous')}`),
+      }),
+    ).toBeDefined();
   });
 });

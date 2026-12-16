@@ -1,0 +1,189 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A tone, one card each: its symbol, its name and badges, its line and, as a card, an example. */
+.tone {
+  --tone-bg: var(--color-surface-raised);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 12px 12px 12px 14px;
+  border-radius: 14px;
+  background: var(--tone-bg);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* In the settings: smaller, centred, without the example. */
+.tone[data-size='option'] {
+  --tone-bg: var(--color-bg);
+  min-height: 56px;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-2) 10px;
+  border-radius: 10px;
+}
+
+.tone:has(input:checked) {
+  --tone-bg: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.tone[data-locked] {
+  --tone-bg: var(--color-surface);
+  box-shadow: none;
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.tone:has(.radio:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* The radio is not drawn, but it is still there: focusable, checkable and announced. */
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.icon {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+.tone[data-size='option'] .icon {
+  width: 36px;
+  height: 36px;
+}
+
+.tone:has(input:checked) .icon {
+  background: var(--color-primary);
+}
+
+.tone[data-locked] .icon {
+  background: var(--color-border);
+}
+
+/* The no filter ambience: a dark eye in the corner of the symbol, like the badge «Anónimo». */
+.noFilterMark {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 0 0 2px var(--tone-bg);
+}
+
+.tone[data-size='option'] .noFilterMark {
+  width: 16px;
+  height: 16px;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The name and, beside it, its badges, which go below when they do not fit. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.tone[data-size='option'] .name {
+  font-size: 19px;
+  line-height: 22px;
+}
+
+.line {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+.note {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  color: var(--color-ink-muted);
+}
+
+.mark {
+  flex: none;
+  display: flex;
+}
+
+.tone[data-size='card'] .mark {
+  margin-top: var(--space-2);
+}
+
+/* «Sin filtros»: a row of its own under a line, not a card, with the switch on the right. */
+.noFilter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  padding: var(--space-3) 2px 0;
+  border-top: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.noFilter[data-locked] {
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.noFilterName {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+/* Read out, not drawn: that the tone with no filter is anonymous, which its eye shows. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
