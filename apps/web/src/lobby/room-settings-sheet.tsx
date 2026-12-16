@@ -354,6 +354,8 @@ export function SettingsEditor<S extends PlaySettings>({
     shownAmbience === 'custom'
       ? draft.variant === 'anonymous' && draft.compromisingDilemmas
       : isNoFilter(shownAmbience);
+  // The tone the switch keeps: with none on screen, Spicy if the game has dilemmas for adults.
+  const customTone = shownTone ?? (draft.adultsOnly ? 'spicy' : 'classic');
 
   return (
     <>
@@ -390,7 +392,7 @@ export function SettingsEditor<S extends PlaySettings>({
                 tone={shownTone}
                 noFilter={shownNoFilter}
                 onTone={(tone) => chooseAmbience(ambienceWith(tone, shownNoFilter))}
-                onNoFilter={(on) => chooseAmbience(ambienceWith(shownTone ?? 'classic', on))}
+                onNoFilter={(on) => chooseAmbience(ambienceWith(customTone, on))}
                 toneLocked={(tone) => (tone === 'spicy' ? adultsLocked : undefined)}
                 noFilterLocked={anonymousLocked}
                 size="option"

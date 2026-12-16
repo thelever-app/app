@@ -255,6 +255,25 @@ describe('RoomSettingsSheet', () => {
     expect(ambience.textContent).toContain(t('ambience.custom.name'));
   });
 
+  it('should keep dilemmas for adults when the switch without filters is turned on in a custom room for adults', async () => {
+    // Arrange: a room for adults whose rounds are of no ambience.
+    const { t } = await openSettings(
+      aRoom({ ambience: 'custom', settings: { ...aRoom().settings, adultsOnly: true } }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(t('settings.ambience.change')) }),
+    );
+
+    // Act
+    fireEvent.click(
+      screen.getByRole('switch', { name: new RegExp(`^${t('ambience.noFilter.name')}`) }),
+    );
+
+    // Assert
+    const shown = screen.getByRole('button', { name: new RegExp(t('settings.ambience.change')) });
+    expect(shown.textContent).toContain(t('ambience.spicy-no-filter.name'));
+  });
+
   it('should not choose an ambience for adults with a minor in the room, but fill in Classic', async () => {
     // Arrange: an anonymous room, which is of no ambience.
     const { t, send } = await openSettings(
