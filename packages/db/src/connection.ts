@@ -53,13 +53,17 @@ export async function openDatabase<DB>(
   );
   // While a query or a transaction holds a connection, neither the pool nor Kysely hears it end:
   // unheard, the process dies. Its query fails anyway, and the pool drops it when it is given back.
-  pool.on('connect', (client) =>
+  pool.on('connect', (client) => {
+    let ended = false;
     client.on('error', (error) => {
+      // One cut can err twice (the socket errs, then closes): it is said once.
+      if (ended) return;
+      ended = true;
       // Idle, the pool listens too and says so above.
       if (client.listenerCount('error') > 1) return;
       logger.warn('database connection ended while in use', { cause: error.message });
-    }),
-  );
+    });
+  });
   const db = new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
   return {
     db,

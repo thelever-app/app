@@ -73,12 +73,39 @@ describe('openDatabase', () => {
 
     // Assert
     await expect(cut).rejects.toThrow();
-    expect(warnings).toContainEqual({
-      message: 'database connection ended while in use',
-      fields: { cause: expect.any(String) },
-    });
+    expect(warnings).toEqual([
+      { message: 'database connection ended while in use', fields: { cause: expect.any(String) } },
+    ]);
     const { rows } = await sql<{ one: number }>`select 1 as one`.execute(db);
     expect(rows).toEqual([{ one: 1 }]);
+  });
+
+  it('should say once that a connection ended while a transaction holds it between queries', async () => {
+    // Arrange
+    const proxy = await resettableProxy();
+    const { logger, warnings } = recordingLogger();
+    const { db, close } = await openDatabase(
+      { kind: 'url', url: proxy.url },
+      {
+        maxConnections: 1,
+        logger,
+      },
+    );
+    cleanups.push(close);
+
+    // Act: the socket errs and then closes, both while no query runs on it.
+    const cut = db.transaction().execute(async (transaction) => {
+      await sql`select 1`.execute(transaction);
+      proxy.reset();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await sql`select 1`.execute(transaction);
+    });
+
+    // Assert
+    await expect(cut).rejects.toThrow();
+    expect(warnings).toEqual([
+      { message: 'database connection ended while in use', fields: { cause: expect.any(String) } },
+    ]);
   });
 
   it('should say once that an idle connection ended', async () => {
