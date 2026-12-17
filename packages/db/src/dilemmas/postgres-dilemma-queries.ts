@@ -185,13 +185,23 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
       ]);
   }
 
-  /** The current version of each public dilemma that matches what a game and a search share. */
+  /**
+   * The current version of each public dilemma, or private one of the creator given, that matches
+   * what a game and a search share. A translation carries the creator of its original.
+   */
   #matching(db: Kysely<DilemmasTables>, criteria: Omit<DilemmaCriteria, 'text' | 'dilemmaIds'>) {
+    const { creator } = criteria;
     return (
       db
         .selectFrom('dilemmas')
         .innerJoin('dilemma_versions', 'dilemma_versions.dilemma_id', 'dilemmas.id')
-        .where('dilemmas.visibility', '=', 'public')
+        .$if(creator === undefined, (query) => query.where('dilemmas.visibility', '=', 'public'))
+        .$if(creator !== undefined, (query) =>
+          query
+            .where('dilemmas.visibility', '=', 'private')
+            .where('dilemmas.creator_type', '=', 'player')
+            .where('dilemmas.creator_identity', '=', creator ?? ''),
+        )
         // Only the current version of each dilemma: no later one exists.
         .where(({ not, exists, selectFrom }) =>
           not(

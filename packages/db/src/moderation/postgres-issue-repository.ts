@@ -18,18 +18,29 @@ function contentOf(row: IssueRow): IssueContent {
       return { kind: 'nickname', nickname: row.nickname!, owner: row.nickname_owner };
     case 'reference':
       return { kind: 'reference', reference: row.reference! };
+    case 'dilemma-review':
+      return {
+        kind: 'dilemma-review',
+        dilemmaId: row.reviewed_dilemma_id!,
+        version: row.reviewed_version!,
+      };
   }
 }
 
 /** The key that makes the commands on the undecided issue of a content wait for each other. */
 function lockKeyOf(content: Exclude<IssueContent, { kind: 'reference' }>): string {
-  return content.kind === 'dilemma'
-    ? `moderation dilemma ${content.dilemmaId}`
-    : `moderation nickname ${content.owner} ${content.nickname}`;
+  switch (content.kind) {
+    case 'dilemma':
+      return `moderation dilemma ${content.dilemmaId}`;
+    case 'nickname':
+      return `moderation nickname ${content.owner} ${content.nickname}`;
+    case 'dilemma-review':
+      return `moderation dilemma-review ${content.dilemmaId} ${content.version}`;
+  }
 }
 
 /**
- * The issues, one row each, with their reports and notices in tables of their own. Saved in the
+ * The issues, one row each, with their reports, notices and filter flags in tables of their own. Saved in the
  * transaction of the command, with the outbox, so what the issue still has to tell is never lost
  * nor told twice. Nothing of an issue is ever deleted here: it is kept 3 years.
  *
@@ -101,9 +112,23 @@ export class PostgresIssueRepository implements IssueRepository {
           .select('issue_id as id')
           .where('identity', '=', identity),
       )
+      .union(
+        db.selectFrom('filter_flags').select('issue_id as id').where('identity', '=', identity),
+      )
       .execute();
     if (rows.length === 0) return [];
     return this.#issues({ ids: rows.map(({ id }) => id) });
+  }
+
+  async anyDilemmaReported(dilemmaIds: readonly string[]): Promise<boolean> {
+    if (dilemmaIds.length === 0) return false;
+    const report = await (currentTransaction<ModerationTables>() ?? this.#db)
+      .selectFrom('dilemma_reports')
+      .select('id')
+      .where('dilemma_id', 'in', dilemmaIds)
+      .limit(1)
+      .executeTakeFirst();
+    return report !== undefined;
   }
 
   async sendersWithEmail(email: string): Promise<string[]> {
@@ -118,7 +143,7 @@ export class PostgresIssueRepository implements IssueRepository {
     return rows.flatMap(({ identity }) => (identity === null ? [] : [identity]));
   }
 
-  /** The issues that match, the oldest first, each with its reports and notices. */
+  /** The issues that match, the oldest first, each with its reports, notices and filter flags. */
   async #issues(filter: {
     readonly id?: string;
     readonly ids?: readonly string[];
@@ -142,11 +167,16 @@ export class PostgresIssueRepository implements IssueRepository {
         .where('content_kind', '=', 'nickname')
         .where('nickname', '=', content.nickname)
         .where('nickname_owner', content.owner === null ? 'is' : '=', content.owner);
+    } else if (content?.kind === 'dilemma-review') {
+      query = query
+        .where('content_kind', '=', 'dilemma-review')
+        .where('reviewed_dilemma_id', '=', content.dilemmaId)
+        .where('reviewed_version', '=', content.version);
     }
     const rows = await query.orderBy('opened_at').orderBy('id').execute();
     if (rows.length === 0) return [];
     const ids = rows.map(({ id }) => id);
-    const [dilemmaReports, nicknameReports, notices] = await Promise.all([
+    const [dilemmaReports, nicknameReports, notices, filterFlags] = await Promise.all([
       db
         .selectFrom('dilemma_reports')
         .selectAll()
@@ -166,6 +196,13 @@ export class PostgresIssueRepository implements IssueRepository {
         .selectAll()
         .where('issue_id', 'in', ids)
         .orderBy('sent_at')
+        .orderBy('id')
+        .execute(),
+      db
+        .selectFrom('filter_flags')
+        .selectAll()
+        .where('issue_id', 'in', ids)
+        .orderBy('flagged_at')
         .orderBy('id')
         .execute(),
     ]);
@@ -221,6 +258,17 @@ export class PostgresIssueRepository implements IssueRepository {
             identity: notice.identity,
             sentAt: notice.sent_at,
           })),
+        filterFlags: filterFlags
+          .filter(({ issue_id }) => issue_id === row.id)
+          .map((flag) => ({
+            id: flag.id,
+            dilemmaId: flag.dilemma_id,
+            version: flag.version,
+            reasons: flag.reasons,
+            language: flag.language,
+            identity: flag.identity,
+            flaggedAt: flag.flagged_at,
+          })),
       }),
     );
   }
@@ -245,6 +293,8 @@ export class PostgresIssueRepository implements IssueRepository {
         nickname: content.kind === 'nickname' ? content.nickname : null,
         nickname_owner: content.kind === 'nickname' ? content.owner : null,
         reference: content.kind === 'reference' ? content.reference : null,
+        reviewed_dilemma_id: content.kind === 'dilemma-review' ? content.dilemmaId : null,
+        reviewed_version: content.kind === 'dilemma-review' ? content.version : null,
         opened_at: snapshot.openedAt,
         ...changing,
       })
@@ -262,8 +312,8 @@ export class PostgresIssueRepository implements IssueRepository {
         }),
       )
       .execute();
-    // Reports and notices never change but to lose who made them, once their data are deleted:
-    // the new ones are added, and the rest only ever lose it.
+    // Reports, notices and filter flags never change but to lose who made them, once their data
+    // are deleted: the new ones are added, and the rest only ever lose it.
     if (snapshot.dilemmaReports.length > 0) {
       await db
         .insertInto('dilemma_reports')
@@ -330,6 +380,26 @@ export class PostgresIssueRepository implements IssueRepository {
             name: unlinked('illegal_content_notices', 'name'),
             email: unlinked('illegal_content_notices', 'email'),
           }),
+        )
+        .execute();
+    }
+    if (snapshot.filterFlags.length > 0) {
+      await db
+        .insertInto('filter_flags')
+        .values(
+          snapshot.filterFlags.map((flag) => ({
+            id: flag.id,
+            issue_id: id,
+            dilemma_id: flag.dilemmaId,
+            version: flag.version,
+            reasons: JSON.stringify(flag.reasons),
+            language: flag.language,
+            identity: flag.identity,
+            flagged_at: flag.flaggedAt,
+          })),
+        )
+        .onConflict((conflict) =>
+          conflict.column('id').doUpdateSet({ identity: relinked('filter_flags', 'identity') }),
         )
         .execute();
     }

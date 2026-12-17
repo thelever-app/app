@@ -31,8 +31,9 @@ async function databaseAt(migration: string): Promise<Kysely<Database>> {
     await onServer((quote) => `DROP DATABASE IF EXISTS ${quote(name)} WITH (FORCE)`);
   });
   await migrateTo(db, migration);
-  // The repository saves the dilemmas as they are today, with the public id, the classification
-  // and the moderation later migrations add; this one neither reads nor changes them.
+  // The repository saves the dilemmas as they are today, with the public id, the classification,
+  // the moderation, the changes in review and the rejections later migrations add; this one
+  // neither reads nor changes them.
   await sql`
     alter table dilemmas
       add column public_id text,
@@ -46,6 +47,12 @@ async function databaseAt(migration: string): Promise<Kysely<Database>> {
       add column scale text,
       add column fixed_order boolean,
       add column has_gap boolean
+  `.execute(db);
+  await sql`create table dilemma_pending_versions (dilemma_id text, version jsonb)`.execute(db);
+  await sql`
+    create table dilemma_version_rejections (
+      dilemma_id text, version integer, facts jsonb, rule text, decided_at timestamptz
+    )
   `.execute(db);
   return db;
 }

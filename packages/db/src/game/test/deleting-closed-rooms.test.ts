@@ -44,9 +44,10 @@ const GAME_DATA = [
  * The tables that do not hang from any room, so they stay when one is deleted: the
  * dilemmas, the likes, the instances of the room server, the first access and the legal
  * documents each identity accepted, the reports of dilemmas, which Moderation keeps 3 years, the
- * deletion log, the objections to product analytics and the analytics events. Counters and the
- * history go here when they come. The sent games have no room: they are deleted on their own, a day
- * after they close.
+ * deletion log, the objections to product analytics and the analytics events. What the games
+ * played of the private dilemmas stays too, without who, for the statistics of their creators.
+ * Counters and the history go here when they come. The sent games have no room: they are deleted on
+ * their own, a day after they close.
  */
 const KEPT = [
   'dilemmas',
@@ -55,6 +56,8 @@ const KEPT = [
   'dilemma_version_tags',
   'dilemma_version_arguments',
   'dilemma_version_option_arguments',
+  'dilemma_pending_versions',
+  'dilemma_version_rejections',
   'world_counts',
   'world_results',
   'world_vote_receipts',
@@ -87,6 +90,7 @@ const KEPT = [
   'dilemma_reports',
   'nickname_reports',
   'illegal_content_notices',
+  'filter_flags',
   'moderation_outbox',
   'moderation_notices',
   'sent_games',
@@ -94,6 +98,7 @@ const KEPT = [
   'sent_game_members',
   'sent_game_member_dilemmas',
   'sent_game_answers',
+  'private_dilemma_plays',
 ];
 
 /** How many rows each table of the app has, by its name. */
@@ -113,9 +118,10 @@ async function rowsOfEveryTable(): Promise<Record<string, number>> {
 }
 
 /**
- * Ana's room with Luis, after Marta was expelled, with a dilemma Luis added and one Ana picked, and
- * its game started with the vote of each to the first dilemma, revealed, with a reaction and a
- * like: a row in every table of the game data, and a like apart.
+ * Ana's room with Luis, after Marta was expelled, with a private dilemma Luis put and one Ana put,
+ * and its game started with the vote of each to the first dilemma, revealed, with a reaction and a
+ * like: a row in every table of the game data, and a like and what the game played of the private
+ * dilemma apart.
  */
 async function playedRoom() {
   await emptyTables(database.db());
@@ -149,25 +155,19 @@ async function playedRoom() {
   const ids = new GameIds();
   const room = roomOf('Ana', ['Luis', 'Marta'], ids);
   const [ana, luis, marta] = room.players as [Player, Player, Player];
-  room.changeSettings(
-    ana.id,
-    {
-      rounds: [
-        { id: 1, origin: 'players' },
-        { id: 2, origin: 'specific', dilemmaId: second.id },
-      ],
-    },
-    [
-      {
-        dilemmaId: second.id,
-        type: 'standard',
-        scale: 'everyday',
-        minimumAge: 16,
-        hasGap: false,
-        compromising: false,
-      },
-    ],
-  );
+  room.changeRounds(ana.id, [
+    { id: 1, origin: 'specific' },
+    { id: 2, origin: 'specific' },
+  ]);
+  room.chooseRoundDilemma(ana.id, 2, {
+    dilemmaId: second.id,
+    type: 'standard',
+    scale: 'everyday',
+    minimumAge: 16,
+    hasGap: false,
+    compromising: false,
+    private: false,
+  });
   room.expel(ana.id, marta.id);
   room.chooseRoundDilemma(luis.id, 1, {
     dilemmaId: first.id,
@@ -176,15 +176,17 @@ async function playedRoom() {
     minimumAge: 16,
     hasGap: false,
     compromising: false,
+    private: true,
   });
   const game = Game.create(
     {
       roomId: room.id,
-      dilemmas: dilemmas.map((dilemma) => ({
+      dilemmas: [first, second].map((dilemma) => ({
         dilemmaId: dilemma.id,
         version: dilemma.version,
-        origin: 'random',
-        chosenBy: null,
+        origin: 'specific',
+        chosenBy: dilemma === first ? luis.id : ana.id,
+        private: dilemma === first,
         optionIds: dilemma.options.map(({ id }) => id),
         hasGap: false,
         fixedOrder: false,

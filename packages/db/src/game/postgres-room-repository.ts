@@ -79,6 +79,26 @@ export class PostgresRoomRepository implements RoomRepository {
     return rows.map(({ room_id }) => room_id);
   }
 
+  /** A room playing a game has no dilemma in its rounds: they went to the game. */
+  async findIdsWithDilemmas(dilemmaIds: readonly string[]): Promise<readonly string[]> {
+    if (dilemmaIds.length === 0) return [];
+    const rows = await (currentTransaction<GameTables>() ?? this.#db)
+      .selectFrom('rooms')
+      .select('id')
+      .where('current_game_id', 'is', null)
+      .where(({ exists, selectFrom }) =>
+        exists(
+          selectFrom('room_rounds')
+            .select('room_rounds.room_id')
+            .whereRef('room_rounds.room_id', '=', 'rooms.id')
+            .where('room_rounds.dilemma_id', 'in', dilemmaIds),
+        ),
+      )
+      .orderBy('id')
+      .execute();
+    return rows.map(({ id }) => id);
+  }
+
   async findIdsWithNobodyConnected(): Promise<readonly string[]> {
     const rows = await (currentTransaction<GameTables>() ?? this.#db)
       .selectFrom('rooms')
@@ -226,8 +246,7 @@ export class PostgresRoomRepository implements RoomRepository {
       .insertInto('room_rounds')
       .values(
         settings.rounds.map((round, position) => {
-          const chosen = chosenDilemmas.find(({ roundId }) => roundId === round.id);
-          const dilemma = round.origin === 'specific' ? round.dilemma : chosen;
+          const dilemma = chosenDilemmas.find(({ roundId }) => roundId === round.id);
           return {
             room_id: id,
             position,
@@ -243,7 +262,8 @@ export class PostgresRoomRepository implements RoomRepository {
             type: dilemma?.type ?? null,
             scale: dilemma?.scale ?? null,
             has_gap: dilemma?.hasGap ?? null,
-            chosen_by_player_id: round.origin === 'players' ? (chosen?.playerId ?? null) : null,
+            chosen_by_player_id: dilemma?.playerId ?? null,
+            private: dilemma?.private ?? null,
           };
         }),
       )
@@ -337,6 +357,7 @@ function readRoom(db: Kysely<GameTables>, id: string) {
             'room_rounds.scale',
             'room_rounds.has_gap as hasGap',
             'room_rounds.chosen_by_player_id as chosenBy',
+            'room_rounds.private',
           ])
           .whereRef('room_rounds.room_id', '=', 'rooms.id')
           .orderBy('room_rounds.position'),
@@ -408,7 +429,7 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
           : null,
     })),
     chosenDilemmas: row.rounds.flatMap((round) => {
-      const dilemma = round.origin === 'players' ? lobbyDilemmaOf(round) : undefined;
+      const dilemma = lobbyDilemmaOf(round);
       return dilemma ? [{ ...dilemma, roundId: round.roundId, playerId: round.chosenBy }] : [];
     }),
     currentGameId: row.current_game_id,
@@ -420,7 +441,7 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
   };
 }
 
-/** A round as the settings keep it; the dilemma a player chose stays apart, in the room. */
+/** A round as the settings keep it; the dilemma a player put in it stays apart, in the room. */
 function roundOf(row: RoomRow['rounds'][number]): RoundSnapshot {
   const { roundId: id } = row;
   if (row.origin === 'random') {
@@ -431,16 +452,14 @@ function roundOf(row: RoomRow['rounds'][number]): RoundSnapshot {
       content: { age: row.contentAge ?? 'any', compromising: row.contentCompromising ?? 'any' },
     };
   }
-  if (row.origin === 'players') return { id, origin: 'players' };
-  const dilemma = lobbyDilemmaOf(row);
-  if (!dilemma) throw new Error(`round ${id} of a room is specific and has no dilemma`);
-  return { id, origin: 'specific', dilemma };
+  return { id, origin: row.origin };
 }
 
 /** The dilemma of a round, whole; none for a round without one, which the checks keep whole. */
 function lobbyDilemmaOf(row: RoomRow['rounds'][number]): LobbyDilemma | undefined {
   const { dilemmaId, type, scale, minimumAge, hasGap, compromising } = row;
   if (
+    row.private === null ||
     dilemmaId === null ||
     type === null ||
     scale === null ||
@@ -450,5 +469,5 @@ function lobbyDilemmaOf(row: RoomRow['rounds'][number]): LobbyDilemma | undefine
   ) {
     return undefined;
   }
-  return { dilemmaId, type, scale, minimumAge, hasGap, compromising };
+  return { dilemmaId, type, scale, minimumAge, hasGap, compromising, private: row.private };
 }

@@ -69,7 +69,13 @@ describe('grantDilemmaAccess', () => {
     await grantDilemmaAccess(database.db(), CATALOG_USER);
 
     // Assert
-    for (const table of ['dilemmas', 'dilemma_versions', 'dilemma_version_option_arguments']) {
+    for (const table of [
+      'dilemmas',
+      'dilemma_versions',
+      'dilemma_version_option_arguments',
+      'dilemma_pending_versions',
+      'dilemma_version_rejections',
+    ]) {
       for (const privilege of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
         expect(await privilegeOf(table, privilege, CATALOG_USER)).toBe(true);
       }

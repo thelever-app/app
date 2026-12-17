@@ -6,6 +6,7 @@ import type {
   MinimumAge,
   Scale,
   Translation,
+  VersionSnapshot,
   Visibility,
 } from '@thelever-app/dilemmas';
 import type {
@@ -28,11 +29,24 @@ import type {
   ClosedBy,
   DeadlineHours,
   SentGamePredictions,
-  RoundSnapshot,
+  SentRoundSnapshot,
   HistoryDilemma,
 } from '@thelever-app/game';
+
+/** A round of a sent game as its row keeps it: the dilemma of a specific one, without the private flag. */
+type SentRoundSnapshotAsStored =
+  | Exclude<SentRoundSnapshot, { readonly origin: 'specific' }>
+  | {
+      readonly id: number;
+      readonly origin: 'specific';
+      readonly dilemma: Omit<
+        Extract<SentRoundSnapshot, { readonly origin: 'specific' }>['dilemma'],
+        'private'
+      >;
+    };
 import type {
   DilemmaReportReason,
+  FilterReason,
   IssueEvent,
   Language as ModerationLanguage,
   NicknameReportReason,
@@ -78,6 +92,23 @@ export interface Database {
     /** In a translation, the version of the original this version translates. */
     translation_of_version: number | null;
     translation: Translation | null;
+  };
+  /**
+   * The changes in review of a private dilemma, as the version they would be, while games play the
+   * current one; written as JSON text.
+   */
+  dilemma_pending_versions: {
+    dilemma_id: string;
+    version: ColumnType<VersionSnapshot, string, string>;
+  };
+  /** Why the curation team rejected a version of a private dilemma, for its creator. */
+  dilemma_version_rejections: {
+    dilemma_id: string;
+    version: number;
+    /** In every language of the app; written as JSON text. */
+    facts: ColumnType<Record<string, string>, string, string>;
+    rule: string;
+    decided_at: Date;
   };
   /** The answers of the moment to each option of a version, by its position, translations included. */
   world_counts: WorldAnswers;
@@ -192,7 +223,10 @@ export interface Database {
     type: RoomDilemmaType | null;
     scale: RoomScale | null;
     has_gap: boolean | null;
+    /** Who put its dilemma; null without one, or once they were expelled. */
     chosen_by_player_id: string | null;
+    /** Whether its dilemma is a private one; null without a dilemma. */
+    private: boolean | null;
   };
   instances: {
     id: string;
@@ -242,8 +276,10 @@ export interface Database {
     has_gap: boolean;
     fixed_order: boolean;
     person_in_the_gap: string | null;
-    /** The player who chose it in the lobby, for a round of the players; null for the others. */
+    /** The player who put it in its round in the lobby; null for a random one. */
     chosen_by_player_id: string | null;
+    /** Whether it is a private dilemma, of the player who put it. */
+    private: boolean;
     /** How long the group spent on its reveal, which nobody sees; null until it moved on. */
     time_spent_ms: number | null;
   };
@@ -320,6 +356,21 @@ export interface Database {
     objects_to_analytics: boolean;
   };
   /**
+   * What each game played of each private dilemma it revealed, for the statistics of its creator:
+   * never who. No foreign key: it outlives the game and the room.
+   */
+  private_dilemma_plays: {
+    game_id: string;
+    dilemma_id: string;
+    version: number;
+    /** The position of the option of each vote, among the options of the version. */
+    positions: number[];
+    /** The emoji of each reaction to the dilemma or to a vote to it. */
+    reactions: string[];
+    /** When it was first kept: the older plays come first. */
+    kept_at: Generated<Date>;
+  };
+  /**
    * A sent game (glossary, «Partida enviada»): its id is the secret of its link. Everything else hangs
    * from it and is deleted with it a day after it closes.
    */
@@ -334,7 +385,8 @@ export interface Database {
     dilemma_language: DilemmaLanguage;
     new_dilemmas: boolean;
     /** The rounds it was put together from, as the settings had them; written as JSON text. */
-    rounds: ColumnType<RoundSnapshot[], string, string>;
+    /** A private flag the specific rounds were stored without: no sent game plays a private dilemma. */
+    rounds: ColumnType<SentRoundSnapshotAsStored[], string, string>;
     deadline_hours: DeadlineHours;
     deadline_text: string;
     /** The name its sender gave it, if any. */
@@ -553,11 +605,14 @@ export interface Database {
    */
   moderation_issues: {
     id: string;
-    content_kind: 'dilemma' | 'nickname' | 'reference';
+    content_kind: 'dilemma' | 'nickname' | 'reference' | 'dilemma-review';
     dilemma_id: string | null;
     nickname: string | null;
     nickname_owner: string | null;
     reference: string | null;
+    /** The private dilemma whose version the filter found doubtful; no foreign key, it may be deleted. */
+    reviewed_dilemma_id: string | null;
+    reviewed_version: number | null;
     /** Its number in the moderation repository, once it is there. */
     number: number | null;
     opened_at: Date;
@@ -610,6 +665,20 @@ export interface Database {
     language: ModerationLanguage;
     identity: string | null;
     sent_at: Date;
+  };
+  /** The versions of private dilemmas the automatic filter found doubtful, kept 3 years. */
+  filter_flags: {
+    id: string;
+    issue_id: string;
+    dilemma_id: string;
+    version: number;
+    /** Written as JSON text. */
+    reasons: ColumnType<FilterReason[], string, string>;
+    /** The language its creator wrote it in. */
+    language: ModerationLanguage;
+    /** Who created it; null once their data are deleted. */
+    identity: string | null;
+    flagged_at: Date;
   };
   /** What the issues still have to tell the moderation repository and the senders of notices. */
   moderation_outbox: {
@@ -740,6 +809,7 @@ export type ModerationTables = Pick<
   | 'dilemma_reports'
   | 'nickname_reports'
   | 'illegal_content_notices'
+  | 'filter_flags'
   | 'moderation_outbox'
   | 'moderation_notices'
 >;
@@ -753,6 +823,8 @@ export type DilemmasTables = Pick<
   | 'dilemma_version_tags'
   | 'dilemma_version_arguments'
   | 'dilemma_version_option_arguments'
+  | 'dilemma_pending_versions'
+  | 'dilemma_version_rejections'
   | 'world_counts'
   | 'world_results'
   | 'world_vote_receipts'
@@ -783,6 +855,7 @@ export type GameTables = Pick<
   | 'game_player_dilemmas'
   | 'answers'
   | 'reactions'
+  | 'private_dilemma_plays'
   | 'dilemma_likes'
   | 'sent_games'
   | 'sent_game_dilemmas'

@@ -30,6 +30,8 @@ const CATALOG_TABLES = [
   'dilemma_version_tags',
   'dilemma_version_arguments',
   'dilemma_version_option_arguments',
+  'dilemma_pending_versions',
+  'dilemma_version_rejections',
   'daily_dilemma_schedule',
 ] as const;
 

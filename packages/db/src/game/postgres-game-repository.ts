@@ -1,6 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
-import { Game, type GameRepository, type GameSnapshot } from '@thelever-app/game';
-import type { Insertable, Kysely, Transaction } from 'kysely';
+import {
+  Game,
+  type GameRepository,
+  type GameSnapshot,
+  type PlayedVersion,
+  type PrivatePlay,
+  type PrivatePlayCounts,
+  type PrivatePlayQueries,
+} from '@thelever-app/game';
+import { type Insertable, type Kysely, sql, type Transaction } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 import type { GameTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
@@ -10,35 +18,42 @@ type PlayerDilemmaRow = Insertable<GameTables['game_player_dilemmas']>;
 type PlayerRow = Insertable<GameTables['game_players']>;
 type ReactionRow = Insertable<GameTables['reactions']>;
 
+/** What a command read or saved of a game: the game and what it played of the private dilemmas. */
+interface KnownGame {
+  readonly snapshot: GameSnapshot;
+  readonly privatePlays: readonly PrivatePlay[];
+}
+
 /**
  * A game in its rows. Inside a command, reading it locks the row of its room, the same lock every
  * command on that room takes, so commands on a room and on its games never overlap. A command
  * writes only the rows it changed since it read or saved the game: in a room of 50, one answer
- * is one row, not the 600 the game may hold.
+ * is one row, not the 600 the game may hold. What it played of the private dilemmas goes to rows
+ * of their own, without who, that outlive the game and the room.
  */
-export class PostgresGameRepository implements GameRepository {
+export class PostgresGameRepository implements GameRepository, PrivatePlayQueries {
   readonly #db: Kysely<GameTables>;
   /** What each command last read or saved of each game, to compare with what it saves next. */
-  readonly #known = new WeakMap<Transaction<GameTables>, Map<string, GameSnapshot>>();
+  readonly #known = new WeakMap<Transaction<GameTables>, Map<string, KnownGame>>();
 
   constructor(db: Kysely<GameTables>) {
     this.#db = db;
   }
 
   async save(game: Game): Promise<void> {
-    const snapshot = game.toSnapshot();
+    const current = { snapshot: game.toSnapshot(), privatePlays: game.privatePlays };
     const transaction = currentTransaction<GameTables>();
     if (!transaction) {
-      await this.#db.transaction().execute((own) => this.#save(own, snapshot, undefined));
+      await this.#db.transaction().execute((own) => this.#save(own, current, undefined));
       return;
     }
-    await this.#save(transaction, snapshot, this.#known.get(transaction)?.get(snapshot.id));
-    this.#remember(transaction, snapshot);
+    await this.#save(transaction, current, this.#known.get(transaction)?.get(game.id));
+    this.#remember(transaction, current);
   }
 
-  #remember(transaction: Transaction<GameTables>, snapshot: GameSnapshot): void {
-    const known = this.#known.get(transaction) ?? new Map<string, GameSnapshot>();
-    known.set(snapshot.id, snapshot);
+  #remember(transaction: Transaction<GameTables>, game: KnownGame): void {
+    const known = this.#known.get(transaction) ?? new Map<string, KnownGame>();
+    known.set(game.snapshot.id, game);
     this.#known.set(transaction, known);
   }
 
@@ -48,8 +63,46 @@ export class PostgresGameRepository implements GameRepository {
     const row = await readGame(transaction ?? this.#db, id);
     if (!row) return undefined;
     const found = Game.restore(snapshotOf(row));
-    if (transaction) this.#remember(transaction, found.toSnapshot());
+    if (transaction) {
+      this.#remember(transaction, {
+        snapshot: found.toSnapshot(),
+        privatePlays: found.privatePlays,
+      });
+    }
     return found;
+  }
+
+  async countsOf(current: readonly PlayedVersion[]): Promise<PrivatePlayCounts> {
+    const dilemmaIds = [...new Set(current.map(({ dilemmaId }) => dilemmaId))];
+    if (dilemmaIds.length === 0) return { games: 0, answers: 0, reactions: [], currentAnswers: [] };
+    const db = currentTransaction<GameTables>() ?? this.#db;
+    const plays = await db
+      .selectFrom('private_dilemma_plays')
+      .select(['game_id', 'dilemma_id', 'version', 'positions'])
+      .where('dilemma_id', 'in', dilemmaIds)
+      .orderBy('kept_at')
+      .orderBy('game_id')
+      .orderBy('dilemma_id')
+      .execute();
+    const reactions = await db
+      .selectFrom('private_dilemma_plays')
+      .select([
+        sql<string>`unnest(reactions)`.as('reaction'),
+        sql<number>`count(*)::integer`.as('count'),
+      ])
+      .where('dilemma_id', 'in', dilemmaIds)
+      .groupBy(sql`1`)
+      .orderBy(sql`2`, 'desc')
+      .orderBy(sql`1`)
+      .execute();
+    const isCurrent = ({ dilemma_id, version }: (typeof plays)[number]) =>
+      current.some((played) => played.dilemmaId === dilemma_id && played.version === version);
+    return {
+      games: new Set(plays.map(({ game_id }) => game_id)).size,
+      answers: plays.reduce((sum, { positions }) => sum + positions.length, 0),
+      reactions,
+      currentAnswers: plays.filter(isCurrent).flatMap(({ positions }) => positions),
+    };
   }
 
   async idsOfRoom(roomId: string): Promise<readonly string[]> {
@@ -62,7 +115,10 @@ export class PostgresGameRepository implements GameRepository {
     return rows.map(({ id }) => id);
   }
 
-  /** Everything of a game hangs from its row in cascade: its dilemmas, its players and their answers. */
+  /**
+   * Everything of a game hangs from its row in cascade: its dilemmas, its players and their answers.
+   * What it played of the private dilemmas stays, without who.
+   */
   async deleteOfRoom(roomId: string): Promise<void> {
     await (currentTransaction<GameTables>() ?? this.#db)
       .deleteFrom('games')
@@ -73,12 +129,50 @@ export class PostgresGameRepository implements GameRepository {
   /** Writes the game: only what changed since the command last knew it, or all of it if it did not. */
   async #save(
     db: Transaction<GameTables>,
-    snapshot: GameSnapshot,
-    known: GameSnapshot | undefined,
+    { snapshot, privatePlays }: KnownGame,
+    known: KnownGame | undefined,
   ): Promise<void> {
     await this.#saveGame(db, snapshot);
-    if (known) await this.#saveChanges(db, known, snapshot);
+    if (known) await this.#saveChanges(db, known.snapshot, snapshot);
     else await this.#saveWhole(db, snapshot);
+    await this.#savePrivatePlays(
+      db,
+      snapshot.id,
+      privatePlays.filter(
+        (play) => !known?.privatePlays.some((before) => isDeepStrictEqual(before, play)),
+      ),
+    );
+  }
+
+  /**
+   * What the game played of each private dilemma, replacing what it had played before, and keeping
+   * when it was first kept.
+   */
+  async #savePrivatePlays(
+    db: Transaction<GameTables>,
+    gameId: string,
+    plays: readonly PrivatePlay[],
+  ): Promise<void> {
+    if (plays.length === 0) return;
+    await db
+      .insertInto('private_dilemma_plays')
+      .values(
+        plays.map(({ dilemmaId, version, positions, reactions }) => ({
+          game_id: gameId,
+          dilemma_id: dilemmaId,
+          version,
+          positions: [...positions],
+          reactions: [...reactions],
+        })),
+      )
+      .onConflict((conflict) =>
+        conflict.columns(['game_id', 'dilemma_id']).doUpdateSet((eb) => ({
+          version: eb.ref('excluded.version'),
+          positions: eb.ref('excluded.positions'),
+          reactions: eb.ref('excluded.reactions'),
+        })),
+      )
+      .execute();
   }
 
   /** Replaces whatever was stored of the game, which the command had not read. */
@@ -170,17 +264,18 @@ export class PostgresGameRepository implements GameRepository {
     await db
       .insertInto('game_dilemmas')
       .values(
-        dilemmas.map(({ dilemmaId, version, origin, chosenBy, hasGap, fixedOrder }, position) => ({
+        dilemmas.map((dilemma, position) => ({
           game_id: id,
           position,
-          dilemma_id: dilemmaId,
-          dilemma_version: version,
-          origin,
-          chosen_by_player_id: chosenBy,
-          has_gap: hasGap,
-          fixed_order: fixedOrder,
-          person_in_the_gap: people.get(dilemmaId) ?? null,
-          time_spent_ms: spent.get(dilemmaId) ?? null,
+          dilemma_id: dilemma.dilemmaId,
+          dilemma_version: dilemma.version,
+          origin: dilemma.origin,
+          chosen_by_player_id: dilemma.chosenBy,
+          private: dilemma.private,
+          has_gap: dilemma.hasGap,
+          fixed_order: dilemma.fixedOrder,
+          person_in_the_gap: people.get(dilemma.dilemmaId) ?? null,
+          time_spent_ms: spent.get(dilemma.dilemmaId) ?? null,
         })),
       )
       .onConflict((conflict) =>
@@ -332,6 +427,7 @@ function readGame(db: Kysely<GameTables>, id: string) {
             'game_dilemmas.dilemma_version as version',
             'game_dilemmas.origin',
             'game_dilemmas.chosen_by_player_id as chosenBy',
+            'game_dilemmas.private',
             'game_dilemmas.has_gap as hasGap',
             'game_dilemmas.fixed_order as fixedOrder',
             'game_dilemmas.person_in_the_gap as personInTheGap',
@@ -490,6 +586,7 @@ function dilemmasOf(
       version: number;
       origin: GameRow['options'][number]['origin'];
       chosenBy: string | null;
+      private: boolean;
       hasGap: boolean;
       fixedOrder: boolean;
       personInTheGap: string | null;
@@ -502,6 +599,7 @@ function dilemmasOf(
     version,
     origin,
     chosenBy,
+    private: isPrivate,
     hasGap,
     fixedOrder,
     personInTheGap,
@@ -512,6 +610,7 @@ function dilemmasOf(
       version,
       origin,
       chosenBy,
+      private: isPrivate,
       hasGap,
       fixedOrder,
       personInTheGap,
@@ -523,7 +622,10 @@ function dilemmasOf(
   }
   return {
     dilemmas: [...dilemmas].map(
-      ([dilemmaId, { version, origin, chosenBy, hasGap, fixedOrder, optionIds }]) => ({
+      ([
+        dilemmaId,
+        { version, origin, chosenBy, private: isPrivate, hasGap, fixedOrder, optionIds },
+      ]) => ({
         dilemmaId,
         version,
         optionIds,
@@ -531,6 +633,7 @@ function dilemmasOf(
         fixedOrder,
         origin,
         chosenBy,
+        private: isPrivate,
       }),
     ),
     peopleInTheGap: [...dilemmas].flatMap(([dilemmaId, { personInTheGap }]) =>
