@@ -1940,7 +1940,8 @@
       "deleteText": "Desapareix dels teus dilemes i ja no es podrà posar en cap ronda.",
       "deleteConfirm": "Esborrar",
       "deleteCancel": "Cancel·lar",
-      "failed": "No s’ha pogut fer. Torna-ho a provar."
+      "failed": "No s’ha pogut fer. Torna-ho a provar.",
+      "inPlay": "Ara s’està jugant en una sala oberta. El podràs esborrar quan aquesta sala es tanqui."
     },
     "editor": {
       "newTitle": "Dilema nou",

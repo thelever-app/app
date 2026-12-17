@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ManageDilemmaScreen } from '../../src/my-dilemmas/manage-dilemma-screen.tsx';
 import type { MyDilemmaSummary } from '../../src/my-dilemmas/my-dilemmas.ts';
 import { MyDilemmasScreen } from '../../src/my-dilemmas/my-dilemmas-screen.tsx';
+import { RoomApiError } from '../../src/room/room-api.ts';
 import { fakeSession } from '../support/account.tsx';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 
@@ -175,6 +176,27 @@ describe('ManageDilemmaScreen', () => {
     // Assert
     await waitFor(() => expect(location()).toBe('/my-dilemmas'));
     expect(deleteMyDilemma).toHaveBeenCalledWith('test-wallet');
+  });
+
+  it('should say it cannot be deleted while a game of an open room plays it', async () => {
+    // Arrange
+    const deleteMyDilemma = vi.fn(async () => {
+      throw new RoomApiError('dilemma-in-play');
+    });
+    const { t, location } = await renderManage(
+      fakeRoomApi({ myDilemma: vi.fn(async () => WALLET), deleteMyDilemma }),
+    );
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.manage.delete') }));
+    const asked = screen.getByRole('dialog', { name: t('myDilemmas.manage.deleteTitle') });
+    fireEvent.click(
+      within(asked).getByRole('button', { name: t('myDilemmas.manage.deleteConfirm') }),
+    );
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toBe(t('myDilemmas.manage.inPlay'));
+    expect(location()).not.toBe('/my-dilemmas');
   });
 
   it('should give the statement of reasons of a dilemma the team rejected', async () => {

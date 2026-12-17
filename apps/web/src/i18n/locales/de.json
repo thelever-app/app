@@ -1866,7 +1866,8 @@
       "deleteText": "Es verschwindet aus deinen Dilemmas und kann in keine Runde mehr eingesetzt werden.",
       "deleteConfirm": "Löschen",
       "deleteCancel": "Abbrechen",
-      "failed": "Das hat nicht geklappt. Versuche es noch einmal."
+      "failed": "Das hat nicht geklappt. Versuche es noch einmal.",
+      "inPlay": "Es wird gerade in einem offenen Raum gespielt. Du kannst es löschen, sobald dieser Raum geschlossen ist."
     },
     "editor": {
       "newTitle": "Neues Dilemma",

@@ -1940,7 +1940,8 @@
       "deleteText": "Il disparaît de tes dilemmes et ne pourra plus être mis dans aucune manche.",
       "deleteConfirm": "Supprimer",
       "deleteCancel": "Annuler",
-      "failed": "Ça n’a pas marché. Réessaie."
+      "failed": "Ça n’a pas marché. Réessaie.",
+      "inPlay": "Il est en train d’être joué dans une salle ouverte. Tu pourras le supprimer quand cette salle sera fermée."
     },
     "editor": {
       "newTitle": "Nouveau dilemme",

@@ -1866,7 +1866,8 @@
       "deleteText": "It disappears from your dilemmas and can no longer be put in any round.",
       "deleteConfirm": "Delete",
       "deleteCancel": "Cancel",
-      "failed": "That didn’t work. Try again."
+      "failed": "That didn’t work. Try again.",
+      "inPlay": "It is being played in an open room right now. You can delete it once that room closes."
     },
     "editor": {
       "newTitle": "New dilemma",

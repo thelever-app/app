@@ -1940,7 +1940,8 @@
       "deleteText": "Scompare dai tuoi dilemmi e non si potrà più mettere in nessun turno.",
       "deleteConfirm": "Elimina",
       "deleteCancel": "Annulla",
-      "failed": "Non è andata. Riprova."
+      "failed": "Non è andata. Riprova.",
+      "inPlay": "Si sta giocando ora in una stanza aperta. Potrai eliminarlo quando quella stanza si chiuderà."
     },
     "editor": {
       "newTitle": "Nuovo dilemma",

@@ -1940,7 +1940,8 @@
       "deleteText": "Desaparece dos teus dilemas e já não poderá ser posto em nenhuma ronda.",
       "deleteConfirm": "Apagar",
       "deleteCancel": "Cancelar",
-      "failed": "Não foi possível. Tenta de novo."
+      "failed": "Não foi possível. Tenta de novo.",
+      "inPlay": "Está a ser jogado agora numa sala aberta. Poderás apagá-lo quando essa sala fechar."
     },
     "editor": {
       "newTitle": "Novo dilema",

@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { deviceLanguage } from '../i18n/i18n.ts';
+import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { optionColor } from './dilemma-editor.tsx';
@@ -35,7 +36,8 @@ export function ManageDilemmaScreen() {
   const [asked, setAsked] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [reasonsOpen, setReasonsOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** Why the last thing asked did not work: a game plays it, or anything else. */
+  const [failed, setFailed] = useState<'in-play' | 'other' | null>(null);
   const someone = t('pickDilemmas.someone');
 
   useEffect(() => {
@@ -50,20 +52,22 @@ export function ManageDilemmaScreen() {
   }, [api, dilemmaId, language, asked]);
 
   const discard = () => {
-    setFailed(false);
+    setFailed(null);
     api.discardMyDilemmaChanges(dilemmaId).then(
       () => setAsked((count) => count + 1),
-      () => setFailed(true),
+      () => setFailed('other'),
     );
   };
 
   const remove = () => {
-    setFailed(false);
+    setFailed(null);
     api.deleteMyDilemma(dilemmaId).then(
       () => void navigate(MY_DILEMMAS_PATH, { replace: true }),
-      () => {
+      (error: unknown) => {
         setDeleting(false);
-        setFailed(true);
+        setFailed(
+          error instanceof RoomApiError && error.code === 'dilemma-in-play' ? 'in-play' : 'other',
+        );
       },
     );
   };
@@ -159,7 +163,7 @@ export function ManageDilemmaScreen() {
           {failed && (
             <p role="alert" className={styles.status} data-tone="alert">
               <Icon name="info" size={20} />
-              {t('myDilemmas.manage.failed')}
+              {failed === 'in-play' ? t('myDilemmas.manage.inPlay') : t('myDilemmas.manage.failed')}
             </p>
           )}
           <article className={styles.card}>
