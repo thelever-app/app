@@ -19,6 +19,15 @@ export {
   MAXIMUM_REFERENCE_LENGTH,
 } from './domain/entities/illegal-content-notice.ts';
 export { Issue, type IssueSnapshot, REPORT_THRESHOLD } from './domain/entities/issue.ts';
+export { FilterFlag, type FilterFlagSnapshot } from './domain/entities/filter-flag.ts';
+export {
+  FILTER_RULES,
+  FILTER_VERDICTS,
+  type FilterReason,
+  type FilterRule,
+  type FilterVerdict,
+  TERMS_SECTION,
+} from './domain/vos/filter-verdict.vo.ts';
 export {
   ModerationNotice,
   type ModerationNoticeSnapshot,
@@ -44,7 +53,17 @@ export { IssueAlreadyDecidedError } from './domain/errors/issue-already-decided.
 export type { IssueRepository } from './application/ports/issue-repository.port.ts';
 export type { Outbox, PendingEvent } from './application/ports/outbox.port.ts';
 export type { ModerationNoticeRepository } from './application/ports/moderation-notice-repository.port.ts';
-export type { ModeratedDilemmas } from './application/ports/moderated-dilemmas.port.ts';
+export type {
+  ModeratedDilemmas,
+  RejectionReasons,
+} from './application/ports/moderated-dilemmas.port.ts';
+export type { AccountEmails } from './application/ports/account-emails.port.ts';
+export type {
+  DilemmaFilter,
+  FilterClassification,
+  FilteredDilemma,
+  FilterResult,
+} from './application/ports/dilemma-filter.port.ts';
 export type { ModeratedNicknames } from './application/ports/moderated-nicknames.port.ts';
 export type { IssueTracker, TrackedIssue } from './application/ports/issue-tracker.port.ts';
 export type { Email, Mailer } from './application/ports/mailer.port.ts';
@@ -62,6 +81,21 @@ export {
   type ReceiveNicknameReportInput,
   ReceiveNicknameReportUseCase,
 } from './application/use-cases/receive-nickname-report.use-case.ts';
+export {
+  type AnyDilemmaReported,
+  AnyDilemmaReportedUseCase,
+} from './application/use-cases/any-dilemma-reported.use-case.ts';
+export {
+  type ReceiveDoubtfulDilemma,
+  type ReceiveDoubtfulDilemmaInput,
+  ReceiveDoubtfulDilemmaUseCase,
+} from './application/use-cases/receive-doubtful-dilemma.use-case.ts';
+export {
+  type ReviewDilemma,
+  type ReviewDilemmaInput,
+  type ReviewDilemmaOutput,
+  ReviewDilemmaUseCase,
+} from './application/use-cases/review-dilemma.use-case.ts';
 export {
   MAXIMUM_NOTICES_PER_DAY,
   type ReceiveIllegalContentNoticeInput,

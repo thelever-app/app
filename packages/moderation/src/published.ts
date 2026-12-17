@@ -19,9 +19,21 @@ export type {
 } from './domain/vos/report-reason.vo.ts';
 export type { Language } from './domain/vos/language.vo.ts';
 export type {
+  ReceiveDoubtfulDilemma,
+  ReceiveDoubtfulDilemmaInput,
+} from './application/use-cases/receive-doubtful-dilemma.use-case.ts';
+export type {
+  ReviewDilemma,
+  ReviewDilemmaInput,
+  ReviewDilemmaOutput,
+} from './application/use-cases/review-dilemma.use-case.ts';
+export type { FilterClassification } from './application/ports/dilemma-filter.port.ts';
+export type { FilterReason, FilterRule, FilterVerdict } from './domain/vos/filter-verdict.vo.ts';
+export type {
   EraseModerationData,
   ExportModerationData,
   ModerationData,
   SendersWithEmail,
 } from './application/use-cases/moderation-personal-data.use-case.ts';
 export type { MergeIdentity } from './application/use-cases/merge-identity.use-case.ts';
+export type { AnyDilemmaReported } from './application/use-cases/any-dilemma-reported.use-case.ts';

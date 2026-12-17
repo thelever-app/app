@@ -4,6 +4,7 @@ import type { IssueEvent } from '../events/issue-event.ts';
 import type { Decision } from '../vos/decision.vo.ts';
 import type { IssueContent } from '../vos/issue-content.vo.ts';
 import { DilemmaReport, type DilemmaReportSnapshot } from './dilemma-report.ts';
+import { FilterFlag, type FilterFlagSnapshot } from './filter-flag.ts';
 import {
   IllegalContentNotice,
   type IllegalContentNoticeSnapshot,
@@ -16,8 +17,11 @@ import { NicknameReport, type NicknameReportSnapshot } from './nickname-report.t
  */
 export const REPORT_THRESHOLD = 3;
 
-/** What reaches an issue: a report of a player or a notice of anyone. */
-export type Entry = DilemmaReport | NicknameReport | IllegalContentNotice;
+/**
+ * What reaches an issue: a report of a player, a notice of anyone, or the automatic filter finding
+ * a private dilemma doubtful.
+ */
+export type Entry = DilemmaReport | NicknameReport | IllegalContentNotice | FilterFlag;
 
 export interface IssueSnapshot {
   readonly id: string;
@@ -31,6 +35,7 @@ export interface IssueSnapshot {
   readonly dilemmaReports: readonly DilemmaReportSnapshot[];
   readonly nicknameReports: readonly NicknameReportSnapshot[];
   readonly notices: readonly IllegalContentNoticeSnapshot[];
+  readonly filterFlags: readonly FilterFlagSnapshot[];
 }
 
 /**
@@ -48,6 +53,7 @@ export class Issue {
   readonly #dilemmaReports: DilemmaReport[];
   readonly #nicknameReports: NicknameReport[];
   readonly #notices: IllegalContentNotice[];
+  readonly #filterFlags: FilterFlag[];
   #events: IssueEvent[] = [];
 
   private constructor(snapshot: IssueSnapshot) {
@@ -64,6 +70,7 @@ export class Issue {
       NicknameReport.fromSnapshot(report),
     );
     this.#notices = snapshot.notices.map((notice) => IllegalContentNotice.fromSnapshot(notice));
+    this.#filterFlags = snapshot.filterFlags.map((flag) => FilterFlag.fromSnapshot(flag));
   }
 
   /** The issue of a content nobody reported since its last decision, with what reached it first. */
@@ -78,6 +85,7 @@ export class Issue {
       dilemmaReports: [],
       nicknameReports: [],
       notices: [],
+      filterFlags: [],
     });
     issue.#add(first, 'opened');
     return issue;
@@ -129,11 +137,23 @@ export class Issue {
     this.#number = number;
   }
 
-  decide(decision: Decision): void {
+  /**
+   * The team decides. The creator of a doubtful dilemma hears of it only if the version was still
+   * waiting for it: not once they discarded it, edited it again or deleted the dilemma.
+   */
+  decide(
+    decision: Decision,
+    { stillWaiting = true }: { readonly stillWaiting?: boolean } = {},
+  ): void {
     if (this.#decision) throw new IssueAlreadyDecidedError(this.#id);
     this.#decision = decision;
     for (const notice of this.#notices) {
       if (notice.email !== null) this.#events.push({ type: 'decided', entryId: notice.id });
+    }
+    for (const flag of this.#filterFlags) {
+      if (stillWaiting && flag.identity !== null) {
+        this.#events.push({ type: 'decided', entryId: flag.id });
+      }
     }
   }
 
@@ -155,9 +175,12 @@ export class Issue {
   involves(identity: string): boolean {
     return (
       (this.#content.kind === 'nickname' && this.#content.owner === identity) ||
-      [...this.#dilemmaReports, ...this.#nicknameReports, ...this.#notices].some(
-        (entry) => entry.identity === identity,
-      ) ||
+      [
+        ...this.#dilemmaReports,
+        ...this.#nicknameReports,
+        ...this.#notices,
+        ...this.#filterFlags,
+      ].some((entry) => entry.identity === identity) ||
       this.#nicknameReports.some((report) => report.toSnapshot().owner === identity)
     );
   }
@@ -176,6 +199,11 @@ export class Issue {
       0,
       this.#nicknameReports.length,
       ...this.#nicknameReports.map((report) => report.relinked(from, into)),
+    );
+    this.#filterFlags.splice(
+      0,
+      this.#filterFlags.length,
+      ...this.#filterFlags.map((flag) => flag.relinked(from, into)),
     );
   }
 
@@ -201,6 +229,11 @@ export class Issue {
       0,
       this.#notices.length,
       ...this.#notices.map((notice) => notice.unlinked(identity)),
+    );
+    this.#filterFlags.splice(
+      0,
+      this.#filterFlags.length,
+      ...this.#filterFlags.map((flag) => flag.unlinked(identity)),
     );
   }
 
@@ -230,6 +263,7 @@ export class Issue {
       dilemmaReports: this.#dilemmaReports.map((report) => report.toSnapshot()),
       nicknameReports: this.#nicknameReports.map((report) => report.toSnapshot()),
       notices: this.#notices.map((notice) => notice.toSnapshot()),
+      filterFlags: this.#filterFlags.map((flag) => flag.toSnapshot()),
     };
   }
 
@@ -247,6 +281,15 @@ export class Issue {
       }
       if (this.#nicknameReports.some(({ identity }) => identity === entry.identity)) return;
       this.#nicknameReports.push(entry);
+    } else if (entry instanceof FilterFlag) {
+      if (
+        content.kind !== 'dilemma-review' ||
+        content.dilemmaId !== entry.dilemmaId ||
+        content.version !== entry.version
+      ) {
+        throw new ContentMismatchError(this.#id, entry.id);
+      }
+      this.#filterFlags.push(entry);
     } else {
       this.#notices.push(entry);
     }

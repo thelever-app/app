@@ -19,6 +19,8 @@ export interface IssueRepository {
    * their nickname.
    */
   involving(identity: string): Promise<Issue[]>;
+  /** Whether a player ever reported any of those dilemmas, decided or not. */
+  anyDilemmaReported(dilemmaIds: readonly string[]): Promise<boolean>;
   /** The identities that sent notices with that email, to know whose a request by email is. */
   sendersWithEmail(email: string): Promise<string[]>;
 }

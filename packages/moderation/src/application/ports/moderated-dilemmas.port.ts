@@ -1,3 +1,5 @@
+import type { Language } from '../../domain/vos/language.vo.ts';
+
 /** What Moderation needs of the dilemmas of the catalog, which another context keeps. */
 export interface ModeratedDilemmas {
   /**
@@ -6,8 +8,8 @@ export interface ModeratedDilemmas {
    */
   dilemmaOf(reference: string): Promise<string | null>;
   /**
-   * The dilemmas that hiding, restoring and withdrawing it reach: itself and, with a dilemma of the
-   * curated catalog, the original and every translation.
+   * The dilemmas that hiding, restoring and withdrawing it reach: itself, its original and every
+   * translation of it.
    */
   familyOf(dilemmaId: string): Promise<readonly string[]>;
   /** Its text, for the issue and for whoever reported it; null if there is no such dilemma. */
@@ -16,6 +18,29 @@ export interface ModeratedDilemmas {
   hide(dilemmaId: string): Promise<void>;
   /** Back to what it was before the reports hid it. */
   restore(dilemmaId: string): Promise<void>;
-  /** Out of new games for good, with its translations: loading the catalog does not bring it back. */
-  withdraw(dilemmaId: string): Promise<void>;
+  /**
+   * Out of new games for good, with its translations: loading the catalog does not bring it back.
+   * The creator of a dilemma of a player reads the reasons.
+   */
+  withdraw(dilemmaId: string, reasons: RejectionReasons): Promise<void>;
+  /**
+   * The team approves that version of a private dilemma the filter found doubtful: it is played
+   * from then on. False if the version is no longer waiting, because its creator discarded it,
+   * edited it again or deleted the dilemma.
+   */
+  approve(dilemmaId: string, version: number): Promise<boolean>;
+  /**
+   * The team rejects that version: a first version stays rejected with the reasons, which its
+   * creator reads; changes are discarded. False if the version is no longer waiting.
+   */
+  reject(dilemmaId: string, version: number, reasons: RejectionReasons): Promise<boolean>;
+}
+
+/** Why the team rejected or withdrew a dilemma of a player, as its creator reads it. */
+export interface RejectionReasons {
+  /** What the team saw, in every language of the app. */
+  readonly facts: Readonly<Record<Language, string>>;
+  /** The section of the terms of use. */
+  readonly rule: string;
+  readonly decidedAt: Date;
 }
