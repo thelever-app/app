@@ -18,6 +18,12 @@ import {
 } from '@thelever-app/consent/in-memory';
 import { EraseDilemmasDataUseCase, ExportDilemmasDataUseCase } from '@thelever-app/dilemmas';
 import {
+  EraseFeedbackDataUseCase,
+  ExportFeedbackDataUseCase,
+  GiveFeedbackUseCase,
+} from '@thelever-app/feedback';
+import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
+import {
   InMemoryDailyReminderRepository,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
@@ -62,6 +68,7 @@ import {
   analyticsPersonalData,
   consentPersonalData,
   dilemmasPersonalData,
+  feedbackPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
   moderationPersonalData,
@@ -87,6 +94,7 @@ function setUp() {
   const issues = new InMemoryIssueRepository();
   const notices = new InMemoryModerationNoticeRepository();
   const events = new InMemoryAnalyticsEventRepository();
+  const feedback = new InMemoryFeedbackRepository();
   const deletions = new InMemoryDataDeletionRepository();
   const accounts = new InMemoryAccountRepository();
   const eraseGameData = new EraseGameDataUseCase(
@@ -129,6 +137,10 @@ function setUp() {
       new ExportAnalyticsDataUseCase(events),
       new EraseAnalyticsDataUseCase(events),
     ),
+    feedbackPersonalData(
+      new ExportFeedbackDataUseCase(feedback),
+      new EraseFeedbackDataUseCase(feedback),
+    ),
   ];
   const record = new RecordAnalyticsEventUseCase(
     events,
@@ -157,6 +169,7 @@ function setUp() {
         withdraw: async () => undefined,
       },
     }),
+    giveFeedback: new GiveFeedbackUseCase(feedback, ids, clock),
     requestDeletion: new RequestDataDeletionUseCase(deletions, ids, clock),
     toErase: new DeletionsToEraseUseCase(deletions),
     erase: new ErasePersonalDataUseCase(
@@ -170,7 +183,10 @@ function setUp() {
   };
 }
 
-/** Ana opened the app, accepted, voted alone, liked a dilemma, reported one and created a room. */
+/**
+ * Ana opened the app, accepted, voted alone, liked a dilemma, reported one, created a room and gave
+ * her feedback.
+ */
 async function anaPlayed(ports: ReturnType<typeof setUp>): Promise<void> {
   await ports.openApp.execute({ identity: 'uid-ana', country: 'ES' });
   await ports.accept.execute({ identity: 'uid-ana', document: 'terms-of-use', version: 1 });
@@ -202,6 +218,15 @@ async function anaPlayed(ports: ReturnType<typeof setUp>): Promise<void> {
     reportedAt: AT,
   });
   await ports.usage.record({ kind: 'room-created', identity: 'uid-ana', roomId: 'TestRoomId' });
+  await ports.giveFeedback.execute({
+    identity: 'uid-ana',
+    rating: 4,
+    comment: 'TestComment',
+    moment: 'settings',
+    language: 'es',
+    ambience: null,
+    webVersion: null,
+  });
 }
 
 describe('the personal data stores of every context', () => {
@@ -221,6 +246,7 @@ describe('the personal data stores of every context', () => {
       'likes',
       'moderation',
       'analytics',
+      'feedback',
     ]);
   });
 

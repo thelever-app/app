@@ -8,6 +8,7 @@ export {
   analyticsPersonalData,
   consentPersonalData,
   dilemmasPersonalData,
+  feedbackPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
   historyPersonalData,

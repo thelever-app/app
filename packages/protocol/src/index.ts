@@ -188,6 +188,12 @@ export {
   TurnOnDailyReminderRequestDto,
 } from './http/daily-reminder.ts';
 export {
+  FeedbackMomentDto,
+  FeedbackOfferedRequestDto,
+  FeedbackOfferMomentDto,
+  GiveFeedbackRequestDto,
+} from './http/feedback.ts';
+export {
   AnswerLeagueDayRequestDto,
   AnswerLeagueDayResponseDto,
   ChangeLeagueProfileRequestDto,

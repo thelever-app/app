@@ -29,6 +29,7 @@
     "@thelever-app/consent": "workspace:*",
     "@thelever-app/db": "workspace:*",
     "@thelever-app/dilemmas": "workspace:*",
+    "@thelever-app/feedback": "workspace:*",
     "@thelever-app/game": "workspace:*",
     "@thelever-app/identity": "workspace:*",
     "@thelever-app/integrations": "workspace:*",

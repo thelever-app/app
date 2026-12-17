@@ -1,6 +1,8 @@
 import type { AnalyticsEventRepository } from '@thelever-app/analytics';
 import { InMemoryAnalyticsEventRepository } from '@thelever-app/analytics/in-memory';
 import type { AcceptanceRepository, AnalyticsObjectionRepository } from '@thelever-app/consent';
+import type { FeedbackRepository } from '@thelever-app/feedback';
+import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
 import {
   InMemoryAcceptanceRepository,
   InMemoryAnalyticsObjectionRepository,
@@ -12,6 +14,7 @@ import {
   PostgresAnalyticsEventRepository,
   PostgresAnalyticsObjectionRepository,
   PostgresAccountRepository,
+  PostgresFeedbackRepository,
   PostgresHistoryRepository,
   PostgresDataDeletionRepository,
   PostgresIssueRepository,
@@ -148,6 +151,8 @@ export interface StorageAdapters {
   readonly analyticsObjections: AnalyticsObjectionRepository;
   /** The facts of use of each identity. */
   readonly analyticsEvents: AnalyticsEventRepository;
+  /** What each identity told the team. */
+  readonly feedback: FeedbackRepository;
   /** The deletions the deletion job does, and does again after a restore. */
   readonly dataDeletions: DataDeletionRepository;
   readonly accounts: AccountRepository;
@@ -199,6 +204,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       acceptances: new InMemoryAcceptanceRepository(),
       analyticsObjections: new InMemoryAnalyticsObjectionRepository(),
       analyticsEvents: new InMemoryAnalyticsEventRepository(),
+      feedback: new InMemoryFeedbackRepository(),
       dataDeletions: new InMemoryDataDeletionRepository(),
       accounts: new InMemoryAccountRepository(),
       history: new InMemoryHistoryRepository(),
@@ -232,6 +238,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     acceptances: new PostgresAcceptanceRepository(db),
     analyticsObjections: new PostgresAnalyticsObjectionRepository(db),
     analyticsEvents: new PostgresAnalyticsEventRepository(db),
+    feedback: new PostgresFeedbackRepository(db),
     dataDeletions: new PostgresDataDeletionRepository(db),
     accounts: new PostgresAccountRepository(db),
     history: new PostgresHistoryRepository(db),

@@ -1,5 +1,10 @@
 import { InvalidAvatarError } from '@thelever-app/avatar';
 import {
+  CommentTooLongError as FeedbackCommentTooLongError,
+  InvalidRatingError,
+  RatingMissingError,
+} from '@thelever-app/feedback';
+import {
   NotChooserError,
   RoundNotFoundError,
   RandomRoundError,
@@ -260,6 +265,9 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [InvalidReportLanguageError, 'invalid-message'],
   // Moderation's own, from the reports, the notices of the web form and the moderation notices.
   [CommentTooLongError, 'invalid-message'],
+  [RatingMissingError, 'invalid-message'],
+  [InvalidRatingError, 'invalid-message'],
+  [FeedbackCommentTooLongError, 'invalid-message'],
   [InvalidEntryError, 'invalid-notice'],
   [TooManyNoticesError, 'too-many-notices'],
   [ModerationNoticeNotFoundError, 'moderation-notice-not-found'],

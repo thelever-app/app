@@ -19,6 +19,7 @@ COPY packages/identity/package.json packages/identity/
 COPY packages/consent/package.json packages/consent/
 COPY packages/moderation/package.json packages/moderation/
 COPY packages/analytics/package.json packages/analytics/
+COPY packages/feedback/package.json packages/feedback/
 COPY packages/db/package.json packages/db/
 COPY packages/ui/package.json packages/ui/
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter '@thelever-app/site...'
@@ -48,8 +49,10 @@ COPY packages/consent/package.json packages/consent/
 COPY packages/consent/src packages/consent/src
 COPY packages/moderation/package.json packages/moderation/
 COPY packages/analytics/package.json packages/analytics/
+COPY packages/feedback/package.json packages/feedback/
 COPY packages/moderation/src packages/moderation/src
 COPY packages/analytics/src packages/analytics/src
+COPY packages/feedback/src packages/feedback/src
 COPY packages/db/package.json packages/db/
 COPY packages/db/src packages/db/src
 COPY packages/ui/package.json packages/ui/

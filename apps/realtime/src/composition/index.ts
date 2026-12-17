@@ -9,6 +9,7 @@ import {
   type WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import type { RecordAnalyticsEvent } from '@thelever-app/analytics';
+import { GiveFeedbackUseCase } from '@thelever-app/feedback';
 import {
   AcceptDocumentUseCase,
   GetConsentUseCase,
@@ -160,6 +161,7 @@ import { RoomCommandHandler } from '../rooms/sockets/room-command.handler.ts';
 import { type Lifecycle, sharedLifecycle, type StopServing } from './shared-lifecycle.ts';
 import { adaptersFor, type Storage } from './storage.ts';
 import { privacyUseCases, type PrivacyUseCases } from './privacy.ts';
+import { FeedbackOfferedEndpoint, GiveFeedbackEndpoint } from '../feedback/feedback.endpoints.ts';
 import {
   AnalyticsObjectionEndpoint,
   MyDataEndpoint,
@@ -345,6 +347,12 @@ export async function composeRealtimeServer(
           privacy.recordAnalyticsEvent,
         ),
         ...myDataEndpoints(privacy, firstAccess.gate, runCommand),
+        ...feedbackEndpoints(
+          new GiveFeedbackUseCase(repositories.feedback, idGenerator, clock),
+          privacy,
+          runCommand,
+          firstAccess.gate,
+        ),
         ...accountEndpoints(
           account,
           configuration.tokenVerifier,
@@ -490,6 +498,22 @@ function myDataEndpoints(
     ),
     new RequestDataDeletionEndpoint(privacy.requestDataDeletion, runCommand),
   ];
+}
+
+/**
+ * The routes of the feedback, after the first access: giving it, and counting in the product
+ * analytics that the device asked for it.
+ */
+function feedbackEndpoints(
+  giveFeedback: GiveFeedbackUseCase,
+  privacy: PrivacyUseCases,
+  runCommand: RunCommand,
+  gate: FirstAccessGate,
+): HttpEndpoint[] {
+  return [
+    new GiveFeedbackEndpoint(giveFeedback, runCommand),
+    new FeedbackOfferedEndpoint(privacy.recordAnalyticsEvent, runCommand),
+  ].map((endpoint) => requiringFirstAccess(endpoint, gate));
 }
 
 /**

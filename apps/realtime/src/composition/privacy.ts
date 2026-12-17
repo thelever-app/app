@@ -19,6 +19,11 @@ import {
   WithdrawGameConsentUseCase,
 } from '@thelever-app/consent';
 import {
+  EraseFeedbackDataUseCase,
+  ExportFeedbackDataUseCase,
+  type FeedbackRepository,
+} from '@thelever-app/feedback';
+import {
   EraseDilemmasDataUseCase,
   ExportDilemmasDataUseCase,
   ForgetDailyVotesOfUseCase,
@@ -71,6 +76,7 @@ import {
   analyticsPersonalData,
   consentPersonalData,
   dilemmasPersonalData,
+  feedbackPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
   historyPersonalData,
@@ -94,6 +100,8 @@ export interface PrivacyDependencies {
   readonly acceptances: AcceptanceRepository;
   readonly analyticsObjections: AnalyticsObjectionRepository;
   readonly analyticsEvents: AnalyticsEventRepository;
+  /** What each player told the team, which goes with their data. */
+  readonly feedback: FeedbackRepository;
   readonly dataDeletions: DataDeletionRepository;
   readonly accounts: AccountRepository;
   /** The history of the accounts, which forgets the nickname of a player whose data go. */
@@ -261,6 +269,10 @@ export function personalDataUseCases(
     analyticsPersonalData(
       new ExportAnalyticsDataUseCase(analyticsEvents),
       new EraseAnalyticsDataUseCase(analyticsEvents),
+    ),
+    feedbackPersonalData(
+      new ExportFeedbackDataUseCase(dependencies.feedback),
+      new EraseFeedbackDataUseCase(dependencies.feedback),
     ),
     authUsers,
   ];
