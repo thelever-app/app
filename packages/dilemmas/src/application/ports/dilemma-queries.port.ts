@@ -7,8 +7,16 @@ import type { Scale } from '../../domain/vos/scale.vo.ts';
 /** How alike a word typed and part of a text or tag must be to match, as pg_trgm's word_similarity: one wrong letter still matches. */
 export const WORD_SIMILARITY = 0.5;
 
-/** Which public dilemmas to look for, at their current version; every criterion given must hold. */
+/**
+ * Which public dilemmas to look for, or private ones of a player, at their current version; every
+ * criterion given must hold.
+ */
 export interface DilemmaCriteria {
+  /**
+   * Only the private dilemmas of that player and their translations, instead of the public ones:
+   * those they put in a round, at the version games play.
+   */
+  readonly creator?: string;
   readonly dilemmaIds?: readonly string[];
   /** Any of them; an empty list finds nothing, and without it every category is searched. */
   readonly categories?: readonly Category[];
@@ -36,8 +44,11 @@ export interface CandidateContent {
   readonly compromising: 'any' | 'no' | 'yes';
 }
 
-/** The criteria a game is put together with: no text, no ids, and how many it draws. */
-export interface CandidateCriteria extends Omit<DilemmaCriteria, 'text' | 'dilemmaIds'> {
+/** The criteria a game is put together with: no text, no ids, no creator, and how many it draws. */
+export interface CandidateCriteria extends Omit<
+  DilemmaCriteria,
+  'text' | 'dilemmaIds' | 'creator'
+> {
   /** At most how many are drawn. */
   readonly count: number;
   /** Whether those with the gap are drawn too: only for a room with the players it needs. */

@@ -6,7 +6,12 @@ import type {
   DilemmaQueries,
 } from '../../application/ports/dilemma-queries.port.ts';
 import type { DilemmaRepository } from '../../application/ports/dilemma-repository.port.ts';
-import { Dilemma, type DilemmaStatus, type Visibility } from '../../domain/entities/dilemma.ts';
+import {
+  Dilemma,
+  type DilemmaStatus,
+  type FilterOutcome,
+  type Visibility,
+} from '../../domain/entities/dilemma.ts';
 import type { Category } from '../../domain/vos/category.vo.ts';
 import { GAP_MARKER } from '../../domain/vos/gap.ts';
 import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
@@ -156,6 +161,42 @@ function compromisingWithAnOutdatedTranslation(): Dilemma[] {
     new FixedIdGenerator(),
   );
   return [threeOptions(), original, outdated];
+}
+
+/** A private dilemma of that player at its first version, as the filter left it. */
+function privateDilemma(id: string, identity: string, filter: FilterOutcome = 'approved'): Dilemma {
+  return Dilemma.createPrivate(
+    {
+      text: `TextOf${id}`,
+      language: 'es',
+      options: [{ text: 'TestOption1' }, { text: 'TestOption2' }],
+      category: 'honesty',
+      tags: [],
+      minimumAge: 16,
+      type: 'standard',
+      compromising: false,
+      scale: 'everyday',
+      fixedOrder: false,
+    },
+    identity,
+    filter,
+    new FixedIdGenerator(id, `${id}Option1`, `${id}Option2`, `${id}PublicId`),
+  );
+}
+
+/** Its English translation, at the version of the original. */
+function inEnglish(original: Dilemma): Dilemma {
+  const id = `${original.id}En`;
+  return Dilemma.translate(
+    original,
+    {
+      language: 'en',
+      text: `${original.text}En`,
+      options: ['TestOption1En', 'TestOption2En'],
+      tags: [],
+    },
+    new FixedIdGenerator(id, `${id}Option1`, `${id}Option2`, `${id}PublicId`),
+  );
 }
 
 const TEN_IDS = Array.from({ length: 10 }, (_, index) => `TestDilemma${index}`);
@@ -355,6 +396,48 @@ export function describeDilemmaQueriesContract(
         expect(english).toEqual(['TestTranslationId']);
         expect(spanish).toEqual(['TestDilemmaId']);
         expect(any).toEqual(['TestDilemmaId', 'TestTranslationId']);
+      });
+
+      it('should find, for a player, only their private dilemmas with that status, and their translations in the language given', async () => {
+        // Arrange
+        const mine = privateDilemma('TestMine', 'TestCreator');
+        mine.edit(
+          {
+            text: 'TestChangedText',
+            options: mine.options.map(({ id, text }) => ({ id, text })),
+            category: 'loyalty',
+            tags: [],
+            minimumAge: 16,
+            type: 'standard',
+            compromising: false,
+            scale: 'everyday',
+            fixedOrder: false,
+          },
+          'doubtful',
+          new FixedIdGenerator(),
+        );
+        const queries = await saved(
+          mine,
+          inEnglish(mine),
+          privateDilemma('TestMineInReview', 'TestCreator', 'doubtful'),
+          privateDilemma('TestOthers', 'TestOtherCreator'),
+          catalogDilemma('TestPublic', { status: 'approved' }),
+        );
+        const approved = { ...EVERYONE, status: 'approved', creator: 'TestCreator' } as const;
+
+        // Act
+        const { summaries } = await queries.search({ ...approved, language: 'es' }, ALL);
+        const english = await idsFound(queries, { ...approved, language: 'en' });
+        const inReview = await idsFound(queries, { ...approved, status: 'in-review' });
+        const anyone = await idsFound(queries, { ...EVERYONE, status: 'approved' });
+
+        // Assert
+        expect(
+          summaries.map(({ id, version, text, category }) => ({ id, version, text, category })),
+        ).toEqual([{ id: 'TestMine', version: 1, text: 'TextOfTestMine', category: 'honesty' }]);
+        expect(english).toEqual(['TestMineEn']);
+        expect(inReview).toEqual(['TestMineInReview']);
+        expect(anyone).toEqual(['TestPublic']);
       });
 
       describe('with a text', () => {

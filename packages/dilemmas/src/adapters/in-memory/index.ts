@@ -18,3 +18,4 @@ export { RecordingNotifier, type SentNotice } from './recording-notifier.ts';
 export { InMemoryWorldPointsRepository } from './in-memory-world-points-repository.ts';
 export { InMemoryWorldNicknameRepository } from './in-memory-world-nickname-repository.ts';
 export { RecordingWorldNicknameReports } from './recording-world-nickname-reports.ts';
+export { ScriptedDilemmaReviewer } from './scripted-dilemma-reviewer.ts';

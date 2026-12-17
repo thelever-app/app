@@ -1,3 +1,4 @@
+import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PushSubscriptionSnapshot } from '../../domain/vos/push-subscription.vo.ts';
 import type { DailyReminderRepository } from '../ports/daily-reminder-repository.port.ts';
 import type { DailyVoteRepository } from '../ports/daily-vote-repository.port.ts';
@@ -12,6 +13,16 @@ import { weekOf } from '../../domain/services/world-week.ts';
  * the world ranking.
  */
 export interface DilemmasData {
+  /** The private dilemmas they created, in the language they wrote each one in. */
+  readonly createdDilemmas: readonly {
+    readonly dilemmaId: string;
+    readonly language: string;
+    readonly text: string;
+    readonly options: readonly string[];
+    readonly status: string;
+    /** The changes in review, if any. */
+    readonly changesInReview: { readonly text: string; readonly options: readonly string[] } | null;
+  }[];
   readonly votedAlone: readonly { readonly dilemmaId: string; readonly version: number }[];
   readonly dailyVotes: readonly {
     readonly day: string;
@@ -61,6 +72,7 @@ export class ExportDilemmasDataUseCase implements ExportDilemmasData {
   readonly #reminders: DailyReminderRepository;
   readonly #worldPoints: WorldPointsRepository;
   readonly #worldNicknames: WorldNicknameRepository;
+  readonly #dilemmas: DilemmaRepository;
 
   constructor(
     worldResults: WorldResultRepository,
@@ -68,15 +80,32 @@ export class ExportDilemmasDataUseCase implements ExportDilemmasData {
     reminders: DailyReminderRepository,
     worldPoints: WorldPointsRepository,
     worldNicknames: WorldNicknameRepository,
+    dilemmas: DilemmaRepository,
   ) {
     this.#worldResults = worldResults;
     this.#dailyVotes = dailyVotes;
     this.#reminders = reminders;
     this.#worldPoints = worldPoints;
     this.#worldNicknames = worldNicknames;
+    this.#dilemmas = dilemmas;
   }
 
   async execute(identity: string): Promise<DilemmasData | undefined> {
+    const createdDilemmas = (await this.#dilemmas.findCreatedBy(identity))
+      .filter((dilemma) => dilemma.isPrivateOf(identity))
+      .map((dilemma) => {
+        const { pending } = dilemma;
+        return {
+          dilemmaId: dilemma.id,
+          language: dilemma.language,
+          text: dilemma.text,
+          options: dilemma.options.map(({ text }) => text),
+          status: dilemma.status,
+          changesInReview: pending
+            ? { text: pending.text, options: pending.options.map(({ text }) => text) }
+            : null,
+        };
+      });
     const votedAlone = await this.#worldResults.receiptsOf(identity);
     const dailyVotes = (await this.#dailyVotes.findOf(identity)).map(
       ({ day, ambience, dilemmaId, version, position, worldPrediction }) => ({
@@ -99,9 +128,13 @@ export class ExportDilemmasDataUseCase implements ExportDilemmasData {
         }
       : null;
     const worldRanking = await this.#worldRankingOf(identity);
-    return votedAlone.length === 0 && dailyVotes.length === 0 && !dailyReminder && !worldRanking
+    return createdDilemmas.length === 0 &&
+      votedAlone.length === 0 &&
+      dailyVotes.length === 0 &&
+      !dailyReminder &&
+      !worldRanking
       ? undefined
-      : { votedAlone, dailyVotes, dailyReminder, worldRanking };
+      : { createdDilemmas, votedAlone, dailyVotes, dailyReminder, worldRanking };
   }
 
   async #worldRankingOf(identity: string): Promise<DilemmasData['worldRanking']> {
@@ -126,7 +159,8 @@ export class ExportDilemmasDataUseCase implements ExportDilemmasData {
 }
 
 /**
- * Deleting the data of a player forgets which dilemmas they voted alone, their votes to the daily
+ * Deleting the data of a player deletes their private dilemmas, or withdraws those someone
+ * reported, and forgets which dilemmas they voted alone, their votes to the daily
  * dilemmas, their daily reminder and their world points and world nickname; the world result
  * keeps the answers.
  */
@@ -140,6 +174,7 @@ export class EraseDilemmasDataUseCase implements EraseDilemmasData {
   readonly #reminders: DailyReminderRepository;
   readonly #worldPoints: WorldPointsRepository;
   readonly #worldNicknames: WorldNicknameRepository;
+  readonly #createdDilemmas: { deleteAllOf(identity: string): Promise<void> };
 
   constructor(
     worldResults: WorldResultRepository,
@@ -147,15 +182,18 @@ export class EraseDilemmasDataUseCase implements EraseDilemmasData {
     reminders: DailyReminderRepository,
     worldPoints: WorldPointsRepository,
     worldNicknames: WorldNicknameRepository,
+    createdDilemmas: { deleteAllOf(identity: string): Promise<void> },
   ) {
     this.#worldResults = worldResults;
     this.#dailyVotes = dailyVotes;
     this.#reminders = reminders;
     this.#worldPoints = worldPoints;
     this.#worldNicknames = worldNicknames;
+    this.#createdDilemmas = createdDilemmas;
   }
 
   async execute(identity: string): Promise<void> {
+    await this.#createdDilemmas.deleteAllOf(identity);
     await this.#worldResults.forgetReceiptsOf(identity);
     await this.#dailyVotes.forgetOf(identity);
     await this.#reminders.forget(identity);

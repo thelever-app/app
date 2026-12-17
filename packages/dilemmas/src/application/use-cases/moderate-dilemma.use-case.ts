@@ -1,7 +1,7 @@
 import { DilemmaNotFoundError } from '../errors/dilemma-not-found.error.ts';
-import { familyOf } from '../catalog-number.ts';
+import { familyIdsOf } from '../dilemma-family.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
-import type { Dilemma } from '../../domain/entities/dilemma.ts';
+import type { Dilemma, Rejection } from '../../domain/entities/dilemma.ts';
 
 /** What Moderation does to a dilemma: hide it while the team decides, restore it or withdraw it. */
 export type ModerationAction = 'hide' | 'restore' | 'withdraw';
@@ -9,6 +9,8 @@ export type ModerationAction = 'hide' | 'restore' | 'withdraw';
 export interface ModerateDilemmaInput {
   readonly dilemmaId: string;
   readonly action: ModerationAction;
+  /** Why the team withdrew it, for the creator of a dilemma of a player. */
+  readonly statement?: Rejection;
 }
 
 /** How another context moderates a dilemma of the catalog. */
@@ -16,15 +18,17 @@ export interface ModerateDilemma {
   execute(input: ModerateDilemmaInput): Promise<void>;
 }
 
-const ACTIONS: Readonly<Record<ModerationAction, (dilemma: Dilemma) => void>> = {
+const ACTIONS: Readonly<
+  Record<ModerationAction, (dilemma: Dilemma, statement: Rejection | undefined) => void>
+> = {
   hide: (dilemma) => dilemma.hideByReports(),
   restore: (dilemma) => dilemma.restoreAfterReports(),
-  withdraw: (dilemma) => dilemma.withdrawByModeration(),
+  withdraw: (dilemma, statement) => dilemma.withdrawByModeration(statement),
 };
 
 /**
- * Moderation hides, restores or withdraws a dilemma, and with a dilemma of the curated catalog,
- * the original and every translation of it: what makes one out of place makes all of them.
+ * Moderation hides, restores or withdraws a dilemma with the original and every translation of
+ * it: what makes one out of place makes all of them.
  */
 export class ModerateDilemmaUseCase implements ModerateDilemma {
   readonly #dilemmaRepository: DilemmaRepository;
@@ -36,13 +40,13 @@ export class ModerateDilemmaUseCase implements ModerateDilemma {
     this.#languages = languages;
   }
 
-  async execute({ dilemmaId, action }: ModerateDilemmaInput): Promise<void> {
+  async execute({ dilemmaId, action, statement }: ModerateDilemmaInput): Promise<void> {
     let found = false;
-    for (const id of familyOf(dilemmaId, this.#languages)) {
+    for (const id of await familyIdsOf(this.#dilemmaRepository, dilemmaId, this.#languages)) {
       const dilemma = await this.#dilemmaRepository.findById(id);
       if (!dilemma) continue;
       found = true;
-      ACTIONS[action](dilemma);
+      ACTIONS[action](dilemma, statement);
       await this.#dilemmaRepository.save(dilemma);
     }
     if (!found) throw new DilemmaNotFoundError(dilemmaId);

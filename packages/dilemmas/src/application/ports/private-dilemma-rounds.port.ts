@@ -1,0 +1,5 @@
+/** The rounds of the open rooms, which Partida keeps. */
+export interface PrivateDilemmaRounds {
+  /** Empties every round of an open room that has any of those dilemmas. */
+  emptyRoundsWith(dilemmaIds: readonly string[]): Promise<void>;
+}
