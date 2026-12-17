@@ -12,8 +12,11 @@ import {
   type Translator,
 } from '@thelever-app/dilemmas';
 import {
+  AnyDilemmaInPlayUseCase,
+  type Clock as GameClock,
   CountPrivatePlaysUseCase,
   EmptyRoundsWithUseCase,
+  type GameRepository,
   type PlayerNotifier,
   type PrivatePlayQueries,
   type RoomRepository,
@@ -118,6 +121,7 @@ export function scriptedFilterOfTheTests(): ScriptedDilemmaFilter {
 export interface MyDilemmasDependencies {
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
+  readonly gameRepository: GameRepository;
   readonly privatePlays: PrivatePlayQueries;
   readonly moderation: {
     readonly issues: IssueRepository;
@@ -133,10 +137,32 @@ export interface MyDilemmasDependencies {
   readonly languages: readonly string[];
 }
 
+/**
+ * The rounds and the games of the open rooms as Dilemmas sees them, wired as the room server wires
+ * them: deleting or moderating a dilemma empties the rounds that had it.
+ */
+export function roomsForDilemmas({
+  roomRepository,
+  gameRepository,
+  notifier,
+  clock,
+}: {
+  readonly roomRepository: RoomRepository;
+  readonly gameRepository: GameRepository;
+  readonly notifier: PlayerNotifier;
+  readonly clock: GameClock;
+}): GamePrivateDilemmaRounds {
+  return new GamePrivateDilemmaRounds(
+    new EmptyRoundsWithUseCase(roomRepository, notifier),
+    new AnyDilemmaInPlayUseCase(roomRepository, gameRepository, clock),
+  );
+}
+
 /** The use cases of «Mis dilemas», wired as the room server wires them. */
 export function myDilemmasInMemory({
   dilemmaRepository,
   roomRepository,
+  gameRepository,
   privatePlays,
   moderation,
   moderatedDilemmas,
@@ -159,6 +185,8 @@ export function myDilemmasInMemory({
       reviewer,
       recentReviews,
       translator,
+      // In memory, as the room server runs a command without PostgreSQL.
+      transaction: (work) => work(),
       doubtful: new ModerationDoubtfulDilemmas(
         new ReceiveDoubtfulDilemmaUseCase({
           issues: moderation.issues,
@@ -180,7 +208,7 @@ export function myDilemmasInMemory({
     deleteDilemma: new DeleteDilemmaUseCase({
       repository: dilemmaRepository,
       reports: new ModerationReportedDilemmas(new AnyDilemmaReportedUseCase(moderation.issues)),
-      rounds: new GamePrivateDilemmaRounds(new EmptyRoundsWithUseCase(roomRepository, notifier)),
+      rounds: roomsForDilemmas({ roomRepository, gameRepository, notifier, clock }),
     }),
   };
 }

@@ -270,6 +270,7 @@ import {
 import { CatalogOfTheTests } from './catalog-of-the-tests.ts';
 import {
   myDilemmasInMemory,
+  roomsForDilemmas,
   scriptedFilterOfTheTests,
   TRAIT_WORDS,
 } from './acceptance-my-dilemmas.ts';
@@ -916,7 +917,16 @@ export class AcceptanceDriver implements GameDriver {
     new CatalogDilemmasForModeration({
       findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(this.#dilemmaRepository),
       getDilemmas: new GetDilemmasUseCase(this.#dilemmaRepository),
-      moderateDilemma: new ModerateDilemmaUseCase(this.#dilemmaRepository, APP_LANGUAGES),
+      moderateDilemma: new ModerateDilemmaUseCase(
+        this.#dilemmaRepository,
+        APP_LANGUAGES,
+        roomsForDilemmas({
+          roomRepository: this.#roomRepository,
+          gameRepository: this.#gameRepository,
+          notifier: this.#notifier,
+          clock: this.#clock,
+        }),
+      ),
       approveVersion: new ApproveDilemmaVersionUseCase({
         repository: this.#dilemmaRepository,
         translator: this.#translator,
@@ -956,6 +966,7 @@ export class AcceptanceDriver implements GameDriver {
   readonly #myDilemmas = myDilemmasInMemory({
     dilemmaRepository: this.#dilemmaRepository,
     roomRepository: this.#roomRepository,
+    gameRepository: this.#gameRepository,
     privatePlays: this.#gameRepository,
     moderation: this.#moderation,
     moderatedDilemmas: this.#moderationCatalog,

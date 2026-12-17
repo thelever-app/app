@@ -184,7 +184,7 @@ import type {
   DilemmaDraft,
   StatementOfReasonsView,
 } from './driver.ts';
-import { SCRIPT_OF_THE_TESTS, TRAIT_WORDS } from './acceptance-my-dilemmas.ts';
+import { roomsForDilemmas, SCRIPT_OF_THE_TESTS, TRAIT_WORDS } from './acceptance-my-dilemmas.ts';
 import { E2eLeagues, testDilemmaReading } from './e2e-leagues.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import {
@@ -650,6 +650,8 @@ const TEST_ADSENSE = `(() => {
 /** The narrowest phone the web supports: every scenario plays on it. */
 const PHONE = { width: 320, height: 640 };
 const WAIT_TIMEOUT_MS = 10_000;
+/** How long an answer of the room server to an HTTP call may take while the whole suite runs. */
+const SERVER_ANSWER_TIMEOUT_MS = 30_000;
 /** How long the strip of the web says who moved everyone on (components/progress-strip.tsx). */
 const MOVED_ON_NOTICE_MS = 3000;
 /** Long enough for the longest wait between two attempts to reconnect, 10 s, and the attempt itself. */
@@ -2461,6 +2463,8 @@ export class E2eDriver implements GameDriver {
       `the ambience ${ambience}`,
       (lobby) => lobby.ambience === ambience,
     );
+    // The state arrives before the lobby paints it.
+    await waitUntilAsync(async () => (await this.ambienceSeenBy(host)) === ambience);
   }
 
   async closeTheOpenSettings(host: string): Promise<void> {
@@ -5323,11 +5327,21 @@ export class E2eDriver implements GameDriver {
     this.#moderated = true;
     await this.#withDatabase(async (db) => {
       const dilemmaRepository = new PostgresDilemmaRepository(db);
+      const rooms = roomsForDilemmas({
+        roomRepository: new PostgresRoomRepository(db, 'sync-moderation'),
+        gameRepository: new PostgresGameRepository(db),
+        notifier: new PostgresPlayerNotifier(db),
+        clock: { now: () => new Date() },
+      });
       const moderation = moderationInMemory({
         dilemmas: new CatalogDilemmasForModeration({
           findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(dilemmaRepository),
           getDilemmas: new GetDilemmasUseCase(dilemmaRepository),
-          moderateDilemma: new ModerateDilemmaUseCase(dilemmaRepository, LanguageDto.options),
+          moderateDilemma: new ModerateDilemmaUseCase(
+            dilemmaRepository,
+            LanguageDto.options,
+            rooms,
+          ),
           approveVersion: new ApproveDilemmaVersionUseCase({
             repository: dilemmaRepository,
             translator: new LanguageTagTranslator(),
@@ -6051,17 +6065,23 @@ export class E2eDriver implements GameDriver {
     return dilemma;
   }
 
-  /** The next answer of the room server to a call of the page with that method to that path. */
+  /**
+   * The next answer of the room server to a call of the page with that method to that path. It
+   * waits longer than for the screen: with the whole suite at once, the room server takes longer.
+   */
   async #answerTo(page: Page, method: string, path: (path: string) => boolean): Promise<Response> {
     const realtime = new URL(this.#stack.realtimeUrl).host;
-    return page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        url.host === realtime &&
-        response.request().method() === method &&
-        path(decodeURIComponent(url.pathname))
-      );
-    });
+    return page.waitForResponse(
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          url.host === realtime &&
+          response.request().method() === method &&
+          path(decodeURIComponent(url.pathname))
+        );
+      },
+      { timeout: SERVER_ANSWER_TIMEOUT_MS },
+    );
   }
 
   #formOn(
