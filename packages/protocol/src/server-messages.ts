@@ -450,6 +450,7 @@ export const ConnectionChangedDto = z.strictObject({
 export const ErrorCodeDto = z.enum([
   'invalid-message',
   'adults-only-dilemma-for-a-minor',
+  'dilemma-in-play',
   'unsupported-contract-version',
   'not-connected',
   'invalid-token',
