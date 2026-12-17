@@ -29,8 +29,12 @@ import { z } from 'zod';
  * is a face, a hair and a colour: thirty faces and sixty hairs, and `change-profile` carries
  * the hair. 20 since sixteen more faces, those of Notionists on the head of Open Peeps. 21
  * since the state of the game says its ambience, for a dilemma of it to be sent to another group.
+ * 22 since any player changes the rounds in the lobby (`change-rounds`), whose origins are random,
+ * specific and new: only who put the dilemma of a round sees it, the host empties any round, the
+ * host chooses an ambience in the settings, which have no rounds, and the reveal says whether a
+ * dilemma is private.
  */
-export const CONTRACT_VERSION = 21;
+export const CONTRACT_VERSION = 22;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a
@@ -161,7 +165,7 @@ export const RoundContentDto = z.strictObject({
   compromising: ContentCompromisingDto,
 });
 
-/** A round as the host sets it, with where its dilemma comes from; one without an id is a new one. */
+/** A round as a player sets it, with where its dilemma comes from; one without an id is a new one. */
 export const RoundSettingsDto = z.discriminatedUnion('origin', [
   z.strictObject({
     id: RoundIdDto.optional(),
@@ -169,12 +173,8 @@ export const RoundSettingsDto = z.discriminatedUnion('origin', [
     categories: RoundCategoriesDto,
     content: RoundContentDto,
   }),
-  z.strictObject({
-    id: RoundIdDto.optional(),
-    origin: z.literal('specific'),
-    dilemmaId: z.string().min(1).max(200),
-  }),
-  z.strictObject({ id: RoundIdDto.optional(), origin: z.literal('players') }),
+  z.strictObject({ id: RoundIdDto.optional(), origin: z.literal('specific') }),
+  z.strictObject({ id: RoundIdDto.optional(), origin: z.literal('new') }),
 ]);
 
 /**
@@ -382,17 +382,30 @@ export const AnswerRequestToComeBackDto = z.strictObject({
   traceparent: TraceparentDto.optional(),
 });
 
-/** The host changes some of the configuration of the room, before the game starts. */
+/**
+ * The host changes some of the settings of the room, before the game starts, or chooses an
+ * ambience, which sets up its configuration with its rounds.
+ */
 export const ChangeSettingsDto = z.strictObject({
   type: z.literal('change-settings'),
-  /** Only what changes, the rounds whole; at least one part. */
+  /** Only what changes; at least one part. */
   changes: RoomSettingsDto.partial()
-    .extend({ rounds: z.array(RoundSettingsDto).min(1).max(MAXIMUM_ROUNDS).optional() })
+    .extend({ ambience: AmbienceDto.optional() })
     .refine((changes) => Object.keys(changes).length > 0),
   traceparent: TraceparentDto.optional(),
 });
 
-/** A player, the host too, chooses a dilemma of the catalog for an empty round of the players. */
+/** Any player sets the rounds of the room, whole and in order, before the game starts. */
+export const ChangeRoundsDto = z.strictObject({
+  type: z.literal('change-rounds'),
+  rounds: z.array(RoundSettingsDto).min(1).max(MAXIMUM_ROUNDS),
+  traceparent: TraceparentDto.optional(),
+});
+
+/**
+ * A player, the host too, puts a dilemma of the catalog, or one of their own, in a specific or a
+ * new round without one.
+ */
 export const ChooseRoundDilemmaDto = z.strictObject({
   type: z.literal('choose-round-dilemma'),
   roundId: RoundIdDto,
@@ -400,7 +413,7 @@ export const ChooseRoundDilemmaDto = z.strictObject({
   traceparent: TraceparentDto.optional(),
 });
 
-/** The player who chose the dilemma of a round of the players takes it out. */
+/** The player who put the dilemma of a round takes it out, or the host empties the round. */
 export const ClearRoundDilemmaDto = z.strictObject({
   type: z.literal('clear-round-dilemma'),
   roundId: RoundIdDto,
@@ -427,6 +440,7 @@ export const ClientMessageDto = z.discriminatedUnion('type', [
   ChangeProfileDto,
   AnswerRequestToComeBackDto,
   ChangeSettingsDto,
+  ChangeRoundsDto,
   ChooseRoundDilemmaDto,
   ClearRoundDilemmaDto,
   ExpelPlayerDto,
@@ -452,6 +466,7 @@ export const ClientMessageTypeDto = z.enum([
   'change-profile',
   'answer-request-to-come-back',
   'change-settings',
+  'change-rounds',
   'choose-round-dilemma',
   'clear-round-dilemma',
   'expel-player',
@@ -485,6 +500,7 @@ export type RoundContentDto = z.infer<typeof RoundContentDto>;
 export type ChangeProfileDto = z.infer<typeof ChangeProfileDto>;
 export type AnswerRequestToComeBackDto = z.infer<typeof AnswerRequestToComeBackDto>;
 export type ChangeSettingsDto = z.infer<typeof ChangeSettingsDto>;
+export type ChangeRoundsDto = z.infer<typeof ChangeRoundsDto>;
 export type RoundSettingsDto = z.infer<typeof RoundSettingsDto>;
 export type RoundCategoriesDto = z.infer<typeof RoundCategoriesDto>;
 export type ChooseRoundDilemmaDto = z.infer<typeof ChooseRoundDilemmaDto>;

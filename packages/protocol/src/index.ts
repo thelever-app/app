@@ -39,6 +39,7 @@ export {
   AmbienceDto,
   AmbienceOrCustomDto,
   ChangeSettingsDto,
+  ChangeRoundsDto,
   ClientMessageDto,
   ClientMessageTypeDto,
   CONTRACT_VERSION,
@@ -90,6 +91,20 @@ export {
   SearchDilemmasToSendQueryDto,
 } from './http/search-dilemmas.ts';
 export { HttpErrorDto } from './http/http-error.ts';
+export {
+  DilemmaClassificationDto,
+  FilterReasonDto,
+  MAXIMUM_OPTION_LENGTH,
+  MAXIMUM_QUESTION_LENGTH,
+  MyDilemmaQueryDto,
+  MyDilemmaResponseDto,
+  MyDilemmasResponseDto,
+  MyDilemmaStatusDto,
+  PreviewDilemmaRequestDto,
+  PreviewDilemmaResponseDto,
+  SaveDilemmaRequestDto,
+  SaveDilemmaResponseDto,
+} from './http/my-dilemmas.ts';
 export {
   AMBIENCE_SETTINGS,
   DeadlineHoursDto,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ChangeProfileDto,
+  ChangeRoundsDto,
   ChangeSettingsDto,
   ChooseRoundDilemmaDto,
   ClearRoundDilemmaDto,
@@ -22,7 +23,9 @@ const rounds = [
   {
     roundId: 1,
     origin: 'specific',
-    dilemma: { dilemmaId: 'dilemma-1', text: 'Text of the first dilemma', hasGap: false },
+    putBy: 'another',
+    dilemma: null,
+    hasGap: false,
   },
   {
     roundId: 2,
@@ -40,11 +43,12 @@ const rounds = [
   },
   {
     roundId: 3,
-    origin: 'players',
+    origin: 'new',
+    putBy: 'you',
     dilemma: { dilemmaId: 'dilemma-2', text: 'Text of the second dilemma', hasGap: true },
-    chosenByYou: true,
+    hasGap: true,
   },
-  { roundId: 4, origin: 'players', dilemma: null, chosenByYou: false },
+  { roundId: 4, origin: 'specific', putBy: null, dilemma: null, hasGap: false },
 ];
 
 const roomState = {
@@ -164,7 +168,7 @@ describe('RoomStateDto', () => {
     );
   });
 
-  it('should reject who chose the dilemma of a round, as an extra key', () => {
+  it('should reject who put the dilemma of a round, as an extra key', () => {
     // Arrange
     const withAuthor = {
       ...roomState,
@@ -265,20 +269,19 @@ describe('the commands of the lobby', () => {
         hair: 'hair-03',
         color: 'coral',
       },
+      { type: 'change-settings', changes: { variant: 'anonymous' } },
+      { type: 'change-settings', changes: { ambience: 'spicy-no-filter' } },
       {
-        type: 'change-settings',
-        changes: {
-          variant: 'anonymous',
-          rounds: [
-            { id: 1, origin: 'specific', dilemmaId: 'dilemma-1' },
-            {
-              origin: 'random',
-              categories: ['honesty'],
-              content: { age: 'any', compromising: 'yes' },
-            },
-            { id: 3, origin: 'players' },
-          ],
-        },
+        type: 'change-rounds',
+        rounds: [
+          { id: 1, origin: 'specific' },
+          {
+            origin: 'random',
+            categories: ['honesty'],
+            content: { age: 'any', compromising: 'yes' },
+          },
+          { id: 3, origin: 'new' },
+        ],
       },
       { type: 'choose-round-dilemma', roundId: 3, dilemmaId: 'dilemma-1' },
       { type: 'clear-round-dilemma', roundId: 3 },
@@ -358,9 +361,19 @@ describe('the commands of the lobby', () => {
     ).toBe(false);
   });
 
-  it('should reject no rounds, more than 12, or a round without its dilemma', () => {
+  it('should reject the rounds in a change of the settings, which any player changes apart', () => {
+    // Act & Assert
+    expect(
+      ChangeSettingsDto.safeParse({
+        type: 'change-settings',
+        changes: { rounds: [{ id: 1, origin: 'new' }] },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('should reject no rounds, more than 12, a round with its dilemma or of an unknown origin', () => {
     // Arrange
-    const withRounds = (rounds: unknown[]) => ({ type: 'change-settings', changes: { rounds } });
+    const withRounds = (rounds: unknown[]) => ({ type: 'change-rounds', rounds });
     const random = {
       origin: 'random',
       categories: null,
@@ -368,10 +381,14 @@ describe('the commands of the lobby', () => {
     };
 
     // Act & Assert
-    expect(ChangeSettingsDto.safeParse(withRounds([])).success).toBe(false);
-    expect(ChangeSettingsDto.safeParse(withRounds(Array(13).fill(random))).success).toBe(false);
-    expect(ChangeSettingsDto.safeParse(withRounds([{ origin: 'specific' }])).success).toBe(false);
-    expect(ChangeSettingsDto.safeParse(withRounds([{ id: 0, ...random }])).success).toBe(false);
+    expect(ChangeRoundsDto.safeParse(withRounds([])).success).toBe(false);
+    expect(ChangeRoundsDto.safeParse(withRounds(Array(13).fill(random))).success).toBe(false);
+    expect(
+      ChangeRoundsDto.safeParse(withRounds([{ origin: 'specific', dilemmaId: 'dilemma-1' }]))
+        .success,
+    ).toBe(false);
+    expect(ChangeRoundsDto.safeParse(withRounds([{ origin: 'players' }])).success).toBe(false);
+    expect(ChangeRoundsDto.safeParse(withRounds([{ id: 0, ...random }])).success).toBe(false);
   });
 
   it('should reject an empty dilemma, round or player', () => {
