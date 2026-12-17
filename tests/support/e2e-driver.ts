@@ -1279,7 +1279,9 @@ export class E2eDriver implements GameDriver {
 
   /** Chooses the face of the rating on the sheet, writes the comment if any and sends it. */
   async #giveFeedbackOn(sheet: Locator, rating: number, comment: string | null): Promise<void> {
-    await sheet.getByRole('button', { name: SCREEN_TEXT(`feedback.faces.${rating}`) }).click();
+    await sheet
+      .getByRole('button', { name: SCREEN_TEXT(`feedback.faces.${rating}`), exact: true })
+      .click();
     if (comment !== null) {
       await sheet.getByRole('textbox', { name: SCREEN_TEXT('feedback.comment') }).fill(comment);
     }
