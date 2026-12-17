@@ -31,6 +31,7 @@ export function aGame(overrides: Partial<GameStateDto> = {}): GameStateDto {
     dilemmas: [1, 2, 3].map((n) => ({
       dilemmaId: `test-dilemma-${n}`,
       personInTheGap: null,
+      private: false,
       category: 'life-and-death',
       text: `Texto del dilema ${n}`,
       options: [

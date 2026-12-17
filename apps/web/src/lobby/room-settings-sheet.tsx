@@ -4,64 +4,64 @@ import {
   type AmbienceSettingsDto,
   type ChangeSettingsDto,
   GAP_MARKER,
-  type LobbyRoundDto,
   MAXIMUM_ROUNDS,
   MINIMUM_PLAYERS,
   type RoomSettingsDto,
   type RoundContentDto,
-  type RoundSettingsDto,
 } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
-import { type ReactNode, useCallback, useId, useMemo, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, type IconName } from '../components/icon.tsx';
+import { Icon } from '../components/icon.tsx';
 import { Switch } from '../components/switch.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { AdultsBadge } from '../components/adults-badge.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { AmbiencePicker } from './ambience-picker.tsx';
 import { AMBIENCE_ICONS, ambienceWith, isForAdults, isNoFilter, toneOf } from './ambiences.ts';
-import { CATEGORIES, type Category } from './categories.ts';
+import type { Category } from './categories.ts';
 import { PickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
-import { type DilemmaSource, roomDilemmas } from './use-dilemma-search.ts';
-import { useRoomApi } from '../room/room-api-context.tsx';
-import { roundNumbersByDilemma, toggledCategory } from './rounds.ts';
+import type { DilemmaSource } from './use-dilemma-search.ts';
+import { roundNumbersByDilemma } from './rounds.ts';
+import {
+  allowedIn,
+  ANY_CONTENT,
+  type Origins,
+  type PlaySettings,
+  RandomRoundBody,
+  randomSummary,
+  RoundCard,
+  type Translate,
+} from './round-card.tsx';
 import styles from './room-settings-sheet.module.css';
 import sheet from './sheet.module.css';
 
 interface RoomSettingsSheetProps {
-  readonly roomId: string;
   readonly settings: RoomSettingsDto;
   /** The ambience whose configuration the room has, or custom. */
   readonly ambience: AmbienceOrCustomDto;
   /** Someone in the room is under 18: nothing for adults can be turned on. */
   readonly hasPlayerUnderEighteen: boolean;
-  /** The rounds of the room as the lobby has them now, with what the players chose. */
-  readonly rounds: readonly LobbyRoundDto[];
-  /** Only what changed, the rounds whole; never empty. */
+  /** Only what changed, with the ambience the host chose, if any; never empty. */
   readonly onSave: (changes: ChangeSettingsDto['changes']) => void;
   /** What each ambience sets in the room, as the room server gives it to the host. */
   readonly ambiences: Readonly<Record<AmbienceDto, AmbienceSettingsDto>>;
   readonly onClose: () => void;
 }
 
-/** What every way to play sets the same: the room adds its time per dilemma, a sent game its deadline. */
-export type PlaySettings = Pick<
-  RoomSettingsDto,
-  'variant' | 'adultsOnly' | 'compromisingDilemmas' | 'newDilemmas'
->;
+export type { PlaySettings } from './round-card.tsx';
 
-/** The dilemma the host set for a specific round, with what the screen knows to describe it. */
+/** The dilemma of a specific round, with what the screen knows to describe it. */
 export interface RoundDilemma {
   readonly dilemmaId: string;
   readonly text: string;
-  /** Only for one the host chose in this sheet: the lobby only says its text. */
+  /** Only for one chosen in the settings. */
   readonly meta?: string;
 }
 
 /**
- * A round as the host is setting it. `key` tells it apart on screen; `id` is the one the room gave
- * it, none for a round the host adds. A specific round has no dilemma until the host chooses one.
+ * A round as the sender of a game is setting it. `key` tells it apart on screen; `id` is the one it
+ * was given, none for a round being added. A specific round has no dilemma until one is chosen.
  */
 export type DraftRound =
   | {
@@ -76,66 +76,27 @@ export type DraftRound =
       readonly id: number | undefined;
       readonly origin: 'specific';
       readonly dilemma: RoundDilemma | undefined;
-    }
-  | { readonly key: number; readonly id: number | undefined; readonly origin: 'players' };
+    };
 
 type Origin = DraftRound['origin'];
 
 const TIMES_PER_DILEMMA = [30, 45, 60, 90] as const;
-/** Where the dilemma of a round may come from, with its symbol. */
-export type Origins = readonly (readonly [Origin, IconName])[];
 
-const ORIGINS: Origins = [
+/** A sent game has random rounds and specific ones, whose dilemma its sender chooses. */
+export const SENT_GAME_ORIGINS: Origins<Origin> = [
   ['random', 'shuffle'],
   ['specific', 'pushPin'],
-  ['players', 'groupsOutline'],
 ];
 
-/** A sent game has no lobby where a player chooses a dilemma: no rounds of the players. */
-export const SENT_GAME_ORIGINS: Origins = ORIGINS.filter(([origin]) => origin !== 'players');
-
-function draftOf(rounds: readonly LobbyRoundDto[]): DraftRound[] {
-  return rounds.map((round): DraftRound => {
-    const { roundId } = round;
-    switch (round.origin) {
-      case 'random':
-        return {
-          key: roundId,
-          id: roundId,
-          origin: 'random',
-          categories: round.categories,
-          content: round.content,
-        };
-      case 'specific':
-        return { key: roundId, id: roundId, origin: 'specific', dilemma: round.dilemma };
-      case 'players':
-        return { key: roundId, id: roundId, origin: 'players' };
-    }
-  });
-}
-
-/** The rounds as the room takes them; none of them a specific round without its dilemma. */
-export function settingsOf(rounds: readonly DraftRound[]): RoundSettingsDto[] {
-  return rounds.flatMap((round): RoundSettingsDto[] => {
-    const id = round.id === undefined ? {} : { id: round.id };
-    switch (round.origin) {
-      case 'random':
-        return [
-          {
-            ...id,
-            origin: 'random',
-            categories: round.categories && [...round.categories],
-            content: round.content,
-          },
-        ];
-      case 'specific':
-        return round.dilemma
-          ? [{ ...id, origin: 'specific', dilemmaId: round.dilemma.dilemmaId }]
-          : [];
-      case 'players':
-        return [{ ...id, origin: 'players' }];
-    }
-  });
+/** What the rounds are, to tell whether they moved away from those of an ambience. */
+function roundsKey(rounds: readonly DraftRound[]): string {
+  return JSON.stringify(
+    rounds.map((round) =>
+      round.origin === 'random'
+        ? { origin: round.origin, categories: round.categories, content: round.content }
+        : { origin: round.origin, dilemmaId: round.dilemma?.dilemmaId },
+    ),
+  );
 }
 
 /** What changed between the settings the room has and the ones on screen. */
@@ -145,20 +106,13 @@ function changesBetween(before: RoomSettingsDto, after: RoomSettingsDto): Partia
   ) as Partial<RoomSettingsDto>;
 }
 
-/** A round of the origin the host taps, as new: random from every category, or still to fill. */
+/** A round of the origin tapped, as new: random from every category, or still to fill. */
 function withOrigin(round: DraftRound, origin: Origin): DraftRound {
   const { key, id } = round;
-  switch (origin) {
-    case 'random':
-      return { key, id, origin, categories: null, content: ANY_CONTENT };
-    case 'specific':
-      return { key, id, origin, dilemma: undefined };
-    case 'players':
-      return { key, id, origin };
-  }
+  return origin === 'random'
+    ? { key, id, origin, categories: null, content: ANY_CONTENT }
+    : { key, id, origin, dilemma: undefined };
 }
-
-const ANY_CONTENT: RoundContentDto = { age: 'any', compromising: 'any' };
 
 /** The rounds an ambience sets, as new ones, with keys below `first`. */
 export function presetRounds(preset: AmbienceSettingsDto['rounds'], first = -1): DraftRound[] {
@@ -169,19 +123,6 @@ export function presetRounds(preset: AmbienceSettingsDto['rounds'], first = -1):
     categories: null,
     content,
   }));
-}
-
-/** Whether the settings let the random rounds choose that part of their content. */
-function allows(settings: PlaySettings, axis: keyof RoundContentDto): boolean {
-  return axis === 'age' ? settings.adultsOnly : settings.compromisingDilemmas;
-}
-
-/** The content with each part the settings do not allow back to any. */
-function allowedIn(settings: PlaySettings, content: RoundContentDto): RoundContentDto {
-  return {
-    age: allows(settings, 'age') ? content.age : 'any',
-    compromising: allows(settings, 'compromising') ? content.compromising : 'any',
-  };
 }
 
 /** What the settings start from: the room as it is, or the ambience the host chose in them. */
@@ -199,6 +140,8 @@ export interface EditedSettings<S extends PlaySettings> {
   readonly ambience: AmbienceOrCustomDto;
   /** The number of the first specific round still without a dilemma: nothing can be saved yet. */
   readonly unfilled: number | undefined;
+  /** The ambience chosen in the settings, if one was and nothing it sets moved away from it. */
+  readonly chosenAmbience: AmbienceDto | undefined;
 }
 
 /** What only some of the ways to play say on the settings, in their own words. */
@@ -222,15 +165,15 @@ export interface SettingsEditorProps<S extends PlaySettings> {
   /** What each ambience sets. */
   readonly ambiences: Readonly<Record<AmbienceDto, AmbienceSettingsDto>>;
   /** Where the dilemma of a round may come from. */
-  readonly origins: Origins;
+  readonly origins: Origins<Origin>;
+  /** Whether the settings set the rounds too: a room sets them in its lobby. */
+  readonly withRounds?: boolean;
   /** How many rounds it plays at most: those of a room unless said. */
   readonly maximumRounds?: number;
   /** Why nothing for adults can be turned on, if it cannot: someone under 18 plays. */
   readonly adultsLocked: string | undefined;
   /** Why the game cannot be anonymous, if it cannot: too few people to send it to. */
   readonly anonymousLocked: string | undefined;
-  /** For a round of the players, the dilemma one of them already chose. */
-  readonly chosenIn?: (id: number | undefined) => RoundDilemma | null;
   /** Where the dilemma of a specific round is searched, for the settings on screen: stable. */
   readonly sourceFor: (settings: S) => DilemmaSource;
   readonly texts?: Partial<SettingsTexts>;
@@ -257,10 +200,10 @@ export function SettingsEditor<S extends PlaySettings>({
   rounds,
   ambiences,
   origins,
+  withRounds = true,
   maximumRounds = MAXIMUM_ROUNDS,
   adultsLocked,
   anonymousLocked,
-  chosenIn = () => null,
   sourceFor,
   texts = {},
   contentClassName,
@@ -282,6 +225,8 @@ export function SettingsEditor<S extends PlaySettings>({
     setExpanded(undefined);
   };
   const [choosingAmbience, setChoosingAmbience] = useState(false);
+  // The ambience the settings were set to here, which the room takes with its rounds.
+  const [chosenAmbience, setChosenAmbience] = useState<AmbienceDto | undefined>(undefined);
   const [starting, setStarting] = useState<Starting<S>>(() => ({ ambience, settings, rounds }));
   // The round whose dilemma is being chosen, over the settings.
   const [picking, setPicking] = useState<number | undefined>(undefined);
@@ -300,11 +245,7 @@ export function SettingsEditor<S extends PlaySettings>({
     setDraftRounds(draftRounds.map((before) => (before.key === key ? round : before)));
 
   const dilemmaIdOf = (round: DraftRound) =>
-    round.origin === 'specific'
-      ? round.dilemma?.dilemmaId
-      : round.origin === 'players'
-        ? chosenIn(round.id)?.dilemmaId
-        : undefined;
+    round.origin === 'specific' ? round.dilemma?.dilemmaId : undefined;
 
   const unfilledIndex = draftRounds.findIndex(
     (round) => round.origin === 'specific' && !round.dilemma,
@@ -332,6 +273,7 @@ export function SettingsEditor<S extends PlaySettings>({
     setDraft(next);
     setDraftRounds(nextRounds);
     unfold(undefined);
+    setChosenAmbience(option);
     setStarting({ ambience: option, settings: next, rounds: nextRounds });
   };
 
@@ -341,7 +283,7 @@ export function SettingsEditor<S extends PlaySettings>({
     draft.variant !== starting.settings.variant ||
     draft.adultsOnly !== starting.settings.adultsOnly ||
     draft.compromisingDilemmas !== starting.settings.compromisingDilemmas ||
-    JSON.stringify(settingsOf(draftRounds)) !== JSON.stringify(settingsOf(starting.rounds));
+    roundsKey(draftRounds) !== roundsKey(starting.rounds);
   const shownAmbience: AmbienceOrCustomDto = movedAway ? 'custom' : starting.ambience;
 
   const source = useMemo(() => sourceFor(draft), [sourceFor, draft]);
@@ -472,58 +414,80 @@ export function SettingsEditor<S extends PlaySettings>({
 
         {timing(draft, change)}
 
-        <section className={styles.roundsSection} aria-labelledby="settings-rounds">
-          <div className={styles.roundsTop}>
-            <h2 id="settings-rounds" className={styles.legend}>
-              {t('settings.rounds.title', { count: draftRounds.length })}
-            </h2>
-            <span className={sheet.hint}>
-              {t('settings.rounds.range', { maximum: maximumRounds })}
-            </span>
-          </div>
-          <span className={sheet.hint}>{texts.roundsHint ?? t('settings.rounds.hint')}</span>
-          {draft.adultsOnly !== draft.compromisingDilemmas && (
-            <p className={styles.contentHint}>
-              <Icon name="info" size={20} />
-              <span>
-                {t(
-                  draft.adultsOnly
-                    ? 'settings.content.needsCompromising'
-                    : 'settings.content.needsAdults',
-                )}
+        {withRounds && (
+          <section className={styles.roundsSection} aria-labelledby="settings-rounds">
+            <div className={styles.roundsTop}>
+              <h2 id="settings-rounds" className={styles.legend}>
+                {t('settings.rounds.title', { count: draftRounds.length })}
+              </h2>
+              <span className={sheet.hint}>
+                {t('settings.rounds.range', { maximum: maximumRounds })}
               </span>
-            </p>
-          )}
-          <ol className={styles.rounds}>
-            {draftRounds.map((round, index) => (
-              <RoundCard
-                key={round.key}
-                round={round}
-                number={index + 1}
-                only={draftRounds.length === 1}
-                settings={draft}
-                origins={origins}
-                chosen={round.origin === 'players' ? chosenIn(round.id) : null}
-                unfolded={unfolded === round.key}
-                onUnfold={(open) => unfold(open ? round.key : undefined)}
-                expanded={expanded === round.key}
-                onExpand={(open) => setExpanded(open ? round.key : undefined)}
-                onChange={(changed) => changeRound(round.key, changed)}
-                onRemove={() => {
-                  setDraftRounds(draftRounds.filter(({ key }) => key !== round.key));
-                  unfold(undefined);
-                }}
-                onPick={() => setPicking(round.key)}
-              />
-            ))}
-          </ol>
-          <button type="button" className={styles.addRound} disabled={full} onClick={addRound}>
-            <Icon name="add" size={22} />
-            {full
-              ? t('settings.rounds.full', { maximum: maximumRounds })
-              : t('settings.rounds.add')}
-          </button>
-        </section>
+            </div>
+            <span className={sheet.hint}>{texts.roundsHint ?? t('settings.rounds.hint')}</span>
+            {draft.adultsOnly !== draft.compromisingDilemmas && (
+              <p className={styles.contentHint}>
+                <Icon name="info" size={20} />
+                <span>
+                  {t(
+                    draft.adultsOnly
+                      ? 'settings.content.needsCompromising'
+                      : 'settings.content.needsAdults',
+                  )}
+                </span>
+              </p>
+            )}
+            <ol className={styles.rounds}>
+              {draftRounds.map((round, index) => (
+                <RoundCard
+                  key={round.key}
+                  number={index + 1}
+                  origin={round.origin}
+                  origins={origins}
+                  summary={summaryOf(
+                    round,
+                    draft,
+                    t('pickDilemmas.someone'),
+                    t as unknown as Translate,
+                  )}
+                  unfolded={unfolded === round.key}
+                  onUnfold={(open) => unfold(open ? round.key : undefined)}
+                  onOrigin={(origin) => changeRound(round.key, withOrigin(round, origin))}
+                  removable={draftRounds.length > 1}
+                  onRemove={() => {
+                    setDraftRounds(draftRounds.filter(({ key }) => key !== round.key));
+                    unfold(undefined);
+                  }}
+                  onDone={() => unfold(undefined)}
+                >
+                  {round.origin === 'random' ? (
+                    <RandomRoundBody
+                      number={index + 1}
+                      categories={round.categories}
+                      content={round.content}
+                      settings={draft}
+                      expanded={expanded === round.key}
+                      onExpand={(open) => setExpanded(open ? round.key : undefined)}
+                      onChange={(changed) => changeRound(round.key, { ...round, ...changed })}
+                    />
+                  ) : (
+                    <SpecificRoundBody
+                      number={index + 1}
+                      dilemma={round.dilemma}
+                      onPick={() => setPicking(round.key)}
+                    />
+                  )}
+                </RoundCard>
+              ))}
+            </ol>
+            <button type="button" className={styles.addRound} disabled={full} onClick={addRound}>
+              <Icon name="add" size={22} />
+              {full
+                ? t('settings.rounds.full', { maximum: maximumRounds })
+                : t('settings.rounds.add')}
+            </button>
+          </section>
+        )}
 
         <label className={styles.switch}>
           <span className={styles.switchText}>
@@ -536,7 +500,13 @@ export function SettingsEditor<S extends PlaySettings>({
           />
         </label>
       </div>
-      {children({ settings: draft, rounds: draftRounds, ambience: shownAmbience, unfilled })}
+      {children({
+        settings: draft,
+        rounds: draftRounds,
+        ambience: shownAmbience,
+        unfilled,
+        chosenAmbience: shownAmbience === 'custom' ? undefined : chosenAmbience,
+      })}
       {pickingRound && (
         <PickRoundDilemmaSheet
           source={source}
@@ -569,37 +539,25 @@ export function SettingsEditor<S extends PlaySettings>({
 }
 
 /**
- * The host changes the configuration of the room and its rounds before starting; the room only
- * takes it on saving, and only what changed.
+ * The host changes the settings of the room before starting; the room only takes them on saving,
+ * and only what changed. Choosing an ambience sends it, which sets up its rounds in the lobby.
  */
 export function RoomSettingsSheet({
-  roomId,
   settings,
   ambience,
   hasPlayerUnderEighteen,
-  rounds,
   onSave,
   ambiences,
   onClose,
 }: RoomSettingsSheetProps) {
   const { t } = useTranslation();
-  const api = useRoomApi();
-  const sourceFor = useCallback(() => roomDilemmas(api, roomId), [api, roomId]);
-  const [initialRounds] = useState(() => draftOf(rounds));
 
-  /** The dilemma a player chose for a round of the players, as the lobby has it now. */
-  const chosenIn = (id: number | undefined) => {
-    const round = rounds.find(({ roundId }) => roundId === id);
-    return round?.origin === 'players' ? round.dilemma : null;
-  };
-
-  /** Sends what changed: the settings, and the rounds whole if any of them changed. */
-  const save = (draft: RoomSettingsDto, draftRounds: readonly DraftRound[]) => {
-    const changes: ChangeSettingsDto['changes'] = changesBetween(settings, draft);
-    const after = settingsOf(draftRounds);
-    if (JSON.stringify(after) !== JSON.stringify(settingsOf(draftOf(rounds)))) {
-      changes.rounds = after;
-    }
+  /** Sends what changed, with the ambience the host chose, if any. */
+  const save = (draft: RoomSettingsDto, chosen: AmbienceDto | undefined) => {
+    const changes: ChangeSettingsDto['changes'] = {
+      ...changesBetween(settings, draft),
+      ...(chosen && { ambience: chosen }),
+    };
     if (Object.keys(changes).length > 0) onSave(changes);
     onClose();
   };
@@ -619,13 +577,14 @@ export function RoomSettingsSheet({
           <SettingsEditor
             settings={settings}
             ambience={ambience}
-            rounds={initialRounds}
+            rounds={NO_ROUNDS}
+            withRounds={false}
             ambiences={ambiences}
-            origins={ORIGINS}
+            origins={SENT_GAME_ORIGINS}
             adultsLocked={hasPlayerUnderEighteen ? t('ambience.minorInRoom') : undefined}
             anonymousLocked={undefined}
-            chosenIn={chosenIn}
-            sourceFor={sourceFor}
+            sourceFor={NO_SOURCE}
+            texts={{ ambienceHint: t('settings.ambience.roomHint') }}
             contentClassName={`${sheet.content} ${styles.content}`}
             timing={(draft, change) => (
               <fieldset className={styles.group}>
@@ -647,17 +606,14 @@ export function RoomSettingsSheet({
               </fieldset>
             )}
           >
-            {({ settings: draft, rounds: draftRounds, unfilled }) => (
+            {({ settings: draft, chosenAmbience }) => (
               <div className={sheet.footer}>
                 <button
                   type="button"
                   className={sheet.primary}
-                  disabled={unfilled !== undefined}
-                  onClick={() => save(draft, draftRounds)}
+                  onClick={() => save(draft, chosenAmbience)}
                 >
-                  {unfilled === undefined
-                    ? t('settings.save')
-                    : t('settings.rounds.unfilled', { number: unfilled })}
+                  {t('settings.save')}
                 </button>
               </div>
             )}
@@ -668,337 +624,67 @@ export function RoomSettingsSheet({
   );
 }
 
-interface RoundCardProps {
-  readonly round: DraftRound;
-  /** The settings on screen, which decide the contents a random round may have. */
-  readonly settings: PlaySettings;
-  /** Where its dilemma may come from. */
-  readonly origins: Origins;
-  /** From 1, in the order the game plays them. */
+/** The settings of a room have no rounds: they are set in the lobby. */
+const NO_ROUNDS: readonly DraftRound[] = [];
+
+/** Nothing is searched where there are no rounds. */
+function NO_SOURCE(): DilemmaSource {
+  return { key: 'none', search: () => Promise.resolve({ dilemmas: [] }) };
+}
+
+interface SpecificRoundBodyProps {
   readonly number: number;
-  /** The only round left, which the host cannot remove. */
-  readonly only: boolean;
-  /** For a round of the players, the dilemma one of them already chose. */
-  readonly chosen: { readonly dilemmaId: string; readonly text: string } | null;
-  /** Whether the round shows what the host sets, or only its summary line. */
-  readonly unfolded: boolean;
-  readonly onUnfold: (open: boolean) => void;
-  /** Whether a random round shows the chips of its categories. */
-  readonly expanded: boolean;
-  readonly onExpand: (open: boolean) => void;
-  readonly onChange: (round: DraftRound) => void;
-  readonly onRemove: () => void;
+  readonly dilemma: RoundDilemma | undefined;
   readonly onPick: () => void;
 }
 
-/**
- * A round of the settings, folded into a line with its number, where its dilemma comes from and
- * its content; unfolded, what the host sets by its origin, the way to remove it and «Listo».
- */
-function RoundCard({
-  round,
-  settings,
-  origins,
-  number,
-  only,
-  chosen,
-  unfolded,
-  onUnfold,
-  expanded,
-  onExpand,
-  onChange,
-  onRemove,
-  onPick,
-}: RoundCardProps) {
+/** The dilemma of a specific round, to change it, or the way to choose it. */
+function SpecificRoundBody({ number, dilemma, onPick }: SpecificRoundBodyProps) {
   const { t } = useTranslation();
-  const say = t as unknown as Translate;
-  const bodyId = useId();
-  const categoriesId = useId();
   const someone = t('pickDilemmas.someone');
-  const icon = ORIGINS.find(([origin]) => origin === round.origin)![1];
-
-  return (
-    <li className={styles.round} data-unfolded={unfolded || undefined}>
+  return dilemma ? (
+    <div className={styles.specific}>
+      <span className={styles.specificText}>
+        <span className={styles.specificTitle}>
+          <DilemmaText text={dilemma.text} personInTheGap={someone} />
+        </span>
+        {dilemma.meta && <span className={sheet.hint}>{dilemma.meta}</span>}
+      </span>
       <button
         type="button"
-        className={styles.roundHead}
-        aria-expanded={unfolded}
-        aria-controls={bodyId}
-        onClick={() => onUnfold(!unfolded)}
+        className={styles.change}
+        aria-label={t('settings.rounds.changeLabel', { number })}
+        onClick={onPick}
       >
-        <span aria-hidden="true" className={styles.roundNumber} data-testid="round-number">
-          {number}
-        </span>
-        <span className={styles.roundSummary}>
-          <span className={styles.roundOrigin}>
-            <span className={styles.hidden}>{t('settings.rounds.round', { number })} </span>
-            <Icon name={icon} size={18} />
-            {t(`settings.rounds.origins.${round.origin}`)}
-          </span>
-          <span className={styles.roundLine} data-testid="round-summary">
-            {summaryOf(round, settings, chosen, someone, say)}
-          </span>
-        </span>
-        <Icon name={unfolded ? 'expandLess' : 'expandMore'} size={22} />
+        {t('settings.rounds.change')}
       </button>
-
-      {unfolded && (
-        <div id={bodyId} className={styles.roundBody}>
-          <div className={styles.roundTop}>
-            <div
-              className={styles.origins}
-              role="radiogroup"
-              aria-label={t('settings.rounds.origin', { number })}
-            >
-              {origins.map(([origin, originIcon]) => (
-                <button
-                  key={origin}
-                  type="button"
-                  role="radio"
-                  aria-checked={round.origin === origin}
-                  className={styles.origin}
-                  onClick={() => round.origin !== origin && onChange(withOrigin(round, origin))}
-                >
-                  <Icon name={originIcon} size={20} />
-                  {t(`settings.rounds.origins.${origin}`)}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className={styles.removeRound}
-              aria-label={t('settings.rounds.remove', { number })}
-              disabled={only}
-              onClick={onRemove}
-            >
-              <Icon name="close" size={22} />
-            </button>
-          </div>
-
-          {round.origin === 'random' && (
-            <>
-              <button
-                type="button"
-                className={styles.expander}
-                aria-expanded={expanded}
-                aria-controls={categoriesId}
-                aria-label={t('settings.rounds.categoriesOf', {
-                  number,
-                  summary: fromCategories(round.categories, say),
-                })}
-                onClick={() => onExpand(!expanded)}
-              >
-                <span>{fromCategories(round.categories, say)}</span>
-                <Icon name={expanded ? 'expandLess' : 'expandMore'} size={22} />
-              </button>
-              {expanded && (
-                <div
-                  id={categoriesId}
-                  className={styles.chips}
-                  role="group"
-                  aria-label={t('settings.rounds.categories', { number })}
-                >
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={round.categories === null}
-                    className={styles.chip}
-                    onClick={() => onChange({ ...round, categories: null })}
-                  >
-                    {t('settings.rounds.allCategories')}
-                  </button>
-                  {CATEGORIES.map((category) => (
-                    <button
-                      key={category}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={round.categories?.includes(category) ?? false}
-                      className={styles.chip}
-                      onClick={() =>
-                        onChange({
-                          ...round,
-                          categories: toggledCategory(round.categories, category),
-                        })
-                      }
-                    >
-                      {t(`categories.${category}`)}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {allows(settings, 'age') && (
-                <AxisChoice
-                  label={t('settings.content.age.label')}
-                  icon="adultsOnly"
-                  options={[
-                    ['any', t('settings.content.age.any')],
-                    ['from-16', t('settings.content.age.from-16')],
-                    ['adults-only', t('settings.content.age.adults-only')],
-                  ]}
-                  value={round.content.age}
-                  onChange={(age) => onChange({ ...round, content: { ...round.content, age } })}
-                />
-              )}
-              {allows(settings, 'compromising') && (
-                <AxisChoice
-                  label={t('settings.content.compromising.label')}
-                  icon="heartBroken"
-                  options={[
-                    ['any', t('settings.content.compromising.any')],
-                    ['no', t('settings.content.compromising.no')],
-                    ['yes', t('settings.content.compromising.yes')],
-                  ]}
-                  value={round.content.compromising}
-                  onChange={(compromising) =>
-                    onChange({ ...round, content: { ...round.content, compromising } })
-                  }
-                />
-              )}
-            </>
-          )}
-
-          {round.origin === 'specific' &&
-            (round.dilemma ? (
-              <div className={styles.specific}>
-                <span className={styles.specificText}>
-                  <span className={styles.specificTitle}>
-                    <DilemmaText text={round.dilemma.text} personInTheGap={someone} />
-                  </span>
-                  {round.dilemma.meta && <span className={sheet.hint}>{round.dilemma.meta}</span>}
-                </span>
-                <button
-                  type="button"
-                  className={styles.change}
-                  aria-label={t('settings.rounds.changeLabel', { number })}
-                  onClick={onPick}
-                >
-                  {t('settings.rounds.change')}
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className={styles.choose}
-                aria-label={t('settings.rounds.chooseLabel', { number })}
-                onClick={onPick}
-              >
-                {t('settings.rounds.choose')}
-                <Icon name="chevronRight" size={22} />
-              </button>
-            ))}
-
-          {round.origin === 'players' && (
-            <p className={styles.players}>
-              <Icon name="groupsOutline" size={20} />
-              <span>
-                {chosen
-                  ? t('settings.rounds.playersChosen', {
-                      title: chosen.text.replaceAll(GAP_MARKER, someone),
-                    })
-                  : t('settings.rounds.playersHint')}
-              </span>
-            </p>
-          )}
-
-          <button type="button" className={styles.done} onClick={() => onUnfold(false)}>
-            <Icon name="check" size={20} />
-            {t('settings.rounds.done')}
-          </button>
-        </div>
-      )}
-    </li>
+    </div>
+  ) : (
+    <button
+      type="button"
+      className={styles.choose}
+      aria-label={t('settings.rounds.chooseLabel', { number })}
+      onClick={onPick}
+    >
+      {t('settings.rounds.choose')}
+      <Icon name="chevronRight" size={22} />
+    </button>
   );
 }
 
-/**
- * The line a folded round reads: the categories and the content that is not «Da igual» of a
- * random round, the dilemma of a specific one or that it is still to choose, and who chooses one
- * of the players.
- */
+/** The line a folded round of a sent game reads: its random content, or its dilemma. */
 function summaryOf(
   round: DraftRound,
   settings: PlaySettings,
-  chosen: { readonly text: string } | null,
   someone: string,
   t: Translate,
 ): string {
-  switch (round.origin) {
-    case 'specific':
-      return round.dilemma
-        ? t('settings.rounds.summary.specific', {
-            title: round.dilemma.text.replaceAll(GAP_MARKER, someone),
-          })
-        : t('settings.rounds.summary.missingDilemma');
-    case 'players':
-      return chosen
-        ? t('settings.rounds.summary.playersChosen', {
-            title: chosen.text.replaceAll(GAP_MARKER, someone),
-          })
-        : t('settings.rounds.summary.players');
-    case 'random': {
-      const { age, compromising } = allowedIn(settings, round.content);
-      return [
-        fromCategories(round.categories, t),
-        age === 'any' ? undefined : t(`settings.content.age.${age}`),
-        compromising === 'no' ? t('settings.rounds.summary.notCompromising') : undefined,
-        compromising === 'yes' ? t('settings.content.compromising.label') : undefined,
-      ]
-        .filter((part) => part !== undefined)
-        .join(' · ');
-    }
+  if (round.origin === 'random') {
+    return randomSummary(round.categories, round.content, settings, t);
   }
-}
-
-/** The translation of a key, as the screens use it here. */
-type Translate = (key: string, options?: Readonly<Record<string, unknown>>) => string;
-
-/** «De todas las categorías», «De Honestidad», «De Honestidad o Lealtad» or «De 3 categorías». */
-function fromCategories(categories: readonly Category[] | null, t: Translate): string {
-  if (categories === null) return t('settings.rounds.fromAll');
-  const [first, second] = categories.map((category) => t(`categories.${category}`));
-  if (categories.length === 1) return t('settings.rounds.fromOne', { category: first });
-  if (categories.length === 2) return t('settings.rounds.fromTwo', { first, second });
-  return t('settings.rounds.fromSome', { count: categories.length });
-}
-
-interface AxisChoiceProps<T extends string> {
-  readonly label: string;
-  readonly icon: IconName;
-  /** Each option with its text, in the order the screen offers them. */
-  readonly options: readonly (readonly [T, string])[];
-  readonly value: T;
-  readonly onChange: (value: T) => void;
-}
-
-/** One part of the content of a random round: its age, or whether compromising. */
-function AxisChoice<T extends string>({
-  label,
-  icon,
-  options,
-  value,
-  onChange,
-}: AxisChoiceProps<T>) {
-  const labelId = useId();
-  return (
-    <div className={styles.axis}>
-      <span id={labelId} className={styles.axisLabel}>
-        <Icon name={icon} size={16} />
-        {label}
-      </span>
-      <div className={styles.axisOptions} role="radiogroup" aria-labelledby={labelId}>
-        {options.map(([option, text]) => (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={value === option}
-            className={styles.axisOption}
-            onClick={() => onChange(option)}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  return round.dilemma
+    ? t('settings.rounds.summary.specific', {
+        title: round.dilemma.text.replaceAll(GAP_MARKER, someone),
+      })
+    : t('settings.rounds.summary.missingDilemma');
 }

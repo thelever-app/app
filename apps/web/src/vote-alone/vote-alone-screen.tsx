@@ -211,7 +211,12 @@ function VoteForm({ publicId, dilemma, votes, withAccess }: VoteFormProps) {
         </>
       ) : (
         <DilemmaCard
-          dilemma={{ ...dilemma, options: [...dilemma.options], personInTheGap: null }}
+          dilemma={{
+            ...dilemma,
+            options: [...dilemma.options],
+            personInTheGap: null,
+            private: false,
+          }}
           personInTheGap={someone}
           savedVote={optionId}
           anonymous

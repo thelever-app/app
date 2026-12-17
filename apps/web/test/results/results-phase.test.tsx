@@ -355,6 +355,29 @@ describe('ResultsPhase', () => {
       ).toEqual(['1Texto del dilema 1', '2Texto del dilema 3']);
     });
 
+    it('should offer to send to another group no private dilemma, which only plays in a room', async () => {
+      // Arrange
+      const ended = atStage('ended');
+      const game = {
+        ...ended,
+        dilemmas: ended.dilemmas.map((dilemma, index) =>
+          index === 0 ? { ...dilemma, private: true } : dilemma,
+        ),
+      };
+      const { t } = await renderPhase(game);
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('end.sendDilemma.button') }));
+
+      // Assert
+      const sheet = screen.getByRole('dialog', { name: t('end.sendDilemma.title') });
+      expect(
+        within(sheet)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['1Texto del dilema 2', '2Texto del dilema 3']);
+    });
+
     it('should let the player leave the room to send a dilemma they played to another group, in the ambience of the room', async () => {
       // Arrange
       const { connection, t } = await renderPhase({ ...atStage('ended'), ambience: 'spicy' });

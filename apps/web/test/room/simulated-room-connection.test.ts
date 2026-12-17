@@ -112,44 +112,31 @@ describe('SimulatedRoomConnection', () => {
       expect(lastLobby(opened.received).settings.variant).toBe('anonymous');
     });
 
-    it('should change the rounds the host sets, new ones with an id of their own', async () => {
+    it('should change the rounds a player sets, new ones with an id of their own', async () => {
       // Arrange
       const opened = await openAndSubscribe();
       connection = opened.connection;
-      const [first] = (await connection.searchDilemmas({})).dilemmas;
 
       // Act
       connection.send({
-        type: 'change-settings',
-        changes: {
-          rounds: [
-            { id: 1, origin: 'specific', dilemmaId: first!.dilemmaId },
-            { origin: 'players' },
-          ],
-        },
+        type: 'change-rounds',
+        rounds: [{ id: 1, origin: 'specific' }, { origin: 'new' }],
       });
       await vi.advanceTimersByTimeAsync(0);
 
       // Assert
       expect(lastLobby(opened.received).rounds).toEqual([
-        {
-          roundId: 1,
-          origin: 'specific',
-          dilemma: { dilemmaId: first!.dilemmaId, text: first!.text, hasGap: false },
-        },
-        { roundId: 9, origin: 'players', dilemma: null, chosenByYou: false },
+        { roundId: 1, origin: 'specific', putBy: null, dilemma: null, hasGap: false },
+        { roundId: 9, origin: 'new', putBy: null, dilemma: null, hasGap: false },
       ]);
     });
 
-    it('should let the player choose the dilemma of a round of the players, and take it out', async () => {
+    it('should let the player put the dilemma of a specific round, and take it out', async () => {
       // Arrange
       const opened = await openAndSubscribe();
       connection = opened.connection;
       const [first] = (await connection.searchDilemmas({})).dilemmas;
-      connection.send({
-        type: 'change-settings',
-        changes: { rounds: [{ id: 1, origin: 'players' }] },
-      });
+      connection.send({ type: 'change-rounds', rounds: [{ id: 1, origin: 'specific' }] });
       await vi.advanceTimersByTimeAsync(0);
 
       // Act
@@ -162,12 +149,13 @@ describe('SimulatedRoomConnection', () => {
       // Assert
       expect(chosen).toEqual({
         roundId: 1,
-        origin: 'players',
+        origin: 'specific',
+        putBy: 'you',
         dilemma: { dilemmaId: first!.dilemmaId, text: first!.text, hasGap: false },
-        chosenByYou: true,
+        hasGap: false,
       });
       expect(lastLobby(opened.received).rounds).toEqual([
-        { roundId: 1, origin: 'players', dilemma: null, chosenByYou: false },
+        { roundId: 1, origin: 'specific', putBy: null, dilemma: null, hasGap: false },
       ]);
     });
 

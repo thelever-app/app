@@ -51,6 +51,12 @@ import {
   type ReportWorldNicknameRequestDto,
   WorldPredictionOfferResponseDto,
   WorldRankingResponseDto,
+  MyDilemmaResponseDto,
+  MyDilemmasResponseDto,
+  type PreviewDilemmaRequestDto,
+  PreviewDilemmaResponseDto,
+  type SaveDilemmaRequestDto,
+  SaveDilemmaResponseDto,
 } from '@thelever-app/protocol';
 import type { AccessCode } from '../identity/access-code.ts';
 import type { PlayerIdentity } from '../identity/anonymous-player.ts';
@@ -165,8 +171,16 @@ export interface RoomApi {
   /** A page of the search: the first one, or the one after the `next` of the page before. */
   searchDilemmas(
     roomId: string,
-    /** One category, or every one; what the player typed, looked for in the text and the tags. */
-    criteria: { readonly category?: CategoryDto; readonly q?: string; readonly after?: string },
+    /**
+     * One category, or every one; what the player typed, looked for in the text and the tags; the
+     * private dilemmas of the player instead of the catalog, with `mine`.
+     */
+    criteria: {
+      readonly category?: CategoryDto;
+      readonly q?: string;
+      readonly after?: string;
+      readonly mine?: boolean;
+    },
   ): Promise<SearchDilemmasResponseDto>;
   /** Searches the catalog for a round of a game to send, from what the sender set: it has no room yet. */
   searchDilemmasToSend(criteria: {
@@ -238,6 +252,22 @@ export interface RoomApi {
   accountHistory(): Promise<readonly HistoryEntryDto[]>;
   /** Which of these players of the history deleted their data. */
   forgottenPlayers(playerIds: readonly string[]): Promise<readonly string[]>;
+  /** The automatic filter reviews and classifies what the player wrote, before it is saved. */
+  previewMyDilemma(request: PreviewDilemmaRequestDto): Promise<PreviewDilemmaResponseDto>;
+  /** Saves a new private dilemma of the player, unless the filter rejects it. */
+  createMyDilemma(request: SaveDilemmaRequestDto): Promise<SaveDilemmaResponseDto>;
+  /** Saves the changes of a dilemma of the player, unless the filter rejects them. */
+  changeMyDilemma(
+    dilemmaId: string,
+    request: SaveDilemmaRequestDto,
+  ): Promise<SaveDilemmaResponseDto>;
+  /** The dilemmas of the player, those that need them first. */
+  myDilemmas(): Promise<MyDilemmasResponseDto['dilemmas']>;
+  /** A dilemma of the player, in that language, with its status and how it is doing. */
+  myDilemma(dilemmaId: string, language: string): Promise<MyDilemmaResponseDto>;
+  /** Drops the changes of a dilemma of the player that wait for the curation team. */
+  discardMyDilemmaChanges(dilemmaId: string): Promise<void>;
+  deleteMyDilemma(dilemmaId: string): Promise<void>;
 }
 
 /** The parameters of the link the app opened with that say where the visit came from. */
@@ -372,11 +402,12 @@ export function httpRoomApi({
         playedDilemmaIds,
         ...(leavingRoomId && { leavingRoomId }),
       }),
-    searchDilemmas: async (roomId, { category, q, after }) => {
+    searchDilemmas: async (roomId, { category, q, after, mine }) => {
       const query = new URLSearchParams();
       if (category) query.set('category', category);
       if (q) query.set('q', q);
       if (after) query.set('after', after);
+      if (mine) query.set('mine', 'true');
       const search = query.size > 0 ? `?${query.toString()}` : '';
       return call(
         'GET',
@@ -468,6 +499,22 @@ export function httpRoomApi({
     signOutOf: (accountToken) => call('POST', '/account/sign-out', NO_CONTENT, { accountToken }),
     uploadHistory: (entries) => call('POST', '/history', NO_CONTENT, { entries }),
     accountHistory: async () => (await call('GET', '/history', HistoryResponseDto)).entries,
+    previewMyDilemma: (request) =>
+      call('POST', '/my-dilemmas/preview', PreviewDilemmaResponseDto, request),
+    createMyDilemma: (request) => call('POST', '/my-dilemmas', SaveDilemmaResponseDto, request),
+    changeMyDilemma: (dilemmaId, request) =>
+      call('PUT', `/my-dilemmas/${encodeURIComponent(dilemmaId)}`, SaveDilemmaResponseDto, request),
+    myDilemmas: async () => (await call('GET', '/my-dilemmas', MyDilemmasResponseDto)).dilemmas,
+    myDilemma: (dilemmaId, language) =>
+      call(
+        'GET',
+        `/my-dilemmas/${encodeURIComponent(dilemmaId)}?${new URLSearchParams({ language }).toString()}`,
+        MyDilemmaResponseDto,
+      ),
+    discardMyDilemmaChanges: (dilemmaId) =>
+      call('POST', `/my-dilemmas/${encodeURIComponent(dilemmaId)}/discard-changes`, NO_CONTENT, {}),
+    deleteMyDilemma: (dilemmaId) =>
+      call('DELETE', `/my-dilemmas/${encodeURIComponent(dilemmaId)}`, NO_CONTENT),
     forgottenPlayers: async (playerIds) =>
       (await call('POST', '/history/forgotten-players', ForgottenPlayersResponseDto, { playerIds }))
         .forgotten,

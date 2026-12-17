@@ -120,10 +120,22 @@ import playArrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?url
 import trophy from '@material-symbols/svg-500/rounded/trophy-fill.svg?url';
 import person from '@material-symbols/svg-500/rounded/person-fill.svg?url';
 import publicFilled from '@material-symbols/svg-500/rounded/public-fill.svg?url';
+import editNote from '@material-symbols/svg-500/rounded/edit_note.svg?url';
+import sell from '@material-symbols/svg-500/rounded/sell.svg?url';
+import cake from '@material-symbols/svg-500/rounded/cake.svg?url';
+import personAlert from '@material-symbols/svg-500/rounded/person_alert.svg?url';
+import personAdd from '@material-symbols/svg-500/rounded/person_add.svg?url';
+import progressActivity from '@material-symbols/svg-500/rounded/progress_activity.svg?url';
 import styles from './icon.module.css';
 
 /** The Material Symbols the screens use, hosted with the app: never loaded from Google. */
 const ICONS = {
+  editNote,
+  sell,
+  cake,
+  personAlert,
+  personAdd,
+  progressActivity,
   verifiedUser,
   key,
   delete: deleteIcon,

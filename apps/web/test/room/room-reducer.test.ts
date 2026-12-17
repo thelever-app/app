@@ -42,6 +42,7 @@ const GAME_STATE: GameStateDto = {
     {
       dilemmaId: 'TestDilemma1',
       personInTheGap: null,
+      private: false,
       category: 'life-and-death',
       text: 'TestText1',
       options: [
@@ -52,6 +53,7 @@ const GAME_STATE: GameStateDto = {
     {
       dilemmaId: 'TestDilemma2',
       personInTheGap: null,
+      private: false,
       category: 'life-and-death',
       text: 'TestText2',
       options: [

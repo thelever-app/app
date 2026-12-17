@@ -38,7 +38,7 @@ export function PredictTheWorld({
   const { t } = useTranslation();
   return (
     <DistributionPredictCard
-      dilemma={{ ...dilemma, options: [...dilemma.options], personInTheGap: null }}
+      dilemma={{ ...dilemma, options: [...dilemma.options], personInTheGap: null, private: false }}
       vote={vote}
       prediction={prediction}
       personInTheGap={personInTheGap}

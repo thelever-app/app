@@ -25,6 +25,7 @@ export function sentPlayOf(game: ClaimedSentGame, position: number): SentPlay {
       options,
       category,
       personInTheGap,
+      private: false,
     })),
     answers: you.answers,
     players: game.members.map(({ memberId, nickname, avatar }) => ({
@@ -54,6 +55,9 @@ export function sentRevealOf(game: ClaimedSentGame, position: number): SentRevea
   return (
     reveal && {
       ...reveal,
+      // A sent game only plays dilemmas of the catalog.
+      private: false,
+      createdByYou: false,
       dilemmaReactions: [],
       voteReactions: [],
       yourReactions: { dilemma: null, votes: [] },

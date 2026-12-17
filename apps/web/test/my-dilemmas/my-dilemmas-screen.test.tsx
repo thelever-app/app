@@ -1,0 +1,214 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { MyDilemmaResponseDto } from '@thelever-app/protocol';
+import { describe, expect, it, vi } from 'vitest';
+import { ManageDilemmaScreen } from '../../src/my-dilemmas/manage-dilemma-screen.tsx';
+import type { MyDilemmaSummary } from '../../src/my-dilemmas/my-dilemmas.ts';
+import { MyDilemmasScreen } from '../../src/my-dilemmas/my-dilemmas-screen.tsx';
+import { fakeSession } from '../support/account.tsx';
+import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
+
+const SIGNED_IN = { session: fakeSession({ email: vi.fn(async () => 'ana@example.com') }) };
+
+function mine(text: string, overrides: Partial<MyDilemmaSummary> = {}): MyDilemmaSummary {
+  return {
+    dilemmaId: `test-${text}`,
+    language: 'es',
+    text,
+    status: 'private',
+    changesInReview: false,
+    category: 'honesty',
+    minimumAge: 16,
+    compromising: false,
+    hasGap: false,
+    ...overrides,
+  };
+}
+
+/** «La cartera», a private dilemma played in 4 games, with changes in review. */
+const WALLET: MyDilemmaResponseDto = {
+  dilemmaId: 'test-wallet',
+  language: 'es',
+  status: 'private',
+  category: 'honesty',
+  tags: ['dinero'],
+  minimumAge: 16,
+  compromising: false,
+  scale: 'everyday',
+  type: 'standard',
+  fixedOrder: false,
+  version: 1,
+  text: '¿Devuelves la cartera?',
+  options: [
+    { id: 'test-yes', text: 'Sí' },
+    { id: 'test-no', text: 'No' },
+  ],
+  changesInReview: null,
+  rejection: null,
+  statistics: {
+    games: 4,
+    answers: 19,
+    topReactions: [{ reaction: '🔥', count: 3 }],
+    voteSplit: null,
+  },
+};
+
+describe('MyDilemmasScreen', () => {
+  it('should list first the dilemmas that need the player, saying where each one stands', async () => {
+    // Arrange
+    const myDilemmas = vi.fn(async () => [
+      mine('TestPrivate', { minimumAge: 18, compromising: true }),
+      mine('TestWaiting', { status: 'in-review' }),
+      mine('TestRejected', { status: 'rejected' }),
+    ]);
+
+    // Act
+    const { t } = await renderAtRoute(<MyDilemmasScreen />, {
+      api: fakeRoomApi({ myDilemmas }),
+      account: SIGNED_IN,
+    });
+
+    // Assert
+    const rows = await screen.findAllByRole('link', {
+      name: /TestPrivate|TestWaiting|TestRejected/,
+    });
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining(t('myDilemmas.rejectedText')),
+      expect.stringContaining(t('myDilemmas.inReviewText')),
+      expect.stringContaining('Honestidad · +18 · Comprometido'),
+    ]);
+    expect(within(rows[0]!).getByText(t('myDilemmas.status.rejected'))).toBeDefined();
+  });
+
+  it('should say there are none yet, with the way to create one', async () => {
+    // Act
+    const { t, location } = await renderAtRoute(<MyDilemmasScreen />, { account: SIGNED_IN });
+    fireEvent.click(await screen.findByRole('link', { name: t('myDilemmas.create') }));
+
+    // Assert
+    expect(location()).toBe('/my-dilemmas/new');
+  });
+
+  it('should invite a player without an account to sign in, where their dilemmas are kept', async () => {
+    // Arrange
+    const { t, location } = await renderAtRoute(<MyDilemmasScreen />, {
+      at: '/my-dilemmas',
+      path: '/my-dilemmas',
+    });
+
+    // Act
+    fireEvent.click(screen.getByRole('link', { name: t('account.signIn') }));
+
+    // Assert
+    expect(location()).toBe('/sign-in');
+  });
+});
+
+describe('ManageDilemmaScreen', () => {
+  async function renderManage(api = fakeRoomApi({ myDilemma: vi.fn(async () => WALLET) })) {
+    const rendered = await renderAtRoute(<ManageDilemmaScreen />, {
+      api,
+      at: '/my-dilemmas/test-wallet',
+      path: '/my-dilemmas/:dilemmaId',
+    });
+    await screen.findByRole('heading', { name: WALLET.text });
+    return rendered;
+  }
+
+  it('should show how it plays, its statistics, and hide the vote split until enough answered', async () => {
+    // Act
+    const { t } = await renderManage();
+
+    // Assert
+    expect(screen.getByText('Honestidad · Desde 16 · Español')).toBeDefined();
+    expect(screen.getByText(t('myDilemmas.manage.games', { count: 4 }))).toBeDefined();
+    expect(screen.getByText(t('myDilemmas.manage.answers', { count: 19 }))).toBeDefined();
+    expect(screen.getByText(`${t('myDilemmas.manage.reactions')} 🔥`)).toBeDefined();
+    expect(screen.getByText(t('myDilemmas.manage.splitHidden', { minimum: 20 }))).toBeDefined();
+  });
+
+  it('should show the vote split of every language once 20 people answered', async () => {
+    // Arrange
+    const split = {
+      ...WALLET,
+      statistics: { ...WALLET.statistics, voteSplit: { answers: 20, percentages: [65, 35] } },
+    };
+
+    // Act
+    const { t } = await renderManage(fakeRoomApi({ myDilemma: vi.fn(async () => split) }));
+
+    // Assert
+    expect(screen.getByText(t('myDilemmas.manage.split'))).toBeDefined();
+    expect(screen.getByText('65 %')).toBeDefined();
+  });
+
+  it('should discard the changes in review, and show it as it plays again', async () => {
+    // Arrange
+    const pending = { ...WALLET, changesInReview: { ...WALLET, version: 2, text: 'Otra' } };
+    const myDilemma = vi.fn().mockResolvedValueOnce(pending).mockResolvedValue(WALLET);
+    const discardMyDilemmaChanges = vi.fn(async () => {});
+    const { t } = await renderManage(fakeRoomApi({ myDilemma, discardMyDilemmaChanges }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.manage.discard') }));
+
+    // Assert
+    await waitFor(() =>
+      expect(screen.queryByText(t('myDilemmas.manage.changesInReviewTitle'))).toBeNull(),
+    );
+    expect(discardMyDilemmaChanges).toHaveBeenCalledWith('test-wallet');
+  });
+
+  it('should delete it after confirming, back to «Mis dilemas»', async () => {
+    // Arrange
+    const deleteMyDilemma = vi.fn(async () => {});
+    const { t, location } = await renderManage(
+      fakeRoomApi({ myDilemma: vi.fn(async () => WALLET), deleteMyDilemma }),
+    );
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.manage.delete') }));
+    const asked = screen.getByRole('dialog', { name: t('myDilemmas.manage.deleteTitle') });
+    fireEvent.click(
+      within(asked).getByRole('button', { name: t('myDilemmas.manage.deleteConfirm') }),
+    );
+
+    // Assert
+    await waitFor(() => expect(location()).toBe('/my-dilemmas'));
+    expect(deleteMyDilemma).toHaveBeenCalledWith('test-wallet');
+  });
+
+  it('should give the statement of reasons of a dilemma the team rejected', async () => {
+    // Arrange
+    const rejected = {
+      ...WALLET,
+      status: 'rejected' as const,
+      rejection: { facts: 'TestFacts', rule: '4.2', decidedAt: '2026-12-10T10:00:00.000Z' },
+    };
+    const { t } = await renderManage(fakeRoomApi({ myDilemma: vi.fn(async () => rejected) }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.reasonsLink') }));
+
+    // Assert
+    const statement = screen.getByRole('dialog', { name: t('myDilemmas.reasons.rejectedTitle') });
+    expect(statement.textContent).toContain('TestFacts');
+    expect(statement.textContent).toContain(t('myDilemmas.reasons.whoTeam'));
+  });
+
+  it('should give the statement of reasons of a dilemma the team withdrew after reports', async () => {
+    // Arrange
+    const withdrawn = {
+      ...WALLET,
+      status: 'withdrawn' as const,
+      rejection: { facts: 'TestFacts', rule: '4.2', decidedAt: '2026-12-10T10:00:00.000Z' },
+    };
+    const { t } = await renderManage(fakeRoomApi({ myDilemma: vi.fn(async () => withdrawn) }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.reasonsLink') }));
+
+    // Assert
+    const statement = screen.getByRole('dialog', { name: t('myDilemmas.reasons.withdrawnTitle') });
+    expect(statement.textContent).toContain('TestFacts');
+  });
+});

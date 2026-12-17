@@ -40,6 +40,13 @@ import {
   YOUR_DATA_PATH,
 } from './settings/settings-paths.ts';
 import { useRememberedHistory } from './navigation/app-history.ts';
+import { ManageDilemmaScreen } from './my-dilemmas/manage-dilemma-screen.tsx';
+import {
+  EditDilemmaScreen,
+  MyDilemmasScreen,
+  NewDilemmaScreen,
+} from './my-dilemmas/my-dilemmas-screen.tsx';
+import { MY_DILEMMAS_PATH, NEW_DILEMMA_PATH } from './my-dilemmas/my-dilemmas.ts';
 
 /**
  * The addresses of the web. The room, not its game, has the address: it outlives the rematch,
@@ -93,6 +100,10 @@ function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefin
         <Route path={SIGN_IN_PATH} element={<SignInScreen />} />
         <Route path={SIGN_IN_LINK_PATH} element={<SignInLinkScreen />} />
         <Route path={HISTORY_PATH} element={<HistoryScreen />} />
+        <Route path={MY_DILEMMAS_PATH} element={<MyDilemmasScreen />} />
+        <Route path={NEW_DILEMMA_PATH} element={<NewDilemmaScreen />} />
+        <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId`} element={<ManageDilemmaScreen />} />
+        <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId/edit`} element={<EditDilemmaScreen />} />
         <Route path={`${HISTORY_PATH}/:gameId`} element={<HistoryEntryScreen />} />
         <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
       </Routes>

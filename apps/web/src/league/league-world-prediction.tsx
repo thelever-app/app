@@ -68,6 +68,7 @@ export function LeagueWorldPrediction({
           options: [...reading.options],
           category: reading.category,
           personInTheGap: null,
+          private: false,
         }}
         vote={vote}
         prediction={prediction}

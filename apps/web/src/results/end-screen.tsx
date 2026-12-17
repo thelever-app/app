@@ -89,9 +89,11 @@ export function EndScreen({
   const playedIds = inGame ? playedIn(game) : [];
   const played = playedIds.join();
   // A dilemma about someone of the group is left out: a small group it is sent to would not play it.
+  // A private one too: only the catalog is sent to a group.
   const playedDilemmas = game.dilemmas.filter(
-    ({ dilemmaId, text, options }) =>
+    ({ dilemmaId, text, options, private: isPrivate }) =>
       playedIds.includes(dilemmaId) &&
+      !isPrivate &&
       ![text, ...options.map((option) => option.text)].some((written) =>
         written.includes(GAP_MARKER),
       ),

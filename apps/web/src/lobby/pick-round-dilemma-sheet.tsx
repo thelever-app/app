@@ -1,19 +1,37 @@
+import { GAP_MARKER } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { CATEGORIES, type Category } from './categories.ts';
 import { MoreDilemmas } from './more-dilemmas.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
+import type { MyDilemmaSummary } from '../my-dilemmas/my-dilemmas.ts';
 import {
   type DilemmaSource,
   type FoundDilemma,
+  myRoomDilemmas,
   roomDilemmas,
   useDilemmaSearch,
 } from './use-dilemma-search.ts';
 import styles from './pick-round-dilemma-sheet.module.css';
 import sheet from './sheet.module.css';
+
+/** Where the picker looks: the catalog, or the dilemmas the player created. */
+type Tab = 'catalog' | 'mine';
+
+/** «Mis dilemas», beside the catalog, where the player puts one of their own dilemmas. */
+export interface MyDilemmasTab {
+  /** Where the player's own dilemmas that suit the room are searched; none without an account. */
+  readonly source: DilemmaSource | undefined;
+  /** Every dilemma of the player, once known: to open on them, and to show those in review. */
+  readonly dilemmas: readonly MyDilemmaSummary[] | undefined;
+  /** With no dilemma yet, «Crear un dilema» makes the round a new one and opens the form. */
+  readonly onCreate: () => void;
+  /** Without an account, to sign in, where their dilemmas are kept. */
+  readonly onSignIn: () => void;
+}
 
 interface PickRoundDilemmaSheetProps {
   /** Where the dilemmas are searched: those that suit the room, or the game to send. */
@@ -28,6 +46,8 @@ interface PickRoundDilemmaSheetProps {
   readonly taken: ReadonlyMap<string, number>;
   readonly onPick: (dilemma: FoundDilemma) => void;
   readonly onClose: () => void;
+  /** «Mis dilemas», where the room lets the player put a dilemma of their own. */
+  readonly mine?: MyDilemmasTab | undefined;
 }
 
 /**
@@ -42,15 +62,34 @@ export function PickRoundDilemmaSheet({
   taken,
   onPick,
   onClose,
+  mine,
 }: PickRoundDilemmaSheetProps) {
   const { t } = useTranslation();
+  const tabsId = useId();
   const [category, setCategory] = useState<Category | undefined>(undefined);
   const [text, setText] = useState('');
   // The one checked, once the player taps it; the one the round has until then.
   const [chosen, setChosen] = useState<FoundDilemma | undefined>(undefined);
   const chosenId = chosen?.dilemmaId ?? current;
-  const search = useDilemmaSearch(source, { category, text });
-  const found = search.status === 'failed' ? [] : search.dilemmas;
+  // The tab the player chose; until then, their dilemmas if they have any, once known.
+  const [tabChosen, setTab] = useState<Tab | undefined>(undefined);
+  const tab = tabChosen ?? openingTab(mine);
+  const inMine = tab === 'mine' && mine !== undefined;
+  const search = useDilemmaSearch(inMine && mine.source ? mine.source : source, { category, text });
+  const searched = search.status === 'failed' || tab === undefined ? [] : search.dilemmas;
+  // Without an account, or with no dilemma yet, the tab of the player's dilemmas invites instead.
+  const invitation = !inMine
+    ? undefined
+    : mine.source === undefined
+      ? 'sign-in'
+      : mine.dilemmas?.length === 0 && search.status === 'found' && searched.length === 0
+        ? 'create'
+        : undefined;
+  const found = invitation ? [] : searched;
+  const inReview =
+    inMine && !invitation
+      ? inReviewMatching(mine.dilemmas ?? [], category, text, t('pickDilemmas.someone'))
+      : [];
 
   const confirm = () => {
     if (chosen && chosen.dilemmaId !== current) onPick(chosen);
@@ -73,6 +112,24 @@ export function PickRoundDilemmaSheet({
                 {t('pickDilemmas.title', { number: roundNumber })}
               </Dialog.Title>
             </div>
+            {mine && (
+              <div className={styles.tabs} role="tablist" aria-label={t('pickDilemmas.sources')}>
+                {(['catalog', 'mine'] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    role="tab"
+                    id={`${tabsId}-${option}`}
+                    aria-selected={tab === option}
+                    aria-controls={`${tabsId}-panel`}
+                    className={styles.tab}
+                    onClick={() => setTab(option)}
+                  >
+                    {t(`pickDilemmas.${option}`)}
+                  </button>
+                ))}
+              </div>
+            )}
             <label className={styles.searchField}>
               <Icon name="search" size={22} />
               <input
@@ -103,11 +160,42 @@ export function PickRoundDilemmaSheet({
               ))}
             </div>
           </header>
-          <div className={styles.list} aria-busy={search.status === 'searching'}>
-            <p className={sheet.hint}>{hint ?? t('pickDilemmas.hint')}</p>
-            {search.status === 'found' && found.length === 0 && (
-              <p className={sheet.hint}>{t('pickDilemmas.empty')}</p>
+          <div
+            className={styles.list}
+            aria-busy={search.status === 'searching' || tab === undefined}
+            {...(mine && {
+              id: `${tabsId}-panel`,
+              role: 'tabpanel',
+              'aria-labelledby': `${tabsId}-${tab ?? 'catalog'}`,
+            })}
+          >
+            {invitation === 'sign-in' && (
+              <Invitation
+                icon="accountCircle"
+                title={t('pickDilemmas.signInTitle')}
+                action={t('account.signIn')}
+                onAction={() => mine?.onSignIn()}
+              />
             )}
+            {invitation === 'create' && (
+              <Invitation
+                icon="editNote"
+                title={t('pickDilemmas.mineEmptyTitle')}
+                text={t('pickDilemmas.mineEmptyText')}
+                action={t('pickDilemmas.create')}
+                onAction={() => mine?.onCreate()}
+              />
+            )}
+            {!invitation && tab !== undefined && (
+              <p className={sheet.hint}>
+                {inMine ? t('pickDilemmas.mineHint') : (hint ?? t('pickDilemmas.hint'))}
+              </p>
+            )}
+            {!invitation &&
+              search.status === 'found' &&
+              tab !== undefined &&
+              found.length === 0 &&
+              inReview.length === 0 && <p className={sheet.hint}>{t('pickDilemmas.empty')}</p>}
             <div className={styles.dilemmas} role="radiogroup" aria-label={t('pickDilemmas.list')}>
               {found.map((dilemma) => {
                 const inRound = taken.get(dilemma.dilemmaId);
@@ -171,8 +259,28 @@ export function PickRoundDilemmaSheet({
                   </button>
                 );
               })}
+              {inReview.map((dilemma) => (
+                <button
+                  key={dilemma.dilemmaId}
+                  type="button"
+                  role="radio"
+                  aria-checked={false}
+                  aria-disabled
+                  className={`${sheet.dilemma} ${styles.dilemma}`}
+                >
+                  <Icon name="hourglass" size={22} />
+                  <span className={sheet.dilemmaText}>
+                    <span className={sheet.dilemmaTitle}>
+                      <DilemmaText text={dilemma.text} personInTheGap={t('pickDilemmas.someone')} />
+                    </span>
+                    <span className={`${sheet.dilemmaMeta} ${styles.taken}`}>
+                      {t('pickDilemmas.inReview')}
+                    </span>
+                  </span>
+                </button>
+              ))}
             </div>
-            <MoreDilemmas search={search} />
+            {!invitation && tab !== undefined && <MoreDilemmas search={search} />}
           </div>
           <footer className={styles.footer}>
             <button
@@ -192,12 +300,95 @@ export function PickRoundDilemmaSheet({
   );
 }
 
+/** The tab the picker opens on: the player's dilemmas if they have any, once known. */
+function openingTab(mine: MyDilemmasTab | undefined): Tab | undefined {
+  if (mine?.source === undefined) return 'catalog';
+  if (mine.dilemmas === undefined) return undefined;
+  return mine.dilemmas.length > 0 ? 'mine' : 'catalog';
+}
+
+/** The player's dilemmas still in review that match the category and what was typed. */
+function inReviewMatching(
+  dilemmas: readonly MyDilemmaSummary[],
+  category: Category | undefined,
+  text: string,
+  someone: string,
+): MyDilemmaSummary[] {
+  const typed = text.trim().toLocaleLowerCase();
+  return dilemmas.filter(
+    (dilemma) =>
+      dilemma.status === 'in-review' &&
+      (category === undefined || dilemma.category === category) &&
+      dilemma.text.replaceAll(GAP_MARKER, someone).toLocaleLowerCase().includes(typed),
+  );
+}
+
+interface InvitationProps {
+  readonly icon: 'accountCircle' | 'editNote';
+  readonly title: string;
+  readonly text?: string | undefined;
+  readonly action: string;
+  readonly onAction: () => void;
+}
+
+/** In place of the dilemmas of the player: to sign in, or to create the first one. */
+function Invitation({ icon, title, text, action, onAction }: InvitationProps) {
+  return (
+    <div className={styles.invitation}>
+      <span aria-hidden="true" className={styles.invitationIcon}>
+        <Icon name={icon} size={28} />
+      </span>
+      <p className={styles.invitationTitle}>{title}</p>
+      {text && <p className={sheet.hint}>{text}</p>}
+      <button type="button" className={sheet.primary} onClick={onAction}>
+        {action}
+      </button>
+    </div>
+  );
+}
+
 /** The sheet, searching the dilemmas that suit the room. */
 export function RoomPickRoundDilemmaSheet({
   roomId,
+  mine,
   ...props
-}: Omit<PickRoundDilemmaSheetProps, 'source' | 'hint'> & { readonly roomId: string }) {
+}: Omit<PickRoundDilemmaSheetProps, 'source' | 'hint' | 'mine'> & {
+  readonly roomId: string;
+  /** «Mis dilemas», whose dilemmas the sheet asks for once the player has an account. */
+  readonly mine?:
+    (Pick<MyDilemmasTab, 'onCreate' | 'onSignIn'> & { readonly signedIn: boolean }) | undefined;
+}) {
   const api = useRoomApi();
   const source = useMemo(() => roomDilemmas(api, roomId), [api, roomId]);
-  return <PickRoundDilemmaSheet source={source} {...props} />;
+  const own = useMemo(() => myRoomDilemmas(api, roomId), [api, roomId]);
+  const signedIn = mine?.signedIn ?? false;
+  const [dilemmas, setDilemmas] = useState<readonly MyDilemmaSummary[] | undefined>(undefined);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let current = true;
+    api.myDilemmas().then(
+      (found) => current && setDilemmas(found),
+      // Without them, the sheet opens on the catalog, and the tab searches as ever.
+      () => current && setDilemmas([]),
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, signedIn]);
+
+  return (
+    <PickRoundDilemmaSheet
+      source={source}
+      mine={
+        mine && {
+          onCreate: mine.onCreate,
+          onSignIn: mine.onSignIn,
+          source: signedIn ? own : undefined,
+          dilemmas,
+        }
+      }
+      {...props}
+    />
+  );
 }

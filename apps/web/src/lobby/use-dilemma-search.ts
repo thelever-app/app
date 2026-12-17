@@ -51,6 +51,14 @@ export function roomDilemmas(api: RoomApi, roomId: string): DilemmaSource {
   return { key: roomId, search: (criteria) => api.searchDilemmas(roomId, criteria) };
 }
 
+/** The dilemmas the player created that suit the room, approved for it. */
+export function myRoomDilemmas(api: RoomApi, roomId: string): DilemmaSource {
+  return {
+    key: `${roomId}|mine`,
+    search: (criteria) => api.searchDilemmas(roomId, { ...criteria, mine: true }),
+  };
+}
+
 /** How long the player has to stop typing before the search goes out. */
 export const TYPING_PAUSE_MS = 300;
 
