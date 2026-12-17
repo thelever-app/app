@@ -1,9 +1,11 @@
 import type { InMemoryDilemmaCatalog, InMemoryDilemmaStatus } from '@thelever-app/game/in-memory';
 import {
+  type AccountEmails,
   GetModerationNoticesUseCase,
   GetUndecidedIssuesUseCase,
   type ModeratedDilemmas,
   ReadDecisionUseCase,
+  type RejectionReasons,
   ReceiveDilemmaReportUseCase,
   ReceiveIllegalContentNoticeUseCase,
   ReceiveNicknameReportUseCase,
@@ -11,6 +13,7 @@ import {
   SendIssueEventUseCase,
 } from '@thelever-app/moderation';
 import {
+  InMemoryAccountEmails,
   InMemoryIssueRepository,
   InMemoryIssueTracker,
   InMemoryMailer,
@@ -33,21 +36,44 @@ export const TEAM_RULE = '4.2';
 
 /**
  * The dilemmas of the tests as Moderation sees them, in the catalog Game plays from in the
- * application: a link of the public web points to the dilemma of the tests of that number.
+ * application: a link of the public web points to the dilemma of the tests of that number. The
+ * dilemmas players create, which the test catalog does not have, are those of Dilemmas.
  */
 export class ModerationOfTheTestCatalog implements ModeratedDilemmas {
   readonly #catalog: InMemoryDilemmaCatalog;
   readonly #ids: readonly string[];
   readonly #texts: Map<string, string>;
   readonly #before = new Map<string, InMemoryDilemmaStatus>();
+  readonly #created: ModeratedDilemmas | undefined;
 
   constructor(
     catalog: InMemoryDilemmaCatalog,
     dilemmas: readonly { readonly dilemmaId: string; readonly text: string }[],
+    created?: ModeratedDilemmas,
   ) {
     this.#catalog = catalog;
     this.#ids = dilemmas.map(({ dilemmaId }) => dilemmaId);
     this.#texts = new Map(dilemmas.map(({ dilemmaId, text }) => [dilemmaId, text]));
+    this.#created = created;
+  }
+
+  /** The dilemmas a player created, which only Dilemmas has. */
+  #createdOne(dilemmaId: string): ModeratedDilemmas | undefined {
+    if (!this.#created || this.#texts.has(dilemmaId)) return undefined;
+    try {
+      this.#catalog.statusOf(dilemmaId);
+      return undefined;
+    } catch {
+      return this.#created;
+    }
+  }
+
+  async approve(dilemmaId: string, version: number): Promise<boolean> {
+    return (await this.#createdOne(dilemmaId)?.approve(dilemmaId, version)) ?? false;
+  }
+
+  async reject(dilemmaId: string, version: number, reasons: RejectionReasons): Promise<boolean> {
+    return (await this.#createdOne(dilemmaId)?.reject(dilemmaId, version, reasons)) ?? false;
   }
 
   /** Learns the text of a dilemma made up by a scenario, such as a daily dilemma, to tell it. */
@@ -67,27 +93,35 @@ export class ModerationOfTheTestCatalog implements ModeratedDilemmas {
 
   /** Each dilemma of the tests is a family of its own: they have no translations. */
   async familyOf(dilemmaId: string): Promise<readonly string[]> {
-    return [dilemmaId];
+    return (await this.#createdOne(dilemmaId)?.familyOf(dilemmaId)) ?? [dilemmaId];
   }
 
   async textOf(dilemmaId: string): Promise<string | null> {
+    const created = this.#createdOne(dilemmaId);
+    if (created) return created.textOf(dilemmaId);
     return this.#texts.get(dilemmaId) ?? null;
   }
 
   async hide(dilemmaId: string): Promise<void> {
+    const created = this.#createdOne(dilemmaId);
+    if (created) return created.hide(dilemmaId);
     if (this.#before.has(dilemmaId)) return;
     this.#before.set(dilemmaId, this.#catalog.statusOf(dilemmaId));
     this.#catalog.changeStatus(dilemmaId, 'hidden-by-reports');
   }
 
   async restore(dilemmaId: string): Promise<void> {
+    const created = this.#createdOne(dilemmaId);
+    if (created) return created.restore(dilemmaId);
     const before = this.#before.get(dilemmaId);
     if (before === undefined) return;
     this.#before.delete(dilemmaId);
     this.#catalog.changeStatus(dilemmaId, before);
   }
 
-  async withdraw(dilemmaId: string): Promise<void> {
+  async withdraw(dilemmaId: string, reasons: RejectionReasons): Promise<void> {
+    const created = this.#createdOne(dilemmaId);
+    if (created) return created.withdraw(dilemmaId, reasons);
     this.#catalog.changeStatus(dilemmaId, 'withdrawn');
   }
 }
@@ -111,6 +145,7 @@ export function moderationInMemory({
   storage,
   tracker = new InMemoryIssueTracker(),
   mailer = new InMemoryMailer(),
+  accounts = new InMemoryAccountEmails(),
   runCommand = (command) => command(),
 }: {
   readonly dilemmas: ModeratedDilemmas;
@@ -120,6 +155,8 @@ export function moderationInMemory({
   readonly storage?: ModerationStorage;
   readonly tracker?: InMemoryIssueTracker;
   readonly mailer?: InMemoryMailer;
+  /** The emails of the accounts, which the decisions on what a player created are written to. */
+  readonly accounts?: AccountEmails;
   readonly runCommand?: <T>(command: () => Promise<T>) => Promise<T>;
 }) {
   let next = 1;
@@ -128,7 +165,14 @@ export function moderationInMemory({
   const outbox = storage?.outbox ?? new InMemoryOutbox();
   const notices = storage?.notices ?? new InMemoryModerationNoticeRepository();
   const ports = { issues, outbox, dilemmas, nicknames, idGenerator, clock };
-  const send = new SendIssueEventUseCase({ issues, outbox, tracker, mailer, dilemmas });
+  const send = new SendIssueEventUseCase({
+    issues,
+    outbox,
+    tracker,
+    mailer,
+    dilemmas,
+    accounts,
+  });
   const read = new ReadDecisionUseCase({
     issues,
     outbox,
@@ -143,6 +187,8 @@ export function moderationInMemory({
   const undecided = new GetUndecidedIssuesUseCase(issues);
   return {
     issues,
+    outbox,
+    idGenerator,
     notices,
     tracker,
     mailer,

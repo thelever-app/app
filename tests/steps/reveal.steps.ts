@@ -4,6 +4,7 @@ import type { RankedView, RevealView } from '../support/driver.ts';
 import { OPTION_TEXTS } from '../support/test-catalog.ts';
 import type { GameWorld } from '../support/world.ts';
 import { everyTitle } from './end-of-the-game.steps.ts';
+import { firstDilemmaIsPrivateOf } from './my-dilemmas.steps.ts';
 
 const POSITIONS: Record<string, number> = { first: 1, second: 2, third: 3 };
 
@@ -39,6 +40,20 @@ Given(
   'a room with players {string}, {string} and {string} and {int} dilemmas',
   async function (this: GameWorld, first: string, second: string, third: string, count: number) {
     await roomWith(this, [first, second, third], count);
+  },
+);
+
+Given(
+  'a room with players {string}, {string}, {string}, {string} and {string}',
+  async function (
+    this: GameWorld,
+    first: string,
+    second: string,
+    third: string,
+    fourth: string,
+    fifth: string,
+  ) {
+    await roomWith(this, [first, second, third, fourth, fifth], 3);
   },
 );
 
@@ -287,11 +302,45 @@ Given('the first dilemma comes from the catalog', function (this: GameWorld) {
   // Every dilemma the driver picks for the game comes from the catalog.
 });
 
+// Who chose a dilemma for its round is not who created it: only a private dilemma has a creator
+// the reveal can show, and only its creator knows it is theirs.
+Given(
+  'the first dilemma is a private dilemma of {string}',
+  async function (this: GameWorld, creator: string) {
+    await firstDilemmaIsPrivateOf(this, creator);
+  },
+);
+
+Then(
+  '{string} and {string} see that it is a private dilemma of {string}',
+  async function (this: GameWorld, first: string, second: string, creator: string) {
+    for (const viewer of [first, second]) {
+      const reveal = await revealSeenBy(this, viewer);
+      assert.equal(reveal.privateDilemma, true, `${viewer} does not see it is private`);
+      assert.equal(reveal.chosenBy, creator, viewer);
+      assert.equal(reveal.yourPrivateDilemma, false, viewer);
+    }
+  },
+);
+
+Then(
+  '{string} sees that it is her private dilemma',
+  async function (this: GameWorld, creator: string) {
+    const reveal = await revealSeenBy(this, creator);
+    assert.equal(reveal.privateDilemma, true);
+    assert.equal(reveal.yourPrivateDilemma, true);
+  },
+);
+
 Then('no player sees who created it', async function (this: GameWorld) {
   for (const viewer of this.present()) {
     const reveal = await revealSeenBy(this, viewer);
-    assert.equal(reveal.chosenBy, null);
-    assert.ok(!/creat|author/i.test(JSON.stringify(reveal)), `${viewer} sees who created it`);
+    if (reveal.privateDilemma) {
+      assert.equal(reveal.chosenBy, null, `${viewer} sees who created it`);
+      assert.equal(reveal.yourPrivateDilemma, viewer === this.player, viewer);
+    } else {
+      assert.equal(reveal.yourPrivateDilemma, false, `${viewer} sees it as theirs`);
+    }
   }
 });
 
@@ -375,7 +424,7 @@ Given(
   async function (this: GameWorld, player: string) {
     this.beforeTheGame();
     const host = await this.host();
-    assert.ok(await this.driver.tryToSetRound(host, 1, { origin: 'players' }));
+    assert.ok(await this.driver.tryToSetRound(host, 1, { origin: 'specific' }));
     await this.isInTheRoom(player);
     const dilemmaId = await this.unusedDilemma();
     assert.ok(await this.driver.chooseRoundDilemma(player, 1, dilemmaId), `${player} cannot`);
@@ -1055,3 +1104,14 @@ Then(
     assert.ok(ranked.titles.includes(title), `${player} has no badge of ${title}`);
   },
 );
+
+// Sharing a private dilemma
+
+Then('{string} is offered to share the result', async function (this: GameWorld, viewer: string) {
+  assert.equal(await this.driver.offeredToShareTheResult(viewer), true);
+});
+
+// Said of another player right after the step above: they are not offered to share it.
+Then('{string} is not', async function (this: GameWorld, viewer: string) {
+  assert.equal(await this.driver.offeredToShareTheResult(viewer), false);
+});

@@ -40,10 +40,16 @@ Feature: Create a room
     Then the host enters the lobby with that avatar
 
   @ui
-  Scenario: The host leaves a round to the players
+  Scenario: The rounds are changed in the lobby, not in the settings
     Given a host in the lobby
-    When the host sets round 3 as chosen by the players
-    Then every player in the lobby can choose the dilemma of round 3
+    Then the host can change the rounds in the lobby
+    And the settings of the room have no rounds
+
+  @ui
+  Scenario: Putting a dilemma in a round does not make the room custom
+    Given a host who created a room with the ambience "Spicy"
+    When "Luis" puts a dilemma in round 3
+    Then everyone in the lobby sees that the room is "Spicy"
 
   @ui
   Scenario: The player chooses an ambience to create a room
@@ -142,9 +148,9 @@ Feature: Create a room
     Then everyone in the lobby sees that the room is "Spicy"
 
   @ui
-  Scenario: Everything an ambience sets can be changed in the settings
+  Scenario: Everything an ambience sets can be changed
     Given a host who created a room with the ambience "Spicy no filter"
-    When the host sets round 2 to any content
+    When the host sets round 2 to any content in the lobby
     Then round 2 is random with any content
     And the room keeps every other setting of "Spicy no filter"
     And everyone in the lobby sees that the room is "Custom"
@@ -175,10 +181,11 @@ Feature: Create a room
   Scenario: The host chooses an ambience in the settings
     Given a host who created a room with the ambience "Classic"
     And has set the time per dilemma to 45 seconds
-    And has chosen a specific dilemma for round 3
+    And has chosen a specific dilemma suitable from 16 for round 3
     When the host chooses the ambience "Spicy no filter" in the settings and saves
     Then the room has the configuration of "Spicy no filter"
-    And round 3 is random
+    And round 3 keeps its dilemma
+    And the rounds without a dilemma follow "Spicy no filter"
     And the time per dilemma is 45 seconds
 
   Scenario Outline: The game records the ambience
@@ -218,8 +225,8 @@ Feature: Create a room
 
   @ui
   Scenario: Each player sees the rounds of the lobby in their language
-    Given round 1 has a specific dilemma with an English translation
-    And "Luis" joins the room
+    Given "Luis" joins the room
+    And "Luis" has put in round 1 a specific dilemma with an English translation
     When "Luis" uses the app in English
     Then "Luis" sees round 1 in English
 
@@ -231,11 +238,11 @@ Feature: Create a room
     And the host can show the QR full screen
 
   @ui
-  Scenario: The other players see the configuration without changing it
+  Scenario: The other players see the settings without changing them
     Given a lobby with the host "Ana" and the player "Luis"
-    When "Ana" changes the configuration
-    Then "Luis" sees the rounds, the summary of the new configuration and the type of room
-    And "Luis" has no option to change the configuration
+    When "Ana" changes the time per dilemma
+    Then "Luis" sees the summary of the new configuration and the type of room
+    And "Luis" has no option to change the settings
 
   @ui
   Scenario: The lobby shows who is in the room in real time
@@ -273,18 +280,6 @@ Feature: Create a room
     Given a host who creates a room without marking it as adults only
     When the host starts the game
     Then every dilemma of the game is suitable from age 16
-
-  @ui @todo
-  Scenario Outline: The host chooses where the dilemmas come from
-    Given a host with an account and private dilemmas
-    When the host chooses "<source>" as the source of dilemmas
-    Then the game uses <dilemmas>
-
-    Examples:
-      | source          | dilemmas                              |
-      | catalog         | only dilemmas from the catalog        |
-      | my private ones | only the private dilemmas of the host |
-      | mix             | private dilemmas and catalog dilemmas |
 
   @ui
   Scenario: The host chooses a specific dilemma for a round
@@ -440,28 +435,22 @@ Feature: Create a room
     Then round 2 plays a dilemma suitable from 16 that is not compromising
 
   @ui @screen
-  Scenario: The rounds of the settings are folded into a summary line
-    Given a host who opens the settings of a room created with the ambience "Spicy"
+  Scenario: The rounds of the lobby are folded into a summary line
+    Given a player in the lobby of a room created with the ambience "Spicy"
     Then every round is folded and shows its number, where its dilemma comes from and its content
     And round 2 says "+18"
 
   @ui @screen
   Scenario: Only one round is unfolded at a time
-    Given a host in the settings with round 2 unfolded
-    When the host unfolds round 5
+    Given a player in the lobby with round 2 unfolded
+    When the player unfolds round 5
     Then round 5 is unfolded
     And round 2 is folded
 
   @ui @screen
-  Scenario: The host folds a round with "Done"
-    Given a host in the settings with round 2 unfolded
-    When the host presses "Done" in round 2
-    Then every round is folded
-
-  @ui @screen
   Scenario: A new round is unfolded
-    Given a host in the settings of a room with 8 rounds
-    When the host adds a round
+    Given a player in the lobby of a room with 8 rounds
+    When the player adds a round
     Then round 9 is unfolded
 
   @ui @screen

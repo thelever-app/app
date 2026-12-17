@@ -80,7 +80,12 @@ import {
   DilemmaNotSuitableError,
   DuplicateDilemmaError,
   InvalidRoomSettingError,
-  RoundNotForPlayersError,
+  RandomRoundError,
+  RoundOfAnotherPlayerError,
+  NotChooserError,
+  DilemmaAlreadyPlayedError,
+  DilemmaNotFoundError as GameDilemmaNotFoundError,
+  ChangeRoundsUseCase,
   RoundTakenError,
   EraseGameDataUseCase,
   ExportLikesUseCase,
@@ -153,7 +158,15 @@ import {
   TEAM_REASONS,
 } from './moderation-of-the-tests.ts';
 import {
+  AdultsOnlyDilemmaForAMinorError,
+  DilemmaRejectedByFilterError,
+  GAP_MARKER as DILEMMA_GAP_MARKER,
   AlreadyVotedError,
+  ApproveDilemmaVersionUseCase,
+  FindDilemmaFamilyUseCase,
+  FindDilemmaOfReferenceUseCase,
+  ModerateDilemmaUseCase,
+  RejectDilemmaVersionUseCase,
   Dilemma,
   FindCandidatesUseCase,
   DilemmaNotFoundError,
@@ -250,7 +263,17 @@ import {
   PublishedDilemmasCatalog,
 } from '@thelever-app/integrations/game';
 import { ModerationWorldNicknameReports } from '@thelever-app/integrations/dilemmas';
-import { RoomNicknamesForModeration } from '@thelever-app/integrations/moderation';
+import {
+  CatalogDilemmasForModeration,
+  RoomNicknamesForModeration,
+} from '@thelever-app/integrations/moderation';
+import { CatalogOfTheTests } from './catalog-of-the-tests.ts';
+import {
+  myDilemmasInMemory,
+  scriptedFilterOfTheTests,
+  TRAIT_WORDS,
+} from './acceptance-my-dilemmas.ts';
+import assert from 'node:assert/strict';
 import {
   buildSite,
   type BuiltSite,
@@ -277,6 +300,8 @@ import {
   AMBIENCE_SETTINGS,
   ClientMessageDto,
   LanguageDto,
+  PreviewDilemmaRequestDto,
+  SaveDilemmaRequestDto,
   type TitleDto,
 } from '@thelever-app/protocol';
 import type {
@@ -284,7 +309,9 @@ import type {
   Ambience,
   AmbienceCardView,
   AmbienceOption,
-  SettingsRoundView,
+  LobbyRoundView,
+  PreviewNotesView,
+  ClassificationPart,
   AnswerPlan,
   CardView,
   CatalogEntry,
@@ -295,6 +322,13 @@ import type {
   Declaration,
   DeviceOptions,
   CreditsView,
+  DilemmaDraft,
+  DilemmaPreviewView,
+  DilemmaTranslationView,
+  MyDilemmaDetailView,
+  MyDilemmaView,
+  SaveDilemmaOutcome,
+  StatementOfReasonsView,
   DonationLinks,
   FundingView,
   FirstAccessScreen,
@@ -358,6 +392,19 @@ import {
   TEST_DILEMMAS,
   TWO_OPTION_DILEMMA_IDS,
 } from './test-catalog.ts';
+
+/** Why the automatic filter did not approve a dilemma, as its creator reads it. */
+function statementOfTheFilter(
+  reasons: readonly { readonly rule: string; readonly facts: string }[],
+): StatementOfReasonsView | null {
+  const [reason] = reasons;
+  return reason
+    ? { rule: reason.rule, facts: reason.facts, decidedBy: 'automatic', howToAppeal: true }
+    : null;
+}
+
+/** The languages of the app, which every dilemma is translated into. */
+const APP_LANGUAGES = ['es', 'en', 'fr', 'de', 'it', 'pt', 'ca'];
 
 /** Test data: the vote the driver casts when a step does not say which one; the first option. */
 const VOTE = 'option-1';
@@ -491,6 +538,42 @@ function optionIdOf(dilemmaId: string, text: string): string {
   return option.optionId;
 }
 
+/**
+ * The text of the option as the game shows it to a player: a dilemma of the test data by its own
+ * text, and one a player created as the game gives it.
+ */
+function optionTextIn(state: GetGameStateOutput, dilemmaId: string, optionId: string): string {
+  if (DILEMMAS.some((dilemma) => dilemma.dilemmaId === dilemmaId)) {
+    return optionTextOf(dilemmaId, optionId);
+  }
+  const option = state.dilemmas
+    .find((dilemma) => dilemma.dilemmaId === dilemmaId)
+    ?.options.find((candidate) => candidate.optionId === optionId);
+  if (!option) throw new Error(`Dilemma ${dilemmaId} has no option ${optionId}`);
+  return option.text;
+}
+
+/**
+ * The option of the dilemma as the game gives it to a player with that text, or the first one: by
+ * the test data for its dilemmas, and as the game shows it for one a player created.
+ */
+function voteIn(
+  dilemma: {
+    readonly dilemmaId: string;
+    readonly options: readonly { readonly optionId: string; readonly text: string }[];
+  },
+  text?: string,
+): string {
+  if (DILEMMAS.some(({ dilemmaId }) => dilemmaId === dilemma.dilemmaId)) {
+    return text ? optionIdOf(dilemma.dilemmaId, text) : VOTE;
+  }
+  const option = text
+    ? dilemma.options.find((candidate) => candidate.text.toLowerCase() === text.toLowerCase())
+    : dilemma.options[0];
+  if (!option) throw new Error(`Dilemma ${dilemma.dilemmaId} has no option "${text}"`);
+  return option.optionId;
+}
+
 function optionTextOf(dilemmaId: string, optionId: string): string {
   const option = DILEMMAS.find((dilemma) => dilemma.dilemmaId === dilemmaId)?.options.find(
     (candidate) => candidate.optionId === optionId,
@@ -523,31 +606,37 @@ function historyGameViewOf(entry: HistoryEntry, forgotten: ReadonlySet<string>):
 }
 
 function roundViewOf(round: LobbyRound): RoundView {
-  switch (round.origin) {
-    case 'random':
-      return { origin: 'random', categories: round.categories, content: round.content };
-    case 'specific':
-      return { origin: 'specific', dilemmaId: round.dilemma.dilemmaId };
-    case 'players':
-      return { origin: 'players', dilemmaId: round.dilemma?.dilemmaId ?? null };
+  if (round.origin === 'random') {
+    return { origin: 'random', categories: round.categories, content: round.content };
   }
+  return { origin: round.origin, putBy: round.putBy, dilemmaId: round.dilemma?.dilemmaId ?? null };
 }
 
-/** A round of the room as the host would set it again, with its id so it stays the same round. */
+/** A round of the room as a player would set it again, with its id so it stays the same round. */
 function roundChangeOf(round: LobbyRound): RoundChange {
-  switch (round.origin) {
-    case 'random':
-      return {
-        id: round.roundId,
-        origin: 'random',
-        categories: round.categories,
-        content: round.content,
-      };
-    case 'specific':
-      return { id: round.roundId, origin: 'specific', dilemmaId: round.dilemma.dilemmaId };
-    case 'players':
-      return { id: round.roundId, origin: 'players' };
+  if (round.origin === 'random') {
+    return {
+      id: round.roundId,
+      origin: 'random',
+      categories: round.categories,
+      content: round.content,
+    };
   }
+  return { id: round.roundId, origin: round.origin };
+}
+
+/** A round as the room takes it: the dilemma of a specific round is put apart. */
+function roundChangeOfSetting(setting: RoundSetting, id?: number): RoundChange {
+  const withId = id === undefined ? {} : { id };
+  if (setting.origin === 'random') {
+    return {
+      ...withId,
+      origin: 'random',
+      categories: setting.categories,
+      ...(setting.content && { content: setting.content }),
+    };
+  }
+  return { ...withId, origin: setting.origin };
 }
 
 /** What the steps to send a game hold on a device, before sending and once sent. */
@@ -784,15 +873,60 @@ interface AcceptancePlayer {
 /** Test data: how many dilemmas each game a step plays on a device has, to keep it short. */
 const DILEMMAS_OF_A_GAME_PLAYED = 1;
 
+/** What the room turns down when a player changes a round or puts its dilemma: the lobby offers none. */
+const ROUND_REFUSALS = [
+  RoundTakenError,
+  RandomRoundError,
+  RoundOfAnotherPlayerError,
+  NotChooserError,
+  DuplicateDilemmaError,
+  DilemmaNotSuitableError,
+  DilemmaAlreadyPlayedError,
+  GameDilemmaNotFoundError,
+  InvalidRoomSettingError,
+] as const;
+
 export class AcceptanceDriver implements GameDriver {
-  readonly #catalog = new InMemoryDilemmaCatalog(DILEMMAS);
+  readonly #testCatalog = new InMemoryDilemmaCatalog(DILEMMAS);
+  /** The Dilemmas context: the catalog the public web is built from and the dilemmas players create. */
+  readonly #dilemmaRepository = new InMemoryDilemmaRepository();
+  readonly #translator = new LanguageTagTranslator();
+  readonly #dilemmaIds = new SequentialDilemmaIds('created');
+  /**
+   * What Game plays from: the dilemmas of the tests, and the private ones players create, which
+   * Dilemmas keeps.
+   */
+  readonly #catalog = new CatalogOfTheTests(
+    this.#testCatalog,
+    new PublishedDilemmasCatalog(
+      new GetDilemmasUseCase(this.#dilemmaRepository),
+      new SearchCatalogUseCase(this.#dilemmaRepository),
+      new FindCandidatesUseCase(this.#dilemmaRepository),
+    ),
+  );
   readonly #roomRepository = new InMemoryRoomRepository();
   readonly #gameRepository = new InMemoryGameRepository();
   /** Kept with its concrete type to read what each player received. */
   readonly #notifier = new InMemoryPlayerNotifier();
   readonly #clock = new ManualClock();
   /** Moderation in memory, on the catalog of the tests, which Game plays from here. */
-  readonly #moderationCatalog = new ModerationOfTheTestCatalog(this.#catalog, DILEMMAS);
+  readonly #moderationCatalog = new ModerationOfTheTestCatalog(
+    this.#testCatalog,
+    DILEMMAS,
+    new CatalogDilemmasForModeration({
+      findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(this.#dilemmaRepository),
+      getDilemmas: new GetDilemmasUseCase(this.#dilemmaRepository),
+      moderateDilemma: new ModerateDilemmaUseCase(this.#dilemmaRepository, APP_LANGUAGES),
+      approveVersion: new ApproveDilemmaVersionUseCase({
+        repository: this.#dilemmaRepository,
+        translator: this.#translator,
+        idGenerator: this.#dilemmaIds,
+        languages: APP_LANGUAGES,
+      }),
+      rejectVersion: new RejectDilemmaVersionUseCase(this.#dilemmaRepository),
+      findDilemmaFamily: new FindDilemmaFamilyUseCase(this.#dilemmaRepository, APP_LANGUAGES),
+    }),
+  );
   /** Kept with its concrete type to read the comments Moderation keeps. */
   readonly #moderationIssues = new InMemoryIssueRepository();
   /** The world ranking of the daily dilemma, which Moderation and the data of a player reach too. */
@@ -811,7 +945,45 @@ export class AcceptanceDriver implements GameDriver {
       withdrawWorldNickname: new WithdrawWorldNicknameUseCase(this.#worldNicknames),
     }),
     clock: this.#clock,
+    accounts: { emailOf: async (identity) => this.#emailOf(identity) },
   });
+  /**
+   * The automatic filter of Moderation, as the test data scripts it: what it says of the dilemmas
+   * whose text has each word of the scenarios, approved for everyone otherwise.
+   */
+  readonly #dilemmaFilter = scriptedFilterOfTheTests();
+  /** «Mis dilemas», wired as in the room server, on the filter and the translator of the tests. */
+  readonly #myDilemmas = myDilemmasInMemory({
+    dilemmaRepository: this.#dilemmaRepository,
+    roomRepository: this.#roomRepository,
+    privatePlays: this.#gameRepository,
+    moderation: this.#moderation,
+    moderatedDilemmas: this.#moderationCatalog,
+    notifier: this.#notifier,
+    dilemmaFilter: this.#dilemmaFilter,
+    translator: this.#translator,
+    idGenerator: this.#dilemmaIds,
+    clock: this.#clock,
+    languages: APP_LANGUAGES,
+  });
+  /** What the form of a dilemma each player has open holds, with its preview. */
+  readonly #dilemmaForms = new Map<
+    string,
+    {
+      readonly text: string;
+      readonly options: readonly { readonly id?: string; readonly text: string }[];
+      /** The round of the lobby it is created from. */
+      readonly round?: number;
+      /** The dilemma of the player it changes. */
+      readonly editing?: string;
+    }
+  >();
+  /** How many dilemmas the players wrote, so each one is new. */
+  #writtenDilemmas = 0;
+  /** How many players the scenario brought in only to like a dilemma. */
+  #likers = 0;
+  /** The round each player was told another player has just put the dilemma of. */
+  readonly #roundTakenTold = new Map<string, number>();
   /** Who was told the team will review what they reported. */
   readonly #toldOfReview = new Set<string>();
   #noticeAcknowledged = false;
@@ -890,7 +1062,6 @@ export class AcceptanceDriver implements GameDriver {
   readonly #namesOnTheCard = new Set<string>();
   /** The Dilemmas context, for what the curation team does: Game reads its own test catalog. */
   readonly #curatedCatalog = new InMemoryCuratedCatalog();
-  readonly #dilemmaRepository = new InMemoryDilemmaRepository();
   /** The languages of the app, which the catalog is translated into. */
   readonly #importCatalog = new ImportCatalogUseCase(
     this.#curatedCatalog,
@@ -988,6 +1159,7 @@ export class AcceptanceDriver implements GameDriver {
   readonly #getRoomState: GetRoomStateUseCase;
   readonly #changeProfile: ChangeProfileUseCase;
   readonly #changeRoomSettings: ChangeRoomSettingsUseCase;
+  readonly #changeRoomRounds: ChangeRoundsUseCase;
   readonly #chooseRoundDilemma: ChooseRoundDilemmaUseCase;
   readonly #clearRoundDilemma: ClearRoundDilemmaUseCase;
   readonly #searchDilemmas: SearchDilemmasUseCase;
@@ -1070,7 +1242,8 @@ export class AcceptanceDriver implements GameDriver {
     );
     this.#getRoomState = new GetRoomStateUseCase(rooms, catalog);
     this.#changeProfile = new ChangeProfileUseCase(rooms, notifier);
-    this.#changeRoomSettings = new ChangeRoomSettingsUseCase(rooms, catalog, notifier);
+    this.#changeRoomSettings = new ChangeRoomSettingsUseCase(rooms, notifier);
+    this.#changeRoomRounds = new ChangeRoundsUseCase(rooms, notifier);
     this.#chooseRoundDilemma = new ChooseRoundDilemmaUseCase(rooms, catalog, notifier);
     this.#clearRoundDilemma = new ClearRoundDilemmaUseCase(rooms, notifier);
     this.#searchDilemmas = new SearchDilemmasUseCase(rooms, catalog);
@@ -1708,6 +1881,11 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device shows the edit mark: the scenario must be @screen');
   }
 
+  /** The email of the account of that identity, as Identity knows it; none for a device. */
+  #emailOf(identity: string): string | null {
+    return [...this.#emails].find(([, owner]) => owner === identity)?.[0] ?? null;
+  }
+
   /** The player as the room keeps them. */
   async #inTheRoom(playerId: string) {
     const room = await this.#roomRepository.findById(this.#currentRoomId());
@@ -1772,37 +1950,60 @@ export class AcceptanceDriver implements GameDriver {
     return (await this.#screenOf(viewer)).rounds.map(roundViewOf);
   }
 
-  /** As the screen does: each round keeps its id in its position, and those beyond are new. */
-  async setRounds(host: string, rounds: readonly RoundSetting[]): Promise<void> {
-    const current = (await this.#roomStateOf(host)).rounds;
+  /**
+   * As the lobby does: each round keeps its id in its position, and those beyond are new; then the
+   * player puts the dilemma of each specific round that names one.
+   */
+  async setRounds(player: string, rounds: readonly RoundSetting[]): Promise<void> {
+    const current = (await this.#roomStateOf(player)).rounds;
     await this.#changeRounds(
-      host,
-      rounds.map((round, index) => {
-        const id = current[index]?.roundId;
-        return id === undefined ? round : { ...round, id };
-      }),
+      player,
+      rounds.map((round, index) => roundChangeOfSetting(round, current[index]?.roundId)),
     );
+    for (const [index, round] of rounds.entries()) {
+      if (round.origin === 'specific' && round.dilemmaId !== undefined) {
+        await this.#putRoundDilemma(player, index + 1, round.dilemmaId);
+      }
+    }
   }
 
-  async tryToSetRound(host: string, round: number, setting: RoundSetting): Promise<boolean> {
-    const rounds = (await this.#roomStateOf(host)).rounds;
+  async tryToSetRound(player: string, round: number, setting: RoundSetting): Promise<boolean> {
+    const rounds = (await this.#roomStateOf(player)).rounds;
     const id = this.#roundAt(rounds, round).roundId;
     const changes = rounds.map((other) =>
-      other.roundId === id ? { ...setting, id } : roundChangeOf(other),
+      other.roundId === id ? roundChangeOfSetting(setting, id) : roundChangeOf(other),
     );
     return this.#accepts(
-      () => this.#changeRounds(host, changes),
-      DuplicateDilemmaError,
-      DilemmaNotSuitableError,
-      InvalidRoomSettingError,
+      async () => {
+        await this.#changeRounds(player, changes);
+        if (setting.origin === 'specific' && setting.dilemmaId !== undefined) {
+          await this.#putRoundDilemma(player, round, setting.dilemmaId);
+        }
+      },
+      ...ROUND_REFUSALS,
     );
   }
 
-  async tryToAddRound(host: string): Promise<boolean> {
-    const rounds = (await this.#roomStateOf(host)).rounds.map(roundChangeOf);
+  /** The player puts that dilemma in that round, taking out the one they had put in it before. */
+  async #putRoundDilemma(player: string, round: number, dilemmaId: string): Promise<void> {
+    const seen = this.#roundAt((await this.#roomStateOf(player)).rounds, round);
+    if (seen.origin !== 'random' && seen.putBy === 'you') {
+      if (seen.dilemma?.dilemmaId === dilemmaId) return;
+      await this.#clearRound(player, seen.roundId);
+    }
+    await this.#chooseRoundDilemma.execute({
+      roomId: this.#currentRoomId(),
+      playerId: this.#playerIdOf(player),
+      roundId: seen.roundId,
+      dilemmaId,
+    });
+  }
+
+  async tryToAddRound(player: string): Promise<boolean> {
+    const rounds = (await this.#roomStateOf(player)).rounds.map(roundChangeOf);
     return this.#accepts(
       () =>
-        this.#changeRounds(host, [
+        this.#changeRounds(player, [
           ...rounds,
           { origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
         ]),
@@ -1810,38 +2011,44 @@ export class AcceptanceDriver implements GameDriver {
     );
   }
 
-  async tryToRemoveRound(host: string, round: number): Promise<boolean> {
-    const rounds = (await this.#roomStateOf(host)).rounds;
+  async tryToRemoveRound(player: string, round: number): Promise<boolean> {
+    const rounds = (await this.#roomStateOf(player)).rounds;
     const { roundId } = this.#roundAt(rounds, round);
     const changes = rounds.filter((other) => other.roundId !== roundId).map(roundChangeOf);
-    return this.#accepts(() => this.#changeRounds(host, changes), InvalidRoomSettingError);
-  }
-
-  async chooseRoundDilemma(player: string, round: number, dilemmaId: string): Promise<boolean> {
-    const { roundId } = this.#roundAt((await this.#roomStateOf(player)).rounds, round);
     return this.#accepts(
-      () =>
-        this.#chooseRoundDilemma.execute({
-          roomId: this.#currentRoomId(),
-          playerId: this.#playerIdOf(player),
-          roundId,
-          dilemmaId,
-        }),
-      RoundTakenError,
-      RoundNotForPlayersError,
-      DuplicateDilemmaError,
-      DilemmaNotSuitableError,
+      () => this.#changeRounds(player, changes),
+      InvalidRoomSettingError,
+      RoundOfAnotherPlayerError,
     );
   }
 
-  /** The screen offers to choose the dilemma of a round the state shows as the players' and empty. */
+  /** Whether from the catalog or their own, the lobby sends the same command. */
+  async chooseRoundDilemma(player: string, round: number, dilemmaId: string): Promise<boolean> {
+    try {
+      await this.#putRoundDilemma(player, round, dilemmaId);
+      return true;
+    } catch (error) {
+      if (error instanceof RoundTakenError) this.#roundTakenTold.set(player, round);
+      if (ROUND_REFUSALS.some((refusal) => error instanceof refusal)) return false;
+      throw error;
+    }
+  }
+
+  /**
+   * The lobby offers to put the dilemma of a specific or a new round nobody put yet, and to change
+   * it to whoever put it.
+   */
   async canChooseRoundDilemma(player: string, round: number): Promise<boolean> {
     const seen = this.#roundAt((await this.#screenOf(player)).rounds, round);
-    return seen.origin === 'players' && seen.dilemma === null;
+    return seen.origin !== 'random' && seen.putBy !== 'another';
   }
 
   async clearRoundDilemma(player: string, round: number): Promise<void> {
     const { roundId } = this.#roundAt((await this.#roomStateOf(player)).rounds, round);
+    await this.#clearRound(player, roundId);
+  }
+
+  async #clearRound(player: string, roundId: number): Promise<void> {
     await this.#clearRoundDilemma.execute({
       roomId: this.#currentRoomId(),
       playerId: this.#playerIdOf(player),
@@ -1849,10 +2056,13 @@ export class AcceptanceDriver implements GameDriver {
     });
   }
 
-  /** The screen offers to take out the dilemma of a round to whoever the state says chose it. */
+  /**
+   * The lobby offers to take out the dilemma of a round only to whoever put it; the host empties the
+   * round of another player, which is not the same.
+   */
   async canClearRoundDilemma(player: string, round: number): Promise<boolean> {
     const seen = this.#roundAt((await this.#screenOf(player)).rounds, round);
-    return seen.origin === 'players' && seen.dilemma !== null && seen.chosenByYou;
+    return seen.origin !== 'random' && seen.putBy === 'you';
   }
 
   /**
@@ -1869,7 +2079,7 @@ export class AcceptanceDriver implements GameDriver {
 
   async gapWarningSeenBy(viewer: string): Promise<number | undefined> {
     const { rounds, players, minimumPlayersForTheGap } = await this.#screenOf(viewer);
-    const withTheGap = rounds.some((round) => round.origin !== 'random' && round.dilemma?.hasGap);
+    const withTheGap = rounds.some((round) => round.origin !== 'random' && round.hasGap);
     return withTheGap && players.length < minimumPlayersForTheGap
       ? minimumPlayersForTheGap
       : undefined;
@@ -2095,26 +2305,14 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device decides on the offer: the scenario must be @screen');
   }
 
-  // The rounds of the settings, folded
+  // The rounds of the lobby, folded
 
-  openTheSettings(): Promise<void> {
-    throw new Error('Only the device has the settings open: the scenario must be @screen');
-  }
-
-  roundsOfTheOpenSettings(): Promise<SettingsRoundView[]> {
+  roundsOfTheLobbySeenBy(): Promise<LobbyRoundView[]> {
     throw new Error('Only the device folds the rounds: the scenario must be @screen');
   }
 
-  toggleRoundInTheSettings(): Promise<void> {
+  toggleRoundInTheLobby(): Promise<void> {
     throw new Error('Only the device folds the rounds: the scenario must be @screen');
-  }
-
-  pressDoneInRound(): Promise<void> {
-    throw new Error('Only the device folds the rounds: the scenario must be @screen');
-  }
-
-  addRoundInTheOpenSettings(): Promise<void> {
-    throw new Error('Only the device has the settings open: the scenario must be @screen');
   }
 
   /** The lobby of the room `player` is in, which may not be the room of the scenario. */
@@ -2144,14 +2342,14 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device has the settings open: the scenario must be @screen');
   }
 
-  /** The settings save what the room server gives the host for that ambience. */
+  /** The settings save the ambience the host chose, which the room sets as it says. */
   async saveAmbience(host: string, ambience: Ambience): Promise<void> {
     const { ambiences } = await this.#roomStateOf(host);
     if (!ambiences) throw new Error(`${host} is not given the ambiences, as only the host is`);
     await this.#changeRoomSettings.execute({
       roomId: this.#currentRoomId(),
       playerId: this.#playerIdOf(host),
-      changes: ambiences[ambience],
+      changes: { ambience },
     });
   }
 
@@ -2162,10 +2360,9 @@ export class AcceptanceDriver implements GameDriver {
         ambience,
         described: true,
         ...badgesOf(configurationOf(ambience)),
-        offBecause: (await this.#onACopyOfTheRoom(host, async (rooms, playerId) => {
-          const { ambiences } = await this.#roomStateOf(host);
-          return this.#changeSettingsOn(rooms, playerId, ambiences![ambience]);
-        }))
+        offBecause: (await this.#onACopyOfTheRoom(host, (rooms, playerId) =>
+          this.#changeSettingsOn(rooms, playerId, { ambience }),
+        ))
           ? null
           : ('minor-in-room' as const),
       })),
@@ -2194,7 +2391,14 @@ export class AcceptanceDriver implements GameDriver {
     const changed = rounds.map((other, index) =>
       index === round - 1 && other.origin === 'random' ? { ...other, content: asked } : other,
     );
-    const set = (await this.#settingsOnACopy(host, { rounds: changed })).rounds[round - 1];
+    const rooms = await this.#copyOfTheRoom();
+    await new ChangeRoundsUseCase(rooms, new InMemoryPlayerNotifier()).execute({
+      roomId: this.#currentRoomId(),
+      playerId: this.#playerIdOf(host),
+      rounds: changed,
+    });
+    const room = await rooms.findById(this.#currentRoomId());
+    const set = room?.settings.toSnapshot().rounds[round - 1];
     return {
       age: set?.origin === 'random' && set.content.age === asked.age,
       compromising: set?.origin === 'random' && set.content.compromising === asked.compromising,
@@ -2228,11 +2432,11 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   #changeSettingsOn(rooms: InMemoryRoomRepository, playerId: string, changes: RoomSettingsChanges) {
-    return new ChangeRoomSettingsUseCase(
-      rooms,
-      this.#catalog,
-      new InMemoryPlayerNotifier(),
-    ).execute({ roomId: this.#currentRoomId(), playerId, changes });
+    return new ChangeRoomSettingsUseCase(rooms, new InMemoryPlayerNotifier()).execute({
+      roomId: this.#currentRoomId(),
+      playerId,
+      changes,
+    });
   }
 
   async searchWithMarks(player: string): Promise<MarkedDilemma[]> {
@@ -2289,7 +2493,11 @@ export class AcceptanceDriver implements GameDriver {
     const rounds =
       dilemmaCount === undefined || roundsOfTheAmbience
         ? undefined
-        : roundsForAGameOf(await this.roundsSeenBy(host), dilemmaCount);
+        : roundsForAGameOf(
+            await this.roundsSeenBy(host),
+            dilemmaCount,
+            await this.#dilemmasPutByAnyone(),
+          );
     if (rounds) await this.setRounds(host, rounds);
     await this.startGame(host);
 
@@ -2300,6 +2508,18 @@ export class AcceptanceDriver implements GameDriver {
         await this.reconnect(player);
       }
     }
+  }
+
+  /** The dilemmas each player in the room sees they put in a round. */
+  async #dilemmasPutByAnyone(): Promise<string[]> {
+    const put: string[] = [];
+    for (const [name, player] of this.#players) {
+      if (!player.playerId || !(await this.isInTheRoom(name))) continue;
+      for (const round of await this.roundsSeenBy(name)) {
+        if (round.origin !== 'random' && round.dilemmaId) put.push(round.dilemmaId);
+      }
+    }
+    return put;
   }
 
   async messagesReceivedByOthers(player: string): Promise<object[]> {
@@ -2323,12 +2543,12 @@ export class AcceptanceDriver implements GameDriver {
       const vote = plan.predictions?.find(
         (prediction) => this.#playerIdOf(prediction.player) === playerId,
       )?.vote;
-      return vote ? optionIdOf(dilemma.dilemmaId, vote) : VOTE;
+      return voteIn(dilemma, vote);
     };
     const aboutThem = await this.aboutThemSeenBy(player);
     const draft = {
       dilemmaId: dilemma.dilemmaId,
-      vote: aboutThem ? null : plan.vote ? optionIdOf(dilemma.dilemmaId, plan.vote) : VOTE,
+      vote: aboutThem ? null : voteIn(dilemma, plan.vote),
       votePredictions:
         plan.votePredictions === false
           ? []
@@ -2337,7 +2557,7 @@ export class AcceptanceDriver implements GameDriver {
       ...(anonymous && {
         ...(plan.distribution && {
           distributionPrediction: plan.distribution.map(({ option, share }) => ({
-            optionId: optionIdOf(dilemma.dilemmaId, option),
+            optionId: voteIn(dilemma, option),
             share,
           })),
         }),
@@ -3368,8 +3588,11 @@ export class AcceptanceDriver implements GameDriver {
   async firstRoundDilemmaOfTheVisitorRoom(): Promise<string | undefined> {
     const room = this.#visitorRoomId && (await this.#roomRepository.findById(this.#visitorRoomId));
     const [first] = room ? room.settings.rounds : [];
-    if (first?.origin !== 'specific') return undefined;
-    const { dilemmaId } = first.dilemma;
+    const chosen = room
+      ? room.chosenDilemmas.find(({ roundId }) => roundId === first?.id)
+      : undefined;
+    if (first?.origin !== 'specific' || !chosen) return undefined;
+    const { dilemmaId } = chosen;
     return this.#curatedCatalog.approved.find(({ number }) => `dlm-${number}` === dilemmaId)?.name;
   }
 
@@ -3413,9 +3636,7 @@ export class AcceptanceDriver implements GameDriver {
 
   async roundTextSeenBy(viewer: string, round: number): Promise<string | undefined> {
     const seen = (await this.#roomStateOf(viewer)).rounds[round - 1];
-    if (seen?.origin === 'specific') return seen.dilemma.text;
-    if (seen?.origin === 'players') return seen.dilemma?.text;
-    return undefined;
+    return seen?.origin === 'random' ? undefined : seen?.dilemma?.text;
   }
 
   async languageReadBy(player: string, position: number): Promise<DilemmaLanguage | null> {
@@ -3706,21 +3927,23 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async revealSeenBy(viewer: string): Promise<RevealView | undefined> {
-    const { reveal, ranking } = await this.#gameStateOf(viewer);
+    const state = await this.#gameStateOf(viewer);
+    const { reveal, ranking } = state;
     if (!reveal) return undefined;
     const { dilemmaId } = reveal;
+    const textOf = (optionId: string) => optionTextIn(state, dilemmaId, optionId);
     return {
       position: reveal.position + 1,
       distribution:
         reveal.distribution?.map(({ optionId, count }) => ({
-          option: optionTextOf(dilemmaId, optionId),
+          option: textOf(optionId),
           count,
         })) ?? null,
       tooFewVotes: reveal.tooFewVotes,
       didNotVoteCount: reveal.didNotVoteCount,
       votes: reveal.votes.map(({ playerId, vote }) => ({
         player: this.#nameOf(playerId),
-        vote: vote && optionTextOf(dilemmaId, vote),
+        vote: vote && textOf(vote),
       })),
       votePredictions: reveal.votePredictions.map(({ playerId, aboutId, right }) => ({
         player: this.#nameOf(playerId),
@@ -3730,10 +3953,12 @@ export class AcceptanceDriver implements GameDriver {
       personInTheGap: reveal.personInTheGap && this.#nameOf(reveal.personInTheGap),
       personInTheGapHits: reveal.personInTheGapHits,
       chosenBy: reveal.chosenBy && this.#nameOf(reveal.chosenBy),
+      privateDilemma: reveal.private,
+      yourPrivateDilemma: reveal.createdByYou,
       showsPoints: ranking !== null,
       ownDistributionPrediction:
         reveal.yourDistributionPrediction?.map(({ optionId, share }) => ({
-          option: optionTextOf(dilemmaId, optionId),
+          option: textOf(optionId),
           share,
         })) ?? null,
       ownPoints: reveal.yourPoints,
@@ -3873,7 +4098,7 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async report(player: string, reason: ReportReason, comment?: string): Promise<ReportedDilemma> {
-    const { dilemmaId } = await this.#roundDilemmaOf(player);
+    const { dilemmaId, text } = await this.#roundDilemmaOf(player);
     await this.#reportDilemma.execute({
       roomId: this.#currentRoomId(),
       playerId: this.#playerIdOf(player),
@@ -3883,7 +4108,10 @@ export class AcceptanceDriver implements GameDriver {
       ...(comment !== undefined && { comment }),
     });
     this.#toldOfReview.add(player);
-    return this.#reportedDilemma(dilemmaId);
+    // A private dilemma is not among the test data: the issue has the text the room played.
+    return DILEMMAS.some((dilemma) => dilemma.dilemmaId === dilemmaId)
+      ? this.#reportedDilemma(dilemmaId)
+      : { dilemmaId, text };
   }
 
   async canReport(player: string): Promise<boolean> {
@@ -3934,9 +4162,451 @@ export class AcceptanceDriver implements GameDriver {
       .flatMap(({ comment }) => (comment === null ? [] : [comment]));
   }
 
+  // My dilemmas: the private dilemmas a player creates
+
+  /** The HTTP routes of «Mis dilemas» ask for the token of an account; a device without one is asked to sign in. */
+  async tryToCreateADilemma(player: string): Promise<'form' | 'sign-in'> {
+    return this.#introduce(player).email ? 'form' : 'sign-in';
+  }
+
+  async openThePreview(player: string, draft: DilemmaDraft = {}): Promise<DilemmaPreviewView> {
+    return this.#openThePreview(player, this.#written(draft), {});
+  }
+
+  async saveFromThePreview(player: string): Promise<SaveDilemmaOutcome> {
+    const form = this.#dilemmaForms.get(player);
+    if (!form) throw new Error(`${player} has no preview of a dilemma open`);
+    const { identity } = this.#playerCalled(player);
+    let saved;
+    try {
+      saved = await this.#myDilemmas.saveDilemma.execute({
+        identity,
+        ...(form.editing !== undefined && { dilemmaId: form.editing }),
+        text: form.text,
+        options: form.options,
+        readerLanguage: this.#languageOf(player),
+        underEighteen: await this.#isUnderEighteen(identity),
+      });
+    } catch (error) {
+      if (error instanceof DilemmaRejectedByFilterError) {
+        return {
+          saved: false,
+          reasons: statementOfTheFilter(error.reasons),
+          adultsOnlyForAMinor: false,
+        };
+      }
+      if (error instanceof AdultsOnlyDilemmaForAMinorError) {
+        return { saved: false, reasons: null, adultsOnlyForAMinor: true };
+      }
+      throw error;
+    }
+    this.#dilemmaForms.delete(player);
+    // Created from a round, the lobby puts what can be played in it at once.
+    if (form.round !== undefined && saved.status === 'approved' && !saved.changesInReview) {
+      await this.chooseRoundDilemma(player, form.round, saved.dilemmaId);
+    }
+    return {
+      saved: true,
+      dilemmaId: saved.dilemmaId,
+      status: saved.status,
+      changesInReview: saved.changesInReview,
+    };
+  }
+
+  async createDilemma(player: string, draft: DilemmaDraft = {}): Promise<SaveDilemmaOutcome> {
+    await this.openThePreview(player, draft);
+    return this.saveFromThePreview(player);
+  }
+
+  async createDilemmaForRound(
+    player: string,
+    round: number,
+    draft: DilemmaDraft = {},
+  ): Promise<SaveDilemmaOutcome> {
+    await this.previewDilemmaForRound(player, round, draft);
+    return this.saveFromThePreview(player);
+  }
+
+  async previewDilemmaForRound(
+    player: string,
+    round: number,
+    draft: DilemmaDraft = {},
+  ): Promise<DilemmaPreviewView> {
+    const seen = this.#roundAt((await this.#screenOf(player)).rounds, round);
+    if (seen.origin === 'random' || seen.putBy === 'another') {
+      throw new Error(`${player} has no way to create the dilemma of round ${round}`);
+    }
+    return this.#openThePreview(player, this.#written(draft), { round });
+  }
+
+  /** What the room server takes: as many options as the request of a preview does. */
+  async optionsAfterAddingOne(_player: string, options: number): Promise<number> {
+    const { text, options: written } = this.#written({ options: options + 1 });
+    const taken = PreviewDilemmaRequestDto.safeParse({ text, options: written, language: 'es' });
+    return taken.success ? options + 1 : options;
+  }
+
+  /** What the room server takes to save a dilemma: nothing that leaves out its translations. */
+  async translationsCanBeTurnedOff(): Promise<boolean> {
+    const { text, options } = this.#written({});
+    return SaveDilemmaRequestDto.safeParse({
+      text,
+      options: options.map((option) => ({ text: option })),
+      language: 'es',
+      translate: false,
+    }).success;
+  }
+
+  async myDilemmasSeenBy(player: string): Promise<MyDilemmaView[]> {
+    const listed = await this.#myDilemmas.listMyDilemmas.execute({
+      identity: this.#playerCalled(player).identity,
+    });
+    return listed.map(({ dilemmaId, text, status, changesInReview, hasGap }) => ({
+      dilemmaId,
+      question: text,
+      status,
+      changesInReview,
+      hasGap,
+    }));
+  }
+
+  async myDilemmaSeenBy(player: string, dilemmaId: string): Promise<MyDilemmaDetailView> {
+    const { identity } = this.#playerCalled(player);
+    const dilemma = await this.#myDilemmas.getMyDilemma.execute({
+      identity,
+      dilemmaId,
+      readerLanguage: this.#languageOf(player),
+    });
+    const [listed] = (await this.myDilemmasSeenBy(player)).filter(
+      (mine) => mine.dilemmaId === dilemmaId,
+    );
+    return {
+      dilemmaId,
+      question: dilemma.text,
+      status: dilemma.status,
+      changesInReview: dilemma.changesInReview !== null,
+      hasGap: listed?.hasGap ?? false,
+      version: dilemma.version,
+      options: dilemma.options.map(({ text }) => text),
+      category: dilemma.category,
+      tags: dilemma.tags,
+      language: LanguageDto.parse(dilemma.language),
+      minimumAge: dilemma.minimumAge,
+      compromising: dilemma.compromising,
+      rejection: dilemma.rejection && {
+        rule: dilemma.rejection.rule,
+        facts: dilemma.rejection.facts,
+        decidedBy: 'person',
+        howToAppeal: true,
+      },
+      games: dilemma.statistics.games,
+      answers: dilemma.statistics.answers,
+      topReactions: dilemma.statistics.topReactions.map(({ reaction }) => reaction),
+      voteSplit: dilemma.statistics.voteSplit?.percentages ?? null,
+    };
+  }
+
+  /** The form opens with the dilemma as it is, and keeps the options it does not change. */
+  async editDilemma(
+    player: string,
+    dilemmaId: string,
+    change: DilemmaDraft,
+  ): Promise<DilemmaPreviewView> {
+    const { identity } = this.#playerCalled(player);
+    const dilemma = await this.#myDilemmas.getMyDilemma.execute({
+      identity,
+      dilemmaId,
+      readerLanguage: this.#languageOf(player),
+    });
+    const current = dilemma.changesInReview ?? dilemma;
+    const words = (change.traits ?? []).map((trait) => TRAIT_WORDS[trait]);
+    const text = [change.question ?? current.text, ...words].join(' ');
+    const options =
+      change.options === undefined
+        ? current.options.map(({ id, text: option }) => ({ id, text: option }))
+        : current.options.map(({ id }, index) => ({ id, text: `TestChangedOption${index + 1}` }));
+    return this.#openThePreview(
+      player,
+      { text, options: options.map(({ text: option }) => option) },
+      { editing: dilemmaId, options },
+    );
+  }
+
+  async discardChangesInReview(player: string, dilemmaId: string): Promise<void> {
+    await this.#myDilemmas.discardDilemmaChanges.execute({
+      identity: this.#playerCalled(player).identity,
+      dilemmaId,
+    });
+  }
+
+  async deleteDilemma(player: string, dilemmaId: string): Promise<void> {
+    await this.#myDilemmas.deleteDilemma.execute({
+      identity: this.#playerCalled(player).identity,
+      dilemmaId,
+    });
+  }
+
+  async textANewGamePlays(creator: string, dilemmaId: string): Promise<string> {
+    return this.#inARoomOfTheirOwn(creator, 2, async () => {
+      await this.setRounds(creator, [{ origin: 'specific' }]);
+      assert(await this.chooseRoundDilemma(creator, 1, dilemmaId), 'it cannot be put');
+      await this.startGame(creator);
+      const [played] = (await this.#gameStateOf(creator)).dilemmas;
+      if (!played) throw new Error('The game plays no dilemma');
+      return played.text;
+    });
+  }
+
+  async playedInGames(
+    creator: string,
+    dilemmaId: string,
+    answers: readonly number[],
+  ): Promise<void> {
+    for (const count of answers) {
+      await this.#inARoomOfTheirOwn(creator, Math.max(2, count - 1), async (players) => {
+        await this.setRounds(creator, [{ origin: 'specific' }]);
+        assert(await this.chooseRoundDilemma(creator, 1, dilemmaId), 'it cannot be put');
+        await this.startGame(creator);
+        for (const player of players) await this.reconnect(player);
+        const { dilemmas } = await this.#gameStateOf(creator);
+        const options = dilemmas[0]?.options ?? [];
+        for (const [index, player] of players.slice(0, count).entries()) {
+          await this.answer(player, { vote: options[index % options.length]!.text });
+        }
+        if (!(await this.revealSeenBy(creator))) await this.revealEarly(creator);
+        await this.react(creator, null);
+      });
+    }
+  }
+
+  async answersToVersion(dilemmaId: string, version: number): Promise<number> {
+    const { currentAnswers } = await this.#gameRepository.countsOf([{ dilemmaId, version }]);
+    return currentAnswers.length;
+  }
+
+  async translationsOf(dilemmaId: string): Promise<DilemmaTranslationView[]> {
+    const original = await this.#dilemmaRepository.findById(dilemmaId);
+    if (!original) throw new Error(`There is no dilemma ${dilemmaId}`);
+    const translations = await this.#dilemmaRepository.findTranslationsOf(dilemmaId);
+    return [original, ...translations].map((dilemma) => ({
+      dilemmaId: dilemma.id,
+      language: LanguageDto.parse(dilemma.language),
+      version: dilemma.version,
+      automatic: dilemma.translation === 'automatic',
+      translationOf: dilemma.toSnapshot().version.translationOf?.dilemmaId ?? dilemma.id,
+    }));
+  }
+
+  async likedBy(dilemmaId: string, count: number): Promise<void> {
+    for (let like = 0; like < count; like += 1) {
+      const identity = `liker-${++this.#likers}`;
+      await this.#likes.like({ identity, dilemmaId, seal: ADULT_SEAL, at: this.#clock.now() });
+    }
+  }
+
+  /** Every identity that likes it, among those the scenario brought in. */
+  async likesOf(dilemmaId: string): Promise<number> {
+    const identities = [
+      ...Array.from({ length: this.#likers }, (_, index) => `liker-${index + 1}`),
+      ...[...this.#players.values()].map(({ identity }) => identity),
+    ];
+    let count = 0;
+    for (const identity of new Set(identities)) {
+      if (await this.#likes.hasLiked(identity, dilemmaId)) count += 1;
+    }
+    return count;
+  }
+
+  async keptForTheReport(dilemmaId: string): Promise<boolean> {
+    return (await this.#moderationCatalog.textOf(dilemmaId)) !== null;
+  }
+
+  async isWithdrawn(dilemmaId: string): Promise<boolean> {
+    return (await this.#dilemmaRepository.findById(dilemmaId))?.status === 'withdrawn';
+  }
+
+  previewNotesSeenBy(): Promise<PreviewNotesView> {
+    throw new Error('Only the device shows the preview: the scenario must be @screen');
+  }
+
+  changesMarkedInThePreview(): Promise<ClassificationPart[]> {
+    throw new Error('Only the device marks the changes: the scenario must be @screen');
+  }
+
+  openToEdit(): Promise<void> {
+    throw new Error('Only the device has the form open: the scenario must be @screen');
+  }
+
+  writeTheQuestion(): Promise<void> {
+    throw new Error('Only the device has the form open: the scenario must be @screen');
+  }
+
+  canGoOnToThePreview(): Promise<boolean> {
+    throw new Error('Only the device has the form open: the scenario must be @screen');
+  }
+
+  askedToDiscardTheChanges(): Promise<boolean> {
+    throw new Error('Only the device asks to discard the changes: the scenario must be @screen');
+  }
+
+  openRoundPicker(): Promise<void> {
+    throw new Error('Only the device has the picker open: the scenario must be @screen');
+  }
+
+  pickerTabSeenBy(): Promise<'catalog' | 'mine'> {
+    throw new Error('Only the device has the picker open: the scenario must be @screen');
+  }
+
+  mineTabAsksToSignIn(): Promise<boolean> {
+    throw new Error('Only the device has the picker open: the scenario must be @screen');
+  }
+
+  homeShowsMyDilemmas(): Promise<boolean> {
+    throw new Error('Only the device shows the home: the scenario must be @screen');
+  }
+
+  /** The reveal offers to share any dilemma but a private one, which only its creator shares. */
+  async offeredToShareTheResult(viewer: string): Promise<boolean> {
+    const { reveal } = await this.#gameStateOf(viewer);
+    if (!reveal) return false;
+    return !reveal.private || reveal.createdByYou;
+  }
+
+  async emptyRound(host: string, round: number): Promise<boolean> {
+    const state = await this.#screenOf(host);
+    const seen = this.#roundAt(state.rounds, round);
+    if (state.hostId !== state.playerId || seen.origin === 'random' || seen.putBy !== 'another') {
+      return false;
+    }
+    return this.#accepts(() => this.#clearRound(host, seen.roundId), ...ROUND_REFUSALS);
+  }
+
+  async roundTakenToldTo(player: string): Promise<number | undefined> {
+    return this.#roundTakenTold.get(player);
+  }
+
+  /** What the room server takes to change the settings: the rounds never go through. */
+  async settingsOfferRounds(): Promise<boolean> {
+    return ClientMessageDto.safeParse({
+      type: 'change-settings',
+      changes: { rounds: [{ origin: 'random', categories: null }] },
+    }).success;
+  }
+
+  /** The picker searches the dilemmas of the player that can be played in the room. */
+  async ownDilemmasToChoose(player: string): Promise<string[]> {
+    const { dilemmas } = await this.#searchDilemmas.execute({
+      roomId: this.#currentRoomId(),
+      identity: this.#playerCalled(player).identity,
+      mine: true,
+    });
+    return dilemmas.map(({ dilemmaId }) => dilemmaId);
+  }
+
+  /** What the player writes for a draft: test data that tells it apart, with the words of its traits. */
+  #written(draft: DilemmaDraft): { readonly text: string; readonly options: readonly string[] } {
+    this.#writtenDilemmas += 1;
+    const words = (draft.traits ?? []).map((trait) => TRAIT_WORDS[trait]);
+    const text = [
+      draft.question ?? `TestQuestion${this.#writtenDilemmas}`,
+      ...words,
+      ...(draft.withTheGap ? [DILEMMA_GAP_MARKER] : []),
+    ].join(' ');
+    const options = Array.from(
+      { length: draft.options ?? 2 },
+      (_, index) => `TestOption${this.#writtenDilemmas}-${index + 1}`,
+    );
+    return { text, options };
+  }
+
+  async #openThePreview(
+    player: string,
+    written: { readonly text: string; readonly options: readonly string[] },
+    form: {
+      readonly round?: number;
+      readonly editing?: string;
+      readonly options?: readonly { readonly id?: string; readonly text: string }[];
+    },
+  ): Promise<DilemmaPreviewView> {
+    const { identity } = this.#playerCalled(player);
+    const preview = await this.#myDilemmas.previewDilemma.execute({
+      identity,
+      text: written.text,
+      options: written.options,
+      readerLanguage: this.#languageOf(player),
+      underEighteen: await this.#isUnderEighteen(identity),
+    });
+    this.#dilemmaForms.set(player, {
+      text: written.text,
+      options: form.options ?? written.options.map((text) => ({ text })),
+      ...(form.round !== undefined && { round: form.round }),
+      ...(form.editing !== undefined && { editing: form.editing }),
+    });
+    const { classification } = preview;
+    return {
+      question: written.text,
+      options: written.options,
+      verdict: preview.verdict,
+      category: classification.category,
+      tags: classification.tags,
+      language: LanguageDto.parse(classification.language),
+      minimumAge: classification.minimumAge,
+      compromising: classification.compromising,
+      // The request of a preview takes only what the player writes.
+      classificationEditable: PreviewDilemmaRequestDto.safeParse({
+        text: written.text,
+        options: written.options,
+        language: 'es',
+        category: 'loyalty',
+      }).success,
+      onlyInRooms: [
+        ...(classification.minimumAge === 18 ? (['with adults-only dilemmas'] as const) : []),
+        ...(classification.compromising ? (['that accept compromising dilemmas'] as const) : []),
+      ],
+      adultsOnlyForAMinor: preview.adultsOnlyForAMinor,
+      offersTheGap: preview.reasons.some(
+        ({ rule, named }) => rule === 'identifiable-real-person' && named !== undefined,
+      ),
+      // A private dilemma is never published: there is no licence to warn about.
+      licenceWarning: false,
+      reasons: preview.verdict === 'approved' ? null : statementOfTheFilter(preview.reasons),
+    };
+  }
+
+  async #isUnderEighteen(identity: string): Promise<boolean> {
+    return (await this.#sealProvider.sealFor(identity)).underEighteen;
+  }
+
+  /**
+   * A room of `creator` apart from the room of the scenario, with that many others who join it, for
+   * what the command does there; the room the scenario is in stays the one the driver speaks of.
+   */
+  async #inARoomOfTheirOwn<T>(
+    creator: string,
+    others: number,
+    command: (players: readonly string[]) => Promise<T>,
+  ): Promise<T> {
+    const device = this.#introduce(creator);
+    const scenario = { roomId: this.#roomId, gameId: this.#gameId, host: this.#host };
+    const { playerId, roomId, screen, connectionId } = device;
+    try {
+      const players = [creator];
+      await this.createRoom(creator);
+      for (let other = 0; other < others; other += 1) {
+        const guest = `Guest ${++this.#guests}`;
+        await this.joinRoom(guest);
+        players.push(guest);
+      }
+      return await command(players);
+    } finally {
+      ({ roomId: this.#roomId, gameId: this.#gameId, host: this.#host } = scenario);
+      Object.assign(device, { playerId, roomId, screen, connectionId });
+    }
+  }
+
   async teamDecides(
     issue: { readonly dilemmaId: string } | { readonly nickname: string } | 'the last one',
-    decision: 'withdraw' | 'restore' | 'keep',
+    decision: 'withdraw' | 'restore' | 'keep' | 'approve' | 'reject',
   ): Promise<void> {
     await this.#moderation.sync();
     const issues = this.#moderation.tracker.issues();
@@ -3944,7 +4614,10 @@ export class AcceptanceDriver implements GameDriver {
       issue === 'the last one'
         ? issues.at(-1)
         : 'dilemmaId' in issue
-          ? issues.find(({ body }) => body.includes(`\`${issue.dilemmaId}\``))
+          ? issues.find(
+              ({ body }) =>
+                body.includes(`\`${issue.dilemmaId}\``) || body.includes(`'${issue.dilemmaId}'`),
+            )
           : await this.#issueOfNickname(issue.nickname);
     if (!decided) throw new Error('No issue of that content in the moderation repository');
     this.#moderation.tracker.decide(decided.number, { label: decision, comment: TEAM_REASONS });
@@ -4156,10 +4829,10 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async #changeRounds(player: string, rounds: readonly RoundChange[]): Promise<void> {
-    await this.#changeRoomSettings.execute({
+    await this.#changeRoomRounds.execute({
       roomId: this.#currentRoomId(),
       playerId: this.#playerIdOf(player),
-      changes: { rounds },
+      rounds,
     });
   }
 
@@ -4498,6 +5171,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#daily.dailyReminders,
           this.#worldPoints,
           this.#worldNicknames,
+          this.#dilemmaRepository,
         ),
         new EraseDilemmasDataUseCase(
           this.#worldResults,
@@ -4505,6 +5179,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#daily.dailyReminders,
           this.#worldPoints,
           this.#worldNicknames,
+          this.#myDilemmas.deleteDilemma,
         ),
       ),
       gamePersonalData(
@@ -5057,12 +5732,16 @@ export class AcceptanceDriver implements GameDriver {
   /** The origins of a round the application takes in a game to send. */
   async roundOriginsToSendWith(sender: string): Promise<readonly DilemmaOrigin[]> {
     const origins: DilemmaOrigin[] = [];
-    const rounds: Readonly<Record<DilemmaOrigin, RoundChange>> = {
+    // A new round as a device could send it, which the type of a sent game leaves out.
+    const rounds: Readonly<Record<DilemmaOrigin, SentGameSettingsInput['rounds'][number]>> = {
       random: { origin: 'random', categories: null },
       specific: { origin: 'specific', dilemmaId: TWO_OPTION_DILEMMA_IDS[0]! },
-      players: { origin: 'players' },
+      new: { origin: 'new' } as unknown as SentGameSettingsInput['rounds'][number],
     };
-    for (const [origin, round] of Object.entries(rounds) as [DilemmaOrigin, RoundChange][]) {
+    for (const [origin, round] of Object.entries(rounds) as [
+      DilemmaOrigin,
+      SentGameSettingsInput['rounds'][number],
+    ][]) {
       const settings = {
         ...SETTINGS_TO_SEND,
         rounds: [round, ...SETTINGS_TO_SEND.rounds.slice(1)],

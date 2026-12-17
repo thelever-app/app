@@ -4,6 +4,7 @@ import type { ReportedDilemma, ReportReason } from '../support/driver.ts';
 import { TEAM_RULE } from '../support/moderation-of-the-tests.ts';
 import { reportReasonNamed } from '../support/scenario-words.ts';
 import type { GameWorld } from '../support/world.ts';
+import { firstDilemmaIsPrivateOf } from './my-dilemmas.steps.ts';
 
 /** What the scenario keeps of what was reported, to look for it in the moderation repository. */
 interface Reported {
@@ -14,6 +15,8 @@ interface Reported {
   comment?: string;
   /** Who reported in a league. */
   member?: string;
+  /** Who reported in a game. */
+  reporter?: string;
 }
 
 const reportedIn = new WeakMap<GameWorld, Reported>();
@@ -47,7 +50,12 @@ async function playersOf(world: GameWorld): Promise<string[]> {
 async function report(world: GameWorld, player: string, reason: ReportReason, comment?: string) {
   await world.game();
   const dilemma = await world.driver.report(player, reason, comment);
-  Object.assign(reported(world), { dilemma, reason: REASON_NAMES[reason], comment });
+  Object.assign(reported(world), {
+    dilemma,
+    reason: REASON_NAMES[reason],
+    comment,
+    reporter: player,
+  });
 }
 
 // In a game
@@ -72,6 +80,22 @@ Given('the room is in the reveal', async function (this: GameWorld) {
 
 When(
   '{string} reports the current dilemma as {string}',
+  async function (this: GameWorld, player: string, reason: string) {
+    await report(this, player, reportReasonNamed(reason));
+  },
+);
+
+// The host put it in the first round, which the game is on.
+Given(
+  'the current dilemma is a private dilemma added in the lobby',
+  async function (this: GameWorld) {
+    this.requestGame();
+    await firstDilemmaIsPrivateOf(this, await this.host());
+  },
+);
+
+When(
+  '{string} reports it as {string}',
   async function (this: GameWorld, player: string, reason: string) {
     await report(this, player, reportReasonNamed(reason));
   },
@@ -168,6 +192,15 @@ Then('{string} cannot report it again', async function (this: GameWorld, player:
 Then('the game continues for everyone', async function (this: GameWorld) {
   for (const player of await playersOf(this)) {
     assert.ok(await this.driver.canAnswer(player), `${player} cannot go on with the game`);
+  }
+});
+
+Then('nobody in the group knows about the report', async function (this: GameWorld) {
+  const { reporter } = reported(this);
+  assert.ok(reporter, 'Nobody reported in the game');
+  for (const player of this.inRoom) {
+    if (player === reporter) continue;
+    assert.equal(await this.driver.knowsAboutAReport(player), false, `${player} knows`);
   }
 });
 

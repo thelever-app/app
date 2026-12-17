@@ -88,8 +88,8 @@ export interface AmbienceCardView {
   readonly markedAnonymous: boolean;
 }
 
-/** A round of the settings: whether it is unfolded, and what its summary line says. */
-export interface SettingsRoundView {
+/** A round of the lobby: whether it is unfolded, and what its summary line says. */
+export interface LobbyRoundView {
   /** The number the line shows. */
   readonly number: number;
   readonly unfolded: boolean;
@@ -121,7 +121,7 @@ export interface SettingsView {
   readonly newDilemmas: boolean;
 }
 
-/** A round as the host sets it, by where its dilemma comes from. */
+/** A round as a player sets it in the lobby, by where its dilemma comes from. */
 export type RoundSetting =
   /** A dilemma of those categories at random, of any content unless given; null, of every one. */
   | {
@@ -129,19 +129,170 @@ export type RoundSetting =
       readonly categories: readonly Category[] | null;
       readonly content?: RoundContent;
     }
-  | { readonly origin: 'specific'; readonly dilemmaId: string }
-  /** A player chooses it in the lobby. */
-  | { readonly origin: 'players' };
+  /** One of the catalog or of the player's own; with a dilemma, the player also puts it. */
+  | { readonly origin: 'specific'; readonly dilemmaId?: string }
+  /** One a player creates for it. */
+  | { readonly origin: 'new' };
 
-/** A round as a player of the lobby sees it; of the players, with the dilemma someone chose, if any. */
+/**
+ * A round as a player of the lobby sees it. Of a specific or a new round, who put its dilemma (the
+ * player, another one or nobody yet) and the dilemma only if the player put it.
+ */
 export type RoundView =
   | {
       readonly origin: 'random';
       readonly categories: readonly Category[] | null;
       readonly content: RoundContent;
     }
-  | { readonly origin: 'specific'; readonly dilemmaId: string }
-  | { readonly origin: 'players'; readonly dilemmaId: string | null };
+  | {
+      readonly origin: 'specific' | 'new';
+      readonly putBy: 'you' | 'another' | null;
+      readonly dilemmaId: string | null;
+    };
+
+/**
+ * What a dilemma a scenario writes is like, which the automatic filter of the tests answers to: the
+ * test data writes each one with a word the filter of the tests is scripted with.
+ */
+export type DilemmaTrait =
+  | 'doubtful'
+  | 'offensive content'
+  | 'other'
+  | 'mentions a real person'
+  | 'gives instructions about an eating disorder'
+  | 'promotes suicide'
+  | 'sexual content aimed at the gap'
+  | 'humiliation aimed at the gap'
+  | 'targeted violence aimed at the gap'
+  | 'adults only'
+  | 'compromising'
+  | 'loyalty';
+
+/** What a player writes in the form of a dilemma; the driver writes test data for the rest. */
+export interface DilemmaDraft {
+  /** Its question, which tells it apart; test data unless given. */
+  readonly question?: string;
+  /** How many options it has: 2 unless given. */
+  readonly options?: number;
+  /** Whether the question has the gap "someone in the group". */
+  readonly withTheGap?: boolean;
+  /** What it is like, which the automatic filter answers to; approved for everyone without any. */
+  readonly traits?: readonly DilemmaTrait[];
+}
+
+/** Why a dilemma was not approved, as its creator reads it. */
+export interface StatementOfReasonsView {
+  /** The rule applied, as the automatic filter or the team names it. */
+  readonly rule: string;
+  readonly facts: string;
+  /** Whether the automatic filter decided it, or a person of the curation team. */
+  readonly decidedBy: 'automatic' | 'person';
+  /** Whether it says how to appeal. */
+  readonly howToAppeal: boolean;
+}
+
+/** The preview of a dilemma a player wrote, before they save it. */
+export interface DilemmaPreviewView {
+  readonly question: string;
+  readonly options: readonly string[];
+  /** What the automatic filter said of it, which it went through to show the preview. */
+  readonly verdict: 'approved' | 'doubtful' | 'rejected';
+  /** How the app classified it. */
+  readonly category: Category;
+  readonly tags: readonly string[];
+  readonly language: DilemmaLanguage;
+  readonly minimumAge: 16 | 18;
+  readonly compromising: boolean;
+  /** Whether the player can change any part of the classification. */
+  readonly classificationEditable: boolean;
+  /** The rooms it says the dilemma is only played in. */
+  readonly onlyInRooms: readonly (
+    'with adults-only dilemmas' | 'that accept compromising dilemmas'
+  )[];
+  /** Whether it says the player cannot create adults-only dilemmas yet. */
+  readonly adultsOnlyForAMinor: boolean;
+  /** Whether it offers to use the gap "someone in the group" instead of a real person. */
+  readonly offersTheGap: boolean;
+  /** Whether it warns about the licence of publishing in the catalog. */
+  readonly licenceWarning: boolean;
+  /** Why the filter did not approve it; none when it did. */
+  readonly reasons: StatementOfReasonsView | null;
+}
+
+/** What the preview of a dilemma says besides the dilemma itself. */
+export interface PreviewNotesView {
+  /** Whether it shows the question and the options as written, as the game shows them. */
+  readonly asThePlayersSee: boolean;
+  /** Whether it says each player reads it in their language. */
+  readonly eachInTheirLanguage: boolean;
+  /** Whether it says the group sees it is theirs at the reveal, but in anonymous rooms. */
+  readonly theirsAtTheRevealButAnonymous: boolean;
+}
+
+/** A part of the classification of a dilemma. */
+export type ClassificationPart = 'category' | 'age' | 'compromising';
+
+/** What saving a dilemma from its preview came to. */
+export type SaveDilemmaOutcome =
+  | {
+      readonly saved: true;
+      readonly dilemmaId: string;
+      /** Whether it can be played, or waits for the curation team. */
+      readonly status: 'approved' | 'in-review';
+      /** Whether its changes wait in review while games play the version before them. */
+      readonly changesInReview: boolean;
+    }
+  | {
+      readonly saved: false;
+      /** Why the filter rejected it; none when nothing was saved for another reason. */
+      readonly reasons: StatementOfReasonsView | null;
+      /** Whether the player was told they cannot create adults-only dilemmas yet. */
+      readonly adultsOnlyForAMinor: boolean;
+    };
+
+/** How a player sees each of their dilemmas. */
+export type MyDilemmaStatusView =
+  'rejected' | 'in-review' | 'private' | 'hidden-by-reports' | 'withdrawn';
+
+/** A dilemma of the player, as their list of dilemmas shows it. */
+export interface MyDilemmaView {
+  readonly dilemmaId: string;
+  readonly question: string;
+  readonly status: MyDilemmaStatusView;
+  readonly changesInReview: boolean;
+  /** Whether it is about someone in the group. */
+  readonly hasGap: boolean;
+}
+
+/** A dilemma of the player, as they open it from their dilemmas. */
+export interface MyDilemmaDetailView extends MyDilemmaView {
+  readonly version: number;
+  readonly options: readonly string[];
+  readonly category: Category;
+  readonly tags: readonly string[];
+  readonly language: DilemmaLanguage;
+  readonly minimumAge: 16 | 18;
+  readonly compromising: boolean;
+  /** Why the curation team rejected it; none unless rejected. */
+  readonly rejection: StatementOfReasonsView | null;
+  readonly games: number;
+  readonly answers: number;
+  /** The reactions it got most, the most first. */
+  readonly topReactions: readonly string[];
+  /** The share of each option of the current version; none while it is hidden. */
+  readonly voteSplit: readonly number[] | null;
+}
+
+/** A version of a dilemma in a language, as Dilemmas keeps it. */
+export interface DilemmaTranslationView {
+  readonly dilemmaId: string;
+  readonly language: DilemmaLanguage;
+  readonly version: number;
+  /** Whether it is marked as an automatic translation. */
+  readonly automatic: boolean;
+  /** The dilemma it translates. */
+  readonly translationOf: string;
+}
 
 /** What a player sees of a room before entering it. */
 export interface RoomPreview {
@@ -428,6 +579,13 @@ export interface RevealView {
   /** In a nominal room, how many of the votes they predict the person in the gap guessed. */
   readonly personInTheGapHits: { readonly right: number; readonly of: number } | null;
   readonly chosenBy: string | null;
+  /**
+   * Whether it says it is the private dilemma of a player: of who chose it, where the room shows
+   * who chose it.
+   */
+  readonly privateDilemma: boolean;
+  /** Whether it says it is a private dilemma of the player who sees it. */
+  readonly yourPrivateDilemma: boolean;
   /** Whether it shows a total of points of anyone. */
   readonly showsPoints: boolean;
   /** In an anonymous room, the share the player predicted of each option. */
@@ -645,22 +803,59 @@ export interface GameDriver {
    * named by their position, from 1, as people count them.
    */
   roundsSeenBy(viewer: string): Promise<RoundView[]>;
-  /** `host` sets all the rounds at once on the settings screen, keeping the others as they are. */
-  setRounds(host: string, rounds: readonly RoundSetting[]): Promise<void>;
-  /** `host` changes that round on the settings screen, and the others stay; whether the room took it. */
-  tryToSetRound(host: string, round: number, setting: RoundSetting): Promise<boolean>;
-  /** `host` adds a random round of every category at the end; whether the room took it. */
-  tryToAddRound(host: string): Promise<boolean>;
-  /** `host` removes that round; whether the room took it. */
-  tryToRemoveRound(host: string, round: number): Promise<boolean>;
-  /** `player` chooses that dilemma for that round of the players in the lobby; whether the round got it. */
-  chooseRoundDilemma(player: string, round: number, dilemmaId: string): Promise<boolean>;
-  /** Whether `player` has any way to choose the dilemma of that round. */
+  /** `player` sets all the rounds at once in the lobby. */
+  setRounds(player: string, rounds: readonly RoundSetting[]): Promise<void>;
+  /** `player` changes that round in the lobby, and the others stay; whether the room took it. */
+  tryToSetRound(player: string, round: number, setting: RoundSetting): Promise<boolean>;
+  /** `player` adds a random round of every category at the end; whether the room took it. */
+  tryToAddRound(player: string): Promise<boolean>;
+  /** `player` removes that round; whether the room took it. */
+  tryToRemoveRound(player: string, round: number): Promise<boolean>;
+  /**
+   * `player` puts that dilemma, of the catalog unless it is one of theirs, in that specific or new
+   * round in the lobby; whether the round got it.
+   */
+  chooseRoundDilemma(
+    player: string,
+    round: number,
+    dilemmaId: string,
+    from?: 'catalog' | 'mine',
+  ): Promise<boolean>;
+  /** Whether `player` has any way to put, or change, the dilemma of that round. */
   canChooseRoundDilemma(player: string, round: number): Promise<boolean>;
-  /** `player` takes out the dilemma they chose for that round. */
+  /** `player` takes out the dilemma they put in that round. */
   clearRoundDilemma(player: string, round: number): Promise<void>;
-  /** Whether `player` has any way to take out the dilemma of that round. */
+  /** Whether `player` has any way to take out the dilemma of that round, as who put it. */
   canClearRoundDilemma(player: string, round: number): Promise<boolean>;
+  /**
+   * `host` empties a round with the dilemma another player put; whether the room took it. Only the
+   * host has the way to.
+   */
+  emptyRound(host: string, round: number): Promise<boolean>;
+  /** The round `player` was told another player has just put the dilemma of; none if not told. */
+  roundTakenToldTo(player: string): Promise<number | undefined>;
+  /** Whether the settings of the room offer `host` any way to change the rounds. */
+  settingsOfferRounds(host: string): Promise<boolean>;
+  /**
+   * From the form of a round of the lobby, `player` writes a dilemma, sees its preview and saves it;
+   * an approved one is put in the round. What saving it came to.
+   */
+  createDilemmaForRound(
+    player: string,
+    round: number,
+    draft?: DilemmaDraft,
+  ): Promise<SaveDilemmaOutcome>;
+  /** From the form of a round of the lobby, `player` writes a dilemma and opens its preview. */
+  previewDilemmaForRound(
+    player: string,
+    round: number,
+    draft?: DilemmaDraft,
+  ): Promise<DilemmaPreviewView>;
+  /**
+   * The ids of the dilemmas of `player` the picker of a round offers to put, in the order it shows
+   * them.
+   */
+  ownDilemmasToChoose(player: string): Promise<string[]>;
   /** Who `viewer` can tell chose the dilemma of a round of the players, from everything they see of the rounds. */
   choosersSeenBy(viewer: string): Promise<string[]>;
   /**
@@ -762,18 +957,12 @@ export interface GameDriver {
   /** Whether the lobby of `viewer` offers to join another room. Only on screen. */
   offerToJoinAnotherRoomSeenBy(viewer: string): Promise<boolean>;
 
-  // The rounds of the settings, folded
+  // The rounds of the lobby, folded
 
-  /** `host` opens the settings of the lobby. Only on screen. */
-  openTheSettings(host: string): Promise<void>;
-  /** The rounds of the settings `host` has open. Only on screen. */
-  roundsOfTheOpenSettings(host: string): Promise<SettingsRoundView[]>;
-  /** `host` taps the summary line of that round. Only on screen. */
-  toggleRoundInTheSettings(host: string, round: number): Promise<void>;
-  /** `host` presses «Listo» in that round, which is unfolded. Only on screen. */
-  pressDoneInRound(host: string, round: number): Promise<void>;
-  /** `host` adds a round in the settings they have open. Only on screen. */
-  addRoundInTheOpenSettings(host: string): Promise<void>;
+  /** The rounds of the lobby as `viewer` sees them, folded or unfolded. Only on screen. */
+  roundsOfTheLobbySeenBy(viewer: string): Promise<LobbyRoundView[]>;
+  /** `player` taps the summary line of that round of the lobby. Only on screen. */
+  toggleRoundInTheLobby(player: string, round: number): Promise<void>;
 
   /** How many new dilemmas the room server is configured to reserve in a game with that many random rounds. */
   newDilemmasSetForRandomRounds(count: number): number;
@@ -1034,6 +1223,76 @@ export interface GameDriver {
   /** `player` touches the avatar of `other`, in the lobby or in the reveal, and reports their nickname. */
   reportNickname(player: string, other: string): Promise<void>;
 
+  // My dilemmas: the private dilemmas a player creates
+
+  /** `player` tries to create a dilemma: the form opens, or they are asked to register or sign in. */
+  tryToCreateADilemma(player: string): Promise<'form' | 'sign-in'>;
+  /** From their dilemmas, `player` writes a new dilemma and opens its preview. */
+  openThePreview(player: string, draft?: DilemmaDraft): Promise<DilemmaPreviewView>;
+  /** `player` saves the dilemma whose preview they have open. */
+  saveFromThePreview(player: string): Promise<SaveDilemmaOutcome>;
+  /** `player` writes a new dilemma and saves it from its preview. */
+  createDilemma(player: string, draft?: DilemmaDraft): Promise<SaveDilemmaOutcome>;
+  /** In the form of a dilemma with that many options, how many it has after `player` adds one. */
+  optionsAfterAddingOne(player: string, options: number): Promise<number>;
+  /** Whether the form of a dilemma offers `player` to save it without translating it. */
+  translationsCanBeTurnedOff(player: string): Promise<boolean>;
+  /** The dilemmas of `player`, as their list shows them. */
+  myDilemmasSeenBy(player: string): Promise<MyDilemmaView[]>;
+  /** That dilemma of `player`, as they open it from their dilemmas. */
+  myDilemmaSeenBy(player: string, dilemmaId: string): Promise<MyDilemmaDetailView>;
+  /** `player` opens that dilemma of theirs, changes it and opens the preview of the changes. */
+  editDilemma(player: string, dilemmaId: string, change: DilemmaDraft): Promise<DilemmaPreviewView>;
+  /** `player` discards the changes in review of that dilemma of theirs. */
+  discardChangesInReview(player: string, dilemmaId: string): Promise<void>;
+  /** `player` deletes that dilemma of theirs. */
+  deleteDilemma(player: string, dilemmaId: string): Promise<void>;
+  /**
+   * The text a new game of a room of its own, where `creator` puts that dilemma of theirs, plays it
+   * with, as `creator` sees it.
+   */
+  textANewGamePlays(creator: string, dilemmaId: string): Promise<string>;
+  /**
+   * That dilemma of `creator` is played in games of rooms of their own, one per number, with that
+   * many answers each, which vote its options in turn; each game reacts to it once. Only in the
+   * application.
+   */
+  playedInGames(creator: string, dilemmaId: string, answers: readonly number[]): Promise<void>;
+  /** How many answers the games kept to that version of the dilemma. Only in the application. */
+  answersToVersion(dilemmaId: string, version: number): Promise<number>;
+  /** The versions of that dilemma in every language, the original first. Only in the application. */
+  translationsOf(dilemmaId: string): Promise<DilemmaTranslationView[]>;
+  /** That many players like that dilemma. Only in the application. */
+  likedBy(dilemmaId: string, count: number): Promise<void>;
+  /** How many players like that dilemma. Only in the application. */
+  likesOf(dilemmaId: string): Promise<number>;
+  /** Whether Moderation still has that version of the dilemma for its report. Only in the application. */
+  keptForTheReport(dilemmaId: string): Promise<boolean>;
+  /** Whether that dilemma, of any player, is withdrawn. Only in the application. */
+  isWithdrawn(dilemmaId: string): Promise<boolean>;
+  /** Whether `viewer` is offered to share the result of the dilemma of the reveal. */
+  offeredToShareTheResult(viewer: string): Promise<boolean>;
+  /** What the preview `player` has open says besides the dilemma. Only on screen. */
+  previewNotesSeenBy(player: string): Promise<PreviewNotesView>;
+  /** What the preview of the changes `player` has open marks as changing. Only on screen. */
+  changesMarkedInThePreview(player: string): Promise<ClassificationPart[]>;
+  /** `player` opens that dilemma of theirs to edit it, and changes nothing. Only on screen. */
+  openToEdit(player: string, dilemmaId: string): Promise<void>;
+  /** `player` writes that question in the form they have open, without saving. Only on screen. */
+  writeTheQuestion(player: string, question: string): Promise<void>;
+  /** Whether the form `player` has open lets them go on to the preview. Only on screen. */
+  canGoOnToThePreview(player: string): Promise<boolean>;
+  /** Whether `player` is asked whether to discard the changes of the form. Only on screen. */
+  askedToDiscardTheChanges(player: string): Promise<boolean>;
+  /** `player` opens the picker of that round of the lobby. Only on screen. */
+  openRoundPicker(player: string, round: number): Promise<void>;
+  /** The tab the picker `player` has open shows. Only on screen. */
+  pickerTabSeenBy(player: string): Promise<'catalog' | 'mine'>;
+  /** Whether the tab of their dilemmas in the picker `player` has open asks to sign in. Only on screen. */
+  mineTabAsksToSignIn(player: string): Promise<boolean>;
+  /** Whether the home of `player` shows their dilemmas. Only on screen. */
+  homeShowsMyDilemmas(player: string): Promise<boolean>;
+
   // Moderation (CU-08 and CU-11)
 
   /** The job of moderation runs once: the issues reach the repository and the decisions apply. */
@@ -1045,7 +1304,7 @@ export interface GameDriver {
   /** The team decides the issue of that content in the repository, then the job runs. */
   teamDecides(
     issue: { readonly dilemmaId: string } | { readonly nickname: string } | 'the last one',
-    decision: 'withdraw' | 'restore' | 'keep',
+    decision: 'withdraw' | 'restore' | 'keep' | 'approve' | 'reject',
   ): Promise<void>;
   /** A dilemma of the catalog that suits any room, for what happens to it outside a game. */
   aCatalogDilemma(): Promise<ReportedDilemma>;

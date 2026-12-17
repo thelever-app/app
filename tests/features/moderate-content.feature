@@ -63,7 +63,6 @@ Feature: Moderate content
     When the team withdraws it
     Then its creator sees the reason, the facts, the rule applied, that a person decided it and how to appeal
 
-  @todo
   Scenario: The team withdraws a reported private dilemma
     Given a private dilemma reported in a room
     When the team withdraws it

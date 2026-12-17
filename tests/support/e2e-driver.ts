@@ -2,7 +2,7 @@ import { AvatarVO } from '@thelever-app/avatar';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   type Database,
@@ -12,6 +12,7 @@ import {
   openDatabase,
   PostgresDailySchedule,
   PostgresDilemmaRepository,
+  PostgresGameRepository,
   PostgresIssueRepository,
   PostgresModerationNoticeRepository,
   PostgresOutbox,
@@ -21,9 +22,12 @@ import {
   PostgresWorldResultRepository,
 } from '@thelever-app/db';
 import {
+  ApproveDilemmaVersionUseCase,
+  FindDilemmaFamilyUseCase,
   FindDilemmaOfReferenceUseCase,
   GetDilemmasUseCase,
   ModerateDilemmaUseCase,
+  RejectDilemmaVersionUseCase,
   WithdrawWorldNicknameUseCase,
 } from '@thelever-app/dilemmas';
 import { FindNicknameOfReferenceUseCase, WithdrawNicknameUseCase } from '@thelever-app/game';
@@ -62,6 +66,10 @@ import {
   SendGameRequestDto,
   SendGameResponseDto,
   SentGameDto,
+  type MyDilemmaResponseDto,
+  type MyDilemmasResponseDto,
+  type PreviewDilemmaResponseDto,
+  type SaveDilemmaResponseDto,
 } from '@thelever-app/protocol';
 import { isDeepStrictEqual } from 'node:util';
 import { currentVersionOf, PUBLISHED_VERSIONS, versionRequiredOf } from '@thelever-app/consent';
@@ -137,7 +145,9 @@ import type {
   Ambience,
   AmbienceCardView,
   AmbienceOption,
-  SettingsRoundView,
+  LobbyRoundView,
+  PreviewNotesView,
+  ClassificationPart,
   MarkedDilemma,
   OffReason,
   RoundContent,
@@ -166,7 +176,15 @@ import type {
   HistoryGameView,
   SignInOutcomeView,
   SignInWaitView,
+  DilemmaPreviewView,
+  DilemmaTranslationView,
+  MyDilemmaDetailView,
+  MyDilemmaView,
+  SaveDilemmaOutcome,
+  DilemmaDraft,
+  StatementOfReasonsView,
 } from './driver.ts';
+import { SCRIPT_OF_THE_TESTS, TRAIT_WORDS } from './acceptance-my-dilemmas.ts';
 import { E2eLeagues, testDilemmaReading } from './e2e-leagues.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import {
@@ -467,7 +485,7 @@ const ROUNDS_ON_SCREEN = {
   origins: {
     random: () => spanish('settings.rounds.origins.random'),
     specific: () => spanish('settings.rounds.origins.specific'),
-    players: () => spanish('settings.rounds.origins.players'),
+    new: () => spanish('settings.rounds.origins.new'),
   },
   remove: (round: number) => spanish('settings.rounds.remove', { number: round }),
   /** The button that shows the categories of a random round, which says them after a colon. */
@@ -492,7 +510,14 @@ const ROUNDS_ON_SCREEN = {
   /** The lobby. */
   lobby: () => spanishPattern('lobby.rounds.title'),
   chooseInTheLobby: (round: number) => spanish('lobby.rounds.chooseLabel', { number: round }),
-  clearInTheLobby: (round: number) => spanish('lobby.rounds.clearLabel', { number: round }),
+  emptyInTheLobby: (round: number) => spanish('lobby.rounds.clearLabel', { number: round }),
+  createInTheLobby: (round: number) => spanish('lobby.rounds.createLabel', { number: round }),
+  editInTheLobby: (round: number) => spanish('lobby.rounds.editLabel', { number: round }),
+  /** The tabs of the picker: the catalog and the dilemmas of the player. */
+  tabs: {
+    catalog: () => spanish('pickDilemmas.catalog'),
+    mine: () => spanish('pickDilemmas.mine'),
+  },
   /** The screen to create a room from the public page of a dilemma. */
 };
 
@@ -661,6 +686,36 @@ interface PlayerScreen {
   shareSheet: boolean;
 }
 
+/** A dilemma a player is writing: where its form shows, and what the automatic filter said of it. */
+interface DilemmaForm {
+  readonly page: Page;
+  /** The dialog of the lobby, or the page of «Mis dilemas». */
+  readonly within: Locator;
+  /** The round of the lobby it is created for. */
+  readonly round: number | undefined;
+  /** The dilemma it changes; none for a new one. */
+  readonly editing: string | undefined;
+  /** Whether the page was opened for it, beside the room, and closes once it is saved. */
+  readonly ownTab: boolean;
+  /** The question as the player typed it, before the gap, which they search it by. */
+  question: string;
+  /** The question and the options as the screen shows them, once the player wrote them. */
+  written: { readonly question: string; readonly options: readonly string[] } | undefined;
+  /** What the automatic filter answered to the last review. */
+  review: PreviewDilemmaResponseDto | undefined;
+}
+
+/** Test data: the reaction each game of a private dilemma gives it, in turn. */
+const PLAYED_REACTIONS = ['😂', '😮', '🤔'] as const;
+
+/** What the filter said of a dilemma it did not approve, as its creator reads it. */
+function statementOfTheFilterIn(review: PreviewDilemmaResponseDto): StatementOfReasonsView | null {
+  const [reason] = review.reasons;
+  return reason
+    ? { rule: reason.termsSection, facts: reason.facts, decidedBy: 'automatic', howToAppeal: true }
+    : null;
+}
+
 /** One player of the scenario, by the name the scenario gives them. */
 interface E2ePlayer {
   readonly name: string;
@@ -735,6 +790,18 @@ export class E2eDriver implements GameDriver {
   readonly #reminders = new Map<string, number>();
   /** The daily dilemma and the leagues, on the screens of the devices (e2e-leagues.ts). */
   readonly #daily: E2eLeagues;
+  /** The round each player was told another player had just put the dilemma of. */
+  readonly #roundTakenTold = new Map<string, number>();
+  /** The question of each dilemma the players wrote in the scenario, as they typed it. */
+  readonly #myDilemmaTexts = new Map<string, string>();
+  /** The dilemma each player has open in its form or its preview. */
+  readonly #dilemmaForms = new Map<string, DilemmaForm>();
+  /** The dilemmas the players wrote, to give each its own test data. */
+  #dilemmasWritten = 0;
+  /** Who declares their age again on the device they already use, signed in to their account. */
+  readonly #redeclaring = new Set<string>();
+  /** The round of the lobby whose picker each player opened. */
+  readonly #pickerRounds = new Map<string, number>();
 
   constructor(stack: E2eStack) {
     this.#stack = stack;
@@ -759,7 +826,12 @@ export class E2eDriver implements GameDriver {
   }
 
   async start(): Promise<void> {
-    // Nothing to prepare: each player opens their browser when the scenario introduces them.
+    // Each player opens their browser when the scenario introduces them. The automatic filter of
+    // the room server answers what the words of the test data say, as in the application.
+    const script = (Object.keys(SCRIPT_OF_THE_TESTS) as (keyof typeof SCRIPT_OF_THE_TESTS)[]).map(
+      (trait) => ({ word: TRAIT_WORDS[trait], result: SCRIPT_OF_THE_TESTS[trait] }),
+    );
+    await writeFile(this.#stack.dilemmaFilterScript, JSON.stringify(script));
   }
 
   async stop(): Promise<void> {
@@ -781,6 +853,12 @@ export class E2eDriver implements GameDriver {
   // The first access
 
   async newDevice(user: string, options: DeviceOptions): Promise<void> {
+    // Who already plays signed in to their account declares their age again on the same device.
+    if (this.#players.get(user)?.screen && this.#signedInToAnAccount(user)) {
+      this.#devices.set(user, { ...this.#devices.get(user), ...options });
+      this.#redeclaring.add(user);
+      return;
+    }
     this.#devices.set(user, options);
     const player = await this.#withScreen(user, SPANISH, true);
     if (options.globalPrivacyControl) {
@@ -794,6 +872,7 @@ export class E2eDriver implements GameDriver {
   }
 
   async openApp(user: string, from?: 'invitation'): Promise<void> {
+    if (this.#redeclaring.has(user)) return;
     const { page } = screenOf(this.#playerCalled(user));
     const address =
       from === 'invitation'
@@ -808,6 +887,10 @@ export class E2eDriver implements GameDriver {
   }
 
   async declareAge(user: string, age: number): Promise<void> {
+    if (this.#redeclaring.has(user)) {
+      await this.#declareAgeAgain(user, age);
+      return;
+    }
     // Born in December of the year before they turned it, so they are that age whatever the day.
     const { page } = screenOf(this.#playerCalled(user));
     await this.chooseBirthYear(user, new Date().getUTCFullYear() - age - 1);
@@ -827,6 +910,7 @@ export class E2eDriver implements GameDriver {
   }
 
   async acceptTerms(user: string): Promise<void> {
+    if (this.#redeclaring.has(user)) return;
     const { page } = screenOf(this.#playerCalled(user));
     const newTerms = page.getByRole('heading', { name: SCREEN_TEXT('firstAccess.newTerms.title') });
     if (await newTerms.isVisible()) {
@@ -844,6 +928,7 @@ export class E2eDriver implements GameDriver {
   }
 
   async giveGameConsent(user: string): Promise<void> {
+    if (this.#redeclaring.has(user)) return;
     const { page } = screenOf(this.#playerCalled(user));
     const title = page.getByRole('heading', { name: SCREEN_TEXT('firstAccess.consent.title') });
     await this.#consentBox(page).check();
@@ -852,6 +937,7 @@ export class E2eDriver implements GameDriver {
   }
 
   async answerCookieConsent(user: string): Promise<void> {
+    if (this.#redeclaring.delete(user)) return;
     const { page } = screenOf(this.#playerCalled(user));
     await page
       .getByRole('dialog', { name: TEST_COOKIE_MANAGER_NAME })
@@ -1071,6 +1157,25 @@ export class E2eDriver implements GameDriver {
       `the device of ${user} opens the room again`,
       RECONNECTION_TIMEOUT_MS,
     );
+  }
+
+  /**
+   * The age the device of `user` declared, born in December of the year before they turned it, as
+   * on the screen, and in Spain, where any age the app takes can play: the first access of their
+   * account says it, which the room server reads on each call.
+   */
+  async #declareAgeAgain(user: string, age: number): Promise<void> {
+    const identity = await this.#identityOfDevice(user);
+    const [updated] = await this.#withDatabase((db) =>
+      db
+        .updateTable('first_accesses')
+        .set({ region: 'eea', birth_year: new Date().getUTCFullYear() - age - 1, birth_month: 12 })
+        .where('identity', '=', identity)
+        .execute(),
+    );
+    if (!updated || updated.numUpdatedRows === 0n) {
+      throw new Error(`The account of ${user} has no first access to declare the age in`);
+    }
   }
 
   async chanceInvitesToDonate(user: string, invites: boolean): Promise<void> {
@@ -1697,106 +1802,144 @@ export class E2eDriver implements GameDriver {
     return lobby.rounds.map(roundViewOf);
   }
 
-  /** Adding or removing rounds at the end, and then setting each one, as the sheet shows them. */
-  async setRounds(host: string, rounds: readonly RoundSetting[]): Promise<void> {
-    const { page } = screenOf(this.#playerCalled(host));
-    const before = await this.roundsSeenBy(host);
-    const sheet = await this.#openSettings(host);
+  /** Adding or removing rounds at the end of the lobby, and then setting each one. */
+  async setRounds(player: string, rounds: readonly RoundSetting[]): Promise<void> {
+    const before = await this.roundsSeenBy(player);
+    const section = this.#roundsOf(player);
     for (let count = before.length; count < rounds.length; count += 1) {
-      await sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.add(), exact: true }).click();
+      if (!(await this.#addRoundOn(section, count))) {
+        throw new Error(`The lobby does not let ${player} add round ${count + 1}`);
+      }
     }
     for (let count = before.length; count > rounds.length; count -= 1) {
-      await this.#unfoldRoundOn(sheet, count);
-      await sheet
-        .getByRole('button', { name: ROUNDS_ON_SCREEN.remove(count), exact: true })
-        .click();
+      if (!(await this.#removeRoundOn(section, count, count))) {
+        throw new Error(`The lobby does not let ${player} remove round ${count}`);
+      }
     }
     for (const [index, setting] of rounds.entries()) {
       const round = index + 1;
-      if (!(await this.#setRoundOn(page, sheet, round, setting, before[index]))) {
-        throw new Error(`The settings do not let ${host} set round ${round}`);
+      if (!(await this.#setRoundOn(player, round, setting, before[index]))) {
+        throw new Error(`The lobby does not let ${player} set round ${round}`);
       }
     }
-    await this.#saveSettings(sheet);
-    await this.#untilEveryoneSees('the new rounds', (lobby) =>
-      sameRounds(lobby.rounds.map(roundViewOf), rounds),
-    );
+    await this.#untilEveryoneSeesTheRounds(player, rounds);
   }
 
-  /** The screen does not offer what the room would not take: the sheet closes without saving. */
-  async tryToSetRound(host: string, round: number, setting: RoundSetting): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(host));
-    const before = await this.roundsSeenBy(host);
-    const sheet = await this.#openSettings(host);
-    if (!(await this.#setRoundOn(page, sheet, round, setting, before[round - 1]))) {
-      await this.#closeSettings(sheet);
+  /** The lobby does not offer what the room would not take. */
+  async tryToSetRound(player: string, round: number, setting: RoundSetting): Promise<boolean> {
+    const before = await this.roundsSeenBy(player);
+    if (!(await this.#setRoundOn(player, round, setting, before[round - 1]))) return false;
+    const rounds = before.map((other, index) => (index === round - 1 ? setting : other));
+    await this.#untilEveryoneSeesTheRounds(player, rounds);
+    return true;
+  }
+
+  async tryToAddRound(player: string): Promise<boolean> {
+    const { length } = await this.roundsSeenBy(player);
+    if (!(await this.#addRoundOn(this.#roundsOf(player), length))) return false;
+    await this.#untilEveryoneSees(`${length + 1} rounds`, (lobby) => lobby.rounds.length > length);
+    return true;
+  }
+
+  async tryToRemoveRound(player: string, round: number): Promise<boolean> {
+    const { length } = await this.roundsSeenBy(player);
+    if (!(await this.#removeRoundOn(this.#roundsOf(player), round, length))) return false;
+    await this.#untilEveryoneSees(`${length - 1} rounds`, (lobby) => lobby.rounds.length < length);
+    return true;
+  }
+
+  /**
+   * In the picker of the round, from the tab of the catalog or of the dilemmas of the player. A new
+   * round only gets a dilemma the player creates for it: to put one they already have, they make
+   * it specific first.
+   */
+  async chooseRoundDilemma(
+    player: string,
+    round: number,
+    dilemmaId: string,
+    from?: 'catalog' | 'mine',
+  ): Promise<boolean> {
+    const chooser = this.#playerCalled(player);
+    const { page } = screenOf(chooser);
+    const section = this.#roundsOf(player);
+    const before = (await this.roundsSeenBy(player))[round - 1];
+    if (!before || before.origin === 'random') return false;
+    if (before.putBy === 'another') {
+      await this.#unfoldRoundOn(section, round);
+      const told = this.#roundCardOn(section, round).getByText(
+        new RegExp(
+          `^(?:${escaped(spanish('lobby.rounds.justTaken'))}|${escaped(spanish('lobby.rounds.putByAnother'))})$`,
+        ),
+      );
+      if (await steady(async () => (await told.count()) > 0)) {
+        this.#roundTakenTold.set(player, round);
+      }
       return false;
     }
-    await this.#saveSettings(sheet);
-    const rounds = before.map((other, index) => (index === round - 1 ? setting : other));
-    await this.#untilEveryoneSees(`round ${round} as set`, (lobby) =>
-      sameRounds(lobby.rounds.map(roundViewOf), rounds),
-    );
-    return true;
-  }
-
-  async tryToAddRound(host: string): Promise<boolean> {
-    const { length } = await this.roundsSeenBy(host);
-    const sheet = await this.#openSettings(host);
-    const add = sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.add(), exact: true });
-    return this.#changeTheNumberOfRounds(sheet, add, length + 1);
-  }
-
-  async tryToRemoveRound(host: string, round: number): Promise<boolean> {
-    const { length } = await this.roundsSeenBy(host);
-    const sheet = await this.#openSettings(host);
-    await this.#unfoldRoundOn(sheet, round);
-    const remove = sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.remove(round), exact: true });
-    return this.#changeTheNumberOfRounds(sheet, remove, length - 1);
-  }
-
-  async chooseRoundDilemma(player: string, round: number, dilemmaId: string): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(player));
-    const choose = page.getByRole('button', {
-      name: ROUNDS_ON_SCREEN.chooseInTheLobby(round),
-      exact: true,
-    });
+    if (before.putBy === 'you' && before.dilemmaId === dilemmaId) return true;
+    if (before.origin === 'new' && !(await this.#setRoundOn(player, round, SPECIFIC, before))) {
+      return false;
+    }
+    await this.#unfoldRoundOn(section, round);
+    const choose = section
+      .getByRole('button', { name: ROUNDS_ON_SCREEN.chooseInTheLobby(round), exact: true })
+      .or(section.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }));
     if (!(await steady(async () => (await choose.count()) > 0))) return false;
-    if (!(await this.#pickIn(page, round, dilemmaId, () => choose.click()))) return false;
+    if (!(await this.#pickIn(page, round, dilemmaId, () => choose.click(), from))) return false;
+    const playerId = this.#playerIdOf(chooser);
     await this.#untilEveryoneSees(`round ${round} has ${dilemmaId}`, (lobby) => {
       const seen = lobby.rounds[round - 1];
-      return seen?.origin === 'players' && seen.dilemma?.dilemmaId === dilemmaId;
+      if (seen?.origin === 'random' || !seen) return false;
+      return lobby.playerId === playerId
+        ? seen.dilemma?.dilemmaId === dilemmaId
+        : seen.putBy === 'another';
     });
     return true;
   }
 
+  /** The unfolded round offers to choose, change, create or edit its dilemma. */
   async canChooseRoundDilemma(player: string, round: number): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(player));
-    const choose = page.getByRole('button', {
-      name: ROUNDS_ON_SCREEN.chooseInTheLobby(round),
-      exact: true,
-    });
-    return steady(async () => (await choose.count()) > 0);
+    const section = this.#roundsOf(player);
+    await this.#unfoldRoundOn(section, round);
+    const card = this.#roundCardOn(section, round);
+    const ways = [
+      ROUNDS_ON_SCREEN.chooseInTheLobby(round),
+      ROUNDS_ON_SCREEN.change(round),
+      ROUNDS_ON_SCREEN.createInTheLobby(round),
+      ROUNDS_ON_SCREEN.editInTheLobby(round),
+    ]
+      .map((name) => card.getByRole('button', { name, exact: true }))
+      .reduce((any, way) => any.or(way));
+    return steady(async () => (await ways.count()) > 0);
   }
 
+  /** Who put the dilemma takes it out by making the round random, and then what it was. */
   async clearRoundDilemma(player: string, round: number): Promise<void> {
-    const { page } = screenOf(this.#playerCalled(player));
-    await page
-      .getByRole('button', { name: ROUNDS_ON_SCREEN.clearInTheLobby(round), exact: true })
-      .click();
-    await this.#untilEveryoneSees(`round ${round} is empty`, (lobby) => {
-      const seen = lobby.rounds[round - 1];
-      return seen?.origin === 'players' && seen.dilemma === null;
-    });
+    const before = (await this.roundsSeenBy(player))[round - 1];
+    if (!before || before.origin === 'random') throw new Error(`Round ${round} is random`);
+    for (const setting of [{ origin: 'random', categories: null }, { origin: before.origin }]) {
+      if (!(await this.tryToSetRound(player, round, setting as RoundSetting))) {
+        throw new Error(`${player} cannot take out the dilemma of round ${round}`);
+      }
+    }
   }
 
+  /**
+   * Only who put the dilemma of the round sees it on its card, with where it comes from to change
+   * it, which takes it out: the host empties the round of another player, which is not the same.
+   */
   async canClearRoundDilemma(player: string, round: number): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(player));
-    const clear = page.getByRole('button', {
-      name: ROUNDS_ON_SCREEN.clearInTheLobby(round),
+    const section = this.#roundsOf(player);
+    await this.#unfoldRoundOn(section, round);
+    const card = this.#roundCardOn(section, round);
+    const origins = card.getByRole('radiogroup', {
+      name: ROUNDS_ON_SCREEN.origin(round),
       exact: true,
     });
-    return steady(async () => (await clear.count()) > 0);
+    const own = card
+      .getByText(spanish('lobby.rounds.chosenByYouOnly'), { exact: true })
+      .or(card.getByText(spanish('lobby.rounds.yourNewDilemma'), { exact: true }));
+    return steady(async () => (await origins.count()) > 0 && (await own.count()) > 0);
   }
 
   /**
@@ -1806,11 +1949,11 @@ export class E2eDriver implements GameDriver {
   async choosersSeenBy(viewer: string): Promise<string[]> {
     const { page } = screenOf(this.#playerCalled(viewer));
     const lobby = this.#lobbyOf(viewer);
-    const ofThePlayers = lobby.rounds.filter(({ origin }) => origin === 'players');
+    const ofThePlayers = lobby.rounds.filter(({ origin }) => origin !== 'random');
     const section = page.getByRole('region', { name: ROUNDS_ON_SCREEN.lobby() });
     const shown = await Promise.all(
       ofThePlayers.flatMap((round) =>
-        round.origin === 'players' && round.dilemma
+        round.origin !== 'random' && round.dilemma
           ? [
               section
                 .getByRole('listitem')
@@ -1821,16 +1964,16 @@ export class E2eDriver implements GameDriver {
           : [],
       ),
     );
-    const seen = `${shown.join(' ')} ${JSON.stringify(ofThePlayers)}`;
+    const seen = `${shown.join(' ')} ${(await section.textContent()) ?? ''} ${JSON.stringify(ofThePlayers)}`;
     return lobby.players
       .filter(({ playerId, nickname }) => seen.includes(playerId) || seen.includes(nickname))
       .map(({ nickname }) => nickname);
   }
 
   /**
-   * The host searches where they choose the dilemma of a round in the settings; any other player,
-   * where they choose it for the first empty round of the players. The ids are those of what the
-   * room server answered and the screen shows.
+   * Where `player` chooses the dilemma of a round of the lobby: the first specific round nobody
+   * else put the dilemma of or, if there is none, one they add at the end and take out after. The
+   * ids are those of what the room server answered and the screen shows.
    */
   async searchDilemmas(player: string, text?: string): Promise<string[]> {
     const { page } = screenOf(this.#playerCalled(player));
@@ -1838,7 +1981,7 @@ export class E2eDriver implements GameDriver {
     let found = search.found;
     if (text) {
       // The screen searches once the player stops typing; filling the field types it all at once.
-      const answer = this.#nextSearchOn(page, 'q=');
+      const answer = this.#nextSearchOn(page, 'q=', false);
       await search.picker.getByRole('searchbox', { name: SCREEN.search }).fill(text);
       found = await answer;
     }
@@ -1890,73 +2033,112 @@ export class E2eDriver implements GameDriver {
     await sheet.waitFor({ state: 'hidden' });
   }
 
-  /** The button adds or removes a round, if the sheet lets the host; whether the room took it. */
-  async #changeTheNumberOfRounds(sheet: Locator, button: Locator, count: number): Promise<boolean> {
-    if ((await button.count()) === 0 || (await button.isDisabled())) {
-      await this.#closeSettings(sheet);
-      return false;
-    }
-    await button.click();
-    await this.#saveSettings(sheet);
-    await this.#untilEveryoneSees(`${count} rounds`, (lobby) => lobby.rounds.length === count);
+  /** The rounds of the lobby on the screen of `player`. */
+  #roundsOf(player: string): Locator {
+    const { page } = screenOf(this.#playerCalled(player));
+    return page.getByRole('region', { name: ROUNDS_ON_SCREEN.lobby() });
+  }
+
+  /** «Añadir ronda», while there is room for one: the round it adds shows, unfolded. */
+  async #addRoundOn(section: Locator, count: number): Promise<boolean> {
+    const add = section.getByRole('button', { name: ROUNDS_ON_SCREEN.add(), exact: true });
+    if ((await add.count()) === 0 || (await add.isDisabled())) return false;
+    await add.click();
+    await this.#roundHeadOn(section, count + 1).waitFor();
     return true;
   }
 
+  /** The cross of the unfolded round, which only who may change where its dilemma comes from has. */
+  async #removeRoundOn(section: Locator, round: number, count: number): Promise<boolean> {
+    await this.#unfoldRoundOn(section, round);
+    const remove = section.getByRole('button', {
+      name: ROUNDS_ON_SCREEN.remove(round),
+      exact: true,
+    });
+    if ((await remove.count()) === 0 || (await remove.isDisabled())) return false;
+    await remove.click();
+    await this.#roundHeadOn(section, count).waitFor({ state: 'detached' });
+    return true;
+  }
+
+  /** Until every lobby has the rounds as `player` set them; who did not put a dilemma, without it. */
+  async #untilEveryoneSeesTheRounds(
+    player: string,
+    rounds: readonly (RoundSetting | RoundView)[],
+  ): Promise<void> {
+    const playerId = this.#playerIdOf(this.#playerCalled(player));
+    const unseen = rounds.map((round) =>
+      round.origin === 'specific' ? { origin: 'specific' as const } : round,
+    );
+    await this.#untilEveryoneSees('the rounds as set', (lobby) =>
+      sameRounds(lobby.rounds.map(roundViewOf), lobby.playerId === playerId ? rounds : unseen),
+    );
+  }
+
   /**
-   * Sets the round on the open settings sheet: who chooses its dilemma and, for a random one, its
-   * categories or, for a specific one, its dilemma, unless it already has it. False if the screen
-   * to choose it does not let the host take that dilemma.
+   * Sets the round in the lobby: where its dilemma comes from and, for a random one, its categories
+   * and content or, for a specific one, its dilemma, unless it already has it. Each change goes to
+   * the room server at once, and the screen shows it once the room has it. False if the lobby does
+   * not let the player: only who put the dilemma of a round changes it.
    */
   async #setRoundOn(
-    page: Page,
-    sheet: Locator,
+    player: string,
     round: number,
     setting: RoundSetting,
     before: RoundView | undefined,
   ): Promise<boolean> {
-    await this.#unfoldRoundOn(sheet, round);
-    const origins = sheet.getByRole('radiogroup', {
+    if (before && before.origin !== 'random' && before.putBy === 'another') {
+      return (
+        setting.origin === before.origin &&
+        (setting.origin !== 'specific' || setting.dilemmaId === undefined)
+      );
+    }
+    const { page } = screenOf(this.#playerCalled(player));
+    const section = this.#roundsOf(player);
+    await this.#unfoldRoundOn(section, round);
+    const origins = section.getByRole('radiogroup', {
       name: ROUNDS_ON_SCREEN.origin(round),
       exact: true,
     });
-    const origin = origins.getByRole('radio', {
-      name: ROUNDS_ON_SCREEN.origins[setting.origin](),
-      exact: true,
-    });
-    if ((await origin.getAttribute('aria-checked')) !== 'true') await origin.click();
+    if ((await origins.count()) === 0) return false;
+    await checkOnScreen(
+      origins.getByRole('radio', { name: ROUNDS_ON_SCREEN.origins[setting.origin](), exact: true }),
+    );
 
-    if (setting.origin === 'players') return true;
+    if (setting.origin === 'new') return true;
     if (setting.origin === 'random') {
-      if (!(await this.#setCategoriesOn(sheet, round, setting.categories))) return false;
-      return this.#setContentOn(sheet, round, setting.content ?? ANY_CONTENT);
+      if (!(await this.#setCategoriesOn(section, round, setting.categories))) return false;
+      return this.#setContentOn(section, round, setting.content ?? ANY_CONTENT);
     }
+    if (setting.dilemmaId === undefined) return true;
     if (before?.origin === 'specific' && before.dilemmaId === setting.dilemmaId) return true;
-    const choose = sheet
-      .getByRole('button', { name: ROUNDS_ON_SCREEN.choose(round), exact: true })
-      .or(sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }));
+    const choose = section
+      .getByRole('button', { name: ROUNDS_ON_SCREEN.chooseInTheLobby(round), exact: true })
+      .or(section.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }));
     return this.#pickIn(page, round, setting.dilemmaId, () => choose.click());
   }
 
-  /** The card of that round on the open settings sheet. */
-  #roundCardOn(sheet: Locator, round: number): Locator {
+  /** The card of that round in the lobby. */
+  #roundCardOn(section: Locator, round: number): Locator {
     // Inside each card: a locator of the page, so it is looked for within the card.
-    const head = sheet.page().getByRole('button', { name: roundHeadName(round) });
-    return sheet.getByRole('listitem').filter({ has: head });
+    const head = section.page().getByRole('button', { name: roundHeadName(round) });
+    return section.getByRole('listitem').filter({ has: head });
   }
 
-  /** The round shows what the host sets in it, which folds the one that did before. */
-  async #unfoldRoundOn(sheet: Locator, round: number): Promise<void> {
-    const head = this.#roundHeadOn(sheet, round);
-    if ((await head.count()) === 0) return;
+  /** The round shows what can be set in it, which folds the one that did before. */
+  async #unfoldRoundOn(section: Locator, round: number): Promise<void> {
+    const head = this.#roundHeadOn(section, round);
+    await head.waitFor();
     if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    await waitUntilAsync(async () => (await head.getAttribute('aria-expanded')) === 'true');
   }
 
   /**
-   * Chooses each part of the content of the random round; false if the sheet does not offer a
-   * part the content asks for, which is any wherever the sheet does not offer it.
+   * Chooses each part of the content of the random round; false if the lobby does not offer a
+   * part the content asks for, which is any wherever it does not offer it.
    */
-  async #setContentOn(sheet: Locator, round: number, content: RoundContent): Promise<boolean> {
-    const card = this.#roundCardOn(sheet, round);
+  async #setContentOn(section: Locator, round: number, content: RoundContent): Promise<boolean> {
+    const card = this.#roundCardOn(section, round);
     for (const axis of ['age', 'compromising'] as const) {
       const options = card.getByRole('radiogroup', {
         name: spanish(`settings.content.${axis}.label`),
@@ -1966,62 +2148,67 @@ export class E2eDriver implements GameDriver {
         if (content[axis] === 'any') continue;
         return false;
       }
-      const option = options.getByRole('radio', {
-        name: spanish(`settings.content.${axis}.${content[axis]}`),
-        exact: true,
-      });
-      if ((await option.getAttribute('aria-checked')) !== 'true') await option.click();
+      await checkOnScreen(
+        options.getByRole('radio', {
+          name: spanish(`settings.content.${axis}.${content[axis]}`),
+          exact: true,
+        }),
+      );
     }
     return true;
   }
 
   /** The categories of a random round, from «Todas». */
   async #setCategoriesOn(
-    sheet: Locator,
+    section: Locator,
     round: number,
     categories: readonly Category[] | null,
   ): Promise<boolean> {
-    const fromAll = sheet.getByRole('button', {
+    const fromAll = section.getByRole('button', {
       name: ROUNDS_ON_SCREEN.everyCategoryOf(round),
       exact: true,
     });
     if (categories === null && (await fromAll.count()) > 0) return true;
-    const expander = sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.categoriesOf(round) });
+    const expander = section.getByRole('button', { name: ROUNDS_ON_SCREEN.categoriesOf(round) });
     if ((await expander.getAttribute('aria-expanded')) !== 'true') await expander.click();
-    const chips = sheet.getByRole('group', {
+    const chips = section.getByRole('group', {
       name: ROUNDS_ON_SCREEN.categories(round),
       exact: true,
     });
     const chip = (name: string) => chips.getByRole('checkbox', { name, exact: true });
     // «Todas» first: from there, marking one plays only that one.
-    const all = chip(ROUNDS_ON_SCREEN.allCategories());
-    if ((await all.getAttribute('aria-checked')) !== 'true') await all.click();
+    await checkOnScreen(chip(ROUNDS_ON_SCREEN.allCategories()));
     for (const category of categories ?? []) {
       const name = SCREEN.categoryNames[category];
       if (!name) throw new Error(`The driver does not know the category ${category}`);
-      await chip(name).click();
+      await checkOnScreen(chip(name));
     }
     return true;
   }
 
   /**
-   * On the screen to choose the dilemma of the round that `open` opens: it searches the text of the
-   * dilemma and puts it in the round, unless the screen says it is in another one.
+   * On the screen to choose the dilemma of the round that `open` opens: in the tab of the catalog
+   * or of the dilemmas of the player, it searches the text of the dilemma and puts it in the round,
+   * unless the screen does not offer it or says it is in another one.
    */
   async #pickIn(
     page: Page,
     round: number,
     dilemmaId: string,
     open: () => Promise<void>,
+    from: 'catalog' | 'mine' = this.#myDilemmaTexts.has(dilemmaId) ? 'mine' : 'catalog',
   ): Promise<boolean> {
-    const opened = this.#nextSearchOn(page);
-    await open();
-    const picker = page.getByRole('dialog', { name: ROUNDS_ON_SCREEN.picker(round), exact: true });
-    await picker.waitFor();
-    await opened;
-    const { text } = catalogEntryOf(dilemmaId);
-    const answer = this.#nextSearchOn(page, 'q=');
-    await picker.getByRole('searchbox', { name: SCREEN.search }).fill(text);
+    const picker = await this.#openPicker(page, round, open, from);
+    if (await this.#invitesInsteadIn(picker)) {
+      // Without an account, or without dilemmas, the tab of their dilemmas has none to put.
+      await page.keyboard.press('Escape');
+      await picker.waitFor({ state: 'hidden' });
+      return false;
+    }
+    const answer = this.#nextSearchOn(page, 'q=', from === 'mine');
+    await picker
+      .getByRole('searchbox', { name: SCREEN.search })
+      .fill(this.#textToSearch(dilemmaId));
     const found = await this.#listedUntil(page, picker, await answer, (listed) =>
       listed.some((candidate) => candidate.dilemmaId === dilemmaId),
     );
@@ -2035,7 +2222,8 @@ export class E2eDriver implements GameDriver {
 
     const option = picker
       .getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.found(), exact: true })
-      .getByRole('radio', { name: new RegExp(`^${escaped(listedText(dilemma))}(?!\\d)`) });
+      .getByRole('radio', { name: new RegExp(`^${escaped(listedText(dilemma))}(?!\\d)`) })
+      .first();
     if ((await option.getAttribute('aria-disabled')) === 'true') {
       await page.keyboard.press('Escape');
       await picker.waitFor({ state: 'hidden' });
@@ -2048,55 +2236,90 @@ export class E2eDriver implements GameDriver {
   }
 
   /**
-   * Opens where `player` searches the dilemma of a round: the host, in the settings, round 1 as
-   * specific; anyone else, the first empty round of the players in the lobby. Closing it leaves
-   * everything as it was.
+   * The picker of the round, once it shows what it found in the tab it opens on; on the tab of the
+   * catalog or of the dilemmas of the player, if asked for one.
    */
-  async #openSearch(player: string): Promise<{
+  async #openPicker(
+    page: Page,
+    round: number,
+    open: () => Promise<void>,
+    tab?: 'catalog' | 'mine',
+  ): Promise<Locator> {
+    await open();
+    const picker = page.getByRole('dialog', { name: ROUNDS_ON_SCREEN.picker(round), exact: true });
+    await picker.waitFor();
+    const list = picker.getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.found(), exact: true });
+    // It opens on the tab of the player's dilemmas once it knows they have any.
+    const busy = picker.locator('[aria-busy="true"]');
+    await waitUntilAsync(async () => (await busy.count()) === 0 && (await list.count()) > 0);
+    if (tab) {
+      const named = picker.getByRole('tab', { name: ROUNDS_ON_SCREEN.tabs[tab](), exact: true });
+      if ((await named.count()) > 0 && (await named.getAttribute('aria-selected')) !== 'true') {
+        await named.click();
+        await waitUntilAsync(async () => (await busy.count()) === 0);
+      }
+    }
+    return picker;
+  }
+
+  /** Whether the tab of the picker invites to sign in or to create a dilemma, instead of a list. */
+  async #invitesInsteadIn(picker: Locator): Promise<boolean> {
+    const invitation = picker
+      .getByRole('button', { name: spanish('account.signIn'), exact: true })
+      .or(picker.getByRole('button', { name: spanish('pickDilemmas.create'), exact: true }));
+    return steady(async () => (await invitation.count()) > 0);
+  }
+
+  /** What a player types to find that dilemma: the question they wrote, or its catalog text. */
+  #textToSearch(dilemmaId: string): string {
+    return this.#myDilemmaTexts.get(dilemmaId) ?? catalogEntryOf(dilemmaId).text;
+  }
+
+  /**
+   * Opens where `player` searches the dilemma of a round of the lobby: the first specific round
+   * whose dilemma nobody else put or, if there is none, a round they add at the end and make
+   * specific. Closing it leaves the rounds as they were.
+   */
+  async #openSearch(
+    player: string,
+    tab: 'catalog' | 'mine' = 'catalog',
+  ): Promise<{
     readonly picker: Locator;
     readonly found: readonly { readonly dilemmaId: string; readonly text: string }[];
     readonly close: () => Promise<void>;
   }> {
     const { page } = screenOf(this.#playerCalled(player));
-    let open: () => Promise<void>;
-    let round = 1;
-    let sheet: Locator | undefined;
-    if (player === this.#hostName()) {
-      sheet = await this.#openSettings(player);
-      await this.#unfoldRoundOn(sheet, round);
-      const specific = ROUNDS_ON_SCREEN.origins.specific();
-      const origin = sheet
-        .getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.origin(round), exact: true })
-        .getByRole('radio', { name: specific, exact: true });
-      if ((await origin.getAttribute('aria-checked')) !== 'true') await origin.click();
-      const choose = sheet
-        .getByRole('button', { name: ROUNDS_ON_SCREEN.choose(round), exact: true })
-        .or(sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }));
-      open = () => choose.click();
-    } else {
-      const empty = this.#lobbyOf(player).rounds.findIndex(
-        (seen) => seen.origin === 'players' && seen.dilemma === null,
-      );
-      if (empty === -1) throw new Error(`${player} has no round of the players to choose`);
-      round = empty + 1;
-      const choose = page.getByRole('button', {
-        name: ROUNDS_ON_SCREEN.chooseInTheLobby(round),
-        exact: true,
-      });
-      open = () => choose.click();
+    const section = this.#roundsOf(player);
+    const rounds = await this.roundsSeenBy(player);
+    let round =
+      rounds.findIndex((seen) => seen.origin === 'specific' && seen.putBy !== 'another') + 1;
+    const added = round === 0;
+    if (added) {
+      round = rounds.length + 1;
+      if (!(await this.tryToAddRound(player))) throw new Error(`${player} cannot add a round`);
+      if (!(await this.tryToSetRound(player, round, SPECIFIC))) {
+        throw new Error(`${player} cannot make round ${round} specific`);
+      }
     }
-    const answer = this.#nextSearchOn(page);
-    await open();
-    const picker = page.getByRole('dialog', { name: ROUNDS_ON_SCREEN.picker(round), exact: true });
-    await picker.waitFor();
-    const found = await answer;
+    await this.#unfoldRoundOn(section, round);
+    const choose = section
+      .getByRole('button', { name: ROUNDS_ON_SCREEN.chooseInTheLobby(round), exact: true })
+      .or(section.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }));
+    const answer = this.#nextSearchOn(page, '', tab === 'mine');
+    const picker = await this.#openPicker(page, round, () => choose.click(), tab);
+    // Without an account the tab of their dilemmas asks to sign in, and searches nothing of theirs.
+    const invited = tab === 'mine' && (await this.#invitesInsteadIn(picker));
+    if (invited) answer.catch(() => undefined);
+    const found = invited ? [] : await answer;
     return {
       picker,
       found,
       close: async () => {
         await page.keyboard.press('Escape');
         await picker.waitFor({ state: 'hidden' });
-        if (sheet) await this.#closeSettings(sheet);
+        if (added && !(await this.tryToRemoveRound(player, round))) {
+          throw new Error(`${player} cannot take out round ${round}`);
+        }
       },
     };
   }
@@ -2418,53 +2641,45 @@ export class E2eDriver implements GameDriver {
     return steady(async () => (await card.count()) > 0);
   }
 
-  // The rounds of the settings, folded
+  // The rounds of the lobby, folded
 
-  async openTheSettings(host: string): Promise<void> {
-    await this.#openSettings(host);
+  async roundsOfTheLobbySeenBy(viewer: string): Promise<LobbyRoundView[]> {
+    const section = this.#roundsOf(viewer);
+    await section.getByTestId('round-number').first().waitFor();
+    const heads = await steady(() =>
+      section.getByTestId('round-number').evaluateAll((numbers) =>
+        numbers.map((number) => {
+          const head = number.closest('button');
+          const summary = head?.querySelector('[data-testid="round-summary"]')?.textContent ?? '';
+          return {
+            number: Number(number.textContent),
+            unfolded: head?.getAttribute('aria-expanded') === 'true',
+            origin: (head?.textContent ?? '').replace(summary, ''),
+            summary,
+          };
+        }),
+      ),
+    );
+    return heads.map(({ number, unfolded, origin, summary }) => ({
+      number,
+      unfolded,
+      origin: (['random', 'specific', 'new'] as const).find((one) =>
+        origin.includes(spanish(`settings.rounds.origins.${one}`)),
+      ),
+      content: summary,
+    }));
   }
 
-  async roundsOfTheOpenSettings(host: string): Promise<SettingsRoundView[]> {
-    const sheet = await this.#openSettings(host);
-    const rounds: SettingsRoundView[] = [];
-    for (const card of await this.#roundCardsOn(sheet)) {
-      const head = card.getByRole('button').first();
-      const named = (await head.textContent()) ?? '';
-      rounds.push({
-        number: Number(await card.getByTestId('round-number').textContent()),
-        unfolded: (await head.getAttribute('aria-expanded')) === 'true',
-        origin: (['random', 'specific', 'players'] as const).find((origin) =>
-          named.includes(spanish(`settings.rounds.origins.${origin}`)),
-        ),
-        content: (await card.getByTestId('round-summary').textContent()) ?? '',
-      });
-    }
-    return rounds;
+  async toggleRoundInTheLobby(player: string, round: number): Promise<void> {
+    const head = this.#roundHeadOn(this.#roundsOf(player), round);
+    await head.waitFor();
+    const before = await head.getAttribute('aria-expanded');
+    await head.click();
+    await waitUntilAsync(async () => (await head.getAttribute('aria-expanded')) !== before);
   }
 
-  async toggleRoundInTheSettings(host: string, round: number): Promise<void> {
-    const sheet = await this.#openSettings(host);
-    await this.#roundHeadOn(sheet, round).click();
-  }
-
-  async pressDoneInRound(host: string, round: number): Promise<void> {
-    const sheet = await this.#openSettings(host);
-    const cards = await this.#roundCardsOn(sheet);
-    await cards[round - 1]!.getByRole('button', { name: spanish('settings.rounds.done') }).click();
-  }
-
-  async addRoundInTheOpenSettings(host: string): Promise<void> {
-    const sheet = await this.#openSettings(host);
-    await sheet.getByRole('button', { name: spanish('settings.rounds.add') }).click();
-  }
-
-  async #roundCardsOn(sheet: Locator): Promise<Locator[]> {
-    const section = sheet.getByRole('region', { name: /^Rondas · / });
-    return section.getByRole('listitem').all();
-  }
-
-  #roundHeadOn(sheet: Locator, round: number): Locator {
-    return sheet.getByRole('button', { name: roundHeadName(round) });
+  #roundHeadOn(section: Locator, round: number): Locator {
+    return section.getByRole('button', { name: roundHeadName(round) });
   }
 
   async #ambiencesOn(sheet: Locator): Promise<Locator> {
@@ -2506,37 +2721,38 @@ export class E2eDriver implements GameDriver {
   }
 
   async contentChoicesFor(host: string, round: number): Promise<ContentChoices> {
-    const sheet = await this.#openSettings(host);
-    await this.#unfoldRoundOn(sheet, round);
-    const card = this.#roundCardOn(sheet, round);
+    const section = this.#roundsOf(host);
+    await this.#unfoldRoundOn(section, round);
+    const card = this.#roundCardOn(section, round);
     const offered = async (axis: 'age' | 'compromising') =>
       (await card
         .getByRole('radiogroup', { name: spanish(`settings.content.${axis}.label`), exact: true })
         .count()) > 0;
-    const choices = { age: await offered('age'), compromising: await offered('compromising') };
-    await this.#closeSettings(sheet);
-    return choices;
+    return { age: await offered('age'), compromising: await offered('compromising') };
   }
 
   /**
-   * The host makes the round specific and opens its picker: every page of what it finds, with
-   * the marks each dilemma carries on screen.
+   * The player makes the round specific in the lobby and opens its picker: every page of what it
+   * finds in the catalog, with the marks each dilemma carries on screen.
    */
   async searchWithMarks(player: string, round: number): Promise<MarkedDilemma[]> {
     const { page } = screenOf(this.#playerCalled(player));
-    const sheet = await this.#openSettings(player);
-    await this.#unfoldRoundOn(sheet, round);
-    const origin = sheet
-      .getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.origin(round), exact: true })
-      .getByRole('radio', { name: ROUNDS_ON_SCREEN.origins.specific(), exact: true });
-    if ((await origin.getAttribute('aria-checked')) !== 'true') await origin.click();
+    const before = await this.roundsSeenBy(player);
+    if (!(await this.#setRoundOn(player, round, SPECIFIC, before[round - 1]))) {
+      throw new Error(`${player} cannot make round ${round} specific`);
+    }
+    const section = this.#roundsOf(player);
     const opened = this.#nextSearchOn(page);
-    await sheet
-      .getByRole('button', { name: ROUNDS_ON_SCREEN.choose(round), exact: true })
-      .or(sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }))
-      .click();
-    const picker = page.getByRole('dialog', { name: ROUNDS_ON_SCREEN.picker(round), exact: true });
-    await picker.waitFor();
+    const picker = await this.#openPicker(
+      page,
+      round,
+      () =>
+        section
+          .getByRole('button', { name: ROUNDS_ON_SCREEN.chooseInTheLobby(round), exact: true })
+          .or(section.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }))
+          .click(),
+      'catalog',
+    );
     const listed = await this.#listedUntil(page, picker, await opened, () => false);
     const found = picker.getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.found(), exact: true });
     const marked: MarkedDilemma[] = [];
@@ -2553,7 +2769,6 @@ export class E2eDriver implements GameDriver {
     }
     await page.keyboard.press('Escape');
     await picker.waitFor({ state: 'hidden' });
-    await this.#closeSettings(sheet);
     return marked;
   }
 
@@ -2631,9 +2846,22 @@ export class E2eDriver implements GameDriver {
   ): Promise<void> {
     const host = this.#hostName();
     const before = await this.roundsSeenBy(host);
-    const rounds = roundsForAGameOf(before, dilemmaCount ?? before.length);
+    const rounds = roundsForAGameOf(
+      before,
+      dilemmaCount ?? before.length,
+      this.#dilemmasPutByAnyone(),
+    );
     if (rounds && !roundsOfTheAmbience) await this.setRounds(host, rounds);
     await this.startGame(host);
+  }
+
+  /** The dilemmas each player with the lobby on screen sees they put in a round. */
+  #dilemmasPutByAnyone(): string[] {
+    return this.#withScreens().flatMap((player) =>
+      (lastLobbyOf(player)?.rounds ?? []).flatMap((round) =>
+        round.origin !== 'random' && round.dilemma ? [round.dilemma.dilemmaId] : [],
+      ),
+    );
   }
 
   /**
@@ -3195,16 +3423,20 @@ export class E2eDriver implements GameDriver {
     const watcher = this.#playerCalled(viewer);
     const { page } = screenOf(watcher);
     await page.getByTestId('room-code').waitFor();
-    // Rounds alike in a row share a row, numbered «2–3».
-    const rows = await steady(() =>
-      page
-        .locator('li[data-without-new-dilemmas]')
-        .evaluateAll((rounds) => rounds.map((round) => round.firstElementChild?.textContent ?? '')),
+    const nothingLeft = spanish('lobby.noNewDilemmas');
+    const rounds = await steady(() =>
+      this.#roundsOf(viewer)
+        .locator('li')
+        .evaluateAll((items) =>
+          items.map((item) => ({
+            number: item.querySelector('[data-testid="round-number"]')?.textContent ?? '',
+            summary: item.querySelector('[data-testid="round-summary"]')?.textContent ?? '',
+          })),
+        ),
     );
-    return rows.flatMap((row) => {
-      const [from, to = from] = row.split('–').map(Number);
-      return Array.from({ length: to! - from! + 1 }, (_, index) => from! + index);
-    });
+    return rounds
+      .filter(({ summary }) => summary === nothingLeft)
+      .map(({ number }) => Number(number));
   }
 
   /** «Compartir mi tarjeta», or that of the group, once the card is drawn. */
@@ -4098,9 +4330,8 @@ export class E2eDriver implements GameDriver {
       `${viewer} gets the lobby`,
     );
     const seen = lobby.rounds[round - 1];
-    if (seen?.origin === 'specific') return seen.dilemma.text;
-    if (seen?.origin === 'players') return seen.dilemma?.text;
-    return undefined;
+    if (seen?.origin === 'random') return undefined;
+    return seen?.dilemma?.text;
   }
 
   async languageReadBy(player: string, position: number): Promise<DilemmaLanguage | null> {
@@ -4643,6 +4874,8 @@ export class E2eDriver implements GameDriver {
       personInTheGap: await this.#personInTheGapOnScreen(page, reveal),
       personInTheGapHits: await this.#hitsOnScreen(page, reveal.personInTheGapHits),
       chosenBy: reveal.chosenBy && this.#nameOf(reveal.chosenBy),
+      privateDilemma: reveal.private,
+      yourPrivateDilemma: reveal.createdByYou,
       // A total of anyone, not the points of the dilemma the player alone sees.
       showsPoints: SCREEN.points.test(
         (await page.getByTestId('your-points').allTextContents()).reduce(
@@ -5095,7 +5328,14 @@ export class E2eDriver implements GameDriver {
           findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(dilemmaRepository),
           getDilemmas: new GetDilemmasUseCase(dilemmaRepository),
           moderateDilemma: new ModerateDilemmaUseCase(dilemmaRepository, LanguageDto.options),
-          languages: LanguageDto.options,
+          approveVersion: new ApproveDilemmaVersionUseCase({
+            repository: dilemmaRepository,
+            translator: new LanguageTagTranslator(),
+            idGenerator: { generate: () => randomUUID() },
+            languages: LanguageDto.options,
+          }),
+          rejectVersion: new RejectDilemmaVersionUseCase(dilemmaRepository),
+          findDilemmaFamily: new FindDilemmaFamilyUseCase(dilemmaRepository, LanguageDto.options),
         }),
         nicknames: new RoomNicknamesForModeration({
           findNicknameOfReference: new FindNicknameOfReferenceUseCase(
@@ -5144,9 +5384,971 @@ export class E2eDriver implements GameDriver {
     });
   }
 
+  // The private dilemmas of the players
+
+  /** Only the host has «Vaciar» on the round with the dilemma of another player. */
+  async emptyRound(host: string, round: number): Promise<boolean> {
+    const section = this.#roundsOf(host);
+    await this.#unfoldRoundOn(section, round);
+    const empty = this.#roundCardOn(section, round).getByRole('button', {
+      name: ROUNDS_ON_SCREEN.emptyInTheLobby(round),
+      exact: true,
+    });
+    if (!(await steady(async () => (await empty.count()) > 0))) return false;
+    await empty.click();
+    await this.#untilEveryoneSees(`round ${round} is empty`, (lobby) => {
+      const seen = lobby.rounds[round - 1];
+      return seen !== undefined && (seen.origin === 'random' || seen.putBy === null);
+    });
+    return true;
+  }
+
+  /** What the card of the round said when the player went to put its dilemma. */
+  async roundTakenToldTo(player: string): Promise<number | undefined> {
+    return this.#roundTakenTold.get(player);
+  }
+
+  /** Whether the settings sheet shows where the dilemma of any round comes from, or adds one. */
+  async settingsOfferRounds(host: string): Promise<boolean> {
+    const sheet = await this.#openSettings(host);
+    const rounds = sheet
+      .getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.origin(1), exact: true })
+      .or(sheet.getByRole('button', { name: ROUNDS_ON_SCREEN.add(), exact: true }));
+    const offered = await steady(async () => (await rounds.count()) > 0);
+    await this.#closeSettings(sheet);
+    return offered;
+  }
+
+  async createDilemmaForRound(
+    player: string,
+    round: number,
+    draft: DilemmaDraft = {},
+  ): Promise<SaveDilemmaOutcome> {
+    await this.previewDilemmaForRound(player, round, draft);
+    return this.saveFromThePreview(player);
+  }
+
+  /** «Crear un dilema» in the new round, or the form of the round the lobby already has open. */
+  async previewDilemmaForRound(
+    player: string,
+    round: number,
+    draft: DilemmaDraft = {},
+  ): Promise<DilemmaPreviewView> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const dialog = page.getByRole('dialog', { name: spanish('myDilemmas.editor.newTitle') });
+    if (!(await dialog.isVisible())) {
+      const section = this.#roundsOf(player);
+      await this.#unfoldRoundOn(section, round);
+      await this.#roundCardOn(section, round)
+        .getByRole('button', { name: ROUNDS_ON_SCREEN.createInTheLobby(round), exact: true })
+        .click();
+    }
+    await dialog.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
+    const form = this.#formOn(player, page, dialog, { round });
+    await this.#write(form, draft);
+    return this.#review(form);
+  }
+
+  /** The ids the tab of their dilemmas in the picker of a round offers to put. */
+  async ownDilemmasToChoose(player: string): Promise<string[]> {
+    const search = await this.#openSearch(player, 'mine');
+    const offered = search.found.map(({ dilemmaId }) => dilemmaId);
+    await search.close();
+    return offered;
+  }
+
+  /**
+   * In the lobby, from the first new round without a dilemma, which asks to sign in without an
+   * account; elsewhere, from «Mis dilemas».
+   */
+  async tryToCreateADilemma(player: string): Promise<'form' | 'sign-in'> {
+    const { page } = screenOf(await this.#withScreen(player));
+    const signInForm = page.getByRole('heading', { name: spanish('account.form.title') });
+    if (await page.getByTestId('room-code').isVisible()) {
+      const dialog = page.getByRole('dialog', { name: spanish('myDilemmas.editor.newTitle') });
+      if (await steady(() => dialog.isVisible())) return 'form';
+      const round =
+        (await this.roundsSeenBy(player)).findIndex(
+          (seen) => seen.origin === 'new' && seen.putBy === null,
+        ) + 1;
+      if (round > 0) {
+        const section = this.#roundsOf(player);
+        await this.#unfoldRoundOn(section, round);
+        const card = this.#roundCardOn(section, round);
+        const create = card.getByRole('button', {
+          name: ROUNDS_ON_SCREEN.createInTheLobby(round),
+          exact: true,
+        });
+        const signIn = card.getByRole('button', { name: spanish('account.signIn'), exact: true });
+        await create.or(signIn).first().waitFor();
+        if (await signIn.isVisible()) {
+          await signIn.click();
+          await signInForm.waitFor();
+          return 'sign-in';
+        }
+        await create.click();
+        await dialog.waitFor();
+        return 'form';
+      }
+    }
+    const { page: mine, ownTab } = await this.#myDilemmasPage(player);
+    await mine.goto(`${this.#stack.webUrl}/my-dilemmas`);
+    const signIn = mine.getByRole('link', { name: spanish('account.signIn'), exact: true });
+    const create = mine.getByRole('link', { name: spanish('myDilemmas.create'), exact: true });
+    await signIn.or(create).first().waitFor();
+    if (await signIn.isVisible()) {
+      await signIn.click();
+      await mine.getByRole('heading', { name: spanish('account.form.title') }).waitFor();
+      return 'sign-in';
+    }
+    await create.click();
+    await mine.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
+    if (ownTab) await mine.close();
+    return 'form';
+  }
+
+  /** From «Mis dilemas»: «Crear dilema», the question and its options, and «Ver vista previa». */
+  async openThePreview(player: string, draft: DilemmaDraft = {}): Promise<DilemmaPreviewView> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await page.goto(`${this.#stack.webUrl}/my-dilemmas`);
+    await page.getByRole('link', { name: spanish('myDilemmas.create'), exact: true }).click();
+    const main = page.locator('body');
+    await main.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
+    const form = this.#formOn(player, page, main, { ownTab });
+    await this.#write(form, draft);
+    return this.#review(form);
+  }
+
+  /**
+   * «Guardar», «Guardar cambios» or «Ponerlo en la ronda N» in the preview; with the form back
+   * instead, what it says stopped the dilemma.
+   */
+  async saveFromThePreview(player: string): Promise<SaveDilemmaOutcome> {
+    const form = this.#dilemmaForms.get(player);
+    if (!form) throw new Error(`${player} has no dilemma open`);
+    const { page, within } = form;
+    if (await this.#formIsOn(form)) return this.#stoppedIn(form);
+    const save = within.getByRole('button', {
+      name: new RegExp(
+        `^(?:${[
+          spanish('myDilemmas.preview.save'),
+          spanish('myDilemmas.preview.saveChanges'),
+          ...(form.round === undefined
+            ? []
+            : [spanish('myDilemmas.preview.put', { number: form.round })]),
+        ]
+          .map(escaped)
+          .join('|')})$`,
+      ),
+    });
+    const answer = page.waitForResponse(
+      (response) =>
+        ['POST', 'PUT'].includes(response.request().method()) &&
+        /^\/my-dilemmas(?:\/[^/]+)?$/.test(new URL(response.url()).pathname) &&
+        !response.url().includes('/preview'),
+    );
+    await save.click();
+    const saved = (await (await answer).json()) as SaveDilemmaResponseDto;
+    if (saved.result === 'rejected') {
+      await within.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
+      return this.#stoppedIn(form);
+    }
+    this.#moderated = true;
+    const { dilemmaId, status, changesInReview } = saved;
+    if (form.editing === undefined || !changesInReview) {
+      this.#myDilemmaTexts.set(dilemmaId, form.question);
+    }
+    if (form.round !== undefined) {
+      await within.waitFor({ state: 'hidden' });
+      await this.#untilTheRoundHasIt(player, form.round, dilemmaId, status);
+    } else {
+      await page.waitForURL((url) => url.pathname === `/my-dilemmas/${dilemmaId}`);
+      if (form.ownTab) await page.close();
+    }
+    this.#dilemmaForms.delete(player);
+    return { saved: true, dilemmaId, status, changesInReview };
+  }
+
+  async createDilemma(player: string, draft: DilemmaDraft = {}): Promise<SaveDilemmaOutcome> {
+    await this.openThePreview(player, draft);
+    return this.saveFromThePreview(player);
+  }
+
+  /** «Añadir opción» until the form has that many, and once more if it still offers it. */
+  async optionsAfterAddingOne(player: string, options: number): Promise<number> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await page.goto(`${this.#stack.webUrl}/my-dilemmas/new`);
+    const add = page.getByRole('button', { name: spanish('myDilemmas.editor.addOption') });
+    const inputs = page.getByRole('textbox', { name: /^Opción \d+$/ });
+    await inputs.first().waitFor();
+    while ((await inputs.count()) < options) await add.click();
+    if (await add.isVisible()) await add.click();
+    const count = await steady(() => inputs.count());
+    if (ownTab) await page.close();
+    return count;
+  }
+
+  /** Whether the form or its preview shows any switch or box to save it without translations. */
+  async translationsCanBeTurnedOff(player: string): Promise<boolean> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await page.goto(`${this.#stack.webUrl}/my-dilemmas/new`);
+    const main = page.locator('body');
+    await main.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
+    const form = this.#formOn(player, page, main, { ownTab });
+    await this.#write(form, {});
+    const offered = async () =>
+      (await page.getByRole('switch').or(page.getByRole('checkbox')).count()) > 0;
+    const inTheForm = await offered();
+    await this.#review(form);
+    const inThePreview = await offered();
+    if (ownTab) await page.close();
+    this.#dilemmaForms.delete(player);
+    return inTheForm || inThePreview;
+  }
+
+  /** In the order of the list; each as the room server sent it to the screen. */
+  async myDilemmasSeenBy(player: string): Promise<MyDilemmaView[]> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    const answer = this.#answerTo(page, 'GET', (path) => path === '/my-dilemmas');
+    await page.goto(`${this.#stack.webUrl}/my-dilemmas`);
+    const { dilemmas } = (await (await answer).json()) as MyDilemmasResponseDto;
+    const rows = page.getByRole('main').getByRole('link');
+    await waitUntilAsync(async () => (await rows.count()) === dilemmas.length);
+    const listed = await rows.evaluateAll((links) =>
+      links.map((link) => decodeURIComponent(link.getAttribute('href')?.split('/').at(-1) ?? '')),
+    );
+    if (ownTab) await page.close();
+    return listed.map((dilemmaId) => {
+      const dilemma = dilemmas.find((one) => one.dilemmaId === dilemmaId);
+      if (!dilemma) {
+        throw new Error(`The list shows ${dilemmaId}, which the room server did not send`);
+      }
+      return {
+        dilemmaId,
+        question: dilemma.text,
+        status: dilemma.status,
+        changesInReview: dilemma.changesInReview,
+        hasGap: dilemma.hasGap,
+      };
+    });
+  }
+
+  /** «Tu dilema»: what the room server sent the screen, and the statement it opens when rejected. */
+  async myDilemmaSeenBy(player: string, dilemmaId: string): Promise<MyDilemmaDetailView> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    const dilemma = await this.#openMyDilemma(page, dilemmaId);
+    const reasons = page.getByRole('button', {
+      name: spanish('myDilemmas.editor.reasonsLink'),
+      exact: true,
+    });
+    const rejection =
+      dilemma.rejection && (await reasons.count()) > 0
+        ? await this.#reasonsOn(page, reasons)
+        : null;
+    if (ownTab) await page.close();
+    const { statistics } = dilemma;
+    return {
+      dilemmaId,
+      question: dilemma.text,
+      status: dilemma.status,
+      changesInReview: dilemma.changesInReview !== null,
+      hasGap: [dilemma.text, ...dilemma.options.map(({ text }) => text)].some((text) =>
+        text.includes(GAP_MARKER),
+      ),
+      version: dilemma.version,
+      options: dilemma.options.map(({ text }) => text),
+      category: dilemma.category,
+      tags: dilemma.tags,
+      language: LanguageDto.parse(dilemma.language),
+      minimumAge: dilemma.minimumAge,
+      compromising: dilemma.compromising,
+      rejection,
+      games: statistics.games,
+      answers: statistics.answers,
+      topReactions: statistics.topReactions.map(({ reaction }) => reaction),
+      voteSplit: statistics.voteSplit?.percentages ?? null,
+    };
+  }
+
+  /** «Editar» in «Tu dilema»: the question with the words of the change, or new option texts. */
+  async editDilemma(
+    player: string,
+    dilemmaId: string,
+    change: DilemmaDraft,
+  ): Promise<DilemmaPreviewView> {
+    const form = await this.#openTheEditor(player, dilemmaId);
+    const field = form.within.getByRole('textbox', {
+      name: spanish('myDilemmas.editor.question'),
+    });
+    const words = (change.traits ?? []).map((trait) => TRAIT_WORDS[trait]);
+    const question = change.question ?? form.question;
+    await field.fill([question, ...words].join(' '));
+    form.question = question;
+    if (change.options !== undefined) {
+      const options = form.within.getByRole('textbox', { name: /^Opción \d+$/ });
+      for (let index = 0; index < (await options.count()); index += 1) {
+        await options.nth(index).fill(`TestChangedOption${index + 1}`);
+      }
+    }
+    return this.#review(form);
+  }
+
+  async openToEdit(player: string, dilemmaId: string): Promise<void> {
+    await this.#openTheEditor(player, dilemmaId);
+  }
+
+  async writeTheQuestion(player: string, question: string): Promise<void> {
+    const form = this.#openForm(player);
+    await form.within
+      .getByRole('textbox', { name: spanish('myDilemmas.editor.question') })
+      .fill(question);
+  }
+
+  /** Whether the button of the form that opens the preview can be pressed. */
+  async canGoOnToThePreview(player: string): Promise<boolean> {
+    const { within } = this.#openForm(player);
+    const next = within.getByRole('button', {
+      name: new RegExp(
+        `^(?:${['preview', 'unchanged', 'incomplete']
+          .map((key) => escaped(spanish(`myDilemmas.editor.${key}`)))
+          .join('|')})$`,
+      ),
+    });
+    return steady(() => next.isEnabled());
+  }
+
+  async askedToDiscardTheChanges(player: string): Promise<boolean> {
+    const { page } = this.#openForm(player);
+    const title = spanish('myDilemmas.editor.discardTitle');
+    const asks = page
+      .getByRole('alertdialog', { name: title })
+      .or(page.getByRole('dialog', { name: title }));
+    return steady(async () => (await asks.count()) > 0);
+  }
+
+  /** What the preview says besides the dilemma, and whether the dilemma is as the player wrote it. */
+  async previewNotesSeenBy(player: string): Promise<PreviewNotesView> {
+    const { within, written } = this.#openForm(player);
+    await within.getByRole('heading', { name: spanish('myDilemmas.preview.title') }).waitFor();
+    const card = within.getByRole('article');
+    const says = async (key: string) =>
+      (await within.getByText(spanish(key), { exact: true }).count()) > 0;
+    const question = (await card.getByRole('heading').innerText()).trim();
+    const options = (await card.getByRole('listitem').allInnerTexts()).map((one) => one.trim());
+    return {
+      asThePlayersSee:
+        (await says('myDilemmas.preview.asPlayers')) &&
+        written !== undefined &&
+        isDeepStrictEqual({ question, options }, written),
+      eachInTheirLanguage: await says('myDilemmas.preview.languageText'),
+      theirsAtTheRevealButAnonymous: await says('myDilemmas.preview.saveCreate'),
+    };
+  }
+
+  /** The facts of the classification with «Cambia» beside them. */
+  async changesMarkedInThePreview(player: string): Promise<ClassificationPart[]> {
+    const { within } = this.#openForm(player);
+    const classification = within.getByRole('region', {
+      name: spanish('myDilemmas.preview.classification'),
+    });
+    await classification.waitFor();
+    const facts = await classification.getByRole('listitem').all();
+    const marked: ClassificationPart[] = [];
+    for (const [index, fact] of facts.entries()) {
+      if (
+        (await fact.getByText(spanish('myDilemmas.preview.changes'), { exact: true }).count()) === 0
+      ) {
+        continue;
+      }
+      const text = await fact.innerText();
+      marked.push(
+        index === 0
+          ? 'category'
+          : text.includes(spanish('myDilemmas.preview.compromising'))
+            ? 'compromising'
+            : 'age',
+      );
+    }
+    return marked;
+  }
+
+  /** «Elegir el dilema de la ronda N», or «Cambiar», once the picker knows the tab it opens on. */
+  async openRoundPicker(player: string, round: number): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const section = this.#roundsOf(player);
+    await this.#unfoldRoundOn(section, round);
+    const choose = section
+      .getByRole('button', { name: ROUNDS_ON_SCREEN.chooseInTheLobby(round), exact: true })
+      .or(section.getByRole('button', { name: ROUNDS_ON_SCREEN.change(round), exact: true }));
+    await this.#openPicker(page, round, () => choose.click());
+    this.#pickerRounds.set(player, round);
+  }
+
+  async pickerTabSeenBy(player: string): Promise<'catalog' | 'mine'> {
+    const picker = this.#pickerOf(player);
+    const selected = picker.locator('[role="tab"][aria-selected="true"]');
+    await selected.waitFor();
+    const name = (await selected.textContent())?.trim();
+    return name === ROUNDS_ON_SCREEN.tabs.mine() ? 'mine' : 'catalog';
+  }
+
+  async mineTabAsksToSignIn(player: string): Promise<boolean> {
+    const picker = this.#pickerOf(player);
+    await picker.getByRole('tab', { name: ROUNDS_ON_SCREEN.tabs.mine(), exact: true }).click();
+    const signIn = picker.getByRole('button', { name: spanish('account.signIn'), exact: true });
+    return steady(async () => (await signIn.count()) > 0);
+  }
+
+  /** The row «Mis dilemas» of «Con tu grupo», on the home of the app. */
+  async homeShowsMyDilemmas(player: string): Promise<boolean> {
+    const { page } = screenOf(await this.#withScreen(player));
+    await page.goto(`${this.#stack.webUrl}/app`);
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
+    const row = page.getByRole('link', {
+      name: new RegExp(`^${escaped(spanish('home.myDilemmas'))}`),
+    });
+    return steady(async () => (await row.count()) > 0);
+  }
+
+  /** The picker `player` opened on a round of the lobby. */
+  #pickerOf(player: string): Locator {
+    const round = this.#pickerRounds.get(player);
+    if (round === undefined) throw new Error(`${player} has no picker open`);
+    const { page } = screenOf(this.#playerCalled(player));
+    return page.getByRole('dialog', { name: ROUNDS_ON_SCREEN.picker(round), exact: true });
+  }
+
+  /** The dilemma `player` has open in its form or its preview. */
+  #openForm(player: string): DilemmaForm {
+    const form = this.#dilemmaForms.get(player);
+    if (!form) throw new Error(`${player} has no dilemma open`);
+    return form;
+  }
+
+  /** «Editar» in «Tu dilema», once the form shows the dilemma as it is. */
+  async #openTheEditor(player: string, dilemmaId: string): Promise<DilemmaForm> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await this.#openMyDilemma(page, dilemmaId);
+    await page
+      .getByRole('link', { name: new RegExp(`^${escaped(spanish('myDilemmas.manage.edit'))}`) })
+      .click();
+    const main = page.locator('body');
+    const field = main.getByRole('textbox', { name: spanish('myDilemmas.editor.question') });
+    await waitUntilAsync(
+      async () => (await field.count()) > 0 && (await field.inputValue()) !== '',
+    );
+    const form: DilemmaForm = {
+      page,
+      within: main,
+      round: undefined,
+      editing: dilemmaId,
+      ownTab,
+      question: await field.inputValue(),
+      written: undefined,
+      review: undefined,
+    };
+    this.#dilemmaForms.set(player, form);
+    return form;
+  }
+
+  /** «Descartar los cambios» in «Tu dilema», which then shows it without them. */
+  async discardChangesInReview(player: string, dilemmaId: string): Promise<void> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await this.#openMyDilemma(page, dilemmaId);
+    const answer = this.#answerTo(page, 'GET', (path) => path === `/my-dilemmas/${dilemmaId}`);
+    await page
+      .getByRole('button', { name: spanish('myDilemmas.manage.discard'), exact: true })
+      .click();
+    await answer;
+    await page
+      .getByText(spanish('myDilemmas.manage.changesInReviewTitle'), { exact: true })
+      .waitFor({ state: 'detached' });
+    if (ownTab) await page.close();
+  }
+
+  /** «Borrar» in «Tu dilema», and «Borrar» again: the rounds it was in are left without it. */
+  async deleteDilemma(player: string, dilemmaId: string): Promise<void> {
+    const deleter = this.#playerCalled(player);
+    const lobby = lastLobbyOf(deleter);
+    const rounds = (lobby?.rounds ?? []).flatMap((round, index) =>
+      round.origin !== 'random' && round.dilemma?.dilemmaId === dilemmaId ? [index] : [],
+    );
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await this.#openMyDilemma(page, dilemmaId);
+    await page
+      .getByRole('button', { name: spanish('myDilemmas.manage.delete'), exact: true })
+      .click();
+    await page
+      .getByRole('alertdialog', { name: spanish('myDilemmas.manage.deleteTitle') })
+      .or(page.getByRole('dialog', { name: spanish('myDilemmas.manage.deleteTitle') }))
+      .getByRole('button', { name: spanish('myDilemmas.manage.deleteConfirm'), exact: true })
+      .click();
+    await page.waitForURL((url) => url.pathname === '/my-dilemmas');
+    if (ownTab) await page.close();
+    if (rounds.length > 0) {
+      await this.#untilEveryoneSees('the rounds without the dilemma', (seen) =>
+        rounds.every((index) => {
+          const round = seen.rounds[index];
+          return round === undefined || round.origin === 'random' || round.putBy === null;
+        }),
+      );
+    }
+  }
+
+  /**
+   * A room of `creator`, with whoever it needs to start, where they put that dilemma in the first
+   * round: the text of the game that starts. The room of the scenario stays the one it speaks of.
+   */
+  async textANewGamePlays(creator: string, dilemmaId: string): Promise<string> {
+    const scenarioHost = this.#host;
+    try {
+      await this.createRoom(creator);
+      if (!(await this.tryToSetRound(creator, 1, SPECIFIC))) {
+        throw new Error(`${creator} cannot make the first round specific`);
+      }
+      if (!(await this.chooseRoundDilemma(creator, 1, dilemmaId, 'mine'))) {
+        throw new Error(`${creator} cannot put ${dilemmaId} in the first round`);
+      }
+      await this.startGame(creator);
+      return await this.dilemmaTextSeenBy(creator, 1);
+    } finally {
+      this.#host = scenarioHost;
+    }
+  }
+
+  /**
+   * What the games of the rooms of `creator` keep of it, one row per game with the current version:
+   * each answer votes the options in turn, and each game reacts to it once.
+   */
+  async playedInGames(
+    creator: string,
+    dilemmaId: string,
+    answers: readonly number[],
+  ): Promise<void> {
+    const { version, options } = await this.myDilemmaSeenBy(creator, dilemmaId);
+    await this.#withDatabase(async (db) => {
+      for (const [game, count] of answers.entries()) {
+        await db
+          .insertInto('private_dilemma_plays')
+          .values({
+            game_id: randomUUID(),
+            dilemma_id: dilemmaId,
+            version,
+            positions: Array.from({ length: count }, (_, index) => index % options.length),
+            reactions: [PLAYED_REACTIONS[game % PLAYED_REACTIONS.length]!],
+          })
+          .execute();
+      }
+    });
+  }
+
+  async answersToVersion(dilemmaId: string, version: number): Promise<number> {
+    const { currentAnswers } = await this.#withDatabase((db) =>
+      new PostgresGameRepository(db).countsOf([{ dilemmaId, version }]),
+    );
+    return currentAnswers.length;
+  }
+
+  async translationsOf(dilemmaId: string): Promise<DilemmaTranslationView[]> {
+    return this.#withDatabase(async (db) => {
+      const repository = new PostgresDilemmaRepository(db);
+      const original = await repository.findById(dilemmaId);
+      if (!original) throw new Error(`There is no dilemma ${dilemmaId}`);
+      const translations = await repository.findTranslationsOf(dilemmaId);
+      return [original, ...translations].map((dilemma) => ({
+        dilemmaId: dilemma.id,
+        language: LanguageDto.parse(dilemma.language),
+        version: dilemma.version,
+        automatic: dilemma.translation === 'automatic',
+        translationOf: dilemma.toSnapshot().version.translationOf?.dilemmaId ?? dilemma.id,
+      }));
+    });
+  }
+
+  /** Likes of the reveal of a game, by identities of no player of the scenario. */
+  async likedBy(dilemmaId: string, count: number): Promise<void> {
+    await this.#withDatabase((db) =>
+      db
+        .insertInto('dilemma_likes')
+        .values(
+          Array.from({ length: count }, () => ({
+            identity: `liker-${randomUUID()}`,
+            dilemma_id: dilemmaId,
+            given_in: 'game' as const,
+            liked_at: new Date(),
+            game_consent_version: '1',
+            research_consent_version: null,
+            commercial_licence_consent_version: null,
+            under_eighteen: false,
+            objects_to_analytics: false,
+          })),
+        )
+        .execute(),
+    );
+  }
+
+  async likesOf(dilemmaId: string): Promise<number> {
+    const rows = await this.#withDatabase((db) =>
+      db
+        .selectFrom('dilemma_likes')
+        .select('identity')
+        .where('dilemma_id', '=', dilemmaId)
+        .execute(),
+    );
+    return rows.length;
+  }
+
+  /** Whether the version reported is still among the versions of the dilemma. */
+  async keptForTheReport(dilemmaId: string): Promise<boolean> {
+    return this.#withDatabase(async (db) => {
+      const report = await db
+        .selectFrom('dilemma_reports')
+        .select('version')
+        .where('dilemma_id', '=', dilemmaId)
+        .executeTakeFirst();
+      if (!report) return false;
+      const kept = await db
+        .selectFrom('dilemma_versions')
+        .select('text')
+        .where('dilemma_id', '=', dilemmaId)
+        .where('number', '=', report.version)
+        .executeTakeFirst();
+      return kept !== undefined;
+    });
+  }
+
+  async isWithdrawn(dilemmaId: string): Promise<boolean> {
+    const dilemma = await this.#withDatabase((db) =>
+      new PostgresDilemmaRepository(db).findById(dilemmaId),
+    );
+    return dilemma?.status === 'withdrawn';
+  }
+
+  /**
+   * Where `player` opens «Mis dilemas»: their page or, while they are in a room, another page of
+   * the same browser, so the room stays open.
+   */
+  async #myDilemmasPage(
+    player: string,
+  ): Promise<{ readonly page: Page; readonly ownTab: boolean }> {
+    const { context, page } = screenOf(await this.#withScreen(player));
+    const open = this.#dilemmaForms.get(player);
+    if (open?.ownTab && !open.page.isClosed()) await open.page.close();
+    this.#dilemmaForms.delete(player);
+    if (new URL(page.url()).pathname.startsWith('/rooms/')) {
+      return { page: await context.newPage(), ownTab: true };
+    }
+    return { page, ownTab: false };
+  }
+
+  /** «Tu dilema» once it shows, with what the room server sent it. */
+  async #openMyDilemma(page: Page, dilemmaId: string): Promise<MyDilemmaResponseDto> {
+    const answer = this.#answerTo(page, 'GET', (path) => path === `/my-dilemmas/${dilemmaId}`);
+    await page.goto(`${this.#stack.webUrl}/my-dilemmas/${encodeURIComponent(dilemmaId)}`);
+    const dilemma = (await (await answer).json()) as MyDilemmaResponseDto;
+    await page.getByRole('heading', { name: spanish('myDilemmas.manage.title') }).waitFor();
+    await page.getByRole('main').and(page.locator(':not([aria-busy="true"])')).waitFor();
+    return dilemma;
+  }
+
+  /** The next answer of the room server to a call of the page with that method to that path. */
+  async #answerTo(page: Page, method: string, path: (path: string) => boolean): Promise<Response> {
+    const realtime = new URL(this.#stack.realtimeUrl).host;
+    return page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.host === realtime &&
+        response.request().method() === method &&
+        path(decodeURIComponent(url.pathname))
+      );
+    });
+  }
+
+  #formOn(
+    player: string,
+    page: Page,
+    within: Locator,
+    { round, ownTab = false }: { readonly round?: number; readonly ownTab?: boolean },
+  ): DilemmaForm {
+    this.#dilemmasWritten += 1;
+    const form: DilemmaForm = {
+      page,
+      within,
+      round,
+      editing: undefined,
+      ownTab,
+      question: '',
+      written: undefined,
+      review: undefined,
+    };
+    this.#dilemmaForms.set(player, form);
+    return form;
+  }
+
+  /**
+   * Types the question of the draft with the words of its traits, the gap by «Insertar «alguien
+   * del grupo»», and its options, adding those beyond the two the form starts with.
+   */
+  async #write(form: DilemmaForm, draft: DilemmaDraft): Promise<void> {
+    const { within } = form;
+    const question = draft.question ?? `TestQuestion${this.#dilemmasWritten}`;
+    const words = (draft.traits ?? []).map((trait) => TRAIT_WORDS[trait]);
+    const field = within.getByRole('textbox', { name: spanish('myDilemmas.editor.question') });
+    await field.fill([question, ...words].join(' '));
+    if (draft.withTheGap) {
+      await field.press('End');
+      await within
+        .getByRole('button', {
+          name: spanish('myDilemmas.editor.insertGap', { someone: SCREEN.someoneInTheGroup }),
+        })
+        .click();
+    }
+    const count = draft.options ?? 2;
+    const options = within.getByRole('textbox', { name: /^Opción \d+$/ });
+    const add = within.getByRole('button', { name: spanish('myDilemmas.editor.addOption') });
+    while ((await options.count()) < count) await add.click();
+    const written = Array.from(
+      { length: count },
+      (_, index) => `TestOption${this.#dilemmasWritten}-${index + 1}`,
+    );
+    for (const [index, option] of written.entries()) await options.nth(index).fill(option);
+    form.question = question;
+    form.written = {
+      // The preview puts an example name in the gap.
+      question:
+        [question, ...words].join(' ') +
+        (draft.withTheGap ? spanish('myDilemmas.preview.example') : ''),
+      options: written,
+    };
+  }
+
+  /** «Ver vista previa»: what the preview shows or, if the form comes back, what stopped it. */
+  async #review(form: DilemmaForm): Promise<DilemmaPreviewView> {
+    const { page, within } = form;
+    const answer = this.#answerTo(page, 'POST', (path) => path === '/my-dilemmas/preview');
+    const preview = within.getByRole('button', {
+      name: spanish('myDilemmas.editor.preview'),
+      exact: true,
+    });
+    await preview.click();
+    const review = (await (await answer).json()) as PreviewDilemmaResponseDto;
+    form.review = review;
+    // The form comes back when the filter rejects it, or when it is for adults and they are not.
+    if (review.verdict === 'rejected' || review.adultsOnlyForAMinor) {
+      await preview.waitFor();
+      return this.#formWithNotice(form);
+    }
+    await within.getByRole('heading', { name: spanish('myDilemmas.preview.title') }).waitFor();
+    return this.#previewIn(form);
+  }
+
+  /** The preview as the screen shows it. */
+  async #previewIn(form: DilemmaForm): Promise<DilemmaPreviewView> {
+    const { within, review } = form;
+    const classification = within.getByRole('region', {
+      name: spanish('myDilemmas.preview.classification'),
+    });
+    const has = async (scope: Locator, text: string) =>
+      (await scope.getByText(text, { exact: true }).count()) > 0;
+    const doubtful =
+      (await within.getByText(spanish('myDilemmas.preview.doubtful')).count()) > 0 ||
+      (await within.getByText(spanish('myDilemmas.preview.doubtfulChanges')).count()) > 0;
+    const facts = await classification.getByRole('listitem').allInnerTexts();
+    const [categoryFact = ''] = facts;
+    const categoryName = /^([^.\n]+)\./.exec(categoryFact)?.[1] ?? '';
+    const category = CategoryDto.options.find(
+      (option) => spanish(`categories.${option}`) === categoryName,
+    );
+    if (!category) throw new Error(`The preview shows the category "${categoryName}"`);
+    const tags = [...categoryFact.matchAll(/#(\S+)/g)].map(([, tag]) => tag!);
+    const languageFact = facts.find((fact) =>
+      fact.includes(spanish('myDilemmas.preview.languageText')),
+    );
+    const language = LanguageDto.options.find((option) =>
+      languageFact?.includes(
+        spanish('myDilemmas.preview.language', {
+          language: new Intl.DisplayNames(['es'], { type: 'language' }).of(option) ?? option,
+        }),
+      ),
+    );
+    if (!language) throw new Error(`The preview shows the language of "${languageFact}"`);
+    const adults = await has(classification, spanish('myDilemmas.preview.adults'));
+    const compromising = await has(classification, spanish('myDilemmas.preview.compromising'));
+    const card = within.getByRole('article');
+    const editable = classification.locator(
+      'input, select, textarea, button, [role="switch"], [role="checkbox"], [role="combobox"]',
+    );
+    const text = (await within.innerText()).toLowerCase();
+    return {
+      question: (await card.getByRole('heading').innerText()).trim(),
+      options: (await card.getByRole('listitem').allInnerTexts()).map((option) => option.trim()),
+      verdict: doubtful ? 'doubtful' : 'approved',
+      category,
+      tags,
+      language,
+      minimumAge: adults ? 18 : 16,
+      compromising,
+      classificationEditable: (await editable.count()) > 0,
+      onlyInRooms: [
+        ...((await has(classification, spanish('myDilemmas.preview.adultsText')))
+          ? (['with adults-only dilemmas'] as const)
+          : []),
+        ...((await has(classification, spanish('myDilemmas.preview.compromisingText')))
+          ? (['that accept compromising dilemmas'] as const)
+          : []),
+      ],
+      adultsOnlyForAMinor: false,
+      offersTheGap: false,
+      licenceWarning: text.includes('licencia') || text.includes('cc by'),
+      reasons: doubtful && review ? statementOfTheFilterIn(review) : null,
+    };
+  }
+
+  /**
+   * The form, back with what stopped the dilemma before its preview: the reasons of the filter, or
+   * that the player cannot create adults-only dilemmas yet; what the app made of it, the screen does
+   * not show, so it comes from the answer of the review.
+   */
+  async #formWithNotice(form: DilemmaForm): Promise<DilemmaPreviewView> {
+    const { within, review } = form;
+    if (!review) throw new Error('The form came back without a review');
+    const minor = await within
+      .getByText(spanish('myDilemmas.editor.minor'), { exact: true })
+      .isVisible();
+    const reasons = within.getByRole('button', {
+      name: spanish('myDilemmas.editor.reasonsLink'),
+      exact: true,
+    });
+    const offersTheGap =
+      (await within
+        .getByRole('button', {
+          name: spanish('myDilemmas.editor.useGap', { someone: SCREEN.someoneInTheGroup }),
+        })
+        .count()) > 0;
+    const rejected = (await within.getByRole('alert').filter({ has: reasons }).count()) > 0;
+    const { classification } = review;
+    return {
+      question: await within
+        .getByRole('textbox', { name: spanish('myDilemmas.editor.question') })
+        .inputValue(),
+      options: await Promise.all(
+        (await within.getByRole('textbox', { name: /^Opción \d+$/ }).all()).map((option) =>
+          option.inputValue(),
+        ),
+      ),
+      verdict: rejected || offersTheGap ? 'rejected' : review.verdict,
+      category: classification.category,
+      tags: classification.tags,
+      language: LanguageDto.parse(classification.language),
+      minimumAge: classification.minimumAge,
+      compromising: classification.compromising,
+      classificationEditable: false,
+      onlyInRooms: [],
+      adultsOnlyForAMinor: minor,
+      offersTheGap,
+      licenceWarning: false,
+      reasons: rejected ? await this.#reasonsOn(form.page, reasons.first()) : null,
+    };
+  }
+
+  /** Whether the form shows instead of the preview, which has nothing to save from then. */
+  async #formIsOn(form: DilemmaForm): Promise<boolean> {
+    return form.within
+      .getByRole('textbox', { name: spanish('myDilemmas.editor.question') })
+      .isVisible();
+  }
+
+  /** What the form, back without saving, says stopped the dilemma. */
+  async #stoppedIn(form: DilemmaForm): Promise<SaveDilemmaOutcome> {
+    const { within, page } = form;
+    const minor = await within
+      .getByText(spanish('myDilemmas.editor.minor'), { exact: true })
+      .isVisible();
+    const reasons = within.getByRole('alert').getByRole('button', {
+      name: spanish('myDilemmas.editor.reasonsLink'),
+      exact: true,
+    });
+    const rejected = (await reasons.count()) > 0;
+    return {
+      saved: false,
+      reasons: rejected ? await this.#reasonsOn(page, reasons.first()) : null,
+      adultsOnlyForAMinor: minor,
+    };
+  }
+
+  /** «El motivo completo y cómo reclamar», read and closed with «Entendido». */
+  async #reasonsOn(page: Page, link: Locator): Promise<StatementOfReasonsView> {
+    await link.click();
+    const sheet = page.getByRole('dialog', {
+      name: new RegExp(
+        `^(?:${['title', 'rejectedTitle', 'withdrawnTitle']
+          .map((key) => escaped(spanish(`myDilemmas.reasons.${key}`)))
+          .join('|')})$`,
+      ),
+    });
+    await sheet.waitFor();
+    const said = await sheet
+      .locator('dl')
+      .first()
+      .evaluate((list) =>
+        Object.fromEntries(
+          [...list.querySelectorAll('div')].map((row) => [
+            row.querySelector('dt')?.textContent ?? '',
+            row.querySelector('dd')?.textContent ?? '',
+          ]),
+        ),
+      );
+    const who = said[spanish('moderationNotice.whoLabel')];
+    const howToAppeal = await sheet
+      .getByText(spanish('moderationNotice.appeal'), { exact: true })
+      .isVisible();
+    await sheet.getByRole('button', { name: spanish('moderationNotice.understood') }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    if (
+      who !== spanish('myDilemmas.reasons.whoTeam') &&
+      who !== spanish('myDilemmas.reasons.whoAutomatic')
+    ) {
+      throw new Error(`The statement of reasons says it was decided by "${who}"`);
+    }
+    return {
+      rule: said[spanish('moderationNotice.ruleLabel')] ?? '',
+      facts: said[spanish('moderationNotice.factsLabel')] ?? '',
+      decidedBy: who === spanish('myDilemmas.reasons.whoTeam') ? 'person' : 'automatic',
+      howToAppeal,
+    };
+  }
+
+  /**
+   * Once a dilemma created for a round is saved: approved, the lobby puts it in the round, unless
+   * another player had just put theirs; in review, the round stays free.
+   */
+  async #untilTheRoundHasIt(
+    player: string,
+    round: number,
+    dilemmaId: string,
+    status: 'approved' | 'in-review',
+  ): Promise<void> {
+    if (status !== 'approved') return;
+    const creator = this.#playerCalled(player);
+    const before = lastLobbyOf(creator)?.rounds[round - 1];
+    if (before?.origin !== 'random' && before?.putBy === 'another') return;
+    const playerId = this.#playerIdOf(creator);
+    await this.#untilEveryoneSees(`round ${round} has ${dilemmaId}`, (lobby) => {
+      const seen = lobby.rounds[round - 1];
+      if (seen?.origin === 'random' || !seen) return false;
+      return lobby.playerId === playerId
+        ? seen.dilemma?.dilemmaId === dilemmaId || seen.putBy === 'another'
+        : seen.putBy !== null;
+    });
+  }
+
+  async offeredToShareTheResult(): Promise<boolean> {
+    throw new Error('not drivable in the browser yet');
+  }
+
   async teamDecides(
     issue: { readonly dilemmaId: string } | { readonly nickname: string } | 'the last one',
-    decision: 'withdraw' | 'restore' | 'keep',
+    decision: 'withdraw' | 'restore' | 'keep' | 'approve' | 'reject',
   ): Promise<void> {
     await this.syncModeration();
     const issues = this.#moderationTracker.issues();
@@ -5154,7 +6356,10 @@ export class E2eDriver implements GameDriver {
       issue === 'the last one'
         ? issues.at(-1)
         : 'dilemmaId' in issue
-          ? issues.find(({ body }) => body.includes(`\`${issue.dilemmaId}\``))
+          ? issues.find(
+              ({ body }) =>
+                body.includes(`\`${issue.dilemmaId}\``) || body.includes(`'${issue.dilemmaId}'`),
+            )
           : await this.#issueOfNickname(this.#playerCalled(issue.nickname).nickname);
     if (!decided) throw new Error('No issue of that content in the moderation repository');
     this.#moderationTracker.decide(decided.number, { label: decision, comment: TEAM_REASONS });
@@ -6113,12 +7318,14 @@ export class E2eDriver implements GameDriver {
   async #nextSearchOn(
     page: Page,
     containing = '',
+    mine?: boolean,
   ): Promise<readonly { readonly dilemmaId: string; readonly text: string }[]> {
     const response = await page.waitForResponse(
       (candidate) =>
         candidate.request().method() === 'GET' &&
         /\/rooms\/[^/]+\/dilemmas/.test(candidate.url()) &&
-        candidate.url().includes(containing),
+        candidate.url().includes(containing) &&
+        (mine === undefined || candidate.url().includes('mine=true') === mine),
     );
     const { dilemmas } = (await response.json()) as {
       readonly dilemmas: readonly { readonly dilemmaId: string; readonly text: string }[];
@@ -6805,15 +8012,41 @@ export class E2eDriver implements GameDriver {
 
   /** The sign-in on the screen to its end: the link asked for, opened and «Seguir». */
   async #signInOnScreen(user: string, email: string): Promise<SignInOutcomeView | undefined> {
-    const { page } = screenOf(await this.#withScreen(user));
+    const player = await this.#withScreen(user);
+    const { page } = screenOf(player);
+    // From the lobby, which offers no way to sign in but for a new round, the player comes back.
+    const lobby = (await page.getByTestId('room-code').isVisible()) ? page.url() : undefined;
     if (!(await this.#toTheSignIn(page))) return undefined;
     await this.#sendTheLink(page, email);
     await this.openTheSignInLink(user, email);
     const outcome = this.#signInOutcomes.get(user);
     if (outcome?.kind === 'created' || outcome?.kind === 'signed-in') {
+      const before = screenOf(player).received.length;
       await this.continueAfterSigningIn(user);
+      if (new URL(page.url()).pathname.startsWith('/rooms/')) {
+        // Back where they opened it from, in a room, once the room sends it again.
+        await waitUntil(
+          () => screenOf(player).received.slice(before).some(isState) || undefined,
+          `${user} is back in the room`,
+        );
+        if (lastLobbyOf(player)) await page.getByTestId('room-code').waitFor();
+      } else if (lobby) {
+        await this.#backToTheLobby(player, lobby);
+      }
     }
     return outcome;
+  }
+
+  /** The player opens the lobby they left again, which the room sends them anew. */
+  async #backToTheLobby(player: E2ePlayer, lobby: string): Promise<void> {
+    const screen = screenOf(player);
+    const before = screen.received.length;
+    await screen.page.goto(lobby);
+    await waitUntil(
+      () => screen.received.slice(before).some(isState) || undefined,
+      `${player.name} is back in the lobby`,
+    );
+    await screen.page.getByTestId('room-code').waitFor();
   }
 
   /** What the page of the link says once it has opened it. */
@@ -7109,7 +8342,7 @@ export class E2eDriver implements GameDriver {
     const origins = page.getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.origin(1) });
     const names = await origins.getByRole('radio').allTextContents();
     return names.map((name) => {
-      const origin = (['random', 'specific', 'players'] as const).find(
+      const origin = (['random', 'specific', 'new'] as const).find(
         (candidate) => name.trim() === ROUNDS_ON_SCREEN.origins[candidate](),
       );
       if (!origin) throw new Error(`A round offers the origin "${name}"`);
@@ -7446,7 +8679,7 @@ export class E2eDriver implements GameDriver {
       .getByRole('radiogroup', { name: ROUNDS_ON_SCREEN.origin(1) })
       .getByRole('radio', { checked: true });
     const name = ((await checked.textContent()) ?? '').trim();
-    const origin = (['random', 'specific', 'players'] as const).find(
+    const origin = (['random', 'specific', 'new'] as const).find(
       (candidate) => name === ROUNDS_ON_SCREEN.origins[candidate](),
     );
     if (!origin) throw new Error(`The first round comes with the origin "${name}"`);
@@ -7746,8 +8979,18 @@ export class E2eDriver implements GameDriver {
     await listed;
   }
 
+  /** The arrow of the form of a dilemma, while one is open; else the back of the browser. */
   async goBack(user: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(user));
+    const form = this.#dilemmaForms.get(user);
+    const back = form?.within.getByRole('button', {
+      name: spanish('myDilemmas.back'),
+      exact: true,
+    });
+    if (form && !form.page.isClosed() && back && (await back.count()) > 0) {
+      await back.first().click();
+      return;
+    }
     await page.goBack();
   }
 
@@ -8795,14 +10038,27 @@ function lastGameOf({ screen }: E2ePlayer): GameStateDto | undefined {
 /** Any age and compromising or not: the content of a random round the host sets nothing for. */
 const ANY_CONTENT: RoundContent = { age: 'any', compromising: 'any' };
 
+/** A specific round, with no dilemma yet. */
+const SPECIFIC: RoundSetting = { origin: 'specific' };
+
+/** Taps a radio or a checkbox drawn as a button, unless it is checked, until the screen checks it. */
+async function checkOnScreen(option: Locator): Promise<void> {
+  if ((await option.getAttribute('aria-checked')) === 'true') return;
+  await option.click();
+  await waitUntilAsync(async () => (await option.getAttribute('aria-checked')) === 'true');
+}
+
 function roundViewOf(round: RoomStateDto['rounds'][number]): RoundView {
   switch (round.origin) {
     case 'random':
       return { origin: 'random', categories: round.categories, content: round.content };
     case 'specific':
-      return { origin: 'specific', dilemmaId: round.dilemma.dilemmaId };
-    case 'players':
-      return { origin: 'players', dilemmaId: round.dilemma?.dilemmaId ?? null };
+    case 'new':
+      return {
+        origin: round.origin,
+        putBy: round.putBy,
+        dilemmaId: round.dilemma?.dilemmaId ?? null,
+      };
   }
 }
 
@@ -8824,7 +10080,7 @@ function sameRounds(
         );
       }
       if (round.origin === 'specific' && other.origin === 'specific') {
-        return round.dilemmaId === other.dilemmaId;
+        return other.dilemmaId === undefined || round.dilemmaId === other.dilemmaId;
       }
       return true;
     })
@@ -9109,6 +10365,7 @@ async function clearModeration(db: DatabaseClient): Promise<void> {
     'illegal_content_notices',
     'nickname_reports',
     'dilemma_reports',
+    'filter_flags',
     'moderation_issues',
   ] as const) {
     await db.deleteFrom(table).execute();

@@ -60,73 +60,122 @@ Feature: Join a room
     Then the player still sees the join screen
     And sees that room after pressing the button to enter
 
-  @ui @todo
-  Scenario: A player chooses a dilemma created on the spot
-    Given round 3 is chosen by the players and is empty
-    And "Luis" has an account
-    When "Luis" creates a new dilemma for round 3 from the lobby
-    And it passes the automatic filter
-    Then it becomes the dilemma of round 3
-    And it is saved as a private dilemma of "Luis"
+  @ui
+  Scenario: Any player changes the rounds in the lobby
+    Given "Luis" is in the lobby of the room of "Ana"
+    When "Luis" adds a round and sets it as random from "honesty"
+    Then everyone in the lobby sees the new round
 
-  @ui @todo
+  @ui
+  Scenario: A player creates the dilemma of a new round
+    Given round 3 is new and has no dilemma
+    And "Luis" has an account
+    When "Luis" creates a dilemma for round 3 from the lobby
+    And it passes the automatic filter
+    Then round 3 plays that dilemma
+    And it is saved in the dilemmas of "Luis"
+
+  @ui
+  Scenario: A doubtful dilemma created for a round leaves the round free
+    Given round 3 is new and has no dilemma
+    And "Luis" has an account
+    When "Luis" saves a dilemma for round 3 that the automatic filter marks as doubtful
+    Then round 3 has no dilemma
+    And the dilemma is in the dilemmas of "Luis" as "in review"
+
+  @ui
   Scenario: A dilemma that fails the filter is not chosen
-    Given round 3 is chosen by the players and is empty
+    Given round 3 is new and has no dilemma
     And "Luis" has an account
     When "Luis" creates a new dilemma for round 3 from the lobby that fails the automatic filter
     Then round 3 does not get it
     And "Luis" sees the reason, the facts it is based on, the rule applied, that the decision was automatic and how to appeal
 
-  @ui @todo
+  @ui
   Scenario: The player is offered the gap when naming a real person
-    Given round 3 is chosen by the players and is empty
+    Given round 3 is new and has no dilemma
     And "Luis" has an account
     When "Luis" writes a new dilemma for round 3 that mentions a person by name
     Then "Luis" is offered to use the gap "someone in the group" instead
 
   @ui
   Scenario: Only catalog dilemmas suitable for the room are offered
-    Given round 3 is chosen by the players and is empty
+    Given round 3 is specific and has no dilemma
     And a room not marked as adults only
     When "Luis" searches the catalog for the dilemma of round 3
     Then only dilemmas suitable for players from 16 are offered
 
-  @ui @todo
+  @ui
   Scenario: Only dilemmas suitable for the room can be chosen
-    Given round 3 is chosen by the players and is empty
+    Given round 3 is specific and has no dilemma
     And a room not marked as adults only
     When "Luis" tries to choose one of his private dilemmas for adults for round 3
     Then round 3 does not get it
 
   @ui
-  Scenario: A player chooses the dilemma of an empty players round
-    Given round 3 is chosen by the players and is empty
-    When "Luis" chooses "La cartera" for round 3
-    Then everyone in the lobby sees "La cartera" in round 3
-    And nobody else can choose the dilemma of round 3
+  Scenario: A player chooses the dilemma of a specific round
+    Given round 3 is specific and has no dilemma
+    When "Luis" chooses "La cartera" from the catalog for round 3
+    Then round 3 plays "La cartera"
+    And the other players see that another player has put the dilemma of round 3, without its text
 
   @ui
-  Scenario: Only the player who chose it frees the round
-    Given "Luis" has chosen the dilemma of round 3
-    When "Luis" removes it
-    Then round 3 is empty again
-    And the host had no option to remove it
+  Scenario: A player chooses one of their dilemmas for a round
+    Given round 3 is specific and has no dilemma
+    And "Luis" has the private dilemma "El examen"
+    When "Luis" chooses "El examen" from his dilemmas for round 3
+    Then round 3 plays "El examen"
 
   @ui
-  Scenario: The host chooses the dilemma of a players round too
-    Given round 3 is chosen by the players and is empty
-    When the host chooses a dilemma for round 3
-    Then everyone in the lobby sees it in round 3
+  Scenario: A dilemma in review cannot be put in a round
+    Given round 3 is specific and has no dilemma
+    And "Luis" has a private dilemma in review
+    Then "Luis" cannot choose it for round 3
+
+  @ui @screen
+  Scenario: The picker opens on the dilemmas of the player when they have any
+    Given "Luis" has a private dilemma
+    When "Luis" chooses the dilemma of a specific round
+    Then the picker opens on his dilemmas
 
   @ui
-  Scenario: Nobody knows who chose the dilemma of a players round before the reveal
-    Given "Luis" has chosen the dilemma of round 3
-    Then no player in the lobby sees who chose it
+  Scenario: Only the player who put the dilemma of a round sees it and changes it
+    Given "Luis" has put the dilemma of round 3
+    Then only "Luis" sees its text
+    And only "Luis" can change it or remove it
 
-  Scenario: An empty players round is random when the game starts
-    Given round 3 is chosen by the players and nobody has chosen its dilemma
+  @ui
+  Scenario: The host empties a round with the dilemma of another player
+    Given "Luis" has put the dilemma of round 3 in the room of "Ana"
+    When "Ana" empties round 3
+    Then round 3 has no dilemma
+
+  @ui
+  Scenario: Nobody removes a round with the dilemma of another player
+    Given "Luis" has put the dilemma of round 3 in the room of "Ana"
+    Then "Marta" cannot remove round 3
+
+  @ui
+  Scenario: The first player to fill a round gets it
+    Given round 3 is new and has no dilemma
+    When "Luis" and "Marta" put a dilemma in round 3 at the same time
+    Then round 3 gets the dilemma of the first of them
+    And the other is told that another player has just put the dilemma of round 3
+
+  @ui
+  Scenario: Nobody knows who put the dilemma of a round before the reveal
+    Given "Luis" has put the dilemma of round 3
+    Then no player in the lobby sees who put it
+
+  Scenario Outline: A round without its dilemma plays a random one
+    Given round 3 is <origin> and has no dilemma
     When the game starts
     Then round 3 plays a random dilemma from every category
+
+    Examples:
+      | origin   |
+      | specific |
+      | new      |
 
   @ui @screen
   Scenario: The nickname is prefilled with the last one used
@@ -358,7 +407,7 @@ Feature: Join a room
 
   @ui
   Scenario: A compromising dilemma cannot be chosen while they are off
-    Given round 3 is chosen by the players and is empty
+    Given round 3 is specific and has no dilemma
     And compromising dilemmas are turned off
     When "Luis" tries to choose a compromising catalog dilemma for round 3
     Then round 3 does not get it

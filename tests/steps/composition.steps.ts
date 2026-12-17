@@ -294,11 +294,11 @@ Given(
 );
 
 Given(
-  'a player chose a dilemma with the gap {string} for a round of the players',
+  'a player chose a dilemma with the gap {string} for a specific round',
   async function (this: GameWorld, gap: string) {
     assert.equal(gap, GAP);
     const host = await this.host();
-    assert.ok(await this.driver.tryToSetRound(host, 1, { origin: 'players' }));
+    assert.ok(await this.driver.tryToSetRound(host, 1, { origin: 'specific' }));
     const [player] = await this.guests();
     const [dilemmaId] = GAP_DILEMMA_IDS;
     assert.ok(player && dilemmaId);

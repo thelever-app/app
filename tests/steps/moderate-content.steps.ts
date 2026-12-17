@@ -1,6 +1,7 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
 import type { GameWorld } from '../support/world.ts';
+import { firstDilemmaIsPrivateOf, myDilemmaOf } from './my-dilemmas.steps.ts';
 
 // The curation team approves and discards dilemmas in the curated catalog; the app has no
 // accounts for it yet, so the step only names who acts.
@@ -52,7 +53,11 @@ Then('an issue is created in the moderation repository', async function (this: G
     body.includes(this.dilemmaId),
   );
   assert.ok(issue, `No issue of ${this.dilemmaId} in the moderation repository`);
-  assert.ok(issue.labels.includes('hidden-by-reports'), 'The issue does not say it is hidden');
+  // A doubtful dilemma a player saved goes to review, not hidden: nobody reported it.
+  const inReview = this.saved?.saved && this.saved.status === 'in-review';
+  if (!inReview) {
+    assert.ok(issue.labels.includes('hidden-by-reports'), 'The issue does not say it is hidden');
+  }
 });
 
 When('the team restores it', async function (this: GameWorld) {
@@ -155,5 +160,42 @@ Then(
   async function (this: GameWorld) {
     const emails = await this.driver.emailsTo('person@example.test');
     assert.ok(emails.some(({ subject }) => subject.startsWith('Decisión')));
+  },
+);
+
+// A private dilemma
+
+/** Test data: who creates the private dilemma, and who reports it in the room. */
+const CREATOR = 'Ana';
+const REPORTER = 'Luis';
+
+Given('a private dilemma reported in a room', async function (this: GameWorld) {
+  await this.hostIs(CREATOR);
+  await this.isInTheRoom(REPORTER);
+  await this.isInTheRoom('Marta');
+  this.requestGame();
+  this.dilemmaId = await firstDilemmaIsPrivateOf(this, CREATOR);
+  await this.driver.report(REPORTER, 'offensive');
+});
+
+Then('its creator can no longer add it to any room', async function (this: GameWorld) {
+  const { dilemmaId, creator } = myDilemmaOf(this);
+  assert.ok(!(await this.driver.ownDilemmasToChoose(creator)).includes(dilemmaId), 'It is offered');
+  const mine = await this.driver.myDilemmasSeenBy(creator);
+  assert.ok(
+    mine.every((dilemma) => dilemma.dilemmaId !== dilemmaId || dilemma.status === 'withdrawn'),
+    'It is still playable among the dilemmas of its creator',
+  );
+});
+
+Then(
+  'its creator sees the reason, the facts, the rule applied, that a person decided it and how to appeal',
+  async function (this: GameWorld) {
+    const { dilemmaId, creator } = myDilemmaOf(this);
+    const { rejection, status } = await this.driver.myDilemmaSeenBy(creator, dilemmaId);
+    assert.ok(rejection, `${creator} is told no reason of the dilemma, ${status}`);
+    assert.ok(rejection.rule && rejection.facts, `${creator} is told no rule or facts`);
+    assert.equal(rejection.decidedBy, 'person');
+    assert.equal(rejection.howToAppeal, true);
   },
 );

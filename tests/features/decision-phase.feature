@@ -563,7 +563,7 @@ Feature: Decision phase
     @ui
     Scenario Outline: The lobby warns that a dilemma with the gap needs more players
       Given a <variant> room with <players> players
-      And a player chose a dilemma with the gap "someone in the group" for a round of the players
+      And a player chose a dilemma with the gap "someone in the group" for a specific round
       When the players are in the lobby
       Then every player sees that a dilemma about someone in the group needs at least <minimum> players
       And the host can still start the game

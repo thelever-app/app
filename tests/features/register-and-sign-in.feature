@@ -41,11 +41,23 @@ Feature: Register and sign in
     Then the age that applies is 25
     And the history shows the 5 games
 
-  @ui @todo
+  @ui
   Scenario: Registering is required to create a dilemma
     Given a player who is not signed in
     When the player tries to create a dilemma
     Then the player is asked to register or sign in
+
+  @ui
+  Scenario: A player who signs in to create the dilemma of a round comes back to it
+    Given a player without an account in a lobby where round 8 is new and has no dilemma
+    When the player opens "Sign in or create your account" from round 8 and signs in
+    Then the player is back in the lobby with the form to create the dilemma of round 8
+
+  @ui @screen
+  Scenario: Without an account the dilemmas of the player are not offered
+    Given a player without an account
+    Then the home does not show the dilemmas of the player
+    And the tab of their dilemmas in the picker of a round asks to sign in
 
   @ui @screen
   Scenario: Opening the link on another device asks to confirm the email
