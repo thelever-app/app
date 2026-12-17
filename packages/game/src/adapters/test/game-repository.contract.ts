@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRepository } from '../../application/ports/game-repository.port.ts';
+import type { PrivatePlayQueries } from '../../application/ports/private-play-queries.port.ts';
 import type { RoomRepository } from '../../application/ports/room-repository.port.ts';
 import { Game, type GameDilemma, type GameSettings } from '../../domain/entities/game.ts';
 import { Room } from '../../domain/entities/room.ts';
@@ -43,12 +44,13 @@ const ANONYMOUS: GameSettings = {
  * What every GameRepository must do, in memory or in PostgreSQL (ADR 0002).
  * `create` returns repositories with no rooms and no games, after storing CONTRACT_DILEMMAS
  * wherever the games can refer to them; `dilemmas` are their ids, the ids of their options and
- * whether they have the gap. Each game belongs to a room saved first, as the use cases do.
+ * whether they have the gap. Each game belongs to a room saved first, as the use cases do. The
+ * repository of the games also answers what they played of the private dilemmas.
  */
 export function describeGameRepositoryContract(
   name: string,
   create: () => Promise<{
-    games: GameRepository;
+    games: GameRepository & PrivatePlayQueries;
     rooms: RoomRepository;
     dilemmas: readonly GameDilemma[];
   }>,
@@ -80,8 +82,8 @@ export function describeGameRepositoryContract(
       NOW,
     );
     await rooms.save(room);
-    // Each origin, so a repository that loses them fails.
-    const origins = ['players', 'specific', 'random'] as const;
+    // Each origin, and a private dilemma, so a repository that loses them fails.
+    const origins = ['new', 'specific', 'random'] as const;
     const game = Game.create(
       {
         roomId: room.id,
@@ -89,6 +91,7 @@ export function describeGameRepositoryContract(
           ...dilemma,
           origin: origins[index % 3]!,
           chosenBy: index % 3 === 0 ? 'TestLuisId' : null,
+          private: index % 3 === 0,
         })),
         settings,
       },
@@ -150,6 +153,20 @@ export function describeGameRepositoryContract(
         // Act & Assert
         expect(await games.idsOfRoom(room.id)).toEqual([game.id]);
         expect(await games.idsOfRoom('00000000-0000-4000-8000-00000000dead')).toEqual([]);
+      });
+    });
+
+    describe('idsPlaying', () => {
+      it('should find the games that play any of those dilemmas', async () => {
+        // Arrange
+        const { games, room, game, first } = await arrange();
+        start(game, room);
+        await games.save(game);
+
+        // Act & Assert
+        expect(await games.idsPlaying([first.dilemmaId, 'TestUnknownDilemma'])).toEqual([game.id]);
+        expect(await games.idsPlaying(['TestUnknownDilemma'])).toEqual([]);
+        expect(await games.idsPlaying([])).toEqual([]);
       });
     });
 
@@ -232,6 +249,7 @@ export function describeGameRepositoryContract(
               ...dilemma,
               origin: 'random' as const,
               chosenBy: null,
+              private: false,
             })),
             settings: ANONYMOUS,
           },
@@ -245,6 +263,97 @@ export function describeGameRepositoryContract(
         // Assert
         expect(await games.findById('TestGameId')).toBeUndefined();
         expect(await games.findById('TestOtherGameId')).toBeDefined();
+      });
+    });
+
+    describe('the plays of the private dilemmas', () => {
+      /** A game with the votes of Ana and Luis to its first dilemma, a private one, revealed. */
+      async function revealed() {
+        const arranged = await arrange();
+        const { game, room, first } = arranged;
+        start(game, room);
+        game.answer(
+          'TestAnaId',
+          first.dilemmaId,
+          { vote: first.optionIds[0] },
+          ANA_SEAL,
+          STARTED_AT,
+        );
+        game.answer(
+          'TestLuisId',
+          first.dilemmaId,
+          { vote: first.optionIds[1] },
+          LUIS_SEAL,
+          STARTED_AT,
+        );
+        game.reveal('host', STARTED_AT);
+        game.react('TestLuisId', 0, { kind: 'dilemma' }, '😂', LUIS_SEAL);
+        return { ...arranged, version: arranged.dilemmas[0]!.version };
+      }
+
+      it('should count what the games played of each private dilemma they revealed, as last saved', async () => {
+        // Arrange
+        const { games, game, first, version } = await revealed();
+        await games.save(game);
+        game.react('TestAnaId', 0, { kind: 'dilemma' }, '😮', ANA_SEAL);
+
+        // Act
+        await games.save(game);
+
+        // Assert
+        const counts = await games.countsOf([{ dilemmaId: first.dilemmaId, version }]);
+        expect(counts.games).toBe(1);
+        expect(counts.answers).toBe(2);
+        expect([...counts.reactions].sort((a, b) => a.reaction.localeCompare(b.reaction))).toEqual(
+          [
+            { reaction: '😂', count: 1 },
+            { reaction: '😮', count: 1 },
+          ].sort((a, b) => a.reaction.localeCompare(b.reaction)),
+        );
+        expect([...counts.currentAnswers].sort()).toEqual([0, 1]);
+      });
+
+      it('should count the votes to other versions apart from those to the versions given', async () => {
+        // Arrange
+        const { games, game, first, version } = await revealed();
+        await games.save(game);
+
+        // Act
+        const counts = await games.countsOf([{ dilemmaId: first.dilemmaId, version: version + 1 }]);
+
+        // Assert
+        expect(counts.games).toBe(1);
+        expect(counts.answers).toBe(2);
+        expect(counts.currentAnswers).toEqual([]);
+      });
+
+      it('should keep what the games played of the private dilemmas once the games of the room are deleted', async () => {
+        // Arrange
+        const { games, game, room, first, version } = await revealed();
+        await games.save(game);
+        const before = await games.countsOf([{ dilemmaId: first.dilemmaId, version }]);
+
+        // Act
+        await games.deleteOfRoom(room.id);
+
+        // Assert
+        expect(await games.countsOf([{ dilemmaId: first.dilemmaId, version }])).toEqual(before);
+        expect(before.answers).toBe(2);
+      });
+
+      it('should count nothing of a dilemma no game revealed', async () => {
+        // Arrange
+        const { games, game, room, dilemmas } = await arrange();
+        start(game, room);
+        await games.save(game);
+
+        // Act
+        const counts = await games.countsOf([
+          { dilemmaId: dilemmas[0]!.dilemmaId, version: dilemmas[0]!.version },
+        ]);
+
+        // Assert
+        expect(counts).toEqual({ games: 0, answers: 0, reactions: [], currentAnswers: [] });
       });
     });
 

@@ -7,6 +7,9 @@ function sameContent(a: IssueContent, b: IssueContent): boolean {
   if (a.kind === 'nickname' && b.kind === 'nickname') {
     return a.nickname === b.nickname && a.owner === b.owner;
   }
+  if (a.kind === 'dilemma-review' && b.kind === 'dilemma-review') {
+    return a.dilemmaId === b.dilemmaId && a.version === b.version;
+  }
   return false;
 }
 
@@ -48,6 +51,12 @@ export class InMemoryIssueRepository implements IssueRepository {
       .map((snapshot) => Issue.fromSnapshot(snapshot))
       .filter((issue) => issue.involves(identity))
       .sort((a, b) => a.toSnapshot().openedAt.getTime() - b.toSnapshot().openedAt.getTime());
+  }
+
+  async anyDilemmaReported(dilemmaIds: readonly string[]): Promise<boolean> {
+    return [...this.#snapshots.values()].some(({ dilemmaReports }) =>
+      dilemmaReports.some(({ dilemmaId }) => dilemmaIds.includes(dilemmaId)),
+    );
   }
 
   async sendersWithEmail(email: string): Promise<string[]> {

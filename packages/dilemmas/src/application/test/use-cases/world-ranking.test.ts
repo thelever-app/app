@@ -692,6 +692,7 @@ describe('the world ranking and the data of the player', () => {
         dailyReminders,
         world.points,
         world.nicknames,
+        new InMemoryDilemmaRepository(),
       ),
       erase: new EraseDilemmasDataUseCase(
         world.results,
@@ -699,6 +700,7 @@ describe('the world ranking and the data of the player', () => {
         dailyReminders,
         world.points,
         world.nicknames,
+        { deleteAllOf: async () => {} },
       ),
       leave: new ForgetWorldRankingOfUseCase(world.points, world.nicknames),
       merge: new MergeIdentityUseCase(

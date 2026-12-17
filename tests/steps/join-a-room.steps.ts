@@ -1,8 +1,10 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
-import type { InvitationMethod, RoundView } from '../support/driver.ts';
+import { type Category, isCategory } from '@thelever-app/game';
+import type { InvitationMethod, RoundSetting, RoundView } from '../support/driver.ts';
 import { GAP_DILEMMA_IDS, TWO_OPTION_DILEMMA_IDS } from '../support/test-catalog.ts';
 import { SOMEONE, type GameWorld } from '../support/world.ts';
+import { aFreeRoundFor, createsADilemma, hasAnAccount, myDilemmaOf } from './my-dilemmas.steps.ts';
 
 /** Test data: a valid code that no room of the scenario has, since the scenario creates none. */
 const UNKNOWN_ROOM_CODE = 'ZZZZZ';
@@ -598,7 +600,7 @@ Then('each one is distinguished by their avatar', async function (this: GameWorl
   assert.notEqual(namesakes[0]?.avatar, namesakes[1]?.avatar);
 });
 
-// The rounds of the players
+// The rounds in the lobby
 
 /** That round of the room as `viewer` sees it. */
 async function roundSeenBy(world: GameWorld, viewer: string, round: number): Promise<RoundView> {
@@ -607,45 +609,183 @@ async function roundSeenBy(world: GameWorld, viewer: string, round: number): Pro
   return seen;
 }
 
-/** Everyone in the lobby sees that dilemma in that round of the players; null, the round empty. */
-async function everyoneSees(
-  world: GameWorld,
-  round: number,
-  dilemmaId: string | null,
-): Promise<void> {
-  for (const viewer of world.inRoom) {
-    assert.deepEqual(
-      await roundSeenBy(world, viewer, round),
-      { origin: 'players', dilemmaId },
-      viewer,
-    );
-  }
+/** A random round of that category, with any content, as the lobby sets it. */
+function randomRoundOf(category: Category): RoundSetting & RoundView {
+  return { origin: 'random', categories: [category], content: { age: 'any', compromising: 'any' } };
 }
 
-/** Round of the players and empty, as the host sets it if no step has. */
-async function roundOfThePlayers(world: GameWorld, round: number): Promise<void> {
+/** The dilemma the scenario calls by that name: one of the player, or one of the catalog. */
+function dilemmaNamed(world: GameWorld, name: string): string {
+  return world.myDilemmas.get(name) ?? world.dilemmaCalled(name);
+}
+
+/** The round is specific or new, as the host sets it if it is random. */
+async function roundForADilemma(world: GameWorld, round: number): Promise<void> {
   const host = await world.host();
-  const seen = await roundSeenBy(world, host, round);
-  if (seen.origin !== 'players') {
-    assert.ok(await world.driver.tryToSetRound(host, round, { origin: 'players' }));
+  if ((await roundSeenBy(world, host, round)).origin === 'random') {
+    assert.ok(await world.driver.tryToSetRound(host, round, { origin: 'specific' }));
   }
 }
 
-/** `player` chooses for that round of the players a dilemma that is in no round. */
-async function choose(world: GameWorld, player: string, round: number): Promise<void> {
-  await roundOfThePlayers(world, round);
+/** `player` puts in that round a dilemma of the catalog that is in no round. */
+async function putsADilemma(world: GameWorld, player: string, round: number): Promise<void> {
+  await roundForADilemma(world, round);
   await world.isInTheRoom(player);
   world.dilemmaId = await world.unusedDilemma();
   world.round = round;
   world.player = player;
-  assert.ok(await world.driver.chooseRoundDilemma(player, round, world.dilemmaId));
+  assert.ok(await world.driver.chooseRoundDilemma(player, round, world.dilemmaId, 'catalog'));
 }
 
+/** Who else tried to put the dilemma of a round, after the first. */
+const latecomers = new WeakMap<GameWorld, string>();
+
 Given(
-  /^round (\d+) is chosen by the players and (?:is empty|nobody has chosen its dilemma)$/,
-  async function (this: GameWorld, round: string) {
-    await roundOfThePlayers(this, Number(round));
-    await everyoneSees(this, Number(round), null);
+  '{string} is in the lobby of the room of {string}',
+  async function (this: GameWorld, player: string, host: string) {
+    await this.hostIs(host);
+    await this.isInTheRoom(player);
+  },
+);
+
+When(
+  '{string} adds a round and sets it as random from {string}',
+  async function (this: GameWorld, player: string, category: string) {
+    assert.ok(isCategory(category), `${category} is not a category`);
+    assert.ok(await this.driver.tryToAddRound(player), `${player} cannot add a round`);
+    const round = (await this.driver.roundsSeenBy(player)).length;
+    assert.ok(await this.driver.tryToSetRound(player, round, randomRoundOf(category)));
+    this.round = round;
+    this.categories = [category];
+  },
+);
+
+Then('everyone in the lobby sees the new round', async function (this: GameWorld) {
+  const { round } = this;
+  assert.ok(round, 'no step added a round');
+  for (const viewer of this.inRoom) {
+    const rounds = await this.driver.roundsSeenBy(viewer);
+    assert.equal(rounds.length, round, viewer);
+    assert.deepEqual(rounds[round - 1], randomRoundOf(this.categories[0]!), viewer);
+  }
+});
+
+// As a Given the host sets the round; as a Then, every player sees it so.
+Given(
+  /^round (\d+) is (specific|new) and has no dilemma$/,
+  async function (this: GameWorld, round: string, origin: string) {
+    const position = Number(round);
+    if (this.settingUp) {
+      assert.ok(
+        await this.driver.tryToSetRound(await this.host(), position, {
+          origin: origin === 'new' ? 'new' : 'specific',
+        }),
+        `round ${round} cannot be ${origin}`,
+      );
+    }
+    for (const viewer of this.inRoom) {
+      assert.deepEqual(
+        await roundSeenBy(this, viewer, position),
+        { origin, putBy: null, dilemmaId: null },
+        viewer,
+      );
+    }
+  },
+);
+
+Given('{string} has an account', async function (this: GameWorld, player: string) {
+  await hasAnAccount(this, player);
+});
+
+When(
+  '{string} creates a dilemma for round {int} from the lobby',
+  async function (this: GameWorld, player: string, round: number) {
+    await this.isInTheRoom(player);
+    this.player = player;
+    this.round = round;
+    this.preview = await this.driver.previewDilemmaForRound(player, round);
+  },
+);
+
+When('it passes the automatic filter', async function (this: GameWorld) {
+  assert.equal(this.preview?.verdict, 'approved');
+  this.saved = await this.driver.saveFromThePreview(this.player);
+  assert.ok(this.saved.saved, 'The dilemma was not saved');
+  this.myDilemma = { dilemmaId: this.saved.dilemmaId, creator: this.player };
+  this.dilemmaId = this.saved.dilemmaId;
+});
+
+// Until the reveal, only who put it sees which dilemma a round plays.
+Then(
+  /^round (\d+) plays (?:that dilemma|"([^"]*)")$/,
+  async function (this: GameWorld, round: string, name: string | null) {
+    const dilemmaId = name == null ? this.dilemmaId : dilemmaNamed(this, name);
+    const seen = await roundSeenBy(this, this.player, Number(round));
+    assert.ok(seen.origin !== 'random', `round ${round} is random`);
+    assert.deepEqual({ putBy: seen.putBy, dilemmaId: seen.dilemmaId }, { putBy: 'you', dilemmaId });
+  },
+);
+
+Then('it is saved in the dilemmas of {string}', async function (this: GameWorld, player: string) {
+  const mine = await this.driver.myDilemmasSeenBy(player);
+  assert.ok(
+    mine.some(({ dilemmaId }) => dilemmaId === this.dilemmaId),
+    'It is not among them',
+  );
+});
+
+When(
+  '{string} saves a dilemma for round {int} that the automatic filter marks as doubtful',
+  async function (this: GameWorld, player: string, round: number) {
+    await this.isInTheRoom(player);
+    this.player = player;
+    this.saved = await this.driver.createDilemmaForRound(player, round, { traits: ['doubtful'] });
+    assert.ok(this.saved.saved && this.saved.status === 'in-review', 'It is not in review');
+    this.myDilemma = { dilemmaId: this.saved.dilemmaId, creator: player };
+  },
+);
+
+Then('round {int} has no dilemma', async function (this: GameWorld, round: number) {
+  for (const viewer of this.inRoom) {
+    const seen = await roundSeenBy(this, viewer, round);
+    assert.ok(seen.origin !== 'random', `round ${round} is random`);
+    assert.deepEqual(
+      { putBy: seen.putBy, dilemmaId: seen.dilemmaId },
+      { putBy: null, dilemmaId: null },
+      viewer,
+    );
+  }
+});
+
+When(
+  '{string} creates a new dilemma for round {int} from the lobby that fails the automatic filter',
+  async function (this: GameWorld, player: string, round: number) {
+    await this.isInTheRoom(player);
+    this.player = player;
+    this.saved = await this.driver.createDilemmaForRound(player, round, {
+      traits: ['offensive content'],
+    });
+    this.accepted = this.saved.saved;
+  },
+);
+
+When(
+  '{string} writes a new dilemma for round {int} that mentions a person by name',
+  async function (this: GameWorld, player: string, round: number) {
+    await this.isInTheRoom(player);
+    this.player = player;
+    this.preview = await this.driver.previewDilemmaForRound(player, round, {
+      traits: ['mentions a real person'],
+    });
+  },
+);
+
+Then(
+  '{string} is offered to use the gap {string} instead',
+  function (this: GameWorld, player: string, gap: string) {
+    assert.equal(this.player, player, `${player} wrote no dilemma`);
+    assert.equal(gap, 'someone in the group');
+    assert.equal(this.preview?.offersTheGap, true);
   },
 );
 
@@ -666,83 +806,182 @@ Then('only dilemmas suitable for players from 16 are offered', function (this: G
 });
 
 When(
-  '{string} chooses {string} for round {int}',
+  '{string} tries to choose one of his private dilemmas for adults for round {int}',
+  async function (this: GameWorld, player: string, round: number) {
+    this.dilemmaId = await createsADilemma(this, player, { traits: ['adults only'] });
+    await this.isInTheRoom(player);
+    this.accepted = await this.driver.chooseRoundDilemma(player, round, this.dilemmaId, 'mine');
+  },
+);
+
+When(
+  '{string} chooses {string} from the catalog for round {int}',
   async function (this: GameWorld, player: string, name: string, round: number) {
     await this.isInTheRoom(player);
     this.player = player;
-    this.dilemmaId = this.dilemmaCalled(name);
-    assert.ok(await this.driver.chooseRoundDilemma(player, round, this.dilemmaId));
+    this.round = round;
+    this.dilemmaId = dilemmaNamed(this, name);
+    assert.ok(await this.driver.chooseRoundDilemma(player, round, this.dilemmaId, 'catalog'));
   },
 );
 
 Then(
-  'everyone in the lobby sees {string} in round {int}',
-  async function (this: GameWorld, name: string, round: number) {
-    await everyoneSees(this, round, this.dilemmaCalled(name));
-  },
-);
-
-Then(
-  'nobody else can choose the dilemma of round {int}',
+  'the other players see that another player has put the dilemma of round {int}, without its text',
   async function (this: GameWorld, round: number) {
     const others = [...this.inRoom].filter((player) => player !== this.player);
     assert.ok(others.length > 0, 'nobody else is in the lobby');
     for (const other of others) {
-      assert.equal(await this.driver.canChooseRoundDilemma(other, round), false, other);
+      const seen = await roundSeenBy(this, other, round);
+      assert.ok(seen.origin !== 'random', `round ${round} is random`);
+      assert.deepEqual(
+        { putBy: seen.putBy, dilemmaId: seen.dilemmaId },
+        { putBy: 'another', dilemmaId: null },
+        other,
+      );
+      assert.equal(await this.driver.roundTextSeenBy(other, round), undefined, other);
     }
   },
 );
 
 Given(
-  '{string} has chosen the dilemma of round {int}',
-  async function (this: GameWorld, player: string, round: number) {
-    await choose(this, player, round);
+  '{string} has the private dilemma {string}',
+  async function (this: GameWorld, player: string, name: string) {
+    this.myDilemmas.set(name, await createsADilemma(this, player, { question: name }));
   },
 );
 
-// Before taking it out, the step notes who else in the lobby could have.
-When('{string} removes it', async function (this: GameWorld, player: string) {
-  const { round } = this;
-  assert.ok(round, 'no step said which round');
-  const others = [...this.inRoom].filter((other) => other !== player);
-  this.couldClear = new Map(
-    await Promise.all(
-      others.map(
-        async (other) => [other, await this.driver.canClearRoundDilemma(other, round)] as const,
-      ),
-    ),
-  );
-  assert.ok(await this.driver.canClearRoundDilemma(player, round), `${player} cannot remove it`);
-  await this.driver.clearRoundDilemma(player, round);
-});
+When(
+  '{string} chooses {string} from his dilemmas for round {int}',
+  async function (this: GameWorld, player: string, name: string, round: number) {
+    await this.isInTheRoom(player);
+    this.player = player;
+    this.round = round;
+    this.dilemmaId = dilemmaNamed(this, name);
+    assert.ok(
+      await this.driver.ownDilemmasToChoose(player).then((own) => own.includes(this.dilemmaId)),
+    );
+    assert.ok(await this.driver.chooseRoundDilemma(player, round, this.dilemmaId, 'mine'));
+  },
+);
 
-Then('round {int} is empty again', async function (this: GameWorld, round: number) {
-  await everyoneSees(this, round, null);
-});
-
-// Whoever else was in the lobby: the scenario may name someone no step brought in.
-Then('the host had no option to remove it', async function (this: GameWorld) {
-  const host = await this.host();
-  assert.equal(this.couldClear.get(host), false, `${host} could remove it`);
-});
-
-When('the host chooses a dilemma for round {int}', async function (this: GameWorld, round: number) {
-  await this.isInTheRoom(SOMEONE.player);
-  await choose(this, await this.host(), round);
+Given('{string} has a private dilemma in review', async function (this: GameWorld, player: string) {
+  await createsADilemma(this, player, { traits: ['doubtful'] });
 });
 
 Then(
-  'everyone in the lobby sees it in round {int}',
-  async function (this: GameWorld, round: number) {
-    await everyoneSees(this, round, this.dilemmaId);
+  '{string} cannot choose it for round {int}',
+  async function (this: GameWorld, player: string, round: number) {
+    const { dilemmaId } = myDilemmaOf(this);
+    await this.isInTheRoom(player);
+    assert.ok(
+      !(await this.driver.ownDilemmasToChoose(player)).includes(dilemmaId),
+      'It is offered',
+    );
+    assert.equal(await this.driver.chooseRoundDilemma(player, round, dilemmaId, 'mine'), false);
   },
 );
 
-Then('no player in the lobby sees who chose it', async function (this: GameWorld) {
+Given('{string} has a private dilemma', async function (this: GameWorld, player: string) {
+  await createsADilemma(this, player);
+});
+
+When(
+  '{string} chooses the dilemma of a specific round',
+  async function (this: GameWorld, player: string) {
+    this.player = player;
+    await this.driver.openRoundPicker(player, await aFreeRoundFor(this, player));
+  },
+);
+
+Then('the picker opens on his dilemmas', async function (this: GameWorld) {
+  assert.equal(await this.driver.pickerTabSeenBy(this.player), 'mine');
+});
+
+Given(
+  /^"([^"]*)" has put the dilemma of round (\d+)(?: in the room of "([^"]*)")?$/,
+  async function (this: GameWorld, player: string, round: string, host: string | null) {
+    if (host != null) await this.hostIs(host);
+    await putsADilemma(this, player, Number(round));
+  },
+);
+
+When(
+  '{string} puts a dilemma in round {int}',
+  async function (this: GameWorld, player: string, round: number) {
+    await putsADilemma(this, player, round);
+  },
+);
+
+// The host is in the lobby too, so someone else is there to see it.
+Then('only {string} sees its text', async function (this: GameWorld, player: string) {
   const { round } = this;
   assert.ok(round, 'no step said which round');
-  const seen = await roundSeenBy(this, await this.host(), round);
-  assert.ok(seen.origin === 'players' && seen.dilemmaId, 'nobody chose it');
+  for (const viewer of this.inRoom) {
+    const text = await this.driver.roundTextSeenBy(viewer, round);
+    assert.equal(text !== undefined, viewer === player, viewer);
+  }
+});
+
+Then('only {string} can change it or remove it', async function (this: GameWorld, player: string) {
+  const { round } = this;
+  assert.ok(round, 'no step said which round');
+  for (const viewer of this.inRoom) {
+    assert.equal(await this.driver.canChooseRoundDilemma(viewer, round), viewer === player, viewer);
+    assert.equal(await this.driver.canClearRoundDilemma(viewer, round), viewer === player, viewer);
+  }
+});
+
+When('{string} empties round {int}', async function (this: GameWorld, host: string, round: number) {
+  await this.hostIs(host);
+  assert.ok(await this.driver.emptyRound(host, round), `${host} cannot empty round ${round}`);
+});
+
+Then(
+  '{string} cannot remove round {int}',
+  async function (this: GameWorld, player: string, round: number) {
+    await this.isInTheRoom(player);
+    assert.equal(await this.driver.tryToRemoveRound(player, round), false);
+    assert.equal((await this.driver.roundsSeenBy(player)).length >= round, true);
+  },
+);
+
+When(
+  '{string} and {string} put a dilemma in round {int} at the same time',
+  async function (this: GameWorld, first: string, second: string, round: number) {
+    await this.isInTheRoom(second);
+    await putsADilemma(this, first, round);
+    const another = await this.unusedDilemma();
+    assert.equal(await this.driver.chooseRoundDilemma(second, round, another, 'catalog'), false);
+    latecomers.set(this, second);
+  },
+);
+
+Then(
+  'round {int} gets the dilemma of the first of them',
+  async function (this: GameWorld, round: number) {
+    const seen = await roundSeenBy(this, this.player, round);
+    assert.ok(
+      seen.origin !== 'random' && seen.putBy === 'you' && seen.dilemmaId === this.dilemmaId,
+    );
+    const second = latecomers.get(this);
+    assert.ok(second, 'nobody came second');
+    const other = await roundSeenBy(this, second, round);
+    assert.ok(other.origin !== 'random' && other.putBy === 'another', `${second} got it`);
+  },
+);
+
+Then(
+  'the other is told that another player has just put the dilemma of round {int}',
+  async function (this: GameWorld, round: number) {
+    const second = latecomers.get(this);
+    assert.ok(second, 'nobody came second');
+    assert.equal(await this.driver.roundTakenToldTo(second), round);
+  },
+);
+
+Then('no player in the lobby sees who put it', async function (this: GameWorld) {
+  const { round } = this;
+  assert.ok(round, 'no step said which round');
   for (const viewer of this.inRoom) {
     assert.deepEqual(await this.driver.choosersSeenBy(viewer), [], viewer);
   }

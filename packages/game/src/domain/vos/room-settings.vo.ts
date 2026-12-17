@@ -2,6 +2,7 @@ import { DuplicateDilemmaError } from '../errors/duplicate-dilemma.error.ts';
 import { InvalidRoomSettingError } from '../errors/invalid-room-setting.error.ts';
 import { isCategory } from './category.vo.ts';
 import {
+  type AnyRoundSnapshot,
   CONTENT_AGES,
   CONTENT_COMPROMISING,
   DILEMMA_ORIGINS,
@@ -29,14 +30,14 @@ export type TimePerDilemmaSeconds = (typeof TIMES_PER_DILEMMA_IN_SECONDS)[number
  * What every way to play sets up the same: the variant, the content and the rounds. A room adds the
  * time per dilemma; a sent game, its deadline.
  */
-export interface PlaySettingsSnapshot {
+export interface PlaySettingsSnapshot<R extends AnyRoundSnapshot = RoundSnapshot> {
   readonly variant: RoomVariant;
   readonly adultsOnly: boolean;
   /** Whether the games may include compromising dilemmas: only in an anonymous game. */
   readonly compromisingDilemmas: boolean;
   readonly dilemmaLanguage: DilemmaLanguage;
   /** The rounds of the game, in the order it plays them. */
-  readonly rounds: readonly RoundSnapshot[];
+  readonly rounds: readonly R[];
   /** Whether the random rounds keep room for dilemmas in exploration. */
   readonly newDilemmas: boolean;
 }
@@ -47,12 +48,16 @@ export interface RoomSettingsSnapshot extends PlaySettingsSnapshot {
 
 /**
  * The variant, the content and the rounds a game plays, with the origins its rounds may have: a
- * sent game has no lobby, so none of its rounds is of the players.
+ * sent game has no lobby, so none of its rounds is new, and its sender puts the dilemma of each
+ * specific one in the round itself.
  */
-export class PlaySettingsVO {
-  readonly #settings: PlaySettingsSnapshot;
+export class PlaySettingsVO<R extends AnyRoundSnapshot = RoundSnapshot> {
+  readonly #settings: PlaySettingsSnapshot<R>;
 
-  constructor(settings: PlaySettingsSnapshot, origins: readonly DilemmaOrigin[] = DILEMMA_ORIGINS) {
+  constructor(
+    settings: PlaySettingsSnapshot<R>,
+    origins: readonly DilemmaOrigin[] = DILEMMA_ORIGINS,
+  ) {
     if (settings.variant !== 'nominal' && settings.variant !== 'anonymous') {
       throw new InvalidRoomSettingError('variant', settings.variant);
     }
@@ -84,7 +89,7 @@ export class PlaySettingsVO {
     return this.#settings.dilemmaLanguage;
   }
 
-  get rounds(): readonly RoundSnapshot[] {
+  get rounds(): readonly R[] {
     return this.#settings.rounds.map(copyRound);
   }
 
@@ -101,12 +106,15 @@ export class PlaySettingsVO {
     return this.#settings.compromisingDilemmas;
   }
 
-  toSnapshot(): PlaySettingsSnapshot {
+  toSnapshot(): PlaySettingsSnapshot<R> {
     return { ...this.#settings, rounds: this.rounds };
   }
 }
 
-/** How the host sets up the games of the room. It lasts across rematches; each game copies it. */
+/**
+ * How the games of the room are set up: the rounds, which any player changes, and the rest, which
+ * only the host does. It lasts across rematches; each game copies it.
+ */
 export class RoomSettingsVO {
   readonly #play: PlaySettingsVO;
   readonly #timePerDilemmaSeconds: TimePerDilemmaSeconds;
@@ -174,11 +182,11 @@ export class RoomSettingsVO {
  * From 1 to 12 rounds, each with an id of its own and an origin the game allows; a random one, with known
  * categories and a content the room allows, and a dilemma in one round only.
  */
-function checkedRounds(
-  rounds: readonly RoundSnapshot[],
-  { adultsOnly, compromisingDilemmas }: PlaySettingsSnapshot,
+function checkedRounds<R extends AnyRoundSnapshot>(
+  rounds: readonly R[],
+  { adultsOnly, compromisingDilemmas }: PlaySettingsSnapshot<R>,
   origins: readonly DilemmaOrigin[],
-): RoundSnapshot[] {
+): R[] {
   if (rounds.length < MINIMUM_ROUNDS || rounds.length > MAXIMUM_ROUNDS) {
     throw new InvalidRoomSettingError('number of rounds', rounds.length);
   }
@@ -216,7 +224,7 @@ function checkedRounds(
         throw new InvalidRoomSettingError('content of a round', `${age} ${compromising}`);
       }
     }
-    if (round.origin === 'specific') {
+    if (round.origin === 'specific' && 'dilemma' in round) {
       const { dilemmaId } = round.dilemma ?? {};
       if (typeof dilemmaId !== 'string' || dilemmaId.trim() === '') {
         throw new InvalidRoomSettingError('dilemma of a specific round', dilemmaId);
@@ -228,18 +236,19 @@ function checkedRounds(
   });
 }
 
-function copyRound(round: RoundSnapshot): RoundSnapshot {
-  switch (round.origin) {
-    case 'random':
-      return {
-        id: round.id,
-        origin: 'random',
-        categories: round.categories && [...new Set(round.categories)],
-        content: { age: round.content.age, compromising: round.content.compromising },
-      };
-    case 'specific':
-      return { id: round.id, origin: 'specific', dilemma: { ...round.dilemma } };
-    case 'players':
-      return { id: round.id, origin: 'players' };
-  }
+function copyRound<R extends AnyRoundSnapshot>(round: R): R {
+  const copy: AnyRoundSnapshot =
+    round.origin === 'random'
+      ? {
+          id: round.id,
+          origin: 'random',
+          categories: round.categories && [...new Set(round.categories)],
+          content: { age: round.content.age, compromising: round.content.compromising },
+        }
+      : 'dilemma' in round
+        ? { id: round.id, origin: 'specific', dilemma: { ...round.dilemma } }
+        : round.origin === 'new'
+          ? { id: round.id, origin: 'new' }
+          : { id: round.id, origin: 'specific' };
+  return copy as R;
 }

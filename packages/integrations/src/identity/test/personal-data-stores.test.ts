@@ -20,6 +20,7 @@ import { EraseDilemmasDataUseCase, ExportDilemmasDataUseCase } from '@thelever-a
 import {
   InMemoryDailyReminderRepository,
   InMemoryDailyVoteRepository,
+  InMemoryDilemmaRepository,
   InMemoryWorldNicknameRepository,
   InMemoryWorldPointsRepository,
   InMemoryWorldResultRepository,
@@ -108,6 +109,7 @@ function setUp() {
         new InMemoryDailyReminderRepository(),
         new InMemoryWorldPointsRepository(),
         new InMemoryWorldNicknameRepository(),
+        new InMemoryDilemmaRepository(),
       ),
       new EraseDilemmasDataUseCase(
         worldResults,
@@ -115,6 +117,7 @@ function setUp() {
         new InMemoryDailyReminderRepository(),
         new InMemoryWorldPointsRepository(),
         new InMemoryWorldNicknameRepository(),
+        { deleteAllOf: async () => {} },
       ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
@@ -148,6 +151,8 @@ function setUp() {
         familyOf: async (dilemmaId) => [dilemmaId],
         textOf: async () => null,
         hide: async () => undefined,
+        approve: async () => false,
+        reject: async () => false,
         restore: async () => undefined,
         withdraw: async () => undefined,
       },

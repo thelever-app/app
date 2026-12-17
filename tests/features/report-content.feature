@@ -39,7 +39,7 @@ Feature: Report content
       Then the game continues for everyone
       And "Ana" and "Marta" do not know about the report
 
-    @ui @todo
+    @ui
     Scenario: A player reports a private dilemma
       Given the current dilemma is a private dilemma added in the lobby
       When "Luis" reports it as "offensive"

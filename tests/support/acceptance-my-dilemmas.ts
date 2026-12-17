@@ -1,0 +1,214 @@
+import {
+  type Clock,
+  DeleteDilemmaUseCase,
+  type DilemmaRepository,
+  DiscardDilemmaChangesUseCase,
+  ExpiringRecentReviews,
+  GetMyDilemmaUseCase,
+  type IdGenerator,
+  ListMyDilemmasUseCase,
+  PreviewDilemmaUseCase,
+  SaveDilemmaUseCase,
+  type Translator,
+} from '@thelever-app/dilemmas';
+import {
+  AnyDilemmaInPlayUseCase,
+  type Clock as GameClock,
+  CountPrivatePlaysUseCase,
+  EmptyRoundsWithUseCase,
+  type GameRepository,
+  type PlayerNotifier,
+  type PrivatePlayQueries,
+  type RoomRepository,
+} from '@thelever-app/game';
+import {
+  GamePlayedDilemmas,
+  GamePrivateDilemmaRounds,
+  ModerationDilemmaReviewer,
+  ModerationDoubtfulDilemmas,
+  ModerationReportedDilemmas,
+} from '@thelever-app/integrations/dilemmas';
+import {
+  AnyDilemmaReportedUseCase,
+  type DilemmaFilter,
+  type IdGenerator as ModerationIdGenerator,
+  type IssueRepository,
+  type ModeratedDilemmas,
+  type Outbox,
+  ReceiveDoubtfulDilemmaUseCase,
+  ReviewDilemmaUseCase,
+} from '@thelever-app/moderation';
+import { ScriptedDilemmaFilter, type ScriptedResult } from '@thelever-app/moderation/in-memory';
+import type { DilemmaTrait } from './driver.ts';
+
+/**
+ * Test data: the word a dilemma of a scenario is written with for each thing it is like, which the
+ * automatic filter of the tests answers to. The e2e writes the same in the script of the filter of
+ * the room server.
+ */
+export const TRAIT_WORDS: Readonly<Record<DilemmaTrait, string>> = {
+  doubtful: 'TestDoubtful',
+  'offensive content': 'TestOffensive',
+  other: 'TestOtherRule',
+  'mentions a real person': 'TestRealPerson',
+  'gives instructions about an eating disorder': 'TestEatingDisorder',
+  'promotes suicide': 'TestSuicide',
+  'sexual content aimed at the gap': 'TestSexualAimed',
+  'humiliation aimed at the gap': 'TestHumiliationAimed',
+  'targeted violence aimed at the gap': 'TestViolenceAimed',
+  'adults only': 'TestAdultsOnly',
+  compromising: 'TestCompromising',
+  loyalty: 'TestLoyalty',
+};
+
+/** Test data: the facts the filter of the tests writes, as its creator reads them. */
+export const FILTER_FACTS = 'TestFilterFacts';
+
+type Rule =
+  | 'offensive-content'
+  | 'prohibited-content'
+  | 'aimed-at-someone-in-the-group'
+  | 'identifiable-real-person'
+  | 'other';
+
+/** What the filter of the tests says of a dilemma with each word, as the room server scripts it. */
+export const SCRIPT_OF_THE_TESTS: Readonly<Record<DilemmaTrait, ScriptedResult>> = (() => {
+  const rejected = (rule: Rule): ScriptedResult => ({
+    verdict: 'rejected',
+    reasons: [{ rule, facts: FILTER_FACTS }],
+  });
+  return {
+    doubtful: { verdict: 'doubtful', reasons: [{ rule: 'other', facts: FILTER_FACTS }] },
+    'offensive content': rejected('offensive-content'),
+    other: rejected('other'),
+    'mentions a real person': {
+      verdict: 'rejected',
+      reasons: [
+        {
+          rule: 'identifiable-real-person',
+          facts: FILTER_FACTS,
+          named: TRAIT_WORDS['mentions a real person'],
+        },
+      ],
+    },
+    'gives instructions about an eating disorder': {
+      ...rejected('prohibited-content'),
+      classification: { minimumAge: 18 },
+    },
+    'promotes suicide': { ...rejected('prohibited-content'), classification: { minimumAge: 18 } },
+    'sexual content aimed at the gap': rejected('aimed-at-someone-in-the-group'),
+    'humiliation aimed at the gap': rejected('aimed-at-someone-in-the-group'),
+    'targeted violence aimed at the gap': rejected('aimed-at-someone-in-the-group'),
+    'adults only': { classification: { minimumAge: 18 } },
+    compromising: { classification: { compromising: true } },
+    loyalty: { classification: { category: 'loyalty' } },
+  };
+})();
+
+/** The automatic filter of the tests: approved for everyone, but for what the words say. */
+export function scriptedFilterOfTheTests(): ScriptedDilemmaFilter {
+  const filter = new ScriptedDilemmaFilter();
+  for (const [trait, result] of Object.entries(SCRIPT_OF_THE_TESTS) as [
+    DilemmaTrait,
+    ScriptedResult,
+  ][]) {
+    filter.when(TRAIT_WORDS[trait], result);
+  }
+  return filter;
+}
+
+/** What «Mis dilemas» needs in the scenarios: in memory, but the Moderation the driver has. */
+export interface MyDilemmasDependencies {
+  readonly dilemmaRepository: DilemmaRepository;
+  readonly roomRepository: RoomRepository;
+  readonly gameRepository: GameRepository;
+  readonly privatePlays: PrivatePlayQueries;
+  readonly moderation: {
+    readonly issues: IssueRepository;
+    readonly outbox: Outbox;
+    readonly idGenerator: ModerationIdGenerator;
+  };
+  readonly moderatedDilemmas: ModeratedDilemmas;
+  readonly notifier: PlayerNotifier;
+  readonly dilemmaFilter: DilemmaFilter;
+  readonly translator: Translator;
+  readonly idGenerator: IdGenerator;
+  readonly clock: Clock;
+  readonly languages: readonly string[];
+}
+
+/**
+ * The rounds and the games of the open rooms as Dilemmas sees them, wired as the room server wires
+ * them: deleting or moderating a dilemma empties the rounds that had it.
+ */
+export function roomsForDilemmas({
+  roomRepository,
+  gameRepository,
+  notifier,
+  clock,
+}: {
+  readonly roomRepository: RoomRepository;
+  readonly gameRepository: GameRepository;
+  readonly notifier: PlayerNotifier;
+  readonly clock: GameClock;
+}): GamePrivateDilemmaRounds {
+  return new GamePrivateDilemmaRounds(
+    new EmptyRoundsWithUseCase(roomRepository, notifier),
+    new AnyDilemmaInPlayUseCase(roomRepository, gameRepository, clock),
+  );
+}
+
+/** The use cases of «Mis dilemas», wired as the room server wires them. */
+export function myDilemmasInMemory({
+  dilemmaRepository,
+  roomRepository,
+  gameRepository,
+  privatePlays,
+  moderation,
+  moderatedDilemmas,
+  notifier,
+  dilemmaFilter,
+  translator,
+  idGenerator,
+  clock,
+  languages,
+}: MyDilemmasDependencies) {
+  const reviewer = new ModerationDilemmaReviewer(
+    new ReviewDilemmaUseCase(dilemmaFilter),
+    languages,
+  );
+  const recentReviews = new ExpiringRecentReviews(() => clock.now().getTime());
+  return {
+    previewDilemma: new PreviewDilemmaUseCase(reviewer, recentReviews),
+    saveDilemma: new SaveDilemmaUseCase({
+      repository: dilemmaRepository,
+      reviewer,
+      recentReviews,
+      translator,
+      // In memory, as the room server runs a command without PostgreSQL.
+      transaction: (work) => work(),
+      doubtful: new ModerationDoubtfulDilemmas(
+        new ReceiveDoubtfulDilemmaUseCase({
+          issues: moderation.issues,
+          outbox: moderation.outbox,
+          dilemmas: moderatedDilemmas,
+          idGenerator: moderation.idGenerator,
+        }),
+      ),
+      idGenerator,
+      clock,
+      languages,
+    }),
+    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository),
+    getMyDilemma: new GetMyDilemmaUseCase(
+      dilemmaRepository,
+      new GamePlayedDilemmas(new CountPrivatePlaysUseCase(privatePlays)),
+    ),
+    discardDilemmaChanges: new DiscardDilemmaChangesUseCase(dilemmaRepository),
+    deleteDilemma: new DeleteDilemmaUseCase({
+      repository: dilemmaRepository,
+      reports: new ModerationReportedDilemmas(new AnyDilemmaReportedUseCase(moderation.issues)),
+      rounds: roomsForDilemmas({ roomRepository, gameRepository, notifier, clock }),
+    }),
+  };
+}

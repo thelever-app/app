@@ -10,3 +10,9 @@ export { InMemoryModerationNoticeRepository } from './in-memory-moderation-notic
 export { type FakeIssue, InMemoryIssueTracker } from './in-memory-issue-tracker.ts';
 export { InMemoryMailer } from './in-memory-mailer.ts';
 export { LanguageTagFactsTranslator } from './language-tag-facts-translator.ts';
+export { InMemoryAccountEmails } from './in-memory-account-emails.ts';
+export {
+  APPROVED_FOR_EVERYONE,
+  ScriptedDilemmaFilter,
+  type ScriptedResult,
+} from './scripted-dilemma-filter.ts';

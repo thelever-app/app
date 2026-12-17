@@ -197,9 +197,9 @@ export function explorationSlotsFor(randomRounds: number): number {
   return rows.at(-1)?.slots ?? 0;
 }
 
-/** A round as the host would set it again, to keep it as it is. */
+/** A round as a player would set it again, to keep it as it is, with any dilemma put in it. */
 export function roundSettingOf(round: RoundView): RoundSetting {
-  return round.origin === 'players' ? { origin: 'players' } : round;
+  return round.origin === 'random' ? round : { origin: round.origin };
 }
 
 /**
@@ -211,16 +211,19 @@ export function roundSettingOf(round: RoundView): RoundSetting {
 export function roundsForAGameOf(
   rounds: readonly RoundView[],
   count: number,
+  /** The dilemmas others put in the rounds, which the host does not see. */
+  putByOthers: readonly string[] = [],
 ): RoundSetting[] | undefined {
   const setByAStep = rounds.map((round) =>
     round.origin === 'random' && round.categories === null ? undefined : round,
   );
   const length = Math.max(count, setByAStep.findLastIndex(Boolean) + 1);
-  const taken = new Set(
-    rounds.flatMap((round) =>
+  const taken = new Set([
+    ...putByOthers,
+    ...rounds.flatMap((round) =>
       round.origin !== 'random' && round.dilemmaId ? [round.dilemmaId] : [],
     ),
-  );
+  ]);
   const free = TWO_OPTION_DILEMMA_IDS.filter((dilemmaId) => !taken.has(dilemmaId));
   const settings = Array.from({ length }, (_, index): RoundSetting => {
     const round = setByAStep[index];

@@ -9,6 +9,8 @@ export interface RoomRepository {
   findIdsWith(identity: string): Promise<readonly string[]>;
   /** The rooms, open or closed, where a player has that identity or that expelled it. */
   findIdsTiedTo(identity: string): Promise<readonly string[]>;
+  /** The rooms whose lobby has any of those dilemmas in a round. */
+  findIdsWithDilemmas(dilemmaIds: readonly string[]): Promise<readonly string[]>;
   /** The rooms with no connection open, which may be closed: whether they are, each room says. */
   findIdsWithNobodyConnected(): Promise<readonly string[]>;
   /**

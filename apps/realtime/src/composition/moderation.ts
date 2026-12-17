@@ -1,14 +1,20 @@
 import type { Logger } from '@thelever-app/db';
 import {
+  ApproveDilemmaVersionUseCase,
   type DilemmaRepository,
+  FindDilemmaFamilyUseCase,
+  type PrivateDilemmaRounds,
   FindDilemmaOfReferenceUseCase,
   GetDilemmasUseCase,
   ModerateDilemmaUseCase,
+  RejectDilemmaVersionUseCase,
+  type Translator,
   WithdrawWorldNicknameUseCase,
   type WorldNicknameRepository,
 } from '@thelever-app/dilemmas';
 import {
   FindNicknameOfReferenceUseCase,
+  type GameRepository,
   type PlayerNotifier,
   type RoomRepository,
   WithdrawNicknameUseCase,
@@ -32,6 +38,8 @@ import {
   SeeModerationNoticeUseCase,
 } from '@thelever-app/moderation';
 import { LanguageDto } from '@thelever-app/protocol';
+import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
+import { roomsForDilemmas } from './rooms-for-dilemmas.ts';
 import { LoggedDilemmaReports } from '../telemetry/logged-dilemma-reports.ts';
 
 /** What Moderation keeps and reads, on the storage of the room server. */
@@ -41,8 +49,10 @@ export interface ModerationDependencies {
   readonly moderationNotices: ModerationNoticeRepository;
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
+  readonly gameRepository: GameRepository;
   readonly notifier: PlayerNotifier;
   readonly worldNicknames: WorldNicknameRepository;
+  readonly translator: Translator;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
   readonly logger: Logger;
@@ -61,15 +71,28 @@ export interface ModerationUseCases {
   readonly seeModerationNotice: SeeModerationNoticeUseCase;
 }
 
-/** The dilemmas of the catalog as Moderation sees them, every language of the app with them. */
+/**
+ * The dilemmas of the catalog as Moderation sees them, every language of the app with them. The
+ * translator translates a version of a private dilemma the team approves; one hidden or withdrawn
+ * leaves the rounds of the open rooms that had it.
+ */
 export function catalogDilemmasForModeration(
   dilemmaRepository: DilemmaRepository,
+  translator: Translator,
+  rooms: PrivateDilemmaRounds,
 ): CatalogDilemmasForModeration {
   return new CatalogDilemmasForModeration({
     findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(dilemmaRepository),
     getDilemmas: new GetDilemmasUseCase(dilemmaRepository),
-    moderateDilemma: new ModerateDilemmaUseCase(dilemmaRepository, LanguageDto.options),
-    languages: LanguageDto.options,
+    moderateDilemma: new ModerateDilemmaUseCase(dilemmaRepository, LanguageDto.options, rooms),
+    approveVersion: new ApproveDilemmaVersionUseCase({
+      repository: dilemmaRepository,
+      translator,
+      idGenerator: new RandomIdGenerator(),
+      languages: LanguageDto.options,
+    }),
+    rejectVersion: new RejectDilemmaVersionUseCase(dilemmaRepository),
+    findDilemmaFamily: new FindDilemmaFamilyUseCase(dilemmaRepository, LanguageDto.options),
   });
 }
 
@@ -92,8 +115,10 @@ export function moderationUseCases({
   moderationNotices,
   dilemmaRepository,
   roomRepository,
+  gameRepository,
   notifier,
   worldNicknames,
+  translator,
   idGenerator,
   clock,
   logger,
@@ -101,7 +126,11 @@ export function moderationUseCases({
   const ports = {
     issues,
     outbox,
-    dilemmas: catalogDilemmasForModeration(dilemmaRepository),
+    dilemmas: catalogDilemmasForModeration(
+      dilemmaRepository,
+      translator,
+      roomsForDilemmas({ roomRepository, gameRepository, notifier, clock }),
+    ),
     nicknames: roomNicknamesForModeration(roomRepository, notifier, worldNicknames),
     idGenerator,
     clock,

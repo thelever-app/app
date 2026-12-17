@@ -206,7 +206,7 @@ describe('A sent game', () => {
       expect(() => sentGame({ ambience: 'classic-no-filter', underEighteen: true })).not.toThrow();
     });
 
-    it('has no round of the players, as it has no lobby', () => {
+    it('has no new round, as it has no lobby', () => {
       const { play } = settings();
       expect(() =>
         SentGame.send(
@@ -219,7 +219,13 @@ describe('A sent game', () => {
               underEighteen: false,
             },
             memberNicknames: ['Luis'],
-            settings: { ...settings(), play: { ...play, rounds: [{ id: 1, origin: 'players' }] } },
+            settings: {
+              ...settings(),
+              play: {
+                ...play,
+                rounds: [{ id: 1, origin: 'new' }] as unknown as typeof play.rounds,
+              },
+            },
             dilemmas: dilemmas(),
             at: SENT_AT,
             memberIds: ['Ana', 'Luis'],

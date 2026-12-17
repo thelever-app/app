@@ -37,6 +37,16 @@ export class InMemoryRoomRepository implements RoomRepository {
       .map(({ id }) => id);
   }
 
+  async findIdsWithDilemmas(dilemmaIds: readonly string[]): Promise<readonly string[]> {
+    return [...this.#snapshots.values()]
+      .filter(
+        ({ currentGameId, chosenDilemmas }) =>
+          currentGameId === null &&
+          chosenDilemmas.some(({ dilemmaId }) => dilemmaIds.includes(dilemmaId)),
+      )
+      .map(({ id }) => id);
+  }
+
   async findIdsWithNobodyConnected(): Promise<readonly string[]> {
     return [...this.#snapshots.values()]
       .filter(({ connections }) => connections.length === 0)

@@ -2,6 +2,7 @@ import type {
   AnswerRequestToComeBackUseCase,
   ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
+  ChangeRoundsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
   ExpelPlayerUseCase,
@@ -9,7 +10,7 @@ import type {
   RoundChange,
   StartGameUseCase,
 } from '@thelever-app/game';
-import type { ChangeSettingsDto } from '@thelever-app/protocol';
+import type { ChangeRoundsDto, ChangeSettingsDto } from '@thelever-app/protocol';
 import type { KeyedLock } from '../../concurrency/keyed-lock.ts';
 import type { RunCommand } from '../run-command.ts';
 import { RoomCommandHandler } from './room-command.handler.ts';
@@ -21,6 +22,7 @@ export interface LobbyUseCases {
   /** In the lobby and during the game: whoever was expelled may ask to come back at any moment. */
   readonly answerRequestToComeBack: AnswerRequestToComeBackUseCase;
   readonly changeSettings: ChangeRoomSettingsUseCase;
+  readonly changeRounds: ChangeRoundsUseCase;
   readonly chooseRoundDilemma: ChooseRoundDilemmaUseCase;
   readonly clearRoundDilemma: ClearRoundDilemmaUseCase;
   readonly expelPlayer: ExpelPlayerUseCase;
@@ -61,6 +63,13 @@ export function lobbyCommandHandlers(
       runCommand,
     ),
     new RoomCommandHandler(
+      'change-rounds',
+      ({ rounds }, { roomId, playerId }) =>
+        useCases.changeRounds.execute({ roomId, playerId, rounds: roundChanges(rounds) }),
+      roomLock,
+      runCommand,
+    ),
+    new RoomCommandHandler(
       'choose-round-dilemma',
       ({ roundId, dilemmaId }, { roomId, playerId }) =>
         useCases.chooseRoundDilemma.execute({ roomId, playerId, roundId, dilemmaId }),
@@ -92,20 +101,16 @@ export function lobbyCommandHandlers(
   ];
 }
 
-/**
- * The parts of the configuration a message changes: those it carries, none left undefined, and a
- * new round without an id.
- */
+/** The parts of the settings a message changes: those it carries, none left undefined. */
 function onlyGiven(changes: ChangeSettingsDto['changes']): RoomSettingsChanges {
-  const { rounds, ...rest } = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(changes).filter(([, value]) => value !== undefined),
-  ) as Omit<RoomSettingsChanges, 'rounds'> & Pick<ChangeSettingsDto['changes'], 'rounds'>;
-  return {
-    ...rest,
-    ...(rounds && {
-      rounds: rounds.map(({ id, ...round }): RoundChange =>
-        id === undefined ? round : { id, ...round },
-      ),
-    }),
-  };
+  ) as RoomSettingsChanges;
+}
+
+/** The rounds a message sets, a new one without an id. */
+function roundChanges(rounds: ChangeRoundsDto['rounds']): RoundChange[] {
+  return rounds.map(({ id, ...round }): RoundChange =>
+    id === undefined ? round : { id, ...round },
+  );
 }

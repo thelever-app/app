@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Room, type RoomSettingsChanges } from '../../entities/room.ts';
+import { Room } from '../../entities/room.ts';
 import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error.ts';
 import { MinorInRoomError } from '../../errors/minor-in-room.error.ts';
 import { LobbyChangedEvent } from '../../events/lobby-changed.event.ts';
-import { type Ambience, ambienceOf, configurationOf } from '../../vos/ambience.vo.ts';
+import { ambienceOf } from '../../vos/ambience.vo.ts';
 import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 
@@ -16,6 +16,7 @@ const FOR_EVERYONE = {
   minimumAge: 16,
   hasGap: false,
   compromising: false,
+  private: false,
 } as const;
 
 function roomOfAna({
@@ -73,11 +74,11 @@ describe('Room, leaving the lobby', () => {
     });
   });
 
-  it('should leave the dilemma a player chose without who chose it', () => {
+  it('should leave the dilemma a player put without who put it', () => {
     // Arrange
     const room = roomOfAna();
     joinLuis(room, false);
-    room.changeSettings('TestHostId', { rounds: [{ id: 1, origin: 'players' }] });
+    room.changeRounds('TestLuisId', [{ id: 1, origin: 'new' }]);
     room.chooseRoundDilemma('TestLuisId', 1, FOR_EVERYONE);
 
     // Act
@@ -133,51 +134,38 @@ describe('Room with ambiences', () => {
       const room = roomOfAna({ ambience: 'spicy', firstRoundDilemma: FOR_EVERYONE });
 
       // Assert
-      expect(room.settings.rounds[0]).toEqual({ id: 1, origin: 'specific', dilemma: FOR_EVERYONE });
+      expect(room.settings.rounds[0]).toEqual({ id: 1, origin: 'specific' });
+      expect(room.chosenDilemmas).toEqual([
+        { ...FOR_EVERYONE, roundId: 1, playerId: 'TestHostId' },
+      ]);
       expect(ambienceOf(room.settings)).toBe('spicy');
     });
   });
 
-  describe('changeSettings to what an ambience sets', () => {
-    /** The changes that give the room what the ambience sets, as the settings save them. */
-    const changesOf = (ambience: Ambience): RoomSettingsChanges => {
-      const { contents, ...configuration } = configurationOf(ambience);
-      return {
-        ...configuration,
-        rounds: contents.map((content) => ({ origin: 'random', categories: null, content })),
-      };
-    };
-
-    it('should make the room of the ambience, keeping the language, the time and new dilemmas', () => {
+  describe('changeSettings to an ambience', () => {
+    it('should make the room of the ambience, keeping the language, the time, new dilemmas and a round with a dilemma', () => {
       // Arrange
       const room = roomOfAna();
-      room.changeSettings(
-        'TestHostId',
-        {
-          timePerDilemmaSeconds: 45,
-          rounds: [
-            {
-              id: 1,
-              origin: 'random',
-              categories: null,
-              content: { age: 'any', compromising: 'any' },
-            },
-            { id: 2, origin: 'specific', dilemmaId: 'TestDilemma' },
-          ],
-        },
-        [FOR_EVERYONE],
-      );
+      room.changeSettings('TestHostId', { timePerDilemmaSeconds: 45 });
+      room.changeRounds('TestHostId', [
+        { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        { id: 2, origin: 'specific' },
+      ]);
+      room.chooseRoundDilemma('TestHostId', 2, FOR_EVERYONE);
       room.pullEvents();
 
       // Act
-      room.changeSettings('TestHostId', changesOf('spicy-no-filter'));
+      room.changeSettings('TestHostId', { ambience: 'spicy-no-filter' });
 
       // Assert
       expect(ambienceOf(room.settings)).toBe('spicy-no-filter');
-      expect(room.settings.rounds[1]).toMatchObject({ origin: 'random' });
+      expect(room.settings.rounds[1]).toEqual({ id: 2, origin: 'specific' });
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([2]);
       expect(room.settings.dilemmaLanguage).toBe('es');
       expect(room.settings.timePerDilemmaSeconds).toBe(45);
-      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'settings-changed', 2)]);
+      expect(room.pullEvents()).toEqual([
+        new LobbyChangedEvent('TestId', 'settings-changed', room.version),
+      ]);
     });
 
     it('should not take an ambience for adults with someone under 18 in the room', () => {
@@ -186,8 +174,10 @@ describe('Room with ambiences', () => {
       joinLuis(room, true);
 
       // Act & Assert
-      expect(() => room.changeSettings('TestHostId', changesOf('spicy'))).toThrow(MinorInRoomError);
-      expect(() => room.changeSettings('TestHostId', changesOf('classic'))).not.toThrow();
+      expect(() => room.changeSettings('TestHostId', { ambience: 'spicy' })).toThrow(
+        MinorInRoomError,
+      );
+      expect(() => room.changeSettings('TestHostId', { ambience: 'classic' })).not.toThrow();
     });
   });
 
@@ -252,17 +242,15 @@ describe('Room with ambiences', () => {
       ({ content, change, left }) => {
         // Arrange
         const room = roomOfAna({ ambience: 'spicy-no-filter' });
-        room.changeSettings('TestHostId', {
-          rounds: [
-            {
-              id: 1,
-              origin: 'random',
-              categories: null,
-              content: { age: 'any', compromising: 'any' },
-            },
-            { id: 2, origin: 'random', categories: ['honesty'], content },
-          ],
-        });
+        room.changeRounds('TestHostId', [
+          {
+            id: 1,
+            origin: 'random',
+            categories: null,
+            content: { age: 'any', compromising: 'any' },
+          },
+          { id: 2, origin: 'random', categories: ['honesty'], content },
+        ]);
 
         // Act
         room.changeSettings('TestHostId', change);

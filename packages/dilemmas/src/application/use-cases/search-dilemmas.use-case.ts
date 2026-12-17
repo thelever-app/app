@@ -7,6 +7,11 @@ import { LanguageVO } from '../../domain/vos/language.vo.ts';
 import type { DilemmaQueries } from '../ports/dilemma-queries.port.ts';
 
 export interface SearchDilemmasInput {
+  /**
+   * Only the private dilemmas of that player and their translations, instead of the public ones;
+   * with the status approved.
+   */
+  readonly creator?: string;
   readonly dilemmaIds?: readonly string[];
   /** Any of them; an empty list finds nothing, and without it every category is searched. */
   readonly categories?: readonly Category[];

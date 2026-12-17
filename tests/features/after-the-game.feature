@@ -146,11 +146,11 @@ Feature: After the game
       When "Ana" changes the rounds
       Then the rematch uses the new rounds
 
-    Scenario: The rematch keeps the rounds
-      Given round 1 had a specific dilemma and round 3 was chosen by the players
+    Scenario: The rematch keeps the rounds without their dilemmas
+      Given round 1 had a specific dilemma and round 3 a new one
       When the players are in the lobby of the rematch
-      Then round 1 is random from every category
-      And round 3 is empty
+      Then round 1 is specific and has no dilemma
+      And round 3 is new and has no dilemma
 
     Scenario: The rematch does not repeat dilemmas
       Given the room has already played 8 dilemmas

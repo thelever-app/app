@@ -27,6 +27,7 @@ export type {
   ModerateDilemmaInput,
   ModerationAction,
 } from './application/use-cases/moderate-dilemma.use-case.ts';
+export type { FindDilemmaFamily } from './application/use-cases/find-dilemma-family.use-case.ts';
 export type { FindDilemmaOfReference } from './application/use-cases/find-dilemma-of-reference.use-case.ts';
 export { familyOf } from './application/catalog-number.ts';
 export type {
@@ -42,3 +43,9 @@ export type { ForgetDailyVotesOf } from './application/use-cases/forget-daily-vo
 export type { MergeIdentity } from './application/use-cases/merge-identity.use-case.ts';
 export type { ForgetWorldRankingOf } from './application/use-cases/forget-world-ranking-of.use-case.ts';
 export type { WithdrawWorldNickname } from './application/use-cases/world-ranking.use-cases.ts';
+export type {
+  ApproveDilemmaVersion,
+  DecideDilemmaVersionInput,
+  RejectDilemmaVersion,
+} from './application/use-cases/decide-dilemma-version.use-cases.ts';
+export type { Rejection } from './domain/entities/dilemma.ts';

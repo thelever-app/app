@@ -109,29 +109,39 @@ describe('the lobby over the room sockets', () => {
     ]);
   });
 
-  it('should show everyone the configuration the host changes', async () => {
+  it('should show everyone the settings the host changes', async () => {
     // Arrange
     const { ana, luis } = await connectedLobby();
 
     // Act
-    ana.send({
-      type: 'change-settings',
-      changes: {
-        variant: 'anonymous',
-        rounds: [
-          {
-            origin: 'random',
-            categories: ['honesty'],
-            content: { age: 'any', compromising: 'any' },
-          },
-        ],
-      },
+    ana.send({ type: 'change-settings', changes: { variant: 'anonymous' } });
+
+    // Assert
+    for (const client of [ana, luis]) {
+      const { settings } = await client.next('room-state');
+      expect(settings).toMatchObject({ variant: 'anonymous' });
+    }
+  });
+
+  it('should show everyone the rounds any player changes', async () => {
+    // Arrange
+    const { ana, luis } = await connectedLobby();
+
+    // Act
+    luis.send({
+      type: 'change-rounds',
+      rounds: [
+        {
+          origin: 'random',
+          categories: ['honesty'],
+          content: { age: 'any', compromising: 'any' },
+        },
+      ],
     });
 
     // Assert
     for (const client of [ana, luis]) {
-      const { settings, rounds } = await client.next('room-state');
-      expect(settings).toMatchObject({ variant: 'anonymous' });
+      const { rounds } = await client.next('room-state');
       expect(rounds).toEqual([
         {
           roundId: 9,
@@ -144,7 +154,7 @@ describe('the lobby over the room sockets', () => {
     }
   });
 
-  it('should give only the host what each ambience sets, and make the room of the one the host saves', async () => {
+  it('should give only the host what each ambience sets, and make the room of the one the host chooses', async () => {
     // Arrange
     server = await startRoomServer();
     const { roomId } = await lobbyOfThree(server.http);
@@ -160,13 +170,21 @@ describe('the lobby over the room sockets', () => {
     const forAna = await ana.next('room-state');
 
     // Act
-    ana.send({ type: 'change-settings', changes: forAna.ambiences!['spicy-no-filter'] });
+    ana.send({ type: 'change-settings', changes: { ambience: 'spicy-no-filter' } });
 
     // Assert
     expect(forLuis.ambiences).toBeNull();
-    const { ambience, settings } = await ana.next('room-state');
+    const { ambience, settings, rounds } = await ana.next('room-state');
+    const { rounds: set, ...configuration } = forAna.ambiences!['spicy-no-filter'];
     expect(ambience).toBe('spicy-no-filter');
-    expect(settings).toMatchObject({ variant: 'anonymous', compromisingDilemmas: true });
+    expect(settings).toMatchObject({
+      ...configuration,
+      variant: 'anonymous',
+      compromisingDilemmas: true,
+    });
+    expect(rounds).toEqual(
+      set.map((round) => ({ ...round, roundId: expect.any(Number), withoutNewDilemmas: false })),
+    );
   });
 
   it('should take who leaves the lobby out of the room for everyone', async () => {
@@ -210,63 +228,88 @@ describe('the lobby over the room sockets', () => {
     expect(seen.players.find(({ nickname }) => nickname === 'Lucho')?.avatar).toEqual(anas);
   });
 
-  it('should let a player choose the dilemma of a round that nobody can tell is theirs, and only them take it out', async () => {
+  it('should let a player choose the dilemma of a round that only they see, and only them or the host take it out', async () => {
     // Arrange
-    const { ana, luis } = await connectedLobby();
-    ana.send({
-      type: 'change-settings',
-      changes: {
-        rounds: [
-          {
-            id: 1,
-            origin: 'random',
-            categories: null,
-            content: { age: 'any', compromising: 'any' },
-          },
-          { id: 2, origin: 'players' },
-        ],
-      },
+    const { ana, luis, marta } = await connectedLobby();
+    luis.send({
+      type: 'change-rounds',
+      rounds: [
+        { origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        { origin: 'specific' },
+        { origin: 'new' },
+      ],
     });
-    await luis.next('room-state');
+    const { rounds } = await luis.next('room-state');
+    const [, specific, fresh] = rounds.map(({ roundId }) => roundId);
     await ana.next('room-state');
 
     // Act
-    luis.send({ type: 'choose-round-dilemma', roundId: 2, dilemmaId: 'seed-trolley' });
-    const seenByAna = await ana.next('room-state');
+    luis.send({ type: 'choose-round-dilemma', roundId: specific!, dilemmaId: 'seed-trolley' });
+    await luis.next('room-state');
+    luis.send({ type: 'choose-round-dilemma', roundId: fresh!, dilemmaId: 'seed-wallet' });
     const seenByLuis = await luis.next('room-state');
-    ana.send({ type: 'clear-round-dilemma', roundId: 2 });
-    const refused = await ana.next('error');
-    luis.send({ type: 'clear-round-dilemma', roundId: 2 });
-    const afterClearing = await ana.next('room-state');
+    await ana.next('room-state');
+    const seenByAna = await ana.next('room-state');
+    marta.send({ type: 'clear-round-dilemma', roundId: specific! });
+    const refused = await marta.next('error');
+    luis.send({ type: 'clear-round-dilemma', roundId: specific! });
+    const takenOut = await ana.next('room-state');
+    await luis.next('room-state');
+    ana.send({ type: 'clear-round-dilemma', roundId: fresh! });
+    const emptied = await luis.next('room-state');
 
     // Assert
-    expect(seenByAna.rounds[1]).toEqual({
-      roundId: 2,
-      origin: 'players',
-      dilemma: { dilemmaId: 'seed-trolley', text: expect.any(String), hasGap: false },
-      chosenByYou: false,
-    });
-    expect(seenByLuis.rounds[1]).toMatchObject({ chosenByYou: true });
+    expect(seenByAna.rounds.slice(1)).toEqual([
+      { roundId: specific, origin: 'specific', putBy: 'another', dilemma: null, hasGap: false },
+      { roundId: fresh, origin: 'new', putBy: 'another', dilemma: null, hasGap: false },
+    ]);
+    expect(JSON.stringify(seenByAna.rounds)).not.toContain('seed-');
     expect(JSON.stringify(seenByAna.rounds)).not.toContain(seenByLuis.playerId);
+    expect(seenByLuis.rounds[1]).toEqual({
+      roundId: specific,
+      origin: 'specific',
+      putBy: 'you',
+      dilemma: { dilemmaId: 'seed-trolley', text: expect.any(String), hasGap: false },
+      hasGap: false,
+    });
+    expect(seenByLuis.rounds[2]).toMatchObject({
+      putBy: 'you',
+      dilemma: { dilemmaId: 'seed-wallet' },
+    });
     expect(refused).toEqual({ type: 'error', command: 'clear-round-dilemma', code: 'not-chooser' });
-    expect(afterClearing.rounds[1]).toMatchObject({ dilemma: null });
+    expect(takenOut.rounds[1]).toMatchObject({ putBy: null, dilemma: null });
+    expect(emptied.rounds[2]).toMatchObject({ putBy: null, dilemma: null });
   });
 
-  it('should refuse a dilemma for a round the players do not choose, or that already has one', async () => {
+  it('should refuse a dilemma for a random round, for a round that already has one, or for one that does not exist', async () => {
     // Arrange
-    const { ana, luis } = await connectedLobby();
-    ana.send({ type: 'change-settings', changes: { rounds: [{ id: 1, origin: 'players' }] } });
-    await luis.next('room-state');
-    luis.send({ type: 'choose-round-dilemma', roundId: 1, dilemmaId: 'seed-trolley' });
+    const { luis } = await connectedLobby();
+    luis.send({
+      type: 'change-rounds',
+      rounds: [
+        { origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        { origin: 'specific' },
+      ],
+    });
+    const { rounds } = await luis.next('room-state');
+    const [random, specific] = rounds.map(({ roundId }) => roundId);
+    luis.send({ type: 'choose-round-dilemma', roundId: specific!, dilemmaId: 'seed-trolley' });
     await luis.next('room-state');
 
     // Act
-    luis.send({ type: 'choose-round-dilemma', roundId: 1, dilemmaId: 'seed-wallet' });
+    luis.send({ type: 'choose-round-dilemma', roundId: random!, dilemmaId: 'seed-wallet' });
+    const randomRound = await luis.next('error');
+    luis.send({ type: 'choose-round-dilemma', roundId: specific!, dilemmaId: 'seed-wallet' });
     const taken = await luis.next('error');
     luis.send({ type: 'choose-round-dilemma', roundId: 7, dilemmaId: 'seed-wallet' });
     const missing = await luis.next('error');
 
     // Assert
+    expect(randomRound).toEqual({
+      type: 'error',
+      command: 'choose-round-dilemma',
+      code: 'random-round',
+    });
     expect(taken).toEqual({ type: 'error', command: 'choose-round-dilemma', code: 'round-taken' });
     expect(missing).toEqual({
       type: 'error',
@@ -386,16 +429,14 @@ describe('the lobby over the room sockets', () => {
     // Arrange: the seed has no dilemma of justice.
     const { ana } = await connectedLobby();
     ana.send({
-      type: 'change-settings',
-      changes: {
-        rounds: [
-          {
-            origin: 'random',
-            categories: ['justice'],
-            content: { age: 'any', compromising: 'any' },
-          },
-        ],
-      },
+      type: 'change-rounds',
+      rounds: [
+        {
+          origin: 'random',
+          categories: ['justice'],
+          content: { age: 'any', compromising: 'any' },
+        },
+      ],
     });
     await ana.next('room-state');
 

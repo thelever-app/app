@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AnthropicTranslator,
   type TranslationRequest,
-} from '../../../jobs/catalog-import/anthropic-translator.ts';
+} from '../../translation/anthropic-translator.ts';
 
 const CONTENT = {
   name: 'El olor',

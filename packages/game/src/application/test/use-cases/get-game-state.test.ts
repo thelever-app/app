@@ -63,6 +63,7 @@ describe('GetGameStateUseCase', () => {
           options: TEST_OPTION_IDS.map((optionId) => ({ optionId, text: `TextOf${optionId}` })),
           category: 'life-and-death',
           personInTheGap: null,
+          private: false,
         })),
       );
       expect(state.round).toMatchObject({ position: 0, phase: 'decision', revealedBy: null });
@@ -306,6 +307,7 @@ describe('GetGameStateUseCase', () => {
               fixedOrder: false,
               origin: 'specific',
               chosenBy: null,
+              private: false,
             },
           ],
           settings: TEST_GAME_SETTINGS,
@@ -338,6 +340,7 @@ describe('GetGameStateUseCase', () => {
               fixedOrder: false,
               origin: 'specific',
               chosenBy: null,
+              private: false,
             },
           ],
           settings: TEST_GAME_SETTINGS,
@@ -351,6 +354,92 @@ describe('GetGameStateUseCase', () => {
       await expect(
         getGameState.execute({ gameId: game.id, playerId: luisId, language: 'es' }),
       ).rejects.toThrow(DilemmaNotFoundError);
+    });
+
+    it('should mark a private dilemma, and tell in the reveal only who created it that it is theirs', async () => {
+      // Arrange: Luis put his private dilemma in the only round, which Ana reveals.
+      const { getGameState, gameRepository, roomRepository, anaId, luisId } =
+        await gameInDecisionPhase();
+      const room = (await roomRepository.findById('id-1'))!;
+      const [dilemmaId] = TEST_DILEMMA_IDS;
+      const game = Game.create(
+        {
+          roomId: room.id,
+          dilemmas: [
+            {
+              dilemmaId: dilemmaId!,
+              version: 1,
+              optionIds: TEST_OPTION_IDS,
+              hasGap: false,
+              fixedOrder: false,
+              origin: 'new',
+              chosenBy: luisId,
+              private: true,
+            },
+          ],
+          settings: TEST_GAME_SETTINGS,
+        },
+        new FixedIdGenerator('TestPrivateGameId'),
+      );
+      game.start(room.players, new Date(), new KeepOrderRandomness());
+      game.reveal('host', new Date());
+      await gameRepository.save(game);
+
+      // Act
+      const forLuis = await getGameState.execute({
+        gameId: game.id,
+        playerId: luisId,
+        language: 'es',
+      });
+      const forAna = await getGameState.execute({
+        gameId: game.id,
+        playerId: anaId,
+        language: 'es',
+      });
+
+      // Assert
+      expect(forLuis.reveal).toMatchObject({ private: true, createdByYou: true });
+      expect(forAna.reveal).toMatchObject({ private: true, createdByYou: false });
+      expect(forAna.dilemmas.map((dilemma) => dilemma.private)).toEqual([true]);
+    });
+
+    it('should not mark a private dilemma before its round is revealed', async () => {
+      // Arrange: Luis put his private dilemma in the only round, still in its decision phase.
+      const { getGameState, gameRepository, roomRepository, anaId, luisId } =
+        await gameInDecisionPhase();
+      const room = (await roomRepository.findById('id-1'))!;
+      const [dilemmaId] = TEST_DILEMMA_IDS;
+      const game = Game.create(
+        {
+          roomId: room.id,
+          dilemmas: [
+            {
+              dilemmaId: dilemmaId!,
+              version: 1,
+              optionIds: TEST_OPTION_IDS,
+              hasGap: false,
+              fixedOrder: false,
+              origin: 'new',
+              chosenBy: luisId,
+              private: true,
+            },
+          ],
+          settings: TEST_GAME_SETTINGS,
+        },
+        new FixedIdGenerator('TestUnrevealedPrivateGameId'),
+      );
+      game.start(room.players, new Date(), new KeepOrderRandomness());
+      await gameRepository.save(game);
+
+      // Act
+      const forAna = await getGameState.execute({
+        gameId: game.id,
+        playerId: anaId,
+        language: 'es',
+      });
+
+      // Assert
+      expect(forAna.dilemmas.map((dilemma) => dilemma.private)).toEqual([false]);
     });
 
     it('should throw an error if the room of the game does not exist', async () => {
@@ -367,6 +456,7 @@ describe('GetGameStateUseCase', () => {
             fixedOrder: false,
             origin: 'specific' as const,
             chosenBy: null,
+            private: false,
           })),
           settings: TEST_GAME_SETTINGS,
         },

@@ -205,8 +205,12 @@ export const GameStateDto = z.strictObject({
       personInTheGapHits: z
         .strictObject({ right: z.number().int().nonnegative(), of: z.number().int().nonnegative() })
         .nullable(),
-      /** Who added it in the lobby, only in a nominal room. */
+      /** Who put it in its round in the lobby, its creator if it is private; only in a nominal room. */
       chosenBy: z.string().min(1).nullable(),
+      /** Whether it is the private dilemma of a player of the room. */
+      private: z.boolean(),
+      /** Whether it is a private dilemma of the player who receives it, who alone shares it. */
+      createdByYou: z.boolean(),
       /** The distribution prediction of the player who receives it; null without one or with too few votes. */
       yourDistributionPrediction: DistributionPredictionDto.nullable(),
       /** What the predictions of the player who receives it scored in this dilemma; null for nothing scored. */
@@ -254,6 +258,8 @@ export const GameStateDto = z.strictObject({
         category: CategoryDto,
         /** Who takes the gap "someone in the group", the same for everyone; null without it. */
         personInTheGap: z.string().min(1).nullable(),
+        /** Whether it is the private dilemma of a player, which plays only in a room. */
+        private: z.boolean(),
       }),
     )
     .min(1),
@@ -305,7 +311,7 @@ export const GameStateDto = z.strictObject({
   ),
 });
 
-/** The dilemma of a round, in the language of the room. Never who chose it. */
+/** The dilemma of a round, in the language of the room, for the player who put it. */
 const LobbyDilemmaDto = z.strictObject({
   dilemmaId: z.string().min(1),
   text: z.string(),
@@ -326,13 +332,15 @@ export const LobbyRoundDto = z.discriminatedUnion('origin', [
      */
     withoutNewDilemmas: z.boolean(),
   }),
-  z.strictObject({ roundId: RoundIdDto, origin: z.literal('specific'), dilemma: LobbyDilemmaDto }),
   z.strictObject({
     roundId: RoundIdDto,
-    origin: z.literal('players'),
+    origin: z.enum(['specific', 'new']),
+    /** Who put its dilemma: the player who receives the message, another player, or nobody yet. */
+    putBy: z.enum(['you', 'another']).nullable(),
+    /** Its dilemma, only for the player who put it. */
     dilemma: LobbyDilemmaDto.nullable(),
-    /** Whether the player who receives the message chose it, so only they can take it out. */
-    chosenByYou: z.boolean(),
+    /** Whether its dilemma is about someone in the group, which everyone is warned needs more players. */
+    hasGap: z.boolean(),
   }),
 ]);
 
@@ -441,6 +449,8 @@ export const ConnectionChangedDto = z.strictObject({
  */
 export const ErrorCodeDto = z.enum([
   'invalid-message',
+  'adults-only-dilemma-for-a-minor',
+  'dilemma-in-play',
   'unsupported-contract-version',
   'not-connected',
   'invalid-token',
@@ -461,7 +471,8 @@ export const ErrorCodeDto = z.enum([
   'nickname-and-avatar-taken',
   'not-enough-players',
   'round-not-found',
-  'round-not-for-players',
+  'random-round',
+  'round-of-another-player',
   'round-taken',
   'not-chooser',
   'dilemma-not-suitable',

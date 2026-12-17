@@ -9,6 +9,8 @@ import type {
   HistoryGameView,
   ModerationNoticeView,
   CreditsView,
+  DilemmaDraft,
+  DilemmaPreviewView,
   DonationLinks,
   FundingView,
   PublicPageView,
@@ -20,6 +22,8 @@ import type {
   SentResultView,
   SettingsView,
   MarkedDilemma,
+  MyDilemmaDetailView,
+  SaveDilemmaOutcome,
   SupportLineView,
   RequestCodeView,
   VisitOriginView,
@@ -259,6 +263,25 @@ export class GameWorld extends World {
   readonly historiesBefore = new Map<string, readonly HistoryGameView[]>();
 
   /** The dilemmas of the test data the scenario calls by a name, by that name. */
+  /** What the player writes in the form of a dilemma, before a step saves it. */
+  draft: DilemmaDraft = {};
+  /** The preview of a dilemma the player has open. */
+  preview: DilemmaPreviewView | undefined;
+  /** What saving the dilemma the scenario speaks of gave, once a step saved it. */
+  saved: SaveDilemmaOutcome | undefined;
+  /** The private dilemma the scenario speaks of, and who created it. */
+  myDilemma: { readonly dilemmaId: string; readonly creator: string } | undefined;
+  /** That dilemma as its creator saw it before the step that changes it. */
+  myDilemmaBefore: MyDilemmaDetailView | undefined;
+  /** The other dilemmas of the player the scenario speaks of, by what they are. */
+  readonly myDilemmas = new Map<string, string>();
+  /** Who the scenario gave an account to. */
+  readonly withAccount = new Set<string>();
+  /** How many options the form of a dilemma has. */
+  optionsInTheForm = 0;
+  /** What trying to create a dilemma led to. */
+  creating: 'form' | 'sign-in' | undefined;
+
   readonly #named = new Map<string, string>();
 
   #sentGameSetup: SentGameSetup | undefined;
@@ -475,12 +498,17 @@ export class GameWorld extends World {
 
   /** A dilemma of the test data with the two usual options that is in no round and has no name. */
   async unusedDilemma(): Promise<string> {
-    const rounds = await this.driver.roundsSeenBy(await this.host());
+    await this.host();
+    const seen = await Promise.all(
+      [...this.inRoom].map((player) => this.driver.roundsSeenBy(player)),
+    );
     const taken = new Set([
       ...this.#named.values(),
-      ...rounds.flatMap((round) =>
-        round.origin !== 'random' && round.dilemmaId ? [round.dilemmaId] : [],
-      ),
+      ...seen
+        .flat()
+        .flatMap((round) =>
+          round.origin !== 'random' && round.dilemmaId ? [round.dilemmaId] : [],
+        ),
     ]);
     const dilemmaId = TWO_OPTION_DILEMMA_IDS.find((candidate) => !taken.has(candidate));
     if (!dilemmaId) throw new Error('The test data has no dilemma left that is in no round');

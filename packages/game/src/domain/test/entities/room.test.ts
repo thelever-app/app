@@ -16,7 +16,8 @@ import { PlayerExpelledError } from '../../errors/player-expelled.error.ts';
 import { PlayerNotInRoomError } from '../../errors/player-not-in-room.error.ts';
 import { AdultsOnlyRoomError } from '../../errors/adults-only-room.error.ts';
 import { RoomFullError } from '../../errors/room-full.error.ts';
-import { RoundNotForPlayersError } from '../../errors/round-not-for-players.error.ts';
+import { RandomRoundError } from '../../errors/random-round.error.ts';
+import { RoundOfAnotherPlayerError } from '../../errors/round-of-another-player.error.ts';
 import { RoundNotFoundError } from '../../errors/round-not-found.error.ts';
 import { RoundTakenError } from '../../errors/round-taken.error.ts';
 import { ConnectionChangedEvent } from '../../events/connection-changed.event.ts';
@@ -81,6 +82,7 @@ const FOR_EVERYONE = {
   minimumAge: 16,
   hasGap: false,
   compromising: false,
+  private: false,
 } as const;
 const FOR_ADULTS = {
   dilemmaId: 'TestAdultDilemma',
@@ -89,6 +91,7 @@ const FOR_ADULTS = {
   minimumAge: 18,
   hasGap: false,
   compromising: false,
+  private: false,
 } as const;
 const COMPROMISING = {
   dilemmaId: 'TestCompromisingDilemma',
@@ -97,6 +100,7 @@ const COMPROMISING = {
   hasGap: false,
   minimumAge: 16,
   compromising: true,
+  private: false,
 } as const;
 const ANOTHER = {
   dilemmaId: 'TestAnotherDilemma',
@@ -105,25 +109,21 @@ const ANOTHER = {
   minimumAge: 16,
   hasGap: false,
   compromising: false,
+  private: true,
 } as const;
 
 /**
- * Ana's lobby of three with a random round 1, round 2 for the players and FOR_EVERYONE in round 3,
- * and nothing that happened so far is pending.
+ * Ana's lobby of three with a random round 1, a specific round 2 without a dilemma and a new round 3
+ * with FOR_EVERYONE, which Ana put, and nothing that happened so far is pending.
  */
-function lobbyWithAPlayersRound(): Room {
+function lobbyWithRoundsToFill(): Room {
   const room = lobbyOfThree();
-  room.changeSettings(
-    'TestHostId',
-    {
-      rounds: [
-        { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-        { id: 2, origin: 'players' },
-        { id: 3, origin: 'specific', dilemmaId: FOR_EVERYONE.dilemmaId },
-      ],
-    },
-    [FOR_EVERYONE],
-  );
+  room.changeRounds('TestHostId', [
+    { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+    { id: 2, origin: 'specific' },
+    { id: 3, origin: 'new' },
+  ]);
+  room.chooseRoundDilemma('TestHostId', 3, FOR_EVERYONE);
   room.pullEvents();
   return room;
 }
@@ -136,6 +136,7 @@ function roomStartingWith(firstRoundDilemma: {
   readonly minimumAge: 16 | 18;
   readonly hasGap: false;
   readonly compromising: boolean;
+  readonly private: false;
 }): Room {
   return Room.create(
     {
@@ -226,13 +227,16 @@ describe('Room', () => {
         ),
       ).toThrow(IdMissingError);
     });
-    it('should put the dilemma it is created with in its first round, as specific', () => {
+    it('should put the dilemma it is created with in its first round, specific, as the host put it', () => {
       // Act
       const room = roomStartingWith(FOR_EVERYONE);
 
       // Assert
       expect(room.settings.rounds).toHaveLength(8);
-      expect(room.settings.rounds[0]).toEqual({ id: 1, origin: 'specific', dilemma: FOR_EVERYONE });
+      expect(room.settings.rounds[0]).toEqual({ id: 1, origin: 'specific' });
+      expect(room.chosenDilemmas).toEqual([
+        { ...FOR_EVERYONE, roundId: 1, playerId: 'TestHostId' },
+      ]);
       expect(room.settings.rounds.slice(1).map(({ origin }) => origin)).toEqual(
         Array(7).fill('random'),
       );
@@ -550,135 +554,22 @@ describe('Room', () => {
       );
     });
 
-    it('should keep the rounds the host gives, in order, giving a new one the next id', () => {
+    it('should throw an error for the rounds, which it does not change', () => {
       // Arrange
       const room = lobbyOfThree();
 
       // Act
       room.changeSettings('TestHostId', {
-        rounds: [
-          { id: 3, origin: 'players' },
-          {
-            origin: 'random',
-            categories: ['honesty', 'loyalty'],
-            content: { age: 'any', compromising: 'any' },
-          },
-          {
-            id: 1,
-            origin: 'random',
-            categories: null,
-            content: { age: 'any', compromising: 'any' },
-          },
-        ],
-      });
+        rounds: [{ id: 1, origin: 'new' }],
+      } as Parameters<Room['changeSettings']>[1]);
 
       // Assert
-      expect(room.settings.rounds).toEqual([
-        { id: 3, origin: 'players' },
-        {
-          id: 9,
-          origin: 'random',
-          categories: ['honesty', 'loyalty'],
-          content: { age: 'any', compromising: 'any' },
-        },
-        { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-      ]);
-    });
-
-    it('should keep the dilemma of a specific round as the catalog has it', () => {
-      // Arrange
-      const room = lobbyOfThree();
-
-      // Act
-      room.changeSettings(
-        'TestHostId',
-        { rounds: [{ id: 1, origin: 'specific', dilemmaId: 'TestDilemma' }] },
-        [FOR_EVERYONE],
-      );
-
-      // Assert
-      expect(room.settings.rounds).toEqual([{ id: 1, origin: 'specific', dilemma: FOR_EVERYONE }]);
-      expect(room.roundDilemmaIds).toEqual(['TestDilemma']);
-    });
-
-    it.each([
-      { case: 'does not suit the room', dilemmas: [FOR_ADULTS] },
-      { case: 'is compromising', dilemmas: [COMPROMISING] },
-      { case: 'is not in the catalog', dilemmas: [] },
-    ])('should throw an error for a specific dilemma that $case', ({ dilemmas }) => {
-      // Arrange
-      const room = lobbyOfThree();
-      const dilemmaId = dilemmas[0]?.dilemmaId ?? 'TestNoDilemma';
-
-      // Act & Assert
-      expect(() =>
-        room.changeSettings(
-          'TestHostId',
-          { rounds: [{ id: 1, origin: 'specific', dilemmaId }] },
-          dilemmas,
-        ),
-      ).toThrow(DilemmaNotSuitableError);
       expect(room.settings.rounds).toHaveLength(8);
     });
 
-    it('should throw an error for a specific dilemma a player already chose for a round', () => {
+    it('should leave random from every category the round of a dilemma the room no longer suits', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
-      room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
-
-      // Act & Assert
-      expect(() =>
-        room.changeSettings(
-          'TestHostId',
-          {
-            rounds: [
-              { id: 1, origin: 'specific', dilemmaId: ANOTHER.dilemmaId },
-              { id: 2, origin: 'players' },
-            ],
-          },
-          [ANOTHER],
-        ),
-      ).toThrow(DuplicateDilemmaError);
-    });
-
-    it('should make random the specific round of a dilemma the room no longer suits', () => {
-      // Arrange
-      const room = lobbyOfThree();
-      room.changeSettings(
-        'TestHostId',
-        {
-          adultsOnly: true,
-          rounds: [
-            {
-              id: 1,
-              origin: 'random',
-              categories: ['honesty'],
-              content: { age: 'any', compromising: 'any' },
-            },
-            { id: 2, origin: 'specific', dilemmaId: FOR_ADULTS.dilemmaId },
-          ],
-        },
-        [FOR_ADULTS],
-      );
-
-      // Act
-      room.changeSettings('TestHostId', { adultsOnly: false });
-
-      // Assert
-      expect(room.settings.rounds).toEqual([
-        {
-          id: 1,
-          origin: 'random',
-          categories: ['honesty'],
-          content: { age: 'any', compromising: 'any' },
-        },
-        { id: 2, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-      ]);
-    });
-
-    it('should make random the round of a dilemma a player chose that the room no longer suits', () => {
-      // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
       room.changeSettings('TestHostId', { adultsOnly: true });
       room.chooseRoundDilemma('TestLuisId', 2, FOR_ADULTS);
 
@@ -686,68 +577,253 @@ describe('Room', () => {
       room.changeSettings('TestHostId', { adultsOnly: false });
 
       // Assert
-      expect(room.chosenDilemmas).toEqual([]);
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([3]);
       expect(room.settings.rounds[1]).toEqual({
         id: 2,
         origin: 'random',
         categories: null,
         content: { age: 'any', compromising: 'any' },
       });
+      expect(room.settings.rounds[2]).toEqual({ id: 3, origin: 'new' });
     });
 
-    it('should drop what a player chose when the round is no longer theirs, and keep the others', () => {
+    it('should set up the configuration of an ambience, with its rounds', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
-      room.changeSettings('TestHostId', {
-        rounds: [
-          { id: 2, origin: 'players' },
-          { id: 4, origin: 'players' },
-        ],
-      });
-      room.chooseRoundDilemma('TestLuisId', 2, FOR_EVERYONE);
-      room.chooseRoundDilemma('TestMartaId', 4, ANOTHER);
+      const room = lobbyOfThree();
+      room.changeRounds('TestLuisId', [
+        {
+          id: 1,
+          origin: 'random',
+          categories: ['honesty'],
+          content: { age: 'any', compromising: 'any' },
+        },
+      ]);
 
       // Act
-      room.changeSettings('TestHostId', {
-        rounds: [
-          {
-            id: 2,
-            origin: 'random',
-            categories: null,
-            content: { age: 'any', compromising: 'any' },
-          },
-          { id: 4, origin: 'players' },
-        ],
-      });
+      room.changeSettings('TestHostId', { ambience: 'spicy-no-filter', timePerDilemmaSeconds: 90 });
 
       // Assert
-      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([4]);
+      expect(room.settings.variant).toBe('anonymous');
+      expect(room.settings.adultsOnly).toBe(true);
+      expect(room.settings.compromisingDilemmas).toBe(true);
+      expect(room.settings.rounds).toHaveLength(8);
+      expect(room.settings.rounds.every((round) => round.origin === 'random')).toBe(true);
+      expect(room.settings.rounds[0]).toMatchObject({ categories: null });
+    });
+
+    it('should keep in its place, when it chooses an ambience, a round with a dilemma that suits it', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+
+      // Act
+      room.changeSettings('TestHostId', { ambience: 'spicy-no-filter' });
+
+      // Assert
+      expect(room.settings.rounds).toHaveLength(8);
+      expect(room.settings.rounds[2]).toEqual({ id: 3, origin: 'new' });
+      expect(new Set(room.settings.rounds.map(({ id }) => id)).size).toBe(8);
+      expect(room.settings.rounds.filter(({ origin }) => origin !== 'random')).toHaveLength(1);
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([3]);
+    });
+
+    it('should leave out, when it chooses an ambience, the rounds without a dilemma', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+      room.clearRoundDilemma('TestHostId', 3);
+
+      // Act
+      room.changeSettings('TestHostId', { ambience: 'classic' });
+
+      // Assert
+      expect(room.settings.rounds.every((round) => round.origin === 'random')).toBe(true);
+    });
+
+    it('should give the rounds of an ambience ids that no kept round has, nor each other', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      room.changeRounds('TestLuisId', [
+        { id: 2, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        { id: 1, origin: 'specific' },
+      ]);
+      room.chooseRoundDilemma('TestLuisId', 1, FOR_EVERYONE);
+
+      // Act
+      room.changeSettings('TestHostId', { ambience: 'spicy' });
+
+      // Assert
+      const ids = room.settings.rounds.map(({ id }) => id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([1]);
+    });
+
+    it('should leave out, when it chooses an ambience, a dilemma that does not suit it', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      room.changeSettings('TestHostId', { ambience: 'spicy' });
+      room.changeRounds('TestLuisId', [{ id: 1, origin: 'specific' }]);
+      room.chooseRoundDilemma('TestLuisId', 1, FOR_ADULTS);
+
+      // Act
+      room.changeSettings('TestHostId', { ambience: 'classic' });
+
+      // Assert
+      expect(room.chosenDilemmas).toEqual([]);
+      expect(room.settings.rounds).toHaveLength(8);
+      expect(room.settings.rounds.every((round) => round.origin === 'random')).toBe(true);
+    });
+  });
+
+  describe('changeRounds', () => {
+    it('should let any player set the rounds, in order, giving a new one the next id', () => {
+      // Arrange
+      const room = lobbyOfThree();
+
+      // Act
+      room.changeRounds('TestLuisId', [
+        { id: 3, origin: 'specific' },
+        {
+          origin: 'random',
+          categories: ['honesty', 'loyalty'],
+          content: { age: 'any', compromising: 'any' },
+        },
+        { origin: 'new' },
+        { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+      ]);
+
+      // Assert
+      expect(room.settings.rounds).toEqual([
+        { id: 3, origin: 'specific' },
+        {
+          id: 9,
+          origin: 'random',
+          categories: ['honesty', 'loyalty'],
+          content: { age: 'any', compromising: 'any' },
+        },
+        { id: 10, origin: 'new' },
+        { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+      ]);
+      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'settings-changed', 3)]);
+    });
+
+    it('should leave to any the content of a random round the room does not allow', () => {
+      // Arrange
+      const room = lobbyOfThree();
+
+      // Act
+      room.changeRounds('TestLuisId', [
+        {
+          origin: 'random',
+          categories: null,
+          content: { age: 'adults-only', compromising: 'yes' },
+        },
+      ]);
+
+      // Assert
+      expect(room.settings.rounds).toEqual([
+        { id: 9, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+      ]);
+    });
+
+    it('should keep the dilemma of a round that stays, wherever it goes', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+
+      // Act
+      room.changeRounds('TestLuisId', [
+        { id: 3, origin: 'new' },
+        { id: 2, origin: 'specific' },
+      ]);
+
+      // Assert
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([3]);
+    });
+
+    it('should let the player who put a dilemma remove its round, and the dilemma with it', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+      room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
+
+      // Act
+      room.changeRounds('TestLuisId', [
+        { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        { id: 3, origin: 'new' },
+      ]);
+
+      // Assert
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([3]);
+    });
+
+    it.each([
+      { case: 'removes', rounds: [{ id: 2, origin: 'specific' as const }] },
+      {
+        case: 'changes where the dilemma comes from in',
+        rounds: [
+          { id: 2, origin: 'specific' as const },
+          { id: 3, origin: 'specific' as const },
+        ],
+      },
+    ])(
+      'should throw an error if a player $case a round with the dilemma of another',
+      ({ rounds }) => {
+        // Arrange
+        const room = lobbyWithRoundsToFill();
+
+        // Act & Assert
+        expect(() => room.changeRounds('TestMartaId', rounds)).toThrow(RoundOfAnotherPlayerError);
+        expect(room.settings.rounds).toHaveLength(3);
+        expect(room.chosenDilemmas).toHaveLength(1);
+      },
+    );
+
+    it('should let the host remove a round with the dilemma of another player', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+      room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
+
+      // Act
+      room.changeRounds('TestHostId', [{ id: 3, origin: 'new' }]);
+
+      // Assert
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([3]);
+    });
+
+    it('should throw an error once the game has started', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      room.startGame('TestHostId', 'TestGameId');
+
+      // Act & Assert
+      expect(() => room.changeRounds('TestLuisId', [{ origin: 'new' }])).toThrow(
+        GameInProgressError,
+      );
+    });
+
+    it('should throw an error for a player who is not in the room', () => {
+      // Arrange
+      const room = lobbyOfThree();
+
+      // Act & Assert
+      expect(() => room.changeRounds('TestNobodyId', [{ origin: 'new' }])).toThrow(
+        PlayerNotInRoomError,
+      );
     });
   });
 
   describe('chooseRoundDilemma', () => {
-    it('should keep the dilemma with who chose it and record that the lobby changed', () => {
+    it('should keep the dilemma with who put it and record that the lobby changed', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
 
       // Act
       room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
 
       // Assert
-      expect(room.chosenDilemmas).toEqual([{ ...ANOTHER, roundId: 2, playerId: 'TestLuisId' }]);
+      expect(room.chosenDilemmas).toEqual([
+        { ...FOR_EVERYONE, roundId: 3, playerId: 'TestHostId' },
+        { ...ANOTHER, roundId: 2, playerId: 'TestLuisId' },
+      ]);
       expect(room.roundDilemmaIds).toEqual(['TestDilemma', 'TestAnotherDilemma']);
-      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'dilemmas-changed', 4)]);
-    });
-
-    it('should let the host choose too', () => {
-      // Arrange
-      const room = lobbyWithAPlayersRound();
-
-      // Act
-      room.chooseRoundDilemma('TestHostId', 2, ANOTHER);
-
-      // Assert
-      expect(room.chosenDilemmas).toEqual([{ ...ANOTHER, roundId: 2, playerId: 'TestHostId' }]);
+      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'dilemmas-changed', 5)]);
     });
 
     it.each([
@@ -758,10 +834,10 @@ describe('Room', () => {
         error: RoundNotFoundError,
       },
       {
-        case: 'a round the players do not choose',
+        case: 'a random round',
         roundId: 1,
         dilemma: ANOTHER,
-        error: RoundNotForPlayersError,
+        error: RandomRoundError,
       },
       {
         case: 'a dilemma already in another round',
@@ -783,16 +859,16 @@ describe('Room', () => {
       },
     ])('should throw an error for $case', ({ roundId, dilemma, error }) => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
 
       // Act & Assert
       expect(() => room.chooseRoundDilemma('TestLuisId', roundId, dilemma)).toThrow(error);
-      expect(room.chosenDilemmas).toEqual([]);
+      expect(room.chosenDilemmas).toHaveLength(1);
     });
 
-    it('should throw an error if another player has already chosen the dilemma of the round', () => {
+    it('should throw an error if another player has already put the dilemma of the round', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
       room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
 
       // Act & Assert
@@ -801,9 +877,20 @@ describe('Room', () => {
       ).toThrow(RoundTakenError);
     });
 
+    it('should keep whether the dilemma is private', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+
+      // Act
+      room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
+
+      // Assert
+      expect(room.chosenDilemmas[1]).toMatchObject({ private: true });
+    });
+
     it('should throw an error once the game has started', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
       room.startGame('TestHostId', 'TestGameId');
 
       // Act & Assert
@@ -811,10 +898,57 @@ describe('Room', () => {
     });
   });
 
+  describe('refreshChosenDilemmas', () => {
+    it('should keep each dilemma as the catalog has it now', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+      room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
+      room.pullEvents();
+
+      // Act
+      room.refreshChosenDilemmas([
+        { ...ANOTHER, hasGap: true },
+        { ...FOR_EVERYONE, scale: 'extreme' },
+      ]);
+
+      // Assert
+      expect(room.chosenDilemmas).toEqual([
+        { ...FOR_EVERYONE, scale: 'extreme', roundId: 3, playerId: 'TestHostId' },
+        { ...ANOTHER, hasGap: true, roundId: 2, playerId: 'TestLuisId' },
+      ]);
+      expect(room.pullEvents()).toEqual([]);
+    });
+
+    it.each([
+      { case: 'is now only for adults', now: [{ ...FOR_EVERYONE, minimumAge: 18 as const }] },
+      { case: 'is now compromising', now: [{ ...FOR_EVERYONE, compromising: true }] },
+      { case: 'the catalog no longer has', now: [] },
+    ])('should leave the round without the dilemma that $case', ({ now }) => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+
+      // Act
+      room.refreshChosenDilemmas(now);
+
+      // Assert
+      expect(room.chosenDilemmas).toEqual([]);
+      expect(room.settings.rounds[2]).toEqual({ id: 3, origin: 'new' });
+    });
+
+    it('should throw an error once the game has started', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+      room.startGame('TestHostId', 'TestGameId');
+
+      // Act & Assert
+      expect(() => room.refreshChosenDilemmas([FOR_EVERYONE])).toThrow(GameInProgressError);
+    });
+  });
+
   describe('clearRoundDilemma', () => {
     /** Luis chose the dilemma of round 2, and nothing that happened so far is pending. */
     function lobbyWhereLuisChose(): Room {
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
       room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
       room.pullEvents();
       return room;
@@ -828,25 +962,34 @@ describe('Room', () => {
       room.clearRoundDilemma('TestLuisId', 2);
 
       // Assert
-      expect(room.chosenDilemmas).toEqual([]);
-      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'dilemmas-changed', 5)]);
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([3]);
+      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'dilemmas-changed', 6)]);
     });
 
-    it.each(['TestHostId', 'TestMartaId'])(
-      'should throw an error if %s, who did not choose it, takes it out',
-      (playerId) => {
-        // Arrange
-        const room = lobbyWhereLuisChose();
+    it('should throw an error if a player who did not put it takes it out', () => {
+      // Arrange
+      const room = lobbyWhereLuisChose();
 
-        // Act & Assert
-        expect(() => room.clearRoundDilemma(playerId, 2)).toThrow(NotChooserError);
-        expect(room.chosenDilemmas).toHaveLength(1);
-      },
-    );
+      // Act & Assert
+      expect(() => room.clearRoundDilemma('TestMartaId', 2)).toThrow(NotChooserError);
+      expect(room.chosenDilemmas).toHaveLength(2);
+    });
+
+    it('should let the host empty the round with the dilemma of another player', () => {
+      // Arrange
+      const room = lobbyWhereLuisChose();
+
+      // Act
+      room.clearRoundDilemma('TestHostId', 2);
+
+      // Assert
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([3]);
+      expect(room.settings.rounds[1]).toEqual({ id: 2, origin: 'specific' });
+    });
 
     it('should change nothing in a round without a dilemma', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
 
       // Act
       room.clearRoundDilemma('TestLuisId', 2);
@@ -868,7 +1011,7 @@ describe('Room', () => {
   describe('expel', () => {
     it('should take the player and their connections out, and leave the dilemma they chose without them', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
       room.chooseRoundDilemma('TestMartaId', 2, ANOTHER);
       room.connect('TestMartaId', 'TestConnectionId', NOW);
       room.pullEvents();
@@ -878,10 +1021,13 @@ describe('Room', () => {
 
       // Assert: the round stays filled, so nobody learns who had chosen it.
       expect(room.playerWith('TestMartaIdentity')).toBeUndefined();
-      expect(room.chosenDilemmas).toEqual([{ ...ANOTHER, roundId: 2, playerId: null }]);
-      expect(() => room.clearRoundDilemma('TestHostId', 2)).toThrow(NotChooserError);
+      expect(room.chosenDilemmas).toEqual([
+        { ...FOR_EVERYONE, roundId: 3, playerId: 'TestHostId' },
+        { ...ANOTHER, roundId: 2, playerId: null },
+      ]);
+      expect(() => room.clearRoundDilemma('TestLuisId', 2)).toThrow(NotChooserError);
       expect(room.toSnapshot().connections).toEqual([]);
-      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'player-expelled', 6)]);
+      expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'player-expelled', 7)]);
     });
 
     it('should throw an error if the player is not the host', () => {
@@ -1035,9 +1181,9 @@ describe('Room', () => {
       expect(room.pullEvents()).toEqual([new LobbyChangedEvent('TestId', 'game-started', 3)]);
     });
 
-    it('should leave the dilemmas of the rounds to the game it starts, not to the next one', () => {
+    it('should leave the dilemmas of the rounds to the game it starts, and the rounds to the next one', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
       room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
 
       // Act
@@ -1046,8 +1192,8 @@ describe('Room', () => {
       // Assert
       expect(room.settings.rounds).toEqual([
         { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-        { id: 2, origin: 'players' },
-        { id: 3, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        { id: 2, origin: 'specific' },
+        { id: 3, origin: 'new' },
       ]);
       expect(room.chosenDilemmas).toEqual([]);
     });
@@ -1330,7 +1476,7 @@ describe('Room', () => {
 
     it('should rebuild the whole room from its snapshot, without recording any event', () => {
       // Arrange
-      const room = lobbyWithAPlayersRound();
+      const room = lobbyWithRoundsToFill();
       room.changeSettings('TestHostId', { adultsOnly: true });
       room.chooseRoundDilemma('TestLuisId', 2, FOR_ADULTS);
       room.connect('TestHostId', 'TestFirstConnectionId', NOW);

@@ -6,7 +6,7 @@ import {
   type CatalogDilemma,
   type DilemmaCatalog,
   type DilemmaContent,
-  type DilemmaSearch,
+  type PublicDilemmaSearch,
 } from '../../application/ports/dilemma-catalog.port.ts';
 
 /**
@@ -99,7 +99,7 @@ function foundAt(stored: readonly DilemmaContent[], position: 0 | 1 | 2 | 3): Ca
 /** Big enough for every search of the contract to fit in one page. */
 const ALL = { size: 100 };
 
-const FOR_EVERYONE: DilemmaSearch = {
+const FOR_EVERYONE: PublicDilemmaSearch = {
   maximumMinimumAge: 16,
   status: 'in-catalog',
   language: 'es',
@@ -424,7 +424,7 @@ export function describeDilemmaCatalogContract(
         // Arrange
         const { catalog, stored } = await create();
 
-        const idsOf = async (criteria: DilemmaSearch) =>
+        const idsOf = async (criteria: PublicDilemmaSearch) =>
           (await catalog.findCandidates({ ...A_GAME, ...criteria })).map(
             ({ dilemmaId }) => dilemmaId,
           );

@@ -1,17 +1,19 @@
 import type { LobbyRoundDto } from '@thelever-app/protocol';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { soundPreference } from '../../src/sound/sound-preference.ts';
-import { AS_LUIS, FOUND, renderLobby } from '../support/lobby.tsx';
+import { AS_LUIS, FOUND, renderLobby, SIGNED_IN } from '../support/lobby.tsx';
 import { aRoom, DEFAULT_ROUNDS } from '../support/room.ts';
 import { fakeRoomApi } from '../support/routing.tsx';
 
-/** Ana chose La palanca for round 1, round 2 is random, and round 3 is for the players. */
+/** Round 1 has La palanca, which the player who sees it put; round 2 is random; round 3 is new. */
 const MIXED_ROUNDS: LobbyRoundDto[] = [
   {
     roundId: 1,
     origin: 'specific',
+    putBy: 'you',
     dilemma: { dilemmaId: 'test-dilemma-9', text: 'La palanca', hasGap: false },
+    hasGap: false,
   },
   {
     roundId: 2,
@@ -20,15 +22,49 @@ const MIXED_ROUNDS: LobbyRoundDto[] = [
     content: { age: 'any', compromising: 'any' },
     withoutNewDilemmas: false,
   },
-  { roundId: 3, origin: 'players', dilemma: null, chosenByYou: false },
+  { roundId: 3, origin: 'new', putBy: null, dilemma: null, hasGap: false },
 ];
 
-/** The rows of the rounds of the lobby, each one as it reads. */
-function roundRowsShown(t: Awaited<ReturnType<typeof renderLobby>>['t'], count: number): string[] {
+/** The same rounds, with round 3 specific and without a dilemma yet. */
+const TO_CHOOSE: LobbyRoundDto[] = [
+  ...MIXED_ROUNDS.slice(0, 2),
+  { roundId: 3, origin: 'specific', putBy: null, dilemma: null, hasGap: false },
+];
+
+/** What the filter makes of a dilemma it lets through. */
+const APPROVED = {
+  verdict: 'approved' as const,
+  reasons: [],
+  classification: {
+    category: 'honesty' as const,
+    tags: ['dinero'],
+    language: 'es' as const,
+    minimumAge: 16 as const,
+    compromising: false,
+    scale: 'everyday' as const,
+    type: 'standard' as const,
+    fixedOrder: false,
+  },
+  adultsOnlyForAMinor: false,
+};
+
+/** The line each round of the lobby reads folded, in order. */
+function summaries(t: Awaited<ReturnType<typeof renderLobby>>['t'], count: number): string[] {
   const rounds = screen.getByRole('region', { name: t('lobby.rounds.title', { count }) });
   return within(rounds)
-    .getAllByRole('listitem')
-    .map((row) => row.textContent ?? '');
+    .getAllByTestId('round-summary')
+    .map((line) => line.textContent ?? '');
+}
+
+/** The head of a round, which folds and unfolds it. */
+function roundHead(number: number): HTMLElement {
+  return screen.getByRole('button', { name: new RegExp(`^Ronda ${number}:`) });
+}
+
+/** Unfolds the specific round and opens its picker. */
+function openPicker(t: Awaited<ReturnType<typeof renderLobby>>['t'], number: number): void {
+  fireEvent.click(roundHead(number));
+  fireEvent.click(screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number }) }));
 }
 
 describe('LobbyScreen', () => {
@@ -193,131 +229,308 @@ describe('LobbyScreen', () => {
       expect(screen.getByTestId('room-settings').textContent).toBe('60 s por dilema');
     });
 
-    it('should show consecutive random rounds of the same categories in one row', async () => {
+    it('should fold each round into its line, in the order they play, with the help of the room', async () => {
       // Act
       const { t } = await renderLobby();
 
       // Assert
-      expect(roundRowsShown(t, 8)).toEqual([
-        '1–8Todas las categorías8 rondas aleatorias del catálogo',
-      ]);
-      expect(screen.getByText(t('lobby.rounds.hint'))).toBeDefined();
+      expect(summaries(t, 8)).toEqual(Array.from({ length: 8 }, () => 'De todas las categorías'));
+      expect(screen.getByText(t('lobby.rounds.helpNominal'))).toBeDefined();
     });
 
-    it('should show each round in its order, grouping only random rounds of the same categories', async () => {
+    it('should tell an anonymous room that nobody will know who put each dilemma', async () => {
+      // Act
+      const { t } = await renderLobby(
+        aRoom({ settings: { ...aRoom().settings, variant: 'anonymous' } }),
+      );
+
+      // Assert
+      expect(screen.getByText(t('lobby.rounds.helpAnonymous'))).toBeDefined();
+    });
+
+    it('should show the dilemma only to who put it, that another player put one, and an empty round', async () => {
       // Arrange
       const rounds: LobbyRoundDto[] = [
-        {
-          roundId: 1,
-          origin: 'random',
-          categories: ['honesty'],
-          content: { age: 'any', compromising: 'any' },
-          withoutNewDilemmas: false,
-        },
+        MIXED_ROUNDS[0]!,
+        { roundId: 2, origin: 'specific', putBy: 'another', dilemma: null, hasGap: false },
+        MIXED_ROUNDS[2]!,
+      ];
+
+      // Act
+      const { t } = await renderLobby(aRoom({ ...AS_LUIS, rounds }));
+
+      // Assert
+      expect(summaries(t, 3)).toEqual([
+        '«La palanca»',
+        t('lobby.rounds.summary.another'),
+        t('lobby.rounds.summary.empty'),
+      ]);
+    });
+
+    it('should let any player change where the dilemma of a round comes from, keeping the rest', async () => {
+      // Arrange
+      const { t, send } = await renderLobby(aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }));
+      fireEvent.click(roundHead(2));
+
+      // Act
+      const origins = screen.getByRole('radiogroup', {
+        name: t('settings.rounds.origin', { number: 2 }),
+      });
+      fireEvent.click(within(origins).getByRole('radio', { name: /Nuevo/ }));
+
+      // Assert
+      expect(send).toHaveBeenCalledWith({
+        type: 'change-rounds',
+        rounds: [
+          { id: 1, origin: 'specific' },
+          { id: 2, origin: 'new' },
+          { id: 3, origin: 'new' },
+        ],
+      });
+    });
+
+    it('should set the categories and the age of a random round, where the room allows it', async () => {
+      // Arrange
+      const { t, send } = await renderLobby(
+        aRoom({ ...AS_LUIS, settings: { ...aRoom().settings, adultsOnly: true } }),
+      );
+      fireEvent.click(roundHead(1));
+
+      // Act
+      const age = screen.getByRole('radiogroup', { name: t('settings.content.age.label') });
+      fireEvent.click(
+        within(age).getByRole('radio', { name: t('settings.content.age.adults-only') }),
+      );
+
+      // Assert
+      expect(
+        screen.queryByRole('radiogroup', { name: t('settings.content.compromising.label') }),
+      ).toBeNull();
+      const [sent] = send.mock.calls.at(-1)!;
+      expect(sent).toEqual({
+        type: 'change-rounds',
+        rounds: [
+          {
+            id: 1,
+            origin: 'random',
+            categories: null,
+            content: { age: 'adults-only', compromising: 'any' },
+          },
+          ...DEFAULT_ROUNDS.slice(1).map(({ roundId }) => ({
+            id: roundId,
+            origin: 'random',
+            categories: null,
+            content: { age: 'any', compromising: 'any' },
+          })),
+        ],
+      });
+    });
+
+    it('should take a round out, and add one at the end that unfolds once the room has it', async () => {
+      // Arrange
+      const room = aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS });
+      const { t, send, deliver } = await renderLobby(room);
+      fireEvent.click(roundHead(2));
+
+      // Act
+      fireEvent.click(
+        screen.getByRole('button', { name: t('settings.rounds.remove', { number: 2 }) }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: t('settings.rounds.add') }));
+      act(() =>
+        deliver(
+          aRoom({
+            ...AS_LUIS,
+            roomVersion: room.roomVersion + 1,
+            rounds: [...MIXED_ROUNDS, { ...DEFAULT_ROUNDS[0]!, roundId: 4 }],
+          }),
+        ),
+      );
+
+      // Assert
+      expect(send).toHaveBeenCalledWith({
+        type: 'change-rounds',
+        rounds: [
+          { id: 1, origin: 'specific' },
+          { id: 3, origin: 'new' },
+        ],
+      });
+      expect(send).toHaveBeenCalledWith({
+        type: 'change-rounds',
+        rounds: [
+          { id: 1, origin: 'specific' },
+          {
+            id: 2,
+            origin: 'random',
+            categories: null,
+            content: { age: 'any', compromising: 'any' },
+          },
+          { id: 3, origin: 'new' },
+          { origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        ],
+      });
+      expect(roundHead(4).getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('should let only the host empty a round another player put, which nobody else can change', async () => {
+      // Arrange
+      const rounds: LobbyRoundDto[] = [
+        { roundId: 1, origin: 'new', putBy: 'another', dilemma: null, hasGap: false },
+      ];
+      const asLuis = await renderLobby(aRoom({ ...AS_LUIS, rounds }));
+      fireEvent.click(roundHead(1));
+      const guestCanEmpty = screen.queryByRole('button', {
+        name: asLuis.t('lobby.rounds.clearLabel', { number: 1 }),
+      });
+      const guestSees = screen.getByRole('status').textContent;
+      const guestOrigins = screen.queryByRole('radiogroup');
+      cleanup();
+      const asAna = await renderLobby(aRoom({ rounds }));
+      fireEvent.click(roundHead(1));
+
+      // Act
+      fireEvent.click(
+        screen.getByRole('button', { name: asAna.t('lobby.rounds.clearLabel', { number: 1 }) }),
+      );
+
+      // Assert
+      expect(guestCanEmpty).toBeNull();
+      expect(guestOrigins).toBeNull();
+      expect(guestSees).toBe(asLuis.t('lobby.rounds.putByAnother'));
+      expect(asAna.send).toHaveBeenCalledWith({ type: 'clear-round-dilemma', roundId: 1 });
+    });
+
+    it('should say who put a dilemma that only they see, with the way to change it or edit it', async () => {
+      // Arrange
+      const rounds: LobbyRoundDto[] = [
+        MIXED_ROUNDS[0]!,
         {
           roundId: 2,
-          origin: 'random',
-          categories: ['honesty'],
-          content: { age: 'any', compromising: 'any' },
-          withoutNewDilemmas: false,
-        },
-        {
-          roundId: 3,
-          origin: 'random',
-          categories: ['loyalty', 'honesty'],
-          content: { age: 'any', compromising: 'any' },
-          withoutNewDilemmas: false,
-        },
-        {
-          roundId: 4,
-          origin: 'random',
-          categories: ['honesty', 'loyalty'],
-          content: { age: 'any', compromising: 'any' },
-          withoutNewDilemmas: false,
-        },
-        {
-          roundId: 5,
-          origin: 'random',
-          categories: ['honesty', 'loyalty', 'justice'],
-          content: { age: 'any', compromising: 'any' },
-          withoutNewDilemmas: false,
-        },
-        {
-          roundId: 6,
-          origin: 'random',
-          categories: null,
-          content: { age: 'any', compromising: 'any' },
-          withoutNewDilemmas: false,
+          origin: 'new',
+          putBy: 'you',
+          dilemma: { dilemmaId: 'test-mine', text: 'TestMine', hasGap: false },
+          hasGap: false,
         },
       ];
-
-      // Act
-      const { t } = await renderLobby(aRoom({ rounds }));
-
-      // Assert
-      expect(roundRowsShown(t, 6)).toEqual([
-        '1–2Honestidad2 rondas aleatorias, de esta categoría',
-        '3–4Lealtad o Honestidad2 rondas aleatorias, de estas categorías',
-        '53 categoríasAleatorio, de estas categorías',
-        '6Todas las categoríasAleatorio del catálogo',
-      ]);
-    });
-
-    it('should show the dilemma the host chose, and the round from the web followed by the random ones', async () => {
-      // Arrange
-      const rounds: LobbyRoundDto[] = [
-        {
-          roundId: 1,
-          origin: 'specific',
-          dilemma: { dilemmaId: 'test-dilemma-9', text: 'La palanca', hasGap: false },
-        },
-        ...DEFAULT_ROUNDS.slice(1),
-      ];
-
-      // Act
       const { t } = await renderLobby(aRoom({ ...AS_LUIS, rounds }));
 
-      // Assert
-      expect(roundRowsShown(t, 8)).toEqual([
-        '1La palancaLo ha elegido Ana',
-        '2–8Todas las categorías7 rondas aleatorias del catálogo',
-      ]);
-    });
-
-    it('should tell the host they chose the dilemma of a specific round', async () => {
       // Act
-      const { t } = await renderLobby(aRoom({ rounds: MIXED_ROUNDS }));
+      fireEvent.click(roundHead(1));
+      const specific = document.body.textContent;
+      fireEvent.click(roundHead(2));
 
       // Assert
-      expect(roundRowsShown(t, 3)[0]).toBe('1La palancaLo has elegido tú');
+      expect(specific).toContain(t('lobby.rounds.chosenByYouOnly'));
+      expect(
+        screen.getByRole('button', { name: t('lobby.rounds.editLabel', { number: 2 }) }),
+      ).toBeDefined();
+      expect(screen.getByText(t('lobby.rounds.yourNewDilemma'))).toBeDefined();
     });
 
-    it('should show the title of a round a player filled, never who, and the hint of the secret', async () => {
+    it('should send a player without an account to sign in, back to the form of the round', async () => {
       // Arrange
-      const rounds: LobbyRoundDto[] = [
-        ...MIXED_ROUNDS.slice(0, 2),
-        {
-          roundId: 3,
-          origin: 'players',
-          dilemma: { dilemmaId: 'test-dilemma-1', text: 'TestText1', hasGap: false },
-          chosenByYou: false,
-        },
-      ];
+      const { t, location, locationState } = await renderLobby(
+        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+      );
+      fireEvent.click(roundHead(3));
 
       // Act
-      const { t } = await renderLobby(aRoom({ ...AS_LUIS, rounds }));
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(t('account.signIn')) }));
 
       // Assert
-      const [, , filled] = roundRowsShown(t, 3);
-      expect(filled).toBe('3TestText1Lo ha elegido un jugador');
-      expect(filled).not.toMatch(/Ana|Luis|Marta/);
-      expect(screen.getByText(t('lobby.rounds.secretHint'))).toBeDefined();
+      expect(location()).toBe('/sign-in');
+      expect(locationState()).toEqual({ returnTo: '/rooms/test-room-id?create=3' });
+    });
+
+    it('should open the form of the round on coming back from signing in', async () => {
+      // Act
+      const { t, location } = await renderLobby(
+        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        fakeRoomApi(),
+        { at: '/rooms/test-room-id?create=3' },
+      );
+
+      // Assert
       expect(
-        screen.queryByRole('button', { name: t('lobby.rounds.clearLabel', { number: 3 }) }),
-      ).toBeNull();
-      expect(
-        screen.queryByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      ).toBeNull();
+        await screen.findByRole('heading', { name: t('myDilemmas.editor.newTitle') }),
+      ).toBeDefined();
+      expect(screen.getByText(t('myDilemmas.editor.round', { number: 3 }))).toBeDefined();
+      await waitFor(() => expect(location()).toBe('/rooms/test-room-id'));
+    });
+
+    it('should create the dilemma of a new round and put it in, once the filter approves it', async () => {
+      // Arrange
+      const previewMyDilemma = vi.fn(async () => APPROVED);
+      const createMyDilemma = vi.fn(async () => ({
+        result: 'saved' as const,
+        dilemmaId: 'test-created',
+        changed: true,
+        status: 'approved' as const,
+        changesInReview: false,
+      }));
+      const { t, send } = await renderLobby(
+        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        fakeRoomApi({ previewMyDilemma, createMyDilemma }),
+        { account: SIGNED_IN },
+      );
+      fireEvent.click(roundHead(3));
+      fireEvent.click(
+        await screen.findByRole('button', { name: t('lobby.rounds.createLabel', { number: 3 }) }),
+      );
+
+      // Act
+      fireEvent.change(screen.getByLabelText(t('myDilemmas.editor.question')), {
+        target: { value: '¿Devuelves la cartera?' },
+      });
+      fireEvent.change(screen.getByRole('textbox', { name: 'Opción 1' }), {
+        target: { value: 'Sí' },
+      });
+      fireEvent.change(screen.getByRole('textbox', { name: 'Opción 2' }), {
+        target: { value: 'No' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: t('myDilemmas.preview.put', { number: 3 }) }),
+      );
+
+      // Assert
+      await waitFor(() =>
+        expect(send).toHaveBeenCalledWith({
+          type: 'choose-round-dilemma',
+          roundId: 3,
+          dilemmaId: 'test-created',
+        }),
+      );
+      expect(createMyDilemma).toHaveBeenCalledWith({
+        text: '¿Devuelves la cartera?',
+        options: [{ text: 'Sí' }, { text: 'No' }],
+        language: 'es',
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('should tell the player on a round that another player has just put its dilemma', async () => {
+      // Arrange
+      const room = aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS });
+      const { t, deliver } = await renderLobby(room);
+      fireEvent.click(roundHead(3));
+
+      // Act
+      act(() =>
+        deliver(
+          aRoom({
+            ...AS_LUIS,
+            roomVersion: room.roomVersion + 1,
+            rounds: [
+              ...MIXED_ROUNDS.slice(0, 2),
+              { roundId: 3, origin: 'new', putBy: 'another', dilemma: null, hasGap: false },
+            ],
+          }),
+        ),
+      );
+
+      // Assert
+      expect(screen.getByRole('status').textContent).toBe(t('lobby.rounds.justTaken'));
     });
 
     it.each([
@@ -329,12 +542,7 @@ describe('LobbyScreen', () => {
         // Arrange
         const room = aRoom();
         const rounds: LobbyRoundDto[] = [
-          {
-            roundId: 1,
-            origin: 'players',
-            dilemma: { dilemmaId: 'test-dilemma-9', text: 'Le mientes a {gap}', hasGap: true },
-            chosenByYou: false,
-          },
+          { roundId: 1, origin: 'new', putBy: 'another', dilemma: null, hasGap: true },
         ];
 
         // Act
@@ -360,7 +568,9 @@ describe('LobbyScreen', () => {
         {
           roundId: 1,
           origin: 'specific',
+          putBy: 'you',
           dilemma: { dilemmaId: 'test-dilemma-9', text: 'Le mientes a {gap}', hasGap: true },
+          hasGap: true,
         },
       ];
 
@@ -369,47 +579,7 @@ describe('LobbyScreen', () => {
 
       // Assert
       expect(screen.queryByText(t('lobby.gapWarningTitle'))).toBeNull();
-    });
-
-    it('should show the gap of a dilemma of a round as someone in the group', async () => {
-      // Arrange
-      const rounds: LobbyRoundDto[] = [
-        {
-          roundId: 1,
-          origin: 'specific',
-          dilemma: { dilemmaId: 'test-dilemma-9', text: 'Le mientes a {gap}', hasGap: true },
-        },
-      ];
-
-      // Act
-      const { t } = await renderLobby(aRoom({ rounds }));
-
-      // Assert
-      expect(roundRowsShown(t, 1)[0]).toContain(`Le mientes a ${t('pickDilemmas.someone')}`);
-    });
-
-    it('should let only the player who chose the dilemma of a round take it out', async () => {
-      // Arrange
-      const rounds: LobbyRoundDto[] = [
-        ...MIXED_ROUNDS.slice(0, 2),
-        {
-          roundId: 3,
-          origin: 'players',
-          dilemma: { dilemmaId: 'test-dilemma-1', text: 'TestText1', hasGap: false },
-          chosenByYou: true,
-        },
-      ];
-      const { t, send } = await renderLobby(aRoom({ ...AS_LUIS, rounds }));
-      const shown = roundRowsShown(t, 3)[2];
-
-      // Act
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.clearLabel', { number: 3 }) }),
-      );
-
-      // Assert
-      expect(shown).toBe('3TestText1Lo has elegido tú');
-      expect(send).toHaveBeenCalledWith({ type: 'clear-round-dilemma', roundId: 3 });
+      expect(summaries(t, 1)[0]).toBe(`«Le mientes a ${t('pickDilemmas.someone')}»`);
     });
 
     it('should copy the invitation link where the device cannot share it', async () => {
@@ -490,22 +660,19 @@ describe('LobbyScreen', () => {
     });
   });
 
-  describe('choosing the dilemma of a round of the players', () => {
-    it('should let any player choose it, away from the dilemmas in other rounds', async () => {
+  describe('choosing the dilemma of a specific round', () => {
+    it('should let any player choose it, away from the dilemmas in other rounds they see', async () => {
       // Arrange
       const searchDilemmas = vi.fn(async () => ({
         dilemmas: [...FOUND, { ...FOUND[0]!, dilemmaId: 'test-dilemma-9', text: 'La palanca' }],
       }));
       const { t, send } = await renderLobby(
-        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas }),
       );
-      const empty = roundRowsShown(t, 3)[2];
 
       // Act
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
       const picker = screen.getByRole('dialog', { name: t('pickDilemmas.title', { number: 3 }) });
       const taken = await within(picker).findByRole('radio', { name: /La palanca/ });
       fireEvent.click(taken);
@@ -517,7 +684,6 @@ describe('LobbyScreen', () => {
       );
 
       // Assert
-      expect(empty).toBe('3La elige un jugadorSi nadie la elige, será aleatoriaElegir');
       expect(taken.getAttribute('aria-disabled')).toBe('true');
       expect(taken.getAttribute('aria-checked')).toBe('false');
       expect(taken.textContent).toContain(t('pickDilemmas.taken', { number: 1 }));
@@ -534,12 +700,10 @@ describe('LobbyScreen', () => {
       // Arrange
       const searchDilemmas = vi.fn(async () => ({ dilemmas: [...FOUND] }));
       const { t, send } = await renderLobby(
-        aRoom({ rounds: MIXED_ROUNDS }),
+        aRoom({ rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas }),
       );
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
 
       // Act
       fireEvent.click(await screen.findByRole('radio', { name: /TestText1/ }));
@@ -556,11 +720,9 @@ describe('LobbyScreen', () => {
     it('should close the picker once someone else fills the round meanwhile', async () => {
       // Arrange
       const searchDilemmas = vi.fn(async () => ({ dilemmas: [...FOUND] }));
-      const room = aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS });
+      const room = aRoom({ ...AS_LUIS, rounds: TO_CHOOSE });
       const { t, deliver } = await renderLobby(room, fakeRoomApi({ searchDilemmas }));
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
       await screen.findByRole('radio', { name: /TestText1/ });
 
       // Act
@@ -571,12 +733,7 @@ describe('LobbyScreen', () => {
             roomVersion: room.roomVersion + 1,
             rounds: [
               ...MIXED_ROUNDS.slice(0, 2),
-              {
-                roundId: 3,
-                origin: 'players',
-                dilemma: { dilemmaId: 'test-dilemma-1', text: 'TestText1', hasGap: false },
-                chosenByYou: false,
-              },
+              { roundId: 3, origin: 'specific', putBy: 'another', dilemma: null, hasGap: false },
             ],
           }),
         ),
@@ -588,7 +745,7 @@ describe('LobbyScreen', () => {
 
     it('should say why the dilemma could not be chosen', async () => {
       // Arrange
-      const { t, deliver } = await renderLobby(aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }));
+      const { t, deliver } = await renderLobby(aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }));
 
       // Act
       act(() => deliver({ type: 'error', command: 'choose-round-dilemma', code: 'round-taken' }));
@@ -601,12 +758,10 @@ describe('LobbyScreen', () => {
       // Arrange
       const searchDilemmas = vi.fn(async () => ({ dilemmas: [...FOUND] }));
       const { t, send } = await renderLobby(
-        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas }),
       );
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
 
       // Act
       const first = await screen.findByRole('radio', { name: /TestText1/ });
@@ -626,14 +781,12 @@ describe('LobbyScreen', () => {
       const withGap = { ...FOUND[0]!, text: 'Le mientes a {gap}' };
       const searchDilemmas = vi.fn(async () => ({ dilemmas: [withGap] }));
       const { t } = await renderLobby(
-        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas }),
       );
 
       // Act
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
 
       // Assert
       const card = await screen.findByRole('radio', { name: /Le mientes a/ });
@@ -648,12 +801,10 @@ describe('LobbyScreen', () => {
         calls++ < 2 ? Promise.resolve({ dilemmas: [...FOUND] }) : new Promise<never>(() => {}),
       );
       const { t } = await renderLobby(
-        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas }),
       );
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
       await screen.findByRole('radio', { name: /TestText1/ });
       const categories = screen.getByRole('radiogroup', { name: t('pickDilemmas.categories') });
       const search = screen.getByRole('searchbox', { name: t('pickDilemmas.search') });
@@ -682,12 +833,10 @@ describe('LobbyScreen', () => {
         after === 'TestNext' ? { dilemmas: [second!] } : { dilemmas: [first!], next: 'TestNext' },
       );
       const { t } = await renderLobby(
-        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas }),
       );
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
       await screen.findByRole('radio', { name: /TestText1/ });
 
       // Act
@@ -713,12 +862,10 @@ describe('LobbyScreen', () => {
         return { dilemmas: [second!] };
       });
       const { t } = await renderLobby(
-        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas }),
       );
-      fireEvent.click(
-        screen.getByRole('button', { name: t('lobby.rounds.chooseLabel', { number: 3 }) }),
-      );
+      openPicker(t, 3);
       await screen.findByRole('radio', { name: /TestText1/ });
 
       // Act
@@ -731,6 +878,107 @@ describe('LobbyScreen', () => {
 
       // Assert
       expect(await screen.findByRole('radio', { name: /TestText2/ })).toBeDefined();
+    });
+    it('should open on the dilemmas of a player who has some, those in review not to be put', async () => {
+      // Arrange
+      const searchDilemmas = vi.fn(async () => ({ dilemmas: [FOUND[0]!] }));
+      const myDilemmas = vi.fn(async () => [
+        {
+          dilemmaId: 'test-dilemma-1',
+          language: 'es' as const,
+          text: 'TestText1',
+          status: 'private' as const,
+          changesInReview: false,
+          category: 'honesty' as const,
+          minimumAge: 16 as const,
+          compromising: false,
+          hasGap: false,
+        },
+        {
+          dilemmaId: 'test-waiting',
+          language: 'es' as const,
+          text: 'TestWaiting',
+          status: 'in-review' as const,
+          changesInReview: false,
+          category: 'loyalty' as const,
+          minimumAge: 16 as const,
+          compromising: false,
+          hasGap: false,
+        },
+      ]);
+      const { t } = await renderLobby(
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
+        fakeRoomApi({ searchDilemmas, myDilemmas }),
+        { account: SIGNED_IN },
+      );
+      await waitFor(() => expect(screen.getByText(t('lobby.rounds.helpNominal'))).toBeDefined());
+
+      // Act
+      await waitFor(() => openPicker(t, 3));
+      const waiting = await screen.findByRole('radio', { name: /TestWaiting/ });
+
+      // Assert
+      expect(
+        screen.getByRole('tab', { name: t('pickDilemmas.mine') }).getAttribute('aria-selected'),
+      ).toBe('true');
+      expect(searchDilemmas).toHaveBeenCalledWith('test-room-id', { mine: true });
+      expect(screen.getByText(t('pickDilemmas.mineHint'))).toBeDefined();
+      expect(waiting.getAttribute('aria-disabled')).toBe('true');
+      expect(waiting.textContent).toContain(t('pickDilemmas.inReview'));
+    });
+
+    it('should invite a player without an account to sign in from their dilemmas', async () => {
+      // Arrange
+      const searchDilemmas = vi.fn(async () => ({ dilemmas: [...FOUND] }));
+      const { t, location } = await renderLobby(
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
+        fakeRoomApi({ searchDilemmas }),
+      );
+      openPicker(t, 3);
+      await screen.findByRole('radio', { name: /TestText1/ });
+
+      // Act
+      fireEvent.click(screen.getByRole('tab', { name: t('pickDilemmas.mine') }));
+      const invited = screen.getByText(t('pickDilemmas.signInTitle'));
+      fireEvent.click(screen.getByRole('button', { name: t('account.signIn') }));
+
+      // Assert
+      expect(invited).toBeDefined();
+      expect(location()).toBe('/sign-in');
+    });
+
+    it('should make the round a new one to create the first dilemma of a player who has none', async () => {
+      // Arrange
+      const searchDilemmas = vi.fn(async (_roomId: string, { mine }: { mine?: boolean }) => ({
+        dilemmas: mine ? [] : [...FOUND],
+      }));
+      const { t, send } = await renderLobby(
+        aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
+        fakeRoomApi({ searchDilemmas }),
+        { account: SIGNED_IN },
+      );
+      await waitFor(() => openPicker(t, 3));
+      await screen.findByRole('radio', { name: /TestText1/ });
+
+      // Act
+      fireEvent.click(screen.getByRole('tab', { name: t('pickDilemmas.mine') }));
+      fireEvent.click(await screen.findByRole('button', { name: t('pickDilemmas.create') }));
+
+      // Assert
+      expect(send).toHaveBeenCalledWith({
+        type: 'change-rounds',
+        rounds: [
+          { id: 1, origin: 'specific' },
+          {
+            id: 2,
+            origin: 'random',
+            categories: null,
+            content: { age: 'any', compromising: 'any' },
+          },
+          { id: 3, origin: 'new' },
+        ],
+      });
+      expect(screen.getByRole('heading', { name: t('myDilemmas.editor.newTitle') })).toBeDefined();
     });
   });
 
@@ -840,7 +1088,7 @@ describe('LobbyScreen', () => {
   });
 
   describe('the lobby of a rematch', () => {
-    it('should tell the host which random round has no dilemmas left to play, and let them change it', async () => {
+    it('should tell which random round has no dilemmas left to play, and unfold its categories', async () => {
       // Arrange
       const rounds: LobbyRoundDto[] = [
         {
@@ -859,16 +1107,19 @@ describe('LobbyScreen', () => {
         },
       ];
 
+      const { t } = await renderLobby(aRoom({ ...AS_LUIS, rounds }));
+
       // Act
-      const { t } = await renderLobby(aRoom({ rounds }));
+      fireEvent.click(screen.getByRole('button', { name: t('lobby.changeCategories') }));
 
       // Assert
       expect(screen.getByTestId('rounds-without-new-dilemmas').textContent).toContain(
         t('lobby.noNewDilemmasNotice', { round: 2 }),
       );
       expect(screen.getByText(t('lobby.noNewDilemmas'))).toBeDefined();
-      fireEvent.click(screen.getByRole('button', { name: t('lobby.changeCategories') }));
-      expect(await screen.findByRole('dialog')).toBeDefined();
+      expect(
+        screen.getByRole('group', { name: t('settings.rounds.categories', { number: 2 }) }),
+      ).toBeDefined();
     });
   });
 });

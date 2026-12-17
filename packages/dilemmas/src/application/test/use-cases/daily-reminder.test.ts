@@ -424,6 +424,7 @@ describe('the daily reminder among the personal data', () => {
       repository,
       new InMemoryWorldPointsRepository(),
       new InMemoryWorldNicknameRepository(),
+      new InMemoryDilemmaRepository(),
     );
     const erase = new EraseDilemmasDataUseCase(
       results,
@@ -431,6 +432,7 @@ describe('the daily reminder among the personal data', () => {
       repository,
       new InMemoryWorldPointsRepository(),
       new InMemoryWorldNicknameRepository(),
+      { deleteAllOf: async () => {} },
     );
 
     expect((await exported.execute('ana'))?.dailyReminder).toEqual({

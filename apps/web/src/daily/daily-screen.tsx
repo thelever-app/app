@@ -195,7 +195,12 @@ function DailyVote({
         </>
       ) : (
         <DilemmaCard
-          dilemma={{ ...dilemma, options: [...dilemma.options], personInTheGap: null }}
+          dilemma={{
+            ...dilemma,
+            options: [...dilemma.options],
+            personInTheGap: null,
+            private: false,
+          }}
           savedVote={optionId}
           anonymous
           privacy={t('daily.private')}

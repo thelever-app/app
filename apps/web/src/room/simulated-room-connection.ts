@@ -15,6 +15,7 @@ import {
   AnswerDilemmaUseCase,
   ChangeProfileUseCase,
   ChangeRoomSettingsUseCase,
+  ChangeRoundsUseCase,
   ChooseRoundDilemmaUseCase,
   ClearRoundDilemmaUseCase,
   ConnectionChangedEvent,
@@ -72,6 +73,7 @@ import {
 } from '@thelever-app/game/in-memory';
 import {
   type CategoryDto,
+  type ChangeRoundsDto,
   type ChangeSettingsDto,
   ClientMessageDto,
   ServerMessageDto,
@@ -174,22 +176,18 @@ function avatarNumber(index: number): {
   };
 }
 
-/**
- * The parts of the configuration a message changes: those it carries, none left undefined, and a
- * new round without an id, as the room server reads them.
- */
+/** The parts of the settings a message changes: those it carries, none left undefined. */
 function onlyGiven(changes: ChangeSettingsDto['changes']): RoomSettingsChanges {
-  const { rounds, ...rest } = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(changes).filter(([, value]) => value !== undefined),
-  ) as Omit<RoomSettingsChanges, 'rounds'> & Pick<ChangeSettingsDto['changes'], 'rounds'>;
-  return {
-    ...rest,
-    ...(rounds && {
-      rounds: rounds.map(({ id, ...round }): RoundChange =>
-        id === undefined ? round : { id, ...round },
-      ),
-    }),
-  };
+  ) as RoomSettingsChanges;
+}
+
+/** The rounds a message sets, a new one without an id, as the room server reads them. */
+function roundChanges(rounds: ChangeRoundsDto['rounds']): RoundChange[] {
+  return rounds.map(({ id, ...round }): RoundChange =>
+    id === undefined ? round : { id, ...round },
+  );
 }
 
 /**
@@ -258,7 +256,8 @@ export class SimulatedRoomConnection implements RoomConnection {
       getGameState: new GetGameStateUseCase(rooms, games, catalog, likes),
       searchDilemmas: new SearchDilemmasUseCase(rooms, catalog),
       changeProfile: new ChangeProfileUseCase(rooms, notifier),
-      changeSettings: new ChangeRoomSettingsUseCase(rooms, catalog, notifier),
+      changeSettings: new ChangeRoomSettingsUseCase(rooms, notifier),
+      changeRounds: new ChangeRoundsUseCase(rooms, notifier),
       chooseRoundDilemma: new ChooseRoundDilemmaUseCase(rooms, catalog, notifier),
       clearRoundDilemma: new ClearRoundDilemmaUseCase(rooms, notifier),
       expelPlayer: new ExpelPlayerUseCase(rooms, notifier),
@@ -393,10 +392,12 @@ export class SimulatedRoomConnection implements RoomConnection {
     readonly category?: CategoryDto;
     readonly q?: string;
     readonly after?: string;
+    readonly mine?: boolean;
   }): Promise<SearchDilemmasResponseDto> {
     const page = await this.#useCases.searchDilemmas.execute({
       roomId: this.#roomId,
       identity: SELF_IDENTITY,
+      ...(criteria.mine && { mine: true }),
       ...(criteria.category && { category: criteria.category }),
       ...(criteria.q && { text: criteria.q }),
       ...(criteria.after && { after: criteria.after }),
@@ -572,6 +573,13 @@ export class SimulatedRoomConnection implements RoomConnection {
           roomId,
           playerId,
           changes: onlyGiven(message.changes),
+        });
+        return;
+      case 'change-rounds':
+        await useCases.changeRounds.execute({
+          roomId,
+          playerId,
+          rounds: roundChanges(message.rounds),
         });
         return;
       case 'choose-round-dilemma':

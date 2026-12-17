@@ -15,10 +15,12 @@ export type { DilemmaOrigin } from '../vos/round.vo.ts';
 
 export interface ComposedDilemma {
   readonly dilemmaId: string;
-  /** A round of the players nobody chose a dilemma for, or whose dilemma was left out, is random. */
+  /** A round without a dilemma, or whose dilemma was left out, is random. */
   readonly origin: DilemmaOrigin;
-  /** The player who chose it, in a round of the players; null in the others. */
+  /** The player who put it in its round; null for a random one. */
   readonly chosenBy: string | null;
+  /** Whether it is a private dilemma, of the player who put it. */
+  readonly private: boolean;
 }
 
 /**
@@ -176,7 +178,12 @@ export function composeGame(input: ComposeGameInput, randomness: Randomness): Co
   const fixed = rounds.map((round) => fixedDilemmaOf(round, chosenDilemmas, playsTheGap));
   const composed: (ComposedDilemma | null)[] = fixed.map((dilemma) =>
     dilemma
-      ? { dilemmaId: dilemma.dilemmaId, origin: dilemma.origin, chosenBy: dilemma.chosenBy }
+      ? {
+          dilemmaId: dilemma.dilemmaId,
+          origin: dilemma.origin,
+          chosenBy: dilemma.chosenBy,
+          private: dilemma.dilemma.private,
+        }
       : null,
   );
   const placed: (CandidateDilemma | null)[] = fixed.map((dilemma) => dilemma?.dilemma ?? null);
@@ -231,7 +238,12 @@ export function composeGame(input: ComposeGameInput, randomness: Randomness): Co
     if (!best) return;
     used.add(best.dilemma.dilemmaId);
     placed[position] = best.dilemma;
-    composed[position] = { dilemmaId: best.dilemma.dilemmaId, origin: 'random', chosenBy: null };
+    composed[position] = {
+      dilemmaId: best.dilemma.dilemmaId,
+      origin: 'random',
+      chosenBy: null,
+      private: false,
+    };
   };
 
   const toDraw = composed.flatMap((dilemma, position) => (dilemma ? [] : [position]));
@@ -275,41 +287,28 @@ type Pool = 'inCatalog' | 'inExploration';
 interface FixedDilemma {
   readonly dilemmaId: string;
   readonly dilemma: LobbyDilemma;
-  readonly origin: 'specific' | 'players';
+  readonly origin: Exclude<DilemmaOrigin, 'random'>;
+  /** Null once the player who put it was expelled. */
   readonly chosenBy: string | null;
 }
 
 /**
- * The dilemma a round plays without drawing it: the specific one, or the one a player chose; none
- * for a dilemma with the gap in a room without the players it needs.
+ * The dilemma a round plays without drawing it: the one a player put in it; none for a dilemma
+ * with the gap in a room without the players it needs.
  */
 function fixedDilemmaOf(
   round: RoundSnapshot,
   chosenDilemmas: readonly ChosenDilemma[],
   playsTheGap: boolean,
 ): FixedDilemma | null {
-  const found: FixedDilemma | null =
-    round.origin === 'specific'
-      ? {
-          dilemmaId: round.dilemma.dilemmaId,
-          dilemma: round.dilemma,
-          origin: 'specific',
-          chosenBy: null,
-        }
-      : round.origin === 'players'
-        ? chosenFor(round.id, chosenDilemmas)
-        : null;
-  return found && (playsTheGap || !found.dilemma.hasGap) ? found : null;
-}
-
-function chosenFor(roundId: number, chosenDilemmas: readonly ChosenDilemma[]): FixedDilemma | null {
-  const chosen = chosenDilemmas.find((dilemma) => dilemma.roundId === roundId);
-  if (!chosen) return null;
+  if (round.origin === 'random') return null;
+  const chosen = chosenDilemmas.find((dilemma) => dilemma.roundId === round.id);
+  if (!chosen || (!playsTheGap && chosen.hasGap)) return null;
   const { dilemmaId, type, scale, minimumAge, hasGap, compromising, playerId } = chosen;
   return {
     dilemmaId,
-    dilemma: { dilemmaId, type, scale, minimumAge, hasGap, compromising },
-    origin: 'players',
+    dilemma: { dilemmaId, type, scale, minimumAge, hasGap, compromising, private: chosen.private },
+    origin: round.origin,
     chosenBy: playerId,
   };
 }

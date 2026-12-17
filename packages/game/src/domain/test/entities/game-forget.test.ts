@@ -48,6 +48,7 @@ function gameOf(nicknames: readonly string[]): Game {
     fixedOrder: true,
     origin: 'random',
     chosenBy: null,
+    private: false,
   }));
   const game = Game.create(
     { roomId: 'TestRoomId', dilemmas, settings: NOMINAL },

@@ -1,7 +1,7 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { FactsTranslator, Language } from '@thelever-app/moderation';
 import { z } from 'zod';
-import type { MessagesParser } from '../catalog-import/anthropic-translator.ts';
+import type { MessagesParser } from '../../translation/anthropic-translator.ts';
 
 /** The model that translates the catalog: the facts are a sentence or two. */
 const MODEL = 'claude-haiku-5-5';

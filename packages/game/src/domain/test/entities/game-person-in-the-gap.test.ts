@@ -49,6 +49,7 @@ function gameOfFour(settings: GameSettings = NOMINAL): { game: Game; person: str
       fixedOrder: false,
       origin: 'random',
       chosenBy: null,
+      private: false,
     },
   ];
   const game = Game.create(

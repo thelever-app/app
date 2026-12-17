@@ -1,4 +1,5 @@
 import { ArgumentsDoNotMatchOptionsError } from '../errors/arguments-do-not-match-options.error.ts';
+import { NotAPrivateDilemmaError } from '../errors/not-a-private-dilemma.error.ts';
 import { NotAnOriginalError } from '../errors/not-an-original.error.ts';
 import { NotItsOriginalError } from '../errors/not-its-original.error.ts';
 import { SameLanguageTranslationError } from '../errors/same-language-translation.error.ts';
@@ -69,7 +70,27 @@ export interface VersionSnapshot {
   readonly translation?: Translation;
   /** For the public web; adding or changing them makes no new version. */
   readonly arguments?: ArgumentsSnapshot;
+  /** Only in a version the curation team rejected: why, for its creator. */
+  readonly rejection?: Rejection;
 }
+
+/** Why the curation team rejected a version of a private dilemma, as its creator reads it. */
+export interface Rejection {
+  /** What the team saw, in every language of the app. */
+  readonly facts: Readonly<Record<string, string>>;
+  /** The section of the terms of use. */
+  readonly rule: string;
+  readonly decidedAt: Date;
+}
+
+/** What the automatic filter said of a dilemma of a player it did not reject. */
+export type FilterOutcome = 'approved' | 'doubtful';
+
+/** What a player writes of a dilemma, with how the app classified it. */
+export type PlayerContent = {
+  readonly text: string;
+  readonly options: readonly { readonly id?: string; readonly text: string }[];
+} & Classification;
 
 export interface DilemmaSnapshot {
   readonly id: string;
@@ -85,6 +106,11 @@ export interface DilemmaSnapshot {
   readonly version: VersionSnapshot;
   /** Only while Moderation keeps it out of new games. */
   readonly moderation?: Moderation;
+  /**
+   * Only in a private dilemma of a player: the changes the filter found doubtful, in review until
+   * the curation team decides, while games play the current version.
+   */
+  readonly pending?: VersionSnapshot;
 }
 
 /**
@@ -131,7 +157,7 @@ export class Dilemma {
   readonly #publicId: IdVO;
   readonly #language: LanguageVO;
   #name: TextVO | undefined;
-  readonly #creator: Creator;
+  #creator: Creator;
   readonly #visibility: Visibility;
   #version: VersionVO;
   #status: DilemmaStatus;
@@ -139,6 +165,8 @@ export class Dilemma {
   #translation: Translation | undefined;
   #arguments: ArgumentsVO | undefined;
   #moderation: Moderation | undefined;
+  #rejection: Rejection | undefined;
+  #pending: { readonly version: VersionVO; readonly status: DilemmaStatus } | undefined;
 
   private constructor(snapshot: DilemmaSnapshot) {
     this.#id = new IdVO(snapshot.id);
@@ -159,6 +187,14 @@ export class Dilemma {
       snapshot.version.arguments === undefined
         ? undefined
         : new ArgumentsVO(snapshot.version.arguments);
+    this.#rejection = snapshot.version.rejection;
+    this.#pending =
+      snapshot.pending === undefined
+        ? undefined
+        : {
+            version: new VersionVO(snapshot.pending.number, snapshot.pending),
+            status: snapshot.pending.status,
+          };
   }
 
   /** The curation team writes it: it is public and goes straight to the catalog. */
@@ -195,6 +231,32 @@ export class Dilemma {
   }
 
   /**
+   * A player writes it for their own rooms: private, and approved or in review as the automatic
+   * filter said. Options get their ids here.
+   */
+  static createPrivate(
+    { text, options, language, ...classification }: PlayerContent & { readonly language: string },
+    identity: string,
+    filter: FilterOutcome,
+    idGenerator: IdGenerator,
+  ): Dilemma {
+    const id = idGenerator.generate();
+    const version = new VersionVO(1, {
+      text,
+      options: options.map((option) => ({ id: idGenerator.generate(), text: option.text })),
+      ...classification,
+    });
+    return new Dilemma({
+      id,
+      publicId: idGenerator.generate(),
+      language,
+      creator: { type: 'player', identity },
+      visibility: 'private',
+      version: { ...Dilemma.#snapshotOf(version), status: Dilemma.#statusAfter(filter) },
+    });
+  }
+
+  /**
    * A dilemma of its own that translates the current version of an original, automatically:
    * with the classification, the creator and the visibility of the original, and its option n
    * translating option n of the original.
@@ -226,7 +288,7 @@ export class Dilemma {
       visibility: original.visibility,
       version: {
         ...Dilemma.#snapshotOf(version),
-        status: Dilemma.#statusOfANewVersion(original.creator),
+        status: original.#statusOfItsTranslations(),
         translationOf: { dilemmaId: original.id, version: original.version },
         translation: 'automatic',
       },
@@ -317,6 +379,129 @@ export class Dilemma {
   /** Whether every player sees its options in their order instead of shuffled. */
   get fixedOrder(): boolean {
     return this.#version.fixedOrder;
+  }
+
+  /** Of the current version, once the curation team rejected it. */
+  get rejection(): Rejection | undefined {
+    return this.#rejection;
+  }
+
+  /** The changes in review of a private dilemma, if it has any. */
+  get pending(): VersionSnapshot | undefined {
+    return (
+      this.#pending && {
+        ...Dilemma.#snapshotOf(this.#pending.version),
+        status: this.#pending.status,
+      }
+    );
+  }
+
+  /** Whether it is a private dilemma of that player. */
+  isPrivateOf(identity: string): boolean {
+    return (
+      this.#visibility === 'private' &&
+      this.#creator.type === 'player' &&
+      this.#creator.identity === identity
+    );
+  }
+
+  /**
+   * Its creator changes a private dilemma, with what the automatic filter said of the changes: a
+   * new version, approved at once, or in review. Changes in review of an approved dilemma wait
+   * apart while games play the current version; of one never approved, they are the current
+   * version. Changes replace any in review. Says whether anything changed: nothing does if the
+   * content is the one it has, or has in review.
+   */
+  edit(content: PlayerContent, filter: FilterOutcome, idGenerator: IdGenerator): boolean {
+    this.#ensurePrivateOriginal();
+    const latest = this.#pending?.version ?? this.#version;
+    const unknown = content.options.find(({ id }) => id !== undefined && !latest.hasOption(id));
+    if (unknown?.id !== undefined) throw new UnknownOptionError(unknown.id);
+    const { text, options, ...classification } = content;
+    const next = new VersionVO(latest.number + 1, {
+      text,
+      options: options.map((option) => ({
+        id: option.id ?? idGenerator.generate(),
+        text: option.text,
+      })),
+      ...classification,
+    });
+    if (next.hasSameContentAs(latest)) return false;
+
+    const status = Dilemma.#statusAfter(filter);
+    const playable = this.#playableStatus() === 'approved';
+    if (status === 'in-review' && playable) {
+      this.#pending = { version: next, status };
+      return true;
+    }
+    this.#pending = undefined;
+    this.#version = next;
+    // What the team said withdrawing it still stands: an edit does not bring it back.
+    if (this.#moderation?.by !== 'withdrawn') this.#rejection = undefined;
+    this.#arguments = undefined;
+    if (this.#moderation) this.#moderation = { ...this.#moderation, statusBefore: status };
+    else this.#status = status;
+    return true;
+  }
+
+  /**
+   * The curation team approves that version of a private dilemma: changes in review become the
+   * current version, or a first version in review is played. False if that version no longer
+   * waits for it.
+   */
+  approveVersion(number: number): boolean {
+    if (this.#pending?.version.number === number) {
+      this.#version = this.#pending.version;
+      this.#pending = undefined;
+      this.#arguments = undefined;
+      this.#setPlayableStatus('approved');
+      return true;
+    }
+    if (this.#version.number !== number || this.#playableStatus() !== 'in-review') return false;
+    this.#setPlayableStatus('approved');
+    return true;
+  }
+
+  /**
+   * The curation team rejects that version of a private dilemma: changes in review are discarded,
+   * and a version in review stays rejected with the reasons. False if that version no longer
+   * waits for it.
+   */
+  rejectVersion(number: number, rejection: Rejection): boolean {
+    if (this.#pending?.version.number === number) {
+      this.#pending = undefined;
+      return true;
+    }
+    if (this.#version.number !== number || this.#playableStatus() !== 'in-review') return false;
+    this.#setPlayableStatus('rejected');
+    this.#rejection = rejection;
+    return true;
+  }
+
+  /** Its creator discards the changes in review: games keep playing the current version. */
+  discardChanges(): boolean {
+    if (!this.#pending) return false;
+    this.#pending = undefined;
+    return true;
+  }
+
+  /**
+   * Its creator deletes a private dilemma someone reported: withdrawn for good, and no longer
+   * theirs, while the version reported is kept for the report.
+   */
+  withdrawAndUnlink(): void {
+    this.#pending = undefined;
+    this.withdrawByModeration();
+    this.#creator = { type: 'unlinked-player' };
+  }
+
+  /**
+   * A translation of a private dilemma takes the status of its original, which the curation team
+   * approves or rejects for all of them. Nothing changes in any other dilemma.
+   */
+  followStatusOf(original: Dilemma): void {
+    if (this.#translationOf?.dilemmaId !== original.id || this.#visibility !== 'private') return;
+    this.#setPlayableStatus(original.#playableStatus());
   }
 
   /** Whether a player under 18 may get the dilemma, at its current version. */
@@ -462,13 +647,17 @@ export class Dilemma {
     this.#moderation = undefined;
   }
 
-  /** The team withdrew it: out of new games for good, whatever the catalog says. */
-  withdrawByModeration(): void {
+  /**
+   * The team withdrew it: out of new games for good, whatever the catalog says. The statement of
+   * reasons, if the team gave one, is for its creator.
+   */
+  withdrawByModeration(statement?: Rejection): void {
     this.#moderation = {
       by: 'withdrawn',
       statusBefore: this.#moderation?.statusBefore ?? this.#status,
     };
     this.#status = 'withdrawn';
+    if (statement) this.#rejection = statement;
   }
 
   get moderation(): Moderation | undefined {
@@ -514,8 +703,10 @@ export class Dilemma {
           ? {}
           : { translationOf: this.#translationOf, translation: this.#translation! }),
         ...(this.#arguments === undefined ? {} : { arguments: this.#arguments.toSnapshot() }),
+        ...(this.#rejection === undefined ? {} : { rejection: this.#rejection }),
       },
       ...(this.#moderation === undefined ? {} : { moderation: this.#moderation }),
+      ...(this.#pending === undefined ? {} : { pending: this.pending! }),
     };
   }
 
@@ -529,6 +720,34 @@ export class Dilemma {
     if (!this.#moderation) return status;
     this.#moderation = { ...this.#moderation, statusBefore: status };
     return this.#moderation.by;
+  }
+
+  /** A version of a player the filter approved is played at once; a doubtful one waits. */
+  static #statusAfter(filter: FilterOutcome): DilemmaStatus {
+    return filter === 'approved' ? 'approved' : 'in-review';
+  }
+
+  /** What its translations start at: a private dilemma's own, as a new version of anyone's else. */
+  #statusOfItsTranslations(): DilemmaStatus {
+    return this.#visibility === 'private'
+      ? this.#playableStatus()
+      : Dilemma.#statusOfANewVersion(this.#creator);
+  }
+
+  /** Its status without Moderation, which keeps what it took out with the status it had. */
+  #playableStatus(): DilemmaStatus {
+    return this.#moderation?.statusBefore ?? this.#status;
+  }
+
+  #setPlayableStatus(status: DilemmaStatus): void {
+    if (this.#moderation) this.#moderation = { ...this.#moderation, statusBefore: status };
+    else this.#status = status;
+  }
+
+  #ensurePrivateOriginal(): void {
+    if (this.#visibility !== 'private' || this.#creator.type !== 'player' || this.#translationOf) {
+      throw new NotAPrivateDilemmaError(this.id);
+    }
   }
 
   /** Only what the curation team writes skips the filter; anything else is reviewed. */
@@ -551,7 +770,8 @@ export class Dilemma {
 
   /** A new version of a translation, of the current version of its original and automatic. */
   #followVersionOf(original: Dilemma): void {
-    this.#status = this.#statusOfANewVersionOfThis();
+    if (this.#visibility === 'private') this.#setPlayableStatus(original.#playableStatus());
+    else this.#status = this.#statusOfANewVersionOfThis();
     this.#translationOf = { dilemmaId: original.id, version: original.version };
     this.#translation = 'automatic';
   }

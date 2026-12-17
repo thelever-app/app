@@ -71,8 +71,9 @@ function gameOfThree(settings: GameSettings = NOMINAL, randomness = new KeepOrde
       optionIds: OPTIONS,
       hasGap: index === 1,
       fixedOrder: false,
-      origin: index === 2 ? 'players' : 'random',
+      origin: index === 2 ? 'new' : 'random',
       chosenBy: index === 2 ? 'Luis' : null,
+      private: index === 2,
     }),
   );
   const game = Game.create(
@@ -164,6 +165,7 @@ describe('Game, by rounds', () => {
               fixedOrder: true,
               origin: 'random',
               chosenBy: null,
+              private: false,
             },
           ],
           settings: NOMINAL,
@@ -1222,6 +1224,7 @@ describe('Game, by rounds', () => {
               fixedOrder: false,
               origin: 'random',
               chosenBy: null,
+              private: false,
             },
           ],
           settings: NOMINAL,
@@ -1397,6 +1400,20 @@ describe('Game, by rounds', () => {
       expect(game.revealOf(1).personInTheGap).toBe(game.personInTheGap('TestDilemma2'));
     });
 
+    it('should show whether the dilemma is the private dilemma of who put it', () => {
+      // Arrange
+      const game = gameOfThree();
+      for (const position of [0, 1]) {
+        everyoneAnswers(game);
+        game.moveOn('Ana', position, AT);
+      }
+      everyoneAnswers(game);
+
+      // Act & Assert
+      expect(game.revealOf(2).private).toBe(true);
+      expect(game.revealOf(0).private).toBe(false);
+    });
+
     it('should show only the distribution in an anonymous room, and hide it with fewer than 3 votes', () => {
       // Arrange
       const game = gameOfThree(ANONYMOUS);
@@ -1435,5 +1452,46 @@ describe('Game, by rounds', () => {
       // Assert
       expect(restored.toSnapshot()).toEqual(game.toSnapshot());
     });
+  });
+});
+
+describe('Game.privatePlays', () => {
+  /** The game moves on to the round at that position, everyone answering the rounds before. */
+  function playUntil(game: Game, position: number): void {
+    while ((game.round?.position ?? 0) < position) {
+      everyoneAnswers(game);
+      game.moveOn('Ana', game.round!.position, AT);
+    }
+  }
+
+  it('should give nothing of a private dilemma not revealed yet', () => {
+    // Arrange
+    const game = gameOfThree();
+    playUntil(game, 2);
+
+    // Act & Assert
+    expect(game.privatePlays).toEqual([]);
+  });
+
+  it('should give the position of each vote and the emoji of each reaction of a private dilemma revealed, without who', () => {
+    // Arrange
+    const game = gameOfThree();
+    playUntil(game, 2);
+    everyoneAnswers(game, { Ana: 'TestRun', Luis: 'TestPull', Marta: 'TestRun' });
+    game.react('Luis', 2, { kind: 'dilemma' }, '😮', SEAL);
+    game.react('Ana', 2, { kind: 'vote', playerId: 'Luis' }, '❤️', SEAL);
+
+    // Act
+    const plays = game.privatePlays;
+
+    // Assert
+    expect(plays).toEqual([
+      {
+        dilemmaId: 'TestDilemma3',
+        version: 1,
+        positions: [2, 0, 2],
+        reactions: ['😮', '❤️'],
+      },
+    ]);
   });
 });

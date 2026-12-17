@@ -1,3 +1,4 @@
+import { AccountRequiredError } from '../identity/account-errors.ts';
 import type { RequestHandler, Response } from 'express';
 import type { AccessGate } from '../identity/access-gate.ts';
 import type { AppCheckVerifier } from '../identity/app-check-verifier.ts';
@@ -51,4 +52,10 @@ export function hasAccount(res: Response): boolean {
     throw new Error('The route is not behind the authentication');
   }
   return hasAccount;
+}
+
+/** The identity of the caller, who must have an account. */
+export function accountOf(res: Response): string {
+  if (!hasAccount(res)) throw new AccountRequiredError();
+  return identityOf(res);
 }

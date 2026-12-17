@@ -29,11 +29,14 @@ export type PublishedVersions = readonly LegalDocumentVersion[];
  * split of the group, beyond 24 hours: given again too. The fifth tells of the world ranking of
  * the daily dilemma, whose points of the predictions are kept 8 weeks and seen by everyone under
  * the nickname chosen: given again too. The second terms add the account, which changes nothing
- * for whoever plays without one, so who accepted the first need not accept them.
+ * for whoever plays without one, so who accepted the first need not accept them. The third terms
+ * add the dilemmas the players write, with their rules, the automatic filter and the permission
+ * to keep, translate and show them: new obligations, so they are accepted again.
  */
 export const PUBLISHED_VERSIONS: PublishedVersions = [
   { document: 'terms-of-use', version: 1, asksAgain: true },
   { document: 'terms-of-use', version: 2, asksAgain: false },
+  { document: 'terms-of-use', version: 3, asksAgain: true },
   { document: 'game-consent', version: 1, asksAgain: true },
   { document: 'game-consent', version: 2, asksAgain: true },
   { document: 'game-consent', version: 3, asksAgain: true },

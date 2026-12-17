@@ -163,6 +163,8 @@ describe('the menu of the game', () => {
             personInTheGap: null,
             personInTheGapHits: null,
             chosenBy: null,
+            private: false,
+            createdByYou: false,
             yourDistributionPrediction: null,
             yourPoints: null,
             dilemmaReactions: [],

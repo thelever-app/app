@@ -1,0 +1,50 @@
+/* The rounds of the lobby, as the artboard of the lobby draws them, on the cards of the settings. */
+
+.signage {
+  composes: signage from './lobby-screen.module.css';
+}
+
+.caption {
+  composes: caption from './lobby-screen.module.css';
+}
+
+/* «Crear un dilema»: the signal yellow of the main actions, since it takes the player further. */
+.create {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Another player put the dilemma: what everyone else sees of the round, and the host can empty. */
+.others {
+  margin-right: var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+/* Just now, while this player was on it: dark, as a notice that something changed under them. */
+.others[data-just-taken] {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.othersText {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.others[data-just-taken] .othersText > [aria-hidden='true'] {
+  color: var(--color-primary);
+}
+
+.others[data-just-taken] button {
+  color: var(--color-on-ink);
+}

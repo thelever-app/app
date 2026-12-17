@@ -220,7 +220,8 @@ Then('there is no setting of predictions', async function (this: GameWorld) {
 Then('no round can have the players origin', async function (this: GameWorld) {
   const origins = await this.driver.roundOriginsToSendWith(this.player);
   assert.ok(origins.length > 0, 'no round offers where its dilemma comes from');
-  assert.ok(!origins.includes('players'), 'a round can have the players origin');
+  // The round the players fill in the lobby: a sent game has no lobby.
+  assert.ok(!origins.includes('new'), 'a round can be new');
 });
 
 // The message

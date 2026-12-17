@@ -4,7 +4,8 @@ import { InMemoryMailer } from '../../adapters/in-memory/in-memory-mailer.ts';
 import { InMemoryModerationNoticeRepository } from '../../adapters/in-memory/in-memory-moderation-notice-repository.ts';
 import { InMemoryOutbox } from '../../adapters/in-memory/in-memory-outbox.ts';
 import { LanguageTagFactsTranslator } from '../../adapters/in-memory/language-tag-facts-translator.ts';
-import type { ModeratedDilemmas } from '../ports/moderated-dilemmas.port.ts';
+import { InMemoryAccountEmails } from '../../adapters/in-memory/in-memory-account-emails.ts';
+import type { ModeratedDilemmas, RejectionReasons } from '../ports/moderated-dilemmas.port.ts';
 import type { ModeratedNicknames } from '../ports/moderated-nicknames.port.ts';
 
 /** Test data: the dilemmas Moderation can find, by id, with their text. */
@@ -39,8 +40,31 @@ export class FakeDilemmas implements ModeratedDilemmas {
     this.done.push(`restore ${dilemmaId}`);
   }
 
-  async withdraw(dilemmaId: string): Promise<void> {
+  /** The statement of reasons each withdrawal came with. */
+  readonly withdrawals: { readonly dilemmaId: string; readonly reasons: RejectionReasons }[] = [];
+
+  async withdraw(dilemmaId: string, reasons: RejectionReasons): Promise<void> {
     this.done.push(`withdraw ${dilemmaId}`);
+    this.withdrawals.push({ dilemmaId, reasons });
+  }
+
+  /** The versions of private dilemmas waiting for the team, as `dilemma version`. */
+  readonly waiting = new Set<string>(['TestPrivate 2']);
+  readonly rejections: { readonly key: string; readonly reasons: RejectionReasons }[] = [];
+
+  async approve(dilemmaId: string, version: number): Promise<boolean> {
+    const key = `${dilemmaId} ${version}`;
+    if (!this.waiting.delete(key)) return false;
+    this.done.push(`approve ${key}`);
+    return true;
+  }
+
+  async reject(dilemmaId: string, version: number, reasons: RejectionReasons): Promise<boolean> {
+    const key = `${dilemmaId} ${version}`;
+    if (!this.waiting.delete(key)) return false;
+    this.done.push(`reject ${key}`);
+    this.rejections.push({ key, reasons });
+    return true;
   }
 }
 
@@ -76,6 +100,7 @@ export function moderationTestPorts() {
     translator: new LanguageTagFactsTranslator(),
     dilemmas: new FakeDilemmas(),
     nicknames: new FakeNicknames(),
+    accounts: new InMemoryAccountEmails(),
     idGenerator: { generate: () => `TestId${next++}` },
     clock: {
       now: () => now,

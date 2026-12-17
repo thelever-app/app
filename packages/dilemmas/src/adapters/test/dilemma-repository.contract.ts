@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { DilemmaRepository } from '../../application/ports/dilemma-repository.port.ts';
-import { Dilemma, type DilemmaSnapshot } from '../../domain/entities/dilemma.ts';
+import {
+  Dilemma,
+  type DilemmaSnapshot,
+  type FilterOutcome,
+  type Rejection,
+} from '../../domain/entities/dilemma.ts';
 import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
 import { FixedIdGenerator } from '../../domain/test/support/fixed-id-generator.ts';
 
@@ -149,6 +154,73 @@ function inStatus(dilemma: Dilemma, status: DilemmaSnapshot['version']['status']
   const snapshot = dilemma.toSnapshot();
   return Dilemma.restore({ ...snapshot, version: { ...snapshot.version, status } });
 }
+
+/** A private dilemma of that player, at its first version, as the filter left it. */
+function privateDilemma(
+  id = 'TestPrivateId',
+  identity = 'TestCreatorIdentity',
+  filter: FilterOutcome = 'approved',
+): Dilemma {
+  return Dilemma.createPrivate(
+    {
+      text: `TestTextOf${id}`,
+      language: 'es',
+      options: [{ text: 'TestOption1' }, { text: 'TestOption2' }],
+      category: 'honesty',
+      tags: ['testtag'],
+      minimumAge: 16,
+      type: 'standard',
+      compromising: false,
+      scale: 'everyday',
+      fixedOrder: false,
+    },
+    identity,
+    filter,
+    new FixedIdGenerator(id, `${id}Option1`, `${id}Option2`, `${id}PublicId`),
+  );
+}
+
+/** Its creator changes the text of the dilemma, with what the filter said of the change. */
+function changed(dilemma: Dilemma, text: string, filter: FilterOutcome): Dilemma {
+  dilemma.edit(
+    {
+      text,
+      options: dilemma.options.map(({ id, text: option }) => ({ id, text: option })),
+      category: dilemma.category,
+      tags: [...dilemma.tags],
+      minimumAge: dilemma.minimumAge,
+      type: dilemma.type,
+      compromising: dilemma.compromising,
+      scale: dilemma.scale,
+      fixedOrder: dilemma.fixedOrder,
+    },
+    filter,
+    new FixedIdGenerator(),
+  );
+  return dilemma;
+}
+
+/** A translation of the current version of a private dilemma into that language. */
+function translated(original: Dilemma, language: string): Dilemma {
+  const id = `${original.id}-${language}`;
+  return Dilemma.translate(
+    original,
+    {
+      language,
+      text: `${original.text}-${language}`,
+      options: original.options.map(({ text }) => `${text}-${language}`),
+      tags: [],
+    },
+    new FixedIdGenerator(id, `${id}-option-1`, `${id}-option-2`, `${id}-public`),
+  );
+}
+
+/** Why the curation team rejected a version, with milliseconds so a repository that rounds fails. */
+const REJECTION: Rejection = {
+  facts: { es: 'TestHechos', en: 'TestFacts' },
+  rule: 'TestRule',
+  decidedAt: new Date('2026-12-16T10:00:00.123Z'),
+};
 
 /**
  * What every DilemmaRepository must do, in memory or in PostgreSQL (ADR 0002).
@@ -371,6 +443,177 @@ export function describeDilemmaRepositoryContract(
         // Assert
         expect((await repository.findVersion('TestDilemmaId', 1))?.options).toHaveLength(3);
         expect((await repository.findVersion('TestDilemmaId', 2))?.text).toBe('TestRevisedText');
+      });
+    });
+
+    describe('private dilemmas', () => {
+      it('should keep the changes in review apart from the version games play', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.save(privateDilemma());
+        const withChanges = changed(privateDilemma(), 'TestChangedText', 'doubtful');
+
+        // Act
+        await repository.save(withChanges);
+
+        // Assert
+        const found = await repository.findById('TestPrivateId');
+        expect(found?.toSnapshot()).toEqual(withChanges.toSnapshot());
+        expect(found?.version).toBe(1);
+        expect(found?.pending?.number).toBe(2);
+        expect(found?.pending?.text).toBe('TestChangedText');
+        expect(await repository.findVersion('TestPrivateId', 2)).toBeUndefined();
+        expect((await repository.findVersion('TestPrivateId', 1))?.pending).toBeUndefined();
+      });
+
+      it('should forget the changes in review once discarded, and keep the next ones', async () => {
+        // Arrange
+        const repository = await create();
+        const dilemma = changed(privateDilemma(), 'TestChangedText', 'doubtful');
+        await repository.save(dilemma);
+        dilemma.discardChanges();
+        await repository.save(dilemma);
+        const discarded = await repository.findById('TestPrivateId');
+
+        // Act
+        await repository.save(changed(dilemma, 'TestOtherText', 'doubtful'));
+
+        // Assert
+        expect(discarded?.pending).toBeUndefined();
+        const found = await repository.findById('TestPrivateId');
+        expect(found?.pending?.number).toBe(2);
+        expect(found?.pending?.text).toBe('TestOtherText');
+      });
+
+      it('should play the changes in review once approved, as a new version', async () => {
+        // Arrange
+        const repository = await create();
+        const dilemma = changed(privateDilemma(), 'TestChangedText', 'doubtful');
+        await repository.save(dilemma);
+        dilemma.approveVersion(2);
+
+        // Act
+        await repository.save(dilemma);
+
+        // Assert
+        const found = await repository.findById('TestPrivateId');
+        expect(found?.toSnapshot()).toEqual(dilemma.toSnapshot());
+        expect(found?.pending).toBeUndefined();
+        expect((await repository.findVersion('TestPrivateId', 2))?.text).toBe('TestChangedText');
+        expect((await repository.findVersion('TestPrivateId', 1))?.text).toBe(
+          'TestTextOfTestPrivateId',
+        );
+      });
+
+      it('should keep why the curation team rejected a version, with that version only', async () => {
+        // Arrange
+        const repository = await create();
+        const dilemma = privateDilemma('TestPrivateId', 'TestCreatorIdentity', 'doubtful');
+        await repository.save(dilemma);
+        dilemma.rejectVersion(1, REJECTION);
+        await repository.save(dilemma);
+        const rejected = await repository.findById('TestPrivateId');
+
+        // Act
+        await repository.save(changed(dilemma, 'TestChangedText', 'approved'));
+
+        // Assert
+        expect(rejected?.status).toBe('rejected');
+        expect(rejected?.rejection).toEqual(REJECTION);
+        expect((await repository.findById('TestPrivateId'))?.rejection).toBeUndefined();
+        expect((await repository.findVersion('TestPrivateId', 1))?.rejection).toEqual(REJECTION);
+      });
+
+      it('should keep a dilemma its creator deleted after a report, withdrawn and no longer theirs', async () => {
+        // Arrange
+        const repository = await create();
+        const dilemma = changed(privateDilemma(), 'TestChangedText', 'doubtful');
+        await repository.save(dilemma);
+        dilemma.withdrawAndUnlink();
+
+        // Act
+        await repository.save(dilemma);
+
+        // Assert
+        const found = await repository.findById('TestPrivateId');
+        expect(found?.toSnapshot()).toEqual(dilemma.toSnapshot());
+        expect(found?.creator).toEqual({ type: 'unlinked-player' });
+        expect(await repository.findCreatedBy('TestCreatorIdentity')).toEqual([]);
+      });
+
+      it("should find the originals a player created, the newest first, and no one else's", async () => {
+        // Arrange
+        const repository = await create();
+        const older = privateDilemma('TestOlderId');
+        await repository.save(older);
+        await repository.save(translated(older, 'en'));
+        await repository.save(privateDilemma('TestOthersId', 'TestOtherIdentity'));
+        await repository.save(dilemma());
+        const newer = changed(privateDilemma('TestNewerId'), 'TestChangedText', 'doubtful');
+        await repository.save(newer);
+
+        // Act
+        const found = await repository.findCreatedBy('TestCreatorIdentity');
+
+        // Assert
+        expect(found.map((created) => created.toSnapshot())).toEqual([
+          newer.toSnapshot(),
+          older.toSnapshot(),
+        ]);
+      });
+
+      it('should find every translation of an original, at its current version', async () => {
+        // Arrange
+        const repository = await create();
+        const original = privateDilemma();
+        await repository.save(original);
+        const inEnglish = translated(original, 'en');
+        const inFrench = translated(original, 'fr');
+        for (const translation of [inEnglish, inFrench]) await repository.save(translation);
+        const other = privateDilemma('TestOtherId');
+        await repository.save(other);
+        await repository.save(translated(other, 'en'));
+
+        // Act
+        const found = await repository.findTranslationsOf('TestPrivateId');
+
+        // Assert
+        expect(
+          found
+            .map((translation) => translation.toSnapshot())
+            .sort((a, b) => a.id.localeCompare(b.id)),
+        ).toEqual([inEnglish.toSnapshot(), inFrench.toSnapshot()]);
+        expect(await repository.findTranslationsOf('TestOtherId-en')).toEqual([]);
+      });
+
+      it('should delete a dilemma with every version of it, its translation first', async () => {
+        // Arrange
+        const repository = await create();
+        const original = privateDilemma('TestPrivateId', 'TestCreatorIdentity', 'doubtful');
+        await repository.save(original);
+        original.rejectVersion(1, REJECTION);
+        await repository.save(original);
+        await repository.save(changed(original, 'TestChangedText', 'approved'));
+        await repository.save(changed(original, 'TestOtherText', 'doubtful'));
+        const translation = translated(original, 'en');
+        await repository.save(translation);
+
+        // Act
+        await repository.delete(translation.id);
+        await repository.delete(original.id);
+
+        // Assert
+        expect(await repository.findById('TestPrivateId')).toBeUndefined();
+        expect(await repository.findById('TestPrivateId-en')).toBeUndefined();
+        expect(await repository.findVersion('TestPrivateId', 1)).toBeUndefined();
+        expect(await repository.findCreatedBy('TestCreatorIdentity')).toEqual([]);
+        // Nothing of the versions deleted comes back with a dilemma saved with the same id.
+        const again = privateDilemma();
+        await repository.save(again);
+        expect((await repository.findById('TestPrivateId'))?.toSnapshot()).toEqual(
+          again.toSnapshot(),
+        );
+        expect(await repository.findVersion('TestPrivateId', 2)).toBeUndefined();
       });
     });
 

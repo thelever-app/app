@@ -18,6 +18,8 @@ const NO_DILEMMAS: ModeratedDilemmas = {
   hide: async () => {},
   restore: async () => {},
   withdraw: async () => {},
+  approve: async () => false,
+  reject: async () => false,
 };
 
 function moderation() {

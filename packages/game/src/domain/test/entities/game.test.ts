@@ -34,6 +34,7 @@ const DILEMMAS = ['TestDilemma1', 'TestDilemma2', 'TestDilemma3'].map((dilemmaId
   fixedOrder: false,
   origin: 'random' as const,
   chosenBy: null,
+  private: false,
 }));
 const SETTINGS = {
   ambience: 'classic',
@@ -149,6 +150,7 @@ describe('Game', () => {
         fixedOrder: false,
         origin: 'specific',
         chosenBy: null,
+        private: false,
       });
 
       // Assert
@@ -720,6 +722,7 @@ describe('Game', () => {
                 fixedOrder: false,
                 origin: 'specific',
                 chosenBy: null,
+                private: false,
               },
             ],
             settings: SETTINGS,
@@ -745,6 +748,7 @@ describe('Game', () => {
                   fixedOrder: false,
                   origin: 'specific',
                   chosenBy: null,
+                  private: false,
                 },
               ],
               settings: SETTINGS,
@@ -769,6 +773,7 @@ describe('Game', () => {
               fixedOrder: false,
               origin: 'specific' as const,
               chosenBy: null,
+              private: false,
             })),
             settings: SETTINGS,
           },
@@ -806,7 +811,7 @@ describe('Game', () => {
     it('should keep the settings it copied from its room and how each dilemma got in', () => {
       // Arrange
       const dilemmas = [
-        { ...DILEMMAS[0]!, origin: 'players' as const },
+        { ...DILEMMAS[0]!, origin: 'new' as const, chosenBy: 'TestLuisId', private: true },
         { ...DILEMMAS[1]!, origin: 'specific' as const },
       ];
 
@@ -818,7 +823,16 @@ describe('Game', () => {
 
       // Assert
       expect(game.settings).toEqual(SETTINGS);
-      expect(game.dilemmas.map(({ origin }) => origin)).toEqual(['players', 'specific']);
+      expect(
+        game.dilemmas.map(({ origin, chosenBy, private: isPrivate }) => ({
+          origin,
+          chosenBy,
+          private: isPrivate,
+        })),
+      ).toEqual([
+        { origin: 'new', chosenBy: 'TestLuisId', private: true },
+        { origin: 'specific', chosenBy: null, private: false },
+      ]);
     });
   });
 });

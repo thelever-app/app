@@ -6,6 +6,9 @@ import { Dilemma } from '../../../domain/entities/dilemma.ts';
 import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
 import { FixedIdGenerator } from '../../../domain/test/support/fixed-id-generator.ts';
 
+/** Rooms with none of these dilemmas in their rounds or games. */
+const NO_ROUNDS = { emptyRoundsWith: async () => {}, anyInPlay: async () => false };
+
 const DATA = {
   language: 'es',
   category: 'honesty',
@@ -40,7 +43,7 @@ describe('ModerateDilemmaUseCase', () => {
   it('should hide a dilemma of the catalog with its translations', async () => {
     // Arrange
     const repository = await catalog();
-    const moderate = new ModerateDilemmaUseCase(repository, ['en', 'fr']);
+    const moderate = new ModerateDilemmaUseCase(repository, ['en', 'fr'], NO_ROUNDS);
 
     // Act
     await moderate.execute({ dilemmaId: 'dlm-7-en', action: 'hide' });
@@ -53,7 +56,7 @@ describe('ModerateDilemmaUseCase', () => {
   it('should bring them back, or withdraw them, as the team decides', async () => {
     // Arrange
     const repository = await catalog();
-    const moderate = new ModerateDilemmaUseCase(repository, ['en']);
+    const moderate = new ModerateDilemmaUseCase(repository, ['en'], NO_ROUNDS);
     await moderate.execute({ dilemmaId: 'dlm-7', action: 'hide' });
 
     // Act
@@ -67,7 +70,7 @@ describe('ModerateDilemmaUseCase', () => {
 
   it('should throw an error for a dilemma that does not exist', async () => {
     // Arrange
-    const moderate = new ModerateDilemmaUseCase(await catalog(), ['en']);
+    const moderate = new ModerateDilemmaUseCase(await catalog(), ['en'], NO_ROUNDS);
 
     // Act & Assert
     await expect(moderate.execute({ dilemmaId: 'dlm-8', action: 'hide' })).rejects.toThrow(

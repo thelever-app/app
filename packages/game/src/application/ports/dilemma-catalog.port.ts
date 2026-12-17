@@ -37,8 +37,8 @@ export interface CatalogDilemma {
   readonly hasGap: boolean;
 }
 
-/** Which dilemmas to look for; every criterion given must hold. */
-export interface DilemmaSearch {
+/** Which public dilemmas to look for; every criterion given must hold. */
+export interface PublicDilemmaSearch {
   readonly dilemmaIds?: readonly string[];
   /** Any of them; an empty list finds nothing, and without it every category is searched. */
   readonly categories?: readonly Category[];
@@ -54,8 +54,20 @@ export interface DilemmaSearch {
   readonly includeCompromising: boolean;
 }
 
+/**
+ * Which dilemmas to look for: public ones, or the private dilemmas of their creator that can be
+ * played, at their last approved version.
+ */
+export type DilemmaSearch =
+  | PublicDilemmaSearch
+  | (Omit<PublicDilemmaSearch, 'status'> & {
+      readonly status: 'private';
+      /** The identity of the player who created them. */
+      readonly creator: string;
+    });
+
 /** The criteria a game is put together with: no text, no ids, and how many it draws. */
-export interface CandidateSearch extends Omit<DilemmaSearch, 'text' | 'dilemmaIds'> {
+export interface CandidateSearch extends Omit<PublicDilemmaSearch, 'text' | 'dilemmaIds'> {
   /** At most how many are drawn. */
   readonly count: number;
   /** Whether those with the gap are drawn too: only for a room with the players it needs. */
@@ -89,8 +101,9 @@ export interface CatalogPage {
  */
 export interface DilemmaCatalog {
   /**
-   * The structure the rules of the game need: the current version of each dilemma, the ids of its
-   * options, whether its text or an option has the gap and whether its options keep their order.
+   * The structure the rules of the game need: the current version of each dilemma, the last
+   * approved one of a private dilemma, the ids of its options, whether its text or an option has
+   * the gap and whether its options keep their order.
    */
   findOptionIds(dilemmaIds: readonly string[]): Promise<readonly GameDilemma[]>;
   /**
@@ -109,8 +122,8 @@ export interface DilemmaCatalog {
    */
   findCandidates(criteria: CandidateSearch): Promise<readonly CandidateDilemma[]>;
   /**
-   * A page of the public dilemmas that match, at their current version, the best matches of a
-   * text first. A `next` that does not come from that search throws InvalidPageError.
+   * A page of the dilemmas that match, at their current version, the best matches of a text first.
+   * A `next` that does not come from that search throws InvalidPageError.
    */
   search(criteria: DilemmaSearch, page: SearchPage): Promise<CatalogPage>;
 }

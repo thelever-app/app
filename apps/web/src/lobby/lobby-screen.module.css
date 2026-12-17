@@ -32,21 +32,6 @@
   color: var(--color-ink-muted);
 }
 
-.iconButton {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  margin-right: -12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-ink);
-  cursor: pointer;
-}
-
 .code {
   margin: -8px 0 0;
   font-family: var(--font-display);
@@ -172,13 +157,6 @@
   cursor: pointer;
 }
 
-.rounds {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 /* A dilemma about someone in the group in a room without the players it needs. */
 .gapWarning {
   display: flex;
@@ -202,83 +180,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
-}
-
-.round[data-without-new-dilemmas] {
-  background: var(--color-surface);
-}
-
-/* The rounds in order, on one card, a line between each row. */
-.roundList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-}
-
-.round {
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: var(--space-1) 6px var(--space-1) 10px;
-}
-
-.round + .round {
-  box-shadow: inset 0 1px 0 var(--color-border);
-}
-
-.roundNumber {
-  width: 34px;
-  flex: none;
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: 18px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--color-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.roundText {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-1) 0;
-}
-
-.roundTitle {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-}
-
-/* The title of a dilemma, in the type of the dilemmas. */
-.roundDilemma {
-  font-family: var(--font-display);
-  font-size: 17px;
-  line-height: 20px;
-  font-weight: 600;
-}
-
-.chooseRound {
-  flex: none;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--color-primary);
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-  font: inherit;
-  font-size: var(--type-label-size);
-  font-weight: 600;
-  color: var(--color-on-primary);
-  cursor: pointer;
 }
 
 .caption {
@@ -420,4 +321,33 @@
   font-weight: 600;
   color: var(--color-primary);
   cursor: pointer;
+}
+
+/* Read only by screen readers: the name of the form of a dilemma over the lobby. */
+.hidden {
+  composes: hidden from './room-settings-sheet.module.css';
+}
+
+/* The form of a dilemma, created or edited from a round, scrolls under its own header. */
+.editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The form keeps its header and its actions in place, and only what is between them scrolls. */
+.editor > header,
+.editor > footer {
+  flex-shrink: 0;
+}
+
+.editor > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.editor > main > * {
+  flex-shrink: 0;
 }

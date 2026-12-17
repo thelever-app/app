@@ -254,7 +254,11 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
         adultsOnly: row.adults_only,
         compromisingDilemmas: row.compromising_dilemmas,
         dilemmaLanguage: row.dilemma_language,
-        rounds: row.rounds,
+        rounds: row.rounds.map((round) =>
+          round.origin === 'specific'
+            ? { ...round, dilemma: { ...round.dilemma, private: false } }
+            : round,
+        ),
         newDilemmas: row.new_dilemmas,
       },
       deadlineHours: row.deadline_hours,

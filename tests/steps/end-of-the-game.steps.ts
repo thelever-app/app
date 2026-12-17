@@ -1165,16 +1165,16 @@ Then('the rematch uses the new rounds', async function (this: GameWorld) {
 });
 
 Given(
-  'round {int} had a specific dilemma and round {int} was chosen by the players',
-  async function (this: GameWorld, specific: number, players: number) {
+  'round {int} had a specific dilemma and round {int} a new one',
+  async function (this: GameWorld, specific: number, created: number) {
     this.beforeTheGame();
     const host = await this.host();
     const [first, second] = [await this.unusedDilemma(), this.dilemmaCalled('chosen')];
-    const rounds = Array.from({ length: Math.max(specific, players) }, (_, index) =>
+    const rounds = Array.from({ length: Math.max(specific, created) }, (_, index) =>
       index + 1 === specific
         ? ({ origin: 'specific', dilemmaId: first } as const)
-        : index + 1 === players
-          ? ({ origin: 'players' } as const)
+        : index + 1 === created
+          ? ({ origin: 'new' } as const)
           : ({
               origin: 'random',
               categories: null,
@@ -1183,14 +1183,9 @@ Given(
     );
     await this.driver.setRounds(host, rounds);
     const [guest] = await this.guests();
-    assert.ok(await this.driver.chooseRoundDilemma(guest!, players, second!));
+    assert.ok(await this.driver.chooseRoundDilemma(guest!, created, second!));
   },
 );
-
-Then('round {int} is empty', async function (this: GameWorld, round: number) {
-  const rounds = await this.driver.roundsSeenBy(await this.host());
-  assert.deepEqual(rounds[round - 1], { origin: 'players', dilemmaId: null });
-});
 
 Given('the room has already played {int} dilemmas', function (this: GameWorld, count: number) {
   this.dilemmaCount = count;

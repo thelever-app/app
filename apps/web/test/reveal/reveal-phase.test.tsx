@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { GameStateDto } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RevealPhase } from '../../src/phases/reveal-phase.tsx';
@@ -52,6 +52,8 @@ const NOMINAL_REVEAL: Reveal = {
   personInTheGap: null,
   personInTheGapHits: null,
   chosenBy: 'test-luis-id',
+  private: false,
+  createdByYou: false,
   yourDistributionPrediction: null,
   yourPoints: null,
   dilemmaReactions: [],
@@ -308,6 +310,36 @@ describe('RevealPhase', () => {
       // Assert
       expect(screen.getByText(t('reveal.chosenBy', { name: 'Luis' }))).toBeDefined();
       expect(screen.getByText(t('reveal.aboutTitle', { name: 'Marta' }))).toBeDefined();
+    });
+
+    it('should say whose private dilemma it was, and to its creator that it was theirs', async () => {
+      // Arrange
+      const ofLuis = { ...NOMINAL_REVEAL, private: true };
+      const { t } = await renderReveal(revealed(ofLuis));
+      const toAna = screen.getByText(t('reveal.privateOf', { name: 'Luis' })).textContent;
+      cleanup();
+      vi.useRealTimers();
+
+      // Act
+      await renderReveal(revealed({ ...ofLuis, createdByYou: true }, { playerId: 'test-luis-id' }));
+
+      // Assert
+      expect(toAna).toBe(t('reveal.privateOf', { name: 'Luis' }));
+      expect(screen.getByText(t('reveal.yourPrivate'))).toBeDefined();
+      expect(screen.queryByText(t('reveal.chosenBy', { name: 'Luis' }))).toBeNull();
+    });
+
+    it('should not say whose private dilemma it was in an anonymous room', async () => {
+      // Act
+      const { t } = await renderReveal(
+        revealed(
+          { ...ANONYMOUS_REVEAL, private: true, createdByYou: true },
+          { players: ANONYMOUS_PLAYERS },
+        ),
+      );
+
+      // Assert
+      expect(screen.queryByText(t('reveal.yourPrivate'))).toBeNull();
     });
   });
 

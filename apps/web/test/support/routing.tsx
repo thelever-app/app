@@ -109,6 +109,14 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     uploadHistory: unexpected('uploadHistory'),
     accountHistory: unexpected('accountHistory'),
     forgottenPlayers: vi.fn(async () => []),
+    previewMyDilemma: unexpected('previewMyDilemma'),
+    createMyDilemma: unexpected('createMyDilemma'),
+    changeMyDilemma: unexpected('changeMyDilemma'),
+    // No dilemmas of the player, unless the test says otherwise.
+    myDilemmas: vi.fn(async () => []),
+    myDilemma: unexpected('myDilemma'),
+    discardMyDilemmaChanges: unexpected('discardMyDilemmaChanges'),
+    deleteMyDilemma: unexpected('deleteMyDilemma'),
     ...overrides,
   };
 }

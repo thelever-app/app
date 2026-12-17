@@ -1,10 +1,12 @@
 import {
-  familyOf,
+  type FindDilemmaFamily,
   type FindDilemmaOfReference,
   type GetDilemmas,
   type ModerateDilemma,
+  type ApproveDilemmaVersion,
+  type RejectDilemmaVersion,
 } from '@thelever-app/dilemmas/published';
-import type { ModeratedDilemmas } from '@thelever-app/moderation';
+import type { ModeratedDilemmas, RejectionReasons } from '@thelever-app/moderation';
 
 /**
  * The anticorruption layer between Moderation and Dilemmas (ADR 0001): what Moderation needs of
@@ -15,23 +17,36 @@ export class CatalogDilemmasForModeration implements ModeratedDilemmas {
   readonly #findDilemmaOfReference: FindDilemmaOfReference;
   readonly #getDilemmas: GetDilemmas;
   readonly #moderateDilemma: ModerateDilemma;
-  readonly #languages: readonly string[];
+  readonly #approveVersion: ApproveDilemmaVersion;
+  readonly #rejectVersion: RejectDilemmaVersion;
+  readonly #findDilemmaFamily: FindDilemmaFamily;
 
-  /** `languages`: every language a dilemma of the catalog is played in, as for moderating it. */
   constructor(ports: {
     readonly findDilemmaOfReference: FindDilemmaOfReference;
     readonly getDilemmas: GetDilemmas;
     readonly moderateDilemma: ModerateDilemma;
-    readonly languages: readonly string[];
+    readonly approveVersion: ApproveDilemmaVersion;
+    readonly rejectVersion: RejectDilemmaVersion;
+    readonly findDilemmaFamily: FindDilemmaFamily;
   }) {
     this.#findDilemmaOfReference = ports.findDilemmaOfReference;
     this.#getDilemmas = ports.getDilemmas;
     this.#moderateDilemma = ports.moderateDilemma;
-    this.#languages = ports.languages;
+    this.#approveVersion = ports.approveVersion;
+    this.#rejectVersion = ports.rejectVersion;
+    this.#findDilemmaFamily = ports.findDilemmaFamily;
+  }
+
+  async approve(dilemmaId: string, version: number): Promise<boolean> {
+    return this.#approveVersion.execute({ dilemmaId, version });
+  }
+
+  async reject(dilemmaId: string, version: number, reasons: RejectionReasons): Promise<boolean> {
+    return this.#rejectVersion.execute({ dilemmaId, version, rejection: reasons });
   }
 
   async familyOf(dilemmaId: string): Promise<readonly string[]> {
-    return familyOf(dilemmaId, this.#languages);
+    return this.#findDilemmaFamily.execute(dilemmaId);
   }
 
   async dilemmaOf(reference: string): Promise<string | null> {
@@ -57,7 +72,7 @@ export class CatalogDilemmasForModeration implements ModeratedDilemmas {
     await this.#moderateDilemma.execute({ dilemmaId, action: 'restore' });
   }
 
-  async withdraw(dilemmaId: string): Promise<void> {
-    await this.#moderateDilemma.execute({ dilemmaId, action: 'withdraw' });
+  async withdraw(dilemmaId: string, reasons: RejectionReasons): Promise<void> {
+    await this.#moderateDilemma.execute({ dilemmaId, action: 'withdraw', statement: reasons });
   }
 }

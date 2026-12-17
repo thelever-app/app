@@ -18,6 +18,8 @@ export const DECISION_LABELS: Readonly<Record<string, Outcome>> = {
   withdraw: 'withdrawn',
   restore: 'kept',
   keep: 'kept',
+  approve: 'kept',
+  reject: 'withdrawn',
 };
 
 /** What a moderation notice of a report is about. */
@@ -141,13 +143,33 @@ export class ReadDecisionUseCase {
       decidedAt,
     };
     const { content, hidden } = issue;
+    if (content.kind === 'dilemma-review') {
+      const { dilemmaId, version } = content;
+      const stillWaiting =
+        decision.outcome === 'kept'
+          ? await this.#dilemmas.approve(dilemmaId, version)
+          : await this.#dilemmas.reject(dilemmaId, version, {
+              facts: decision.translatedFacts,
+              rule: decision.rule,
+              decidedAt,
+            });
+      issue.decide(decision, { stillWaiting });
+      await this.#issues.save(issue);
+      await this.#outbox.add(issue.id, issue.pullEvents());
+      return;
+    }
     issue.decide(decision);
 
     let reported: ReportedContent | null = null;
     switch (content.kind) {
       case 'dilemma': {
-        if (decision.outcome === 'withdrawn') await this.#dilemmas.withdraw(content.dilemmaId);
-        else if (hidden && !(await this.#hiddenByAnother(content.dilemmaId))) {
+        if (decision.outcome === 'withdrawn') {
+          await this.#dilemmas.withdraw(content.dilemmaId, {
+            facts: decision.translatedFacts,
+            rule: decision.rule,
+            decidedAt,
+          });
+        } else if (hidden && !(await this.#hiddenByAnother(content.dilemmaId))) {
           await this.#dilemmas.restore(content.dilemmaId);
         }
         const text = (await this.#dilemmas.textOf(content.dilemmaId)) ?? content.dilemmaId;

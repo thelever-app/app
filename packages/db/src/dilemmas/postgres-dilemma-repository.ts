@@ -6,7 +6,9 @@ import {
   type DilemmaRepository,
   type DilemmaSnapshot,
   hasGap,
+  type Rejection,
   type TranslationOf,
+  type VersionSnapshot,
 } from '@thelever-app/dilemmas';
 import {
   type ExpressionBuilder,
@@ -37,15 +39,28 @@ type Row = Selectable<DilemmasTables['dilemmas']> &
       readonly for: string;
       readonly against: string;
     }[];
+    readonly rejection_facts: Record<string, string> | null;
+    readonly rejection_rule: string | null;
+    readonly rejection_decided_at: Date | null;
+    /** Only where the changes in review were asked for, and only if there are any. */
+    readonly pending?: VersionSnapshot | null;
   };
 
-/** The rows of a version as the dilemma they make. */
+/** The rows of a version as the dilemma they make, with its changes in review if they were read. */
 function dilemmaOf(row: Row): Dilemma {
   const [argued] = row.argument_context;
   const args: ArgumentsSnapshot | undefined = argued && {
     ...(argued.context === null ? {} : { context: argued.context }),
     options: row.option_arguments,
   };
+  const rejection: Rejection | undefined =
+    row.rejection_facts === null || row.rejection_rule === null || row.rejection_decided_at === null
+      ? undefined
+      : {
+          facts: row.rejection_facts,
+          rule: row.rejection_rule,
+          decidedAt: row.rejection_decided_at,
+        };
   return Dilemma.restore({
     id: row.id,
     publicId: row.public_id,
@@ -74,10 +89,12 @@ function dilemmaOf(row: Row): Dilemma {
             translation: row.translation,
           }),
       ...(args === undefined ? {} : { arguments: args }),
+      ...(rejection === undefined ? {} : { rejection }),
     },
     ...(row.moderation === null || row.moderation_status_before === null
       ? {}
       : { moderation: { by: row.moderation, statusBefore: row.moderation_status_before } }),
+    ...(row.pending ? { pending: row.pending } : {}),
   });
 }
 
@@ -132,7 +149,8 @@ function contentOfTheVersion(
 
 /**
  * Each version in its own rows, inserted once; saving again only changes the status, the
- * visibility, the name and the arguments of the version saved.
+ * visibility, the name, the arguments and the rejection of the version saved. The changes in review
+ * of a private dilemma wait in a row of their own, never among the versions games play.
  */
 export class PostgresDilemmaRepository implements DilemmaRepository {
   readonly #db: Kysely<DilemmasTables>;
@@ -148,14 +166,8 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
   }
 
   async findById(id: string): Promise<Dilemma | undefined> {
-    const latest = await (currentTransaction<DilemmasTables>() ?? this.#db)
-      .selectFrom('dilemma_versions')
-      .select('number')
-      .where('dilemma_id', '=', id)
-      .orderBy('number', 'desc')
-      .limit(1)
-      .executeTakeFirst();
-    return latest && this.findVersion(id, latest.number);
+    const row = await this.#current().where('dilemmas.id', '=', id).executeTakeFirst();
+    return row && dilemmaOf(row);
   }
 
   async findVersion(id: string, version: number): Promise<Dilemma | undefined> {
@@ -173,6 +185,40 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .where('dilemma_versions.translation_of_version', '=', original.version)
       .executeTakeFirst();
     return row && dilemmaOf(row);
+  }
+
+  async findTranslationsOf(originalId: string): Promise<Dilemma[]> {
+    const rows = await this.#current()
+      .where('dilemmas.translation_of', '=', originalId)
+      .orderBy('dilemmas.id')
+      .execute();
+    return rows.map(dilemmaOf);
+  }
+
+  async findCreatedBy(identity: string): Promise<Dilemma[]> {
+    const rows = await this.#current()
+      .where('dilemmas.creator_type', '=', 'player')
+      .where('dilemmas.creator_identity', '=', identity)
+      .where('dilemmas.translation_of', 'is', null)
+      .orderBy('dilemmas.created_at', 'desc')
+      .orderBy('dilemmas.id', 'desc')
+      .execute();
+    return rows.map(dilemmaOf);
+  }
+
+  /**
+   * The versions go first, with everything that hangs from them; then the dilemma, with its changes
+   * in review. The reports of a version keep it: a dilemma someone reported is withdrawn instead.
+   */
+  async delete(id: string): Promise<void> {
+    const transaction = currentTransaction<DilemmasTables>();
+    if (transaction) return this.#delete(transaction, id);
+    await this.#db.transaction().execute((own) => this.#delete(own, id));
+  }
+
+  async #delete(db: Transaction<DilemmasTables>, id: string): Promise<void> {
+    await db.deleteFrom('dilemma_versions').where('dilemma_id', '=', id).execute();
+    await db.deleteFrom('dilemmas').where('id', '=', id).execute();
   }
 
   async findByPublicId(publicId: string): Promise<Dilemma | undefined> {
@@ -263,12 +309,44 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .orderBy('dilemmas.id');
   }
 
-  /** Every version of every dilemma, with its content, to narrow down. */
+  /** Every dilemma at its current version, with its changes in review, to narrow down. */
+  #current() {
+    return this.#versions()
+      .where(({ not, exists, selectFrom }) =>
+        not(
+          exists(
+            selectFrom('dilemma_versions as later')
+              .select('later.number')
+              .whereRef('later.dilemma_id', '=', 'dilemma_versions.dilemma_id')
+              .whereRef('later.number', '>', 'dilemma_versions.number'),
+          ),
+        ),
+      )
+      .select((eb) =>
+        eb
+          .selectFrom('dilemma_pending_versions')
+          .select(sql<VersionSnapshot>`dilemma_pending_versions.version`.as('version'))
+          .whereRef('dilemma_pending_versions.dilemma_id', '=', 'dilemmas.id')
+          .as('pending'),
+      );
+  }
+
+  /** Every version of every dilemma, with its content and why it was rejected, to narrow down. */
   #versions(db: Kysely<DilemmasTables> = currentTransaction<DilemmasTables>() ?? this.#db) {
     return db
       .selectFrom('dilemmas')
       .innerJoin('dilemma_versions', 'dilemma_versions.dilemma_id', 'dilemmas.id')
+      .leftJoin('dilemma_version_rejections as rejection', (join) =>
+        join
+          .onRef('rejection.dilemma_id', '=', 'dilemma_versions.dilemma_id')
+          .onRef('rejection.version', '=', 'dilemma_versions.number'),
+      )
       .selectAll(['dilemmas', 'dilemma_versions'])
+      .select([
+        'rejection.facts as rejection_facts',
+        'rejection.rule as rejection_rule',
+        'rejection.decided_at as rejection_decided_at',
+      ])
       .select(contentOfTheVersion);
   }
 
@@ -277,8 +355,6 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
     const changing = {
       visibility,
       name: snapshot.name ?? null,
-      creator_type: creator.type,
-      creator_identity: creator.type === 'player' ? creator.identity : null,
       moderation: snapshot.moderation?.by ?? null,
       moderation_status_before: snapshot.moderation?.statusBefore ?? null,
     };
@@ -289,10 +365,21 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
         public_id: snapshot.publicId,
         language,
         translation_of: version.translationOf?.dilemmaId ?? null,
+        creator_type: creator.type,
+        creator_identity: creator.type === 'player' ? creator.identity : null,
         ...changing,
       })
-      .onConflict((conflict) => conflict.column('id').doUpdateSet(changing))
+      .onConflict((conflict) =>
+        conflict.column('id').doUpdateSet({
+          ...changing,
+          // A player who deletes a dilemma someone reported leaves it unlinked, and nothing links
+          // it again.
+          creator_type: sql`case when dilemmas.creator_type = 'unlinked-player' then dilemmas.creator_type else excluded.creator_type end`,
+          creator_identity: sql`case when dilemmas.creator_type = 'unlinked-player' then null else excluded.creator_identity end`,
+        }),
+      )
       .execute();
+    await this.#savePending(db, id, snapshot.pending);
 
     const saved = await db
       .selectFrom('dilemma_versions')
@@ -308,6 +395,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
         .where('number', '=', version.number)
         .execute();
       await this.#saveArguments(db, id, version.number, version.arguments);
+      await this.#saveRejection(db, id, version.number, version.rejection);
       return;
     }
 
@@ -355,6 +443,52 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
         .execute();
     }
     await this.#saveArguments(db, id, version.number, version.arguments);
+    await this.#saveRejection(db, id, version.number, version.rejection);
+  }
+
+  /** The changes in review as they are now: none once approved, rejected or discarded. */
+  async #savePending(
+    db: Transaction<DilemmasTables>,
+    dilemmaId: string,
+    pending: VersionSnapshot | undefined,
+  ): Promise<void> {
+    if (!pending) {
+      await db.deleteFrom('dilemma_pending_versions').where('dilemma_id', '=', dilemmaId).execute();
+      return;
+    }
+    const version = JSON.stringify(pending);
+    await db
+      .insertInto('dilemma_pending_versions')
+      .values({ dilemma_id: dilemmaId, version })
+      .onConflict((conflict) => conflict.column('dilemma_id').doUpdateSet({ version }))
+      .execute();
+  }
+
+  /** Why the curation team rejected that version, if it did, replacing what it had. */
+  async #saveRejection(
+    db: Transaction<DilemmasTables>,
+    dilemmaId: string,
+    version: number,
+    rejection: Rejection | undefined,
+  ): Promise<void> {
+    if (!rejection) {
+      await db
+        .deleteFrom('dilemma_version_rejections')
+        .where('dilemma_id', '=', dilemmaId)
+        .where('version', '=', version)
+        .execute();
+      return;
+    }
+    const changing = {
+      facts: JSON.stringify(rejection.facts),
+      rule: rejection.rule,
+      decided_at: rejection.decidedAt,
+    };
+    await db
+      .insertInto('dilemma_version_rejections')
+      .values({ dilemma_id: dilemmaId, version, ...changing })
+      .onConflict((conflict) => conflict.columns(['dilemma_id', 'version']).doUpdateSet(changing))
+      .execute();
   }
 
   /** The arguments of that version as they are now, replacing what it had. */

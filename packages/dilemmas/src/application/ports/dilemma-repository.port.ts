@@ -4,6 +4,8 @@ export interface DilemmaRepository {
   /**
    * Adds the current version if it is new and keeps the status, the visibility, the name and
    * the arguments of the current version; the content of a version already saved never changes.
+   * Keeps the changes in review of a private dilemma as a version after the current one, and
+   * deletes any other version after it: changes discarded or rejected.
    */
   save(dilemma: Dilemma): Promise<void>;
   /** The dilemma at its current version. */
@@ -14,6 +16,12 @@ export interface DilemmaRepository {
   findVersion(id: string, version: number): Promise<Dilemma | undefined>;
   /** The translation of that version of an original into that language, at the version that translates it. */
   findTranslation(original: TranslationOf, language: string): Promise<Dilemma | undefined>;
+  /** Every translation of an original, at its current version. */
+  findTranslationsOf(originalId: string): Promise<Dilemma[]>;
+  /** The originals that player created, at their current version, the newest first. */
+  findCreatedBy(identity: string): Promise<Dilemma[]>;
+  /** Deletes the dilemma with every version of it. */
+  delete(id: string): Promise<void>;
   /**
    * The dilemmas of the curated catalog with a public page, originals and translations, at their
    * current version, which is in the general catalog: public, named, suitable from 16, not

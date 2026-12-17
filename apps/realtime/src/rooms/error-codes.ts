@@ -2,7 +2,8 @@ import { InvalidAvatarError } from '@thelever-app/avatar';
 import {
   NotChooserError,
   RoundNotFoundError,
-  RoundNotForPlayersError,
+  RandomRoundError,
+  RoundOfAnotherPlayerError,
   RoundTakenError,
   AnswerIncompleteError,
   DilemmaAlreadyReportedError,
@@ -93,7 +94,9 @@ import {
   NoDailyDilemmaTodayError,
 } from '@thelever-app/game';
 import {
+  AdultsOnlyDilemmaForAMinorError,
   AlreadyVotedError,
+  DilemmaInPlayError,
   DilemmaNotFoundError as NoSuchDilemmaError,
   DilemmaOnlyForAdultsError,
   InvalidPredictionError,
@@ -175,7 +178,8 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [NicknameAndAvatarTakenError, 'nickname-and-avatar-taken'],
   [NotEnoughPlayersError, 'not-enough-players'],
   [RoundNotFoundError, 'round-not-found'],
-  [RoundNotForPlayersError, 'round-not-for-players'],
+  [RandomRoundError, 'random-round'],
+  [RoundOfAnotherPlayerError, 'round-of-another-player'],
   [RoundTakenError, 'round-taken'],
   [NotChooserError, 'not-chooser'],
   [DilemmaNotSuitableError, 'dilemma-not-suitable'],
@@ -196,6 +200,9 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   // Dilemmas' own, from the preview of a dilemma by its public id.
   [NoSuchDilemmaError, 'dilemma-not-found'],
   [DilemmaOnlyForAdultsError, 'dilemma-only-for-adults'],
+  [AdultsOnlyDilemmaForAMinorError, 'adults-only-dilemma-for-a-minor'],
+  // Dilemmas' own, from deleting a private dilemma a game of an open room plays.
+  [DilemmaInPlayError, 'dilemma-in-play'],
   // Dilemmas' own, from voting a dilemma alone and reading its world result.
   [AlreadyVotedError, 'already-voted'],
   [UnknownOptionError, 'option-not-in-dilemma'],

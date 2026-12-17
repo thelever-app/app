@@ -220,11 +220,16 @@ export function RevealScreen({
         <h1 className={styles.text}>
           <DilemmaText text={dilemma.text} personInTheGap={person} />
         </h1>
+        {/* Who put it, or whose private dilemma it is: the room says it only when nominal. */}
         {adder && (
           <p className={styles.chips}>
             <span className={styles.chip}>
               <Avatar avatar={adder.avatar} size="xs" />
-              {t('reveal.chosenBy', { name: adder.nickname })}
+              {!reveal.private
+                ? t('reveal.chosenBy', { name: adder.nickname })
+                : reveal.createdByYou
+                  ? t('reveal.yourPrivate')
+                  : t('reveal.privateOf', { name: adder.nickname })}
             </span>
           </p>
         )}

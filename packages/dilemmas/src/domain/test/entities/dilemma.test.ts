@@ -524,12 +524,15 @@ describe('Dilemma', () => {
       expect(translation.status).toBe('in-catalog');
     });
 
-    it('should leave a translation of a player in review', () => {
+    it('should give a translation of a private dilemma of a player the status of its original', () => {
+      // Arrange
+      const original = dilemmaOfAPlayer();
+
       // Act
-      const translation = Dilemma.translate(dilemmaOfAPlayer(), TRANSLATION, translationIds());
+      const translation = Dilemma.translate(original, TRANSLATION, translationIds());
 
       // Assert
-      expect(translation.status).toBe('in-review');
+      expect(translation.status).toBe(original.status);
       expect(translation.creator).toEqual({ type: 'player', identity: 'TestAnaIdentity' });
       expect(translation.visibility).toBe('private');
     });

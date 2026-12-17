@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { type Category, isCategory } from '@thelever-app/game';
 import type { RoundSetting, RoundView, SettingsView } from '../support/driver.ts';
 import { catalogDilemmasSuiting, TEST_DILEMMAS, testTextIn } from '../support/test-catalog.ts';
-import { languageNamed } from '../support/scenario-words.ts';
+import { ambienceNamed, languageNamed } from '../support/scenario-words.ts';
 import { SOMEONE, type GameWorld } from '../support/world.ts';
 
 /** A category as a scenario writes it: its id. */
@@ -20,19 +20,6 @@ const NEW_ROUNDS: readonly RoundSetting[] = Array.from({ length: 6 }, () => ({
   categories: ['honesty'],
   content: { age: 'any', compromising: 'any' },
 }));
-
-/** How a player of the lobby sees the rounds the host set: no round of the players chosen yet. */
-function viewsOf(rounds: readonly RoundSetting[]): RoundView[] {
-  return rounds.map((round): RoundView => {
-    if (round.origin === 'players') return { origin: 'players', dilemmaId: null };
-    if (round.origin === 'specific') return round;
-    return {
-      origin: 'random',
-      categories: round.categories,
-      content: round.content ?? { age: 'any', compromising: 'any' },
-    };
-  });
-}
 
 /** The categories of the round as the host set it, or every one. */
 function categoriesOf(round: RoundSetting | undefined): readonly Category[] | null {
@@ -204,22 +191,15 @@ Given(
   },
 );
 
-When('{string} changes the configuration', async function (this: GameWorld, host: string) {
+When('{string} changes the time per dilemma', async function (this: GameWorld, host: string) {
   await this.hostIs(host);
-  this.changes = { variant: 'anonymous', timePerDilemmaSeconds: 90 };
-  this.rounds = [
-    { origin: 'random', categories: ['honesty'], content: { age: 'any', compromising: 'any' } },
-    { origin: 'players' },
-    { origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-  ];
+  this.changes = { timePerDilemmaSeconds: 30 };
   await this.driver.changeSettings(host, this.changes);
-  await this.driver.setRounds(host, this.rounds);
 });
 
 Then(
-  '{string} sees the rounds, the summary of the new configuration and the type of room',
+  '{string} sees the summary of the new configuration and the type of room',
   async function (this: GameWorld, player: string) {
-    assert.deepEqual(await this.driver.roundsSeenBy(player), viewsOf(this.rounds));
     const seen = await this.driver.settingsSeenBy(player);
     for (const [setting, value] of Object.entries(this.changes)) {
       assert.deepEqual(
@@ -228,11 +208,14 @@ Then(
         `${player} sees the old ${setting}`,
       );
     }
+    const host = await this.host();
+    assert.equal(seen.variant, (await this.driver.settingsSeenBy(host)).variant);
+    assert.equal(await this.driver.ambienceSeenBy(player), await this.driver.ambienceSeenBy(host));
   },
 );
 
 Then(
-  '{string} has no option to change the configuration',
+  '{string} has no option to change the settings',
   async function (this: GameWorld, player: string) {
     assert.equal(await this.driver.canChangeSettings(player), false);
   },
@@ -504,23 +487,18 @@ Then('the game does not include dilemmas in exploration', async function (this: 
 
 // The rounds
 
-When(
-  'the host sets round {int} as chosen by the players',
-  async function (this: GameWorld, round: number) {
-    await setRound(this, round, { origin: 'players' });
-  },
-);
+Then('the host can change the rounds in the lobby', async function (this: GameWorld) {
+  const { length } = await this.driver.roundsSeenBy(await this.host());
+  await setRound(this, length, {
+    origin: 'random',
+    categories: ['honesty'],
+    content: { age: 'any', compromising: 'any' },
+  });
+});
 
-// The host and, if nobody has joined, someone who does: every player, not only the host.
-Then(
-  'every player in the lobby can choose the dilemma of round {int}',
-  async function (this: GameWorld, round: number) {
-    if ((await this.guests()).length === 0) await this.isInTheRoom(SOMEONE.player);
-    for (const player of this.inRoom) {
-      assert.ok(await this.driver.canChooseRoundDilemma(player, round), `${player} cannot`);
-    }
-  },
-);
+Then('the settings of the room have no rounds', async function (this: GameWorld) {
+  assert.equal(await this.driver.settingsOfferRounds(await this.host()), false);
+});
 
 Given(
   'round {int} has the specific dilemma {string} and round {int} is random',
@@ -624,10 +602,10 @@ Then('the settings offer no language for the dilemmas', async function (this: Ga
 });
 
 Given(
-  'round {int} has a specific dilemma with an English translation',
-  async function (this: GameWorld, round: number) {
+  '{string} has put in round {int} a specific dilemma with an English translation',
+  async function (this: GameWorld, player: string, round: number) {
     assert.ok(
-      await this.driver.tryToSetRound(await this.host(), round, {
+      await this.driver.tryToSetRound(player, round, {
         origin: 'specific',
         dilemmaId: TRANSLATED_INTO_ENGLISH,
       }),
@@ -716,22 +694,21 @@ Then('the host no longer sees the offer', async function (this: GameWorld) {
   assert.equal(await this.driver.offerToJoinAnotherRoomSeenBy(await this.host()), false);
 });
 
-// The rounds of the settings, folded
+// The rounds of the lobby, folded
 
 Given(
-  'a host who opens the settings of a room created with the ambience {string}',
-  async function (this: GameWorld, name: string) {
-    assert.equal(name, 'Spicy');
-    this.beginRoomCreation(SOMEONE.host, { ambience: 'spicy' });
-    await this.driver.openTheSettings(await this.host());
+  'a player in the lobby of a room created with the ambience {string}',
+  async function (this: GameWorld, ambience: string) {
+    this.beginRoomCreation(SOMEONE.host, { ambience: ambienceNamed(ambience) });
+    this.player = await this.host();
   },
 );
 
 Then(
   'every round is folded and shows its number, where its dilemma comes from and its content',
   async function (this: GameWorld) {
-    const rounds = await this.driver.roundsOfTheOpenSettings(await this.host());
-    assert.ok(rounds.length > 0, 'the settings show no round');
+    const rounds = await this.driver.roundsOfTheLobbySeenBy(this.player);
+    assert.ok(rounds.length > 0, 'the lobby shows no round');
     for (const [index, { number, unfolded, origin, content }] of rounds.entries()) {
       assert.equal(number, index + 1, `round ${index + 1} shows the number ${number}`);
       assert.equal(unfolded, false, `round ${number} is unfolded`);
@@ -743,58 +720,40 @@ Then(
 );
 
 Then('round {int} says {string}', async function (this: GameWorld, round: number, text: string) {
-  const rounds = await this.driver.roundsOfTheOpenSettings(await this.host());
+  const rounds = await this.driver.roundsOfTheLobbySeenBy(this.player);
   const content = rounds.find(({ number }) => number === round)?.content ?? '';
   assert.ok(content.includes(text), `round ${round} says "${content}"`);
 });
 
 Given(
-  'a host in the settings with round {int} unfolded',
+  'a player in the lobby with round {int} unfolded',
   async function (this: GameWorld, round: number) {
-    const host = await this.host();
-    await this.driver.openTheSettings(host);
-    await this.driver.toggleRoundInTheSettings(host, round);
+    this.player = await this.host();
+    await this.driver.toggleRoundInTheLobby(this.player, round);
   },
 );
 
-When('the host unfolds round {int}', async function (this: GameWorld, round: number) {
-  await this.driver.toggleRoundInTheSettings(await this.host(), round);
+When('the player unfolds round {int}', async function (this: GameWorld, round: number) {
+  await this.driver.toggleRoundInTheLobby(this.player, round);
 });
 
 Then(
   /^round (\d+) is (unfolded|folded)$/,
   async function (this: GameWorld, round: string, state: string) {
-    const rounds = await this.driver.roundsOfTheOpenSettings(await this.host());
+    const rounds = await this.driver.roundsOfTheLobbySeenBy(this.player);
     const seen = rounds.find(({ number }) => number === Number(round));
     assert.equal(seen?.unfolded, state === 'unfolded', `round ${round} is not ${state}`);
   },
 );
 
-When(
-  'the host presses {string} in round {int}',
-  async function (this: GameWorld, button: string, round: number) {
-    assert.equal(button, 'Done');
-    await this.driver.pressDoneInRound(await this.host(), round);
-  },
-);
-
-Then('every round is folded', async function (this: GameWorld) {
-  const rounds = await this.driver.roundsOfTheOpenSettings(await this.host());
-  assert.deepEqual(
-    rounds.filter(({ unfolded }) => unfolded).map(({ number }) => number),
-    [],
-  );
-});
-
 Given(
-  'a host in the settings of a room with {int} rounds',
+  'a player in the lobby of a room with {int} rounds',
   async function (this: GameWorld, count: number) {
-    const host = await this.host();
-    await this.driver.openTheSettings(host);
-    assert.equal((await this.driver.roundsOfTheOpenSettings(host)).length, count);
+    this.player = await this.host();
+    assert.equal((await this.driver.roundsOfTheLobbySeenBy(this.player)).length, count);
   },
 );
 
-When('the host adds a round', async function (this: GameWorld) {
-  await this.driver.addRoundInTheOpenSettings(await this.host());
+When('the player adds a round', async function (this: GameWorld) {
+  assert.ok(await this.driver.tryToAddRound(this.player), `${this.player} cannot add a round`);
 });

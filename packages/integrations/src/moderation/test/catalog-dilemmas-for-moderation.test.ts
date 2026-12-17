@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Dilemma,
+  FindDilemmaFamilyUseCase,
   FindDilemmaOfReferenceUseCase,
   GetDilemmasUseCase,
   ModerateDilemmaUseCase,
@@ -32,8 +33,13 @@ async function arrange() {
     dilemmas: new CatalogDilemmasForModeration({
       findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(repository),
       getDilemmas: new GetDilemmasUseCase(repository),
-      moderateDilemma: new ModerateDilemmaUseCase(repository, ['en']),
-      languages: ['en'],
+      moderateDilemma: new ModerateDilemmaUseCase(repository, ['en'], {
+        emptyRoundsWith: async () => {},
+        anyInPlay: async () => false,
+      }),
+      approveVersion: { execute: async () => false },
+      rejectVersion: { execute: async () => false },
+      findDilemmaFamily: new FindDilemmaFamilyUseCase(repository, ['en']),
     }),
   };
 }
@@ -57,7 +63,19 @@ describe('CatalogDilemmasForModeration', () => {
     const hidden = (await repository.findById(dilemmaId))?.status;
     await dilemmas.restore(dilemmaId);
     const restored = (await repository.findById(dilemmaId))?.status;
-    await dilemmas.withdraw(dilemmaId);
+    await dilemmas.withdraw(dilemmaId, {
+      facts: {
+        es: 'TestHechos',
+        en: 'TestFacts',
+        fr: 'TestFaits',
+        de: 'TestFakten',
+        it: 'TestFatti',
+        pt: 'TestFatos',
+        ca: 'TestFets',
+      },
+      rule: 'hate',
+      decidedAt: new Date('2026-12-17T10:00:00Z'),
+    });
 
     // Assert
     expect([hidden, restored, (await repository.findById(dilemmaId))?.status]).toEqual([

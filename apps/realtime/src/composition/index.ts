@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { Logger } from '@thelever-app/db';
 import {
   type DilemmaRepository,
+  type Translator,
   GetDilemmaPreviewUseCase,
   GetWorldResultUseCase,
   VoteAloneUseCase,
@@ -24,6 +25,7 @@ import {
   type SignInLinks,
 } from '@thelever-app/identity';
 import { FirstAccessSealProvider } from '@thelever-app/integrations/game';
+import type { DilemmaFilter } from '@thelever-app/moderation';
 import type { WebSocketServer } from 'ws';
 import { createApp } from '../app.ts';
 import {
@@ -139,6 +141,16 @@ import { RoomSocketServer, type SocketLimits } from '../rooms/sockets/room-socke
 import { SocketNotifier } from '../rooms/sockets/socket-notifier.ts';
 import { StateSender } from '../rooms/sockets/state-sender.ts';
 import { moderationUseCases, type ModerationUseCases } from './moderation.ts';
+import { myDilemmaUseCases, type MyDilemmaUseCases } from './my-dilemmas.ts';
+import {
+  CreateDilemmaEndpoint,
+  DeleteDilemmaEndpoint,
+  DiscardDilemmaChangesEndpoint,
+  EditDilemmaEndpoint,
+  GetMyDilemmaEndpoint,
+  ListMyDilemmasEndpoint,
+  PreviewDilemmaEndpoint,
+} from '../my-dilemmas/my-dilemmas.endpoints.ts';
 import { IllegalContentNoticeEndpoint } from '../moderation/http/illegal-content-notice.endpoint.ts';
 import {
   ModerationNoticesEndpoint,
@@ -201,6 +213,13 @@ export interface RealtimeConfiguration {
    * with; none where this server sends no notices.
    */
   readonly noticesPublicKey?: string;
+  /**
+   * The automatic filter that reviews and classifies the dilemmas the players write: Claude in dev
+   * and prod, scripted locally and in the tests.
+   */
+  readonly dilemmaFilter: DilemmaFilter;
+  /** What translates a dilemma a player saves into every language: Claude in dev and prod. */
+  readonly translator: Translator;
 }
 
 /** The HTTP server, not listening yet, and the room sockets attached to it. */
@@ -265,7 +284,24 @@ export async function composeRealtimeServer(
     randomness,
     privacy.objectsToAnalytics,
   );
-  const moderation = moderationUseCases({ ...repositories, notifier, idGenerator, clock, logger });
+  const { translator } = configuration;
+  const moderation = moderationUseCases({
+    ...repositories,
+    notifier,
+    translator,
+    idGenerator,
+    clock,
+    logger,
+  });
+  const myDilemmas = myDilemmaUseCases({
+    ...repositories,
+    notifier,
+    runCommand,
+    dilemmaFilter: configuration.dilemmaFilter,
+    translator,
+    idGenerator,
+    clock,
+  });
   const sentGames = sentGameUseCases({
     ...repositories,
     catalog,
@@ -329,6 +365,7 @@ export async function composeRealtimeServer(
           firstAccess.gate,
         ),
         ...moderationEndpoints(moderation, runCommand),
+        ...myDilemmaEndpoints(myDilemmas, firstAccess.sealProvider, runCommand, firstAccess.gate),
         ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
         ...leagueEndpoints(
           daily,
@@ -531,6 +568,27 @@ function moderationEndpoints(
     new ModerationNoticesEndpoint(moderation.getModerationNotices),
     new SeeModerationNoticeEndpoint(moderation.seeModerationNotice, runCommand),
   ];
+}
+
+/**
+ * The routes of «Mis dilemas», for a player with an account who finished the first access: the age
+ * decides whether a dilemma for adults is saved.
+ */
+function myDilemmaEndpoints(
+  myDilemmas: MyDilemmaUseCases,
+  sealProvider: FirstAccessSealProvider,
+  runCommand: RunCommand,
+  gate: FirstAccessGate,
+): HttpEndpoint[] {
+  return [
+    new PreviewDilemmaEndpoint(myDilemmas.previewDilemma, sealProvider),
+    new CreateDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider),
+    new EditDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider),
+    new ListMyDilemmasEndpoint(myDilemmas.listMyDilemmas),
+    new GetMyDilemmaEndpoint(myDilemmas.getMyDilemma),
+    new DiscardDilemmaChangesEndpoint(myDilemmas.discardDilemmaChanges, runCommand),
+    new DeleteDilemmaEndpoint(myDilemmas.deleteDilemma, runCommand),
+  ].map((endpoint) => requiringFirstAccess(endpoint, gate));
 }
 
 /**

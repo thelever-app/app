@@ -13,7 +13,7 @@ export const EXPLORATION_SLOTS: ExplorationSlots = [
 /** How many candidates each round draws from, as the room server does. */
 export const CANDIDATES_PER_ROUND = 3;
 
-function dilemma(dilemmaId: string) {
+export function dilemma(dilemmaId: string) {
   return {
     dilemmaId,
     text: `TextOf${dilemmaId}`,
@@ -48,8 +48,8 @@ export function testCatalogWithEnglishFor(translatedId: string): InMemoryDilemma
 /**
  * Enough to put a game together and search, in Spanish: ten dilemmas of the catalog in
  * life-and-death, two of them for adults and three tagged "family", three in exploration, two
- * in honesty, a compromising one in love-and-relationships and one with the gap in loyalty; and
- * ten in Catalan, for a room that plays in another language.
+ * in honesty, a compromising one in love-and-relationships and one with the gap in loyalty; ten
+ * in Catalan, for a room that plays in another language; and a private one of Luis.
  */
 export function lobbyCatalog(): InMemoryDilemmaCatalog {
   return new InMemoryDilemmaCatalog([
@@ -80,5 +80,6 @@ export function lobbyCatalog(): InMemoryDilemmaCatalog {
       ...dilemma(`TestCatalan${index + 1}`),
       language: 'ca',
     })),
+    { ...dilemma('TestLuisPrivate1'), status: 'private' as const, creator: 'TestLuisIdentity' },
   ]);
 }

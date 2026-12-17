@@ -514,6 +514,7 @@ describe('the cards', () => {
         {
           dilemmaId: 'test-dilemma-1',
           personInTheGap: 'test-luis-id',
+          private: false,
           category: 'life-and-death',
           text: 'Si {gap} miente, ¿qué haces?',
           options: [

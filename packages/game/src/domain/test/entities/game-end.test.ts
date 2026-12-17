@@ -57,6 +57,7 @@ function gameOf(
     fixedOrder: true,
     origin: 'random',
     chosenBy: null,
+    private: false,
   }));
   const game = Game.create(
     { roomId: 'TestRoomId', dilemmas, settings },

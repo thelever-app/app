@@ -315,12 +315,15 @@ Then(
   },
 );
 
-When('the host sets round {int} to any content', async function (this: GameWorld, round: number) {
-  assert.ok(
-    await setContent(this, round, contentCalled('any')),
-    `round ${round} does not take any content`,
-  );
-});
+When(
+  'the host sets round {int} to any content in the lobby',
+  async function (this: GameWorld, round: number) {
+    assert.ok(
+      await setContent(this, round, contentCalled('any')),
+      `round ${round} does not take any content`,
+    );
+  },
+);
 
 Given('the host set round {int} to any content', async function (this: GameWorld, round: number) {
   assert.ok(
@@ -490,11 +493,14 @@ Given(
   },
 );
 
+/** Test data: a dilemma suitable from 16 only in Spanish, the language the room plays in. */
+const SPANISH_ONLY_DILEMMA = 'spanish-only-1';
+
 Given(
-  'has chosen a specific dilemma for round {int}',
+  'has chosen a specific dilemma suitable from 16 for round {int}',
   async function (this: GameWorld, round: number) {
-    // Test data: one in Spanish, the language the room plays in.
-    const dilemmaId = 'spanish-only-1';
+    const dilemmaId = SPANISH_ONLY_DILEMMA;
+    assert.equal(catalogEntryOf(dilemmaId).minimumAge, 16);
     assert.ok(
       await this.driver.tryToSetRound(await this.host(), round, { origin: 'specific', dilemmaId }),
       `round ${round} does not take a specific dilemma`,
@@ -523,6 +529,27 @@ When('closes the settings without saving', async function (this: GameWorld) {
 Then('the room has the configuration of {string}', async function (this: GameWorld, name: string) {
   assert.equal(await this.driver.ambienceSeenBy(await this.host()), ambienceNamed(name));
 });
+
+Then('round {int} keeps its dilemma', async function (this: GameWorld, round: number) {
+  assert.deepEqual(await roundOf(this, round), {
+    origin: 'specific',
+    putBy: 'you',
+    dilemmaId: SPANISH_ONLY_DILEMMA,
+  });
+});
+
+Then(
+  'the rounds without a dilemma follow {string}',
+  async function (this: GameWorld, name: string) {
+    const contents = CONTENTS_OF[ambienceNamed(name)];
+    const rounds = await this.driver.roundsSeenBy(await this.host());
+    assert.equal(rounds.length, contents.length);
+    rounds.forEach((round, index) => {
+      if (round.origin !== 'random' && round.dilemmaId) return;
+      assert.deepEqual(round, { origin: 'random', categories: null, content: contents[index] });
+    });
+  },
+);
 
 Then('round {int} is random', async function (this: GameWorld, round: number) {
   assert.equal((await roundOf(this, round)).origin, 'random');

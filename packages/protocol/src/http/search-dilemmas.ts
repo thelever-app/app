@@ -6,17 +6,22 @@ import { CategoryDto, LanguageDto } from '../client-messages.ts';
  * room, twenty at a time, to pick or add one; with a text, looked for in the text and the tags, the
  * best matches first. `after` is the `next` of the page before. Only a player of the room may ask.
  */
-export const SearchDilemmasQueryDto = z.strictObject({
+const SearchQueryDto = z.strictObject({
   category: CategoryDto.optional(),
   q: z.string().min(1).max(100).optional(),
   after: z.string().min(1).max(500).optional(),
+});
+
+/** With `mine=true`, the private dilemmas of whoever asks instead of the catalog. */
+export const SearchDilemmasQueryDto = SearchQueryDto.extend({
+  mine: z.enum(['true', 'false']).optional(),
 });
 
 /**
  * GET /dilemmas-to-send?language=…&adultsOnly=…&compromising=…&category=…&q=…&after=…: the same
  * search for a sent game, which has no room yet: from what the sender set.
  */
-export const SearchDilemmasToSendQueryDto = SearchDilemmasQueryDto.extend({
+export const SearchDilemmasToSendQueryDto = SearchQueryDto.extend({
   language: LanguageDto,
   adultsOnly: z.enum(['true', 'false']),
   compromising: z.enum(['true', 'false']),

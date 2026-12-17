@@ -1,3 +1,4 @@
+import { FilterFlag } from '../../domain/entities/filter-flag.ts';
 import { describe, expect, it } from 'vitest';
 import type { IssueRepository } from '../../application/ports/issue-repository.port.ts';
 import { DilemmaReport } from '../../domain/entities/dilemma-report.ts';
@@ -64,6 +65,18 @@ function notice(id: string, sentAt = AT, identity = 'TestNotifier') {
     identity,
     sentAt,
     goodFaith: true,
+  });
+}
+
+function flag({ dilemmaId, version }: ReportableDilemma, id: string, identity = 'TestCreator') {
+  return FilterFlag.receive({
+    id,
+    dilemmaId,
+    version,
+    reasons: [{ rule: 'aimed-at-someone-in-the-group', facts: 'TestFilterFacts' }],
+    language: 'es',
+    identity,
+    flaggedAt: AT,
   });
 }
 
@@ -392,6 +405,70 @@ export function describeIssueRepositoryContract(
       // Act & Assert
       expect(await repository.sendersWithEmail(' TEST@example.com')).toEqual(['TestNotifier']);
       expect(await repository.sendersWithEmail('other@example.com')).toEqual([]);
+    });
+
+    it('should keep the issue of a doubtful version with what the filter found, and find it undecided', async () => {
+      // Arrange
+      const { repository, dilemmas } = await create();
+      const [dilemma] = dilemmas;
+      const content = {
+        kind: 'dilemma-review' as const,
+        dilemmaId: dilemma.dilemmaId,
+        version: dilemma.version,
+      };
+      const issue = Issue.openWith('TestReviewIssue', content, flag(dilemma, 'TestFlag'), AT);
+
+      // Act
+      await repository.save(issue);
+
+      // Assert
+      const found = await repository.undecidedOf(content);
+      expect(found?.toSnapshot()).toEqual(issue.toSnapshot());
+      expect(
+        await repository.undecidedOf({ ...content, version: dilemma.version + 1 }),
+      ).toBeUndefined();
+      expect((await repository.involving('TestCreator')).map(({ id }) => id)).toEqual([
+        'TestReviewIssue',
+      ]);
+    });
+
+    it('should forget who created a doubtful version once unlinked', async () => {
+      // Arrange
+      const { repository, dilemmas } = await create();
+      const [dilemma] = dilemmas;
+      const issue = Issue.openWith(
+        'TestReviewIssue',
+        { kind: 'dilemma-review', dilemmaId: dilemma.dilemmaId, version: dilemma.version },
+        flag(dilemma, 'TestFlag'),
+        AT,
+      );
+      await repository.save(issue);
+      issue.unlink('TestCreator');
+
+      // Act
+      await repository.save(issue);
+
+      // Assert
+      const found = await repository.findById('TestReviewIssue');
+      expect(found?.toSnapshot().filterFlags[0]?.identity).toBeNull();
+    });
+
+    it('should say whether a player ever reported a dilemma', async () => {
+      // Arrange
+      const { repository, dilemmas } = await create();
+      const [reported, other] = dilemmas;
+      await repository.save(
+        Issue.openWith(
+          'TestIssue',
+          { kind: 'dilemma', dilemmaId: reported.dilemmaId },
+          report(reported, 'TestReport'),
+          AT,
+        ),
+      );
+
+      // Act & Assert
+      expect(await repository.anyDilemmaReported([other.dilemmaId, reported.dilemmaId])).toBe(true);
+      expect(await repository.anyDilemmaReported([other.dilemmaId])).toBe(false);
     });
   });
 }

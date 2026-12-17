@@ -18,6 +18,9 @@ export {
   type OptionSnapshot,
   type VersionSnapshot,
   type Visibility,
+  type Rejection,
+  type FilterOutcome,
+  type PlayerContent,
 } from './domain/entities/dilemma.ts';
 export { CATEGORIES, type Category } from './domain/vos/category.vo.ts';
 export { MINIMUM_AGES, type MinimumAge } from './domain/vos/minimum-age.vo.ts';
@@ -104,6 +107,10 @@ export {
   ModerateDilemmaUseCase,
   type ModerationAction,
 } from './application/use-cases/moderate-dilemma.use-case.ts';
+export {
+  type FindDilemmaFamily,
+  FindDilemmaFamilyUseCase,
+} from './application/use-cases/find-dilemma-family.use-case.ts';
 export {
   type FindDilemmaOfReference,
   FindDilemmaOfReferenceUseCase,
@@ -249,3 +256,63 @@ export { WorldAlreadyPredictedError } from './application/errors/world-already-p
 export { WorldNicknameNotFoundError } from './application/errors/world-nickname-not-found.error.ts';
 export { WorldRankingOnlyForAdultsError } from './application/errors/world-ranking-only-for-adults.error.ts';
 export { WorldResultAlreadySeenError } from './application/errors/world-result-already-seen.error.ts';
+export type {
+  DilemmaReviewer,
+  Review,
+  ReviewClassification,
+  ReviewedContent,
+  ReviewReason,
+} from './application/ports/dilemma-reviewer.port.ts';
+export type { RecentReviews } from './application/ports/recent-reviews.port.ts';
+export type {
+  DoubtfulDilemmas,
+  DoubtfulVersion,
+} from './application/ports/doubtful-dilemmas.port.ts';
+export type { PrivateDilemmaRounds } from './application/ports/private-dilemma-rounds.port.ts';
+export type { ReportedDilemmas } from './application/ports/reported-dilemmas.port.ts';
+export type {
+  PlayCounts,
+  PlayedDilemmas,
+  PlayedVersion,
+} from './application/ports/played-dilemmas.port.ts';
+export { DilemmaRejectedByFilterError } from './application/errors/dilemma-rejected-by-filter.error.ts';
+export { AdultsOnlyDilemmaForAMinorError } from './application/errors/adults-only-dilemma-for-a-minor.error.ts';
+export { DilemmaInPlayError } from './application/errors/dilemma-in-play.error.ts';
+export type { Transaction } from './application/ports/transaction.port.ts';
+export { NotAPrivateDilemmaError } from './domain/errors/not-a-private-dilemma.error.ts';
+export {
+  type PreviewDilemmaInput,
+  type PreviewDilemmaOutput,
+  PreviewDilemmaUseCase,
+} from './application/use-cases/preview-dilemma.use-case.ts';
+export {
+  type SaveDilemmaInput,
+  type SaveDilemmaOutput,
+  SaveDilemmaUseCase,
+} from './application/use-cases/save-dilemma.use-case.ts';
+export {
+  type ApproveDilemmaVersion,
+  ApproveDilemmaVersionUseCase,
+  type DecideDilemmaVersionInput,
+  type RejectDilemmaVersion,
+  RejectDilemmaVersionUseCase,
+} from './application/use-cases/decide-dilemma-version.use-cases.ts';
+export {
+  type DiscardDilemmaChangesInput,
+  DiscardDilemmaChangesUseCase,
+} from './application/use-cases/discard-dilemma-changes.use-case.ts';
+export {
+  type DeleteDilemmaInput,
+  DeleteDilemmaUseCase,
+} from './application/use-cases/delete-dilemma.use-case.ts';
+export {
+  ListMyDilemmasUseCase,
+  type MyDilemmaStatus,
+  type MyDilemmaSummary,
+} from './application/use-cases/list-my-dilemmas.use-case.ts';
+export {
+  GetMyDilemmaUseCase,
+  type MyDilemma,
+  type MyDilemmaVersion,
+} from './application/use-cases/get-my-dilemma.use-case.ts';
+export { ExpiringRecentReviews } from './adapters/process/expiring-recent-reviews.ts';

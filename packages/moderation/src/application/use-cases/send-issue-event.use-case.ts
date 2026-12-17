@@ -1,13 +1,16 @@
 import type { Entry, Issue } from '../../domain/entities/issue.ts';
 import { DilemmaReport } from '../../domain/entities/dilemma-report.ts';
+import { FilterFlag } from '../../domain/entities/filter-flag.ts';
 import { IllegalContentNotice } from '../../domain/entities/illegal-content-notice.ts';
 import { NicknameReport } from '../../domain/entities/nickname-report.ts';
+import type { AccountEmails } from '../ports/account-emails.port.ts';
 import type { IssueRepository } from '../ports/issue-repository.port.ts';
 import type { IssueTracker } from '../ports/issue-tracker.port.ts';
 import type { Mailer } from '../ports/mailer.port.ts';
 import type { ModeratedDilemmas } from '../ports/moderated-dilemmas.port.ts';
 import type { Outbox, PendingEvent } from '../ports/outbox.port.ts';
 import { acknowledgementEmail, decisionEmail } from '../texts/email-texts.ts';
+import { reviewDecisionEmail } from '../texts/review-email-texts.ts';
 import {
   HIDDEN_COMMENT,
   HIDDEN_LABEL,
@@ -36,13 +39,15 @@ export class SendingIssueEventFailedError extends Error {
 }
 
 function entryOf(issue: Issue, entryId: string): Entry {
-  const { dilemmaReports, nicknameReports, notices } = issue.toSnapshot();
+  const { dilemmaReports, nicknameReports, notices, filterFlags } = issue.toSnapshot();
   const dilemmaReport = dilemmaReports.find(({ id }) => id === entryId);
   if (dilemmaReport) return DilemmaReport.fromSnapshot(dilemmaReport);
   const nicknameReport = nicknameReports.find(({ id }) => id === entryId);
   if (nicknameReport) return NicknameReport.fromSnapshot(nicknameReport);
   const notice = notices.find(({ id }) => id === entryId);
   if (notice) return IllegalContentNotice.fromSnapshot(notice);
+  const flag = filterFlags.find(({ id }) => id === entryId);
+  if (flag) return FilterFlag.fromSnapshot(flag);
   throw new Error(`issue ${issue.id} has no entry ${entryId}`);
 }
 
@@ -63,6 +68,7 @@ export class SendIssueEventUseCase {
   readonly #tracker: IssueTracker;
   readonly #mailer: Mailer;
   readonly #dilemmas: ModeratedDilemmas;
+  readonly #accounts: AccountEmails;
 
   constructor(ports: {
     readonly issues: IssueRepository;
@@ -70,12 +76,14 @@ export class SendIssueEventUseCase {
     readonly tracker: IssueTracker;
     readonly mailer: Mailer;
     readonly dilemmas: ModeratedDilemmas;
+    readonly accounts: AccountEmails;
   }) {
     this.#issues = ports.issues;
     this.#outbox = ports.outbox;
     this.#tracker = ports.tracker;
     this.#mailer = ports.mailer;
     this.#dilemmas = ports.dilemmas;
+    this.#accounts = ports.accounts;
   }
 
   async execute(skipping: ReadonlySet<string> = new Set()): Promise<boolean> {
@@ -131,7 +139,17 @@ export class SendIssueEventUseCase {
       case 'decided': {
         const { decision } = issue;
         if (!decision) throw new Error(`issue ${issue.id} is not decided`);
-        const notice = entryOf(issue, event.entryId).toSnapshot();
+        const entry = entryOf(issue, event.entryId);
+        if (entry instanceof FilterFlag) {
+          const { identity, language, flaggedAt } = entry.toSnapshot();
+          // Whoever deleted their data, or has no account with an email, is told in the app.
+          const email = identity === null ? null : await this.#accounts.emailOf(identity);
+          if (email !== null) {
+            await this.#mailer.send(reviewDecisionEmail(email, language, flaggedAt, decision));
+          }
+          break;
+        }
+        const notice = entry.toSnapshot();
         if ('email' in notice && notice.email !== null) {
           await this.#mailer.send(
             decisionEmail(

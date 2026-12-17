@@ -10,3 +10,4 @@ tests/reports/
 CLAUDE.md
 .claude/settings.local.json
 .claude/settings.json
+internal/

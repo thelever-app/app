@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '11 de desembre de 2026';
+const UPDATED = '16 de desembre de 2026';
 const COOKIES_UPDATED = '14 de desembre de 2026';
-const PRIVACY_UPDATED = '15 de desembre de 2026';
+const PRIVACY_UPDATED = '16 de desembre de 2026';
 
-/** The terms of use of the app, version 2, which the first access asks to accept. */
+/** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Condicions d’ús',
   description:
@@ -36,18 +36,21 @@ export const terms: OwnPage = {
       paragraphs: [
         'A cada sala, el grup respon els mateixos dilemes alhora i descobreix el resultat de cadascun. En una sala nominal, tothom veu què ha votat cadascú; en una sala anònima, només quants han triat cada opció. El que respons en una partida s’esborra abans de 24 hores des que es tanca la sala, excepte el que guarda el teu historial.',
         'Els dilemes poden tractar temes durs. Els dilemes +18 només es juguen en sales amb dilemes +18, on només poden entrar majors de 18 anys. Els dilemes compromesos, la resposta sincera dels quals et pot deixar en evidència davant d’algú de la sala, només es juguen en sales anònimes i si qui l’organitza els activa.',
+        'Amb compte, pots escriure els teus propis dilemes. Són privats: només tu els poses a les rondes de les teves sales, i els jugadors d’aquestes sales els llegeixen en jugar-los. Abans de desar cada dilema, i cada vegada que el canvies, un filtre automàtic comprova que compleix les normes, i l’app el classifica (categoria, etiquetes, si és +18 i si és compromès) i el tradueix a tots els idiomes de l’app. Si el filtre té dubtes, una persona del nostre equip decideix abans que es pugui jugar. Si tens menys de 18 anys, no pots desar un dilema +18.',
       ],
     },
     {
       heading: 'Normes',
       paragraphs: [
         'En fer servir TheLever et comprometes a no fer servir sobrenoms amb contingut il·legal, d’odi, d’assetjament o que humiliïn ningú, ni amb dades d’altres persones; a no intentar esbrinar què ha votat cadascú en una sala anònima; i a no fer servir programes automàtics, saturar el servei, saltar-te les restriccions d’edat o de país, ni accedir a dades o parts del sistema que no són per a tu.',
+        'En els dilemes que escriguis, a més, et comprometes a no incloure contingut ofensiu, d’odi o d’assetjament; contingut prohibit també per a adults, com el sexual amb menors, la incitació a la violència o al terrorisme i qualsevol altre contingut il·legal; contingut sexual, humiliant o violent dirigit a algú del grup, tampoc a través del buit d’«algú del grup»; ni noms o detalls que identifiquin persones reals.',
       ],
     },
     {
       heading: 'Moderació i denúncies',
       paragraphs: [
-        'Qualsevol jugador pot denunciar un dilema o un sobrenom des de la partida, i el nostre equip ho revisa. Si incompleixes aquestes condicions, podem substituir el teu sobrenom per un de genèric o impedir-te l’accés, i et direm el motiu, els fets, la norma aplicada i com reclamar.',
+        'Qualsevol jugador pot denunciar un dilema o un sobrenom des de la partida, i el nostre equip ho revisa. Si incompleixes aquestes condicions, podem substituir el teu sobrenom per un de genèric, retirar un dilema teu o impedir-te l’accés, i et direm el motiu, els fets, la norma aplicada i com reclamar.',
+        'El filtre automàtic rebutja en desar-lo un dilema que incompleix les normes, i et diu en aquell moment la norma i els fets: el dilema no es desa, i el pots canviar. Si el filtre té dubtes, el dilema queda en revisió fins que decideix una persona del nostre equip, i t’enviem un correu amb la decisió. Si no estàs d’acord amb una decisió del filtre o de l’equip, escriu-nos a privacidad@thelever.app i la revisarà una persona.',
         'Qualsevol persona, jugui o no, pot denunciar contingut il·legal escrivint a privacidad@thelever.app, que també és el punt de contacte per a les autoritats.',
       ],
     },
@@ -61,13 +64,14 @@ export const terms: OwnPage = {
       heading: 'El que és nostre',
       paragraphs: [
         'El nom i la marca TheLever, el seu disseny i els dilemes que escriu el nostre equip són nostres, llevat que s’indiqui una altra llicència. El codi de l’app és obert, amb llicència AGPL-3.0, a github.com/thelever-app. Els avatars es generen amb DiceBear.',
+        'Els dilemes que escrius són teus. Mentre els tinguem guardats, ens permets, sense pagament, guardar-los, revisar-los, classificar-los, traduir-los i mostrar-los als jugadors de les sales on els posis, només per prestar-te el servei. Si esborres un dilema, l’esborrem; si algú l’havia denunciat, el retirem i en conservem el text, sense cap vincle amb tu, el temps que guardem les denúncies.',
       ],
     },
     {
       heading: 'Disponibilitat i responsabilitat',
       paragraphs: [
         'TheLever és gratuït i s’ofereix tal com és. Intentem que funcioni bé, però pot tenir errors o interrupcions, i podem canviar, aturar o tancar el servei, avisant-te amb una antelació raonable si és un tancament.',
-        'No responem dels danys que no es deguin al nostre dol o culpa greu, en la mesura que la llei ho permeti. Res d’això limita els drets que et reconeix la llei de consumidors. Ets responsable dels sobrenoms que facis servir.',
+        'No responem dels danys que no es deguin al nostre dol o culpa greu, en la mesura que la llei ho permeti. Res d’això limita els drets que et reconeix la llei de consumidors. Ets responsable dels sobrenoms que facis servir i dels dilemes que escriguis.',
       ],
     },
     {
@@ -85,7 +89,7 @@ export const terms: OwnPage = {
     {
       heading: 'Llei aplicable',
       paragraphs: [
-        'Aquestes condicions es regeixen per la llei espanyola. Si ets consumidor, pots reclamar davant dels tribunals del teu domicili i conserves la protecció de les normes de consum del teu país. Versió 2.',
+        'Aquestes condicions es regeixen per la llei espanyola. Si ets consumidor, pots reclamar davant dels tribunals del teu domicili i conserves la protecció de les normes de consum del teu país. Versió 3.',
       ],
     },
   ],
@@ -123,6 +127,7 @@ export const appPrivacy: OwnPage = {
         '- Per reconèixer-te, per les condicions d’ús (art. 6.1.b): un identificador anònim del teu dispositiu i quan vas obrir l’app per última vegada.',
         '- Si crees un compte, per donar-te el compte, per les condicions d’ús (art. 6.1.b): el teu correu, que guarda Firebase Authentication (Google), i quins identificadors anònims dels teus dispositius s’hi han ajuntat. Fem servir el teu correu per enviar-te l’enllaç per entrar, des de noreply@thelever.app per mitjà d’Hostinger; per avisar-te sobre les teves dades; per comprovar que ets tu si ens demanes alguna cosa sobre elles; i per explicar-te què decidim sobre els teus informes o el teu contingut. Quan entres al teu compte des d’un dispositiu, el que tenia aquest dispositiu passa al compte, esborrem el seu identificador anònim de Firebase Authentication i el compte guarda que era teu.',
         '- Per al recordatori diari: cada vegada que votes el dilema del dia, la zona horària i l’idioma del teu mòbil i que ja t’hem ofert el recordatori, per oferir-te’l una sola vegada i avisar-te a la teva hora i en el teu idioma, per interès legítim (art. 6.1.f), al qual et pots oposar escrivint-nos amb el teu codi per a peticions; i, si l’actives, perquè ens ho demanes (art. 6.1.b), l’adreça d’avisos que ens dona el teu navegador amb les seves claus, l’últim dia que et vam avisar i quants avisos seguits no has obert. Cada avís passa xifrat pel servei d’avisos del teu navegador (de Google, Apple o Mozilla, segons quin facis servir), que no pot llegir el que diu. El desactives quan vulguis a Configuració, i es desactiva sol després de 7 avisos seguits sense obrir o si el teu navegador deixa d’acceptar-los.',
+        '- Si escrius dilemes, per guardar-los i deixar-te jugar-los, per les condicions d’ús (art. 6.1.b): el text i les opcions de cada dilema i de cada versió que deses, la seva classificació, les seves traduccions, que el vas escriure tu i quan, què va dir el filtre automàtic i, si va tenir dubtes, la decisió del nostre equip amb els seus motius. De les partides en què es juga cada dilema guardem quants han triat cada opció i quines reaccions ha tingut, sense qui ha votat ni qui ha reaccionat, per mostrar-te les seves estadístiques. Un dilema pot parlar d’altres persones: les normes demanen que no les identifiqui, i el filtre ho comprova.',
         '- Per enviar-te novetats o publicitat per correu, només amb el teu consentiment (art. 6.1.a RGPD i art. 21 LSSI), que et demanaríem a part i podries retirar quan volguessis. Avui no n’enviem cap.',
         '- Per protegir el servei d’abusos i de programes automàtics, per interès legítim (art. 6.1.f): cada vegada que entres, Firebase App Check comprova amb reCAPTCHA Enterprise de Google que la petició ve de l’app de veritat; per fer-ho, Google analitza dades tècniques del teu navegador i de com fas servir la pàgina, i hi guarda un testimoni i una galeta, com explica la política de galetes de l’app.',
         '- Per complir la llei sobre l’edat (art. 6.1.c): el teu any de naixement i, si fas 18 anys aquest any o més endavant, el mes; i la teva regió (Espai Econòmic Europeu, resta del món o país on TheLever no està disponible), que deduïm de la teva adreça IP amb una base de dades al nostre propi servidor, IP Geolocation by DB-IP (db-ip.com, llicència CC BY 4.0). TheLever no guarda la teva IP; el nostre proveïdor d’accés, Firebase Authentication (Google), la registra unes setmanes per seguretat.',
@@ -143,6 +148,7 @@ export const appPrivacy: OwnPage = {
         'Una partida enviada al grup només s’obre amb el seu enllaç, que porta un codi llarg impossible d’endevinar, i sense compte: qualsevol que tingui l’enllaç la pot obrir, veure els sobrenoms i els avatars dels seus membres i qui ha acabat, i triar un sobrenom que ningú no hagi triat encara, també després que es tanqui. En tancar-se, qui hagi triat un sobrenom veu el resultat: en una partida nominal, què ha votat cadascú; en una d’anònima, només quants han triat cada opció. Per això, comparteix-lo només amb el teu grup. La previsualització de l’enllaç en un xat només mostra el seu nom si en té, el sobrenom de qui l’envia, l’ambient, quants dilemes té, si és només per a majors de 18 anys i, mentre és oberta, quan es tanca. Qui l’envia escriu els sobrenoms dels altres: si apareixes en una partida enviada que no has obert, només tenim aquest sobrenom i l’avatar que li va tocar, i s’esborren amb ella.',
         'Una lliga també només s’obre amb el seu enllaç, impossible d’endevinar. Abans d’entrar, qui el té en veu el nom, quins dilemes del dia juga, el sobrenom de qui la gestiona i els sobrenoms i avatars dels membres, tret que la lliga jugui el Picant i hagi declarat menys de 18 anys. A dins, els membres veuen cada dia qui ha respost, però no què. En respondre un dilema del dia, cada membre en veu la revelació tal com va: què han votat els membres que ha predit i que ja han respost, què s’han predit entre ells, qui ha encertat qui i els punts provisionals; el vot de qui hi entra més tard només el veu després de predir-lo. A la mitjanit de la lliga, tots els membres veuen la revelació completa amb els punts definitius. La classificació de la setmana es veu en tot moment. En tancar-se la setmana, tots els membres veuen a més els títols de la setmana: quina parella s’ha endevinat millor el vot, qui ha votat més vegades amb la minoria o amb la majoria i a qui li han encertat més o menys el vot, amb quantes vegades de quantes i sense cap vot. El resultat del món no és a la lliga: es veu a part, al dilema del dia. El teu vot del dilema del dia és el mateix a totes les teves lligues, encara que el donessis sol. Qui gestiona la lliga veu també qui n’ha tret; qui és tret deixa de jugar i no pot tornar per l’enllaç, però el seu sobrenom es guarda per si el tornen a ficar.',
         'A la classificació mundial del dilema del dia, qualsevol jugador veu, de cada setmana, quants jugadors tenen punts i els 20 primers, amb els seus punts i el sobrenom i l’avatar que han triat, o «Anònim» si no n’han triat cap. Tu hi veus a més el teu lloc i els teus punts. Els punts només diuen com s’ha acostat cada predicció al repartiment del món, no què ha votat ningú.',
+        'Si poses un dilema teu en una ronda, ningú de la sala no sap qui l’hi ha posat fins a la revelació. En una sala nominal, la revelació diu que és teu; en una d’anònima, no ho diu. Només tu pots compartir la targeta d’un dilema teu. De cada dilema teu veus quantes partides i respostes porta i les seves reaccions més usades, i el repartiment de vots només a partir de 20 respostes i no quan gairebé tothom ha triat el mateix, perquè ningú no pugui deduir què ha votat cadascú.',
         'Qualsevol jugador pot compartir fora de la sala una targeta amb el resultat: la personal no mostra els sobrenoms dels altres llevat que qui la comparteix ho triï, i la del grup només mostra el repartiment, sense noms. La targeta del dilema del dia mostra el resultat del món i només diu què has votat si ho tries, i la del Mentalista de la setmana mostra el nom de la lliga i els sobrenoms i punts de la seva classificació, sense vots.',
         'El teu historial només el veus tu. Guarda els sobrenoms i els llocs dels altres jugadors de cada partida, tal com els vau veure tots en acabar-la.',
       ],
@@ -150,19 +156,21 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Menors',
       paragraphs: [
-        'Per jugar cal tenir com a mínim 16 anys a l’Espai Econòmic Europeu i 18 a la resta del món. Els jugadors de 16 i 17 anys només juguen dilemes aptes per a la seva edat, no entren en sales amb dilemes +18 i els seus anuncis mai es personalitzen. Si l’edat que declares no arriba a la mínima, només guardem el teu any de naixement, el mes si el vas donar, la teva regió, quan vas obrir l’app per última vegada, el teu codi per a peticions i el registre de la teva primera visita, perquè no puguis jugar en aquest dispositiu, i, si vas crear un compte, el seu correu, i ho esborrem després de 24 mesos sense obrir l’app. Si sabem per una altra via que algú no té l’edat mínima, esborrem les seves dades. Tampoc veuen el dilema del dia Picant ni poden crear lligues Picants ni entrar-hi. Els de 16 i 17 anys surten a la classificació mundial del Clàssic, amb el sobrenom i l’avatar que triïn o com a «Anònim», i no veuen la del Picant.',
+        'Per jugar cal tenir com a mínim 16 anys a l’Espai Econòmic Europeu i 18 a la resta del món. Els jugadors de 16 i 17 anys només juguen dilemes aptes per a la seva edat, no entren en sales amb dilemes +18 i els seus anuncis mai es personalitzen. Si l’edat que declares no arriba a la mínima, només guardem el teu any de naixement, el mes si el vas donar, la teva regió, quan vas obrir l’app per última vegada, el teu codi per a peticions i el registre de la teva primera visita, perquè no puguis jugar en aquest dispositiu, i, si vas crear un compte, el seu correu, i ho esborrem després de 24 mesos sense obrir l’app. Si sabem per una altra via que algú no té l’edat mínima, esborrem les seves dades. Tampoc veuen el dilema del dia Picant ni poden crear lligues Picants ni entrar-hi, ni desar dilemes +18. Els de 16 i 17 anys surten a la classificació mundial del Clàssic, amb el sobrenom i l’avatar que triïn o com a «Anònim», i no veuen la del Picant.',
       ],
     },
     {
       heading: 'Decisions automàtiques',
       paragraphs: [
-        'L’app no et deixa jugar si l’edat que declares no arriba a la mínima de la teva regió o si ets en un país on no està disponible. Si creus que és un error, escriu-nos i ho revisarà una persona. No prenem cap altra decisió automàtica sobre tu.',
+        'L’app no et deixa jugar si l’edat que declares no arriba a la mínima de la teva regió o si ets en un país on no està disponible. Si creus que és un error, escriu-nos i ho revisarà una persona.',
+        'El filtre automàtic revisa cada dilema que escrius abans de desar-lo i el pot rebutjar si incompleix les normes de les condicions d’ús. Et diu en aquell moment la norma i els fets, i si té dubtes decideix una persona del nostre equip. La decisió només afecta aquest dilema. Si no hi estàs d’acord, escriu-nos i la revisarà una persona.',
+        'No prenem cap altra decisió automàtica sobre tu.',
       ],
     },
     {
       heading: 'Amb qui compartim les teves dades',
       paragraphs: [
-        'No venem les teves dades. Les tracten per compte nostre, amb contracte i només per prestar el servei, Google Cloud i Firebase (Google), que allotgen l’app, la seva base de dades i l’accés; Hostinger, que allotja el nostre correu i envia els nostres correus, també l’enllaç per entrar al teu compte; i Anthropic, que tradueix a la teva llengua l’explicació d’una decisió de moderació. El gestor de galetes és de Google, i la xarxa publicitària i els seus socis tracten les seves galetes com a responsables pel seu compte, només si ho acceptes. També podem haver de donar dades a les autoritats quan la llei ens hi obligui.',
+        'No venem les teves dades. Les tracten per compte nostre, amb contracte i només per prestar el servei, Google Cloud i Firebase (Google), que allotgen l’app, la seva base de dades i l’accés; Hostinger, que allotja el nostre correu i envia els nostres correus, també l’enllaç per entrar al teu compte; i Anthropic, que revisa, classifica i tradueix els dilemes que escrius i tradueix a la teva llengua l’explicació d’una decisió de moderació. Anthropic només rep el text i les opcions del dilema, sense qui el va escriure, i no els fa servir per entrenar els seus models. El gestor de galetes és de Google, i la xarxa publicitària i els seus socis tracten les seves galetes com a responsables pel seu compte, només si ho acceptes. També podem haver de donar dades a les autoritats quan la llei ens hi obligui.',
         'Si TheLever canvia de titular, per exemple en passar a una societat, les teves dades passaran al nou titular per continuar prestant-te el mateix servei, amb les mateixes finalitats i garanties (art. 21 de la LOPDGDD). T’avisarem a l’app abans del canvi i podràs demanar que les esborrem abans.',
       ],
     },
@@ -175,7 +183,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Quant de temps guardem les teves dades',
       paragraphs: [
-        '- El que respons en una partida: menys de 24 hores des que es tanca la sala, excepte el que guarda el teu historial.',
+        '- El que respons en una partida: menys de 24 hores des que es tanca la sala, excepte el que guarda el teu historial. D’un dilema escrit per un jugador només queda quants han triat cada opció i les seves reaccions, sense noms, per a les seves estadístiques.',
         '- Una partida enviada al grup, amb els sobrenoms dels seus membres i el que responeu: entre 24 i 25 hores després que es tanqui, quan acaben tots, quan s’acaba el seu termini, que és com a màxim d’una setmana, o quan qui l’envia la tanca abans.',
         '- El teu vot del dilema del dia: fins a 24 hores després que aquell dia acabi a tot el món; després només queda al recompte del món, sense noms, amb la marca que ja l’has votat.',
         '- El que responeu en una lliga: entre 24 i 25 hores després que es tanqui cada dia, a la seva mitjanit. Els punts de cada dia i el que compten els títols de la setmana, fins que es tanca la setmana següent. La lliga, amb el seu nom i els sobrenoms i avatars dels membres, fins que passen 30 dies sense que ningú respongui. Si surts d’una lliga, el teu sobrenom i la teva resposta d’aquell dia s’esborren a l’instant.',
@@ -186,6 +194,7 @@ export const appPrivacy: OwnPage = {
         '- El teu compte, amb el seu correu i els identificadors que s’hi van ajuntar: fins que esborris les teves dades o passis 24 mesos sense obrir l’app.',
         '- El teu historial: al teu mòbil, fins que esborris les teves dades o les del navegador, o tanquis la sessió del teu compte; al teu compte, fins que esborris les teves dades, retiris el consentiment del joc o passis 24 mesos sense obrir l’app.',
         '- El teu sobrenom i el teu lloc a l’historial dels altres: fins que esborris les teves dades o retiris el consentiment del joc; després hi apareixes com a «Jugador».',
+        '- Els teus dilemes, amb les seves versions, les seves traduccions i les seves estadístiques: fins que els esborris, esborris les teves dades o passis 24 mesos sense obrir l’app. Si algú n’havia denunciat un, en esborrar-lo el retirem i en conservem el text, sense cap vincle amb tu, amb la denúncia.',
         '- Les dades d’ús amb el teu identificador: 13 mesos; després, només totals que no t’identifiquen.',
         '- El recompte de primeres entrades per país: 24 mesos.',
         '- Les denúncies, les decisions de moderació i els seus avisos, les teves peticions amb les nostres respostes i el registre dels teus esborraments: 3 anys. Si esborres les teves dades, les denúncies que vas fer queden sense cap vincle amb tu.',

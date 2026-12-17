@@ -7,7 +7,12 @@ import {
   type RoomVariant,
   type TimePerDilemmaSeconds,
 } from './room-settings.vo.ts';
-import { randomRound, type RoundContent, type RoundSnapshot } from './round.vo.ts';
+import {
+  randomRound,
+  type RandomRoundSnapshot,
+  type RoundContent,
+  type RoundSnapshot,
+} from './round.vo.ts';
 
 /**
  * The presets of a room (glossary, «Ambiente»): nothing in them that the settings cannot set by
@@ -107,9 +112,9 @@ export function playSettingsOf(
   ambience: Ambience,
   kept: Pick<KeptSettings, 'dilemmaLanguage' | 'newDilemmas'>,
   rounds?: number,
-): PlaySettingsVO {
+): PlaySettingsVO<RandomRoundSnapshot> {
   const { contents, ...preset } = PRESETS[ambience];
-  return new PlaySettingsVO({
+  return new PlaySettingsVO<RandomRoundSnapshot>({
     ...preset,
     dilemmaLanguage: kept.dilemmaLanguage,
     newDilemmas: kept.newDilemmas,
@@ -121,8 +126,9 @@ export function playSettingsOf(
 
 /**
  * The ambience whose configuration the room has, or custom: its variant, adults only, compromising
- * dilemmas and its rounds, but not the language, the time or new dilemmas. Round 1 may play a
- * specific dilemma, as a room made from the public web does, and still be of the ambience.
+ * dilemmas and its rounds, but not the language, the time or new dilemmas. A round may have a
+ * dilemma a player puts in it, as round 1 of a room made from the public web does, and still be of
+ * the ambience.
  */
 export function ambienceOf(
   settings: { toSnapshot(): PlaySettingsSnapshot },
@@ -144,14 +150,14 @@ function matches(settings: PlaySettingsSnapshot, preset: AmbienceConfiguration):
     settings.adultsOnly === preset.adultsOnly &&
     settings.compromisingDilemmas === preset.compromisingDilemmas &&
     settings.rounds.length === preset.contents.length &&
-    settings.rounds.every((round, index) => follows(round, preset.contents[index]!, index))
+    settings.rounds.every((round, index) => follows(round, preset.contents[index]!))
   );
 }
 
-function follows(round: RoundSnapshot, content: RoundContent, index: number): boolean {
-  if (round.origin === 'specific') return index === 0;
+function follows(round: RoundSnapshot, content: RoundContent): boolean {
+  // Putting a dilemma in a round does not change the configuration.
+  if (round.origin !== 'random') return true;
   return (
-    round.origin === 'random' &&
     round.categories === null &&
     round.content.age === content.age &&
     round.content.compromising === content.compromising

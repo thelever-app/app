@@ -10,6 +10,7 @@ import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
 import { composeDilemmas } from './compose-dilemmas.ts';
+import { findChosenDilemmasNow } from './find-lobby-dilemmas.ts';
 import { findRoom } from './find-room.ts';
 import { notifyRoom } from './notify-room.ts';
 import { playersOf, recordUsage } from './record-usage.ts';
@@ -27,8 +28,9 @@ export interface StartGameOutput {
 
 /**
  * The host starts the game the lobby got ready: it is put together from the rounds of the room,
- * spaced and with what nobody in the room has played first, and goes straight into the decision
- * phase with everyone in the room, and the time of its first round starts.
+ * with the dilemmas the players put as the catalog has them now, spaced and with what nobody in
+ * the room has played first, and goes straight into the decision phase with everyone in the room,
+ * and the time of its first round starts.
  */
 export class StartGameUseCase {
   readonly #roomRepository: RoomRepository;
@@ -76,6 +78,8 @@ export class StartGameUseCase {
     const room = await findRoom(this.#roomRepository, roomId);
     // Nothing is put together for a game that cannot start.
     room.ensureCanStartGame(playerId);
+    // What the players put may have changed since, as an edit or the team made it for adults.
+    room.refreshChosenDilemmas(await findChosenDilemmasNow(this.#dilemmaCatalog, room));
     const { settings } = room;
 
     const dilemmas = await composeDilemmas(

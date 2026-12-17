@@ -29,21 +29,70 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
   readonly #dilemmas = new Map<
     string,
     {
-      readonly dilemma: Omit<DilemmaSnapshot, 'version'>;
+      readonly dilemma: Omit<DilemmaSnapshot, 'version' | 'pending'>;
       readonly versions: ReadonlyMap<number, VersionSnapshot>;
+      readonly current: number;
+      readonly pending?: number;
     }
   >();
 
   async save(dilemma: Dilemma): Promise<void> {
-    const { version, ...rest } = dilemma.toSnapshot();
+    const { version, pending, ...rest } = dilemma.toSnapshot();
     const versions = new Map(this.#dilemmas.get(dilemma.id)?.versions);
     versions.set(version.number, version);
-    this.#dilemmas.set(dilemma.id, { dilemma: rest, versions });
+    if (pending) versions.set(pending.number, pending);
+    // Changes discarded or rejected are gone.
+    for (const number of versions.keys()) {
+      if (number > version.number && number !== pending?.number) versions.delete(number);
+    }
+    this.#dilemmas.set(dilemma.id, {
+      dilemma: rest,
+      versions,
+      current: version.number,
+      ...(pending ? { pending: pending.number } : {}),
+    });
   }
 
   async findById(id: string): Promise<Dilemma | undefined> {
     const stored = this.#dilemmas.get(id);
-    return stored && this.findVersion(id, Math.max(...stored.versions.keys()));
+    if (!stored) return undefined;
+    const pending = stored.pending === undefined ? undefined : stored.versions.get(stored.pending);
+    return Dilemma.restore({
+      ...stored.dilemma,
+      version: stored.versions.get(stored.current)!,
+      ...(pending ? { pending } : {}),
+    });
+  }
+
+  async findTranslationsOf(originalId: string): Promise<Dilemma[]> {
+    const ids = [...this.#dilemmas]
+      .filter(
+        ([, { versions, current }]) =>
+          versions.get(current)?.translationOf?.dilemmaId === originalId,
+      )
+      .map(([id]) => id);
+    return (await Promise.all(ids.map((id) => this.findById(id)))).filter(
+      (dilemma): dilemma is Dilemma => dilemma !== undefined,
+    );
+  }
+
+  async findCreatedBy(identity: string): Promise<Dilemma[]> {
+    const ids = [...this.#dilemmas]
+      .filter(
+        ([, { dilemma, versions, current }]) =>
+          dilemma.creator.type === 'player' &&
+          dilemma.creator.identity === identity &&
+          !versions.get(current)?.translationOf,
+      )
+      .map(([id]) => id)
+      .reverse();
+    return (await Promise.all(ids.map((id) => this.findById(id)))).filter(
+      (dilemma): dilemma is Dilemma => dilemma !== undefined,
+    );
+  }
+
+  async delete(id: string): Promise<void> {
+    this.#dilemmas.delete(id);
   }
 
   async findByPublicId(publicId: string): Promise<Dilemma | undefined> {
@@ -55,7 +104,8 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
 
   async findVersion(id: string, version: number): Promise<Dilemma | undefined> {
     const stored = this.#dilemmas.get(id);
-    const snapshot = stored?.versions.get(version);
+    // Changes in review are not a version anyone played.
+    const snapshot = version === stored?.pending ? undefined : stored?.versions.get(version);
     return stored && snapshot && Dilemma.restore({ ...stored.dilemma, version: snapshot });
   }
 
@@ -170,7 +220,9 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
       .filter(
         (dilemma): dilemma is Dilemma =>
           dilemma !== undefined &&
-          dilemma.visibility === 'public' &&
+          (criteria.creator === undefined
+            ? dilemma.visibility === 'public'
+            : dilemma.isPrivateOf(criteria.creator)) &&
           dilemma.status === criteria.status &&
           dilemma.minimumAge <= criteria.maximumMinimumAge &&
           (criteria.includeCompromising || !compromisingNow(dilemma)) &&

@@ -74,6 +74,11 @@ export interface E2eStack {
   readonly siteFiles: InMemorySiteFiles;
   /** Where the room server writes the emails it sends, each in a JSON file, in the order sent. */
   readonly outbox: string;
+  /**
+   * The JSON file of what the automatic filter of the room server says of the dilemmas with each
+   * word, which a step writes before the player saves one: approved for everyone without it.
+   */
+  readonly dilemmaFilterScript: string;
 }
 
 let running:
@@ -138,6 +143,7 @@ export async function startE2eStack(): Promise<void> {
   const accessCodeFile = join(secrets, 'access-code');
   await writeFile(accessCodeFile, ACCESS_CODE);
   const outbox = join(secrets, 'outbox');
+  const dilemmaFilterScript = join(secrets, 'dilemma-filter.json');
   // The service of the public web in this process, as prod has it: nothing cached, so a page the
   // step just generated answers at once.
   const siteFiles = new InMemorySiteFiles();
@@ -161,6 +167,10 @@ export async function startE2eStack(): Promise<void> {
       MAIL_OUTBOX_DIR: outbox,
       // The browsers subscribe to the notices of the daily reminder with it; none is sent.
       VAPID_PUBLIC_KEY: 'TestVapidPublicKey',
+      // The e2e never asks Claude, though the .env has its key for the catalog import: the
+      // scenario writes what the automatic filter says in this file.
+      ANTHROPIC_API_KEY: '',
+      DILEMMA_FILTER_SCRIPT: dilemmaFilterScript,
     }),
     start('pnpm', [
       '--filter',
@@ -189,6 +199,7 @@ export async function startE2eStack(): Promise<void> {
         siteUrl,
         siteFiles,
         outbox,
+        dilemmaFilterScript,
       },
       processes,
       site,

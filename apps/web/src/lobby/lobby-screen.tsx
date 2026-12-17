@@ -1,6 +1,11 @@
-import type { RoomSettingsDto } from '@thelever-app/protocol';
-import { useCallback, useState } from 'react';
+import type { LobbyRoundDto, RoomSettingsDto, RoundSettingsDto } from '@thelever-app/protocol';
+import { Dialog } from 'radix-ui';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useAccount } from '../account/account-context.tsx';
+import { SIGN_IN_PATH } from '../account/account-paths.ts';
+import { signInFrom } from '../account/sign-in-screen.tsx';
 import mascotWaiting from '../assets/brand/mascot-waiting.svg';
 import { Avatar } from '../avatar/avatar.tsx';
 import { AmbienceSummary } from '../components/ambience-summary.tsx';
@@ -8,31 +13,54 @@ import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { useLobby } from '../room/room-provider.tsx';
-import { DilemmaText } from '../game/dilemma-text.tsx';
 import { GameMenu } from '../game/game-menu.tsx';
 import { PlayerMenuSheet } from '../game/player-menu-sheet.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { ReportThanks } from '../game/report-thanks.tsx';
 import { useLeavingPlayers } from './leaving-players.ts';
 import { ProfileSheet } from './profile-sheet.tsx';
-import type { Category } from './categories.ts';
 import { JoinAnotherRoomCard } from './join-another-room-card.tsx';
 import { shareInvitation, spelled } from './invitation.ts';
 import { RoomPickRoundDilemmaSheet } from './pick-round-dilemma-sheet.tsx';
 import { QrScreen } from './qr-screen.tsx';
 import { CompromisingNotice } from './compromising-notice.tsx';
 import { RoomSettingsSheet } from './room-settings-sheet.tsx';
-import { dilemmaOf, type RoundRow, roundNumbersByDilemma, roundRows } from './rounds.ts';
+import { dilemmaOf, roundNumbersByDilemma } from './rounds.ts';
+import { DilemmaEditor } from '../my-dilemmas/dilemma-editor.tsx';
+import type { SavedDilemma } from '../my-dilemmas/my-dilemmas.ts';
+import { LobbyRounds, roundSettingsOf } from './lobby-rounds.tsx';
+import picker from './pick-round-dilemma-sheet.module.css';
 import styles from './lobby-screen.module.css';
 import { useGoHome } from '../navigation/app-history.ts';
 
 type Open =
   | { readonly sheet: 'none' | 'settings' | 'profile' | 'qr' }
   | { readonly sheet: 'menu' | 'report' | 'expel'; readonly playerId: string }
-  | { readonly sheet: 'choose'; readonly roundId: number };
+  | { readonly sheet: 'choose' | 'create'; readonly roundId: number }
+  | { readonly sheet: 'edit'; readonly roundId: number; readonly dilemmaId: string };
 
 /** The commands whose rejection the lobby explains above its action. */
-const EXPLAINED = ['start-game', 'change-profile', 'choose-round-dilemma', 'clear-round-dilemma'];
+const EXPLAINED = [
+  'start-game',
+  'change-profile',
+  'change-settings',
+  'change-rounds',
+  'choose-round-dilemma',
+  'clear-round-dilemma',
+];
+
+/** Where the sign-in brings the player back to create the dilemma of a new round. */
+const CREATE_PARAM = 'create';
+
+/** The round a sheet is open on, if it is open on one. */
+function roundOf(open: Open): number | undefined {
+  return 'roundId' in open ? open.roundId : undefined;
+}
+
+/** Whether another player put the dilemma of the round. */
+function putByAnother(round: LobbyRoundDto | undefined): boolean {
+  return round !== undefined && round.origin !== 'random' && round.putBy === 'another';
+}
 
 /**
  * The lobby: the code to invite with, the configuration, who is in the room and, for the host,
@@ -43,7 +71,60 @@ export function LobbyScreen() {
   const say = t as unknown as Translate;
   const goHome = useGoHome();
   const { lobby, send, rejection } = useLobby();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { email } = useAccount();
+  const signedIn = email !== undefined;
   const [open, setOpen] = useState<Open>({ sheet: 'none' });
+  // One round unfolded at a time, and the categories of one shown.
+  const [unfolded, setUnfolded] = useState<number | undefined>(undefined);
+  const [expanded, setExpanded] = useState<number | undefined>(undefined);
+  // The rounds another player filled while this player was on them, which say so until emptied.
+  const [justTaken, setJustTaken] = useState<ReadonlySet<number>>(new Set());
+  // Once the room has the round added, it unfolds: how many there were before adding it.
+  const [addedAfter, setAddedAfter] = useState<number | undefined>(undefined);
+  const [seenRounds, setSeenRounds] = useState(lobby.rounds);
+  if (seenRounds !== lobby.rounds) {
+    setSeenRounds(lobby.rounds);
+    const onIt = (roundId: number) => unfolded === roundId || roundOf(open) === roundId;
+    const taken = lobby.rounds.filter(
+      (round) =>
+        putByAnother(round) &&
+        onIt(round.roundId) &&
+        !putByAnother(seenRounds.find(({ roundId }) => roundId === round.roundId)),
+    );
+    if (taken.length > 0) {
+      setJustTaken(new Set([...justTaken, ...taken.map(({ roundId }) => roundId)]));
+      setUnfolded(taken[0]?.roundId);
+      // The picker closes with it; the form of a new dilemma stays, so nothing written is lost.
+      if (open.sheet === 'choose' && taken.some(({ roundId }) => roundId === open.roundId)) {
+        setOpen({ sheet: 'none' });
+      }
+    }
+  }
+  if (addedAfter !== undefined && lobby.rounds.length > addedAfter) {
+    setAddedAfter(undefined);
+    setUnfolded(lobby.rounds.at(-1)?.roundId);
+  }
+  // Back from signing in to create the dilemma of a new round: its form, if it is still free. The
+  // account is still being read by then, so the way back is what says the player has one.
+  const creating = searchParams.get(CREATE_PARAM);
+  const [arrived, setArrived] = useState(false);
+  if (!arrived && creating !== null) {
+    setArrived(true);
+    const round = lobby.rounds.find(({ roundId }) => String(roundId) === creating);
+    if (round && putByAnother(round)) {
+      setJustTaken(new Set([...justTaken, round.roundId]));
+      setUnfolded(round.roundId);
+    } else if (round?.origin === 'new' && round.dilemma === null) {
+      setUnfolded(round.roundId);
+      setOpen({ sheet: 'create', roundId: round.roundId });
+    }
+  }
+  useEffect(() => {
+    if (creating !== null) setSearchParams({}, { replace: true });
+  }, [creating, setSearchParams]);
   const [copied, setCopied] = useState(false);
   const { rows, gone } = useLeavingPlayers(lobby.players);
   const close = () => setOpen({ sheet: 'none' });
@@ -58,6 +139,7 @@ export function LobbyScreen() {
     (round) => round.origin === 'random' && round.withoutNewDilemmas,
   );
   const exhausted = exhaustedIndex === -1 ? undefined : exhaustedIndex + 1;
+  const exhaustedRound = lobby.rounds[exhaustedIndex];
 
   const isHost = lobby.hostId === lobby.playerId;
   const host = lobby.players.find(({ playerId }) => playerId === lobby.hostId);
@@ -67,7 +149,7 @@ export function LobbyScreen() {
   // A dilemma about someone in the group needs more players than the game: the screen warns of it.
   const warnsOfTheGap =
     lobby.players.length < lobby.minimumPlayersForTheGap &&
-    lobby.rounds.some((round) => round.origin !== 'random' && round.dilemma?.hasGap);
+    lobby.rounds.some((round) => round.origin !== 'random' && round.hasGap);
   const { settings } = lobby;
   // Whoever is not the host is told what compromising dilemmas are when they find them on: on
   // entering a room that has them, or when the host turns them on. What was on before is kept to
@@ -91,14 +173,41 @@ export function LobbyScreen() {
 
   const expelled =
     open.sheet === 'expel' && lobby.players.find((p) => p.playerId === open.playerId);
-  // Only while the round is still empty and of the players: once someone fills it, it closes.
+  // Only while the round is still specific and nobody else filled it.
   const choosing =
     open.sheet === 'choose'
       ? lobby.rounds.find(
           (round) =>
-            round.roundId === open.roundId && round.origin === 'players' && round.dilemma === null,
+            round.roundId === open.roundId &&
+            round.origin === 'specific' &&
+            round.putBy !== 'another',
         )
       : undefined;
+  const numberOf = (roundId: number) =>
+    lobby.rounds.findIndex((round) => round.roundId === roundId) + 1;
+  const changeRounds = (rounds: RoundSettingsDto[]) => send({ type: 'change-rounds', rounds });
+  const signInFor = (search: string) =>
+    void navigate(SIGN_IN_PATH, { state: signInFrom(pathname, search) });
+  // A specific round without dilemmas of the player becomes a new one, and its form opens.
+  const createInstead = (roundId: number) => {
+    changeRounds(
+      roundSettingsOf(lobby.rounds).map((round) =>
+        round.id === roundId ? { id: roundId, origin: 'new' } : round,
+      ),
+    );
+    setOpen({ sheet: 'create', roundId });
+  };
+  const created = (roundId: number, { dilemmaId, status }: SavedDilemma) => {
+    setOpen({ sheet: 'none' });
+    const round = lobby.rounds.find((candidate) => candidate.roundId === roundId);
+    if (putByAnother(round)) {
+      setJustTaken(new Set([...justTaken, roundId]));
+      setUnfolded(roundId);
+    } else if (status === 'approved' && round && round.origin !== 'random') {
+      // In review, it waits for the team in «Mis dilemas»: the round stays free for another one.
+      send({ type: 'choose-round-dilemma', roundId, dilemmaId });
+    }
+  };
 
   return (
     <div className={styles.screen}>
@@ -174,59 +283,6 @@ export function LobbyScreen() {
           <p className={styles.muted} data-testid="room-settings">
             {summaryOf(settings, say)}
           </p>
-        </section>
-
-        <section className={styles.rounds} aria-labelledby="lobby-rounds">
-          <h2 id="lobby-rounds" className={styles.signage}>
-            {t('lobby.rounds.title', { count: lobby.rounds.length })}
-          </h2>
-          <ol className={styles.roundList}>
-            {roundRows(lobby.rounds).map((row) => (
-              <RoundRowItem
-                key={row.round.roundId}
-                row={row}
-                hostName={host?.nickname ?? ''}
-                isHost={isHost}
-                onChoose={() => setOpen({ sheet: 'choose', roundId: row.round.roundId })}
-                onClear={() => send({ type: 'clear-round-dilemma', roundId: row.round.roundId })}
-              />
-            ))}
-          </ol>
-          {warnsOfTheGap && (
-            <p role="status" className={styles.gapWarning}>
-              <Icon name="personPin" size={22} />
-              <span>
-                <strong className={styles.gapWarningTitle}>{t('lobby.gapWarningTitle')}</strong>{' '}
-                {t('lobby.gapWarning', { minimum: lobby.minimumPlayersForTheGap })}
-              </span>
-            </p>
-          )}
-          {exhausted !== undefined && (
-            <p
-              role="status"
-              className={styles.gapWarning}
-              data-testid="rounds-without-new-dilemmas"
-            >
-              <Icon name="warning" size={22} />
-              <span className={styles.noticeText}>
-                <span>{t('lobby.noNewDilemmasNotice', { round: exhausted })}</span>
-                {isHost && (
-                  <button
-                    type="button"
-                    className={styles.change}
-                    onClick={() => setOpen({ sheet: 'settings' })}
-                  >
-                    {t('lobby.changeCategories')}
-                  </button>
-                )}
-              </span>
-            </p>
-          )}
-          <span className={styles.caption}>
-            {lobby.rounds.some(({ origin }) => origin === 'players')
-              ? t('lobby.rounds.secretHint')
-              : t('lobby.rounds.hint')}
-          </span>
         </section>
 
         <section className={styles.players} aria-labelledby="players-in-room">
@@ -316,6 +372,60 @@ export function LobbyScreen() {
         {isHost && lobby.players.length === 1 && (
           <JoinAnotherRoomCard leavingRoomId={lobby.roomId} />
         )}
+
+        <LobbyRounds
+          lobby={lobby}
+          isHost={isHost}
+          signedIn={signedIn}
+          unfolded={unfolded}
+          onUnfold={setUnfolded}
+          expanded={expanded}
+          onExpand={setExpanded}
+          justTaken={
+            new Set(
+              [...justTaken].filter((roundId) =>
+                putByAnother(lobby.rounds.find((round) => round.roundId === roundId)),
+              ),
+            )
+          }
+          onChange={changeRounds}
+          onAdd={(rounds) => {
+            setAddedAfter(lobby.rounds.length);
+            changeRounds(rounds);
+          }}
+          onPick={(roundId) => setOpen({ sheet: 'choose', roundId })}
+          onCreate={(roundId) => setOpen({ sheet: 'create', roundId })}
+          onEdit={(roundId, dilemmaId) => setOpen({ sheet: 'edit', roundId, dilemmaId })}
+          onSignIn={(roundId) => signInFor(`?${CREATE_PARAM}=${roundId}`)}
+          onEmpty={(roundId) => send({ type: 'clear-round-dilemma', roundId })}
+        />
+        {warnsOfTheGap && (
+          <p role="status" className={styles.gapWarning}>
+            <Icon name="personPin" size={22} />
+            <span>
+              <strong className={styles.gapWarningTitle}>{t('lobby.gapWarningTitle')}</strong>{' '}
+              {t('lobby.gapWarning', { minimum: lobby.minimumPlayersForTheGap })}
+            </span>
+          </p>
+        )}
+        {exhausted !== undefined && exhaustedRound && (
+          <p role="status" className={styles.gapWarning} data-testid="rounds-without-new-dilemmas">
+            <Icon name="warning" size={22} />
+            <span className={styles.noticeText}>
+              <span>{t('lobby.noNewDilemmasNotice', { round: exhausted })}</span>
+              <button
+                type="button"
+                className={styles.change}
+                onClick={() => {
+                  setUnfolded(exhaustedRound.roundId);
+                  setExpanded(exhaustedRound.roundId);
+                }}
+              >
+                {t('lobby.changeCategories')}
+              </button>
+            </span>
+          </p>
+        )}
       </main>
 
       <footer className={styles.footer}>
@@ -340,11 +450,9 @@ export function LobbyScreen() {
 
       {open.sheet === 'settings' && lobby.ambiences && (
         <RoomSettingsSheet
-          roomId={lobby.roomId}
           settings={settings}
           ambience={lobby.ambience}
           hasPlayerUnderEighteen={lobby.hasPlayerUnderEighteen}
-          rounds={lobby.rounds}
           onSave={(changes) => send({ type: 'change-settings', changes })}
           ambiences={lobby.ambiences}
           onClose={close}
@@ -355,12 +463,49 @@ export function LobbyScreen() {
         <RoomPickRoundDilemmaSheet
           roomId={lobby.roomId}
           roundNumber={lobby.rounds.indexOf(choosing) + 1}
-          taken={roundNumbersByDilemma(lobby.rounds.map((round) => dilemmaOf(round)?.dilemmaId))}
+          current={dilemmaOf(choosing)?.dilemmaId}
+          taken={roundNumbersByDilemma(
+            lobby.rounds.map((round) =>
+              round === choosing ? undefined : dilemmaOf(round)?.dilemmaId,
+            ),
+          )}
           onPick={({ dilemmaId }) =>
             send({ type: 'choose-round-dilemma', roundId: choosing.roundId, dilemmaId })
           }
           onClose={close}
+          mine={{
+            signedIn,
+            onCreate: () => createInstead(choosing.roundId),
+            onSignIn: () => signInFor(''),
+          }}
         />
+      )}
+      {(open.sheet === 'create' || open.sheet === 'edit') && (
+        <Dialog.Root open onOpenChange={(next) => !next && close()}>
+          <Dialog.Portal>
+            <Dialog.Overlay className={picker.overlay} />
+            <Dialog.Content className={picker.screen} aria-describedby={undefined}>
+              {/* The form heads itself; the dialog only needs its name. */}
+              <Dialog.Title asChild>
+                <span className={styles.hidden}>
+                  {open.sheet === 'create'
+                    ? t('myDilemmas.editor.newTitle')
+                    : t('myDilemmas.editor.editTitle')}
+                </span>
+              </Dialog.Title>
+              <div className={styles.editor}>
+                <DilemmaEditor
+                  editing={open.sheet === 'edit' ? open.dilemmaId : undefined}
+                  round={numberOf(open.roundId)}
+                  onBack={close}
+                  onSaved={(saved) =>
+                    open.sheet === 'create' ? created(open.roundId, saved) : close()
+                  }
+                />
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       )}
       {open.sheet === 'profile' && self && (
         <ProfileSheet
@@ -426,123 +571,4 @@ type Translate = (key: string, options?: Readonly<Record<string, unknown>>) => s
 /** «60 s por dilema». */
 function summaryOf(settings: RoomSettingsDto, t: Translate): string {
   return t('lobby.summary', { seconds: settings.timePerDilemmaSeconds });
-}
-
-/** «Todas las categorías», «Honestidad», «Honestidad o Lealtad» or «3 categorías». */
-function categoriesOf(categories: readonly Category[] | null, t: Translate): string {
-  if (categories === null) return t('lobby.rounds.allCategories');
-  const [first, second] = categories.map((category) => t(`categories.${category}`));
-  if (categories.length === 1) return first ?? '';
-  if (categories.length === 2) return t('lobby.rounds.twoCategories', { first, second });
-  return t('lobby.rounds.someCategories', { count: categories.length });
-}
-
-/** How many of them, and from which categories: all, this one or these. */
-function randomMeta(categories: readonly Category[] | null, count: number, t: Translate): string {
-  const from = categories === null ? 'All' : categories.length === 1 ? 'One' : 'Some';
-  return count > 1
-    ? t(`lobby.rounds.randomGroup${from}`, { count })
-    : t(`lobby.rounds.random${from}`);
-}
-
-/** «…, 2 solo +18» or «…, 1 solo comprometido y 1 solo +18», after what the row is. */
-function withContents(meta: string, row: RoundRow, t: Translate): string {
-  const parts = [
-    ...(row.compromising > 0
-      ? [t('lobby.rounds.onlyCompromising', { count: row.compromising })]
-      : []),
-    ...(row.adultsOnly > 0 ? [t('lobby.rounds.onlyAdults', { count: row.adultsOnly })] : []),
-  ];
-  return parts.length === 0 ? meta : `${meta} · ${parts.join(', ')}`;
-}
-
-interface RoundRowItemProps {
-  readonly row: RoundRow;
-  /** The host, who chose the dilemma of each specific round. */
-  readonly hostName: string;
-  readonly isHost: boolean;
-  readonly onChoose: () => void;
-  readonly onClear: () => void;
-}
-
-/**
- * A round of the lobby, or several random ones of the same categories in a row. Everyone sees the
- * dilemma of a round once it has one, never who of the players chose it: only that player can take
- * it out.
- */
-function RoundRowItem({ row, hostName, isHost, onChoose, onClear }: RoundRowItemProps) {
-  const { t } = useTranslation();
-  const say = t as unknown as Translate;
-  const { from, to, round } = row;
-  const someone = t('pickDilemmas.someone');
-  const number = from === to ? `${from}` : `${from}–${to}`;
-  const icon =
-    round.origin === 'random'
-      ? 'shuffle'
-      : round.origin === 'specific'
-        ? 'pushPin'
-        : 'groupsOutline';
-  const dilemma = dilemmaOf(round);
-
-  const title = dilemma ? (
-    <span className={styles.roundDilemma}>
-      <DilemmaText text={dilemma.text} personInTheGap={someone} />
-    </span>
-  ) : (
-    <span className={styles.roundTitle}>
-      {round.origin === 'random'
-        ? categoriesOf(round.categories, say)
-        : t('lobby.rounds.playersEmpty')}
-    </span>
-  );
-  const meta =
-    round.origin === 'random'
-      ? round.withoutNewDilemmas
-        ? t('lobby.noNewDilemmas')
-        : withContents(randomMeta(round.categories, to - from + 1, say), row, say)
-      : round.origin === 'specific'
-        ? isHost
-          ? t('lobby.rounds.chosenByYou')
-          : t('lobby.rounds.chosenBy', { name: hostName })
-        : round.dilemma === null
-          ? t('lobby.rounds.playersEmptyMeta')
-          : round.chosenByYou
-            ? t('lobby.rounds.chosenByYou')
-            : t('lobby.rounds.chosenByPlayer');
-
-  return (
-    <li
-      className={styles.round}
-      data-without-new-dilemmas={
-        (round.origin === 'random' && round.withoutNewDilemmas) || undefined
-      }
-    >
-      <span className={styles.roundNumber}>{number}</span>
-      <Icon name={icon} size={20} />
-      <span className={styles.roundText}>
-        {title}
-        <span className={styles.caption}>{meta}</span>
-      </span>
-      {round.origin === 'players' && round.dilemma === null && (
-        <button
-          type="button"
-          className={styles.chooseRound}
-          aria-label={t('lobby.rounds.chooseLabel', { number: from })}
-          onClick={onChoose}
-        >
-          {t('lobby.rounds.choose')}
-        </button>
-      )}
-      {round.origin === 'players' && round.chosenByYou && round.dilemma !== null && (
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={t('lobby.rounds.clearLabel', { number: from })}
-          onClick={onClear}
-        >
-          <Icon name="close" size={20} />
-        </button>
-      )}
-    </li>
-  );
 }

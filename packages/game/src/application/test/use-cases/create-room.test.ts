@@ -130,18 +130,20 @@ describe('CreateRoomUseCase', () => {
 
       // Assert
       const room = await roomRepository.findById(roomId);
-      expect(room?.settings.rounds[0]).toEqual({
-        id: 1,
-        origin: 'specific',
-        dilemma: {
+      expect(room?.settings.rounds[0]).toEqual({ id: 1, origin: 'specific' });
+      expect(room?.chosenDilemmas).toEqual([
+        {
           dilemmaId: 'TestCatalog5',
           type: 'standard',
           scale: 'everyday',
           minimumAge: 16,
           hasGap: false,
           compromising: false,
+          private: false,
+          roundId: 1,
+          playerId: room?.host.id,
         },
-      });
+      ]);
     });
 
     it.each([

@@ -147,6 +147,16 @@ describe('Moderation, from a report to the decision', () => {
 
     // Assert
     expect(dilemmas.done).toEqual(['withdraw TestDilemma']);
+    expect(dilemmas.withdrawals).toEqual([
+      {
+        dilemmaId: 'TestDilemma',
+        reasons: {
+          facts: expect.objectContaining({ es: 'TestFacts', fr: '[fr] TestFacts' }),
+          rule: '4.2',
+          decidedAt: expect.any(Date),
+        },
+      },
+    ]);
     const [notice] = await notices.unseenOf('Test1');
     expect(notice?.toSnapshot()).toMatchObject({
       subject: {

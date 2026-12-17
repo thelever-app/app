@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '11 dicembre 2026';
+const UPDATED = '16 dicembre 2026';
 const COOKIES_UPDATED = '14 dicembre 2026';
-const PRIVACY_UPDATED = '15 dicembre 2026';
+const PRIVACY_UPDATED = '16 dicembre 2026';
 
-/** The terms of use of the app, version 2, which the first access asks to accept. */
+/** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Condizioni d’uso',
   description:
@@ -36,18 +36,21 @@ export const terms: OwnPage = {
       paragraphs: [
         'In ogni stanza, il gruppo risponde agli stessi dilemmi nello stesso momento e scopre il risultato di ciascuno. In una stanza nominale tutti vedono cosa ha votato ciascuno; in una stanza anonima solo quanti hanno scelto ogni opzione. Ciò che rispondi in una partita si cancella entro 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia.',
         'I dilemmi possono trattare temi duri. I dilemmi +18 si giocano solo nelle stanze con dilemmi +18, dove possono entrare solo i maggiori di 18 anni. I dilemmi compromettenti, la cui risposta sincera può metterti in imbarazzo davanti a qualcuno della stanza, si giocano solo nelle stanze anonime e solo se chi organizza la stanza li attiva.',
+        'Con un account, puoi scrivere i tuoi dilemmi. Sono privati: solo tu li metti nei turni delle tue stanze, e i giocatori di quelle stanze li leggono quando li giocano. Prima di salvare ogni dilemma, e ogni volta che lo modifichi, un filtro automatico controlla che rispetti le regole, e l’app lo classifica (categoria, tag, se è +18 e se è compromettente) e lo traduce in tutte le lingue dell’app. Se il filtro ha dubbi, decide una persona del nostro team prima che si possa giocare. Se hai meno di 18 anni, non puoi salvare un dilemma +18.',
       ],
     },
     {
       heading: 'Regole',
       paragraphs: [
         'Usando TheLever ti impegni a non usare soprannomi con contenuti illegali, d’odio, molesti, che umilino qualcuno o con dati di altre persone; a non cercare di scoprire cosa ha votato ciascuno in una stanza anonima; e a non usare programmi automatici, sovraccaricare il servizio, aggirare le restrizioni di età o di paese, né accedere a dati o parti del sistema che non sono per te.',
+        'Nei dilemmi che scrivi, inoltre, ti impegni a non inserire contenuti offensivi, d’odio o molesti; contenuti vietati anche per gli adulti, come quelli sessuali con minori, l’incitamento alla violenza o al terrorismo e qualsiasi altro contenuto illegale; contenuti sessuali, umilianti o violenti rivolti a qualcuno del gruppo, nemmeno attraverso lo spazio «qualcuno del gruppo»; né nomi o dettagli che identifichino persone reali.',
       ],
     },
     {
       heading: 'Moderazione e segnalazioni',
       paragraphs: [
-        'Qualsiasi giocatore può segnalare un dilemma o un soprannome dalla partita, e il nostro team lo esamina. Se violi queste condizioni, possiamo sostituire il tuo soprannome con uno generico o impedirti l’accesso, e ti diremo il motivo, i fatti, la regola applicata e come fare ricorso.',
+        'Qualsiasi giocatore può segnalare un dilemma o un soprannome dalla partita, e il nostro team lo esamina. Se violi queste condizioni, possiamo sostituire il tuo soprannome con uno generico, ritirare un tuo dilemma o impedirti l’accesso, e ti diremo il motivo, i fatti, la regola applicata e come fare ricorso.',
+        'Il filtro automatico rifiuta al momento del salvataggio un dilemma che viola le regole, e ti dice in quel momento la regola e i fatti: il dilemma non viene salvato, e puoi modificarlo. Se il filtro ha dubbi, il dilemma resta in revisione finché non decide una persona del nostro team, e ti mandiamo un’email con la decisione. Se non sei d’accordo con una decisione del filtro o del team, scrivici a privacidad@thelever.app e la esaminerà una persona.',
         'Chiunque, che giochi o no, può segnalare contenuti illegali scrivendo a privacidad@thelever.app, che è anche il punto di contatto per le autorità.',
       ],
     },
@@ -61,13 +64,14 @@ export const terms: OwnPage = {
       heading: 'Ciò che è nostro',
       paragraphs: [
         'Il nome e il marchio TheLever, il suo design e i dilemmi scritti dal nostro team sono nostri, salvo diversa licenza indicata. Il codice dell’app è aperto, con licenza AGPL-3.0, su github.com/thelever-app. Gli avatar sono creati con DiceBear.',
+        'I dilemmi che scrivi sono tuoi. Finché li conserviamo, ci permetti, gratuitamente, di conservarli, esaminarli, classificarli, tradurli e mostrarli ai giocatori delle stanze in cui li metti, solo per fornirti il servizio. Se cancelli un dilemma, lo cancelliamo; se qualcuno lo aveva segnalato, lo ritiriamo e ne conserviamo il testo, senza alcun legame con te, per il tempo in cui conserviamo le segnalazioni.',
       ],
     },
     {
       heading: 'Disponibilità e responsabilità',
       paragraphs: [
         'TheLever è gratuito e viene offerto così com’è. Cerchiamo di farlo funzionare bene, ma può avere errori o interruzioni, e possiamo modificare, sospendere o chiudere il servizio, avvisandoti con un preavviso ragionevole in caso di chiusura.',
-        'Non rispondiamo dei danni che non dipendano da nostro dolo o colpa grave, nei limiti consentiti dalla legge. Nulla di ciò limita i diritti che ti riconosce il diritto dei consumatori. Sei responsabile dei soprannomi che usi.',
+        'Non rispondiamo dei danni che non dipendano da nostro dolo o colpa grave, nei limiti consentiti dalla legge. Nulla di ciò limita i diritti che ti riconosce il diritto dei consumatori. Sei responsabile dei soprannomi che usi e dei dilemmi che scrivi.',
       ],
     },
     {
@@ -85,7 +89,7 @@ export const terms: OwnPage = {
     {
       heading: 'Legge applicabile',
       paragraphs: [
-        'Queste condizioni sono regolate dalla legge spagnola. Se sei un consumatore, puoi agire davanti ai tribunali del tuo domicilio e conservi la tutela delle norme sui consumatori del tuo paese. Versione 2.',
+        'Queste condizioni sono regolate dalla legge spagnola. Se sei un consumatore, puoi agire davanti ai tribunali del tuo domicilio e conservi la tutela delle norme sui consumatori del tuo paese. Versione 3.',
       ],
     },
   ],
@@ -123,6 +127,7 @@ export const appPrivacy: OwnPage = {
         '- Per riconoscerti, in base alle condizioni d’uso (art. 6.1.b): un identificativo anonimo del tuo dispositivo e quando hai aperto l’app l’ultima volta.',
         '- Se crei un account, per fornirti l’account, in base alle condizioni d’uso (art. 6.1.b): la tua email, che conserva Firebase Authentication (Google), e quali identificativi anonimi dei tuoi dispositivi sono stati riuniti in esso. Usiamo la tua email per inviarti il link per accedere, da noreply@thelever.app tramite Hostinger; per avvisarti sui tuoi dati; per verificare che sei tu se ci chiedi qualcosa su di essi; e per comunicarti cosa decidiamo sulle tue segnalazioni o sui tuoi contenuti. Quando accedi al tuo account da un dispositivo, ciò che quel dispositivo aveva passa all’account, cancelliamo il suo identificativo anonimo da Firebase Authentication e l’account conserva che era tuo.',
         '- Per il promemoria quotidiano: ogni volta che voti il dilemma del giorno, il fuso orario e la lingua del tuo telefono e il fatto che ti abbiamo già offerto il promemoria, per offrirtelo una sola volta e avvisarti alla tua ora e nella tua lingua, sulla base del legittimo interesse (art. 6.1.f), al quale puoi opporti scrivendoci con il tuo codice per le richieste; e, se lo attivi, perché ce lo chiedi (art. 6.1.b), l’indirizzo per le notifiche che ci dà il tuo browser con le sue chiavi, l’ultimo giorno in cui ti abbiamo avvisato e quante notifiche di fila non hai aperto. Ogni notifica passa cifrata dal servizio di notifiche del tuo browser (di Google, Apple o Mozilla, secondo quello che usi), che non può leggere cosa dice. Lo disattivi quando vuoi in Impostazioni, e si disattiva da solo dopo 7 notifiche di fila non aperte o se il tuo browser smette di accettarle.',
+        '- Se scrivi dilemmi, per conservarli e permetterti di giocarli, in base alle condizioni d’uso (art. 6.1.b): il testo e le opzioni di ogni dilemma e di ogni versione che salvi, la sua classificazione, le sue traduzioni, il fatto che l’hai scritto tu e quando, cosa ha detto il filtro automatico e, se ha avuto dubbi, la decisione del nostro team con i suoi motivi. Delle partite in cui si gioca ogni dilemma conserviamo quanti hanno scelto ogni opzione e quali reazioni ha avuto, senza chi ha votato né chi ha reagito, per mostrarti le sue statistiche. Un dilemma può parlare di altre persone: le regole chiedono che non le identifichi, e il filtro lo controlla.',
         '- Per inviarti novità o pubblicità via email, solo con il tuo consenso (art. 6.1.a GDPR e art. 21 LSSI), che ti chiederemmo a parte e che potresti revocare quando vuoi. Oggi non ne inviamo nessuna.',
         '- Per proteggere il servizio da abusi e programmi automatici, in base al legittimo interesse (art. 6.1.f): ogni volta che entri, Firebase App Check verifica con reCAPTCHA Enterprise di Google che la richiesta venga dall’app vera; per farlo Google analizza dati tecnici del tuo browser e di come usi la pagina, e vi conserva un token e un cookie, come spiega la politica sui cookie dell’app.',
         '- Per rispettare la legge sull’età (art. 6.1.c): il tuo anno di nascita e, se compi 18 anni quest’anno o più avanti, il mese; e la tua regione (Spazio economico europeo, resto del mondo o paese in cui TheLever non è disponibile), che deduciamo dal tuo indirizzo IP con un database sul nostro server, IP Geolocation by DB-IP (db-ip.com, licenza CC BY 4.0). TheLever non conserva il tuo IP; il nostro fornitore di accesso, Firebase Authentication (Google), lo registra per alcune settimane per sicurezza.',
@@ -143,6 +148,7 @@ export const appPrivacy: OwnPage = {
         'Una partita inviata al gruppo si apre solo con il suo link, che contiene un codice lungo impossibile da indovinare, e senza account: chiunque abbia il link può aprirla, vedere i soprannomi e gli avatar dei suoi membri e chi ha finito, e scegliere un soprannome che nessuno ha ancora scelto, anche dopo la sua chiusura. Alla chiusura, chi ha scelto un soprannome vede il risultato: in una partita nominale, cosa ha votato ciascuno; in una anonima, solo quanti hanno scelto ogni opzione. Per questo, condividilo solo con il tuo gruppo. L’anteprima del link in una chat mostra solo il suo nome se ne ha uno, il soprannome di chi la invia, l’atmosfera, quanti dilemmi ha, se è solo per maggiori di 18 anni e, finché è aperta, quando si chiude. Chi la invia scrive i soprannomi degli altri: se compari in una partita inviata che non hai aperto, abbiamo solo quel soprannome e l’avatar che gli è toccato, e si cancellano con essa.',
         'Anche una lega si apre solo con il suo link, impossibile da indovinare. Prima di entrare, chi lo ha vede il suo nome, quali dilemmi del giorno gioca, il nickname di chi la gestisce e i nickname e gli avatar dei membri, salvo che la lega giochi il Piccante e abbia dichiarato meno di 18 anni. Dentro, i membri vedono ogni giorno chi ha risposto, ma non cosa. Quando un membro risponde a un dilemma del giorno, ne vede la rivelazione così com’è in quel momento: cosa hanno votato i membri che ha previsto e che hanno già risposto, cosa hanno previsto gli uni degli altri, chi ha indovinato chi e i punti provvisori; il voto di chi entra più tardi lo vede solo dopo averlo previsto. Alla mezzanotte della lega, tutti i membri vedono la rivelazione completa con i punti definitivi. La classifica della settimana si vede in qualsiasi momento. Alla chiusura della settimana, tutti i membri vedono anche i titoli della settimana: quale coppia si è indovinata meglio il voto a vicenda, chi ha votato più spesso con la minoranza o con la maggioranza e a chi hanno indovinato di più o di meno il voto, con quante volte su quante e senza nessun voto. Il risultato del mondo non è nella lega: si vede a parte, nel dilemma del giorno. Il tuo voto al dilemma del giorno è lo stesso in tutte le tue leghe, anche se lo hai dato da solo. Chi gestisce la lega vede anche chi ha tolto; chi viene tolto smette di giocare e non può tornare dal link, ma il suo nickname si conserva nel caso venga fatto rientrare.',
         'Nella classifica mondiale del dilemma del giorno, qualsiasi giocatore vede, per ogni settimana, quanti giocatori hanno punti e i primi 20, con i loro punti e il soprannome e l’avatar che hanno scelto, o «Anonimo» se non ne hanno scelto nessuno. Tu vedi inoltre la tua posizione e i tuoi punti. I punti dicono solo quanto ogni previsione si è avvicinata alla ripartizione del mondo, non cosa ha votato qualcuno.',
+        'Se metti un tuo dilemma in un turno, nessuno della stanza sa chi l’ha messo fino al risultato. In una stanza nominale, il risultato dice che è tuo; in una anonima, non lo dice. Solo tu puoi condividere la carta di un tuo dilemma. Di ogni tuo dilemma vedi quante partite e risposte ha e le sue reazioni più usate, e la ripartizione dei voti solo da 20 risposte e non quando quasi tutti hanno scelto la stessa cosa, perché nessuno possa dedurre cosa ha votato ciascuno.',
         'Qualsiasi giocatore può condividere fuori dalla stanza una carta con il risultato: quella personale non mostra i soprannomi degli altri salvo che chi la condivide lo scelga, e quella del gruppo mostra solo la ripartizione, senza nomi. La carta del dilemma del giorno mostra il risultato del mondo e dice cosa hai votato solo se lo scegli, e quella del Mentalista della settimana mostra il nome della lega e i nickname e i punti della sua classifica, senza voti.',
         'La tua cronologia la vedi solo tu. Conserva i soprannomi e le posizioni degli altri giocatori di ogni partita, così come li avete visti tutti alla fine.',
       ],
@@ -150,19 +156,21 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Minori',
       paragraphs: [
-        'Per giocare bisogna avere almeno 16 anni nello Spazio economico europeo e 18 nel resto del mondo. I giocatori di 16 e 17 anni giocano solo dilemmi adatti alla loro età, non entrano nelle stanze con dilemmi +18 e la loro pubblicità non è mai personalizzata. Se l’età che dichiari non raggiunge quella minima, conserviamo solo il tuo anno di nascita, il mese se l’hai indicato, la tua regione, quando hai aperto l’app l’ultima volta, il tuo codice per le richieste e la traccia della tua prima visita, perché tu non possa giocare su quel dispositivo, e, se hai creato un account, la sua email, e li cancelliamo dopo 24 mesi senza aprire l’app. Se veniamo a sapere in un altro modo che qualcuno non ha l’età minima, cancelliamo i suoi dati. Non vedono nemmeno il dilemma del giorno Piccante e non possono creare leghe Piccanti né entrarvi. I giocatori di 16 e 17 anni compaiono nella classifica mondiale del Classico, con il soprannome e l’avatar che scelgono o come «Anonimo», e non vedono quella del Piccante.',
+        'Per giocare bisogna avere almeno 16 anni nello Spazio economico europeo e 18 nel resto del mondo. I giocatori di 16 e 17 anni giocano solo dilemmi adatti alla loro età, non entrano nelle stanze con dilemmi +18 e la loro pubblicità non è mai personalizzata. Se l’età che dichiari non raggiunge quella minima, conserviamo solo il tuo anno di nascita, il mese se l’hai indicato, la tua regione, quando hai aperto l’app l’ultima volta, il tuo codice per le richieste e la traccia della tua prima visita, perché tu non possa giocare su quel dispositivo, e, se hai creato un account, la sua email, e li cancelliamo dopo 24 mesi senza aprire l’app. Se veniamo a sapere in un altro modo che qualcuno non ha l’età minima, cancelliamo i suoi dati. Non vedono nemmeno il dilemma del giorno Piccante e non possono creare leghe Piccanti, né entrarvi, né salvare dilemmi +18. I giocatori di 16 e 17 anni compaiono nella classifica mondiale del Classico, con il soprannome e l’avatar che scelgono o come «Anonimo», e non vedono quella del Piccante.',
       ],
     },
     {
       heading: 'Decisioni automatizzate',
       paragraphs: [
-        'L’app non ti lascia giocare se l’età che dichiari non raggiunge la minima della tua regione o se sei in un paese in cui non è disponibile. Se pensi che sia un errore, scrivici e lo esaminerà una persona. Non prendiamo nessun’altra decisione automatizzata su di te.',
+        'L’app non ti lascia giocare se l’età che dichiari non raggiunge la minima della tua regione o se sei in un paese in cui non è disponibile. Se pensi che sia un errore, scrivici e lo esaminerà una persona.',
+        'Il filtro automatico esamina ogni dilemma che scrivi prima di salvarlo e può rifiutarlo se viola le regole delle condizioni d’uso. Ti dice in quel momento la regola e i fatti, e se ha dubbi decide una persona del nostro team. La decisione riguarda solo quel dilemma. Se non sei d’accordo, scrivici e la esaminerà una persona.',
+        'Non prendiamo nessun’altra decisione automatizzata su di te.',
       ],
     },
     {
       heading: 'Con chi condividiamo i tuoi dati',
       paragraphs: [
-        'Non vendiamo i tuoi dati. Li trattano per nostro conto, con contratto e solo per fornire il servizio, Google Cloud e Firebase (Google), che ospitano l’app, il suo database e l’accesso; Hostinger, che ospita la nostra posta e invia le nostre email, anche il link per accedere al tuo account; e Anthropic, che traduce nella tua lingua la spiegazione di una decisione di moderazione. Il gestore dei cookie è di Google, e la rete pubblicitaria e i suoi partner trattano i loro cookie come titolari autonomi, solo se lo accetti. Possiamo anche dover fornire dati alle autorità quando la legge lo impone.',
+        'Non vendiamo i tuoi dati. Li trattano per nostro conto, con contratto e solo per fornire il servizio, Google Cloud e Firebase (Google), che ospitano l’app, il suo database e l’accesso; Hostinger, che ospita la nostra posta e invia le nostre email, anche il link per accedere al tuo account; e Anthropic, che esamina, classifica e traduce i dilemmi che scrivi e traduce nella tua lingua la spiegazione di una decisione di moderazione. Anthropic riceve solo il testo e le opzioni del dilemma, senza chi l’ha scritto, e non li usa per addestrare i suoi modelli. Il gestore dei cookie è di Google, e la rete pubblicitaria e i suoi partner trattano i loro cookie come titolari autonomi, solo se lo accetti. Possiamo anche dover fornire dati alle autorità quando la legge lo impone.',
         'Se TheLever cambia titolare, per esempio diventando una società, i tuoi dati passeranno al nuovo titolare per continuare a fornirti lo stesso servizio, con le stesse finalità e garanzie (art. 21 della LOPDGDD). Te lo diremo nell’app prima del cambio e potrai chiederci di cancellarli prima.',
       ],
     },
@@ -175,7 +183,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Per quanto tempo conserviamo i tuoi dati',
       paragraphs: [
-        '- Ciò che rispondi in una partita: meno di 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia.',
+        '- Ciò che rispondi in una partita: meno di 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia. Di un dilemma scritto da un giocatore restano solo quanti hanno scelto ogni opzione e le sue reazioni, senza nomi, per le sue statistiche.',
         '- Una partita inviata al gruppo, con i soprannomi dei suoi membri e ciò che rispondete: tra 24 e 25 ore dopo la sua chiusura, quando finiscono tutti, quando scade il suo termine, che è al massimo di una settimana, o quando chi la invia la chiude prima.',
         '- Il tuo voto al dilemma del giorno: fino a 24 ore dopo che quel giorno finisce in tutto il mondo; poi resta solo nel conteggio del mondo, senza nomi, insieme al segno che lo hai già votato.',
         '- Ciò che rispondete in una lega: tra 24 e 25 ore dopo la chiusura di ogni giorno, alla sua mezzanotte. I punti di ogni giorno e ciò che contano i titoli della settimana, finché non si chiude la settimana successiva. La lega, con il suo nome e i nickname e gli avatar dei membri, finché non passano 30 giorni senza che nessuno risponda. Se esci da una lega, il tuo nickname e la tua risposta di quel giorno si cancellano subito.',
@@ -186,6 +194,7 @@ export const appPrivacy: OwnPage = {
         '- Il tuo account, con la sua email e gli identificativi riuniti in esso: finché non cancelli i tuoi dati o passi 24 mesi senza aprire l’app.',
         '- La tua cronologia: sul tuo telefono, finché non cancelli i tuoi dati o quelli del browser, o esci dal tuo account; nel tuo account, finché non cancelli i tuoi dati, revochi il consenso del gioco o passi 24 mesi senza aprire l’app.',
         '- Il tuo soprannome e la tua posizione nella cronologia degli altri: finché non cancelli i tuoi dati o revochi il consenso del gioco; poi compari come «Giocatore».',
+        '- I tuoi dilemmi, con le loro versioni, le loro traduzioni e le loro statistiche: finché non li cancelli, non cancelli i tuoi dati o passi 24 mesi senza aprire l’app. Se qualcuno ne aveva segnalato uno, quando lo cancelli lo ritiriamo e ne conserviamo il testo, senza alcun legame con te, insieme alla segnalazione.',
         '- I dati d’uso con il tuo identificativo: 13 mesi; poi, solo totali che non ti identificano.',
         '- Il conteggio dei primi accessi per paese: 24 mesi.',
         '- Le segnalazioni, le notifiche di contenuti illegali, le decisioni di moderazione e i loro avvisi, le tue richieste con le nostre risposte e il registro delle tue cancellazioni: 3 anni. Se cancelli i tuoi dati, le segnalazioni e le notifiche che hai fatto restano senza alcun legame con te.',

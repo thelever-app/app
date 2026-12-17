@@ -2,6 +2,7 @@ import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { Room } from '../../../domain/entities/room.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { ChangeRoomSettingsUseCase } from '../../use-cases/change-room-settings.use-case.ts';
+import { ChangeRoundsUseCase } from '../../use-cases/change-rounds.use-case.ts';
 import { ChooseRoundDilemmaUseCase } from '../../use-cases/choose-round-dilemma.use-case.ts';
 import { StartGameUseCase } from '../../use-cases/start-game.use-case.ts';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
@@ -9,11 +10,16 @@ import { DilemmasMissingError } from '../../../domain/errors/dilemmas-missing.er
 import { GameInProgressError } from '../../../domain/errors/game-in-progress.error.ts';
 import { NotEnoughPlayersError } from '../../../domain/errors/not-enough-players.error.ts';
 import { NotHostError } from '../../../domain/errors/not-host.error.ts';
-import type { RoundChange } from '../../../domain/entities/room.ts';
+import type { RoomSettingsChanges, RoundChange } from '../../../domain/entities/room.ts';
 import type { Category } from '../../../domain/vos/category.vo.ts';
 import { LobbyChangedEvent } from '../../../domain/events/lobby-changed.event.ts';
 import { lobbyOfThree } from '../support/game-in-decision-phase.ts';
-import { CANDIDATES_PER_ROUND, EXPLORATION_SLOTS, lobbyCatalog } from '../support/test-catalog.ts';
+import {
+  CANDIDATES_PER_ROUND,
+  dilemma,
+  EXPLORATION_SLOTS,
+  lobbyCatalog,
+} from '../support/test-catalog.ts';
 
 async function arrange() {
   const notifier = new InMemoryPlayerNotifier();
@@ -32,13 +38,41 @@ async function arrange() {
     CANDIDATES_PER_ROUND,
     new InMemoryUsage(),
   );
-  const changeSettings = new ChangeRoomSettingsUseCase(
+  const changeSettings = new ChangeRoomSettingsUseCase(lobby.roomRepository, notifier);
+  const changeRounds = new ChangeRoundsUseCase(lobby.roomRepository, notifier);
+  const chooseRoundDilemma = new ChooseRoundDilemmaUseCase(
     lobby.roomRepository,
     lobby.catalog,
     notifier,
   );
-  return { ...lobby, notifier, startGame, changeSettings };
+  /**
+   * Ana changes the settings given, then sets the rounds and puts in each specific round the
+   * dilemma it names.
+   */
+  const setUp = async (rounds: readonly RoundSetting[], changes: RoomSettingsChanges = {}) => {
+    const { roomId, anaId } = lobby;
+    await changeSettings.execute({ roomId, playerId: anaId, changes });
+    await changeRounds.execute({
+      roomId,
+      playerId: anaId,
+      rounds: rounds.map((round) => ('dilemmaId' in round ? { origin: 'specific' } : round)),
+    });
+    const { settings } = (await lobby.roomRepository.findById(roomId))!;
+    for (const [index, round] of rounds.entries()) {
+      if (!('dilemmaId' in round)) continue;
+      await chooseRoundDilemma.execute({
+        roomId,
+        playerId: anaId,
+        roundId: settings.rounds[index]!.id,
+        dilemmaId: round.dilemmaId,
+      });
+    }
+  };
+  return { ...lobby, notifier, startGame, changeSettings, chooseRoundDilemma, setUp };
 }
+
+/** A round as a test sets it: a specific one names the dilemma Ana puts in it. */
+type RoundSetting = RoundChange | { readonly origin: 'specific'; readonly dilemmaId: string };
 
 /** That many random rounds from those categories; every one, for null. */
 function randomRounds(count: number, categories: readonly Category[] | null = null): RoundChange[] {
@@ -65,12 +99,8 @@ describe('StartGameUseCase', () => {
 
     it('should put the game together from the rounds of the room', async () => {
       // Arrange: life-and-death has eight dilemmas for everyone in the catalog and three new ones.
-      const { startGame, changeSettings, gameRepository, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: randomRounds(8, ['life-and-death']) },
-      });
+      const { startGame, setUp, gameRepository, roomId, anaId } = await arrange();
+      await setUp(randomRounds(8, ['life-and-death']));
 
       // Act
       const { gameId } = await startGame.execute({ roomId, playerId: anaId });
@@ -87,12 +117,8 @@ describe('StartGameUseCase', () => {
 
     it('should take the dilemma of a random round from any of its categories, and leave out a round with nothing left', async () => {
       // Arrange: honesty has two dilemmas in the catalog, and justice none.
-      const { startGame, changeSettings, gameRepository, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: randomRounds(3, ['honesty', 'justice']), newDilemmas: false },
-      });
+      const { startGame, setUp, gameRepository, roomId, anaId } = await arrange();
+      await setUp(randomRounds(3, ['honesty', 'justice']), { newDilemmas: false });
 
       // Act
       const { gameId } = await startGame.execute({ roomId, playerId: anaId });
@@ -105,21 +131,18 @@ describe('StartGameUseCase', () => {
       ]);
     });
 
-    it('should play the dilemma a player chose in its round, with who chose it', async () => {
+    it('should play the dilemma a player put in its round, with who put it', async () => {
       // Arrange
       const lobby = await arrange();
-      const { startGame, changeSettings, gameRepository, roomId, anaId, luisId } = lobby;
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: [...randomRounds(1), { origin: 'players' }, { origin: 'players' }] },
-      });
+      const { startGame, setUp, chooseRoundDilemma, gameRepository, roomId, anaId, luisId } = lobby;
+      await setUp([...randomRounds(1), { origin: 'new' }, { origin: 'new' }]);
       const [, chosen] = (await lobby.roomRepository.findById(roomId))!.settings.rounds;
-      await new ChooseRoundDilemmaUseCase(
-        lobby.roomRepository,
-        lobby.catalog,
-        lobby.notifier,
-      ).execute({ roomId, playerId: luisId, roundId: chosen!.id, dilemmaId: 'TestCatalog5' });
+      await chooseRoundDilemma.execute({
+        roomId,
+        playerId: luisId,
+        roundId: chosen!.id,
+        dilemmaId: 'TestCatalog5',
+      });
 
       // Act
       const { gameId } = await startGame.execute({ roomId, playerId: anaId });
@@ -129,21 +152,136 @@ describe('StartGameUseCase', () => {
       expect(dilemmas).toHaveLength(3);
       expect(dilemmas[1]).toMatchObject({
         dilemmaId: 'TestCatalog5',
-        origin: 'players',
+        origin: 'new',
         chosenBy: luisId,
+        private: false,
       });
       expect(dilemmas[2]).toMatchObject({ origin: 'random', chosenBy: null });
+    });
+
+    it('should play the private dilemma a player put in its round, as private', async () => {
+      // Arrange
+      const lobby = await arrange();
+      const { startGame, setUp, chooseRoundDilemma, gameRepository, roomId, anaId, luisId } = lobby;
+      await setUp([...randomRounds(1), { origin: 'specific' }]);
+      const [, chosen] = (await lobby.roomRepository.findById(roomId))!.settings.rounds;
+      await chooseRoundDilemma.execute({
+        roomId,
+        playerId: luisId,
+        roundId: chosen!.id,
+        dilemmaId: 'TestLuisPrivate1',
+      });
+
+      // Act
+      const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+      // Assert
+      const dilemmas = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+      expect(dilemmas[1]).toMatchObject({
+        dilemmaId: 'TestLuisPrivate1',
+        origin: 'specific',
+        chosenBy: luisId,
+        private: true,
+      });
+      expect(dilemmas[0]).toMatchObject({ origin: 'random', private: false });
+    });
+
+    describe('with the dilemmas the players put as the catalog has them now', () => {
+      /** Luis put his private dilemma in round 2, after a random round 1. */
+      async function withTheDilemmaOfLuis() {
+        const lobby = await arrange();
+        const { setUp, chooseRoundDilemma, roomId, luisId } = lobby;
+        await setUp([...randomRounds(1), { origin: 'specific' }]);
+        const [, chosen] = (await lobby.roomRepository.findById(roomId))!.settings.rounds;
+        await chooseRoundDilemma.execute({
+          roomId,
+          playerId: luisId,
+          roundId: chosen!.id,
+          dilemmaId: 'TestLuisPrivate1',
+        });
+        return lobby;
+      }
+
+      it('should play a random dilemma in the round whose dilemma an edit made only for adults', async () => {
+        // Arrange
+        const { startGame, catalog, gameRepository, roomId, anaId } = await withTheDilemmaOfLuis();
+        catalog.add({
+          ...dilemma('TestLuisPrivate1'),
+          status: 'private',
+          creator: 'TestLuisIdentity',
+          minimumAge: 18,
+        });
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const dilemmas = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(dilemmas.map(({ dilemmaId }) => dilemmaId)).not.toContain('TestLuisPrivate1');
+        expect(dilemmas[1]).toMatchObject({ origin: 'random', chosenBy: null, private: false });
+      });
+
+      it('should play a random dilemma in the round whose dilemma the catalog no longer gives', async () => {
+        // Arrange
+        const { startGame, setUp, catalog, gameRepository, roomId, anaId } = await arrange();
+        await setUp([{ origin: 'specific', dilemmaId: 'TestCatalog3' }]);
+        catalog.changeStatus('TestCatalog3', 'hidden-by-reports');
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const [first] = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(first).toMatchObject({ origin: 'random' });
+        expect(first?.dilemmaId).not.toBe('TestCatalog3');
+      });
+
+      it('should play a dilemma still in exploration, as a sent game puts one', async () => {
+        // Arrange
+        const { startGame, gameRepository, roomRepository, roomId, anaId } = await arrange();
+        const room = (await roomRepository.findById(roomId))!;
+        room.changeRounds(anaId, [{ origin: 'specific' }]);
+        room.chooseRoundDilemma(anaId, room.settings.rounds[0]!.id, {
+          dilemmaId: 'TestNew1',
+          type: 'standard',
+          scale: 'everyday',
+          minimumAge: 16,
+          hasGap: false,
+          compromising: false,
+          private: false,
+        });
+        await roomRepository.save(room);
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const [first] = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(first).toMatchObject({ dilemmaId: 'TestNew1', origin: 'specific' });
+      });
+
+      it('should play a random dilemma in the round of a private dilemma whose creator left', async () => {
+        // Arrange
+        const { startGame, gameRepository, roomRepository, clock, roomId, anaId, luisId } =
+          await withTheDilemmaOfLuis();
+        const room = (await roomRepository.findById(roomId))!;
+        room.leave(luisId, [], clock.now());
+        await roomRepository.save(room);
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const dilemmas = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(dilemmas.map(({ dilemmaId }) => dilemmaId)).not.toContain('TestLuisPrivate1');
+      });
     });
 
     it('should take the dilemmas from every category by default', async () => {
       // Arrange: eleven dilemmas for everyone in the catalog, eight of life-and-death, two of
       // honesty and one of loyalty.
-      const { startGame, changeSettings, gameRepository, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: randomRounds(12), newDilemmas: false },
-      });
+      const { startGame, setUp, gameRepository, roomId, anaId } = await arrange();
+      await setUp(randomRounds(12), { newDilemmas: false });
 
       // Act
       const { gameId } = await startGame.execute({ roomId, playerId: anaId });
@@ -180,23 +318,22 @@ describe('StartGameUseCase', () => {
 
     it('should play the specific dilemma of a round in its place, and leave it to this game only', async () => {
       // Arrange
-      const { startGame, changeSettings, gameRepository, roomRepository, roomId, anaId } =
-        await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: {
-          rounds: [...randomRounds(1), { origin: 'specific', dilemmaId: 'TestCatalog5' }],
-        },
-      });
+      const { startGame, setUp, gameRepository, roomRepository, roomId, anaId } = await arrange();
+      await setUp([...randomRounds(1), { origin: 'specific', dilemmaId: 'TestCatalog5' }]);
 
       // Act
       const { gameId } = await startGame.execute({ roomId, playerId: anaId });
 
       // Assert
       const game = await gameRepository.findById(gameId);
-      expect(game?.dilemmas[1]).toMatchObject({ dilemmaId: 'TestCatalog5', origin: 'specific' });
-      expect((await roomRepository.findById(roomId))?.roundDilemmaIds).toEqual([]);
+      expect(game?.dilemmas[1]).toMatchObject({
+        dilemmaId: 'TestCatalog5',
+        origin: 'specific',
+        chosenBy: anaId,
+      });
+      const room = await roomRepository.findById(roomId);
+      expect(room?.roundDilemmaIds).toEqual([]);
+      expect(room?.settings.rounds[1]).toMatchObject({ origin: 'specific' });
     });
 
     it('should tell everyone in the room that the game started', async () => {
@@ -258,12 +395,8 @@ describe('StartGameUseCase', () => {
 
     it('should not look for candidates when every round has its dilemma', async () => {
       // Arrange
-      const { startGame, changeSettings, catalog, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: [{ origin: 'specific', dilemmaId: 'TestCatalog3' }] },
-      });
+      const { startGame, setUp, catalog, roomId, anaId } = await arrange();
+      await setUp([{ origin: 'specific', dilemmaId: 'TestCatalog3' }]);
       const findCandidates = vi.spyOn(catalog, 'findCandidates');
 
       // Act
@@ -280,15 +413,10 @@ describe('StartGameUseCase', () => {
       'should play a dilemma with the gap in a %s room of three only if it has the players it needs: %s',
       async (variant, played) => {
         // Arrange
-        const { startGame, changeSettings, gameRepository, roomId, anaId } = await arrange();
-        await changeSettings.execute({
-          roomId,
-          playerId: anaId,
-          changes: {
-            variant,
-            rounds: [{ origin: 'specific', dilemmaId: 'TestGap1' }],
-            newDilemmas: false,
-          },
+        const { startGame, setUp, gameRepository, roomId, anaId } = await arrange();
+        await setUp([{ origin: 'specific', dilemmaId: 'TestGap1' }], {
+          variant,
+          newDilemmas: false,
         });
 
         // Act
@@ -304,7 +432,7 @@ describe('StartGameUseCase', () => {
     it('should draw first the dilemmas nobody in the room has played', async () => {
       // Arrange: Luis played four of the eight dilemmas of life-and-death for everyone.
       const lobby = await arrange();
-      const { startGame, changeSettings, gameRepository, roomRepository, roomId, anaId } = lobby;
+      const { startGame, setUp, gameRepository, roomRepository, roomId, anaId } = lobby;
       const played = ['TestCatalog3', 'TestCatalog4', 'TestCatalog5', 'TestCatalog6'];
       const room = (await roomRepository.findById(roomId))!;
       const luis = room.playerWith('TestLuisIdentity')!;
@@ -320,11 +448,7 @@ describe('StartGameUseCase', () => {
         lobby.clock.now(),
       );
       await roomRepository.save(room);
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: randomRounds(4, ['life-and-death']), newDilemmas: false },
-      });
+      await setUp(randomRounds(4, ['life-and-death']), { newDilemmas: false });
 
       // Act
       const { gameId } = await startGame.execute({ roomId, playerId: anaId });
@@ -343,13 +467,8 @@ describe('StartGameUseCase', () => {
 
     it('should play from every category the rounds of a rematch beyond what their categories have left', async () => {
       // Arrange: honesty has two dilemmas, and the room played one of them in its game before.
-      const { startGame, changeSettings, gameRepository, roomRepository, roomId, anaId } =
-        await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: randomRounds(2, ['honesty']), newDilemmas: false },
-      });
+      const { startGame, setUp, gameRepository, roomRepository, roomId, anaId } = await arrange();
+      await setUp(randomRounds(2, ['honesty']), { newDilemmas: false });
       const room = (await roomRepository.findById(roomId))!;
       await roomRepository.save(
         Room.restore({ ...room.toSnapshot(), playedDilemmaIds: ['TestHonesty1'] }),
@@ -369,18 +488,11 @@ describe('StartGameUseCase', () => {
 
     it('should draw a few candidates for each round, never the dilemmas the rounds already play', async () => {
       // Arrange
-      const { startGame, changeSettings, catalog, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: {
-          rounds: [
-            ...randomRounds(2, ['life-and-death']),
-            { origin: 'specific', dilemmaId: 'TestCatalog3' },
-          ],
-          newDilemmas: false,
-        },
-      });
+      const { startGame, setUp, catalog, roomId, anaId } = await arrange();
+      await setUp(
+        [...randomRounds(2, ['life-and-death']), { origin: 'specific', dilemmaId: 'TestCatalog3' }],
+        { newDilemmas: false },
+      );
       const findCandidates = vi.spyOn(catalog, 'findCandidates');
 
       // Act
@@ -401,30 +513,25 @@ describe('StartGameUseCase', () => {
 
     it('should draw the candidates of each content apart, and those of any content for them too', async () => {
       // Arrange
-      const { startGame, changeSettings, catalog, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: {
-          adultsOnly: true,
-          rounds: [
-            ...randomRounds(4, ['life-and-death']),
-            {
-              id: 5,
-              origin: 'random',
-              categories: ['life-and-death'],
-              content: { age: 'adults-only', compromising: 'any' },
-            },
-            {
-              id: 6,
-              origin: 'random',
-              categories: ['life-and-death'],
-              content: { age: 'adults-only', compromising: 'any' },
-            },
-          ],
-          newDilemmas: false,
-        },
-      });
+      const { startGame, setUp, catalog, roomId, anaId } = await arrange();
+      await setUp(
+        [
+          ...randomRounds(4, ['life-and-death']),
+          {
+            id: 5,
+            origin: 'random',
+            categories: ['life-and-death'],
+            content: { age: 'adults-only', compromising: 'any' },
+          },
+          {
+            id: 6,
+            origin: 'random',
+            categories: ['life-and-death'],
+            content: { age: 'adults-only', compromising: 'any' },
+          },
+        ],
+        { adultsOnly: true, newDilemmas: false },
+      );
       const findCandidates = vi.spyOn(catalog, 'findCandidates');
 
       // Act
@@ -447,12 +554,8 @@ describe('StartGameUseCase', () => {
 
     it('should not draw a dilemma with the gap for a room without the players it needs', async () => {
       // Arrange: an anonymous room of three.
-      const { startGame, changeSettings, catalog, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { variant: 'anonymous', rounds: randomRounds(1), newDilemmas: false },
-      });
+      const { startGame, setUp, catalog, roomId, anaId } = await arrange();
+      await setUp(randomRounds(1), { variant: 'anonymous', newDilemmas: false });
       const findCandidates = vi.spyOn(catalog, 'findCandidates');
 
       // Act
@@ -464,12 +567,8 @@ describe('StartGameUseCase', () => {
 
     it('should never draw a compromising dilemma', async () => {
       // Arrange: love-and-relationships has only a compromising dilemma.
-      const { startGame, changeSettings, roomId, anaId } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: randomRounds(8, ['love-and-relationships']) },
-      });
+      const { startGame, setUp, roomId, anaId } = await arrange();
+      await setUp(randomRounds(8, ['love-and-relationships']));
 
       // Act & Assert
       await expect(startGame.execute({ roomId, playerId: anaId })).rejects.toThrow(
@@ -479,12 +578,8 @@ describe('StartGameUseCase', () => {
 
     it('should not start a game without dilemmas, in categories that have none for the room', async () => {
       // Arrange
-      const { startGame, changeSettings, roomId, anaId, roomRepository } = await arrange();
-      await changeSettings.execute({
-        roomId,
-        playerId: anaId,
-        changes: { rounds: randomRounds(8, ['justice']) },
-      });
+      const { startGame, setUp, roomId, anaId, roomRepository } = await arrange();
+      await setUp(randomRounds(8, ['justice']));
 
       // Act & Assert
       await expect(startGame.execute({ roomId, playerId: anaId })).rejects.toThrow(

@@ -20,13 +20,14 @@ export class SearchDilemmasEndpoint implements HttpEndpoint {
   }
 
   async handle(req: Request, res: Response): Promise<void> {
-    const { category, q, after } = parseBody(SearchDilemmasQueryDto, req.query);
+    const { category, q, after, mine } = parseBody(SearchDilemmasQueryDto, req.query);
     const page = await this.#searchDilemmas.execute({
       roomId: String(req.params.roomId),
       identity: identityOf(res),
       ...(category && { category }),
       ...(q && { text: q }),
       ...(after && { after }),
+      mine: mine === 'true',
     });
     // What the lobby shows: the picker marks those for adults and the compromising ones.
     res.status(200).json(

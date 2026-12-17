@@ -221,11 +221,12 @@ Feature: Reveal
       Then all players see "Marta" as the person in the gap, without a vote
       And all players see that "Marta" guessed 1 of 2 votes
 
-    @ui @todo
-    Scenario: A private dilemma shows its author
+    @ui
+    Scenario: A private dilemma shows its creator
       Given the first dilemma is a private dilemma of "Ana"
       When the reveal is on the first dilemma
-      Then all players see that the dilemma is by "Ana"
+      Then "Luis" and "Marta" see that it is a private dilemma of "Ana"
+      And "Ana" sees that it is her private dilemma
 
     @ui
     Scenario: The reveal shows who chose a dilemma
@@ -423,6 +424,12 @@ Feature: Reveal
       Given "Luis" chose the dilemma of the first round in the lobby
       When the reveal is on the first dilemma
       Then no player sees who chose it
+
+    @ui
+    Scenario: The reveal never shows the creator of a private dilemma
+      Given the first dilemma is a private dilemma of "Luis"
+      When the reveal is on the first dilemma
+      Then no player sees who created it
 
     @ui
     Scenario: The last round leads to the titles of an anonymous room
@@ -649,14 +656,14 @@ Feature: Reveal
       Then the card says "alguien del grupo" instead of "Marta"
 
     @ui @todo
-    Scenario: Only the author can share a private dilemma
+    Scenario: Only the creator can share a private dilemma
       Given the first dilemma is a private dilemma of "Ana"
       When the reveal is on the first dilemma
       Then "Ana" is offered to share the result
       And "Luis" is not
 
     @ui @todo
-    Scenario: The author's card lets others play the private dilemma
+    Scenario: The creator's card lets others play the private dilemma
       Given the first dilemma is a private dilemma of "Ana"
       When "Ana" shares the result
       And someone outside the room opens the link on the card
