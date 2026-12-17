@@ -592,6 +592,8 @@ const PERSONALISED_ADS_KEY = 'thelever.personalisedAds';
 const INSTALL_OFFER_CLOSED_KEY = 'thelever.installOfferClosedAt';
 /** Test data: the device asks for feedback at the end of its second experience at most. */
 const FEEDBACK_ASKED_FROM_GAME = 2;
+/** How long the call that says the device asked for feedback may take to reach the database. */
+const FEEDBACK_OFFER_ARRIVES_MS = 5_000;
 /** Where the device keeps the games of its history, and the dilemmas it played. */
 const HISTORY_KEY = 'thelever.history';
 const PLAYED_DILEMMAS_KEY = 'thelever.playedDilemmas';
@@ -1305,19 +1307,31 @@ export class E2eDriver implements GameDriver {
     );
   }
 
-  /** As the database of the run keeps them, of the identity of the device now. */
+  /**
+   * As the database of the run keeps them, of the identity of the device now. The sheet tells the
+   * room server it asked without waiting for it, so the read gives that call a while to arrive.
+   */
   async feedbackOffersCountedOf(user: string): Promise<readonly FeedbackOfferMoment[]> {
     const identity = await this.#identityOfDevice(user);
-    const events = await this.#withDatabase((db) =>
-      db
-        .selectFrom('analytics_events')
-        .select('fact')
-        .where('identity', '=', identity)
-        .where('kind', '=', 'feedback-offered')
-        .orderBy('occurred_at')
-        .execute(),
-    );
-    return events.flatMap(({ fact }) => (fact.kind === 'feedback-offered' ? [fact.moment] : []));
+    const read = async () => {
+      const events = await this.#withDatabase((db) =>
+        db
+          .selectFrom('analytics_events')
+          .select('fact')
+          .where('identity', '=', identity)
+          .where('kind', '=', 'feedback-offered')
+          .orderBy('occurred_at')
+          .execute(),
+      );
+      return events.flatMap(({ fact }) => (fact.kind === 'feedback-offered' ? [fact.moment] : []));
+    };
+    const deadline = Date.now() + FEEDBACK_OFFER_ARRIVES_MS;
+    let counted = await read();
+    while (counted.length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      counted = await read();
+    }
+    return counted;
   }
 
   /** Where the first access of the page is, once it shows any of its screens. */

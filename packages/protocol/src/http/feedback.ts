@@ -10,7 +10,8 @@ export const FeedbackMomentDto = z.enum([...FeedbackOfferMomentDto.options, 'set
 /** POST /feedback: what the player tells the team, a face from 1 to 5 and maybe a comment. */
 export const GiveFeedbackRequestDto = z.strictObject({
   rating: z.number().int().min(1).max(5),
-  comment: z.string().max(500).nullable(),
+  /** Measured without the spaces around it, as Feedback keeps it. */
+  comment: z.string().trim().max(500).nullable(),
   moment: FeedbackMomentDto,
   language: LanguageDto,
   /** The ambience of the game or of the daily dilemma; none from Settings. */
