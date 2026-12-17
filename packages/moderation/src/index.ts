@@ -63,12 +63,14 @@ export type {
   FilterClassification,
   FilteredDilemma,
   FilterResult,
+  SpellingCorrection,
 } from './application/ports/dilemma-filter.port.ts';
 export type { ModeratedNicknames } from './application/ports/moderated-nicknames.port.ts';
 export type { IssueTracker, TrackedIssue } from './application/ports/issue-tracker.port.ts';
 export type { Email, Mailer } from './application/ports/mailer.port.ts';
 export type { FactsTranslator } from './application/ports/facts-translator.port.ts';
 export { TooManyNoticesError } from './application/errors/too-many-notices.error.ts';
+export { DilemmaFilterUnavailableError } from './application/errors/dilemma-filter-unavailable.error.ts';
 export { ModerationNoticeNotFoundError } from './application/errors/moderation-notice-not-found.error.ts';
 export { CONTACT_EMAIL } from './application/texts/email-texts.ts';
 export {

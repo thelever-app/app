@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryDailyRequests } from '../../../adapters/in-memory/in-memory-daily-requests.ts';
 import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
 import { LanguageTagTranslator } from '../../../adapters/in-memory/language-tag-translator.ts';
 import { ScriptedDilemmaReviewer } from '../../../adapters/in-memory/scripted-dilemma-reviewer.ts';
 import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id-generator.ts';
 import { ExpiringRecentReviews } from '../../../adapters/process/expiring-recent-reviews.ts';
 import { AdultsOnlyDilemmaForAMinorError } from '../../errors/adults-only-dilemma-for-a-minor.error.ts';
+import { AutomaticFilterUnavailableError } from '../../errors/automatic-filter-unavailable.error.ts';
+import { DailyLimitReachedError } from '../../errors/daily-limit-reached.error.ts';
 import { DilemmaInPlayError } from '../../errors/dilemma-in-play.error.ts';
 import { DilemmaNotFoundError } from '../../errors/dilemma-not-found.error.ts';
 import { DilemmaRejectedByFilterError } from '../../errors/dilemma-rejected-by-filter.error.ts';
@@ -20,11 +23,14 @@ import { FindDilemmaFamilyUseCase } from '../../use-cases/find-dilemma-family.us
 import { GetMyDilemmaUseCase } from '../../use-cases/get-my-dilemma.use-case.ts';
 import { ListMyDilemmasUseCase } from '../../use-cases/list-my-dilemmas.use-case.ts';
 import { ModerateDilemmaUseCase } from '../../use-cases/moderate-dilemma.use-case.ts';
+import { ForgetPastDailyRequestsUseCase } from '../../use-cases/forget-past-daily-requests.use-case.ts';
 import { PreviewDilemmaUseCase } from '../../use-cases/preview-dilemma.use-case.ts';
 import { SaveDilemmaUseCase } from '../../use-cases/save-dilemma.use-case.ts';
 
 const LANGUAGES = ['es', 'en', 'fr', 'de', 'it', 'pt', 'ca'];
 const AT = new Date('2026-12-16T10:00:00Z');
+const PREVIEWS_A_DAY = 3;
+const SAVES_A_DAY = 10;
 const REASON = { rule: 'offensive-content', facts: 'TestFacts', termsSection: '4.2' };
 
 function setUp() {
@@ -40,6 +46,8 @@ function setUp() {
   /** What the use cases did inside a transaction, and what outside. */
   const steps: { readonly step: string; readonly inTransaction: boolean }[] = [];
   let inTransaction = false;
+  const clock = { at: AT, now: () => clock.at };
+  const dailyRequests = new InMemoryDailyRequests();
   const rounds = {
     emptyRoundsWith: async (ids: readonly string[]) => {
       emptied.push([...ids]);
@@ -75,10 +83,17 @@ function setUp() {
         inTransaction = false;
       }
     },
-    clock: { now: () => AT },
+    clock,
     languages: LANGUAGES,
   };
-  const save = new SaveDilemmaUseCase(ports);
+  const save = new SaveDilemmaUseCase({ ...ports, dailyRequests, dailyLimit: SAVES_A_DAY });
+  const preview = new PreviewDilemmaUseCase({
+    reviewer,
+    recentReviews,
+    dailyRequests,
+    clock,
+    dailyLimit: PREVIEWS_A_DAY,
+  });
   return {
     repository,
     reviewer,
@@ -88,7 +103,17 @@ function setUp() {
     reported,
     steps,
     counts,
-    preview: new PreviewDilemmaUseCase(reviewer, recentReviews),
+    clock,
+    dailyRequests,
+    preview: (change: object = {}) =>
+      preview.execute({
+        identity: 'TestAna',
+        text: 'TestQuestion',
+        options: ['TestYes', 'TestNo'],
+        readerLanguage: 'es',
+        underEighteen: false,
+        ...change,
+      }),
     save: (change: object = {}) =>
       save.execute({
         identity: 'TestAna',
@@ -126,13 +151,7 @@ describe('PreviewDilemmaUseCase', () => {
     reviewer.next({ classification: { category: 'loyalty', minimumAge: 18 } });
 
     // Act
-    const output = await preview.execute({
-      identity: 'TestAna',
-      text: 'TestQuestion',
-      options: ['TestYes', 'TestNo'],
-      readerLanguage: 'es',
-      underEighteen: false,
-    });
+    const output = await preview();
 
     // Assert
     expect(output).toMatchObject({
@@ -143,22 +162,143 @@ describe('PreviewDilemmaUseCase', () => {
     });
   });
 
+  it('should give the dilemma with its spelling corrected', async () => {
+    // Arrange
+    const { preview, reviewer } = setUp();
+    reviewer.next({ corrected: { text: 'TestQuestion?', options: ['TestYes.', 'TestNo.'] } });
+
+    // Act
+    const { corrected } = await preview();
+
+    // Assert
+    expect(corrected).toEqual({ text: 'TestQuestion?', options: ['TestYes.', 'TestNo.'] });
+  });
+
+  it('should give no correction when the filter corrected nothing', async () => {
+    // Arrange
+    const { preview } = setUp();
+
+    // Act
+    const { corrected } = await preview();
+
+    // Assert
+    expect(corrected).toBeNull();
+  });
+
+  it.each([
+    ['corrected', { text: 'TestQuestion?', options: [{ text: 'TestYes.' }, { text: 'TestNo.' }] }],
+    ['as the player wrote it', {}],
+  ])('should save it %s with the review of its preview', async (_case, change) => {
+    // Arrange
+    const { preview, save, reviewer, repository } = setUp();
+    reviewer.next({ corrected: { text: 'TestQuestion?', options: ['TestYes.', 'TestNo.'] } });
+    await preview();
+
+    // Act
+    const { dilemmaId } = await save(change);
+
+    // Assert
+    expect(reviewer.reviewed).toHaveLength(1);
+    expect((await repository.findById(dilemmaId))?.text).toBe(
+      'text' in change ? 'TestQuestion?' : 'TestQuestion',
+    );
+  });
+
+  it('should give no correction for the preview of the dilemma already corrected', async () => {
+    // Arrange
+    const { preview, reviewer } = setUp();
+    reviewer.next({ corrected: { text: 'TestQuestion?', options: ['TestYes.', 'TestNo.'] } });
+    await preview();
+
+    // Act
+    const { corrected } = await preview({
+      text: 'TestQuestion?',
+      options: ['TestYes.', 'TestNo.'],
+    });
+
+    // Assert
+    expect(corrected).toBeNull();
+    expect(reviewer.reviewed).toHaveLength(1);
+  });
+
   it('should say a player under 18 cannot save a dilemma for adults only', async () => {
     // Arrange
     const { preview, reviewer } = setUp();
     reviewer.next({ classification: { minimumAge: 18 } });
 
     // Act
-    const output = await preview.execute({
-      identity: 'TestAna',
-      text: 'TestQuestion',
-      options: ['TestYes', 'TestNo'],
-      readerLanguage: 'es',
-      underEighteen: true,
-    });
+    const output = await preview({ underEighteen: true });
 
     // Assert
     expect(output.adultsOnlyForAMinor).toBe(true);
+  });
+
+  it('should not ask the filter past the daily limit of previews of the player', async () => {
+    // Arrange
+    const { preview, reviewer } = setUp();
+    for (let previewed = 0; previewed < PREVIEWS_A_DAY; previewed += 1) {
+      await preview({ text: `TestQuestion${previewed}` });
+    }
+
+    // Act
+    const act = preview({ text: 'TestOneMore' });
+
+    // Assert
+    await expect(act).rejects.toThrow(DailyLimitReachedError);
+    await expect(act).rejects.toMatchObject({ kind: 'preview' });
+    expect(reviewer.reviewed).toHaveLength(PREVIEWS_A_DAY);
+  });
+
+  it('should count the daily limit of each player apart', async () => {
+    // Arrange
+    const { preview } = setUp();
+    for (let previewed = 0; previewed < PREVIEWS_A_DAY; previewed += 1) await preview();
+
+    // Act
+    const output = await preview({ identity: 'TestBea' });
+
+    // Assert
+    expect(output.verdict).toBe('approved');
+  });
+
+  it('should let the player preview again the next day (UTC)', async () => {
+    // Arrange
+    const { preview, clock } = setUp();
+    for (let previewed = 0; previewed < PREVIEWS_A_DAY; previewed += 1) await preview();
+    clock.at = new Date('2026-12-17T00:00:00Z');
+
+    // Act
+    const output = await preview();
+
+    // Assert
+    expect(output.verdict).toBe('approved');
+  });
+
+  it('should count every preview, also those the filter does not approve', async () => {
+    // Arrange
+    const { preview, reviewer } = setUp();
+    for (let previewed = 0; previewed < PREVIEWS_A_DAY; previewed += 1) {
+      reviewer.next({ verdict: 'rejected', reasons: [REASON] });
+      await preview({ text: `TestQuestion${previewed}` });
+    }
+
+    // Act
+    const act = preview({ text: 'TestOneMore' });
+
+    // Assert
+    await expect(act).rejects.toThrow(DailyLimitReachedError);
+  });
+
+  it('should say the filter is unavailable when it cannot review', async () => {
+    // Arrange
+    const { preview, reviewer } = setUp();
+    reviewer.unavailable();
+
+    // Act
+    const act = preview();
+
+    // Assert
+    await expect(act).rejects.toThrow(AutomaticFilterUnavailableError);
   });
 });
 
@@ -223,6 +363,8 @@ describe('SaveDilemmaUseCase', () => {
       idGenerator: new SequentialIdGenerator('TestId'),
       clock: { now: () => AT },
       languages: LANGUAGES,
+      dailyRequests: new InMemoryDailyRequests(),
+      dailyLimit: SAVES_A_DAY,
     });
 
     // Act & Assert
@@ -238,17 +380,78 @@ describe('SaveDilemmaUseCase', () => {
     expect(await repository.findCreatedBy('TestAna')).toEqual([]);
   });
 
+  it('should neither review nor translate nor save past the daily limit of saves of the player', async () => {
+    // Arrange
+    const { save, reviewer, steps, list } = setUp();
+    for (let saved = 0; saved < SAVES_A_DAY; saved += 1) {
+      await save({ text: `TestQuestion${saved}` });
+    }
+    const reviewed = reviewer.reviewed.length;
+    const translated = steps.length;
+
+    // Act
+    const act = save({ text: 'TestOneMore' });
+
+    // Assert
+    await expect(act).rejects.toThrow(DailyLimitReachedError);
+    await expect(act).rejects.toMatchObject({ kind: 'save' });
+    expect(reviewer.reviewed).toHaveLength(reviewed);
+    expect(steps).toHaveLength(translated);
+    expect(await list.execute({ identity: 'TestAna' })).toHaveLength(SAVES_A_DAY);
+  });
+
+  it('should count the saves the filter rejects, and the previews apart', async () => {
+    // Arrange
+    const { save, preview, reviewer } = setUp();
+    for (let saved = 0; saved < SAVES_A_DAY; saved += 1) {
+      reviewer.next({ verdict: 'rejected', reasons: [REASON] });
+      await expect(save({ text: `TestQuestion${saved}` })).rejects.toThrow(
+        DilemmaRejectedByFilterError,
+      );
+    }
+
+    // Act
+    const previewed = await preview({ text: 'TestOther' });
+    const act = save({ text: 'TestOther' });
+
+    // Assert
+    expect(previewed.verdict).toBe('approved');
+    await expect(act).rejects.toThrow(DailyLimitReachedError);
+  });
+
+  it('should let the player save again the next day (UTC)', async () => {
+    // Arrange
+    const { save, clock } = setUp();
+    for (let saved = 0; saved < SAVES_A_DAY; saved += 1) {
+      await save({ text: `TestQuestion${saved}` });
+    }
+    clock.at = new Date('2026-12-17T00:00:00Z');
+
+    // Act
+    const { status } = await save({ text: 'TestNextDay' });
+
+    // Assert
+    expect(status).toBe('approved');
+  });
+
+  it('should save nothing when the filter is unavailable', async () => {
+    // Arrange
+    const { save, reviewer, list } = setUp();
+    reviewer.unavailable();
+
+    // Act
+    const act = save();
+
+    // Assert
+    await expect(act).rejects.toThrow(AutomaticFilterUnavailableError);
+    expect(await list.execute({ identity: 'TestAna' })).toEqual([]);
+  });
+
   it('should keep what the preview showed instead of asking the filter again', async () => {
     // Arrange
     const { save, preview, reviewer } = setUp();
     reviewer.next({ classification: { category: 'loyalty' } });
-    await preview.execute({
-      identity: 'TestAna',
-      text: 'TestQuestion',
-      options: ['TestYes', 'TestNo'],
-      readerLanguage: 'es',
-      underEighteen: false,
-    });
+    await preview();
 
     // Act
     const { dilemmaId } = await save();
@@ -762,5 +965,23 @@ describe('FindDilemmaFamilyUseCase', () => {
 
     // Assert
     expect([...family].sort()).toEqual([dilemmaId, ...translations.map(({ id }) => id)].sort());
+  });
+});
+
+describe('ForgetPastDailyRequestsUseCase', () => {
+  it('should forget what the players asked for on the days before today (UTC)', async () => {
+    // Arrange
+    const { dailyRequests, clock } = setUp();
+    await dailyRequests.take('TestAna', 'preview', '2026-12-15', PREVIEWS_A_DAY);
+    await dailyRequests.take('TestBea', 'save', '2026-12-15', SAVES_A_DAY);
+    await dailyRequests.take('TestAna', 'preview', '2026-12-16', PREVIEWS_A_DAY);
+    const forget = new ForgetPastDailyRequestsUseCase(dailyRequests, clock);
+
+    // Act
+    const { forgotten } = await forget.execute();
+
+    // Assert
+    expect(forgotten).toBe(2);
+    expect(await dailyRequests.forgetBefore('2026-12-17')).toBe(1);
   });
 });

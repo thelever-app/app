@@ -1,6 +1,7 @@
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PushSubscriptionSnapshot } from '../../domain/vos/push-subscription.vo.ts';
 import type { DailyReminderRepository } from '../ports/daily-reminder-repository.port.ts';
+import type { DailyRequests } from '../ports/daily-requests.port.ts';
 import type { DailyVoteRepository } from '../ports/daily-vote-repository.port.ts';
 import type { WorldNicknameRepository } from '../ports/world-nickname-repository.port.ts';
 import type { WorldPointsRepository } from '../ports/world-points-repository.port.ts';
@@ -161,8 +162,8 @@ export class ExportDilemmasDataUseCase implements ExportDilemmasData {
 /**
  * Deleting the data of a player deletes their private dilemmas, or withdraws those someone
  * reported, and forgets which dilemmas they voted alone, their votes to the daily
- * dilemmas, their daily reminder and their world points and world nickname; the world result
- * keeps the answers.
+ * dilemmas, their daily reminder, their world points and world nickname, and what they asked the
+ * automatic filter today; the world result keeps the answers.
  */
 export interface EraseDilemmasData {
   execute(identity: string): Promise<void>;
@@ -175,6 +176,7 @@ export class EraseDilemmasDataUseCase implements EraseDilemmasData {
   readonly #worldPoints: WorldPointsRepository;
   readonly #worldNicknames: WorldNicknameRepository;
   readonly #createdDilemmas: { deleteAllOf(identity: string): Promise<void> };
+  readonly #dailyRequests: DailyRequests;
 
   constructor(
     worldResults: WorldResultRepository,
@@ -183,6 +185,7 @@ export class EraseDilemmasDataUseCase implements EraseDilemmasData {
     worldPoints: WorldPointsRepository,
     worldNicknames: WorldNicknameRepository,
     createdDilemmas: { deleteAllOf(identity: string): Promise<void> },
+    dailyRequests: DailyRequests,
   ) {
     this.#worldResults = worldResults;
     this.#dailyVotes = dailyVotes;
@@ -190,6 +193,7 @@ export class EraseDilemmasDataUseCase implements EraseDilemmasData {
     this.#worldPoints = worldPoints;
     this.#worldNicknames = worldNicknames;
     this.#createdDilemmas = createdDilemmas;
+    this.#dailyRequests = dailyRequests;
   }
 
   async execute(identity: string): Promise<void> {
@@ -199,5 +203,6 @@ export class EraseDilemmasDataUseCase implements EraseDilemmasData {
     await this.#reminders.forget(identity);
     await this.#worldPoints.forgetOf(identity);
     await this.#worldNicknames.forgetOf(identity);
+    await this.#dailyRequests.forgetOf(identity);
   }
 }

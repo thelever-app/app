@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryDailyRequests } from '../../../adapters/in-memory/in-memory-daily-requests.ts';
 import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-memory-daily-reminder-repository.ts';
 import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
 import { InMemoryDailyVoteRepository } from '../../../adapters/in-memory/in-memory-daily-vote-repository.ts';
@@ -426,6 +427,8 @@ describe('the daily reminder among the personal data', () => {
       new InMemoryWorldNicknameRepository(),
       new InMemoryDilemmaRepository(),
     );
+    const dailyRequests = new InMemoryDailyRequests();
+    await dailyRequests.take('ana', 'save', '2026-12-16', 1);
     const erase = new EraseDilemmasDataUseCase(
       results,
       votes,
@@ -433,6 +436,7 @@ describe('the daily reminder among the personal data', () => {
       new InMemoryWorldPointsRepository(),
       new InMemoryWorldNicknameRepository(),
       { deleteAllOf: async () => {} },
+      dailyRequests,
     );
 
     expect((await exported.execute('ana'))?.dailyReminder).toEqual({
@@ -445,6 +449,7 @@ describe('the daily reminder among the personal data', () => {
     await erase.execute('ana');
     expect(await repository.find('ana')).toBeUndefined();
     expect(await exported.execute('ana')).toBeUndefined();
+    expect(await dailyRequests.take('ana', 'save', '2026-12-16', 1)).toBe(true);
   });
 
   it('should pass to the account the reminder of the device that signs in, if it is on', async () => {

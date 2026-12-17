@@ -5,6 +5,9 @@ import type { DilemmaRepository } from './ports/dilemma-repository.port.ts';
 import type { DilemmaReviewer, Review } from './ports/dilemma-reviewer.port.ts';
 import type { RecentReviews } from './ports/recent-reviews.port.ts';
 import { DilemmaNotFoundError } from './errors/dilemma-not-found.error.ts';
+import { DailyLimitReachedError } from './errors/daily-limit-reached.error.ts';
+import type { Clock } from './ports/clock.port.ts';
+import type { DailyRequestKind, DailyRequests } from './ports/daily-requests.port.ts';
 
 /** What identifies the content of a dilemma a player wrote, for the review of its preview. */
 export function contentKey(text: string, options: readonly string[]): string {
@@ -13,7 +16,7 @@ export function contentKey(text: string, options: readonly string[]): string {
 
 /**
  * The review of what a player wrote: the one of the preview they just saw, or a new one if there
- * is none.
+ * is none. A new one is kept also for its spelling corrected, which is what the preview shows.
  */
 export async function reviewOf(
   { reviewer, recentReviews }: { reviewer: DilemmaReviewer; recentReviews: RecentReviews },
@@ -29,7 +32,30 @@ export async function reviewOf(
   if (recent) return recent;
   const review = await reviewer.review(content);
   recentReviews.keep(identity, key, review);
+  if (review.corrected) {
+    recentReviews.keep(
+      identity,
+      contentKey(review.corrected.text, review.corrected.options),
+      review,
+    );
+  }
   return review;
+}
+
+/**
+ * Counts a preview or a save of the player today (UTC); DailyLimitReachedError if they already
+ * asked for `limit` of that kind today.
+ */
+export async function takeDailyRequest(
+  { dailyRequests, clock }: { dailyRequests: DailyRequests; clock: Clock },
+  identity: string,
+  kind: DailyRequestKind,
+  limit: number,
+): Promise<void> {
+  const today = clock.now().toISOString().slice(0, 10);
+  if (!(await dailyRequests.take(identity, kind, today, limit))) {
+    throw new DailyLimitReachedError(kind);
+  }
 }
 
 /** The language a dilemma is written in, as the filter read it, if the app has it; if not, the player's. */

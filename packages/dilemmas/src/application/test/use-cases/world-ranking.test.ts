@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryDailyRequests } from '../../../adapters/in-memory/in-memory-daily-requests.ts';
 import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-memory-daily-reminder-repository.ts';
 import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
 import { InMemoryDailyVoteRepository } from '../../../adapters/in-memory/in-memory-daily-vote-repository.ts';
@@ -701,6 +702,7 @@ describe('the world ranking and the data of the player', () => {
         world.points,
         world.nicknames,
         { deleteAllOf: async () => {} },
+        new InMemoryDailyRequests(),
       ),
       leave: new ForgetWorldRankingOfUseCase(world.points, world.nicknames),
       merge: new MergeIdentityUseCase(

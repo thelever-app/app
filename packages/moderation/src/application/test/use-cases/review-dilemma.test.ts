@@ -64,4 +64,47 @@ describe('ReviewDilemmaUseCase', () => {
     // Assert
     expect(filter.reviewed).toEqual([DILEMMA]);
   });
+
+  it('should give the spelling the filter corrected', async () => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    filter.next({ spelling: { from: 'Test', to: 'Fixed' } });
+
+    // Act
+    const { corrected } = await new ReviewDilemmaUseCase(filter).execute(DILEMMA);
+
+    // Assert
+    expect(corrected).toEqual({
+      text: 'FixedQuestion of {gap}?',
+      options: ['FixedYes', 'FixedNo'],
+    });
+  });
+
+  it('should give no correction when the filter corrected nothing', async () => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    filter.next({ spelling: { from: 'Absent', to: 'Fixed' } });
+
+    // Act
+    const { corrected } = await new ReviewDilemmaUseCase(filter).execute(DILEMMA);
+
+    // Assert
+    expect(corrected).toBeNull();
+  });
+
+  it.each([
+    ['moves the gap', { from: ' of {gap}', to: ' of it' }],
+    ['adds a gap', { from: 'TestYes', to: 'TestYes {gap}' }],
+    ['empties a part', { from: 'TestNo', to: ' ' }],
+  ])('should give no correction when it %s', async (_case, spelling) => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    filter.next({ spelling });
+
+    // Act
+    const { corrected } = await new ReviewDilemmaUseCase(filter).execute(DILEMMA);
+
+    // Assert
+    expect(corrected).toBeNull();
+  });
 });

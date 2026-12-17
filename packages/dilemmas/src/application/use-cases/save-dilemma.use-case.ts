@@ -3,13 +3,20 @@ import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
 import { AdultsOnlyDilemmaForAMinorError } from '../errors/adults-only-dilemma-for-a-minor.error.ts';
 import { DilemmaRejectedByFilterError } from '../errors/dilemma-rejected-by-filter.error.ts';
 import type { Clock } from '../ports/clock.port.ts';
+import type { DailyRequests } from '../ports/daily-requests.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { DilemmaReviewer } from '../ports/dilemma-reviewer.port.ts';
 import type { DoubtfulDilemmas } from '../ports/doubtful-dilemmas.port.ts';
 import type { RecentReviews } from '../ports/recent-reviews.port.ts';
 import type { Transaction } from '../ports/transaction.port.ts';
 import type { Translator } from '../ports/translator.port.ts';
-import { languageOf, privateDilemmaOf, reviewOf, translationsOf } from '../private-dilemmas.ts';
+import {
+  languageOf,
+  privateDilemmaOf,
+  reviewOf,
+  takeDailyRequest,
+  translationsOf,
+} from '../private-dilemmas.ts';
 
 export interface SaveDilemmaInput {
   readonly identity: string;
@@ -49,8 +56,13 @@ export class SaveDilemmaUseCase {
   readonly #idGenerator: IdGenerator;
   readonly #clock: Clock;
   readonly #languages: readonly string[];
+  readonly #dailyRequests: DailyRequests;
+  readonly #dailyLimit: number;
 
-  /** `languages`: every language of the app, which each dilemma is translated into. */
+  /**
+   * `languages`: every language of the app, which each dilemma is translated into; `dailyLimit`:
+   * the saves each player may ask for each day (UTC).
+   */
   constructor(ports: {
     readonly repository: DilemmaRepository;
     readonly reviewer: DilemmaReviewer;
@@ -62,6 +74,8 @@ export class SaveDilemmaUseCase {
     readonly idGenerator: IdGenerator;
     readonly clock: Clock;
     readonly languages: readonly string[];
+    readonly dailyRequests: DailyRequests;
+    readonly dailyLimit: number;
   }) {
     this.#repository = ports.repository;
     this.#reviewer = ports.reviewer;
@@ -72,6 +86,8 @@ export class SaveDilemmaUseCase {
     this.#idGenerator = ports.idGenerator;
     this.#clock = ports.clock;
     this.#languages = ports.languages;
+    this.#dailyRequests = ports.dailyRequests;
+    this.#dailyLimit = ports.dailyLimit;
   }
 
   async execute(input: SaveDilemmaInput): Promise<SaveDilemmaOutput> {
@@ -80,6 +96,12 @@ export class SaveDilemmaUseCase {
       input.dilemmaId === undefined
         ? undefined
         : await privateDilemmaOf(this.#repository, identity, input.dilemmaId);
+    await takeDailyRequest(
+      { dailyRequests: this.#dailyRequests, clock: this.#clock },
+      identity,
+      'save',
+      this.#dailyLimit,
+    );
     const review = await reviewOf(
       { reviewer: this.#reviewer, recentReviews: this.#recentReviews },
       identity,
