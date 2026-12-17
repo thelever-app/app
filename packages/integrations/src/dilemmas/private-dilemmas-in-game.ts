@@ -4,21 +4,32 @@ import type {
   PlayedVersion,
   PrivateDilemmaRounds,
 } from '@thelever-app/dilemmas';
-import type { CountPrivatePlays, EmptyRoundsWith } from '@thelever-app/game/published';
+import type {
+  AnyDilemmaInPlay,
+  CountPrivatePlays,
+  EmptyRoundsWith,
+} from '@thelever-app/game/published';
 
 /**
- * The anticorruption layer between Dilemmas and Game for the private dilemmas of players: the
- * rounds of the open rooms a deleted dilemma leaves empty, and how the games played one.
+ * The anticorruption layer between Dilemmas and Game for the dilemmas in the rooms: the rounds of
+ * the open rooms a deleted or moderated dilemma leaves empty, whether a game of an open room still
+ * plays one, and how the games played a private one.
  */
 export class GamePrivateDilemmaRounds implements PrivateDilemmaRounds {
   readonly #emptyRoundsWith: EmptyRoundsWith;
+  readonly #anyDilemmaInPlay: AnyDilemmaInPlay;
 
-  constructor(emptyRoundsWith: EmptyRoundsWith) {
+  constructor(emptyRoundsWith: EmptyRoundsWith, anyDilemmaInPlay: AnyDilemmaInPlay) {
     this.#emptyRoundsWith = emptyRoundsWith;
+    this.#anyDilemmaInPlay = anyDilemmaInPlay;
   }
 
   async emptyRoundsWith(dilemmaIds: readonly string[]): Promise<void> {
     await this.#emptyRoundsWith.execute(dilemmaIds);
+  }
+
+  async anyInPlay(dilemmaIds: readonly string[]): Promise<boolean> {
+    return this.#anyDilemmaInPlay.execute(dilemmaIds);
   }
 }
 

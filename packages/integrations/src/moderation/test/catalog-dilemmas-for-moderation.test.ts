@@ -33,7 +33,10 @@ async function arrange() {
     dilemmas: new CatalogDilemmasForModeration({
       findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(repository),
       getDilemmas: new GetDilemmasUseCase(repository),
-      moderateDilemma: new ModerateDilemmaUseCase(repository, ['en']),
+      moderateDilemma: new ModerateDilemmaUseCase(repository, ['en'], {
+        emptyRoundsWith: async () => {},
+        anyInPlay: async () => false,
+      }),
       approveVersion: { execute: async () => false },
       rejectVersion: { execute: async () => false },
       findDilemmaFamily: new FindDilemmaFamilyUseCase(repository, ['en']),
