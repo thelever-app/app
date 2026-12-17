@@ -65,6 +65,7 @@ const KEPT = [
   'daily_dilemma_schedule',
   'daily_votes',
   'daily_reminders',
+  'daily_requests',
   'world_points',
   'world_nicknames',
   'leagues',

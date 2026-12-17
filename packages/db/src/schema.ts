@@ -475,6 +475,13 @@ export interface Database {
     last_notified_on: string | null;
     unopened_in_a_row: number;
   };
+  /** How many previews and saves of dilemmas each identity asked for each day (UTC), today only. */
+  daily_requests: {
+    identity: string;
+    kind: 'preview' | 'save';
+    day: string;
+    count: number;
+  };
   /** The vote of each identity to each daily dilemma, until a day after its day ends everywhere. */
   daily_votes: {
     identity: string;
@@ -847,6 +854,7 @@ export type DilemmasTables = Pick<
   | 'daily_dilemma_schedule'
   | 'daily_votes'
   | 'daily_reminders'
+  | 'daily_requests'
   | 'world_points'
   | 'world_nicknames'
 >;
