@@ -80,8 +80,11 @@ export class PublishedDilemmasCatalog implements DilemmaCatalog {
 
   async search(criteria: DilemmaSearch, { size, after }: SearchPage): Promise<CatalogPage> {
     try {
+      // A private dilemma of Game is one of Dilemmas approved for its creator's rooms.
+      const { status, ...rest } = criteria;
       const { dilemmas, next } = await this.#searchDilemmas.execute({
-        ...criteria,
+        ...rest,
+        ...(status === 'private' ? { status: 'approved', creator: criteria.creator } : { status }),
         size,
         ...(after !== undefined && { after }),
       });
