@@ -115,6 +115,18 @@ export class PostgresGameRepository implements GameRepository, PrivatePlayQuerie
     return rows.map(({ id }) => id);
   }
 
+  async idsPlaying(dilemmaIds: readonly string[]): Promise<readonly string[]> {
+    if (dilemmaIds.length === 0) return [];
+    const rows = await (currentTransaction<GameTables>() ?? this.#db)
+      .selectFrom('game_dilemmas')
+      .select('game_id')
+      .distinct()
+      .where('dilemma_id', 'in', dilemmaIds)
+      .orderBy('game_id')
+      .execute();
+    return rows.map(({ game_id }) => game_id);
+  }
+
   /**
    * Everything of a game hangs from its row in cascade: its dilemmas, its players and their answers.
    * What it played of the private dilemmas stays, without who.
