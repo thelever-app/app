@@ -1946,6 +1946,7 @@
     "editor": {
       "newTitle": "Novo dilema",
       "editTitle": "Editar dilema",
+      "close": "Fechar",
       "round": "Ronda {{number}}",
       "question": "A pergunta",
       "questionPlaceholder": "Descreve a situação e termina com uma pergunta.",

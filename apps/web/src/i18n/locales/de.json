@@ -1872,6 +1872,7 @@
     "editor": {
       "newTitle": "Neues Dilemma",
       "editTitle": "Dilemma bearbeiten",
+      "close": "Schließen",
       "round": "Runde {{number}}",
       "question": "Die Frage",
       "questionPlaceholder": "Beschreibe die Situation und ende mit einer Frage.",

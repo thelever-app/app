@@ -1,5 +1,4 @@
 import type { LobbyRoundDto, RoomSettingsDto, RoundSettingsDto } from '@thelever-app/protocol';
-import { Dialog } from 'radix-ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -29,7 +28,6 @@ import { dilemmaOf, roundNumbersByDilemma } from './rounds.ts';
 import { DilemmaEditor } from '../my-dilemmas/dilemma-editor.tsx';
 import type { SavedDilemma } from '../my-dilemmas/my-dilemmas.ts';
 import { LobbyRounds, roundSettingsOf } from './lobby-rounds.tsx';
-import picker from './pick-round-dilemma-sheet.module.css';
 import styles from './lobby-screen.module.css';
 import { useGoHome } from '../navigation/app-history.ts';
 
@@ -481,31 +479,13 @@ export function LobbyScreen() {
         />
       )}
       {(open.sheet === 'create' || open.sheet === 'edit') && (
-        <Dialog.Root open onOpenChange={(next) => !next && close()}>
-          <Dialog.Portal>
-            <Dialog.Overlay className={picker.overlay} />
-            <Dialog.Content className={picker.screen} aria-describedby={undefined}>
-              {/* The form heads itself; the dialog only needs its name. */}
-              <Dialog.Title asChild>
-                <span className={styles.hidden}>
-                  {open.sheet === 'create'
-                    ? t('myDilemmas.editor.newTitle')
-                    : t('myDilemmas.editor.editTitle')}
-                </span>
-              </Dialog.Title>
-              <div className={styles.editor}>
-                <DilemmaEditor
-                  editing={open.sheet === 'edit' ? open.dilemmaId : undefined}
-                  round={numberOf(open.roundId)}
-                  onBack={close}
-                  onSaved={(saved) =>
-                    open.sheet === 'create' ? created(open.roundId, saved) : close()
-                  }
-                />
-              </div>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+        <DilemmaEditor
+          inSheet
+          editing={open.sheet === 'edit' ? open.dilemmaId : undefined}
+          round={numberOf(open.roundId)}
+          onBack={close}
+          onSaved={(saved) => (open.sheet === 'create' ? created(open.roundId, saved) : close())}
+        />
       )}
       {open.sheet === 'profile' && self && (
         <ProfileSheet

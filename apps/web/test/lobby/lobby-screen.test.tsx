@@ -458,6 +458,50 @@ describe('LobbyScreen', () => {
       await waitFor(() => expect(location()).toBe('/rooms/test-room-id'));
     });
 
+    it('should open the form of the round in a sheet over the lobby, closed by its X', async () => {
+      // Arrange
+      const { t } = await renderLobby(aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }), fakeRoomApi(), {
+        account: SIGNED_IN,
+      });
+      fireEvent.click(roundHead(3));
+      fireEvent.click(
+        await screen.findByRole('button', { name: t('lobby.rounds.createLabel', { number: 3 }) }),
+      );
+      const sheet = screen.getByRole('dialog', { name: t('myDilemmas.editor.newTitle') });
+
+      // Act
+      fireEvent.click(within(sheet).getByRole('button', { name: t('myDilemmas.editor.close') }));
+
+      // Assert
+      expect(within(sheet).queryByRole('button', { name: t('myDilemmas.back') })).toBeNull();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByTestId('room-code')).toBeDefined();
+    });
+
+    it('should ask before the sheet of the form loses what the player wrote, also on Escape', async () => {
+      // Arrange
+      const { t } = await renderLobby(aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }), fakeRoomApi(), {
+        account: SIGNED_IN,
+      });
+      fireEvent.click(roundHead(3));
+      fireEvent.click(
+        await screen.findByRole('button', { name: t('lobby.rounds.createLabel', { number: 3 }) }),
+      );
+      const question = screen.getByLabelText(t('myDilemmas.editor.question'));
+      fireEvent.change(question, { target: { value: '¿Devuelves la cartera?' } });
+
+      // Act
+      fireEvent.keyDown(question, { key: 'Escape' });
+
+      // Assert
+      expect(
+        await screen.findByRole('button', { name: t('myDilemmas.editor.discardConfirm') }),
+      ).toBeDefined();
+      expect(
+        screen.getByLabelText<HTMLTextAreaElement>(t('myDilemmas.editor.question')).value,
+      ).toBe('¿Devuelves la cartera?');
+    });
+
     it('should create the dilemma of a new round and put it in, once the filter approves it', async () => {
       // Arrange
       const previewMyDilemma = vi.fn(async () => APPROVED);

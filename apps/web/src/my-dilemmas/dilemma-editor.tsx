@@ -6,7 +6,16 @@ import {
   type MyDilemmaResponseDto,
   type PreviewDilemmaResponseDto,
 } from '@thelever-app/protocol';
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { Dialog } from 'radix-ui';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon, type IconName } from '../components/icon.tsx';
@@ -15,6 +24,7 @@ import { deviceLanguage } from '../i18n/i18n.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { editable, gapToken, languageName, type SavedDilemma, stored } from './my-dilemmas.ts';
 import { filterReasons, ReasonsSheet } from './reasons-sheet.tsx';
+import sheet from '../lobby/sheet.module.css';
 import styles from './my-dilemmas.module.css';
 
 const MINIMUM_OPTIONS = 2;
@@ -25,16 +35,61 @@ interface DilemmaEditorProps {
   readonly editing?: string | undefined;
   /** The number of the round it is created for, from the lobby. */
   readonly round?: number | undefined;
+  /** Whether it opens in a sheet over the screen it comes from, as in the lobby, and not as one. */
+  readonly inSheet?: boolean;
   readonly onBack: () => void;
   /** Once saved: approved, or in review when the filter had doubts. */
   readonly onSaved: (saved: SavedDilemma) => void;
 }
 
+/** The sheet the form is in, if any: how to close it, and what the form does when it is closed. */
+interface EditorSheet {
+  readonly close: () => void;
+  readonly leaveWith: (leave: (() => void) | undefined) => void;
+}
+
+const InSheet = createContext<EditorSheet | undefined>(undefined);
+
 /**
  * Creating a dilemma, or editing one of the player's: the question and its options, the review of
  * the automatic filter, and the preview with what the app made of it before it is saved.
  */
-export function DilemmaEditor({ editing, round, onBack, onSaved }: DilemmaEditorProps) {
+export function DilemmaEditor({ inSheet = false, ...props }: DilemmaEditorProps) {
+  const { t } = useTranslation();
+  // While the form is open, closing the sheet asks it, as its way back, before losing what it has.
+  const leaving = useRef<(() => void) | undefined>(undefined);
+  if (!inSheet) return <EditorContent {...props} />;
+  const editorSheet: EditorSheet = {
+    close: () => (leaving.current ?? props.onBack)(),
+    leaveWith: (leave) => {
+      leaving.current = leave;
+    },
+  };
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && editorSheet.close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={sheet.overlay} />
+        <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
+          <div aria-hidden="true" className={sheet.handle} />
+          {/* The sheet keeps its name while each step heads itself. */}
+          <Dialog.Title asChild>
+            <span className={styles.hidden}>
+              {props.editing === undefined
+                ? t('myDilemmas.editor.newTitle')
+                : t('myDilemmas.editor.editTitle')}
+            </span>
+          </Dialog.Title>
+          <InSheet value={editorSheet}>
+            <EditorContent {...props} />
+          </InSheet>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/** The form of a new dilemma, or that of the one edited once the room server gives it. */
+function EditorContent({ editing, round, onBack, onSaved }: Omit<DilemmaEditorProps, 'inSheet'>) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const language = deviceLanguage(i18n);
@@ -201,18 +256,23 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
     );
   };
 
+  const leave = () => (changed ? setLeaving(true) : onBack());
   const back = () => {
     if (step.step === 'preview') {
       setStep({ step: 'form' });
     } else if (step.step === 'checking') {
       asked.current += 1;
       setStep({ step: 'form' });
-    } else if (changed) {
-      setLeaving(true);
     } else {
-      onBack();
+      leave();
     }
   };
+  // Closed from its sheet at any step, it asks the same before losing what the player wrote.
+  const inSheet = useContext(InSheet);
+  useEffect(() => {
+    inSheet?.leaveWith(leave);
+    return () => inSheet?.leaveWith(undefined);
+  });
 
   const title = edited ? t('myDilemmas.editor.editTitle') : t('myDilemmas.editor.newTitle');
 
@@ -273,9 +333,36 @@ interface EditorHeaderProps {
   readonly onBack: () => void;
 }
 
-/** The way back and the title, with the round above it when it comes from one. */
+/**
+ * The way back and the title, with the round above it when it comes from one; in a sheet, the title
+ * and the X that closes it.
+ */
 function EditorHeader({ title, round, onBack }: EditorHeaderProps) {
   const { t } = useTranslation();
+  const inSheet = useContext(InSheet);
+  const headings = (
+    <div className={styles.headings}>
+      {round !== undefined && (
+        <span className={styles.round}>{t('myDilemmas.editor.round', { number: round })}</span>
+      )}
+      <h1 className={inSheet ? styles.sheetTitle : styles.title}>{title}</h1>
+    </div>
+  );
+  if (inSheet) {
+    return (
+      <header className={styles.sheetTop}>
+        {headings}
+        <button
+          type="button"
+          className={sheet.close}
+          aria-label={t('myDilemmas.editor.close')}
+          onClick={inSheet.close}
+        >
+          <Icon name="close" />
+        </button>
+      </header>
+    );
+  }
   return (
     <header className={styles.header}>
       <button
@@ -286,12 +373,7 @@ function EditorHeader({ title, round, onBack }: EditorHeaderProps) {
       >
         <Icon name="arrowBack" />
       </button>
-      <div className={styles.headings}>
-        {round !== undefined && (
-          <span className={styles.round}>{t('myDilemmas.editor.round', { number: round })}</span>
-        )}
-        <h1 className={styles.title}>{title}</h1>
-      </div>
+      {headings}
     </header>
   );
 }
