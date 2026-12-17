@@ -32,6 +32,7 @@ import {
   PostgresLeagueDayRepository,
   PostgresDailySchedule,
   PostgresDailyReminderRepository,
+  PostgresDailyRequests,
   PostgresDailyVoteRepository,
   PostgresWorldNicknameRepository,
   PostgresWorldPointsRepository,
@@ -41,6 +42,7 @@ import {
 import type {
   DailySchedule,
   DailyReminderRepository,
+  DailyRequests,
   DailyVoteRepository,
   DilemmaQueries,
   DilemmaRepository,
@@ -52,6 +54,7 @@ import type {
 import {
   InMemoryDailySchedule,
   InMemoryDailyReminderRepository,
+  InMemoryDailyRequests,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
   InMemoryWorldNicknameRepository,
@@ -136,6 +139,8 @@ export interface StorageAdapters {
   readonly dailyVotes: DailyVoteRepository;
   /** The daily reminder of each identity, once offered. */
   readonly dailyReminders: DailyReminderRepository;
+  /** How many previews and saves of dilemmas each identity asked for today, for the daily limit. */
+  readonly dailyRequests: DailyRequests;
   /** The world points of each day and the weekly world ranking they add up to. */
   readonly worldPoints: WorldPointsRepository;
   readonly worldRanking: WorldRankingQueries;
@@ -196,6 +201,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       dailySchedule,
       dailyVotes: new InMemoryDailyVoteRepository(),
       dailyReminders: new InMemoryDailyReminderRepository(),
+      dailyRequests: new InMemoryDailyRequests(),
       worldPoints,
       worldRanking: worldPoints,
       worldNicknames: new InMemoryWorldNicknameRepository(),
@@ -230,6 +236,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     dailySchedule: new PostgresDailySchedule(db),
     dailyVotes: new PostgresDailyVoteRepository(db),
     dailyReminders: new PostgresDailyReminderRepository(db),
+    dailyRequests: new PostgresDailyRequests(db),
     worldPoints: new PostgresWorldPointsRepository(db),
     worldRanking: new PostgresWorldPointsRepository(db),
     worldNicknames: new PostgresWorldNicknameRepository(db),

@@ -9,6 +9,7 @@ import {
   PreviewDilemmaUseCase,
   SaveDilemmaUseCase,
   type Clock,
+  type DailyRequests,
   type Translator,
 } from '@thelever-app/dilemmas';
 import {
@@ -52,9 +53,18 @@ export interface MyDilemmaDependencies {
   readonly translator: Translator;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /** What each player asked the automatic filter for today, for the daily limit. */
+  readonly dailyRequests: DailyRequests;
   /** What keeps what a player saves in one transaction, once the filter and the translator answered. */
   readonly runCommand: RunCommand;
 }
+
+/**
+ * The daily limit (glossary, «Tope diario») of previews and of saves of each player: each one asks
+ * the automatic filter, and a save asks the translator too, which cost.
+ */
+export const DAILY_PREVIEWS = 60;
+export const DAILY_SAVES = 20;
 
 /** The use cases of «Mis dilemas» (glossary, «Dilema privado»). */
 export interface MyDilemmaUseCases {
@@ -84,7 +94,8 @@ export function deleteDilemma(
 }
 
 export function myDilemmaUseCases(dependencies: MyDilemmaDependencies): MyDilemmaUseCases {
-  const { dilemmaRepository, privatePlays, issues, outbox, idGenerator, clock } = dependencies;
+  const { dilemmaRepository, privatePlays, issues, outbox, idGenerator, clock, dailyRequests } =
+    dependencies;
   const reviewer = new ModerationDilemmaReviewer(
     new ReviewDilemmaUseCase(dependencies.dilemmaFilter),
     LanguageDto.options,
@@ -92,7 +103,13 @@ export function myDilemmaUseCases(dependencies: MyDilemmaDependencies): MyDilemm
   // The review of the preview, which saving reuses so the filter is not asked twice.
   const recentReviews = new ExpiringRecentReviews();
   return {
-    previewDilemma: new PreviewDilemmaUseCase(reviewer, recentReviews),
+    previewDilemma: new PreviewDilemmaUseCase({
+      reviewer,
+      recentReviews,
+      dailyRequests,
+      clock,
+      dailyLimit: DAILY_PREVIEWS,
+    }),
     saveDilemma: new SaveDilemmaUseCase({
       repository: dilemmaRepository,
       reviewer,
@@ -114,6 +131,8 @@ export function myDilemmaUseCases(dependencies: MyDilemmaDependencies): MyDilemm
       idGenerator,
       clock,
       languages: LanguageDto.options,
+      dailyRequests,
+      dailyLimit: DAILY_SAVES,
     }),
     listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository),
     getMyDilemma: new GetMyDilemmaUseCase(

@@ -1,11 +1,12 @@
 import { ScriptedDilemmaFilter } from '@thelever-app/moderation/in-memory';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accountTokenOf, tokenOf } from '../support/fake-token-verifier.ts';
 import { startRoomServer } from '../support/room-server.ts';
 
 const servers: Awaited<ReturnType<typeof startRoomServer>>[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
   for (const server of servers.splice(0)) await server.stop();
 });
 
@@ -85,6 +86,25 @@ describe('My dilemmas', () => {
     expect(await response.json()).toMatchObject({
       verdict: 'rejected',
       reasons: [{ rule: 'identifiable-real-person', named: 'Marta' }],
+    });
+  });
+
+  it('should give what the filter corrected of the spelling', async () => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    filter.when('aver', { spelling: { from: 'aver', to: 'a ver' } });
+    const { http } = await server(filter);
+
+    // Act
+    const response = await call(http, 'POST', '/my-dilemmas/preview', accountTokenOf('ana'), {
+      text: '¿Vas aver a Marta?',
+      options: ['Sí', 'No'],
+      language: 'es',
+    });
+
+    // Assert
+    expect(await response.json()).toMatchObject({
+      corrected: { text: '¿Vas a ver a Marta?', options: ['Sí', 'No'] },
     });
   });
 
@@ -219,6 +239,50 @@ describe('My dilemmas', () => {
 
     // Assert
     expect(response.status).toBe(204);
+  });
+
+  it('should answer daily-limit once the player reached the daily limit of saves', async () => {
+    // Arrange: 10 saves a minute, for 2 minutes of the same day.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T10:00:00Z'));
+    const { http } = await server();
+    for (let saved = 0; saved < 20; saved += 1) {
+      if (saved === 10) vi.setSystemTime(new Date('2026-12-17T10:01:01Z'));
+      const response = await call(http, 'POST', '/my-dilemmas', accountTokenOf('ana'), {
+        ...WRITTEN,
+        text: `${WRITTEN.text} ${saved}`,
+      });
+      expect(response.status).toBe(201);
+    }
+    vi.setSystemTime(new Date('2026-12-17T10:02:02Z'));
+
+    // Act
+    const response = await call(http, 'POST', '/my-dilemmas', accountTokenOf('ana'), WRITTEN);
+
+    // Assert
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ code: 'daily-limit' });
+  });
+
+  it('should answer review-unavailable while the filter cannot review', async () => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    filter.unavailable();
+    const { http } = await server(filter);
+
+    // Act
+    const preview = await call(http, 'POST', '/my-dilemmas/preview', accountTokenOf('ana'), {
+      text: WRITTEN.text,
+      options: ['Sí', 'No'],
+      language: 'es',
+    });
+    const saved = await call(http, 'POST', '/my-dilemmas', accountTokenOf('ana'), WRITTEN);
+
+    // Assert
+    expect(preview.status).toBe(503);
+    expect(await preview.json()).toEqual({ code: 'review-unavailable' });
+    expect(saved.status).toBe(503);
+    expect(await saved.json()).toEqual({ code: 'review-unavailable' });
   });
 
   it('should ask for an account', async () => {

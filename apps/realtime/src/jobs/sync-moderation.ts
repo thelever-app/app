@@ -30,6 +30,8 @@ import { roomsForDilemmas } from '../composition/rooms-for-dilemmas.ts';
 import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
 import { SystemClock } from '../rooms/system-clock.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
+import { MeteredMessages } from '../telemetry/metered-messages.ts';
+import { startTelemetry } from '../telemetry/telemetry.ts';
 import { AnthropicTranslator } from '../translation/anthropic-translator.ts';
 import { FirebaseAccountEmails } from '../identity/firebase-account-emails.ts';
 import { AnthropicFactsTranslator } from './sync-moderation/anthropic-facts-translator.ts';
@@ -59,6 +61,11 @@ function required(name: string): string {
 
 const projectId = required('FIREBASE_PROJECT_ID');
 const logger = new CloudLoggingLogger({ projectId });
+// The tokens of the translations count in the metric of the tokens of Claude, which the job sends
+// before it ends. Only in Cloud Run, which sets CLOUD_RUN_JOB; it keeps no traces.
+const telemetry = process.env.CLOUD_RUN_JOB
+  ? startTelemetry({ projectId, sampleRatio: 0, logger })
+  : undefined;
 
 // One connection: it does one thing after the other. It counts in the budget of connections of
 // deploy-environment.yml.
@@ -81,7 +88,7 @@ try {
   // A dilemma hidden or withdrawn leaves the rounds of the open rooms, whose players see it.
   const dilemmas = catalogDilemmasForModeration(
     new PostgresDilemmaRepository(db),
-    new AnthropicTranslator(anthropic.messages),
+    new AnthropicTranslator(new MeteredMessages(anthropic.messages, 'translation')),
     roomsForDilemmas({
       roomRepository: rooms,
       gameRepository: new PostgresGameRepository(db),
@@ -126,7 +133,9 @@ try {
         new PostgresWorldNicknameRepository(db),
       ),
       notices: new PostgresModerationNoticeRepository(db),
-      translator: new AnthropicFactsTranslator(anthropic.messages),
+      translator: new AnthropicFactsTranslator(
+        new MeteredMessages(anthropic.messages, 'facts-translation'),
+      ),
       idGenerator: new RandomIdGenerator(),
       clock: new SystemClock(),
     }),
@@ -158,5 +167,6 @@ try {
   failed = true;
 } finally {
   await database.close();
+  await telemetry?.shutdown();
 }
 if (failed) process.exitCode = 1;

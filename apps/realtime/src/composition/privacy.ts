@@ -29,6 +29,7 @@ import {
   ForgetDailyVotesOfUseCase,
   ForgetWorldRankingOfUseCase,
   type DailyReminderRepository,
+  type DailyRequests,
   type DailyVoteRepository,
   type DilemmaRepository,
   type WorldNicknameRepository,
@@ -111,6 +112,8 @@ export interface PrivacyDependencies {
   readonly worldResults: WorldResultRepository;
   readonly dailyVotes: DailyVoteRepository;
   readonly dailyReminders: DailyReminderRepository;
+  /** What each player asked the automatic filter for today, which goes with their data. */
+  readonly dailyRequests: DailyRequests;
   readonly worldPoints: WorldPointsRepository;
   readonly worldNicknames: WorldNicknameRepository;
   readonly likes: DilemmaLikes;
@@ -255,6 +258,7 @@ export function personalDataUseCases(
         worldPoints,
         worldNicknames,
         deleteDilemma(dependencies),
+        dependencies.dailyRequests,
       ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),

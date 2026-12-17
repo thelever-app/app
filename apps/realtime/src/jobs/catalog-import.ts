@@ -13,6 +13,8 @@ import { withdrawSeedDilemmas } from '@thelever-app/dilemmas/seed';
 import { LanguageDto } from '@thelever-app/protocol';
 import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
+import { MeteredMessages } from '../telemetry/metered-messages.ts';
+import { startTelemetry } from '../telemetry/telemetry.ts';
 import { AnthropicTranslator } from '../translation/anthropic-translator.ts';
 import { NotionCuratedCatalog } from './catalog-import/notion-curated-catalog.ts';
 
@@ -40,6 +42,12 @@ function required(name: string): string {
 // Cloud Logging in Cloud Run, where FIREBASE_PROJECT_ID is set; the console locally.
 const projectId = process.env.FIREBASE_PROJECT_ID;
 const logger: Logger = projectId ? new CloudLoggingLogger({ projectId }) : new ConsoleLogger();
+// The tokens of the translations count in the metric of the tokens of Claude, which the job sends
+// before it ends. Only in Cloud Run, which sets CLOUD_RUN_JOB; it keeps no traces.
+const telemetry =
+  projectId && process.env.CLOUD_RUN_JOB
+    ? startTelemetry({ projectId, sampleRatio: 0, logger })
+    : undefined;
 
 // DATABASE_URL locally; CLOUD_SQL_INSTANCE and DB_USER in Cloud Run. One connection: the saves go
 // one after the other while the translations, which take the time, run side by side.
@@ -55,7 +63,12 @@ try {
       token: required('NOTION_TOKEN'),
       dataSourceId: CATALOG_DATA_SOURCE_ID,
     }),
-    new AnthropicTranslator(new Anthropic({ apiKey: required('ANTHROPIC_API_KEY') }).messages),
+    new AnthropicTranslator(
+      new MeteredMessages(
+        new Anthropic({ apiKey: required('ANTHROPIC_API_KEY') }).messages,
+        'translation',
+      ),
+    ),
     dilemmaRepository,
     new PostgresDailySchedule(database.db),
     new RandomIdGenerator(),
@@ -78,4 +91,5 @@ try {
   process.exitCode = 1;
 } finally {
   await database.close();
+  await telemetry?.shutdown();
 }

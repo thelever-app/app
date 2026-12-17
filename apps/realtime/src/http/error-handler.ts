@@ -31,6 +31,8 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'invalid-notice': 400,
   'too-many-notices': 429,
   'too-many-requests': 429,
+  'daily-limit': 429,
+  'review-unavailable': 503,
   'moderation-notice-not-found': 404,
   'player-expelled': 403,
   'not-expelled': 403,

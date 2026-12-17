@@ -102,6 +102,8 @@ import {
   AdultsOnlyDilemmaForAMinorError,
   AlreadyVotedError,
   DilemmaInPlayError,
+  DailyLimitReachedError,
+  AutomaticFilterUnavailableError,
   DilemmaNotFoundError as NoSuchDilemmaError,
   DilemmaOnlyForAdultsError,
   InvalidPredictionError,
@@ -208,6 +210,9 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [AdultsOnlyDilemmaForAMinorError, 'adults-only-dilemma-for-a-minor'],
   // Dilemmas' own, from deleting a private dilemma a game of an open room plays.
   [DilemmaInPlayError, 'dilemma-in-play'],
+  // Dilemmas' own, from the preview and the saving of a private dilemma.
+  [DailyLimitReachedError, 'daily-limit'],
+  [AutomaticFilterUnavailableError, 'review-unavailable'],
   // Dilemmas' own, from voting a dilemma alone and reading its world result.
   [AlreadyVotedError, 'already-voted'],
   [UnknownOptionError, 'option-not-in-dilemma'],

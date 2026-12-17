@@ -3,6 +3,7 @@ import {
   databaseConfigFrom,
   openDatabase,
   inTransaction,
+  PostgresDailyRequests,
   PostgresDailySchedule,
   PostgresDailyVoteRepository,
   PostgresDilemmaRepository,
@@ -14,6 +15,7 @@ import {
 import {
   ForgetClosedWorldWeeksUseCase,
   ForgetEndedDailyVotesUseCase,
+  ForgetPastDailyRequestsUseCase,
   PublishDailyWorldResultsUseCase,
   ScoreWorldPointsUseCase,
 } from '@thelever-app/dilemmas';
@@ -39,7 +41,7 @@ import { sweepRooms } from './sweep-rooms.ts';
 // of the daily dilemmas being played, gives the world points of the days that ended everywhere and
 // forgets the weeks of the world ranking closed 8 weeks ago, sends the notices of the daily
 // reminder due this hour, at 19:00 on the clock of each device, and forgets the votes of the day
-// kept until now. It ends with
+// kept until now and what the players asked the automatic filter for before today. It ends with
 // an error if anything could not be handled, so the next run tries again and the alert of the job
 // fires; a notice already sent is never sent again.
 const projectId = process.env.FIREBASE_PROJECT_ID;
@@ -160,6 +162,16 @@ try {
   logger.info('votes of the day forgotten', { forgotten });
 } catch (error) {
   logger.error('forgetting the votes of the day failed', error);
+  process.exitCode = 1;
+}
+try {
+  const { forgotten } = await new ForgetPastDailyRequestsUseCase(
+    new PostgresDailyRequests(db),
+    clock,
+  ).execute();
+  logger.info('requests of the days before forgotten', { forgotten });
+} catch (error) {
+  logger.error('forgetting the requests of the days before failed', error);
   process.exitCode = 1;
 } finally {
   await database.close();

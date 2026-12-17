@@ -20,6 +20,7 @@ import { outboxTransport } from './email/outbox-transport.ts';
 import { SmtpMailer } from './email/smtp-mailer.ts';
 import { DbIpCountryLookup, NoCountryLookup } from './first-access/country-lookup.ts';
 import { AnthropicDilemmaFilter } from './moderation/anthropic-dilemma-filter.ts';
+import { MeteredMessages } from './telemetry/metered-messages.ts';
 import { FileScriptedDilemmaFilter } from './moderation/file-scripted-dilemma-filter.ts';
 import { AnthropicTranslator } from './translation/anthropic-translator.ts';
 import { PING_INTERVAL_MS } from './rooms/sockets/heartbeat.ts';
@@ -103,7 +104,8 @@ const noticesPublicKey = process.env.VAPID_PUBLIC_KEY;
 // Dev and prod review, classify and translate the dilemmas the players write with Claude, with the
 // key Secret Manager keeps as anthropic-api-key. Locally and in the e2e, without the key, the
 // filter says what the JSON file of DILEMMA_FILTER_SCRIPT says of each word, and approves every
-// other dilemma for everyone; the translator writes the language in front.
+// other dilemma for everyone; the translator writes the language in front. The tokens of each
+// request go to a metric, by what it was for.
 const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
 const anthropic = anthropicKey ? new Anthropic({ apiKey: anthropicKey }) : null;
 const filterScript =
@@ -112,9 +114,11 @@ if (!anthropic) logger.info('the dilemmas of the players follow a script', { fil
 
 const server = await composeRealtimeServer({
   dilemmaFilter: anthropic
-    ? new AnthropicDilemmaFilter(anthropic.messages)
+    ? new AnthropicDilemmaFilter(new MeteredMessages(anthropic.messages, 'filter'))
     : new FileScriptedDilemmaFilter(filterScript),
-  translator: anthropic ? new AnthropicTranslator(anthropic.messages) : new LanguageTagTranslator(),
+  translator: anthropic
+    ? new AnthropicTranslator(new MeteredMessages(anthropic.messages, 'translation'))
+    : new LanguageTagTranslator(),
   ...(noticesPublicKey && { noticesPublicKey }),
   tokenVerifier,
   identityProvider: new FirebaseAuthUsers(getAuth(firebase)),

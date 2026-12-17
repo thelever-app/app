@@ -63,6 +63,7 @@ export class PreviewDilemmaEndpoint implements HttpEndpoint {
         verdict: output.verdict,
         reasons: output.reasons.map((reason) => FilterReasonDto.parse(reason)),
         classification: output.classification,
+        corrected: output.corrected,
         adultsOnlyForAMinor: output.adultsOnlyForAMinor,
       }),
     );
