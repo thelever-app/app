@@ -48,6 +48,7 @@ import radioChecked from '@material-symbols/svg-500/rounded/radio_button_checked
 import radioUnchecked from '@material-symbols/svg-500/rounded/radio_button_unchecked.svg?url';
 import search from '@material-symbols/svg-500/rounded/search.svg?url';
 import shuffle from '@material-symbols/svg-500/rounded/shuffle.svg?url';
+import spellcheck from '@material-symbols/svg-500/rounded/spellcheck.svg?url';
 import sync from '@material-symbols/svg-500/rounded/sync.svg?url';
 import visibility from '@material-symbols/svg-500/rounded/visibility-fill.svg?url';
 import visibilityOff from '@material-symbols/svg-500/rounded/visibility_off-fill.svg?url';
@@ -251,6 +252,7 @@ const ICONS = {
   refresh,
   search,
   shuffle,
+  spellcheck,
   sync,
   target,
   timer,

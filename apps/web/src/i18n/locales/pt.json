@@ -1977,6 +1977,8 @@
       "editInfo": "As alterações voltam a passar pelo filtro.",
       "editPlayed": "Os jogos já jogados não mudam.",
       "failed": "Não foi possível rever o dilema. Tenta de novo.",
+      "dailyLimit": "Chegaste ao máximo de dilemas por hoje. Podes continuar amanhã.",
+      "unavailable": "Agora não é possível rever dilemas. O que escreveste fica aqui; tenta mais tarde.",
       "loadFailed": "Não foi possível abrir o dilema.",
       "discardTitle": "Descartar as alterações?",
       "discardText": "O que alteraste não será guardado.",
@@ -2010,7 +2012,11 @@
       "save": "Guardar",
       "saveChanges": "Guardar alterações",
       "put": "Pô-lo na ronda {{number}}",
-      "saveFailed": "Não foi possível guardar. Tenta de novo."
+      "saveFailed": "Não foi possível guardar. Tenta de novo.",
+      "spellingCorrected": "Corrigimos a ortografia.",
+      "spellingUndo": "Anular",
+      "spellingUndone": "Ortografia por corrigir.",
+      "spellingRedo": "Corrigir"
     },
     "reasons": {
       "title": "Porque não foi guardado",

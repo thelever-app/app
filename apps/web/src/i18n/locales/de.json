@@ -1903,6 +1903,8 @@
       "editInfo": "Änderungen gehen erneut durch den Filter.",
       "editPlayed": "Bereits gespielte Spiele ändern sich nicht.",
       "failed": "Das Dilemma konnte nicht geprüft werden. Versuche es noch einmal.",
+      "dailyLimit": "Du hast für heute das Maximum an Dilemmas erreicht. Morgen kannst du weitermachen.",
+      "unavailable": "Dilemmas können gerade nicht geprüft werden. Was du geschrieben hast, bleibt hier. Versuche es später noch einmal.",
       "loadFailed": "Das Dilemma konnte nicht geöffnet werden.",
       "discardTitle": "Änderungen verwerfen?",
       "discardText": "Was du geändert hast, wird nicht gespeichert.",
@@ -1936,7 +1938,11 @@
       "save": "Speichern",
       "saveChanges": "Änderungen speichern",
       "put": "In Runde {{number}} nehmen",
-      "saveFailed": "Es konnte nicht gespeichert werden. Versuche es noch einmal."
+      "saveFailed": "Es konnte nicht gespeichert werden. Versuche es noch einmal.",
+      "spellingCorrected": "Wir haben die Rechtschreibung korrigiert.",
+      "spellingUndo": "Rückgängig",
+      "spellingUndone": "Rechtschreibung nicht korrigiert.",
+      "spellingRedo": "Korrigieren"
     },
     "reasons": {
       "title": "Warum es nicht gespeichert wurde",

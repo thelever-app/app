@@ -1977,6 +1977,8 @@
       "editInfo": "Les modifications repassent par le filtre.",
       "editPlayed": "Les parties déjà jouées ne changent pas.",
       "failed": "Impossible de vérifier le dilemme. Réessaie.",
+      "dailyLimit": "Tu as atteint le maximum de dilemmes pour aujourd’hui. Tu pourras continuer demain.",
+      "unavailable": "Impossible de vérifier les dilemmes pour le moment. Ce que tu as écrit reste ici. Réessaie plus tard.",
       "loadFailed": "Impossible d’ouvrir le dilemme.",
       "discardTitle": "Annuler les modifications ?",
       "discardText": "Ce que tu as modifié ne sera pas enregistré.",
@@ -2010,7 +2012,11 @@
       "save": "Enregistrer",
       "saveChanges": "Enregistrer les modifications",
       "put": "Le mettre dans la manche {{number}}",
-      "saveFailed": "Impossible de l’enregistrer. Réessaie."
+      "saveFailed": "Impossible de l’enregistrer. Réessaie.",
+      "spellingCorrected": "Nous avons corrigé l’orthographe.",
+      "spellingUndo": "Annuler",
+      "spellingUndone": "Orthographe non corrigée.",
+      "spellingRedo": "Corriger"
     },
     "reasons": {
       "title": "Pourquoi il n’a pas été enregistré",

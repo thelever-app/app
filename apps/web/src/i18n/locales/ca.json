@@ -1977,6 +1977,8 @@
       "editInfo": "Els canvis tornen a passar el filtre.",
       "editPlayed": "Les partides ja jugades no canvien.",
       "failed": "No s’ha pogut revisar el dilema. Torna-ho a provar.",
+      "dailyLimit": "Has arribat al màxim de dilemes per avui. Podràs continuar demà.",
+      "unavailable": "Ara no es poden revisar dilemes. El que has escrit es queda aquí; prova-ho més tard.",
       "loadFailed": "No s’ha pogut obrir el dilema.",
       "discardTitle": "Vols descartar els canvis?",
       "discardText": "El que has canviat no es guardarà.",
@@ -2010,7 +2012,11 @@
       "save": "Guardar",
       "saveChanges": "Guardar els canvis",
       "put": "Posar-lo a la ronda {{number}}",
-      "saveFailed": "No s’ha pogut guardar. Torna-ho a provar."
+      "saveFailed": "No s’ha pogut guardar. Torna-ho a provar.",
+      "spellingCorrected": "Hem corregit l’ortografia.",
+      "spellingUndo": "Desfés",
+      "spellingUndone": "Ortografia sense corregir.",
+      "spellingRedo": "Corregeix"
     },
     "reasons": {
       "title": "Per què no s’ha guardat",

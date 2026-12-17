@@ -1903,6 +1903,8 @@
       "editInfo": "Changes go through the filter again.",
       "editPlayed": "Games already played don’t change.",
       "failed": "The dilemma could not be checked. Try again.",
+      "dailyLimit": "You’ve reached today’s limit of dilemmas. You can carry on tomorrow.",
+      "unavailable": "Dilemmas can’t be checked right now. What you wrote stays here; try again later.",
       "loadFailed": "The dilemma could not be opened.",
       "discardTitle": "Discard the changes?",
       "discardText": "What you have changed won’t be saved.",
@@ -1936,7 +1938,11 @@
       "save": "Save",
       "saveChanges": "Save changes",
       "put": "Put it in round {{number}}",
-      "saveFailed": "It could not be saved. Try again."
+      "saveFailed": "It could not be saved. Try again.",
+      "spellingCorrected": "We corrected the spelling.",
+      "spellingUndo": "Undo",
+      "spellingUndone": "Spelling not corrected.",
+      "spellingRedo": "Correct"
     },
     "reasons": {
       "title": "Why it wasn’t saved",

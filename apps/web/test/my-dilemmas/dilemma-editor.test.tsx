@@ -6,6 +6,7 @@ import type {
 } from '@thelever-app/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { EditDilemmaScreen, NewDilemmaScreen } from '../../src/my-dilemmas/my-dilemmas-screen.tsx';
+import { RoomApiError } from '../../src/room/room-api.ts';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 
 /** What the filter makes of a dilemma about honesty that it lets through. */
@@ -22,6 +23,7 @@ const APPROVED: PreviewDilemmaResponseDto = {
     type: 'standard',
     fixedOrder: false,
   },
+  corrected: null,
   adultsOnlyForAMinor: false,
 };
 
@@ -178,6 +180,97 @@ describe('DilemmaEditor', () => {
     });
   });
 
+  it.each([
+    [
+      'corrected',
+      0,
+      { text: '¿Devuelves la cartera?', options: [{ text: 'Sí.' }, { text: 'No.' }] },
+    ],
+    [
+      'as the player wrote it',
+      1,
+      { text: 'devuelves la cartera', options: [{ text: 'si' }, { text: 'No.' }] },
+    ],
+    [
+      'corrected again',
+      2,
+      { text: '¿Devuelves la cartera?', options: [{ text: 'Sí.' }, { text: 'No.' }] },
+    ],
+  ])(
+    'should preview the dilemma with its spelling corrected, and save it %s',
+    async (_case, undos, saved) => {
+      // Arrange
+      const createMyDilemma = vi.fn(async () => SAVED);
+      const corrected = { text: '¿Devuelves la cartera?', options: ['Sí.', 'No.'] };
+      const { t } = await renderNew(
+        fakeRoomApi({
+          previewMyDilemma: vi.fn(async () => ({ ...APPROVED, corrected })),
+          createMyDilemma,
+        }),
+      );
+      write(t, 'devuelves la cartera', 'si', 'No.');
+      fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+      await screen.findByText(t('myDilemmas.preview.spellingCorrected'));
+      const shown = document.body.textContent;
+
+      // Act
+      for (let undo = 0; undo < undos; undo += 1) {
+        fireEvent.click(
+          screen.getByRole('button', {
+            name:
+              undo % 2 === 0
+                ? t('myDilemmas.preview.spellingUndo')
+                : t('myDilemmas.preview.spellingRedo'),
+          }),
+        );
+      }
+      fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.preview.save') }));
+
+      // Assert
+      expect(shown).toContain('¿Devuelves la cartera?');
+      await waitFor(() =>
+        expect(createMyDilemma).toHaveBeenCalledWith({ ...saved, language: 'es' }),
+      );
+    },
+  );
+
+  it('should say the spelling is not corrected once undone, and edit what the preview shows', async () => {
+    // Arrange
+    const corrected = { text: '¿Devuelves la cartera?', options: ['Sí.', 'No.'] };
+    const { t } = await renderNew(
+      fakeRoomApi({ previewMyDilemma: vi.fn(async () => ({ ...APPROVED, corrected })) }),
+    );
+    write(t, 'devuelves la cartera', 'si', 'No.');
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: t('myDilemmas.preview.spellingUndo') }),
+    );
+    const undone = screen.queryByText(t('myDilemmas.preview.spellingUndone'));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.preview.edit') }));
+
+    // Assert
+    expect(undone).not.toBeNull();
+    expect(screen.getByLabelText(t('myDilemmas.editor.question'))).toHaveProperty(
+      'value',
+      'devuelves la cartera',
+    );
+  });
+
+  it('should say nothing of the spelling when the filter corrected nothing', async () => {
+    // Arrange
+    const { t } = await renderNew(fakeRoomApi({ previewMyDilemma: vi.fn(async () => APPROVED) }));
+    write(t, '¿Devuelves la cartera?', 'Sí', 'No');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+    await screen.findByRole('heading', { name: t('myDilemmas.preview.title') });
+
+    // Assert
+    expect(screen.queryByText(t('myDilemmas.preview.spellingCorrected'))).toBeNull();
+  });
+
   it('should let the keyboard scroll the preview, which has nothing else to focus', async () => {
     // Arrange
     const { t } = await renderNew(fakeRoomApi({ previewMyDilemma: vi.fn(async () => APPROVED) }));
@@ -291,6 +384,57 @@ describe('DilemmaEditor', () => {
     // Assert
     expect((await screen.findByRole('alert')).textContent).toBe(t('myDilemmas.editor.minor'));
   });
+
+  it.each([
+    ['daily-limit', 'myDilemmas.editor.dailyLimit'],
+    ['review-unavailable', 'myDilemmas.editor.unavailable'],
+    ['too-many-requests', 'myDilemmas.editor.failed'],
+  ] as const)(
+    'should say why the room server did not review it (%s), keeping what the player wrote',
+    async (code, text) => {
+      // Arrange
+      const previewMyDilemma = vi.fn(async (): Promise<PreviewDilemmaResponseDto> => {
+        throw new RoomApiError(code);
+      });
+      const { t } = await renderNew(fakeRoomApi({ previewMyDilemma }));
+      write(t, '¿Devuelves la cartera?', 'Sí', 'No');
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+
+      // Assert
+      expect((await screen.findByRole('alert')).textContent).toBe(t(text));
+      expect(
+        screen.getByLabelText<HTMLTextAreaElement>(t('myDilemmas.editor.question')).value,
+      ).toBe('¿Devuelves la cartera?');
+    },
+  );
+
+  it.each([
+    ['daily-limit', 'myDilemmas.editor.dailyLimit'],
+    ['review-unavailable', 'myDilemmas.editor.unavailable'],
+    [undefined, 'myDilemmas.preview.saveFailed'],
+  ] as const)(
+    'should say in the preview why the room server did not save it (%s)',
+    async (code, text) => {
+      // Arrange
+      const createMyDilemma = vi.fn(async (): Promise<SaveDilemmaResponseDto> => {
+        throw new RoomApiError(code);
+      });
+      const { t } = await renderNew(
+        fakeRoomApi({ previewMyDilemma: vi.fn(async () => APPROVED), createMyDilemma }),
+      );
+      write(t, '¿Devuelves la cartera?', 'Sí', 'No');
+      fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+      await screen.findByRole('heading', { name: t('myDilemmas.preview.title') });
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.preview.save') }));
+
+      // Assert
+      expect((await screen.findByRole('alert')).textContent).toBe(t(text));
+    },
+  );
 
   it('should ask before leaving what the player wrote', async () => {
     // Arrange

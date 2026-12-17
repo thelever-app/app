@@ -21,6 +21,7 @@ import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { deviceLanguage } from '../i18n/i18n.ts';
+import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { editable, gapToken, languageName, type SavedDilemma, stored } from './my-dilemmas.ts';
 import { filterReasons, ReasonsSheet } from './reasons-sheet.tsx';
@@ -154,11 +155,38 @@ function namedPersonIn(reasons: readonly FilterReasonDto[], draft: Draft): strin
   return named && written.some((part) => part.includes(named)) ? named : undefined;
 }
 
+/**
+ * Why the room server did not review or save the dilemma: the daily limit of the player, the
+ * automatic filter unavailable, or anything else.
+ */
+type Failure = 'daily-limit' | 'unavailable' | 'failed';
+
+function failureOf(error: unknown): Failure {
+  if (!(error instanceof RoomApiError)) return 'failed';
+  if (error.code === 'daily-limit') return 'daily-limit';
+  if (error.code === 'review-unavailable') return 'unavailable';
+  return 'failed';
+}
+
+/** What the form and the preview say of each failure. */
+const FAILURE_TEXTS = {
+  'daily-limit': { form: 'myDilemmas.editor.dailyLimit', preview: 'myDilemmas.editor.dailyLimit' },
+  unavailable: { form: 'myDilemmas.editor.unavailable', preview: 'myDilemmas.editor.unavailable' },
+  failed: { form: 'myDilemmas.editor.failed', preview: 'myDilemmas.preview.saveFailed' },
+} as const satisfies Record<Failure, { readonly form: string; readonly preview: string }>;
+
 /** Why the form is back with something to say above it. */
 type Notice =
   | { readonly kind: 'rejected'; readonly reasons: readonly FilterReasonDto[] }
   | { readonly kind: 'minor' }
-  | { readonly kind: 'failed' };
+  | { readonly kind: 'failed'; readonly failure: Failure };
+
+/** The draft as the player wrote it and with its spelling corrected, and which one the preview shows. */
+interface Spelling {
+  readonly written: Draft;
+  readonly corrected: Draft;
+  readonly undone: boolean;
+}
 
 type Step =
   | { readonly step: 'form'; readonly notice?: Notice | undefined }
@@ -166,8 +194,9 @@ type Step =
   | {
       readonly step: 'preview';
       readonly preview: PreviewDilemmaResponseDto;
+      readonly spelling: Spelling | undefined;
       readonly saving: boolean;
-      readonly failed: boolean;
+      readonly failure: Failure | undefined;
     };
 
 interface EditorFlowProps {
@@ -227,17 +256,42 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
         } else if (preview.adultsOnlyForAMinor) {
           setStep({ step: 'form', notice: { kind: 'minor' } });
         } else {
-          setStep({ step: 'preview', preview, saving: false, failed: false });
+          const { corrected } = preview;
+          // The preview shows the dilemma corrected, the same options by their ids.
+          const spelling: Spelling | undefined = corrected
+            ? {
+                written: draft,
+                corrected: {
+                  question: editable(corrected.text, someone),
+                  options: draft.options.map((option, index) => ({
+                    ...option,
+                    text: editable(corrected.options[index] ?? option.text, someone),
+                  })),
+                },
+                undone: false,
+              }
+            : undefined;
+          if (spelling) setDraft(spelling.corrected);
+          setStep({ step: 'preview', preview, spelling, saving: false, failure: undefined });
         }
       },
-      () => {
-        if (ask === asked.current) setStep({ step: 'form', notice: { kind: 'failed' } });
+      (error: unknown) => {
+        if (ask === asked.current) {
+          setStep({ step: 'form', notice: { kind: 'failed', failure: failureOf(error) } });
+        }
       },
     );
   };
 
-  const save = (preview: PreviewDilemmaResponseDto) => {
-    setStep({ step: 'preview', preview, saving: true, failed: false });
+  /** Shows the dilemma as the player wrote it, or corrected again. */
+  const undoSpelling = (spelling: Spelling, undone: boolean) => {
+    if (step.step !== 'preview') return;
+    setDraft(undone ? spelling.written : spelling.corrected);
+    setStep({ ...step, spelling: { ...spelling, undone }, failure: undefined });
+  };
+
+  const save = (shown: Extract<Step, { step: 'preview' }>) => {
+    setStep({ ...shown, saving: true, failure: undefined });
     const { text, options } = request();
     const body = {
       text,
@@ -252,7 +306,7 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
         if (result.result === 'saved') onSaved(result);
         else setStep({ step: 'form', notice: { kind: 'rejected', reasons: result.reasons } });
       },
-      () => setStep({ step: 'preview', preview, saving: false, failed: true }),
+      (error: unknown) => setStep({ ...shown, saving: false, failure: failureOf(error) }),
     );
   };
 
@@ -282,12 +336,14 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
         <Preview
           draft={draft}
           preview={step.preview}
+          spelling={step.spelling}
           edited={edited}
           round={round}
           saving={step.saving}
-          failed={step.failed}
+          failure={step.failure}
           onBack={back}
-          onSave={() => save(step.preview)}
+          onUndoSpelling={(undone) => step.spelling && undoSpelling(step.spelling, undone)}
+          onSave={() => save(step)}
         />
       ) : (
         <Form
@@ -486,7 +542,7 @@ function Form({
         {notice?.kind === 'failed' && (
           <p role="alert" className={styles.status} data-tone="alert">
             <Icon name="info" size={20} />
-            {t('myDilemmas.editor.failed')}
+            {t(FAILURE_TEXTS[notice.failure].form)}
           </p>
         )}
         {editing && (
@@ -634,19 +690,34 @@ export function optionColor(index: number, count: number): string {
 interface PreviewProps {
   readonly draft: Draft;
   readonly preview: PreviewDilemmaResponseDto;
+  readonly spelling: Spelling | undefined;
   readonly edited: MyDilemmaResponseDto | undefined;
   readonly round: number | undefined;
   readonly saving: boolean;
-  readonly failed: boolean;
+  readonly failure: Failure | undefined;
   readonly onBack: () => void;
+  /** Shows it as the player wrote it (true) or corrected again (false). */
+  readonly onUndoSpelling: (undone: boolean) => void;
   readonly onSave: () => void;
 }
 
 /**
- * The dilemma as the players will see it, with what the app made of it: its category and tags, its
- * age, whether it is compromising and its language, each saying where it will come up.
+ * The dilemma as the players will see it, with its spelling corrected if the filter corrected it,
+ * and what the app made of it: its category and tags, its age, whether it is compromising and its
+ * language, each saying where it will come up.
  */
-function Preview({ draft, preview, edited, round, saving, failed, onBack, onSave }: PreviewProps) {
+function Preview({
+  draft,
+  preview,
+  spelling,
+  edited,
+  round,
+  saving,
+  failure,
+  onBack,
+  onUndoSpelling,
+  onSave,
+}: PreviewProps) {
   const { t, i18n } = useTranslation();
   const someone = t('pickDilemmas.someone');
   const example = t('myDilemmas.preview.example');
@@ -679,6 +750,25 @@ function Preview({ draft, preview, edited, round, saving, failed, onBack, onSave
               {!edited &&
                 round !== undefined &&
                 ` ${t('myDilemmas.preview.doubtfulRound', { number: round })}`}
+            </span>
+          </p>
+        )}
+        {spelling && (
+          <p role="status" className={styles.status}>
+            <Icon name="spellcheck" size={20} />
+            <span className={styles.statusText}>
+              {spelling.undone
+                ? t('myDilemmas.preview.spellingUndone')
+                : t('myDilemmas.preview.spellingCorrected')}
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => onUndoSpelling(!spelling.undone)}
+              >
+                {spelling.undone
+                  ? t('myDilemmas.preview.spellingRedo')
+                  : t('myDilemmas.preview.spellingUndo')}
+              </button>
             </span>
           </p>
         )}
@@ -777,10 +867,10 @@ function Preview({ draft, preview, edited, round, saving, failed, onBack, onSave
           <Icon name="lock" size={20} />
           {edited ? t('myDilemmas.preview.saveEdit') : t('myDilemmas.preview.saveCreate')}
         </p>
-        {failed && (
+        {failure && (
           <p role="alert" className={styles.status} data-tone="alert">
             <Icon name="info" size={20} />
-            {t('myDilemmas.preview.saveFailed')}
+            {t(FAILURE_TEXTS[failure].preview)}
           </p>
         )}
       </main>
