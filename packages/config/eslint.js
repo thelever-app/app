@@ -5,7 +5,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 /** The bounded contexts, each in its own package (ADR 0001). */
-const CONTEXTS = ['game', 'dilemmas', 'consent', 'events', 'moderation', 'identity', 'analytics'];
+const CONTEXTS = [
+  'game',
+  'dilemmas',
+  'consent',
+  'events',
+  'moderation',
+  'identity',
+  'analytics',
+  'feedback',
+];
 
 /** Every entry of these packages. */
 const entriesOf = (packages) =>
