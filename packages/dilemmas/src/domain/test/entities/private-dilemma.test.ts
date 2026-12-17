@@ -397,6 +397,19 @@ describe('Dilemma.withdrawByModeration', () => {
     expect(dilemma.rejection).toEqual(REJECTION);
   });
 
+  it('should keep it when its creator edits it afterwards', () => {
+    // Arrange
+    const dilemma = privateDilemma();
+    dilemma.withdrawByModeration(REJECTION);
+
+    // Act
+    dilemma.edit(CHANGED, 'approved', ids());
+
+    // Assert
+    expect(dilemma.status).toBe('withdrawn');
+    expect(dilemma.rejection).toEqual(REJECTION);
+  });
+
   it('should keep it with the dilemma it saves', () => {
     // Arrange
     const dilemma = privateDilemma();

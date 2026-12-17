@@ -436,7 +436,8 @@ export class Dilemma {
     }
     this.#pending = undefined;
     this.#version = next;
-    this.#rejection = undefined;
+    // What the team said withdrawing it still stands: an edit does not bring it back.
+    if (this.#moderation?.by !== 'withdrawn') this.#rejection = undefined;
     this.#arguments = undefined;
     if (this.#moderation) this.#moderation = { ...this.#moderation, statusBefore: status };
     else this.#status = status;
