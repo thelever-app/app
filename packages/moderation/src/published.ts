@@ -27,7 +27,11 @@ export type {
   ReviewDilemmaInput,
   ReviewDilemmaOutput,
 } from './application/use-cases/review-dilemma.use-case.ts';
-export type { FilterClassification } from './application/ports/dilemma-filter.port.ts';
+export type {
+  FilterClassification,
+  SpellingCorrection,
+} from './application/ports/dilemma-filter.port.ts';
+export { DilemmaFilterUnavailableError } from './application/errors/dilemma-filter-unavailable.error.ts';
 export type { FilterReason, FilterRule, FilterVerdict } from './domain/vos/filter-verdict.vo.ts';
 export type {
   EraseModerationData,

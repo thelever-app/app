@@ -2,12 +2,14 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
 import type {
   DilemmaDraft,
+  DilemmaNotReviewedView,
   DilemmaTrait,
   MyDilemmaDetailView,
   MyDilemmaStatusView,
   SaveDilemmaOutcome,
   StatementOfReasonsView,
 } from '../support/driver.ts';
+import { SPELLING_OF_THE_TESTS } from '../support/acceptance-my-dilemmas.ts';
 import { SOMEONE, type GameWorld } from '../support/world.ts';
 
 /** The gap the scenarios put in a dilemma about someone in the group. */
@@ -236,7 +238,9 @@ Then('it does not appear in the public catalog', async function (this: GameWorld
 When(
   /^(?:the player opens the preview of a new dilemma|the app classifies a new dilemma of the player)$/,
   async function (this: GameWorld) {
-    this.preview = await this.driver.openThePreview(this.player, this.draft);
+    const preview = await this.driver.askForThePreview(this.player, this.draft);
+    if ('notReviewed' in preview) this.notReviewed = preview;
+    else this.preview = preview;
   },
 );
 
@@ -442,9 +446,12 @@ Given('the player declared a birth year that makes them 17', async function (thi
 });
 
 // The app tells the player in the preview, and the room server refuses it if they save it anyway.
+// Without a preview there is nothing to save.
 Then('the dilemma is not saved', async function (this: GameWorld) {
-  const saved = await savesTheOpenPreview(this, this.player);
-  assert.equal(saved.saved, false);
+  if (!this.notReviewed) {
+    const saved = await savesTheOpenPreview(this, this.player);
+    assert.equal(saved.saved, false);
+  }
   assert.deepEqual(await this.driver.myDilemmasSeenBy(this.player), []);
 });
 
@@ -962,3 +969,118 @@ Then(
     assert.equal(preview.verdict, 'approved');
   },
 );
+
+// The daily limit and the automatic filter unavailable
+
+/** The daily limit of saves, as the scenario of the daily limit of saves gives it. */
+const DAILY_SAVES = 20;
+
+/** Why the app did not review the dilemma: the preview it did not give, or the save. */
+function notReviewedOf(world: GameWorld): DilemmaNotReviewedView {
+  const saved = world.saved && !world.saved.saved ? world.saved.notReviewed : null;
+  const notReviewed = world.notReviewed ?? saved;
+  assert.ok(notReviewed, 'The app reviewed the dilemma');
+  return notReviewed;
+}
+
+Given(
+  'the player has opened {int} previews of dilemmas today',
+  async function (this: GameWorld, previews: number) {
+    await this.driver.askedTheFilterBefore(this.player, {
+      kind: 'previews',
+      times: previews,
+      day: 'today',
+    });
+  },
+);
+
+Given(
+  'the player has saved dilemmas {int} times today',
+  async function (this: GameWorld, saves: number) {
+    await this.driver.askedTheFilterBefore(this.player, {
+      kind: 'saves',
+      times: saves,
+      day: 'today',
+    });
+  },
+);
+
+Given('the player reached the daily limit of saves yesterday', async function (this: GameWorld) {
+  await this.driver.askedTheFilterBefore(this.player, {
+    kind: 'saves',
+    times: DAILY_SAVES,
+    day: 'yesterday',
+  });
+});
+
+Given('the automatic filter is unavailable', async function (this: GameWorld) {
+  await this.driver.makeTheFilterUnavailable();
+});
+
+When('the player saves a new dilemma from the preview', async function (this: GameWorld) {
+  this.preview = await this.driver.openThePreview(this.player, this.draft);
+  await savesTheOpenPreview(this, this.player);
+});
+
+Then('the dilemma does not go through the automatic filter', async function (this: GameWorld) {
+  assert.equal(this.preview, undefined, 'The player sees the preview');
+  assert.equal(notReviewedOf(this).notReviewed, 'daily limit');
+});
+
+Then(
+  'the player is told they reached the daily limit and can go on tomorrow',
+  function (this: GameWorld) {
+    assert.equal(notReviewedOf(this).notReviewed, 'daily limit');
+  },
+);
+
+Then(
+  'the player is told dilemmas cannot be reviewed now and what they wrote is kept',
+  function (this: GameWorld) {
+    const notReviewed = notReviewedOf(this);
+    assert.equal(notReviewed.notReviewed, 'filter unavailable');
+    assert.ok(notReviewed.keepsWhatWasWritten, 'The form lost what the player wrote');
+  },
+);
+
+// The spelling correction
+
+When(
+  'the player opens the preview of a dilemma with spelling mistakes',
+  async function (this: GameWorld) {
+    this.draft = { traits: ['spelling mistakes'] };
+    this.preview = await this.driver.openThePreview(this.player, this.draft);
+  },
+);
+
+When('the player undoes the correction of the spelling', async function (this: GameWorld) {
+  await this.driver.undoTheSpellingCorrection(this.player);
+});
+
+Then('the player was told its spelling was corrected', function (this: GameWorld) {
+  assert.ok(this.preview, 'The player has no preview open');
+  assert.ok(this.preview.spellingCorrected, 'The preview does not say it was corrected');
+  assert.match(this.preview.question, new RegExp(SPELLING_OF_THE_TESTS.to));
+});
+
+/** The question of the dilemma the player saved, as their dilemmas show it. */
+async function savedQuestionOf(world: GameWorld): Promise<string> {
+  const { dilemmaId } = myDilemmaOf(world);
+  const saved = (await world.driver.myDilemmasSeenBy(world.player)).find(
+    (dilemma) => dilemma.dilemmaId === dilemmaId,
+  );
+  assert.ok(saved, 'It is not among the dilemmas of the player');
+  return saved.question;
+}
+
+Then('the dilemma is saved with its spelling corrected', async function (this: GameWorld) {
+  const question = await savedQuestionOf(this);
+  assert.match(question, new RegExp(SPELLING_OF_THE_TESTS.to));
+  assert.doesNotMatch(question, new RegExp(SPELLING_OF_THE_TESTS.from));
+});
+
+Then('the dilemma is saved as the player wrote it', async function (this: GameWorld) {
+  const question = await savedQuestionOf(this);
+  assert.match(question, new RegExp(SPELLING_OF_THE_TESTS.from));
+  assert.doesNotMatch(question, new RegExp(SPELLING_OF_THE_TESTS.to));
+});

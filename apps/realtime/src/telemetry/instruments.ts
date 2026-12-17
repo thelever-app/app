@@ -33,6 +33,11 @@ export interface Instruments {
    * `daily.dilemmas` of one founded and who took a member out (`left.by`).
    */
   readonly leagues: Counter;
+  /**
+   * The tokens each request to Claude used, by `model`, `purpose` (filter, translation or
+   * facts-translation) and `direction` (input or output), never with who asked.
+   */
+  readonly claudeTokens: Counter;
 }
 
 /** Up to 2.5 s, finer below half a second. */
@@ -76,6 +81,10 @@ export function instruments(): Instruments {
     }),
     leagues: meter.createCounter('thelever.leagues', {
       description: 'Facts of the leagues: founded, joined, left, answered, reminded',
+    }),
+    claudeTokens: meter.createCounter('thelever.claude.tokens', {
+      description: 'Tokens of the requests to Claude, by model, purpose and direction',
+      unit: '{token}',
     }),
   };
   return created;

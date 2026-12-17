@@ -1,10 +1,8 @@
-import type { FilteredDilemma } from '@thelever-app/moderation';
+import { APIConnectionError, APIError } from '@anthropic-ai/sdk';
+import { DilemmaFilterUnavailableError, type FilteredDilemma } from '@thelever-app/moderation';
 import { describe, expect, it } from 'vitest';
 import type { TranslationRequest } from '../../translation/anthropic-translator.ts';
-import {
-  AnthropicDilemmaFilter,
-  DilemmaFilterError,
-} from '../../moderation/anthropic-dilemma-filter.ts';
+import { AnthropicDilemmaFilter } from '../../moderation/anthropic-dilemma-filter.ts';
 
 const DILEMMA: FilteredDilemma = {
   text: 'TestTexto: si {gap} se come tu pizza, ¿qué haces?',
@@ -26,9 +24,20 @@ const CLASSIFICATION = {
   fixedOrder: false,
 };
 
+const CORRECTED = {
+  text: 'TestTexto: si {gap} se come tu pizza, ¿qué haces?',
+  options: ['TestOpción uno.', 'TestOpción dos.'],
+};
+
 /** What the model gives, unless a test changes it. */
 function reviewGiving(overrides: Record<string, unknown> = {}) {
-  return { verdict: 'approved', reasons: [], classification: CLASSIFICATION, ...overrides };
+  return {
+    verdict: 'approved',
+    reasons: [],
+    classification: CLASSIFICATION,
+    corrected: CORRECTED,
+    ...overrides,
+  };
 }
 
 /** Answers every request with that output and stop reason, and keeps the requests. */
@@ -45,7 +54,7 @@ function modelGiving(output: unknown, stopReason: string | null = 'end_turn') {
 
 describe('AnthropicDilemmaFilter', () => {
   describe('review', () => {
-    it('should give the verdict and the classification of the model', async () => {
+    it('should give the verdict, the classification and the corrected dilemma of the model', async () => {
       // Arrange
       const { filter } = modelGiving(reviewGiving());
 
@@ -53,7 +62,12 @@ describe('AnthropicDilemmaFilter', () => {
       const result = await filter.review(DILEMMA);
 
       // Assert
-      expect(result).toEqual({ verdict: 'approved', reasons: [], classification: CLASSIFICATION });
+      expect(result).toEqual({
+        verdict: 'approved',
+        reasons: [],
+        classification: CLASSIFICATION,
+        corrected: CORRECTED,
+      });
     });
 
     it('should give the reasons of a dilemma it rejects', async () => {
@@ -147,12 +161,12 @@ describe('AnthropicDilemmaFilter', () => {
     it.each([
       ['the model refuses', 'refusal'],
       ['the model runs out of tokens', 'max_tokens'],
-    ])('should throw an error if %s', async (_case, stopReason) => {
+    ])('should be unavailable if %s', async (_case, stopReason) => {
       // Arrange
       const { filter } = modelGiving(null, stopReason);
 
       // Act & Assert
-      await expect(filter.review(DILEMMA)).rejects.toThrow(DilemmaFilterError);
+      await expect(filter.review(DILEMMA)).rejects.toThrow(DilemmaFilterUnavailableError);
     });
 
     it.each([
@@ -168,12 +182,60 @@ describe('AnthropicDilemmaFilter', () => {
         { verdict: 'rejected', reasons: [{ rule: 'rude', facts: 'TestHechos', named: null }] },
       ],
       ['a doubtful dilemma without a reason', { verdict: 'doubtful', reasons: [] }],
-    ])('should throw an error if it gives %s', async (_case, overrides) => {
+    ])('should be unavailable if it gives %s', async (_case, overrides) => {
       // Arrange
       const { filter } = modelGiving(reviewGiving(overrides));
 
       // Act & Assert
-      await expect(filter.review(DILEMMA)).rejects.toThrow(DilemmaFilterError);
+      await expect(filter.review(DILEMMA)).rejects.toThrow(DilemmaFilterUnavailableError);
+    });
+
+    /** What the API answers with that status, as the SDK reads it. */
+    function apiError(status: number, type: string, message: string) {
+      return APIError.generate(
+        status,
+        { type: 'error', error: { type, message } },
+        undefined,
+        new Headers(),
+      );
+    }
+
+    it.each([
+      ['there is no connection', new APIConnectionError({ message: 'TestNoConnection' })],
+      [
+        'the organization reached its spend limit',
+        apiError(
+          400,
+          'invalid_request_error',
+          'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.',
+        ),
+      ],
+      ['there are too many requests', apiError(429, 'rate_limit_error', 'TestTooMany')],
+      ['the API is overloaded', apiError(529, 'overloaded_error', 'TestOverloaded')],
+      ['the API fails', apiError(500, 'api_error', 'TestFailed')],
+    ])('should be unavailable if %s', async (_case, error) => {
+      // Arrange
+      const filter = new AnthropicDilemmaFilter({
+        parse: async () => {
+          throw error;
+        },
+      });
+
+      // Act & Assert
+      await expect(filter.review(DILEMMA)).rejects.toThrow(DilemmaFilterUnavailableError);
+    });
+
+    it('should let any other error of the API through, which is a fault of the request', async () => {
+      // Arrange
+      const error = apiError(400, 'invalid_request_error', 'TestBadRequest');
+      const filter = new AnthropicDilemmaFilter({
+        parse: async () => {
+          throw error;
+        },
+      });
+
+      // Act & Assert
+      await expect(filter.review(DILEMMA)).rejects.toBe(error);
     });
   });
 });

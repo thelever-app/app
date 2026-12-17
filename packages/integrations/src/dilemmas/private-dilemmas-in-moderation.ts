@@ -1,4 +1,5 @@
 import {
+  AutomaticFilterUnavailableError,
   CATEGORIES,
   type DilemmaReviewer,
   type DoubtfulDilemmas,
@@ -8,12 +9,13 @@ import {
   type Review,
   type ReviewedContent,
 } from '@thelever-app/dilemmas';
-import type {
-  AnyDilemmaReported,
-  FilterRule,
-  Language as ModerationLanguage,
-  ReceiveDoubtfulDilemma,
-  ReviewDilemma,
+import {
+  type AnyDilemmaReported,
+  DilemmaFilterUnavailableError,
+  type FilterRule,
+  type Language as ModerationLanguage,
+  type ReceiveDoubtfulDilemma,
+  type ReviewDilemma,
 } from '@thelever-app/moderation/published';
 
 /**
@@ -32,14 +34,21 @@ export class ModerationDilemmaReviewer implements DilemmaReviewer {
   }
 
   async review({ text, options, readerLanguage }: ReviewedContent): Promise<Review> {
-    const { verdict, reasons, classification } = await this.#reviewDilemma.execute({
-      text,
-      options,
-      gapMarker: GAP_MARKER,
-      categories: CATEGORIES,
-      languages: this.#languages,
-      readerLanguage,
-    });
+    const { verdict, reasons, classification, corrected } = await this.#reviewDilemma
+      .execute({
+        text,
+        options,
+        gapMarker: GAP_MARKER,
+        categories: CATEGORIES,
+        languages: this.#languages,
+        readerLanguage,
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DilemmaFilterUnavailableError) {
+          throw new AutomaticFilterUnavailableError({ cause: error });
+        }
+        throw error;
+      });
     const category = CATEGORIES.find((known) => known === classification.category);
     // The filter was offered only these: anything else is a filter that broke its contract.
     if (!category) {
@@ -54,6 +63,7 @@ export class ModerationDilemmaReviewer implements DilemmaReviewer {
         ...(named === undefined ? {} : { named }),
       })),
       classification: { ...classification, category },
+      ...(corrected && { corrected }),
     };
   }
 }

@@ -166,7 +166,8 @@ export type DilemmaTrait =
   | 'targeted violence aimed at the gap'
   | 'adults only'
   | 'compromising'
-  | 'loyalty';
+  | 'loyalty'
+  | 'spelling mistakes';
 
 /** What a player writes in the form of a dilemma; the driver writes test data for the rest. */
 export interface DilemmaDraft {
@@ -217,6 +218,8 @@ export interface DilemmaPreviewView {
   readonly licenceWarning: boolean;
   /** Why the filter did not approve it; none when it did. */
   readonly reasons: StatementOfReasonsView | null;
+  /** Whether it shows the dilemma with its spelling corrected, and says so. */
+  readonly spellingCorrected: boolean;
 }
 
 /** What the preview of a dilemma says besides the dilemma itself. */
@@ -233,6 +236,16 @@ export interface PreviewNotesView {
 export type ClassificationPart = 'category' | 'age' | 'compromising';
 
 /** What saving a dilemma from its preview came to. */
+/**
+ * Why the app did not review what the player wrote: they reached the daily limit, or the automatic
+ * filter is unavailable. The form says so and keeps what they wrote.
+ */
+export interface DilemmaNotReviewedView {
+  readonly notReviewed: 'daily limit' | 'filter unavailable';
+  /** Whether the form still has what the player wrote. */
+  readonly keepsWhatWasWritten: boolean;
+}
+
 export type SaveDilemmaOutcome =
   | {
       readonly saved: true;
@@ -248,6 +261,8 @@ export type SaveDilemmaOutcome =
       readonly reasons: StatementOfReasonsView | null;
       /** Whether the player was told they cannot create adults-only dilemmas yet. */
       readonly adultsOnlyForAMinor: boolean;
+      /** Why the app did not review it, if that is why it was not saved. */
+      readonly notReviewed: DilemmaNotReviewedView | null;
     };
 
 /** How a player sees each of their dilemmas. */
@@ -1254,8 +1269,29 @@ export interface GameDriver {
   tryToCreateADilemma(player: string): Promise<'form' | 'sign-in'>;
   /** From their dilemmas, `player` writes a new dilemma and opens its preview. */
   openThePreview(player: string, draft?: DilemmaDraft): Promise<DilemmaPreviewView>;
+  /**
+   * From their dilemmas, `player` writes a new dilemma and asks for its preview, which the app does
+   * not give past the daily limit or while the automatic filter is unavailable.
+   */
+  askForThePreview(
+    player: string,
+    draft?: DilemmaDraft,
+  ): Promise<DilemmaPreviewView | DilemmaNotReviewedView>;
+  /** Before the scenario, `player` asked for that many previews or saves of dilemmas on that day. */
+  askedTheFilterBefore(
+    player: string,
+    asked: {
+      readonly kind: 'previews' | 'saves';
+      readonly times: number;
+      readonly day: 'today' | 'yesterday';
+    },
+  ): Promise<void>;
+  /** From now on, until the scenario ends, the automatic filter cannot review dilemmas. */
+  makeTheFilterUnavailable(): Promise<void>;
   /** `player` saves the dilemma whose preview they have open. */
   saveFromThePreview(player: string): Promise<SaveDilemmaOutcome>;
+  /** In the preview, the player goes back to the dilemma as they wrote it, without the correction of its spelling. */
+  undoTheSpellingCorrection(player: string): Promise<void>;
   /** `player` writes a new dilemma and saves it from its preview. */
   createDilemma(player: string, draft?: DilemmaDraft): Promise<SaveDilemmaOutcome>;
   /** In the form of a dilemma with that many options, how many it has after `player` adds one. */

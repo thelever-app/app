@@ -451,6 +451,8 @@ export const ErrorCodeDto = z.enum([
   'invalid-message',
   'adults-only-dilemma-for-a-minor',
   'dilemma-in-play',
+  'daily-limit',
+  'review-unavailable',
   'unsupported-contract-version',
   'not-connected',
   'invalid-token',

@@ -39,14 +39,29 @@ export interface ReviewClassification {
   readonly fixedOrder: boolean;
 }
 
+/**
+ * The spelling correction of a dilemma of a player: its text and options with only their spelling,
+ * accents, capital letters and punctuation corrected.
+ */
+export interface SpellingCorrection {
+  readonly text: string;
+  readonly options: readonly string[];
+}
+
 export interface Review {
   readonly verdict: 'approved' | 'doubtful' | 'rejected';
   /** None when approved. */
   readonly reasons: readonly ReviewReason[];
   readonly classification: ReviewClassification;
+  /** What the filter corrected of its spelling; none when it corrected nothing. */
+  readonly corrected?: SpellingCorrection;
 }
 
-/** The automatic filter, which Moderation runs: whether a dilemma passes, and how it is classified. */
+/**
+ * The automatic filter, which Moderation runs: whether a dilemma passes, how it is classified and
+ * its spelling corrected.
+ * AutomaticFilterUnavailableError when it cannot review now.
+ */
 export interface DilemmaReviewer {
   review(content: ReviewedContent): Promise<Review>;
 }

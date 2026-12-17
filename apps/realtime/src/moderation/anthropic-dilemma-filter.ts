@@ -1,6 +1,7 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import {
   type DilemmaFilter,
+  DilemmaFilterUnavailableError,
   FILTER_RULES,
   FILTER_VERDICTS,
   type FilteredDilemma,
@@ -8,10 +9,11 @@ import {
 } from '@thelever-app/moderation';
 import { z } from 'zod';
 import type { MessagesParser } from '../translation/anthropic-translator.ts';
+import { isUnavailable } from '../translation/anthropic-unavailable.ts';
 
 /** The model that translates the catalog: a dilemma of a player is a few lines and its options. */
 const MODEL = 'claude-haiku-5-5';
-/** The verdict, a few reasons and the classification, with what the model thinks first. */
+/** The verdict, a few reasons, the classification and the corrected dilemma, with what the model thinks first. */
 const MAX_TOKENS = 8_000;
 
 const SYSTEM = `You are the automatic filter of TheLever, a party game where a group of friends votes in private on moral dilemmas and then discusses the result. Players write their own dilemmas for their rooms. You review each one before it is saved: you decide whether it passes and you classify it.
@@ -46,7 +48,11 @@ Classify every dilemma, whatever the verdict:
 - compromising: true only when the dilemma names someone a player of the room may have there (their partner, their family, their friends) and an honest answer could show that player up before that person: a secret, a desire or a judgment about them. False otherwise, also when the answer only says something about the player's own morals: a dilemma that names nobody, such as keeping money found in the street or lying to a stranger, is not compromising.
 - scale: how much is at stake: everyday (a small matter of daily life), medium (something that marks a relationship, a job or a lot of money) or extreme (life and death, or something that marks a life).
 - type: standard (a situation with options to choose between), game-theory (what suits a player depends on what the others choose) or would-you-rather (a choice between two alternatives, "would you rather…").
-- fixedOrder: true when the options form a scale (from less to more, from never to always) that every player must see in its order; false when they can be shuffled.`;
+- fixedOrder: true when the options form a scale (from less to more, from never to always) that every player must see in its order; false when they can be shuffled.
+
+## Spelling
+
+Give in corrected the text and the options of the dilemma with their spelling corrected, whatever the verdict. Correct only spelling, accents, capital letters and punctuation, in the language the dilemma is written in. Never change a word for another, nor the style, the tone or the register: slang, swearing, informal words and the way the player writes stay as they are. Keep the gap marker exactly as and where it is, and the words that name a person exactly as they are written. Give the same options, as many and in the same order. When there is nothing to correct, copy the text and the options as they are.`;
 
 /** What the model gives, with a category and a language among those the dilemma may have. */
 function outputFor(dilemma: FilteredDilemma) {
@@ -65,22 +71,17 @@ function outputFor(dilemma: FilteredDilemma) {
       type: z.enum(['standard', 'game-theory', 'would-you-rather']),
       fixedOrder: z.boolean(),
     }),
+    corrected: z.object({ text: z.string(), options: z.array(z.string()) }),
   });
 }
 
-/** The filter stopped before giving a review that keeps to the rules, or gave one that does not. */
-export class DilemmaFilterError extends Error {
-  constructor(reason: string) {
-    super(`the dilemma could not be reviewed (${reason})`);
-    this.name = 'DilemmaFilterError';
-  }
-}
-
 /**
- * The automatic filter with Claude, in a single request through the Messages API. Only the text and
- * the options of the dilemma are sent, never who wrote it. It throws an error if the model refuses,
- * runs out of tokens or gives something that does not keep to the rules: a category or a language
- * it was not offered, or a dilemma it does not approve without a reason.
+ * The automatic filter with Claude, in a single request through the Messages API, which also corrects
+ * the spelling of the dilemma. Only the text and the options of the dilemma are sent, never who
+ * wrote it. It is unavailable if the API does not
+ * answer or refuses for its limits, and if the model refuses, runs out of tokens or gives something
+ * that does not keep to the rules: a category or a language it was not offered, or a dilemma it
+ * does not approve without a reason.
  */
 export class AnthropicDilemmaFilter implements DilemmaFilter {
   readonly #messages: MessagesParser;
@@ -91,34 +92,43 @@ export class AnthropicDilemmaFilter implements DilemmaFilter {
 
   async review(dilemma: FilteredDilemma): Promise<FilterResult> {
     const output = outputFor(dilemma);
-    const response = await this.#messages.parse({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      system: SYSTEM,
-      messages: [
-        {
-          role: 'user',
-          content: JSON.stringify({
-            gapMarker: dilemma.gapMarker,
-            categories: dilemma.categories,
-            languages: dilemma.languages,
-            readerLanguage: dilemma.readerLanguage,
-            dilemma: { text: dilemma.text, options: dilemma.options },
-          }),
-        },
-      ],
-      output_config: { format: zodOutputFormat(output) },
-    });
+    const response = await this.#messages
+      .parse({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system: SYSTEM,
+        messages: [
+          {
+            role: 'user',
+            content: JSON.stringify({
+              gapMarker: dilemma.gapMarker,
+              categories: dilemma.categories,
+              languages: dilemma.languages,
+              readerLanguage: dilemma.readerLanguage,
+              dilemma: { text: dilemma.text, options: dilemma.options },
+            }),
+          },
+        ],
+        output_config: { format: zodOutputFormat(output) },
+      })
+      .catch((error: unknown) => {
+        if (isUnavailable(error)) {
+          throw new DilemmaFilterUnavailableError(`the API answered ${error.status ?? 'nothing'}`, {
+            cause: error,
+          });
+        }
+        throw error;
+      });
     if (response.stop_reason !== 'end_turn') {
-      throw new DilemmaFilterError(response.stop_reason ?? 'no output');
+      throw new DilemmaFilterUnavailableError(response.stop_reason ?? 'no output');
     }
     const parsed = output.safeParse(response.parsed_output);
     if (!parsed.success) {
-      throw new DilemmaFilterError('an answer that does not follow the format');
+      throw new DilemmaFilterUnavailableError('an answer that does not follow the format');
     }
-    const { verdict, reasons, classification } = parsed.data;
+    const { verdict, reasons, classification, corrected } = parsed.data;
     if (verdict !== 'approved' && reasons.length === 0) {
-      throw new DilemmaFilterError(`${verdict} without a reason`);
+      throw new DilemmaFilterUnavailableError(`${verdict} without a reason`);
     }
     const written = [dilemma.text, ...dilemma.options].join('\n');
     return {
@@ -133,6 +143,7 @@ export class AnthropicDilemmaFilter implements DilemmaFilter {
               return { rule, facts: facts.trim(), ...(kept ? { named: words } : {}) };
             }),
       classification,
+      corrected,
     };
   }
 }

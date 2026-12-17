@@ -1,3 +1,5 @@
+import { APIConnectionError, APIError } from '@anthropic-ai/sdk';
+import { TranslatorUnavailableError } from '@thelever-app/dilemmas';
 import { describe, expect, it } from 'vitest';
 import {
   AnthropicTranslator,
@@ -43,6 +45,37 @@ function modelGiving(outputs: Readonly<Record<string, unknown>>, stopReason = 'e
 
 describe('AnthropicTranslator', () => {
   describe('translate', () => {
+    it.each([
+      ['there is no connection', new APIConnectionError({ message: 'TestNoConnection' })],
+      [
+        'the organization reached its spend limit',
+        APIError.generate(
+          400,
+          {
+            type: 'error',
+            error: {
+              type: 'invalid_request_error',
+              message: 'You have reached your specified API usage limits.',
+            },
+          },
+          undefined,
+          new Headers(),
+        ),
+      ],
+    ])('should be unavailable if %s', async (_case, error) => {
+      // Arrange
+      const translator = new AnthropicTranslator({
+        parse: async () => {
+          throw error;
+        },
+      });
+
+      // Act & Assert
+      await expect(translator.translate(CONTENT, 'es', ['en'])).rejects.toThrow(
+        TranslatorUnavailableError,
+      );
+    });
+
     it('should give the content in each language asked for', async () => {
       // Arrange
       const { translator } = modelGiving({ en: translationIn('en'), fr: translationIn('fr') });

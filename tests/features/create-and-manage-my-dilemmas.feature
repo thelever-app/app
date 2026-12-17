@@ -135,6 +135,46 @@ Feature: Create and manage my dilemmas
     Then the dilemma is not saved
     And the player is told they cannot create adults-only dilemmas yet
 
+  @ui
+  Scenario: The daily limit of previews
+    Given the player has opened 60 previews of dilemmas today
+    When the player opens the preview of a new dilemma
+    Then the dilemma does not go through the automatic filter
+    And the player is told they reached the daily limit and can go on tomorrow
+
+  @ui
+  Scenario: The daily limit of saves
+    Given the player has saved dilemmas 20 times today
+    When the player saves a new dilemma from the preview
+    Then the dilemma is not saved
+    And the player is told they reached the daily limit and can go on tomorrow
+
+  Scenario: The daily limit starts again the next day
+    Given the player reached the daily limit of saves yesterday
+    When the player saves a new dilemma from the preview
+    Then the dilemma is in the dilemmas of the player
+
+  @ui
+  Scenario: The automatic filter is unavailable
+    Given the automatic filter is unavailable
+    When the player opens the preview of a new dilemma
+    Then the dilemma is not saved
+    And the player is told dilemmas cannot be reviewed now and what they wrote is kept
+
+  @ui
+  Scenario: The preview corrects the spelling of the dilemma
+    When the player opens the preview of a dilemma with spelling mistakes
+    And the player saves it from the preview
+    Then the player was told its spelling was corrected
+    And the dilemma is saved with its spelling corrected
+
+  @ui
+  Scenario: The player undoes the correction of the spelling
+    When the player opens the preview of a dilemma with spelling mistakes
+    And the player undoes the correction of the spelling
+    And the player saves it from the preview
+    Then the dilemma is saved as the player wrote it
+
   @ui @todo
   Scenario: The player is warned about the licence before publishing
     When the player is about to publish a dilemma in the catalog

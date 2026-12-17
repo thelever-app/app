@@ -52,6 +52,8 @@ export const PreviewDilemmaResponseDto = z.strictObject({
   verdict: z.enum(['approved', 'doubtful', 'rejected']),
   reasons: z.array(FilterReasonDto),
   classification: DilemmaClassificationDto,
+  /** The text and the options with their spelling corrected, which the preview shows; null if nothing changes. */
+  corrected: z.strictObject({ text: z.string(), options: z.array(z.string()) }).nullable(),
   /** For adults only, and the player is under 18: it cannot be saved. */
   adultsOnlyForAMinor: z.boolean(),
 });

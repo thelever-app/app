@@ -1,8 +1,13 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import type { TranslatableContent, Translator } from '@thelever-app/dilemmas';
+import {
+  type TranslatableContent,
+  type Translator,
+  TranslatorUnavailableError,
+} from '@thelever-app/dilemmas';
 import { GAP_MARKER } from '@thelever-app/dilemmas/published';
 import { z } from 'zod';
+import { isUnavailable } from './anthropic-unavailable.ts';
 
 /** The cheapest model that keeps a dilemma intact, chosen by Mario on 15 November. */
 const MODEL = 'claude-haiku-5-5';
@@ -103,28 +108,33 @@ export class AnthropicTranslator implements Translator {
     language: string,
   ): Promise<TranslatableContent> {
     const output = outputLike(content);
-    const response = await this.#messages.parse({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      output_config: { effort: 'medium', format: zodOutputFormat(output) },
-      system: SYSTEM,
-      messages: [
-        {
-          role: 'user',
-          content: JSON.stringify({
-            from: { code: from, language: LANGUAGE_NAMES[from] ?? from },
-            to: { code: language, language: LANGUAGE_NAMES[language] ?? language },
-            dilemma: {
-              name: content.name,
-              text: content.text,
-              options: content.options,
-              tags: content.tags,
-              arguments: content.arguments ?? null,
-            },
-          }),
-        },
-      ],
-    });
+    const response = await this.#messages
+      .parse({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        output_config: { effort: 'medium', format: zodOutputFormat(output) },
+        system: SYSTEM,
+        messages: [
+          {
+            role: 'user',
+            content: JSON.stringify({
+              from: { code: from, language: LANGUAGE_NAMES[from] ?? from },
+              to: { code: language, language: LANGUAGE_NAMES[language] ?? language },
+              dilemma: {
+                name: content.name,
+                text: content.text,
+                options: content.options,
+                tags: content.tags,
+                arguments: content.arguments ?? null,
+              },
+            }),
+          },
+        ],
+      })
+      .catch((error: unknown) => {
+        if (isUnavailable(error)) throw new TranslatorUnavailableError({ cause: error });
+        throw error;
+      });
     if (response.stop_reason !== 'end_turn') {
       throw new Error(`the translator stopped with ${response.stop_reason} in ${language}`);
     }

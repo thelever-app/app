@@ -29,17 +29,28 @@ export interface FilterClassification {
   readonly fixedOrder: boolean;
 }
 
+/** The text and the options of a dilemma, as the filter corrected their spelling. */
+export interface SpellingCorrection {
+  readonly text: string;
+  readonly options: readonly string[];
+}
+
 export interface FilterResult {
   readonly verdict: FilterVerdict;
   /** None when it approves. */
   readonly reasons: readonly FilterReason[];
   readonly classification: FilterClassification;
+  /**
+   * The spelling correction (glossary): only spelling, accents, capital letters and punctuation,
+   * never words, style or register. None if the filter gives none.
+   */
+  readonly corrected?: SpellingCorrection | undefined;
 }
 
 /**
  * The automatic filter (glossary): checks a dilemma of a player against the rules, stricter when
  * it has the gap "someone in the group", and classifies it. A provider that does not train on it
- * nor keeps it long.
+ * nor keeps it long. DilemmaFilterUnavailableError when it cannot review now.
  */
 export interface DilemmaFilter {
   review(dilemma: FilteredDilemma): Promise<FilterResult>;

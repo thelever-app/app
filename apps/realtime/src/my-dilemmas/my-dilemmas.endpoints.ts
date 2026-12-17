@@ -63,6 +63,16 @@ export class PreviewDilemmaEndpoint implements HttpEndpoint {
         verdict: output.verdict,
         reasons: output.reasons.map((reason) => FilterReasonDto.parse(reason)),
         classification: output.classification,
+        // A correction that could not be saved, longer than the limits, is not offered.
+        corrected:
+          output.corrected &&
+          SaveDilemmaRequestDto.safeParse({
+            text: output.corrected.text,
+            options: output.corrected.options.map((option) => ({ text: option })),
+            language,
+          }).success
+            ? output.corrected
+            : null,
         adultsOnlyForAMinor: output.adultsOnlyForAMinor,
       }),
     );

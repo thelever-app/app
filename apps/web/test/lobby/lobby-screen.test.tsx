@@ -45,6 +45,7 @@ const APPROVED = {
     type: 'standard' as const,
     fixedOrder: false,
   },
+  corrected: null,
   adultsOnlyForAMinor: false,
 };
 

@@ -197,6 +197,7 @@ export {
   type DailyDilemmaReading,
 } from './application/use-cases/read-daily-dilemma.use-case.ts';
 export { ForgetEndedDailyVotesUseCase } from './application/use-cases/forget-ended-daily-votes.use-case.ts';
+export { ForgetPastDailyRequestsUseCase } from './application/use-cases/forget-past-daily-requests.use-case.ts';
 export { ForgetDailyVotesOfUseCase } from './application/use-cases/forget-daily-votes-of.use-case.ts';
 export { PublishDailyWorldResultsUseCase } from './application/use-cases/publish-daily-world-results.use-case.ts';
 export { MergeIdentityUseCase } from './application/use-cases/merge-identity.use-case.ts';
@@ -262,8 +263,13 @@ export type {
   ReviewClassification,
   ReviewedContent,
   ReviewReason,
+  SpellingCorrection,
 } from './application/ports/dilemma-reviewer.port.ts';
 export type { RecentReviews } from './application/ports/recent-reviews.port.ts';
+export type { DailyRequestKind, DailyRequests } from './application/ports/daily-requests.port.ts';
+export { DailyLimitReachedError } from './application/errors/daily-limit-reached.error.ts';
+export { AutomaticFilterUnavailableError } from './application/errors/automatic-filter-unavailable.error.ts';
+export { TranslatorUnavailableError } from './application/errors/translator-unavailable.error.ts';
 export type {
   DoubtfulDilemmas,
   DoubtfulVersion,

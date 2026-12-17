@@ -1977,6 +1977,8 @@
       "editInfo": "Le modifiche ripassano dal filtro.",
       "editPlayed": "Le partite già giocate non cambiano.",
       "failed": "Non è stato possibile controllare il dilemma. Riprova.",
+      "dailyLimit": "Hai raggiunto il massimo di dilemmi per oggi. Potrai continuare domani.",
+      "unavailable": "Ora non è possibile controllare i dilemmi. Quello che hai scritto resta qui; riprova più tardi.",
       "loadFailed": "Non è stato possibile aprire il dilemma.",
       "discardTitle": "Annullare le modifiche?",
       "discardText": "Quello che hai cambiato non verrà salvato.",
@@ -2010,7 +2012,11 @@
       "save": "Salva",
       "saveChanges": "Salva le modifiche",
       "put": "Mettilo nel turno {{number}}",
-      "saveFailed": "Non è stato possibile salvarlo. Riprova."
+      "saveFailed": "Non è stato possibile salvarlo. Riprova.",
+      "spellingCorrected": "Abbiamo corretto l’ortografia.",
+      "spellingUndo": "Annulla",
+      "spellingUndone": "Ortografia non corretta.",
+      "spellingRedo": "Correggi"
     },
     "reasons": {
       "title": "Perché non è stato salvato",

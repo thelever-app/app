@@ -12,6 +12,7 @@ export interface TranslatableContent {
 /**
  * Translates the content of a version of a dilemma. The gap "someone in the group" stays as it is
  * in every language, and every language has as many options as the original, in the same order.
+ * TranslatorUnavailableError when it cannot translate now.
  */
 export interface Translator {
   /** The content in each language asked for, keyed by it. */

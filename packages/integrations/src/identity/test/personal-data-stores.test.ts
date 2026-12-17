@@ -25,6 +25,7 @@ import {
 import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
 import {
   InMemoryDailyReminderRepository,
+  InMemoryDailyRequests,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
   InMemoryWorldNicknameRepository,
@@ -126,6 +127,7 @@ function setUp() {
         new InMemoryWorldPointsRepository(),
         new InMemoryWorldNicknameRepository(),
         { deleteAllOf: async () => {} },
+        new InMemoryDailyRequests(),
       ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
