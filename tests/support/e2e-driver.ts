@@ -6122,6 +6122,9 @@ export class E2eDriver implements GameDriver {
           name: spanish('myDilemmas.editor.insertGap', { someone: SCREEN.someoneInTheGroup }),
         })
         .click();
+      // The editor gives the question the focus back on the next frame, after the gap: writing an
+      // option before that would lose what it writes to the question.
+      await waitUntilAsync(() => field.evaluate((element) => element.matches(':focus')));
     }
     const count = draft.options ?? 2;
     const options = within.getByRole('textbox', { name: /^Opción \d+$/ });
