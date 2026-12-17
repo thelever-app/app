@@ -19,7 +19,8 @@ import { AdultsOnlyRoomError } from '../errors/adults-only-room.error.ts';
 import { InvalidRoomSettingError } from '../errors/invalid-room-setting.error.ts';
 import { MinorInRoomError } from '../errors/minor-in-room.error.ts';
 import { RoomFullError } from '../errors/room-full.error.ts';
-import { RoundNotForPlayersError } from '../errors/round-not-for-players.error.ts';
+import { RandomRoundError } from '../errors/random-round.error.ts';
+import { RoundOfAnotherPlayerError } from '../errors/round-of-another-player.error.ts';
 import { RoundNotFoundError } from '../errors/round-not-found.error.ts';
 import { RoundTakenError } from '../errors/round-taken.error.ts';
 import { ConnectionChangedEvent } from '../events/connection-changed.event.ts';
@@ -73,7 +74,7 @@ export const CLOSES_WITH_NOBODY_CONNECTED_AFTER_MS = 15 * 60 * 1000;
 export type { LobbyDilemma } from '../vos/round.vo.ts';
 
 /**
- * The dilemma a player chose in the lobby for a round of the players. Who chose it stays in the room
+ * The dilemma a player put in the lobby in a specific or a new round. Who put it stays in the room
  * until the reveal.
  */
 export interface ChosenDilemma extends LobbyDilemma {
@@ -85,7 +86,7 @@ export interface ChosenDilemma extends LobbyDilemma {
   readonly playerId: string | null;
 }
 
-/** A round as the host sets it; one without an id is a new one, and a specific one names its dilemma. */
+/** A round as a player sets it; one without an id is a new one. */
 export type RoundChange =
   | {
       readonly id?: number;
@@ -94,15 +95,17 @@ export type RoundChange =
       /** Any content unless given. */
       readonly content?: RoundContent;
     }
-  | { readonly id?: number; readonly origin: 'specific'; readonly dilemmaId: string }
-  | { readonly id?: number; readonly origin: 'players' };
+  | { readonly id?: number; readonly origin: 'specific' }
+  | { readonly id?: number; readonly origin: 'new' };
 
-/** What the host changes in the settings: the rounds whole, the rest one by one. */
-/** What the host may change: everything but the rounds as they are, and the language, which nobody changes. */
+/**
+ * What the host may change, one by one: everything but the rounds, which any player changes, and
+ * the language, which nobody changes. An ambience sets its configuration up, with its rounds.
+ */
 export interface RoomSettingsChanges extends Partial<
   Omit<RoomSettingsSnapshot, 'rounds' | 'dilemmaLanguage'>
 > {
-  readonly rounds?: readonly RoundChange[];
+  readonly ambience?: Ambience;
 }
 
 export interface RoomSnapshot {
@@ -116,7 +119,7 @@ export interface RoomSnapshot {
   readonly connections: readonly { readonly playerId: string; readonly connectionId: string }[];
   /** Who was expelled from the game the lobby is getting ready, and their requests to come back. */
   readonly expelled: readonly ExpelledSnapshot[];
-  /** The dilemmas the players chose for their rounds; the specific ones are in the settings. */
+  /** The dilemmas the players put in the specific and the new rounds. */
   readonly chosenDilemmas: readonly ChosenDilemma[];
   readonly currentGameId: string | null;
   /** The host who lost the role while disconnected, and gets it back on connecting again. */
@@ -177,7 +180,7 @@ export interface CreateRoomProps {
   readonly code: string;
   /** Which also counts as the last moment someone was connected: the host has not connected yet. */
   readonly createdAt: Date;
-  /** A dilemma of the general catalog for the first round, specific, if the room suits it. */
+  /** A dilemma of the general catalog the host puts in the first round, specific, if the room suits it. */
   readonly firstRoundDilemma?: LobbyDilemma;
   /** The dilemmas the device of the host says they played. */
   readonly hostPlayedDilemmaIds?: readonly string[];
@@ -253,8 +256,9 @@ export class Room {
       if (!room.#suits(dilemma)) throw new DilemmaNotSuitableError(dilemma.dilemmaId);
       const [first, ...rest] = room.#settings.rounds;
       room.#settings = room.#settings.with({
-        rounds: [{ id: first!.id, origin: 'specific', dilemma }, ...rest],
+        rounds: [{ id: first!.id, origin: 'specific' }, ...rest],
       });
+      room.#chosenDilemmas = [{ ...dilemma, roundId: first!.id, playerId: host.id }];
     }
     return room;
   }
@@ -287,14 +291,9 @@ export class Room {
     return this.#chosenDilemmas.map((chosen) => ({ ...chosen }));
   }
 
-  /** The ids of the dilemmas in its rounds, specific or chosen by a player. */
+  /** The ids of the dilemmas the players put in its rounds. */
   get roundDilemmaIds(): readonly string[] {
-    return [
-      ...this.#settings.rounds.flatMap((round) =>
-        round.origin === 'specific' ? [round.dilemma.dilemmaId] : [],
-      ),
-      ...this.#chosenDilemmas.map(({ dilemmaId }) => dilemmaId),
-    ];
+    return this.#chosenDilemmas.map(({ dilemmaId }) => dilemmaId);
   }
 
   get currentGameId(): string | null {
@@ -478,93 +477,96 @@ export class Room {
   }
 
   /**
-   * Only the host, and only in the lobby. A new round takes the next id. The dilemmas the room does
-   * not know yet, and all of them if the language changes, come as the catalog has them in the
-   * language of the new settings: one that is not there, or no longer suits the room, leaves its
-   * round random from every category. A specific dilemma the host just set has to be there and suit
-   * the room, and cannot be in another round.
+   * Only the host, and only in the lobby. Making the room nominal turns compromising dilemmas off,
+   * and they stay off; what the room no longer allows goes back to any in the content of each
+   * random round, and a dilemma it no longer suits leaves its round random from every category.
+   * An ambience sets its configuration up: its rounds, but for those with a dilemma that suits it,
+   * which stay where they are.
    */
-  changeSettings(
-    playerId: string,
-    changes: RoomSettingsChanges,
-    dilemmas: readonly LobbyDilemma[] = [],
-  ): void {
+  changeSettings(playerId: string, changes: RoomSettingsChanges): void {
     this.#ensureHostInLobby(playerId);
-    const { rounds: roundChanges, ...rest } = changes;
-    const current = this.#settings.rounds;
-    const variant = rest.variant ?? this.#settings.variant;
-    const adultsOnly = rest.adultsOnly ?? this.#settings.adultsOnly;
-    // Making the room nominal turns compromising dilemmas off, and they stay off.
+    const { ambience, ...rest } = changes;
+    const preset =
+      ambience &&
+      settingsOf(ambience, {
+        dilemmaLanguage: this.#settings.dilemmaLanguage,
+        timePerDilemmaSeconds: this.#settings.timePerDilemmaSeconds,
+        newDilemmas: this.#settings.newDilemmas,
+      });
+    const variant = rest.variant ?? preset?.variant ?? this.#settings.variant;
+    const adultsOnly = rest.adultsOnly ?? preset?.adultsOnly ?? this.#settings.adultsOnly;
     const compromisingDilemmas =
-      variant === 'anonymous' && (rest.compromisingDilemmas ?? this.#settings.compromisingDilemmas);
+      variant === 'anonymous' &&
+      (rest.compromisingDilemmas ??
+        preset?.compromisingDilemmas ??
+        this.#settings.compromisingDilemmas);
     if (adultsOnly && !this.#settings.adultsOnly) this.#ensureNobodyUnderEighteen();
-    // What the room no longer allows goes back to any in the content of each round.
-    const allowedOf = ({ age, compromising }: RoundContent): RoundContent => ({
-      age: adultsOnly ? age : 'any',
-      compromising: compromisingDilemmas ? compromising : 'any',
-    });
-    const withoutRounds = this.#settings.with({
+    const allowed = this.#settings.with({
       ...rest,
+      variant,
+      adultsOnly,
       compromisingDilemmas,
-      rounds: current.map((round) =>
-        round.origin === 'random' ? { ...round, content: allowedOf(round.content) } : round,
+      rounds: this.#settings.rounds.map((round) =>
+        round.origin === 'random'
+          ? { ...round, content: allowedContent(round.content, adultsOnly, compromisingDilemmas) }
+          : round,
       ),
     });
-    const known = [
-      ...current.flatMap((round) => (round.origin === 'specific' ? [round.dilemma] : [])),
-      ...this.#chosenDilemmas,
-    ];
-    const found = (dilemmaId: string): LobbyDilemma | undefined => {
-      const dilemma = [...dilemmas, ...known].find(
-        (candidate) => candidate.dilemmaId === dilemmaId,
-      );
-      return dilemma && this.#suits(dilemma, withoutRounds) ? dilemma : undefined;
-    };
+    const kept = this.#chosenDilemmas.filter((chosen) => this.#suits(chosen, allowed));
+    const keptRoundIds = kept.map(({ roundId }) => roundId);
+    const current = allowed.rounds;
+    const rounds = preset
+      ? withRoundsOf(preset.rounds, current, keptRoundIds)
+      : current.map((round) =>
+          round.origin !== 'random' &&
+          this.#chosenDilemmas.some(({ roundId }) => roundId === round.id) &&
+          !keptRoundIds.includes(round.id)
+            ? randomRound(round.id)
+            : round,
+        );
 
-    const given = roundChanges ?? current.map(toRoundChange);
-    let nextId = Math.max(0, ...current.map(({ id }) => id), ...given.map(({ id }) => id ?? 0));
-    const rounds = given.map((change): RoundSnapshot => {
+    this.#settings = allowed.with({ rounds });
+    this.#chosenDilemmas = kept;
+    this.#changeLobby('settings-changed');
+  }
+
+  /**
+   * Any player, in the lobby, sets the rounds whole, in order; a new one takes the next id. The
+   * content of a random round is what the room allows. Nobody but the host removes a round with the
+   * dilemma another player put, or changes where its dilemma comes from; the dilemma of a round
+   * that is removed or changes where its dilemma comes from leaves with it.
+   */
+  changeRounds(playerId: string, changes: readonly RoundChange[]): void {
+    this.#player(playerId);
+    if (!this.isInLobby) throw new GameInProgressError(this.id);
+    const current = this.#settings.rounds;
+    let nextId = Math.max(0, ...current.map(({ id }) => id), ...changes.map(({ id }) => id ?? 0));
+    const rounds = changes.map((change): RoundSnapshot => {
       const id = change.id ?? (nextId += 1);
-      if (change.origin === 'random') {
-        return {
-          id,
-          origin: 'random',
-          categories: change.categories,
-          content: allowedOf(change.content ?? ANY_CONTENT),
-        };
-      }
-      if (change.origin === 'players') return { id, origin: 'players' };
-      if (this.#playedDilemmaIds.has(change.dilemmaId)) {
-        throw new DilemmaAlreadyPlayedError(change.dilemmaId);
-      }
-      const dilemma = found(change.dilemmaId);
-      if (dilemma) return { id, origin: 'specific', dilemma: lobbyDilemmaOf(dilemma) };
-      const before = current.find((round) => round.id === id);
-      const kept = before?.origin === 'specific' && before.dilemma.dilemmaId === change.dilemmaId;
-      if (kept) return randomRound(id);
-      throw new DilemmaNotSuitableError(change.dilemmaId);
+      if (change.origin !== 'random') return { id, origin: change.origin };
+      return {
+        id,
+        origin: 'random',
+        categories: change.categories,
+        content: allowedContent(
+          change.content ?? ANY_CONTENT,
+          this.#settings.adultsOnly,
+          this.#settings.compromisingDilemmas,
+        ),
+      };
     });
-
-    // A dilemma a player chose stays while its round is still theirs and the room suits it.
-    const leftOut: number[] = [];
-    const chosen = this.#chosenDilemmas.filter((dilemma) => {
-      if (!rounds.some(({ id, origin }) => id === dilemma.roundId && origin === 'players')) {
-        return false;
+    const kept = this.#chosenDilemmas.filter((chosen) => {
+      const before = current.find(({ id }) => id === chosen.roundId);
+      const after = rounds.find(({ id }) => id === chosen.roundId);
+      if (after && after.origin === before?.origin) return true;
+      if (chosen.playerId !== playerId && playerId !== this.#hostId) {
+        throw new RoundOfAnotherPlayerError(playerId, chosen.roundId);
       }
-      if (found(dilemma.dilemmaId)) return true;
-      leftOut.push(dilemma.roundId);
       return false;
     });
-    const specificIds = rounds.flatMap((round) =>
-      round.origin === 'specific' ? [round.dilemma.dilemmaId] : [],
-    );
-    const repeated = chosen.find(({ dilemmaId }) => specificIds.includes(dilemmaId));
-    if (repeated) throw new DuplicateDilemmaError(repeated.dilemmaId);
 
-    this.#settings = withoutRounds.with({
-      rounds: rounds.map((round) => (leftOut.includes(round.id) ? randomRound(round.id) : round)),
-    });
-    this.#chosenDilemmas = chosen;
+    this.#settings = this.#settings.with({ rounds });
+    this.#chosenDilemmas = kept;
     this.#changeLobby('settings-changed');
   }
 
@@ -574,15 +576,15 @@ export class Room {
   }
 
   /**
-   * Any player, the host too, chooses the dilemma of an empty round of the players, one that suits
-   * the room and is not in another round.
+   * Any player, the host too, puts the dilemma of a specific or a new round without one: one that
+   * suits the room and is not in another round. The first to put it gets the round.
    */
   chooseRoundDilemma(playerId: string, roundId: number, dilemma: LobbyDilemma): void {
     this.#player(playerId);
     if (!this.isInLobby) throw new GameInProgressError(this.id);
     const round = this.#settings.rounds.find(({ id }) => id === roundId);
     if (!round) throw new RoundNotFoundError(roundId);
-    if (round.origin !== 'players') throw new RoundNotForPlayersError(roundId);
+    if (round.origin === 'random') throw new RandomRoundError(roundId);
     if (this.#chosenDilemmas.some((chosen) => chosen.roundId === roundId)) {
       throw new RoundTakenError(roundId);
     }
@@ -598,16 +600,34 @@ export class Room {
     this.#changeLobby('dilemmas-changed');
   }
 
-  /** Only the player who chose the dilemma of a round takes it out, and the round is empty again. */
+  /**
+   * The player who put the dilemma of a round takes it out, or the host empties the round; the
+   * round stays, without a dilemma.
+   */
   clearRoundDilemma(playerId: string, roundId: number): void {
     this.#player(playerId);
     if (!this.isInLobby) throw new GameInProgressError(this.id);
     const chosen = this.#chosenDilemmas.find((dilemma) => dilemma.roundId === roundId);
     if (!chosen) return;
-    if (chosen.playerId !== playerId) throw new NotChooserError(playerId, roundId);
+    if (chosen.playerId !== playerId && playerId !== this.#hostId) {
+      throw new NotChooserError(playerId, roundId);
+    }
 
     this.#chosenDilemmas = this.#chosenDilemmas.filter((dilemma) => dilemma !== chosen);
     this.#changeLobby('dilemmas-changed');
+  }
+
+  /**
+   * The dilemma of a round is no longer there for new games, as when its creator deleted it: the
+   * round stays, without a dilemma. Whether it was in a round.
+   */
+  dropDilemma(dilemmaId: string): boolean {
+    if (!this.isInLobby) return false;
+    const before = this.#chosenDilemmas.length;
+    this.#chosenDilemmas = this.#chosenDilemmas.filter((chosen) => chosen.dilemmaId !== dilemmaId);
+    if (this.#chosenDilemmas.length === before) return false;
+    this.#changeLobby('dilemmas-changed');
+    return true;
   }
 
   /** The host takes a player out of the lobby; they cannot come back to that game. */
@@ -783,18 +803,13 @@ export class Room {
 
   /**
    * The host starts the game the lobby got ready, with the players its variant needs. The dilemmas
-   * of its rounds go to this game only: for the next one, a specific round is random from every
-   * category and a round of the players is empty.
+   * the players put in its rounds go to this game only: the next one has the same rounds, without
+   * them.
    */
   startGame(playerId: string, gameId: string): void {
     this.ensureCanStartGame(playerId);
 
     this.#currentGameId = new IdVO(gameId);
-    this.#settings = this.#settings.with({
-      rounds: this.#settings.rounds.map((round) =>
-        round.origin === 'specific' ? randomRound(round.id) : round,
-      ),
-    });
     this.#chosenDilemmas = [];
     this.#changeLobby('game-started');
   }
@@ -1043,7 +1058,10 @@ export class Room {
   }
 
   /** For the age of the room, and not compromising unless the room includes those. */
-  #suits(dilemma: LobbyDilemma, settings: RoomSettingsVO = this.#settings): boolean {
+  #suits(
+    dilemma: Pick<LobbyDilemma, 'minimumAge' | 'compromising'>,
+    settings: RoomSettingsVO = this.#settings,
+  ): boolean {
     return (
       dilemma.minimumAge <= settings.maximumMinimumAge &&
       (!dilemma.compromising || settings.compromisingDilemmas)
@@ -1114,14 +1132,44 @@ export class Room {
 /** What the room keeps of a dilemma of the lobby, and nothing else it may have been given. */
 function lobbyDilemmaOf(dilemma: LobbyDilemma): LobbyDilemma {
   const { dilemmaId, type, scale, minimumAge, hasGap, compromising } = dilemma;
-  return { dilemmaId, type, scale, minimumAge, hasGap, compromising };
+  return { dilemmaId, type, scale, minimumAge, hasGap, compromising, private: dilemma.private };
 }
 
-/** A round of the settings as the host would set it again, to keep it as it is. */
-function toRoundChange(round: RoundSnapshot): RoundChange {
-  return round.origin === 'specific'
-    ? { id: round.id, origin: 'specific', dilemmaId: round.dilemma.dilemmaId }
-    : round;
+/** The content of a random round, with what the room no longer allows back to any. */
+function allowedContent(
+  { age, compromising }: RoundContent,
+  adultsOnly: boolean,
+  compromisingDilemmas: boolean,
+): RoundContent {
+  return {
+    age: adultsOnly ? age : 'any',
+    compromising: compromisingDilemmas ? compromising : 'any',
+  };
+}
+
+/**
+ * The rounds of an ambience, with the rounds of the room whose dilemma stays where they were: in
+ * their place, or after the last if the ambience has fewer.
+ */
+function withRoundsOf(
+  ambience: readonly RoundSnapshot[],
+  current: readonly RoundSnapshot[],
+  keptRoundIds: readonly number[],
+): RoundSnapshot[] {
+  const rounds = [...ambience];
+  let nextId = Math.max(0, ...current.map(({ id }) => id));
+  current.forEach((round, index) => {
+    if (!keptRoundIds.includes(round.id)) return;
+    if (index < rounds.length) rounds[index] = round;
+    else rounds.push(round);
+  });
+  // The rounds of the ambience take ids no kept round has.
+  const keptIds = new Set(keptRoundIds);
+  return rounds.map((round) =>
+    keptIds.has(round.id) && !current.some((kept) => kept === round)
+      ? { ...round, id: (nextId += 1) }
+      : round,
+  );
 }
 
 function ambienceCalled(ambience: string): Ambience {

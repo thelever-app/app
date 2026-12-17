@@ -18,13 +18,14 @@ import {
 import { AvatarVO } from '@thelever-app/avatar';
 import { InvalidRoomSettingError } from '../../domain/errors/invalid-room-setting.error.ts';
 import type { RoundChange } from '../../domain/entities/room.ts';
+import type { SentRoundSnapshot } from '../../domain/vos/round.vo.ts';
 import { DilemmaNotSuitableError } from '../../domain/errors/dilemma-not-suitable.error.ts';
 import {
   PlaySettingsVO,
   type DilemmaLanguage,
   type RoomVariant,
 } from '../../domain/vos/room-settings.vo.ts';
-import { ANY_CONTENT, type RoundSnapshot } from '../../domain/vos/round.vo.ts';
+import { ANY_CONTENT } from '../../domain/vos/round.vo.ts';
 import type { DilemmaCatalog } from '../ports/dilemma-catalog.port.ts';
 import type { SealProvider } from '../ports/seal-provider.port.ts';
 import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
@@ -69,8 +70,13 @@ export interface SentGameSettingsInput {
   readonly adultsOnly: boolean;
   readonly compromisingDilemmas: boolean;
   readonly newDilemmas: boolean;
-  readonly rounds: readonly RoundChange[];
+  readonly rounds: readonly SentRoundChange[];
 }
+
+/** A round as the sender sets it: random, or specific with the dilemma of the catalog they chose. */
+export type SentRoundChange =
+  | Extract<RoundChange, { readonly origin: 'random' }>
+  | { readonly id?: number; readonly origin: 'specific'; readonly dilemmaId: string };
 
 export interface SendGameOutput {
   readonly sentGameId: string;
@@ -125,7 +131,7 @@ export class SendGameUseCase {
       throw new InvalidRoomSettingError('ambience', input.ambience);
     }
     const dilemmaLanguage = input.dilemmaLanguage as DilemmaLanguage;
-    const settings =
+    const settings: PlaySettingsVO<SentRoundSnapshot> =
       input.settings === undefined
         ? playSettingsOf(
             input.ambience as Ambience,
@@ -163,7 +169,12 @@ export class SendGameUseCase {
     const dilemmas = await composeDilemmas(
       {
         settings,
-        chosenDilemmas: [],
+        // The sender put the dilemma of each specific round, which nobody in the group chose.
+        chosenDilemmas: settings.rounds.flatMap((round) =>
+          round.origin === 'specific'
+            ? [{ ...round.dilemma, roundId: round.id, playerId: null }]
+            : [],
+        ),
         playsTheGap: SentGame.playsTheGap(settings.variant, members),
         playedDilemmaIds: input.playedDilemmaIds ?? [],
         playedBy: new Map(),
@@ -215,7 +226,7 @@ export class SendGameUseCase {
   async #settingsFrom(
     changed: SentGameSettingsInput,
     dilemmaLanguage: DilemmaLanguage,
-  ): Promise<PlaySettingsVO> {
+  ): Promise<PlaySettingsVO<SentRoundSnapshot>> {
     const anonymous = changed.variant === 'anonymous';
     const compromisingDilemmas = anonymous && changed.compromisingDilemmas;
     const { adultsOnly } = changed;
@@ -225,7 +236,7 @@ export class SendGameUseCase {
     const found = await findRoundDilemmas(this.#dilemmaCatalog, dilemmaLanguage, specificIds, {
       alsoInExploration: true,
     });
-    const rounds = changed.rounds.map((change, index): RoundSnapshot => {
+    const rounds = changed.rounds.map((change, index): SentRoundSnapshot => {
       const id = index + 1;
       if (change.origin === 'random') {
         const { age, compromising } = change.content ?? ANY_CONTENT;
@@ -239,8 +250,9 @@ export class SendGameUseCase {
           },
         };
       }
-      if (change.origin === 'players') {
-        throw new InvalidRoomSettingError('dilemma origin', change.origin);
+      // Whatever the message says: a sent game has no round for a new dilemma.
+      if ((change.origin as string) !== 'specific') {
+        throw new InvalidRoomSettingError('origin of a round', change.origin);
       }
       const dilemma = found.find(({ dilemmaId }) => dilemmaId === change.dilemmaId);
       const suits =
@@ -252,7 +264,7 @@ export class SendGameUseCase {
       return {
         id,
         origin: 'specific',
-        dilemma: { dilemmaId, type, scale, minimumAge, hasGap, compromising },
+        dilemma: { dilemmaId, type, scale, minimumAge, hasGap, compromising, private: false },
       };
     });
     return new PlaySettingsVO(

@@ -1,6 +1,6 @@
-export class RoundNotForPlayersError extends Error {
+export class RandomRoundError extends Error {
   constructor(roundId: number) {
-    super(`the players do not choose the dilemma of round ${roundId}`);
-    this.name = 'RoundNotForPlayersError';
+    super(`round ${roundId} is random: nobody puts its dilemma`);
+    this.name = 'RandomRoundError';
   }
 }

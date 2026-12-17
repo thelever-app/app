@@ -13,8 +13,8 @@ export interface ChooseRoundDilemmaInput {
 }
 
 /**
- * A player chooses a dilemma of the general catalog for a round of the players; everyone sees it, and
- * nobody learns who chose it until the reveal.
+ * A player puts a dilemma of the general catalog, or one of their own private dilemmas that can be
+ * played, in a specific or a new round; nobody learns who put it until the reveal.
  */
 export class ChooseRoundDilemmaUseCase {
   readonly #roomRepository: RoomRepository;
@@ -33,9 +33,13 @@ export class ChooseRoundDilemmaUseCase {
 
   async execute({ roomId, playerId, roundId, dilemmaId }: ChooseRoundDilemmaInput): Promise<void> {
     const room = await findRoom(this.#roomRepository, roomId);
-    const [dilemma] = await findLobbyDilemmas(this.#dilemmaCatalog, room.settings.dilemmaLanguage, [
-      dilemmaId,
-    ]);
+    const player = room.players.find(({ id }) => id === playerId);
+    const [dilemma] = await findLobbyDilemmas(
+      this.#dilemmaCatalog,
+      room.settings.dilemmaLanguage,
+      [dilemmaId],
+      player?.identity,
+    );
 
     room.chooseRoundDilemma(playerId, roundId, dilemma!);
     const events = room.pullEvents();

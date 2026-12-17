@@ -36,6 +36,7 @@ export {
   type DilemmaOrigin,
   type RoundContent,
   type RoundSnapshot,
+  type SentRoundSnapshot,
 } from './domain/vos/round.vo.ts';
 export {
   Game,
@@ -54,6 +55,7 @@ export {
   type GameStageState,
   type Reaction,
   type ReactionTarget,
+  type PrivatePlay,
 } from './domain/entities/game.ts';
 export {
   DistributionPredictionVO,
@@ -168,7 +170,8 @@ export { PlayerExpelledError } from './domain/errors/player-expelled.error.ts';
 export { NicknameAndAvatarTakenError } from './domain/errors/nickname-and-avatar-taken.error.ts';
 export { NotEnoughPlayersError } from './domain/errors/not-enough-players.error.ts';
 export { RoundNotFoundError } from './domain/errors/round-not-found.error.ts';
-export { RoundNotForPlayersError } from './domain/errors/round-not-for-players.error.ts';
+export { RandomRoundError } from './domain/errors/random-round.error.ts';
+export { RoundOfAnotherPlayerError } from './domain/errors/round-of-another-player.error.ts';
 export { RoundTakenError } from './domain/errors/round-taken.error.ts';
 export { NotChooserError } from './domain/errors/not-chooser.error.ts';
 export { DilemmaNotSuitableError } from './domain/errors/dilemma-not-suitable.error.ts';
@@ -285,6 +288,10 @@ export {
   ChangeRoomSettingsUseCase,
   type ChangeRoomSettingsInput,
 } from './application/use-cases/change-room-settings.use-case.ts';
+export {
+  ChangeRoundsUseCase,
+  type ChangeRoundsInput,
+} from './application/use-cases/change-rounds.use-case.ts';
 export {
   ChooseRoundDilemmaUseCase,
   type ChooseRoundDilemmaInput,
@@ -432,6 +439,7 @@ export {
   type SendGameInput,
   type SendGameOutput,
   type SentGameSettingsInput,
+  type SentRoundChange,
 } from './application/use-cases/send-game.use-case.ts';
 export {
   GetSentGameUseCase,
@@ -596,3 +604,16 @@ export type { HistoryRepository } from './application/ports/history-repository.p
 export { KeepHistoryUseCase } from './application/use-cases/keep-history.use-case.ts';
 export { GetHistoryUseCase } from './application/use-cases/get-history.use-case.ts';
 export { ForgottenPlayersUseCase } from './application/use-cases/forgotten-players.use-case.ts';
+export type {
+  PlayedVersion,
+  PrivatePlayCounts,
+  PrivatePlayQueries,
+} from './application/ports/private-play-queries.port.ts';
+export {
+  type CountPrivatePlays,
+  CountPrivatePlaysUseCase,
+} from './application/use-cases/count-private-plays.use-case.ts';
+export {
+  type EmptyRoundsWith,
+  EmptyRoundsWithUseCase,
+} from './application/use-cases/empty-rounds-with.use-case.ts';

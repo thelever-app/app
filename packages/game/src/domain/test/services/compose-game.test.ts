@@ -11,6 +11,7 @@ import {
 import type { CandidateDilemma } from '../../vos/classification.vo.ts';
 import type { Category } from '../../vos/category.vo.ts';
 import type { LobbyDilemma, RoundContent, RoundSnapshot } from '../../vos/round.vo.ts';
+import type { ChosenDilemma } from '../../entities/room.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';
 import { KeepOrderRandomness } from '../support/keep-order-randomness.ts';
 
@@ -75,7 +76,16 @@ function ids(dilemmas: readonly { readonly dilemmaId: string }[]): string[] {
   return dilemmas.map(({ dilemmaId }) => dilemmaId);
 }
 
-const SPECIFIC: LobbyDilemma = { ...candidate('TestSpecific'), compromising: false };
+const SPECIFIC: LobbyDilemma = {
+  ...candidate('TestSpecific'),
+  compromising: false,
+  private: false,
+};
+
+/** The dilemma a player put in a round; Luis, unless another is given. */
+function chosen(dilemma: LobbyDilemma, roundId: number, playerId = 'TestLuisId'): ChosenDilemma {
+  return { ...dilemma, roundId, playerId };
+}
 
 describe('composeGame', () => {
   it('should draw a dilemma for each random round, without repeating any', () => {
@@ -85,47 +95,79 @@ describe('composeGame', () => {
     // Assert
     expect(composed).toHaveLength(8);
     expect(new Set(ids(composed)).size).toBe(8);
-    expect(composed.every(({ origin, chosenBy }) => origin === 'random' && chosenBy === null)).toBe(
-      true,
-    );
+    expect(
+      composed.every(
+        ({ origin, chosenBy, private: isPrivate }) =>
+          origin === 'random' && chosenBy === null && !isPrivate,
+      ),
+    ).toBe(true);
   });
 
-  it('should play each round in its place: the specific dilemma and the one a player chose', () => {
+  it('should play each round in its place: the dilemma a player put in a specific or a new round', () => {
     // Arrange
     const rounds: RoundSnapshot[] = [
-      { id: 4, origin: 'specific', dilemma: SPECIFIC },
+      { id: 4, origin: 'specific' },
       { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-      { id: 2, origin: 'players' },
+      { id: 2, origin: 'new' },
     ];
     const chosenDilemmas = [
-      { ...candidate('TestChosen'), compromising: false, roundId: 2, playerId: 'TestLuisId' },
+      chosen(SPECIFIC, 4, 'TestAnaId'),
+      chosen({ ...SPECIFIC, dilemmaId: 'TestCreated', private: true }, 2),
     ];
 
     // Act
     const composed = composeGame(input({ rounds, chosenDilemmas }), new FixedRandomness());
 
     // Assert
-    expect(composed[0]).toEqual({ dilemmaId: 'TestSpecific', origin: 'specific', chosenBy: null });
+    expect(composed[0]).toEqual({
+      dilemmaId: 'TestSpecific',
+      origin: 'specific',
+      chosenBy: 'TestAnaId',
+      private: false,
+    });
     expect(composed[1]?.origin).toBe('random');
     expect(composed[2]).toEqual({
-      dilemmaId: 'TestChosen',
-      origin: 'players',
+      dilemmaId: 'TestCreated',
+      origin: 'new',
       chosenBy: 'TestLuisId',
+      private: true,
     });
   });
 
-  it('should draw from every category for a round of the players nobody chose a dilemma for', () => {
+  it('should keep a dilemma once who put it was expelled, without them', () => {
+    // Arrange
+    const rounds: RoundSnapshot[] = [{ id: 1, origin: 'specific' }];
+    const chosenDilemmas = [{ ...SPECIFIC, roundId: 1, playerId: null }];
+
     // Act
-    const composed = composeGame(
-      input({ rounds: [{ id: 1, origin: 'players' }], newDilemmas: false }),
-      new FixedRandomness(),
-    );
+    const composed = composeGame(input({ rounds, chosenDilemmas }), new FixedRandomness());
 
     // Assert
     expect(composed).toEqual([
-      { dilemmaId: expect.stringMatching(/^TestCatalog/), origin: 'random', chosenBy: null },
+      { dilemmaId: 'TestSpecific', origin: 'specific', chosenBy: null, private: false },
     ]);
   });
+
+  it.each(['specific', 'new'] as const)(
+    'should draw from every category for a %s round nobody put a dilemma in',
+    (origin) => {
+      // Act
+      const composed = composeGame(
+        input({ rounds: [{ id: 1, origin }], newDilemmas: false }),
+        new FixedRandomness(),
+      );
+
+      // Assert
+      expect(composed).toEqual([
+        {
+          dilemmaId: expect.stringMatching(/^TestCatalog/),
+          origin: 'random',
+          chosenBy: null,
+          private: false,
+        },
+      ]);
+    },
+  );
 
   it('should draw the dilemma of a random round from its categories', () => {
     // Act
@@ -376,12 +418,16 @@ describe('composeGame', () => {
   it('should never draw a dilemma that is already in another round', () => {
     // Arrange
     const rounds: RoundSnapshot[] = [
-      { id: 1, origin: 'specific', dilemma: { ...SPECIFIC, dilemmaId: 'TestCatalog1' } },
+      { id: 1, origin: 'specific' },
       { id: 2, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
     ];
+    const chosenDilemmas = [chosen({ ...SPECIFIC, dilemmaId: 'TestCatalog1' }, 1)];
 
     // Act
-    const composed = composeGame(input({ rounds, newDilemmas: false }), new FixedRandomness());
+    const composed = composeGame(
+      input({ rounds, chosenDilemmas, newDilemmas: false }),
+      new FixedRandomness(),
+    );
 
     // Assert
     expect(ids(composed)).toEqual(['TestCatalog1', 'TestCatalog2']);
@@ -406,10 +452,13 @@ describe('composeGame', () => {
 
   it('should count only the random rounds for the exploration slots', () => {
     // Arrange: 5 random rounds and a specific one, fewer than the 6 a slot needs.
-    const rounds = [...randomRounds(5), { id: 6, origin: 'specific', dilemma: SPECIFIC } as const];
+    const rounds = [...randomRounds(5), { id: 6, origin: 'specific' } as const];
 
     // Act
-    const composed = composeGame(input({ rounds }), new FixedRandomness());
+    const composed = composeGame(
+      input({ rounds, chosenDilemmas: [chosen(SPECIFIC, 6)] }),
+      new FixedRandomness(),
+    );
 
     // Assert
     expect(ids(composed).some((id) => id.startsWith('TestNew'))).toBe(false);
@@ -501,16 +550,12 @@ describe('composeGame', () => {
 });
 
 describe('composeGame, with the gap', () => {
-  it.each([['specific'], ['players']] as const)(
+  it.each([['specific'], ['new']] as const)(
     'should make random from every category a %s round whose dilemma has the gap in a room without the players it needs',
     (origin) => {
       // Arrange
-      const dilemma = { ...SPECIFIC, hasGap: true };
-      const rounds: RoundSnapshot[] = [
-        origin === 'specific' ? { id: 1, origin, dilemma } : { id: 1, origin },
-      ];
-      const chosenDilemmas =
-        origin === 'players' ? [{ ...dilemma, roundId: 1, playerId: 'TestLuisId' }] : [];
+      const rounds: RoundSnapshot[] = [{ id: 1, origin }];
+      const chosenDilemmas = [chosen({ ...SPECIFIC, hasGap: true }, 1)];
 
       // Act
       const composed = composeGame(
@@ -520,19 +565,23 @@ describe('composeGame, with the gap', () => {
 
       // Assert
       expect(composed).toEqual([
-        { dilemmaId: expect.stringMatching(/^TestCatalog/), origin: 'random', chosenBy: null },
+        {
+          dilemmaId: expect.stringMatching(/^TestCatalog/),
+          origin: 'random',
+          chosenBy: null,
+          private: false,
+        },
       ]);
     },
   );
 
   it('should play a dilemma with the gap in a room with the players it needs', () => {
     // Arrange
-    const rounds: RoundSnapshot[] = [
-      { id: 1, origin: 'specific', dilemma: { ...SPECIFIC, hasGap: true } },
-    ];
+    const rounds: RoundSnapshot[] = [{ id: 1, origin: 'specific' }];
+    const chosenDilemmas = [chosen({ ...SPECIFIC, hasGap: true }, 1)];
 
     // Act
-    const composed = composeGame(input({ rounds }), new KeepOrderRandomness());
+    const composed = composeGame(input({ rounds, chosenDilemmas }), new KeepOrderRandomness());
 
     // Assert
     expect(ids(composed)).toEqual(['TestSpecific']);
@@ -640,12 +689,13 @@ describe('composeGame, spacing', () => {
     // Arrange
     const rounds: RoundSnapshot[] = [
       { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-      { id: 2, origin: 'specific', dilemma: { ...SPECIFIC, type: 'game-theory' } },
+      { id: 2, origin: 'specific' },
       { id: 3, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
     ];
+    const chosenDilemmas = [chosen({ ...SPECIFIC, type: 'game-theory' }, 2)];
 
     // Act
-    const composed = compose(withKind({ type: 'game-theory' }), { rounds });
+    const composed = compose(withKind({ type: 'game-theory' }), { rounds, chosenDilemmas });
 
     // Assert
     expect(kinds(composed)).toEqual([false, false, false]);
@@ -722,12 +772,13 @@ describe('categoriesToDraw', () => {
         categories: ['honesty', 'loyalty'],
         content: { age: 'any', compromising: 'any' },
       },
-      { id: 3, origin: 'players' },
-      { id: 4, origin: 'players' },
-      { id: 5, origin: 'specific', dilemma: SPECIFIC },
+      { id: 3, origin: 'new' },
+      { id: 4, origin: 'new' },
+      { id: 5, origin: 'specific' },
     ];
     const chosenDilemmas = [
-      { ...candidate('TestChosen'), compromising: false, roundId: 4, playerId: 'TestLuisId' },
+      chosen({ ...SPECIFIC, dilemmaId: 'TestChosen' }, 4),
+      chosen(SPECIFIC, 5, 'TestAnaId'),
     ];
 
     // Act
@@ -751,11 +802,11 @@ describe('categoriesToDraw', () => {
         categories: ['honesty'],
         content: { age: 'any', compromising: 'any' },
       },
-      { id: 2, origin: 'specific', dilemma: { ...SPECIFIC, hasGap: true } },
+      { id: 2, origin: 'specific' },
     ];
 
     // Act
-    const draws = categoriesToDraw(rounds, [], false);
+    const draws = categoriesToDraw(rounds, [chosen({ ...SPECIFIC, hasGap: true }, 2)], false);
 
     // Assert
     expect(
@@ -837,13 +888,15 @@ describe('fixedDilemmaIds', () => {
     // Arrange
     const rounds: RoundSnapshot[] = [
       { id: 1, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-      { id: 2, origin: 'players' },
-      { id: 3, origin: 'players' },
-      { id: 4, origin: 'specific', dilemma: SPECIFIC },
-      { id: 5, origin: 'specific', dilemma: { ...SPECIFIC, dilemmaId: 'TestGap', hasGap: true } },
+      { id: 2, origin: 'new' },
+      { id: 3, origin: 'new' },
+      { id: 4, origin: 'specific' },
+      { id: 5, origin: 'specific' },
     ];
     const chosenDilemmas = [
-      { ...candidate('TestChosen'), compromising: false, roundId: 3, playerId: 'TestLuisId' },
+      chosen({ ...SPECIFIC, dilemmaId: 'TestChosen' }, 3),
+      chosen(SPECIFIC, 4, 'TestAnaId'),
+      chosen({ ...SPECIFIC, dilemmaId: 'TestGap', hasGap: true }, 5),
     ];
 
     // Act

@@ -20,6 +20,7 @@ function lobbyDilemma(dilemmaId: string): LobbyDilemma {
     hasGap: false,
     type: 'standard',
     scale: 'everyday',
+    private: false,
   };
 }
 
@@ -36,8 +37,11 @@ function join(room: Room, nickname: string): void {
   );
 }
 
-/** Ana hosts Luis and Marta, who played a game that has just ended. */
-function roomAfterAGame(): Room {
+/**
+ * Ana hosts Luis and Marta, who played a game that has just ended; what the lobby got ready before,
+ * if given.
+ */
+function roomAfterAGame(inTheLobby: (room: Room) => void = () => {}): Room {
   const room = Room.create(
     {
       hostUnderEighteen: false,
@@ -53,6 +57,7 @@ function roomAfterAGame(): Room {
   );
   join(room, 'Luis');
   join(room, 'Marta');
+  inTheLobby(room);
   room.startGame('Ana', 'TestGameId');
   room.pullEvents();
   return room;
@@ -113,30 +118,51 @@ describe('Room, rematch', () => {
     expect(room.hasPlayer('Pedro')).toBe(true);
   });
 
-  it('should remember every dilemma played in the room and let no round choose one again', () => {
+  it('should keep the origin of each round, without the dilemmas the players put in them', () => {
+    // Arrange
+    const room = roomAfterAGame((lobby) => {
+      lobby.changeRounds('Luis', [
+        { id: 1, origin: 'specific' },
+        { id: 2, origin: 'new' },
+        { id: 3, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+      ]);
+      lobby.chooseRoundDilemma('Luis', 1, lobbyDilemma('TestDilemma1'));
+      lobby.chooseRoundDilemma('Marta', 2, lobbyDilemma('TestDilemma2'));
+    });
+
+    // Act
+    room.startRematch('Ana', PLAYED);
+
+    // Assert
+    expect(room.settings.rounds.map(({ id, origin }) => ({ id, origin }))).toEqual([
+      { id: 1, origin: 'specific' },
+      { id: 2, origin: 'new' },
+      { id: 3, origin: 'random' },
+    ]);
+    expect(room.chosenDilemmas).toEqual([]);
+  });
+
+  it('should remember every dilemma played in the room and let no round take one again', () => {
     // Arrange
     const room = roomAfterAGame();
     room.startRematch('Ana', PLAYED);
-    room.changeSettings('Ana', {
-      rounds: [
-        { origin: 'players' },
-        { origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
-      ],
-    });
-    const [playersRound] = room.settings.rounds;
+    room.changeRounds('Luis', [
+      { origin: 'new' },
+      { origin: 'specific' },
+      { origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+    ]);
+    const [newRound, specificRound] = room.settings.rounds;
 
     // Act
-    const choose = () =>
-      room.chooseRoundDilemma('Luis', playersRound!.id, lobbyDilemma('TestDilemma1'));
-    const setSpecific = () =>
-      room.changeSettings('Ana', { rounds: [{ origin: 'specific', dilemmaId: 'TestDilemma2' }] }, [
-        lobbyDilemma('TestDilemma2'),
-      ]);
+    const putInTheNew = () =>
+      room.chooseRoundDilemma('Luis', newRound!.id, lobbyDilemma('TestDilemma1'));
+    const putInTheSpecific = () =>
+      room.chooseRoundDilemma('Ana', specificRound!.id, lobbyDilemma('TestDilemma2'));
 
     // Assert
     expect(room.playedDilemmaIds).toEqual(PLAYED);
-    expect(choose).toThrow(DilemmaAlreadyPlayedError);
-    expect(setSpecific).toThrow(DilemmaAlreadyPlayedError);
+    expect(putInTheNew).toThrow(DilemmaAlreadyPlayedError);
+    expect(putInTheSpecific).toThrow(DilemmaAlreadyPlayedError);
   });
 
   it('should only be started by the host, after a game', () => {

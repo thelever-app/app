@@ -4,15 +4,6 @@ import type { RoundSnapshot } from '../../vos/round.vo.ts';
 
 const KEPT = { dilemmaLanguage: 'en', timePerDilemmaSeconds: 45, newDilemmas: false } as const;
 
-const FOR_EVERYONE = {
-  dilemmaId: 'TestDilemma',
-  type: 'standard',
-  scale: 'everyday',
-  minimumAge: 16,
-  hasGap: false,
-  compromising: false,
-} as const;
-
 /** The contents of the rounds of an ambience, as the table of the ambiences says them. */
 const CONTENTS = {
   any: { age: 'any', compromising: 'any' },
@@ -121,18 +112,21 @@ describe('ambienceOf', () => {
     },
   );
 
-  it('should keep the ambience with a specific dilemma in round 1', () => {
+  it.each([
+    { case: 'a specific round 1', id: 1, origin: 'specific' as const },
+    { case: 'a specific round after round 1', id: 3, origin: 'specific' as const },
+    { case: 'a new round', id: 5, origin: 'new' as const },
+  ])('should keep the ambience with $case, where a player puts a dilemma', ({ id, origin }) => {
     // Arrange
     const spicy = settingsOf('spicy', KEPT);
-    const [, ...rest] = spicy.rounds;
 
     // Act
-    const fromTheWeb = spicy.with({
-      rounds: [{ id: 1, origin: 'specific', dilemma: FOR_EVERYONE }, ...rest],
+    const withADilemma = spicy.with({
+      rounds: spicy.rounds.map((round) => (round.id === id ? { id, origin } : round)),
     });
 
     // Assert
-    expect(ambienceOf(fromTheWeb)).toBe('spicy');
+    expect(ambienceOf(withADilemma)).toBe('spicy');
   });
 
   it.each([
@@ -158,18 +152,6 @@ describe('ambienceOf', () => {
               }
             : round,
         ),
-    },
-    {
-      case: 'a specific dilemma after round 1',
-      change: (rounds: RoundSnapshot[]) =>
-        rounds.map((round) =>
-          round.id === 3 ? { id: 3, origin: 'specific' as const, dilemma: FOR_EVERYONE } : round,
-        ),
-    },
-    {
-      case: 'a round of the players',
-      change: (rounds: RoundSnapshot[]) =>
-        rounds.map((round) => (round.id === 1 ? { id: 1, origin: 'players' as const } : round)),
     },
     { case: 'one round less', change: (rounds: RoundSnapshot[]) => rounds.slice(1) },
   ])('should be custom with $case', ({ change }) => {

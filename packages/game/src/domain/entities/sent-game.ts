@@ -54,6 +54,7 @@ import {
   type PlaySettingsSnapshot,
   type RoomVariant,
 } from '../vos/room-settings.vo.ts';
+import type { SentRoundSnapshot } from '../vos/round.vo.ts';
 import type { AnswerDraft, DidNotVoteReason, GameDilemma } from './game.ts';
 import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS, MINIMUM_PLAYERS_FOR_THE_GAP } from './room.ts';
 
@@ -99,7 +100,7 @@ export const MEMBERS_TO_PREDICT_THREE_PER_DILEMMA = 7;
 export interface SentGameSettings {
   /** The ambience the sender chose, or custom once they changed something. */
   readonly ambience: AmbienceOrCustom;
-  readonly play: PlaySettingsSnapshot;
+  readonly play: PlaySettingsSnapshot<SentRoundSnapshot>;
   readonly deadlineHours: DeadlineHours;
   /**
    * How the device of the sender says when it closes, in its language and on its clock, as its

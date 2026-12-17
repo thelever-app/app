@@ -69,11 +69,21 @@ export interface GameDilemma {
   readonly fixedOrder: boolean;
 }
 
-/** A dilemma as the game plays it: what the catalog gives, where its round took it from and who chose it. */
+/** What a game played of a private dilemma, without who: see `Game.privatePlays`. */
+export interface PrivatePlay {
+  readonly dilemmaId: string;
+  readonly version: number;
+  readonly positions: readonly number[];
+  readonly reactions: readonly string[];
+}
+
+/** A dilemma as the game plays it: what the catalog gives, where its round took it from and who put it. */
 export interface PlayedDilemma extends GameDilemma {
   readonly origin: DilemmaOrigin;
-  /** The player who chose it in the lobby, for a round of the players; null for the others. */
+  /** The player who put it in its round in the lobby; null for a random one. */
   readonly chosenBy: string | null;
+  /** Whether it is a private dilemma; its creator is who put it. */
+  readonly private: boolean;
 }
 
 /** What the game copies from its room when it starts, and keeps even if the room changes. */
@@ -170,6 +180,8 @@ export interface GameStageState {
  * each emoji to the dilemma; the rest is empty.
  */
 export interface DilemmaReveal extends DilemmaRevealed {
+  /** Whether it is the private dilemma of a player of the room. */
+  readonly private: boolean;
   /**
    * Each emoji the dilemma got, the most first, and who reacted with it; in an anonymous room,
    * only how many.
@@ -260,7 +272,7 @@ export class Game {
   readonly #dilemmas: readonly DilemmaVO[];
   readonly #origins: ReadonlyMap<
     string,
-    { readonly origin: DilemmaOrigin; readonly chosenBy: string | null }
+    { readonly origin: DilemmaOrigin; readonly chosenBy: string | null; readonly private: boolean }
   >;
   readonly #settings: GameSettings;
   #round: RoundState | null = null;
@@ -302,7 +314,10 @@ export class Game {
         new DilemmaVO(dilemmaId, version, optionIds, hasGap, fixedOrder),
     );
     this.#origins = new Map(
-      dilemmas.map(({ dilemmaId, origin, chosenBy }) => [dilemmaId, { origin, chosenBy }]),
+      dilemmas.map((dilemma) => [
+        dilemma.dilemmaId,
+        { origin: dilemma.origin, chosenBy: dilemma.chosenBy, private: dilemma.private },
+      ]),
     );
     this.#settings = { ...settings };
   }
@@ -333,11 +348,8 @@ export class Game {
   /** In the order every player gets them. */
   get dilemmas(): readonly PlayedDilemma[] {
     return this.#dilemmas.map(({ dilemmaId, version, optionIds, hasGap, fixedOrder }) => {
-      const { origin, chosenBy } = this.#origins.get(dilemmaId) as {
-        origin: DilemmaOrigin;
-        chosenBy: string | null;
-      };
-      return { dilemmaId, version, optionIds, hasGap, fixedOrder, origin, chosenBy };
+      const origin = this.#origins.get(dilemmaId)!;
+      return { dilemmaId, version, optionIds, hasGap, fixedOrder, ...origin };
     });
   }
 
@@ -379,6 +391,31 @@ export class Game {
         ? round.position + (round.phase === 'reveal' ? 1 : 0)
         : this.#dilemmas.length;
     return this.#dilemmas.slice(0, revealed).map(({ dilemmaId }) => dilemmaId);
+  }
+
+  /**
+   * What the game played of each private dilemma it revealed, for the statistics its creator sees:
+   * the option of each vote, by its position among the options of the dilemma, and the emoji of
+   * each reaction to it or to a vote; never who.
+   */
+  get privatePlays(): readonly PrivatePlay[] {
+    const revealed = new Set(this.revealedDilemmaIds);
+    return this.#dilemmas
+      .filter(
+        ({ dilemmaId }) =>
+          revealed.has(dilemmaId) && this.#origins.get(dilemmaId)?.private === true,
+      )
+      .map((dilemma) => ({
+        dilemmaId: dilemma.dilemmaId,
+        version: dilemma.version,
+        positions: [...this.#answersTo(dilemma.dilemmaId).values()].flatMap(({ vote }) => {
+          const position = vote === null ? -1 : dilemma.optionIds.indexOf(vote);
+          return position === -1 ? [] : [position];
+        }),
+        reactions: this.#reactions
+          .filter(({ dilemmaId }) => dilemmaId === dilemma.dilemmaId)
+          .map(({ emoji }) => emoji),
+      }));
   }
 
   /**
@@ -1070,6 +1107,7 @@ export class Game {
         answers: this.#answersTo(dilemmaId),
         chosenBy: this.#origins.get(dilemmaId)?.chosenBy ?? null,
       }),
+      private: this.#origins.get(dilemmaId)?.private ?? false,
       ...this.#reactionsShownOf(dilemmaId),
     };
   }

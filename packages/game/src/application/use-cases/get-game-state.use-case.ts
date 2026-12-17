@@ -87,6 +87,8 @@ export interface GetGameStateOutput {
     | (DilemmaReveal & {
         readonly yourDistributionPrediction: readonly PredictedShare[] | null;
         readonly yourPoints: number | null;
+        /** Whether it is a private dilemma of the player who asks, who alone shares it. */
+        readonly createdByYou: boolean;
         /** The reactions of the player who asks: in an anonymous room, nobody else learns them. */
         readonly yourReactions: {
           readonly dilemma: string | null;
@@ -102,6 +104,8 @@ export interface GetGameStateOutput {
    */
   readonly dilemmas: readonly (Omit<DilemmaContent, 'language'> & {
     readonly personInTheGap: string | null;
+    /** Whether it is the private dilemma of a player, which plays only in a room. */
+    readonly private: boolean;
   })[];
   /**
    * The players whose vote the player who asks predicts in the dilemma of the round: without the
@@ -263,6 +267,9 @@ export class GetGameStateUseCase {
         left: room.hasLeft(player.id),
       }));
 
+    const privateIds = new Set(
+      game.dilemmas.filter((dilemma) => dilemma.private).map(({ dilemmaId }) => dilemmaId),
+    );
     const dilemmas = shared.contents.map((content) => {
       const optionOrder = inGame
         ? game.optionOrderOf(playerId, content.dilemmaId)
@@ -276,6 +283,7 @@ export class GetGameStateUseCase {
         options,
         category: content.category,
         personInTheGap: game.personInTheGap(content.dilemmaId),
+        private: privateIds.has(content.dilemmaId),
       };
     });
 
@@ -335,6 +343,7 @@ export class GetGameStateUseCase {
         ? null
         : (answer?.distributionPrediction ?? null),
       yourPoints: scored?.points ?? null,
+      createdByYou: reveal.private && game.dilemmas[position]?.chosenBy === playerId,
       yourReactions: game.reactionOf(playerId, position),
       youLiked: await this.#likes.hasLiked(identity, reveal.dilemmaId),
     };

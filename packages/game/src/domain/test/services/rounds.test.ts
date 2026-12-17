@@ -63,6 +63,7 @@ function roomAndGame(): { room: Room; game: Game } {
         fixedOrder: false,
         origin: 'random' as const,
         chosenBy: null,
+        private: false,
       })),
       settings: {
         ambience: 'classic',

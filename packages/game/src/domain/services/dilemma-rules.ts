@@ -208,6 +208,7 @@ export interface DilemmaRevealed {
    * without a gap and in an anonymous game, where their points are theirs alone.
    */
   readonly personInTheGapHits: { readonly right: number; readonly of: number } | null;
+  /** In a nominal game, who put it in its round: its creator if it is private. */
   readonly chosenBy: string | null;
 }
 

@@ -41,11 +41,16 @@ export interface InMemoryDilemma extends Omit<DilemmaContent, 'language' | 'cate
   readonly type?: DilemmaType;
   readonly scale?: Scale;
   readonly fixedOrder?: boolean;
+  /** The identity of the player whose private dilemma it is; none for a public one. */
+  readonly creator?: string | null;
 }
 
-/** Where a dilemma of the tests is: only one in the general catalog is drawn for a random round. */
+/**
+ * Where a dilemma of the tests is: only one in the general catalog is drawn for a random round, and
+ * a private one is found only among those of its creator.
+ */
 export type InMemoryDilemmaStatus =
-  'in-catalog' | 'in-exploration' | 'hidden-by-reports' | 'withdrawn';
+  'in-catalog' | 'in-exploration' | 'private' | 'hidden-by-reports' | 'withdrawn';
 
 /** A fixed set of dilemmas, at their first version and with their translations, for unit and acceptance tests. */
 export class InMemoryDilemmaCatalog implements DilemmaCatalog {
@@ -162,6 +167,7 @@ export class InMemoryDilemmaCatalog implements DilemmaCatalog {
           dilemma.minimumAge <= criteria.maximumMinimumAge &&
           dilemma.language === criteria.language &&
           dilemma.status === criteria.status &&
+          (criteria.status !== 'private' || dilemma.creator === criteria.creator) &&
           (criteria.includeCompromising || !dilemma.compromising),
       )
       .map((dilemma) => ({
@@ -204,6 +210,7 @@ function withDefaults(dilemma: InMemoryDilemma): Required<InMemoryDilemma> {
     type: 'standard',
     scale: 'everyday',
     fixedOrder: false,
+    creator: null,
     ...dilemma,
   };
 }

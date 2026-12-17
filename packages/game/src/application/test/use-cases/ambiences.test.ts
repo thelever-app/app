@@ -16,12 +16,12 @@ import { lobbyOfThree } from '../support/game-in-decision-phase.ts';
 async function arrange() {
   const notifier = new InMemoryPlayerNotifier();
   const lobby = await lobbyOfThree(notifier);
-  const { roomRepository, gameRepository, clock, catalog } = lobby;
+  const { roomRepository, gameRepository, clock } = lobby;
   return {
     ...lobby,
     notifier,
     getRoomState: new GetRoomStateUseCase(roomRepository, testCatalog()),
-    changeSettings: new ChangeRoomSettingsUseCase(roomRepository, catalog, notifier),
+    changeSettings: new ChangeRoomSettingsUseCase(roomRepository, notifier),
     leaveRoom: new LeaveRoomUseCase(
       roomRepository,
       gameRepository,
@@ -72,14 +72,12 @@ describe('GetRoomStateUseCase, with the ambiences', () => {
     expect(forLuis.ambiences).toBeNull();
   });
 
-  it('should make the room of the ambience once the host saves what it sets, and tell everyone', async () => {
+  it('should make the room of the ambience the host chooses, and tell everyone', async () => {
     // Arrange
-    const { getRoomState, changeSettings, roomRepository, notifier, roomId, anaId, luisId } =
-      await arrange();
-    const { ambiences } = await getRoomState.execute({ roomId, playerId: anaId, language: 'es' });
+    const { changeSettings, roomRepository, notifier, roomId, anaId, luisId } = await arrange();
 
     // Act
-    await changeSettings.execute({ roomId, playerId: anaId, changes: ambiences!.spicy });
+    await changeSettings.execute({ roomId, playerId: anaId, changes: { ambience: 'spicy' } });
 
     // Assert
     const room = await roomRepository.findById(roomId);

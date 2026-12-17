@@ -93,7 +93,7 @@ export async function lobbyOfThree(
     avatar: { face: 'face-03', hair: 'hair-03', color: 'cinnamon' },
   });
   if (variant !== 'nominal') {
-    await new ChangeRoomSettingsUseCase(roomRepository, catalog, notifier).execute({
+    await new ChangeRoomSettingsUseCase(roomRepository, notifier).execute({
       roomId,
       playerId: anaId,
       changes: { variant },

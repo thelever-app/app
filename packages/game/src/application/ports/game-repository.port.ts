@@ -1,6 +1,10 @@
 import type { Game } from '../../domain/entities/game.ts';
 
 export interface GameRepository {
+  /**
+   * Saves the game, and keeps apart what it played of each private dilemma it revealed (see
+   * `Game.privatePlays`), which outlives the room for the statistics of its creator.
+   */
   save(game: Game): Promise<void>;
   findById(id: string): Promise<Game | undefined>;
   /** The games the room played, its current one included, oldest first. */

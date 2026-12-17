@@ -11,7 +11,7 @@ import { ANY_CONTENT, type RoundContent } from '../../domain/vos/round.vo.ts';
 import type { Category } from '../../domain/vos/category.vo.ts';
 import type { RoomSettingsSnapshot } from '../../domain/vos/room-settings.vo.ts';
 import type { LobbyDilemma } from '../../domain/vos/round.vo.ts';
-import type { DilemmaCatalog } from '../ports/dilemma-catalog.port.ts';
+import type { DilemmaCatalog, DilemmaSearch } from '../ports/dilemma-catalog.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
 import { findRoom } from './find-room.ts';
 
@@ -37,7 +37,10 @@ export interface LobbyRoundDilemma {
   readonly hasGap: boolean;
 }
 
-/** A round as every player of the room sees it: never who chose the dilemma of a round of the players. */
+/**
+ * A round as a player of the room sees it: never who put the dilemma of a specific or a new round,
+ * and its text only to whoever put it.
+ */
 export type LobbyRound =
   | {
       readonly roundId: number;
@@ -50,13 +53,15 @@ export type LobbyRound =
        */
       readonly withoutNewDilemmas: boolean;
     }
-  | { readonly roundId: number; readonly origin: 'specific'; readonly dilemma: LobbyRoundDilemma }
   | {
       readonly roundId: number;
-      readonly origin: 'players';
+      readonly origin: 'specific' | 'new';
+      /** Who put its dilemma: the player who asks, another player, or nobody yet. */
+      readonly putBy: 'you' | 'another' | null;
+      /** Its dilemma, only for the player who put it. */
       readonly dilemma: LobbyRoundDilemma | null;
-      /** Whether the player who asks chose it, so only they can take it out. */
-      readonly chosenByYou: boolean;
+      /** Whether its dilemma is about someone in the group, which everyone is warned needs more players. */
+      readonly hasGap: boolean;
     };
 
 /**
@@ -161,13 +166,7 @@ export class GetRoomStateUseCase {
     const languages = [...new Set(inRoom.map(({ language }) => language))];
     const textsByLanguage = new Map(
       await Promise.all(
-        languages.map(
-          async (language) =>
-            [
-              language,
-              await this.#textsOf(room.roundDilemmaIds, room.settings.dilemmaLanguage, language),
-            ] as const,
-        ),
+        languages.map(async (language) => [language, await this.#textsOf(room, language)] as const),
       ),
     );
     const left = await this.#dilemmasLeft(room);
@@ -225,27 +224,49 @@ export class GetRoomStateUseCase {
   }
 
   /**
-   * The text of each dilemma of the rounds the catalog still has in the language of the room, in the
-   * language of the player if its current version has a translation into it.
+   * The text of each dilemma of the rounds that can still be played in the language of the room,
+   * in the language of the player if the version it plays has a translation into it: a private
+   * one is found among those of the player who put it.
    */
-  async #textsOf(
-    dilemmaIds: readonly string[],
-    roomLanguage: string,
-    language: string,
-  ): Promise<Map<string, string>> {
-    if (dilemmaIds.length === 0) return new Map();
-    const { dilemmas: found } = await this.#dilemmaCatalog.search(
-      // Whatever the room keeps, for adults and compromising ones too, which it already checked.
-      {
-        dilemmaIds,
-        maximumMinimumAge: 18,
-        status: 'in-catalog',
-        language: roomLanguage,
-        includeCompromising: true,
-      },
-      // One page with all of them: no more than were asked for.
-      { size: dilemmaIds.length },
-    );
+  async #textsOf(room: Room, language: string): Promise<Map<string, string>> {
+    const chosen = room.chosenDilemmas;
+    if (chosen.length === 0) return new Map();
+    const identityOf = (playerId: string | null) =>
+      room.players.find(({ id }) => id === playerId)?.identity;
+    // Whatever the room keeps, for adults and compromising ones too, which it already checked.
+    const common = {
+      maximumMinimumAge: 18 as const,
+      language: room.settings.dilemmaLanguage,
+      includeCompromising: true,
+    };
+    const searches: DilemmaSearch[] = [];
+    const publicIds = chosen
+      .filter((dilemma) => !dilemma.private)
+      .map(({ dilemmaId }) => dilemmaId);
+    if (publicIds.length > 0) {
+      searches.push({ ...common, dilemmaIds: publicIds, status: 'in-catalog' });
+    }
+    const privateIds = new Map<string, string[]>();
+    for (const dilemma of chosen) {
+      const creator = dilemma.private ? identityOf(dilemma.playerId) : undefined;
+      if (creator !== undefined) {
+        privateIds.set(creator, [...(privateIds.get(creator) ?? []), dilemma.dilemmaId]);
+      }
+    }
+    for (const [creator, dilemmaIds] of privateIds) {
+      searches.push({ ...common, dilemmaIds, status: 'private', creator });
+    }
+    const found = (
+      await Promise.all(
+        searches.map(async (criteria) => {
+          // One page with all of them: no more than were asked for.
+          const page = await this.#dilemmaCatalog.search(criteria, {
+            size: criteria.dilemmaIds!.length,
+          });
+          return page.dilemmas;
+        }),
+      )
+    ).flat();
     if (found.length === 0) return new Map();
     const versions = await this.#dilemmaCatalog.findOptionIds(
       found.map(({ dilemmaId }) => dilemmaId),
@@ -310,19 +331,14 @@ function viewOf(
           withoutNewDilemmas: withoutNewDilemmas(round.categories),
         };
       }
-      if (round.origin === 'specific') {
-        return {
-          roundId: round.id,
-          origin: 'specific',
-          dilemma: withText(round.dilemma),
-        };
-      }
       const chosen = room.chosenDilemmas.find(({ roundId }) => roundId === round.id);
+      const yours = chosen !== undefined && chosen.playerId === playerId;
       return {
         roundId: round.id,
-        origin: 'players',
-        dilemma: chosen ? withText(chosen) : null,
-        chosenByYou: chosen?.playerId === playerId,
+        origin: round.origin,
+        putBy: chosen === undefined ? null : yours ? 'you' : 'another',
+        dilemma: yours ? withText(chosen) : null,
+        hasGap: chosen?.hasGap ?? false,
       };
     }),
     minimumPlayers: room.minimumPlayers,

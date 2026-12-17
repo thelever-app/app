@@ -29,3 +29,9 @@ export type {
   ListYourLeagues,
   YourLeague,
 } from './application/use-cases/list-your-leagues.use-case.ts';
+export type { CountPrivatePlays } from './application/use-cases/count-private-plays.use-case.ts';
+export type { EmptyRoundsWith } from './application/use-cases/empty-rounds-with.use-case.ts';
+export type {
+  PlayedVersion,
+  PrivatePlayCounts,
+} from './application/ports/private-play-queries.port.ts';

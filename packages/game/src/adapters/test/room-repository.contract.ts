@@ -41,6 +41,21 @@ function join(saved: Room, name: string): void {
   );
 }
 
+/** The room with that dilemma put by its host in its only round, a specific one. */
+function withDilemma(saved: Room, hostId: string, dilemmaId: string): Room {
+  saved.changeRounds(hostId, [{ id: 1, origin: 'specific' }]);
+  saved.chooseRoundDilemma(hostId, 1, {
+    dilemmaId,
+    type: 'standard',
+    scale: 'everyday',
+    minimumAge: 16,
+    hasGap: false,
+    compromising: false,
+    private: true,
+  });
+  return saved;
+}
+
 /** The order of the players matters, since it decides who takes over as host; that of the connections does not. */
 function comparable(snapshot: RoomSnapshot | undefined) {
   return (
@@ -92,21 +107,19 @@ export function describeRoomRepositoryContract(
         const repository = await create();
         const saved = room();
         const { contents, ...noFilter } = configurationOf('spicy-no-filter');
-        saved.changeSettings('TestAnaId', {
-          ...noFilter,
-          rounds: [
-            ...contents.map((content) => ({
-              origin: 'random' as const,
-              categories: null,
-              content,
-            })),
-            {
-              origin: 'random',
-              categories: ['honesty'],
-              content: { age: 'from-16', compromising: 'no' },
-            },
-          ],
-        });
+        saved.changeSettings('TestAnaId', noFilter);
+        saved.changeRounds('TestAnaId', [
+          ...contents.map((content) => ({
+            origin: 'random' as const,
+            categories: null,
+            content,
+          })),
+          {
+            origin: 'random',
+            categories: ['honesty'],
+            content: { age: 'from-16', compromising: 'no' },
+          },
+        ]);
         await repository.save(saved);
 
         // Act
@@ -242,6 +255,35 @@ export function describeRoomRepositoryContract(
       });
     });
 
+    describe('findIdsWithDilemmas', () => {
+      it('should give the rooms whose lobby has any of those dilemmas in a round', async () => {
+        // Arrange
+        const repository = await create();
+        const first = withDilemma(
+          room('TestFirstRoomId', 'TestFirstAnaId', 'K7M2Q'),
+          'TestFirstAnaId',
+          'TestDilemmaA',
+        );
+        const second = withDilemma(
+          room('TestSecondRoomId', 'TestSecondAnaId', 'P3X8W'),
+          'TestSecondAnaId',
+          'TestDilemmaB',
+        );
+        const without = room('TestWithoutRoomId', 'TestWithoutAnaId', 'H4N9R');
+        for (const saved of [first, second, without]) await repository.save(saved);
+
+        // Act
+        const both = await repository.findIdsWithDilemmas(['TestDilemmaB', 'TestDilemmaA']);
+        const one = await repository.findIdsWithDilemmas(['TestDilemmaA', 'TestDilemmaC']);
+        const none = await repository.findIdsWithDilemmas([]);
+
+        // Assert
+        expect([...both].sort()).toEqual(['TestFirstRoomId', 'TestSecondRoomId']);
+        expect(one).toEqual(['TestFirstRoomId']);
+        expect(none).toEqual([]);
+      });
+    });
+
     describe('delete', () => {
       it('should delete the room as it was read, with its code, and say so', async () => {
         // Arrange
@@ -291,43 +333,39 @@ export function describeRoomRepositoryContract(
           new NicknameVO('Luis'),
           new AvatarVO('face-12', 'hair-12', 'turquoise'),
         );
-        saved.changeSettings(
-          'TestAnaId',
+        saved.changeSettings('TestAnaId', {
+          variant: 'anonymous',
+          adultsOnly: true,
+          timePerDilemmaSeconds: 60,
+          newDilemmas: false,
+        });
+        saved.changeRounds('TestLuisId', [
           {
-            variant: 'anonymous',
-            adultsOnly: true,
-            timePerDilemmaSeconds: 60,
-            newDilemmas: false,
-            rounds: [
-              {
-                id: 4,
-                origin: 'random',
-                categories: ['honesty', 'loyalty'],
-                content: { age: 'any', compromising: 'any' },
-              },
-              { id: 2, origin: 'specific', dilemmaId: 'TestSpecificDilemma' },
-              { id: 7, origin: 'players' },
-              { id: 1, origin: 'players' },
-              { id: 3, origin: 'players' },
-              {
-                id: 9,
-                origin: 'random',
-                categories: null,
-                content: { age: 'any', compromising: 'any' },
-              },
-            ],
+            id: 4,
+            origin: 'random',
+            categories: ['honesty', 'loyalty'],
+            content: { age: 'any', compromising: 'any' },
           },
-          [
-            {
-              dilemmaId: 'TestSpecificDilemma',
-              type: 'standard',
-              scale: 'everyday',
-              minimumAge: 18,
-              hasGap: false,
-              compromising: false,
-            },
-          ],
-        );
+          { id: 2, origin: 'specific' },
+          { id: 7, origin: 'new' },
+          { id: 1, origin: 'specific' },
+          { id: 3, origin: 'new' },
+          {
+            id: 9,
+            origin: 'random',
+            categories: null,
+            content: { age: 'any', compromising: 'any' },
+          },
+        ]);
+        saved.chooseRoundDilemma('TestAnaId', 2, {
+          dilemmaId: 'TestSpecificDilemma',
+          type: 'standard',
+          scale: 'everyday',
+          minimumAge: 18,
+          hasGap: false,
+          compromising: false,
+          private: false,
+        });
         saved.chooseRoundDilemma('TestLuisId', 7, {
           dilemmaId: 'TestChosenDilemma',
           type: 'standard',
@@ -335,6 +373,7 @@ export function describeRoomRepositoryContract(
           hasGap: false,
           minimumAge: 18,
           compromising: false,
+          private: true,
         });
         saved.chooseRoundDilemma('TestMartaId', 1, {
           dilemmaId: 'TestOtherChosenDilemma',
@@ -343,6 +382,7 @@ export function describeRoomRepositoryContract(
           hasGap: false,
           minimumAge: 16,
           compromising: false,
+          private: false,
         });
         saved.chooseRoundDilemma('TestPabloId', 3, {
           dilemmaId: 'TestPablosDilemma',
@@ -351,6 +391,7 @@ export function describeRoomRepositoryContract(
           hasGap: false,
           minimumAge: 16,
           compromising: false,
+          private: false,
         });
         saved.expel('TestAnaId', 'TestPabloId');
 
@@ -392,12 +433,12 @@ export function describeRoomRepositoryContract(
         expect(found?.requestsToComeBack.map(({ nickname }) => nickname)).toEqual(['Marta']);
       });
 
-      it('should keep the dilemma a player chose, without them, once they are expelled', async () => {
-        // Arrange: Luis chose the dilemma of round 1 and the room was saved with it.
+      it('should keep the dilemma a player put, without them, once they are expelled', async () => {
+        // Arrange: Luis put the dilemma of round 1 and the room was saved with it.
         const repository = await create();
         const saved = room();
         join(saved, 'Luis');
-        saved.changeSettings('TestAnaId', { rounds: [{ id: 1, origin: 'players' }] });
+        saved.changeRounds('TestLuisId', [{ id: 1, origin: 'new' }]);
         saved.chooseRoundDilemma('TestLuisId', 1, {
           dilemmaId: 'TestChosenDilemma',
           type: 'standard',
@@ -405,6 +446,7 @@ export function describeRoomRepositoryContract(
           hasGap: false,
           minimumAge: 16,
           compromising: false,
+          private: true,
         });
         await repository.save(saved);
 
@@ -422,6 +464,7 @@ export function describeRoomRepositoryContract(
             hasGap: false,
             minimumAge: 16,
             compromising: false,
+            private: true,
             roundId: 1,
             playerId: null,
           },
@@ -439,21 +482,19 @@ export function describeRoomRepositoryContract(
           minimumAge: 16,
           hasGap: false,
           compromising: true,
+          private: false,
         } as const;
         const saved = Room.restore({
           ...lobby.toSnapshot(),
           settings: {
             ...lobby.settings.toSnapshot(),
             rounds: [
-              {
-                id: 1,
-                origin: 'specific',
-                dilemma: { dilemmaId: 'TestSpecific', ...compromising },
-              },
-              { id: 2, origin: 'players' },
+              { id: 1, origin: 'specific' },
+              { id: 2, origin: 'new' },
             ],
           },
           chosenDilemmas: [
+            { dilemmaId: 'TestSpecific', ...compromising, roundId: 1, playerId: 'TestAnaId' },
             { dilemmaId: 'TestChosen', ...compromising, roundId: 2, playerId: 'TestLuisId' },
           ],
         });
@@ -463,8 +504,7 @@ export function describeRoomRepositoryContract(
 
         // Assert
         const found = await repository.findById('TestRoomId');
-        expect(found?.settings.rounds[0]).toMatchObject({ dilemma: { compromising: true } });
-        expect(found?.chosenDilemmas.map(({ compromising }) => compromising)).toEqual([true]);
+        expect(found?.chosenDilemmas.map(({ compromising }) => compromising)).toEqual([true, true]);
       });
 
       it('should keep two players with the same avatar and different nicknames', async () => {

@@ -14,6 +14,8 @@ export interface SearchDilemmasInput {
   readonly text?: string;
   /** The `next` of the page before; none for the first page. */
   readonly after?: string;
+  /** Only the private dilemmas of whoever searches, instead of the catalog. */
+  readonly mine?: boolean;
 }
 
 /** How many dilemmas a page of the search shows. */
@@ -21,7 +23,8 @@ export const SEARCH_PAGE_SIZE = 20;
 
 /**
  * The dilemmas of the general catalog that suit the room, in its language, to pick or add one,
- * twenty at a time; with a text, the ones that match it best first.
+ * twenty at a time; with a text, the ones that match it best first. Or the private dilemmas of
+ * whoever searches that suit it, which only they can put in a round.
  */
 export class SearchDilemmasUseCase {
   readonly #roomRepository: RoomRepository;
@@ -38,6 +41,7 @@ export class SearchDilemmasUseCase {
     category,
     text,
     after,
+    mine = false,
   }: SearchDilemmasInput): Promise<CatalogPage> {
     const room = await findRoom(this.#roomRepository, roomId);
     if (!room.playerWith(identity)) throw new IdentityNotInRoomError(roomId);
@@ -46,7 +50,9 @@ export class SearchDilemmasUseCase {
       ...(category && { categories: [category] }),
       ...(text && { text }),
       maximumMinimumAge: room.settings.maximumMinimumAge,
-      status: 'in-catalog' as const,
+      ...(mine
+        ? { status: 'private' as const, creator: identity }
+        : { status: 'in-catalog' as const }),
       language: room.settings.dilemmaLanguage,
       includeCompromising: room.settings.compromisingDilemmas,
     };

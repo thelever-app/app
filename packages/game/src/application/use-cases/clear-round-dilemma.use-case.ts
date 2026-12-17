@@ -9,7 +9,7 @@ export interface ClearRoundDilemmaInput {
   readonly roundId: number;
 }
 
-/** The player who chose the dilemma of a round of the players takes it out; the round is empty again. */
+/** The player who put the dilemma of a round takes it out, or the host empties the round. */
 export class ClearRoundDilemmaUseCase {
   readonly #roomRepository: RoomRepository;
   readonly #notifier: PlayerNotifier;

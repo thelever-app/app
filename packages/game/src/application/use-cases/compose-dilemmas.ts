@@ -133,5 +133,6 @@ export async function composeDilemmas(
     ...structure,
     origin: composed[index]!.origin,
     chosenBy: composed[index]!.chosenBy,
+    private: composed[index]!.private,
   }));
 }

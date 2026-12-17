@@ -35,7 +35,7 @@ import { CloseNowUseCase } from '../../use-cases/close-now.use-case.ts';
 import { RecordSentGameShareUseCase } from '../../use-cases/record-sent-game-share.use-case.ts';
 import { ReportSentDilemmaUseCase } from '../../use-cases/report-sent-dilemma.use-case.ts';
 import { SearchDilemmasToSendUseCase } from '../../use-cases/search-dilemmas-to-send.use-case.ts';
-import { SendGameUseCase } from '../../use-cases/send-game.use-case.ts';
+import { SendGameUseCase, type SentGameSettingsInput } from '../../use-cases/send-game.use-case.ts';
 import { SkipSentDilemmaUseCase } from '../../use-cases/skip-sent-dilemma.use-case.ts';
 import { CANDIDATES_PER_ROUND, EXPLORATION_SLOTS, lobbyCatalog } from '../support/test-catalog.ts';
 
@@ -355,7 +355,7 @@ describe('Sending a game with the settings the sender changed', () => {
     );
   });
 
-  it('has no round of the players', async () => {
+  it('has no new round', async () => {
     const arranged = arrange();
 
     await expect(
@@ -365,7 +365,10 @@ describe('Sending a game with the settings the sender changed', () => {
         senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
         memberNicknames: ['Luis'],
         ambience: 'classic',
-        settings: { ...changed, rounds: [{ origin: 'players' }] },
+        settings: {
+          ...changed,
+          rounds: [{ origin: 'new' }] as unknown as SentGameSettingsInput['rounds'],
+        },
         deadlineHours: 24,
         predictions: 'everyone',
         deadlineText: 'mañana a las 16:00',

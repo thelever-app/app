@@ -1,7 +1,7 @@
 import type { Category } from '../../vos/category.vo.ts';
 import { describe, expect, it } from 'vitest';
-import { RoomSettingsVO } from '../../vos/room-settings.vo.ts';
-import type { RoundSnapshot } from '../../vos/round.vo.ts';
+import { PlaySettingsVO, RoomSettingsVO } from '../../vos/room-settings.vo.ts';
+import type { RoundSnapshot, SentRoundSnapshot } from '../../vos/round.vo.ts';
 import { DuplicateDilemmaError } from '../../errors/duplicate-dilemma.error.ts';
 import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error.ts';
 
@@ -12,6 +12,7 @@ const FOR_EVERYONE = {
   minimumAge: 16,
   hasGap: false,
   compromising: false,
+  private: false,
 } as const;
 
 function randomRounds(count: number): RoundSnapshot[] {
@@ -70,14 +71,14 @@ describe('RoomSettingsVO', () => {
     it('should keep each round with its origin, in order', () => {
       // Arrange
       const rounds: RoundSnapshot[] = [
-        { id: 1, origin: 'specific', dilemma: FOR_EVERYONE },
+        { id: 1, origin: 'specific' },
         {
           id: 2,
           origin: 'random',
           categories: ['honesty', 'loyalty'],
           content: { age: 'any', compromising: 'any' },
         },
-        { id: 5, origin: 'players' },
+        { id: 5, origin: 'new' },
       ];
 
       // Act
@@ -119,9 +120,9 @@ describe('RoomSettingsVO', () => {
     });
 
     it.each([
-      { case: 'a repeated id', round: { id: 1, origin: 'players' } },
-      { case: 'an id that is not a positive whole number', round: { id: 0, origin: 'players' } },
-      { case: 'an id higher than the protocol keeps', round: { id: 32_768, origin: 'players' } },
+      { case: 'a repeated id', round: { id: 1, origin: 'new' } },
+      { case: 'an id that is not a positive whole number', round: { id: 0, origin: 'new' } },
+      { case: 'an id higher than the protocol keeps', round: { id: 32_768, origin: 'new' } },
       { case: 'an unknown origin', round: { id: 2, origin: 'TestNoOrigin' } },
       {
         case: 'a category not in the closed list',
@@ -145,26 +146,13 @@ describe('RoomSettingsVO', () => {
         case: 'an unknown content',
         round: { id: 2, origin: 'random', categories: null, content: 'TestNoContent' },
       },
-      { case: 'a specific round without a dilemma', round: { id: 2, origin: 'specific' } },
     ])('should throw an error for $case', ({ round }) => {
       // Act & Assert
       expect(() =>
         settingsIn('es').with({
-          rounds: [{ id: 1, origin: 'players' }, round as never],
+          rounds: [{ id: 1, origin: 'new' }, round as never],
         }),
       ).toThrow(InvalidRoomSettingError);
-    });
-
-    it('should throw an error for a dilemma in two specific rounds', () => {
-      // Act & Assert
-      expect(() =>
-        settingsIn('es').with({
-          rounds: [
-            { id: 1, origin: 'specific', dilemma: FOR_EVERYONE },
-            { id: 2, origin: 'specific', dilemma: FOR_EVERYONE },
-          ],
-        }),
-      ).toThrow(DuplicateDilemmaError);
     });
   });
 
@@ -316,5 +304,45 @@ describe('RoomSettingsVO', () => {
       // Act & Assert
       expect(() => settingsIn('es').with(changes as never)).toThrow(InvalidRoomSettingError);
     });
+  });
+});
+
+describe('PlaySettingsVO, of a sent game', () => {
+  /** A nominal sent game for everyone with the rounds given, random or specific only. */
+  function sentWith(rounds: readonly SentRoundSnapshot[]): PlaySettingsVO<SentRoundSnapshot> {
+    return new PlaySettingsVO<SentRoundSnapshot>(
+      {
+        variant: 'nominal',
+        adultsOnly: false,
+        compromisingDilemmas: false,
+        dilemmaLanguage: 'es',
+        rounds,
+        newDilemmas: true,
+      },
+      ['random', 'specific'],
+    );
+  }
+
+  it('should keep the dilemma of each specific round', () => {
+    // Act
+    const settings = sentWith([{ id: 1, origin: 'specific', dilemma: FOR_EVERYONE }]);
+
+    // Assert
+    expect(settings.rounds).toEqual([{ id: 1, origin: 'specific', dilemma: FOR_EVERYONE }]);
+  });
+
+  it('should throw an error for a dilemma in two specific rounds', () => {
+    // Act & Assert
+    expect(() =>
+      sentWith([
+        { id: 1, origin: 'specific', dilemma: FOR_EVERYONE },
+        { id: 2, origin: 'specific', dilemma: FOR_EVERYONE },
+      ]),
+    ).toThrow(DuplicateDilemmaError);
+  });
+
+  it('should throw an error for a new round', () => {
+    // Act & Assert
+    expect(() => sentWith([{ id: 1, origin: 'new' } as never])).toThrow(InvalidRoomSettingError);
   });
 });
