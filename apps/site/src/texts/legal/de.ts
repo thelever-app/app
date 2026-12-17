@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16. Dezember 2026';
-const COOKIES_UPDATED = '14. Dezember 2026';
-const PRIVACY_UPDATED = '16. Dezember 2026';
+const COOKIES_UPDATED = '17. Dezember 2026';
+const PRIVACY_UPDATED = '17. Dezember 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,6 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Zur Moderation (rechtliche Pflicht aus dem Gesetz über digitale Dienste und berechtigtes Interesse an einem sicheren Dienst, Art. 6 Abs. 1 lit. c und f): das Dilemma oder der Spitzname, den du meldest, der Grund und dein Kommentar, ohne dass jemand in der Gruppe erfährt, dass du es gemeldet hast; wenn dein Spitzname gemeldet wird, der Spitzname und unsere Entscheidung; wenn du über die Website rechtswidrige Inhalte meldest, was du uns schreibst und, wenn du sie uns gibst, dein Name und deine E-Mail, damit wir dir antworten können; und die Mitteilungen zu jeder Entscheidung.',
         '- Um deine Anfragen zu bearbeiten (Art. 6 Abs. 1 lit. c): deine E-Mail, dein Anliegen und der Code für Anfragen, den wir dir beim ersten Öffnen der App geben und den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst.',
         '- Damit eine Löschung nicht rückgängig gemacht wird, wenn wir eine Sicherung wiederherstellen (Art. 6 Abs. 1 lit. c und Art. 17): deine anonyme Kennung, der Grund der Löschung und wann du sie beantragt hast und wann sie abgeschlossen war.',
+        '- Um zu erfahren, was du von TheLever hältst, und es zu verbessern, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): die Bewertung und den Kommentar, die du uns unter „Sag uns deine Meinung“ gibst, wo du sie uns gegeben hast (am Ende eines Spiels, beim Ergebnis des Dilemmas des Tages oder in den Einstellungen), die Sprache, die Stimmung des Spiels oder des Dilemmas des Tages und die Version der App, verknüpft mit deiner Kennung. Sie zu geben ist freiwillig, und dein Kommentar braucht keine personenbezogenen Daten über dich oder andere. Wann wir dich danach fragen, wird mit den Nutzungsdaten aufgezeichnet, auf derselben Grundlage und mit derselben Möglichkeit zu widersprechen. Du kannst widersprechen, dass wir deine Meinung speichern, indem du uns mit deinem Code für Anfragen schreibst, und wir löschen sie.',
         '- Wenn du uns mit einer Spende auf Ko-fi unterstützt (Ko-fi Labs Limited, Vereinigtes Königreich): Ko-fi gibt uns deinen Namen oder Nutzernamen, deine E-Mail, den Betrag und die Nachricht, die du schreibst. Wir nutzen sie, um deine Spende abzuwickeln und dir zu danken, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f), und um unsere steuerlichen Pflichten zu erfüllen (Art. 6 Abs. 1 lit. c). Wir verbinden sie nicht mit deiner Kennung oder mit irgendetwas, das du in der App tust. Ko-fi und wer die Zahlung abwickelt (PayPal oder Stripe) verarbeiten deine Daten in eigener Verantwortung, nach ihren eigenen Richtlinien.',
       ],
     },
@@ -196,6 +197,7 @@ export const appPrivacy: OwnPage = {
         '- Dein Spitzname und dein Platz im Verlauf der anderen: bis du deine Daten löschst oder die Einwilligung zum Spiel widerrufst; danach erscheinst du als „Spieler“.',
         '- Deine Dilemmas, mit ihren Versionen, ihren Übersetzungen und ihren Statistiken: bis du sie löschst, deine Daten löschst oder 24 Monate die App nicht öffnest. Wenn jemand eines gemeldet hatte, entfernen wir es beim Löschen und bewahren seinen Text ohne jede Verbindung zu dir zusammen mit der Meldung auf.',
         '- Nutzungsdaten mit deiner Kennung: 13 Monate; danach nur Summen, die dich nicht identifizieren.',
+        '- Deine Meinung: 13 Monate ab dem Zeitpunkt, an dem du sie uns gibst, es sei denn, du löschst vorher deine Daten oder widersprichst.',
         '- Die Zahl der ersten Aufrufe der App nach Land: 24 Monate.',
         '- Meldungen, Hinweise auf rechtswidrige Inhalte, Moderationsentscheidungen und ihre Mitteilungen, deine Anfragen mit unseren Antworten und das Register deiner Löschungen: 3 Jahre. Wenn du deine Daten löschst, haben die Meldungen und Hinweise, die du gemacht hast, keinerlei Verbindung mehr zu dir.',
         '- Deine Cookie-Auswahl: was der Cookie-Manager von Google festlegt, höchstens 13 Monate.',
@@ -210,7 +212,7 @@ export const appPrivacy: OwnPage = {
         '- Unter „Deine Berechtigungen“ die Einwilligung zum Spiel jederzeit widerrufen, ohne dass das die bisherige Verarbeitung berührt: Du kannst dann keine Räume erstellen oder betreten, bis du sie erneut gibst, und wir löschen, was du in den noch nicht gelöschten Spielen geantwortet hast, und den Verlauf in deinem Konto; deine „Gutes Dilemma“ und die Vermerke deiner Einzelabstimmungen bleiben. Außerdem der Nutzungsanalyse widersprechen.',
         '- Unter „Meine Daten löschen“ deine Daten löschen: Dein Handy ist sofort wie neu, und wir löschen alles, was mit deiner Kennung verbunden ist, und, wenn du ein Konto hast, das Konto mit seiner E-Mail und allem, was damit verbunden ist, innerhalb weniger Stunden und spätestens innerhalb eines Monats, außer dem minimalen Nachweis dessen, was du akzeptiert hast, und dem deiner Löschung.',
         'Wenn du die Einwilligung widerrufst oder deine Daten löschst, wird dein Spitzname in den Räumen, die noch gespeichert sind, zu „Spieler“, und in an die Gruppe gesendeten Spielen löschen wir, was du geantwortet hast, und dein Spitzname wird zu „Spieler“ und ist wieder frei. In deinen Ligen löschen wir deinen Spitznamen, deine Antworten, was die anderen über dich vorhergesagt haben, deine Punkte und was die Titel der Woche über dich zählen, und wenn du eine verwaltet hast, geht sie an die Person, die am längsten dabei ist. Deine Stimme zum Dilemma des Tages wird ebenfalls gelöscht und zählt ohne Namen weiter in der Zählung der Welt. Im Verlauf der anderen wird dein Spitzname zu „Spieler“. Außerdem verlässt du die Weltrangliste: Wir löschen deine Punkte, deinen Spitznamen und deinen Avatar.',
-        'Für alles andere, etwa eine Kopie deiner Daten oder die Berichtigung deines Alters, schreib an privacidad@thelever.app mit dem Code, den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst: Nur so wissen wir, dass die Anfrage von dir stammt. Wenn du uns nur über die Website etwas gemeldet hast, schreib uns von der E-Mail-Adresse, die du uns gegeben hast. Wir antworten innerhalb von höchstens einem Monat. Die Kopie enthält deine Punkte für jeden Tag und jede Woche in der Weltrangliste und den Spitznamen und Avatar, mit denen du darin erscheinst.',
+        'Für alles andere, etwa eine Kopie deiner Daten oder die Berichtigung deines Alters, schreib an privacidad@thelever.app mit dem Code, den du unter Einstellungen → Datenschutz und Daten → Deine Daten siehst: Nur so wissen wir, dass die Anfrage von dir stammt. Wenn du uns nur über die Website etwas gemeldet hast, schreib uns von der E-Mail-Adresse, die du uns gegeben hast. Wir antworten innerhalb von höchstens einem Monat. Die Kopie enthält deine Punkte für jeden Tag und jede Woche in der Weltrangliste und den Spitznamen und Avatar, mit denen du darin erscheinst. Sie enthält auch die Meinungen, die du uns gegeben hast.',
         'Wenn du meinst, dass wir deine Daten nicht richtig behandelt haben, kannst du dich bei der spanischen Datenschutzbehörde (aepd.es) oder bei der Behörde deines Landes beschweren.',
       ],
     },
@@ -353,6 +355,12 @@ export const appCookies: OwnPage = {
             'thelever.supportCardClosed',
             'TheLever',
             'Dass du die Karte zur Unterstützung von TheLever geschlossen hast',
+            'Ebenso',
+          ],
+          [
+            'thelever.feedbackRequest',
+            'TheLever',
+            'Welches Spiel oder Dilemma des Tages du zuerst beendet hast und ob wir dich schon nach deiner Meinung gefragt haben, um ab dem zweiten danach zu fragen und nicht noch einmal',
             'Ebenso',
           ],
           [

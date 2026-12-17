@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de dezembro de 2026';
-const COOKIES_UPDATED = '14 de dezembro de 2026';
-const PRIVACY_UPDATED = '16 de dezembro de 2026';
+const COOKIES_UPDATED = '17 de dezembro de 2026';
+const PRIVACY_UPDATED = '17 de dezembro de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,6 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Para moderar (obrigação legal do Regulamento dos Serviços Digitais e interesse legítimo num serviço seguro, art. 6.1.c e 6.1.f): o dilema ou a alcunha que denuncias, o motivo e o teu comentário, sem dizer a ninguém do grupo que o denunciaste; se denunciarem a tua alcunha, a alcunha e a nossa decisão; se denunciares conteúdo ilegal a partir do site, o que nos contas e, se nos deres, o teu nome e o teu email para te respondermos; e os avisos de cada decisão.',
         '- Para tratar os teus pedidos (art. 6.1.c): o teu email, o que nos pedires e o código para pedidos que te damos quando abres a app pela primeira vez, que vês em Definições → Privacidade e dados → Os teus dados.',
         '- Para que um apagamento não se desfaça se restaurarmos uma cópia de segurança (art. 6.1.c e 17): o teu identificador anónimo, o motivo do apagamento e quando o pediste e quando terminou.',
+        '- Para conhecer a tua opinião sobre o TheLever e melhorá-lo, com base no interesse legítimo (art. 6.1.f): a pontuação e o comentário que nos dás em «Dá-nos a tua opinião», de onde no-la deste (ao terminar um jogo, no resultado do dilema do dia ou nas Definições), o idioma, o ambiente do jogo ou do dilema do dia e a versão da app, ligados ao teu identificador. Dá-la é voluntário, e o comentário não precisa de dados pessoais teus nem de outras pessoas. Quando ta pedimos fica registado com os dados de utilização, com a mesma base e a mesma forma de te opores. Podes opor-te a que guardemos a tua opinião escrevendo-nos com o teu código para pedidos, e apagamo-la.',
         '- Se nos apoiares com um donativo no Ko-fi (Ko-fi Labs Limited, Reino Unido): o Ko-fi dá-nos o teu nome ou nome de utilizador, o teu email, o montante e a mensagem que escreveres. Usamo-los para gerir e agradecer o teu donativo, com base no interesse legítimo (art. 6.1.f), e para cumprir as nossas obrigações fiscais (art. 6.1.c). Não os ligamos ao teu identificador nem a nada do que fazes na app. O Ko-fi e quem processa o pagamento (PayPal ou Stripe) tratam os teus dados por conta própria, segundo as suas políticas.',
       ],
     },
@@ -196,6 +197,7 @@ export const appPrivacy: OwnPage = {
         '- A tua alcunha e a tua posição no histórico dos outros: até apagares os teus dados ou retirares o consentimento do jogo; depois apareces como «Jogador».',
         '- Os teus dilemas, com as suas versões, as suas traduções e as suas estatísticas: até os apagares, apagares os teus dados ou passares 24 meses sem abrir a app. Se alguém tinha denunciado um, ao apagá-lo retiramo-lo e conservamos o seu texto, sem qualquer ligação a ti, com a denúncia.',
         '- Os dados de utilização com o teu identificador: 13 meses; depois, só totais que não te identificam.',
+        '- A tua opinião: 13 meses desde que no-la dás, salvo se antes apagares os teus dados ou te opuseres.',
         '- A contagem de primeiras entradas por país: 24 meses.',
         '- As denúncias, as decisões de moderação e os seus avisos, os teus pedidos com as nossas respostas e o registo dos teus apagamentos: 3 anos. Se apagares os teus dados, as denúncias que fizeste ficam sem qualquer ligação a ti.',
         '- As tuas escolhas de cookies: o que o gestor de cookies da Google definir, no máximo 13 meses.',
@@ -210,7 +212,7 @@ export const appPrivacy: OwnPage = {
         '- Em «As tuas permissões», retirar o consentimento do jogo quando quiseres, sem afetar o que já foi tratado: não poderás criar salas nem entrar nelas até o dares de novo, e apagamos o que respondeste nos jogos que ainda não foram apagados e o histórico da tua conta; os teus «Bom dilema» e as marcas dos teus votos sozinho ficam. Também te podes opor à análise de utilização.',
         '- Em «Apagar os meus dados», apagá-los: o teu telemóvel fica como novo no momento e apagamos tudo o que está ligado ao teu identificador e, se tiveres conta, a conta com o seu email e o que lhe está ligado, em poucas horas, e no máximo num mês, exceto o registo mínimo do que aceitaste e o do teu apagamento.',
         'Se retirares o consentimento ou apagares os teus dados, nas salas que ainda se conservam a tua alcunha passa a «Jogador» e, nos jogos enviados ao grupo, apagamos o que respondeste e a tua alcunha passa a «Jogador» e fica livre. Nas tuas ligas apagamos a tua alcunha, o que respondeste, o que os outros previram de ti, os teus pontos e o que contam de ti os títulos da semana, e se geria uma, passa a quem está nela há mais tempo. O teu voto no dilema do dia também é apagado e continua a contar na contagem do mundo sem nome. No histórico dos outros, a tua alcunha passa a «Jogador». Também sais da classificação mundial: apagamos os teus pontos, a tua alcunha e o teu avatar.',
-        'Para tudo o resto, como pedir uma cópia dos teus dados ou corrigir a tua idade, escreve para privacidad@thelever.app com o código que vês em Definições → Privacidade e dados → Os teus dados: é o que nos permite saber que o pedido é teu. Se só nos denunciaste algo a partir do site, escreve-nos a partir do email que nos deste. Respondemos no máximo num mês. A cópia inclui os teus pontos de cada dia e de cada semana na classificação mundial e a alcunha e o avatar com que lá apareces.',
+        'Para tudo o resto, como pedir uma cópia dos teus dados ou corrigir a tua idade, escreve para privacidad@thelever.app com o código que vês em Definições → Privacidade e dados → Os teus dados: é o que nos permite saber que o pedido é teu. Se só nos denunciaste algo a partir do site, escreve-nos a partir do email que nos deste. Respondemos no máximo num mês. A cópia inclui os teus pontos de cada dia e de cada semana na classificação mundial e a alcunha e o avatar com que lá apareces. Também inclui as opiniões que nos deste.',
         'Se achares que não tratámos bem os teus dados, podes reclamar junto da Agência Espanhola de Proteção de Dados (aepd.es) ou da autoridade do teu país.',
       ],
     },
@@ -353,6 +355,12 @@ export const appCookies: OwnPage = {
             'thelever.supportCardClosed',
             'TheLever',
             'Que fechaste o cartão para apoiar o TheLever',
+            'Igual',
+          ],
+          [
+            'thelever.feedbackRequest',
+            'TheLever',
+            'Que jogo ou dilema do dia terminaste primeiro e se já te pedimos a tua opinião, para ta pedir a partir do segundo e não ta voltar a pedir',
             'Igual',
           ],
           [

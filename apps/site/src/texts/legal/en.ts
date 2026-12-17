@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 December 2026';
-const COOKIES_UPDATED = '14 December 2026';
-const PRIVACY_UPDATED = '16 December 2026';
+const COOKIES_UPDATED = '17 December 2026';
+const PRIVACY_UPDATED = '17 December 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -137,6 +137,7 @@ export const appPrivacy: OwnPage = {
         '- To moderate (legal obligation under the Digital Services Act and legitimate interest in a safe service, art. 6.1.c and 6.1.f): the dilemma or nickname you report, the reason and your comment, without telling anyone in the group that you reported it; if your nickname is reported, the nickname and our decision; if you report illegal content from the website, what you tell us and, if you give them to us, your name and email so we can reply; and the notices of each decision.',
         '- To handle your requests (art. 6.1.c): your email, what you ask us and the request code we give you when you first open the app, which you can see in Settings → Privacy and data → Your data.',
         '- So that a deletion is not undone if we restore a backup (art. 6.1.c and 17): your anonymous identifier, the reason for the deletion, and when you asked for it and when it was completed.',
+        '- To learn what you think of TheLever and improve it, on the basis of legitimate interest (art. 6.1.f): the rating and the comment you give us in “Give us your feedback”, where you gave it (at the end of a game, on the result of the daily dilemma or in Settings), the language, the ambience of the game or of the daily dilemma and the version of the app, linked to your identifier. Giving it is optional, and your comment does not need any personal data about you or anyone else. When we ask you for it is recorded with the usage data, on the same basis and with the same way to object. You can object to us keeping your feedback by writing to us with your request code, and we erase it.',
         '- If you support us with a donation on Ko-fi (Ko-fi Labs Limited, United Kingdom): Ko-fi gives us your name or username, your email, the amount and the message you write. We use them to handle and thank you for your donation, on the basis of legitimate interest (art. 6.1.f), and to meet our tax obligations (art. 6.1.c). We do not link them to your identifier or to anything you do in the app. Ko-fi and whoever processes the payment (PayPal or Stripe) process your data on their own account, under their own policies.',
       ],
     },
@@ -195,6 +196,7 @@ export const appPrivacy: OwnPage = {
         '- Your nickname and position in the history of the others: until you delete your data or withdraw the game consent; after that you appear as “Player”.',
         '- Your dilemmas, with their versions, their translations and their statistics: until you delete them, delete your data or spend 24 months without opening the app. If someone had reported one, when you delete it we withdraw it and keep its text, with no link to you, together with the report.',
         '- Usage data with your identifier: 13 months; after that, only totals that do not identify you.',
+        '- Your feedback: 13 months from when you give it, unless you delete your data or object before then.',
         '- The count of first entries by country: 24 months.',
         '- Reports, notices of illegal content, moderation decisions and their notices, your requests with our answers and the record of your deletions: 3 years. If you delete your data, the reports and notices you made are left with no link to you.',
         '- Your cookie choices: what Google’s cookie manager sets, 13 months at most.',
@@ -209,7 +211,7 @@ export const appPrivacy: OwnPage = {
         '- In “Your permissions”, withdraw the game consent whenever you want, without affecting what was already processed: you will not be able to create or join rooms until you give it again, and we delete what you answered in the games that have not been deleted yet and the history in your account; your “Good dilemma” likes and the marks of your solo votes stay. You can also object to analytics.',
         '- In “Delete my data”, delete it: your phone is left as new at once and we delete everything linked to your identifier and, if you have an account, the account with its email and what is linked to it, within hours, and within one month at most, except the minimal record of what you accepted and the record of your deletion.',
         'If you withdraw the consent or delete your data, your nickname becomes “Player” in the rooms that are still kept, and in games sent to the group we delete what you answered and your nickname becomes “Player” and is free again. In your leagues we delete your nickname, what you answered, what the others predicted about you, your points and what the titles of the week count about you, and if you managed one, it passes to whoever has been in it longest. Your vote on the daily dilemma is deleted too, and keeps counting in the world count without a name. In the history of the others, your nickname becomes “Player”. You also leave the world ranking: we delete your points, your nickname and your avatar.',
-        'For anything else, such as asking for a copy of your data or correcting your age, write to privacidad@thelever.app with the code you see in Settings → Privacy and data → Your data: it is what lets us know the request is yours. If you only reported something to us from the website, write from the email you gave us. We answer within one month at most. The copy includes your points for each day and each week in the world ranking and the nickname and avatar you appear with in it.',
+        'For anything else, such as asking for a copy of your data or correcting your age, write to privacidad@thelever.app with the code you see in Settings → Privacy and data → Your data: it is what lets us know the request is yours. If you only reported something to us from the website, write from the email you gave us. We answer within one month at most. The copy includes your points for each day and each week in the world ranking and the nickname and avatar you appear with in it. It also includes the feedback you gave us.',
         'If you think we have not handled your data properly, you can complain to the Spanish Data Protection Agency (aepd.es) or to the authority of your country.',
       ],
     },
@@ -352,6 +354,12 @@ export const appCookies: OwnPage = {
             'thelever.supportCardClosed',
             'TheLever',
             'That you closed the card to support TheLever',
+            'The same',
+          ],
+          [
+            'thelever.feedbackRequest',
+            'TheLever',
+            'Which game or daily dilemma you finished first and whether we already asked for your feedback, to ask for it from the second one on and not ask again',
             'The same',
           ],
           [
