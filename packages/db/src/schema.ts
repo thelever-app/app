@@ -9,6 +9,7 @@ import type {
   VersionSnapshot,
   Visibility,
 } from '@thelever-app/dilemmas';
+import type { FeedbackMoment } from '@thelever-app/feedback';
 import type {
   Category as RoomCategory,
   DilemmaType as RoomDilemmaType,
@@ -771,6 +772,18 @@ export interface Database {
     /** Written as JSON text, like the predictions. */
     fact: ColumnType<AnalyticsFact, string, string>;
   };
+  /** What each identity told the team, kept 13 months. */
+  feedback: {
+    id: string;
+    identity: string;
+    given_at: Date;
+    rating: number;
+    comment: string | null;
+    moment: FeedbackMoment;
+    language: string;
+    ambience: string | null;
+    web_version: string | null;
+  };
   /** The last version of each legal document each identity accepted, and when. */
   legal_acceptances: {
     identity: string;
@@ -801,6 +814,9 @@ export type ConsentTables = Pick<Database, 'legal_acceptances' | 'analytics_obje
 
 /** The tables of Analytics: only its adapters read or write them. */
 export type AnalyticsTables = Pick<Database, 'analytics_events'>;
+
+/** The tables of Feedback: only its adapters read or write them. */
+export type FeedbackTables = Pick<Database, 'feedback'>;
 
 /** The tables of Moderation: only its adapters read or write them. */
 export type ModerationTables = Pick<

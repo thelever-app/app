@@ -65,3 +65,21 @@ describe('PostgresAnalyticsEventRepository with the sent games', () => {
     expect(kept.map(({ fact }) => fact.kind)).toEqual(facts.map(({ kind }) => kind));
   });
 });
+
+describe('PostgresAnalyticsEventRepository with the feedback', () => {
+  it('should keep that the player was asked for feedback, and where', async () => {
+    // Arrange
+    await emptyTables(database.db());
+    const repository = new PostgresAnalyticsEventRepository(database.db());
+    const offered: AnalyticsEvent = {
+      ...eventOf('event-1'),
+      fact: { kind: 'feedback-offered', moment: 'daily-result' },
+    };
+
+    // Act
+    await repository.record(offered);
+
+    // Assert
+    expect(await repository.ofIdentity('identity-1')).toEqual([offered]);
+  });
+});

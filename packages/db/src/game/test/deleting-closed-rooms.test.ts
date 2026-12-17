@@ -44,8 +44,9 @@ const GAME_DATA = [
  * The tables that do not hang from any room, so they stay when one is deleted: the
  * dilemmas, the likes, the instances of the room server, the first access and the legal
  * documents each identity accepted, the reports of dilemmas, which Moderation keeps 3 years, the
- * deletion log, the objections to product analytics and the analytics events. What the games
- * played of the private dilemmas stays too, without who, for the statistics of their creators.
+ * deletion log, the objections to product analytics, the analytics events and the feedback. What
+ * the games played of the private dilemmas stays too, without who, for the statistics of their
+ * creators.
  * Counters and the history go here when they come. The sent games have no room: they are deleted on
  * their own, a day after they close.
  */
@@ -77,6 +78,7 @@ const KEPT = [
   'data_deletions',
   'analytics_objections',
   'analytics_events',
+  'feedback',
   'instances',
   'dilemma_likes',
   'first_accesses',
