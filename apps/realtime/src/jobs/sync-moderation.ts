@@ -28,6 +28,8 @@ import {
 import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
 import { SystemClock } from '../rooms/system-clock.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
+import { AnthropicTranslator } from '../translation/anthropic-translator.ts';
+import { FirebaseAccountEmails } from '../identity/firebase-account-emails.ts';
 import { AnthropicFactsTranslator } from './sync-moderation/anthropic-facts-translator.ts';
 import { GitHubIssueTracker } from './sync-moderation/github-issue-tracker.ts';
 import { personalDataUseCases } from '../composition/privacy.ts';
@@ -63,12 +65,18 @@ const database = await openDatabase<Database>(databaseConfigFrom(process.env), {
   logger,
 });
 const db = database.db;
+const anthropic = new Anthropic({ apiKey: required('ANTHROPIC_API_KEY') });
+const auth = getAuth(initializeApp({ projectId }));
 
 let failed = false;
 try {
   const issues = new PostgresIssueRepository(db);
   const outbox = new PostgresOutbox(db);
-  const dilemmas = catalogDilemmasForModeration(new PostgresDilemmaRepository(db));
+  // A version of a private dilemma the team approves is translated into every language.
+  const dilemmas = catalogDilemmasForModeration(
+    new PostgresDilemmaRepository(db),
+    new AnthropicTranslator(anthropic.messages),
+  );
   const tracker = new GitHubIssueTracker({
     repository: required('MODERATION_REPOSITORY'),
     token: required('GITHUB_TOKEN'),
@@ -88,7 +96,14 @@ try {
   // The job serves no connection: the repository never saves one under this name.
   const rooms = new PostgresRoomRepository(db, 'sync-moderation');
   await syncModeration({
-    sendIssueEvent: new SendIssueEventUseCase({ issues, outbox, tracker, mailer, dilemmas }),
+    sendIssueEvent: new SendIssueEventUseCase({
+      issues,
+      outbox,
+      tracker,
+      mailer,
+      dilemmas,
+      accounts: new FirebaseAccountEmails(auth),
+    }),
     getUndecidedIssues: new GetUndecidedIssuesUseCase(issues),
     readDecision: new ReadDecisionUseCase({
       issues,
@@ -101,9 +116,7 @@ try {
         new PostgresWorldNicknameRepository(db),
       ),
       notices: new PostgresModerationNoticeRepository(db),
-      translator: new AnthropicFactsTranslator(
-        new Anthropic({ apiKey: required('ANTHROPIC_API_KEY') }).messages,
-      ),
+      translator: new AnthropicFactsTranslator(anthropic.messages),
       idGenerator: new RandomIdGenerator(),
       clock: new SystemClock(),
     }),
@@ -119,7 +132,7 @@ try {
 try {
   const { deletionsToErase, erasePersonalData: erase } = personalDataUseCases(
     privacyDependenciesIn(db, 'sync-moderation'),
-    new FirebaseAuthUsers(getAuth(initializeApp({ projectId }))),
+    new FirebaseAuthUsers(auth),
   );
   await erasePersonalData(
     {

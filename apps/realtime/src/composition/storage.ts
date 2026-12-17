@@ -62,6 +62,7 @@ import type {
   GameRepository,
   HistoryRepository,
   PlayerNotifier,
+  PrivatePlayQueries,
   LeagueDayRepository,
   LeagueRepository,
   RoomRepository,
@@ -120,6 +121,8 @@ export interface StorageAdapters {
   readonly worldResults: WorldResultRepository;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
+  /** What the private dilemmas played in the games add up to, which outlives the rooms. */
+  readonly privatePlays: PrivatePlayQueries;
   /** The sent games, which have no room. */
   readonly sentGameRepository: SentGameRepository;
   /** The leagues and their days. */
@@ -172,6 +175,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     await dailySchedule.replace(await seedSchedule(dilemmaRepository, seeds, new Date()));
     const leagueDayRepository = new InMemoryLeagueDayRepository();
     const worldPoints = new InMemoryWorldPointsRepository();
+    const gameRepository = new InMemoryGameRepository();
     return {
       dilemmaRepository,
       dilemmaQueries: dilemmaRepository,
@@ -179,7 +183,8 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
         async (id) => (await dilemmaRepository.findById(id))?.version,
       ),
       roomRepository: new InMemoryRoomRepository(),
-      gameRepository: new InMemoryGameRepository(),
+      gameRepository,
+      privatePlays: gameRepository,
       sentGameRepository: new InMemorySentGameRepository(),
       leagueRepository: new InMemoryLeagueRepository(leagueDayRepository),
       leagueDayRepository,
@@ -212,6 +217,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     worldResults: new PostgresWorldResultRepository(db),
     roomRepository: new PostgresRoomRepository(db, instanceId),
     gameRepository: new PostgresGameRepository(db),
+    privatePlays: new PostgresGameRepository(db),
     sentGameRepository: new PostgresSentGameRepository(db),
     leagueRepository: new PostgresLeagueRepository(db),
     leagueDayRepository: new PostgresLeagueDayRepository(db),

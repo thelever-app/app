@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import Anthropic from '@anthropic-ai/sdk';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -10,6 +11,7 @@ import {
 import { initializeApp } from 'firebase-admin/app';
 import { getAppCheck } from 'firebase-admin/app-check';
 import { getAuth } from 'firebase-admin/auth';
+import { LanguageTagTranslator } from '@thelever-app/dilemmas/in-memory';
 import { CONTACT_EMAIL } from '@thelever-app/moderation';
 import { createTransport } from 'nodemailer';
 import { composeRealtimeServer } from './composition/index.ts';
@@ -17,6 +19,9 @@ import { MailedSignInLinkEmails } from './email/mailed-sign-in-link-emails.ts';
 import { outboxTransport } from './email/outbox-transport.ts';
 import { SmtpMailer } from './email/smtp-mailer.ts';
 import { DbIpCountryLookup, NoCountryLookup } from './first-access/country-lookup.ts';
+import { AnthropicDilemmaFilter } from './moderation/anthropic-dilemma-filter.ts';
+import { FileScriptedDilemmaFilter } from './moderation/file-scripted-dilemma-filter.ts';
+import { AnthropicTranslator } from './translation/anthropic-translator.ts';
 import { PING_INTERVAL_MS } from './rooms/sockets/heartbeat.ts';
 import { BEAT_EVERY_MS, SILENT_AFTER_MS } from './rooms/silent-instances.ts';
 import { OpenAccess } from './identity/access-gate.ts';
@@ -95,7 +100,21 @@ if (!smtpHost) logger.info('the emails go to the outbox', { outbox });
 // none locally, where the app does not offer the reminder.
 const noticesPublicKey = process.env.VAPID_PUBLIC_KEY;
 
+// Dev and prod review, classify and translate the dilemmas the players write with Claude, with the
+// key Secret Manager keeps as anthropic-api-key. Locally and in the e2e, without the key, the
+// filter says what the JSON file of DILEMMA_FILTER_SCRIPT says of each word, and approves every
+// other dilemma for everyone; the translator writes the language in front.
+const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
+const anthropic = anthropicKey ? new Anthropic({ apiKey: anthropicKey }) : null;
+const filterScript =
+  process.env.DILEMMA_FILTER_SCRIPT ?? join(tmpdir(), 'thelever-dilemma-filter.json');
+if (!anthropic) logger.info('the dilemmas of the players follow a script', { filterScript });
+
 const server = await composeRealtimeServer({
+  dilemmaFilter: anthropic
+    ? new AnthropicDilemmaFilter(anthropic.messages)
+    : new FileScriptedDilemmaFilter(filterScript),
+  translator: anthropic ? new AnthropicTranslator(anthropic.messages) : new LanguageTagTranslator(),
   ...(noticesPublicKey && { noticesPublicKey }),
   tokenVerifier,
   identityProvider: new FirebaseAuthUsers(getAuth(firebase)),

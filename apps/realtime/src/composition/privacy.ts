@@ -25,6 +25,7 @@ import {
   ForgetWorldRankingOfUseCase,
   type DailyReminderRepository,
   type DailyVoteRepository,
+  type DilemmaRepository,
   type WorldNicknameRepository,
   type WorldPointsRepository,
   type WorldResultRepository,
@@ -85,6 +86,7 @@ import {
   SendersWithEmailUseCase,
 } from '@thelever-app/moderation';
 import { MeteredUsage } from '../telemetry/metered-usage.ts';
+import { deleteDilemma } from './my-dilemmas.ts';
 
 /** Every store of personal data, wherever the server and the jobs keep them. */
 export interface PrivacyDependencies {
@@ -96,6 +98,8 @@ export interface PrivacyDependencies {
   readonly accounts: AccountRepository;
   /** The history of the accounts, which forgets the nickname of a player whose data go. */
   readonly history: HistoryRepository;
+  /** The dilemmas each player created, which go with their data. */
+  readonly dilemmaRepository: DilemmaRepository;
   readonly worldResults: WorldResultRepository;
   readonly dailyVotes: DailyVoteRepository;
   readonly dailyReminders: DailyReminderRepository;
@@ -234,6 +238,7 @@ export function personalDataUseCases(
         dailyReminders,
         worldPoints,
         worldNicknames,
+        dependencies.dilemmaRepository,
       ),
       new EraseDilemmasDataUseCase(
         worldResults,
@@ -241,6 +246,7 @@ export function personalDataUseCases(
         dailyReminders,
         worldPoints,
         worldNicknames,
+        deleteDilemma(dependencies),
       ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),

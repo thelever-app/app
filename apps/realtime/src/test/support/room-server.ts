@@ -8,6 +8,8 @@ import {
 } from '@thelever-app/protocol';
 import WebSocket from 'ws';
 import { SEED_DILEMMAS } from '@thelever-app/dilemmas/seed';
+import { LanguageTagTranslator } from '@thelever-app/dilemmas/in-memory';
+import { ScriptedDilemmaFilter } from '@thelever-app/moderation/in-memory';
 import { composeRealtimeServer, type Storage } from '../../composition/index.ts';
 import type { AppPage } from '../../sent-games/app-page.ts';
 import { type CountryLookup, NoCountryLookup } from '../../first-access/country-lookup.ts';
@@ -102,6 +104,8 @@ export async function composedHttpServer({
     logger: new ConsoleLogger(),
     webOrigins: [WEB_ORIGIN],
     countryLookup: new NoCountryLookup(),
+    dilemmaFilter: new ScriptedDilemmaFilter(),
+    translator: new LanguageTagTranslator(),
   });
   const server = await onLoopback(http);
   const { port } = server.address() as AddressInfo;
@@ -132,6 +136,8 @@ export async function startRoomServer({
   countryLookup = new NoCountryLookup() as CountryLookup,
   /** Tighter limits of the sockets, so a test reaches them without waiting. */
   socketLimits = {} as Partial<SocketLimits>,
+  /** What the automatic filter says of the dilemmas the players write: approved for everyone. */
+  dilemmaFilter = new ScriptedDilemmaFilter(),
 } = {}) {
   const composed = await composeRealtimeServer({
     tokenVerifier,
@@ -146,6 +152,8 @@ export async function startRoomServer({
     webOrigins: [WEB_ORIGIN],
     countryLookup,
     socketLimits,
+    dilemmaFilter,
+    translator: new LanguageTagTranslator(),
   });
   const { http: server, sockets } = composed;
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -209,13 +217,10 @@ export async function gameInDecisionPhase(server: {
   // Anonymous, so an answer is only the vote.
   ana.send({ type: 'change-settings', changes: { variant: 'anonymous' } });
   await ana.next('room-state');
-  ana.send({
-    type: 'change-settings',
-    changes: {
-      rounds: SEED_DILEMMAS.map(({ id }) => ({ origin: 'specific' as const, dilemmaId: id })),
-    },
-  });
-  await ana.next('room-state');
+  await putInRounds(
+    ana,
+    SEED_DILEMMAS.map(({ id }) => id),
+  );
   ana.send({ type: 'start-game' });
   const { gameId, dilemmas } = await ana.next('game-state');
   const before = server.openSockets();
@@ -223,6 +228,25 @@ export async function gameInDecisionPhase(server: {
   await ana.closed();
   while (server.openSockets() >= before) await new Promise((resolve) => setTimeout(resolve, 5));
   return { roomId, gameId, dilemmas };
+}
+
+/**
+ * The rounds of the room become one specific round per dilemma, and the client puts each dilemma
+ * in its round, waiting for the room state after each change.
+ */
+export async function putInRounds(
+  client: TestClient,
+  dilemmaIds: readonly string[],
+): Promise<void> {
+  client.send({
+    type: 'change-rounds',
+    rounds: dilemmaIds.map(() => ({ origin: 'specific' as const })),
+  });
+  const { rounds } = await client.next('room-state');
+  for (const [index, { roundId }] of rounds.entries()) {
+    client.send({ type: 'choose-round-dilemma', roundId, dilemmaId: dilemmaIds[index]! });
+    await client.next('room-state');
+  }
 }
 
 /** A client of the room server that keeps every message it receives, already validated. */

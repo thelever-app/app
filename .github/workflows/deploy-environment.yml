@@ -98,16 +98,18 @@ jobs:
       # The browsers subscribe to the notices of the daily reminder with the public key of the
       # environment, a variable of its GitHub environment; the hourly job signs them with the
       # private one, which Secret Manager keeps as vapid-private-key.
+      # The dilemmas the players write are reviewed, classified and translated by Claude, with the
+      # key Secret Manager keeps as anthropic-api-key.
       - name: Deploy the room server
         env:
           VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
         run: |
-          mail_secret="SMTP_PASSWORD=noreply-smtp-password:latest"
+          env_secrets="SMTP_PASSWORD=noreply-smtp-password:latest,ANTHROPIC_API_KEY=anthropic-api-key:latest"
           gate_env=",ACCESS_CODE_FILE=/secrets/access-code/value"
-          secrets="/secrets/access-code/value=access-code:latest,$mail_secret"
+          secrets="/secrets/access-code/value=access-code:latest,$env_secrets"
           if [ "$ENVIRONMENT" = prod ]; then
             gate_env=""
-            secrets="$mail_secret"
+            secrets="$env_secrets"
           fi
           gcloud run deploy realtime --project "$PROJECT" --region europe-southwest1 \
             --image "$(cat image.txt)" \

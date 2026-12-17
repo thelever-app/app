@@ -153,6 +153,9 @@ importers:
       '@thelever-app/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@thelever-app/evals':
+        specifier: workspace:*
+        version: link:../../packages/evals
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -392,6 +395,10 @@ importers:
         version: link:../config
 
   packages/evals:
+    dependencies:
+      '@thelever-app/moderation':
+        specifier: workspace:*
+        version: link:../moderation
     devDependencies:
       '@thelever-app/config':
         specifier: workspace:*
@@ -1701,8 +1708,8 @@ packages:
   '@material-symbols/svg-500@0.47.6':
     resolution: {integrity: sha512-3JktC4eI9wcU6mNasjezkU+wr/PtJL6Zzqr/Fd9kyN2OabU0lKUDHzymVB3lmnDMEIkz+WsaZ8JpPNAW00egDg==}
 
-  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261130':
-    resolution: {integrity: sha512-JcUN4GgOQ7biUNb5HFQUbx9TQnOtFBMbKlCboZR7Y38RpHhI44CYoABafiO4jZg6xTIvU0deHNbDh3h4mb+GFg==}
+  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261201':
+    resolution: {integrity: sha512-cCt9E1Tmadqm/9alk/WvVYF0g1k6SXpU40en9JjAPD5fGSp+++rKrzR+wKbueUegqyQ3sokc/u8mxKD6+ACKVw==}
 
   '@maxim_mazurok/gapi.client.discovery-v1@0.7.20200806':
     resolution: {integrity: sha512-riyqpg72xKEGq/J0537prHI8MBKW7EnXrtoOkqWR+MJ+INP5v84GLIIt/NNZn8njtjO7UQyyisCa58YgQXJYGg==}
@@ -8107,7 +8114,7 @@ snapshots:
 
   '@material-symbols/svg-500@0.47.6': {}
 
-  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261130':
+  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261201':
     dependencies:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
@@ -9374,7 +9381,7 @@ snapshots:
 
   '@types/gapi.client.androidpublisher@3.0.2':
     dependencies:
-      '@maxim_mazurok/gapi.client.androidpublisher-v3': 0.5.20261130
+      '@maxim_mazurok/gapi.client.androidpublisher-v3': 0.5.20261201
 
   '@types/gapi.client.discovery-v1@0.0.4':
     dependencies:

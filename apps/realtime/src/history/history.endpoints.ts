@@ -11,20 +11,13 @@ import {
   HistoryUploadRequestDto,
 } from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
-import { hasAccount, identityOf } from '../http/authentication.ts';
+import { accountOf } from '../http/authentication.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
 import { parseBody } from '../http/parse-body.ts';
-import { AccountRequiredError } from '../identity/account-errors.ts';
 import type { RunCommand } from '../rooms/run-command.ts';
 
 /** How many times a minute a device calls the history: it uploads it in parts when it signs in. */
 const HISTORY_CALLS_PER_MINUTE = 30;
-
-/** The identity of the caller, who must have an account. */
-function accountOf(res: Response): string {
-  if (!hasAccount(res)) throw new AccountRequiredError();
-  return identityOf(res);
-}
 
 /**
  * POST /history: the account keeps the games of the history the device kept, each once. Its

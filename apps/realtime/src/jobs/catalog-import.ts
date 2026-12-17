@@ -13,7 +13,7 @@ import { withdrawSeedDilemmas } from '@thelever-app/dilemmas/seed';
 import { LanguageDto } from '@thelever-app/protocol';
 import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
-import { AnthropicTranslator } from './catalog-import/anthropic-translator.ts';
+import { AnthropicTranslator } from '../translation/anthropic-translator.ts';
 import { NotionCuratedCatalog } from './catalog-import/notion-curated-catalog.ts';
 
 // The Cloud Run job catalog-import, which a workflow of GitHub runs by hand in each environment, and
