@@ -183,6 +183,8 @@ import type {
   SaveDilemmaOutcome,
   DilemmaDraft,
   StatementOfReasonsView,
+  FeedbackOfferMoment,
+  FeedbackView,
 } from './driver.ts';
 import { roomsForDilemmas, SCRIPT_OF_THE_TESTS, TRAIT_WORDS } from './acceptance-my-dilemmas.ts';
 import { E2eLeagues, testDilemmaReading } from './e2e-leagues.ts';
@@ -588,6 +590,8 @@ const ADULT_BIRTH_YEAR = 1990;
 const PERSONALISED_ADS_KEY = 'thelever.personalisedAds';
 /** Where the web keeps when the offer to install the app was closed (install/install-offer-state.ts). */
 const INSTALL_OFFER_CLOSED_KEY = 'thelever.installOfferClosedAt';
+/** Test data: the device asks for feedback at the end of its second experience at most. */
+const FEEDBACK_ASKED_FROM_GAME = 2;
 /** Where the device keeps the games of its history, and the dilemmas it played. */
 const HISTORY_KEY = 'thelever.history';
 const PLAYED_DILEMMAS_KEY = 'thelever.playedDilemmas';
@@ -1128,7 +1132,11 @@ export class E2eDriver implements GameDriver {
     await this.answer(user);
     await this.answer(rival);
     while (!(await this.resultsScreenSeenBy(user))) await this.moveEveryoneOn(user);
-    while (!(await this.endOfTheGameSeenBy(user))) await this.moveEveryoneOn(user);
+    const watcher = this.#playerCalled(user);
+    while (lastGameOf(watcher)?.stage.kind !== 'ended') await this.moveEveryoneOn(user);
+    // The end of the game is on the screen, also behind a sheet that asks something over it.
+    const { page } = screenOf(watcher);
+    await page.getByRole('heading', { name: SCREEN.endTitle, includeHidden: true }).waitFor();
   }
 
   async anonymousNoticeShownTo(player: string): Promise<readonly string[]> {
@@ -1221,6 +1229,95 @@ export class E2eDriver implements GameDriver {
     await page
       .getByRole('complementary', { name: SCREEN_TEXT('donations.card.title') })
       .waitFor({ state: 'hidden' });
+  }
+
+  // The feedback
+
+  async askedForFeedback(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const request = page.getByRole('dialog', { name: SCREEN_TEXT('feedback.title') });
+    return steady(async () => (await request.count()) > 0);
+  }
+
+  async feedbackNotNow(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const request = page.getByRole('dialog', { name: SCREEN_TEXT('feedback.title') });
+    await request.getByRole('button', { name: SCREEN_TEXT('feedback.notNow') }).click();
+    await request.waitFor({ state: 'hidden' });
+  }
+
+  async askForFeedbackAtTheEndOfAGame(user: string): Promise<void> {
+    // Nothing else asks at the end of the games, and the device asks from its second one.
+    await this.chanceInvitesToDonate(user, false);
+    for (let game = 0; game < FEEDBACK_ASKED_FROM_GAME; game += 1) {
+      await this.finishAGame(user);
+      if (await this.askedForFeedback(user)) return;
+    }
+    throw new Error(`The device of ${user} did not ask for feedback at the end of a game`);
+  }
+
+  async giveFeedbackWhenAsked(user: string, rating: number, comment: string | null): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const request = page.getByRole('dialog', { name: SCREEN_TEXT('feedback.title') });
+    await this.#giveFeedbackOn(request, rating, comment);
+  }
+
+  async giveFeedbackFromSettings(
+    user: string,
+    rating: number,
+    comment: string | null,
+  ): Promise<void> {
+    await this.openSettings(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    const row = new RegExp(escaped(SCREEN_TEXT('appSettings.feedback')));
+    await page.getByRole('button', { name: row }).click();
+    const sheet = page.getByRole('dialog', { name: SCREEN_TEXT('feedback.settingsTitle') });
+    await this.#giveFeedbackOn(sheet, rating, comment);
+  }
+
+  /** Chooses the face of the rating on the sheet, writes the comment if any and sends it. */
+  async #giveFeedbackOn(sheet: Locator, rating: number, comment: string | null): Promise<void> {
+    await sheet.getByRole('button', { name: SCREEN_TEXT(`feedback.faces.${rating}`) }).click();
+    if (comment !== null) {
+      await sheet.getByRole('textbox', { name: SCREEN_TEXT('feedback.comment') }).fill(comment);
+    }
+    await sheet.getByRole('button', { name: SCREEN_TEXT('feedback.send') }).click();
+    await sheet
+      .getByRole('status')
+      .filter({ hasText: SCREEN_TEXT('feedback.thanks') })
+      .waitFor();
+  }
+
+  async sendFeedback(): Promise<void> {
+    throw new Error('No screen sends feedback as written: the scenario must not be @ui');
+  }
+
+  /** As the database of the run keeps it, of the identity of the device now. */
+  async feedbackKeptOf(user: string): Promise<readonly FeedbackView[]> {
+    const identity = await this.#identityOfDevice(user);
+    return this.#withDatabase((db) =>
+      db
+        .selectFrom('feedback')
+        .select(['rating', 'comment', 'moment'])
+        .where('identity', '=', identity)
+        .orderBy('given_at')
+        .execute(),
+    );
+  }
+
+  /** As the database of the run keeps them, of the identity of the device now. */
+  async feedbackOffersCountedOf(user: string): Promise<readonly FeedbackOfferMoment[]> {
+    const identity = await this.#identityOfDevice(user);
+    const events = await this.#withDatabase((db) =>
+      db
+        .selectFrom('analytics_events')
+        .select('fact')
+        .where('identity', '=', identity)
+        .where('kind', '=', 'feedback-offered')
+        .orderBy('occurred_at')
+        .execute(),
+    );
+    return events.flatMap(({ fact }) => (fact.kind === 'feedback-offered' ? [fact.moment] : []));
   }
 
   /** Where the first access of the page is, once it shows any of its screens. */

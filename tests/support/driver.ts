@@ -707,6 +707,31 @@ export interface GameDriver {
   /** `user` closes the card of the start to support TheLever. */
   closeSupportCard(user: string): Promise<void>;
 
+  // The feedback (glossary, «Opinión»). Whether the device asks for it is only the device's (@screen).
+
+  /** Whether the screen `user` is on, the end of a game or the daily result, asks them for feedback. */
+  askedForFeedback(user: string): Promise<boolean>;
+  /** `user` closes the feedback request with «Ahora no». */
+  feedbackNotNow(user: string): Promise<void>;
+  /**
+   * The device of `user` asks them for feedback at the end of a game: on the screen, `user`
+   * finishes games until it does; in the application, the device tells the room server it did.
+   */
+  askForFeedbackAtTheEndOfAGame(user: string): Promise<void>;
+  /** `user` gives that rating, and that comment if any, on the feedback request they were asked. */
+  giveFeedbackWhenAsked(user: string, rating: number, comment: string | null): Promise<void>;
+  /** `user` opens «Danos tu opinión» in Settings and gives that rating, and that comment if any. */
+  giveFeedbackFromSettings(user: string, rating: number, comment: string | null): Promise<void>;
+  /**
+   * The device of `user` sends the room server feedback as written, which no screen lets them do:
+   * without a rating, or with a comment too long. Only in the application.
+   */
+  sendFeedback(user: string, feedback: SentFeedbackView): Promise<void>;
+  /** The feedback the team keeps of `user`, oldest first. */
+  feedbackKeptOf(user: string): Promise<readonly FeedbackView[]>;
+  /** Where the product analytics counts that `user` was asked for feedback, oldest first. */
+  feedbackOffersCountedOf(user: string): Promise<readonly FeedbackOfferMoment[]>;
+
   /** Prepares whatever the driver needs before a scenario. */
   start(): Promise<void>;
   /** Releases everything the driver opened during the scenario. */
@@ -2556,6 +2581,22 @@ export interface EmailUseView {
   readonly uses: readonly EmailUse[];
   /** Whether it says it is used for news or advertising only with the player's permission. */
   readonly newsOnlyWithPermission: boolean;
+}
+
+/** Where the player was asked for feedback: at the end of a game, or at the daily result. */
+export type FeedbackOfferMoment = 'game-end' | 'daily-result';
+
+/** What the team keeps of a feedback. */
+export interface FeedbackView {
+  readonly rating: number;
+  readonly comment: string | null;
+  readonly moment: FeedbackOfferMoment | 'settings';
+}
+
+/** Feedback as a device sends it, whatever its screen lets the player do. */
+export interface SentFeedbackView {
+  readonly rating: number | null;
+  readonly comment: string | null;
 }
 
 /** What opening a sign-in link told the player. */

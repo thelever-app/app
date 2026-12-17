@@ -7,7 +7,7 @@ import { timeZoneOf } from './play-the-daily-dilemma.steps.ts';
 const NOTICE_HOUR = 19;
 
 /** The vote of «the player votes today's dilemma», when no step said what they predict. */
-async function castThePendingVote(world: GameWorld): Promise<void> {
+export async function castThePendingVote(world: GameWorld): Promise<void> {
   if (!world.dailyVotePending) return;
   world.dailyVotePending = false;
   await world.driver.voteTheDailyDilemma(world.player, { worldPrediction: [50, 50] });

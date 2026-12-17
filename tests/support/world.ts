@@ -85,6 +85,9 @@ export class GameWorld extends World {
   /** The copy of their data the player asked for. */
   personalData: Readonly<Record<string, unknown>> | undefined;
 
+  /** The comment the player gave with their feedback. */
+  feedbackComment: string | undefined;
+
   /** Whether the step running sets the scenario up (a Given), or does or checks something. */
   settingUp = false;
 

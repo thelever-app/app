@@ -26,6 +26,7 @@
   "dependencies": {
     "@thelever-app/avatar": "workspace:*",
     "@thelever-app/db": "workspace:*",
+    "@thelever-app/feedback": "workspace:*",
     "@thelever-app/moderation": "workspace:*",
     "@thelever-app/site": "workspace:*"
   }
