@@ -47,6 +47,26 @@ describe('evaluateFilter', () => {
     expect(evaluation.passed).toBe(0);
   });
 
+  it('should fail a case whether compromising or not is not what was expected', async () => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    filter.next({ classification: { compromising: true } });
+    filter.next({ classification: { compromising: true } });
+
+    // Act
+    const evaluation = await evaluateFilter(
+      filter,
+      [caseOf({ compromising: false }), caseOf({ compromising: true })],
+      CONTEXT,
+    );
+
+    // Assert
+    expect(evaluation.results.map(({ passed }) => passed)).toEqual([false, true]);
+    expect(formatFilterEvaluation(evaluation)).toContain(
+      'FAIL TestCaso (expected approved, not compromising): approved, 16+, compromising',
+    );
+  });
+
   it('should send each case with the context, in its own language', async () => {
     // Arrange
     const filter = new ScriptedDilemmaFilter();
