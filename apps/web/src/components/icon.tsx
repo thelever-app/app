@@ -126,6 +126,17 @@ import cake from '@material-symbols/svg-500/rounded/cake.svg?url';
 import personAlert from '@material-symbols/svg-500/rounded/person_alert.svg?url';
 import personAdd from '@material-symbols/svg-500/rounded/person_add.svg?url';
 import progressActivity from '@material-symbols/svg-500/rounded/progress_activity.svg?url';
+import rateReview from '@material-symbols/svg-500/rounded/rate_review-fill.svg?url';
+import sentimentVeryDissatisfied from '@material-symbols/svg-500/rounded/sentiment_very_dissatisfied.svg?url';
+import sentimentVeryDissatisfiedFilled from '@material-symbols/svg-500/rounded/sentiment_very_dissatisfied-fill.svg?url';
+import sentimentDissatisfied from '@material-symbols/svg-500/rounded/sentiment_dissatisfied.svg?url';
+import sentimentDissatisfiedFilled from '@material-symbols/svg-500/rounded/sentiment_dissatisfied-fill.svg?url';
+import sentimentNeutral from '@material-symbols/svg-500/rounded/sentiment_neutral.svg?url';
+import sentimentNeutralFilled from '@material-symbols/svg-500/rounded/sentiment_neutral-fill.svg?url';
+import sentimentSatisfied from '@material-symbols/svg-500/rounded/sentiment_satisfied.svg?url';
+import sentimentSatisfiedFilled from '@material-symbols/svg-500/rounded/sentiment_satisfied-fill.svg?url';
+import sentimentVerySatisfied from '@material-symbols/svg-500/rounded/sentiment_very_satisfied.svg?url';
+import sentimentVerySatisfiedFilled from '@material-symbols/svg-500/rounded/sentiment_very_satisfied-fill.svg?url';
 import styles from './icon.module.css';
 
 /** The Material Symbols the screens use, hosted with the app: never loaded from Google. */
@@ -257,6 +268,17 @@ const ICONS = {
   notifications,
   notificationsActive,
   notificationsOff,
+  rateReview,
+  sentimentVeryDissatisfied,
+  sentimentVeryDissatisfiedFilled,
+  sentimentDissatisfied,
+  sentimentDissatisfiedFilled,
+  sentimentNeutral,
+  sentimentNeutralFilled,
+  sentimentSatisfied,
+  sentimentSatisfiedFilled,
+  sentimentVerySatisfied,
+  sentimentVerySatisfiedFilled,
 } as const;
 
 export type IconName = keyof typeof ICONS;

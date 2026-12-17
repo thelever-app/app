@@ -77,6 +77,9 @@ jobs:
         run: corepack enable
 
       - name: Build the web once
+        # The commit names the version of the web, which the feedback of the players is kept with.
+        env:
+          VITE_WEB_VERSION: ${{ github.sha }}
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter @thelever-app/web build

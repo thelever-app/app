@@ -196,6 +196,15 @@ import {
 } from '@thelever-app/analytics';
 import { InMemoryAnalyticsEventRepository } from '@thelever-app/analytics/in-memory';
 import {
+  CommentTooLongError as FeedbackCommentTooLongError,
+  EraseFeedbackDataUseCase,
+  ExportFeedbackDataUseCase,
+  GiveFeedbackUseCase,
+  InvalidRatingError,
+  RatingMissingError,
+} from '@thelever-app/feedback';
+import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
+import {
   AcceptDocumentUseCase,
   CopyConsentUseCase,
   currentVersionOf,
@@ -245,6 +254,7 @@ import {
 import { AnalyticsUsage } from '@thelever-app/integrations/game';
 import {
   analyticsPersonalData,
+  feedbackPersonalData,
   consentsToCopy,
   consentPersonalData,
   dilemmasPersonalData,
@@ -334,6 +344,9 @@ import type {
   FundingView,
   FirstAccessScreen,
   GameDriver,
+  FeedbackOfferMoment,
+  FeedbackView,
+  SentFeedbackView,
   GameSettingsView,
   HistoryGameView,
   AppPlace,
@@ -1017,6 +1030,16 @@ export class AcceptanceDriver implements GameDriver {
     { generate: () => `TestAnalyticsEvent${++this.#analyticsEventIds}` },
     this.#clock,
   );
+  /** What the players tell the team, in Feedback. */
+  readonly #feedback = new InMemoryFeedbackRepository();
+  #feedbackIds = 0;
+  readonly #giveFeedback = new GiveFeedbackUseCase(
+    this.#feedback,
+    { generate: () => `TestFeedback${++this.#feedbackIds}` },
+    this.#clock,
+  );
+  /** Where the device of each player last asked them for feedback. */
+  readonly #askedForFeedbackAt = new Map<string, FeedbackOfferMoment>();
   /** The deletion log, in Identity. */
   readonly #dataDeletions = new InMemoryDataDeletionRepository();
   readonly #accounts = new InMemoryAccountRepository();
@@ -5207,6 +5230,10 @@ export class AcceptanceDriver implements GameDriver {
         new ExportAnalyticsDataUseCase(this.#analyticsEvents),
         new EraseAnalyticsDataUseCase(this.#analyticsEvents),
       ),
+      feedbackPersonalData(
+        new ExportFeedbackDataUseCase(this.#feedback),
+        new EraseFeedbackDataUseCase(this.#feedback),
+      ),
       this.#authenticationUsers,
     ];
     const requestDeletion = new RequestDataDeletionUseCase(
@@ -5244,6 +5271,77 @@ export class AcceptanceDriver implements GameDriver {
 
   async analyticsEventsOf(user: string): Promise<number> {
     return (await this.#analyticsEvents.ofIdentity(this.#playerCalled(user).identity)).length;
+  }
+
+  // The feedback: what the device tells the room server, as feedback.endpoints.ts receives it.
+
+  async askedForFeedback(): Promise<boolean> {
+    throw new Error('Only the device asks for feedback: the scenario must be @screen');
+  }
+
+  async feedbackNotNow(): Promise<void> {
+    throw new Error('Only the device asks for feedback: the scenario must be @screen');
+  }
+
+  async askForFeedbackAtTheEndOfAGame(user: string): Promise<void> {
+    await this.#recordAnalyticsEvent.execute({
+      identity: this.#playerCalled(user).identity,
+      fact: { kind: 'feedback-offered', moment: 'game-end' },
+    });
+    this.#askedForFeedbackAt.set(user, 'game-end');
+  }
+
+  async giveFeedbackWhenAsked(user: string, rating: number, comment: string | null): Promise<void> {
+    const moment = this.#askedForFeedbackAt.get(user);
+    if (!moment) throw new Error(`${user} was not asked for feedback`);
+    await this.#giveFeedbackAs(user, { rating, comment }, moment);
+  }
+
+  async giveFeedbackFromSettings(
+    user: string,
+    rating: number,
+    comment: string | null,
+  ): Promise<void> {
+    await this.#giveFeedbackAs(user, { rating, comment }, 'settings');
+  }
+
+  /** The room server refuses what the rules of the feedback do not take, as with a 400. */
+  async sendFeedback(user: string, feedback: SentFeedbackView): Promise<void> {
+    try {
+      await this.#giveFeedbackAs(user, feedback, 'settings');
+    } catch (error) {
+      const refused = [RatingMissingError, InvalidRatingError, FeedbackCommentTooLongError];
+      if (!refused.some((kind) => error instanceof kind)) throw error;
+    }
+  }
+
+  async #giveFeedbackAs(
+    user: string,
+    { rating, comment }: SentFeedbackView,
+    moment: FeedbackView['moment'],
+  ): Promise<void> {
+    await this.#giveFeedback.execute({
+      identity: this.#playerCalled(user).identity,
+      rating,
+      comment,
+      moment,
+      language: 'es',
+      ambience: null,
+      webVersion: null,
+    });
+  }
+
+  async feedbackKeptOf(user: string): Promise<readonly FeedbackView[]> {
+    const kept = await this.#feedback.ofIdentity(this.#playerCalled(user).identity);
+    return kept.map((feedback) => {
+      const { rating, comment, moment } = feedback.toSnapshot();
+      return { rating, comment, moment };
+    });
+  }
+
+  async feedbackOffersCountedOf(user: string): Promise<readonly FeedbackOfferMoment[]> {
+    const events = await this.#analyticsEvents.ofIdentity(this.#playerCalled(user).identity);
+    return events.flatMap(({ fact }) => (fact.kind === 'feedback-offered' ? [fact.moment] : []));
   }
 
   async openAppFrom(user: string, { source, campaign, content }: VisitOriginView): Promise<void> {

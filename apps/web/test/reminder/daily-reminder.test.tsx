@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { PushSubscriptionDto } from '@thelever-app/protocol';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberFinishedExperience } from '../../src/feedback/feedback-request-state.ts';
 import { DailyScreen } from '../../src/daily/daily-screen.tsx';
 import type { BrowserNotices, NoticesHere } from '../../src/reminder/browser-notices.tsx';
 import type { RoomApi } from '../../src/room/room-api.ts';
@@ -255,5 +256,40 @@ describe('A notice of the daily reminder', () => {
     // Assert
     await waitFor(() => expect(dailyReminderOpened).toHaveBeenCalledTimes(1));
     expect(location()).toBe('/app');
+  });
+});
+
+describe('The feedback request after the daily dilemma', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('should ask for feedback after the vote, when the device finished a game before', async () => {
+    // Arrange
+    rememberFinishedExperience('TestGame');
+    const feedbackOffered = vi.fn(async () => undefined);
+
+    // Act
+    const { t } = await voteTodaysDilemma(aRoomServer(false, { feedbackOffered }), aBrowser());
+
+    // Assert
+    expect(await screen.findByRole('dialog', { name: t('feedback.title') })).toBeTruthy();
+    expect(feedbackOffered).toHaveBeenCalledWith('daily-result');
+  });
+
+  it('should not ask for feedback when the vote offers the daily reminder', async () => {
+    // Arrange
+    rememberFinishedExperience('TestGame');
+
+    // Act
+    const { t } = await voteTodaysDilemma(aRoomServer(true), aBrowser());
+
+    // Assert
+    expect(screen.getByRole('dialog', { name: t('dailyReminder.offer.title') })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: t('feedback.title') })).toBeNull();
   });
 });

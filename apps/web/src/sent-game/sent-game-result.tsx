@@ -144,6 +144,7 @@ export function SentGameResult({
         deletion={deletion}
         onReview={() => setStage({ kind: 'results', step: ranking })}
         onReviewDilemmas={() => setStage({ kind: 'reveal', position: 0, reviewing: true })}
+        sentGame={{ id: game.sentGameId, ambience: game.settings.ambience }}
       />
     );
   }

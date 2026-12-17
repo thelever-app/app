@@ -23,6 +23,7 @@ import { ShareCardSheet } from '../results/share-card-sheet.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { useBrowserNotices } from '../reminder/browser-notices.tsx';
 import { DailyReminderOffer } from '../reminder/daily-reminder-sheets.tsx';
+import { FeedbackRequest } from '../feedback/feedback-request.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
 import { dailyCardOf } from './daily-card.ts';
 import type { CardContent } from '../results/card-content.ts';
@@ -59,10 +60,14 @@ export function DailyScreen() {
   const notices = useBrowserNotices();
   // The first vote of a daily dilemma offers the daily reminder, where the browser can take it.
   const [offering, setOffering] = useState(false);
+  // The vote finished the daily dilemma, which may ask for feedback unless it offers the reminder.
+  const [finished, setFinished] = useState<{ readonly offers: boolean }>();
 
   const show = ({ dilemmas, offerReminder }: CastDailyVoteResponseDto) => {
+    const offers = offerReminder && notices.here() !== 'unavailable';
     setLoaded(loadedOf(dilemmas, ambience));
-    setOffering(offerReminder && notices.here() !== 'unavailable');
+    setOffering(offers);
+    setFinished({ offers });
   };
 
   useEffect(() => {
@@ -107,6 +112,15 @@ export function DailyScreen() {
           />
         ))}
       {offering && <DailyReminderOffer onClose={() => setOffering(false)} />}
+      {finished && (
+        <FeedbackRequest
+          key={`daily-${day}-${ambience}`}
+          experience={`daily-${day}-${ambience}`}
+          moment="daily-result"
+          ambience={ambience === 'spicy' ? 'spicy' : 'classic'}
+          waits={finished.offers}
+        />
+      )}
     </div>
   );
 }

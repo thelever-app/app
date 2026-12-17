@@ -1,4 +1,4 @@
-import { GAP_MARKER } from '@thelever-app/protocol';
+import { type AmbienceOrCustomDto, GAP_MARKER } from '@thelever-app/protocol';
 import { inRoom, type PlayState } from '../game/play-state.ts';
 import { rememberFinishedGame } from '../install/install-offer-state.ts';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -10,7 +10,8 @@ import { Avatar } from '../avatar/avatar.tsx';
 import { GameHeader } from '../components/game-header.tsx';
 import { Icon } from '../components/icon.tsx';
 import { Switch } from '../components/switch.tsx';
-import { SupportLine } from '../donations/support-line.tsx';
+import { SupportLink, useSupportInvitation } from '../donations/support-line.tsx';
+import { FeedbackRequest } from '../feedback/feedback-request.tsx';
 import { isAnonymous, usePlayerName } from '../components/players.ts';
 import { GameMenu } from '../game/game-menu.tsx';
 import { playedIn, rememberPlayed } from '../game/played-dilemmas.ts';
@@ -39,6 +40,8 @@ interface EndScreenProps {
   readonly onReview?: (() => void) | undefined;
   /** In a sent game: back to the reveal of the first dilemma, to go through them again. */
   readonly onReviewDilemmas?: (() => void) | undefined;
+  /** In a sent game: which one, and its ambience, as the feedback is asked after it. */
+  readonly sentGame?: { readonly id: string; readonly ambience: AmbienceOrCustomDto } | undefined;
 }
 
 /**
@@ -57,6 +60,7 @@ export function EndScreen({
   deletion,
   onReview,
   onReviewDilemmas,
+  sentGame,
 }: EndScreenProps) {
   const { t, i18n } = useTranslation();
   const nameOf = usePlayerName();
@@ -68,6 +72,8 @@ export function EndScreen({
   const [sharing, setSharing] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [showNames, setShowNames] = useState(false);
+  // Drawn once, when the end shows: the feedback is not asked for on an end that invites to support.
+  const supportInvited = useSupportInvitation();
   const anonymous = isAnonymous(game);
   const list = (names: readonly string[]) =>
     new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names);
@@ -214,7 +220,7 @@ export function EndScreen({
           {!isHost && host && (
             <p className={styles.rematchGuest}>{t('end.rematchGuest', { host: host.nickname })}</p>
           )}
-          <SupportLine />
+          {supportInvited && <SupportLink />}
         </div>
         {entry && <SignInNotice icon="bookmarkAdd" />}
         {!room && (
@@ -275,6 +281,15 @@ export function EndScreen({
           </button>
         )}
       </footer>
+      {played !== '' && (
+        <FeedbackRequest
+          key={sentGame?.id ?? gameId}
+          experience={sentGame?.id ?? gameId}
+          moment="game-end"
+          ambience={room?.ambience ?? sentGame?.ambience ?? null}
+          waits={supportInvited}
+        />
+      )}
       {onSendDilemma && (
         <SendDilemmaSheet
           open={choosing}

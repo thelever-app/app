@@ -66,6 +66,8 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     turnOnDailyReminder: unexpected('turnOnDailyReminder'),
     turnOffDailyReminder: unexpected('turnOffDailyReminder'),
     dailyReminderOpened: unexpected('dailyReminderOpened'),
+    giveFeedback: unexpected('giveFeedback'),
+    feedbackOffered: unexpected('feedbackOffered'),
     foundLeague: unexpected('foundLeague'),
     yourLeagues: vi.fn(async () => []),
     leaguePreview: unexpected('leaguePreview'),

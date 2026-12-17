@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SettingsScreen } from '../../src/settings/settings-screen.tsx';
 import { fakeSession } from '../support/account.tsx';
 import { aHistoryEntry } from '../support/history.ts';
-import { renderAtRoute, TEST_DONATION_URL } from '../support/routing.tsx';
+import { fakeRoomApi, renderAtRoute, TEST_DONATION_URL } from '../support/routing.tsx';
 
 describe('SettingsScreen', () => {
   afterEach(() => {
@@ -138,6 +138,28 @@ describe('ContactScreen', () => {
 
     // Assert
     expect(location()).toBe('/settings/contact');
+  });
+
+  it('should open the sheet to give feedback from a row of About, saying it comes from the settings', async () => {
+    // Arrange
+    const giveFeedback = vi.fn(async () => undefined);
+    const { t } = await renderAtRoute(<SettingsScreen />, { api: fakeRoomApi({ giveFeedback }) });
+    const about = screen.getByRole('region', { name: t('appSettings.about') });
+
+    // Act
+    fireEvent.click(
+      within(about).getByRole('button', { name: new RegExp(t('appSettings.feedback')) }),
+    );
+    const sheet = screen.getByRole('dialog', { name: t('feedback.settingsTitle') });
+    fireEvent.click(within(sheet).getByRole('button', { name: t('feedback.faces.5') }));
+    fireEvent.click(within(sheet).getByRole('button', { name: t('feedback.send') }));
+
+    // Assert
+    await waitFor(() =>
+      expect(giveFeedback).toHaveBeenCalledWith(
+        expect.objectContaining({ rating: 5, moment: 'settings', ambience: null }),
+      ),
+    );
   });
 
   it('should offer to sign in without an account, and show the games the device keeps', async () => {

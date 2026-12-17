@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 décembre 2026';
-const COOKIES_UPDATED = '14 décembre 2026';
-const PRIVACY_UPDATED = '16 décembre 2026';
+const COOKIES_UPDATED = '17 décembre 2026';
+const PRIVACY_UPDATED = '17 décembre 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,6 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Pour modérer (obligation légale du règlement sur les services numériques et intérêt légitime à un service sûr, art. 6.1.c et 6.1.f) : le dilemme ou le pseudo que tu signales, le motif et ton commentaire, sans dire à personne du groupe que tu l’as signalé ; si ton pseudo est signalé, le pseudo et notre décision ; si tu signales un contenu illicite depuis le site, ce que tu nous racontes et, si tu nous les donnes, ton nom et ton e-mail pour te répondre ; et les avis de chaque décision.',
         '- Pour traiter tes demandes (art. 6.1.c) : ton e-mail, ce que tu nous demandes et le code pour les demandes que nous te donnons à ta première ouverture de l’app, que tu vois dans Réglages → Confidentialité et données → Tes données.',
         '- Pour qu’une suppression ne soit pas annulée si nous restaurons une sauvegarde (art. 6.1.c et 17) : ton identifiant anonyme, le motif de la suppression, quand tu l’as demandée et quand elle s’est terminée.',
+        '- Pour connaître ton avis sur TheLever et l’améliorer, sur la base de l’intérêt légitime (art. 6.1.f) : la note et le commentaire que tu nous donnes dans « Donne-nous ton avis », l’endroit d’où tu nous l’as donné (à la fin d’une partie, dans le résultat du dilemme du jour ou dans Réglages), la langue, l’ambiance de la partie ou du dilemme du jour et la version de l’app, liés à ton identifiant. Le donner est facultatif, et ton commentaire n’a besoin d’aucune donnée personnelle sur toi ni sur d’autres personnes. Le moment où nous te le demandons est enregistré avec les données d’usage, sur la même base et avec la même façon de t’y opposer. Tu peux t’opposer à ce que nous gardions ton avis en nous écrivant avec ton code pour les demandes, et nous le supprimons.',
         '- Si tu nous soutiens par un don sur Ko-fi (Ko-fi Labs Limited, Royaume-Uni) : Ko-fi nous donne ton nom ou ton nom d’utilisateur, ton e-mail, le montant et le message que tu écris. Nous les utilisons pour gérer ton don et te remercier, sur la base de l’intérêt légitime (art. 6.1.f), et pour respecter nos obligations fiscales (art. 6.1.c). Nous ne les lions pas à ton identifiant ni à rien de ce que tu fais dans l’app. Ko-fi et celui qui traite le paiement (PayPal ou Stripe) traitent tes données pour leur propre compte, selon leurs propres politiques.',
       ],
     },
@@ -196,6 +197,7 @@ export const appPrivacy: OwnPage = {
         '- Ton pseudo et ta place dans l’historique des autres : jusqu’à ce que tu supprimes tes données ou retires le consentement du jeu ; ensuite, tu apparais comme « Joueur ».',
         '- Tes dilemmes, avec leurs versions, leurs traductions et leurs statistiques : jusqu’à ce que tu les supprimes, que tu supprimes tes données ou que tu passes 24 mois sans ouvrir l’app. Si quelqu’un en avait signalé un, quand tu le supprimes, nous le retirons et conservons son texte, sans aucun lien avec toi, avec le signalement.',
         '- Les données d’usage avec ton identifiant : 13 mois ; ensuite, seulement des totaux qui ne t’identifient pas.',
+        '- Ton avis : 13 mois à partir du moment où tu nous le donnes, sauf si tu supprimes tes données ou t’y opposes avant.',
         '- Le compteur des premières entrées par pays : 24 mois.',
         '- Les signalements, les notifications de contenu illicite, les décisions de modération et leurs avis, tes demandes avec nos réponses et le registre de tes suppressions : 3 ans. Si tu supprimes tes données, les signalements et les notifications que tu as faits n’ont plus aucun lien avec toi.',
         '- Tes choix de cookies : ce que fixe le gestionnaire de cookies de Google, 13 mois au maximum.',
@@ -210,7 +212,7 @@ export const appPrivacy: OwnPage = {
         '- Dans « Tes autorisations », retirer le consentement du jeu quand tu veux, sans effet sur ce qui a déjà été traité : tu ne pourras plus créer de salle ni entrer dans une salle jusqu’à ce que tu le redonnes, et nous supprimons ce que tu as répondu dans les parties qui n’ont pas encore été supprimées et l’historique de ton compte ; tes « Bon dilemme » et les marques de tes votes en solo restent. Tu peux aussi t’opposer à l’analyse d’usage.',
         '- Dans « Supprimer mes données », les supprimer : ton téléphone redevient comme neuf tout de suite et nous supprimons tout ce qui est lié à ton identifiant et, si tu as un compte, le compte avec son e-mail et ce qui y est lié, en quelques heures, et en un mois au maximum, sauf la trace minimale de ce que tu as accepté et celle de ta suppression.',
         'Si tu retires le consentement ou supprimes tes données, ton pseudo devient « Joueur » dans les salles encore conservées, et dans les parties envoyées au groupe nous supprimons ce que tu as répondu et ton pseudo devient « Joueur » et est libéré. Dans tes ligues, nous supprimons ton pseudo, ce que tu as répondu, ce que les autres ont prédit de toi, tes points et ce que les titres de la semaine comptent de toi, et si tu en gérais une, elle passe à qui y est depuis le plus longtemps. Ton vote au dilemme du jour est aussi supprimé, et il continue de compter dans le décompte du monde sans nom. Dans l’historique des autres, ton pseudo devient « Joueur ». Tu quittes aussi le classement mondial : nous supprimons tes points, ton pseudo et ton avatar.',
-        'Pour tout le reste, comme demander une copie de tes données ou corriger ton âge, écris à privacidad@thelever.app avec le code que tu vois dans Réglages → Confidentialité et données → Tes données : c’est ce qui nous permet de savoir que la demande vient de toi. Si tu nous as seulement signalé quelque chose depuis le site, écris-nous depuis l’e-mail que tu nous as donné. Nous répondons en un mois au maximum. La copie inclut tes points de chaque jour et de chaque semaine dans le classement mondial et le pseudo et l’avatar sous lesquels tu y apparais.',
+        'Pour tout le reste, comme demander une copie de tes données ou corriger ton âge, écris à privacidad@thelever.app avec le code que tu vois dans Réglages → Confidentialité et données → Tes données : c’est ce qui nous permet de savoir que la demande vient de toi. Si tu nous as seulement signalé quelque chose depuis le site, écris-nous depuis l’e-mail que tu nous as donné. Nous répondons en un mois au maximum. La copie inclut tes points de chaque jour et de chaque semaine dans le classement mondial et le pseudo et l’avatar sous lesquels tu y apparais. Elle inclut aussi les avis que tu nous as donnés.',
         'Si tu penses que nous n’avons pas bien traité tes données, tu peux saisir l’Agence espagnole de protection des données (aepd.es) ou l’autorité de ton pays.',
       ],
     },
@@ -353,6 +355,12 @@ export const appCookies: OwnPage = {
             'thelever.supportCardClosed',
             'TheLever',
             'Que tu as fermé la carte pour soutenir TheLever',
+            'Idem',
+          ],
+          [
+            'thelever.feedbackRequest',
+            'TheLever',
+            'Quelle partie ou quel dilemme du jour tu as terminé en premier et si nous t’avons déjà demandé ton avis, pour te le demander à partir du deuxième et ne pas te le redemander',
             'Idem',
           ],
           [

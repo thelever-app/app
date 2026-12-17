@@ -37,6 +37,8 @@ import {
   DailyDilemmasResponseDto,
   DailyReminderResponseDto,
   type TurnOnDailyReminderRequestDto,
+  type GiveFeedbackRequestDto,
+  type FeedbackOfferMomentDto,
   type FoundLeagueRequestDto,
   FoundLeagueResponseDto,
   type AnswerLeagueDayRequestDto,
@@ -133,6 +135,10 @@ export interface RoomApi {
   turnOffDailyReminder(): Promise<void>;
   /** The player opened a notice of the daily reminder. */
   dailyReminderOpened(): Promise<void>;
+  /** The player tells the team what they think of TheLever. */
+  giveFeedback(request: GiveFeedbackRequestDto): Promise<void>;
+  /** The device asked the player for feedback there, which the product analytics counts. */
+  feedbackOffered(moment: FeedbackOfferMomentDto): Promise<void>;
   /** Founds a league; its id, the secret of its link. */
   foundLeague(request: FoundLeagueRequestDto): Promise<FoundLeagueResponseDto>;
   /** The leagues of the device, for the home. */
@@ -551,6 +557,8 @@ export function httpRoomApi({
     turnOnDailyReminder: (request) => call('PUT', '/daily-reminder', NO_CONTENT, request),
     turnOffDailyReminder: () => call('DELETE', '/daily-reminder', NO_CONTENT),
     dailyReminderOpened: () => call('POST', '/daily-reminder/opened', NO_CONTENT),
+    giveFeedback: (request) => call('POST', '/feedback', NO_CONTENT, request),
+    feedbackOffered: (moment) => call('POST', '/feedback/offered', NO_CONTENT, { moment }),
     foundLeague: (request) => call('POST', '/leagues', FoundLeagueResponseDto, request),
     yourLeagues: async () => (await call('GET', '/leagues', YourLeaguesResponseDto)).leagues,
     leaguePreview: (leagueId) =>

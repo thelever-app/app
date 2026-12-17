@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de desembre de 2026';
-const COOKIES_UPDATED = '14 de desembre de 2026';
-const PRIVACY_UPDATED = '16 de desembre de 2026';
+const COOKIES_UPDATED = '17 de desembre de 2026';
+const PRIVACY_UPDATED = '17 de desembre de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,6 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Per moderar (obligació legal del Reglament de Serveis Digitals i interès legítim en un servei segur, art. 6.1.c i 6.1.f): el dilema o el sobrenom que denuncies, el motiu i el teu comentari, sense dir a ningú del grup que l’has denunciat; si denuncien el teu sobrenom, el sobrenom i la nostra decisió; si denuncies contingut il·legal des de la web, el que ens expliques i, si ens els dones, el teu nom i el teu correu per respondre’t; i els avisos de cada decisió.',
         '- Per atendre les teves peticions (art. 6.1.c): el teu correu, el que ens demanis i el codi per a peticions que et donem quan obres l’app per primera vegada, que veus a Configuració → Privadesa i dades → Les teves dades.',
         '- Perquè un esborrament no es desfaci si restaurem una còpia de seguretat (art. 6.1.c i 17): el teu identificador anònim, el motiu de l’esborrament i quan el vas demanar i quan va acabar.',
+        '- Per conèixer la teva opinió sobre TheLever i millorar-lo, per interès legítim (art. 6.1.f): la puntuació i el comentari que ens dones a «Dona’ns la teva opinió», des d’on ens la vas donar (en acabar una partida, al resultat del dilema del dia o a Configuració), l’idioma, l’ambient de la partida o del dilema del dia i la versió de l’app, vinculats al teu identificador. Donar-la és voluntari, i al comentari no cal que escriguis dades teves ni d’altres persones. Quan te la demanem queda registrat amb les dades d’ús, amb la mateixa base i la mateixa manera d’oposar-t’hi. Pots oposar-te que guardem la teva opinió escrivint-nos amb el teu codi per a peticions, i l’esborrem.',
         '- Si ens dones suport amb una donació a Ko-fi (Ko-fi Labs Limited, Regne Unit): Ko-fi ens dona el teu nom o el teu usuari, el teu correu, l’import i el missatge que escriguis. Els fem servir per gestionar i agrair la teva donació, per interès legítim (art. 6.1.f), i per complir les nostres obligacions fiscals (art. 6.1.c). No els vinculem al teu identificador ni a res del que fas a l’app. Ko-fi i qui processa el pagament (PayPal o Stripe) tracten les teves dades pel seu compte, segons les seves pròpies polítiques.',
       ],
     },
@@ -196,6 +197,7 @@ export const appPrivacy: OwnPage = {
         '- El teu sobrenom i el teu lloc a l’historial dels altres: fins que esborris les teves dades o retiris el consentiment del joc; després hi apareixes com a «Jugador».',
         '- Els teus dilemes, amb les seves versions, les seves traduccions i les seves estadístiques: fins que els esborris, esborris les teves dades o passis 24 mesos sense obrir l’app. Si algú n’havia denunciat un, en esborrar-lo el retirem i en conservem el text, sense cap vincle amb tu, amb la denúncia.',
         '- Les dades d’ús amb el teu identificador: 13 mesos; després, només totals que no t’identifiquen.',
+        '- La teva opinió: 13 mesos des que ens la dones, tret que abans esborris les teves dades o t’hi oposis.',
         '- El recompte de primeres entrades per país: 24 mesos.',
         '- Les denúncies, les decisions de moderació i els seus avisos, les teves peticions amb les nostres respostes i el registre dels teus esborraments: 3 anys. Si esborres les teves dades, les denúncies que vas fer queden sense cap vincle amb tu.',
         '- Les teves eleccions de galetes: el que fixi el gestor de galetes de Google, com a màxim 13 mesos.',
@@ -210,7 +212,7 @@ export const appPrivacy: OwnPage = {
         '- A «Els teus permisos», retirar el consentiment del joc quan vulguis, sense que afecti el que ja s’ha tractat: no podràs crear sales ni entrar-hi fins que el tornis a donar, i esborrem el que vas respondre a les partides que encara no s’han esborrat i l’historial del teu compte; els teus «Bon dilema» i les marques dels teus vots sol es queden. També oposar-te a l’anàlisi d’ús.',
         '- A «Esborrar les meves dades», esborrar-les: el teu mòbil queda com nou al moment i esborrem tot el que està vinculat al teu identificador i, si tens compte, el compte amb el seu correu i el que hi està vinculat, en poques hores, i com a màxim en un mes, excepte el registre mínim del que vas acceptar i el del teu esborrament.',
         'Si retires el consentiment o esborres les teves dades, a les sales que encara es conserven el teu sobrenom passa a ser «Jugador», i a les partides enviades al grup esborrem el que vas respondre i el teu sobrenom passa a ser «Jugador» i queda lliure. A les teves lligues esborrem el teu sobrenom, el que vas respondre, el que els altres van predir de tu, els teus punts i el que compten de tu els títols de la setmana, i si en gestionaves una, passa a qui hi és des de fa més temps. El teu vot del dilema del dia també s’esborra, i continua comptant al recompte del món sense nom. A l’historial dels altres, el teu sobrenom passa a ser «Jugador». També surts de la classificació mundial: esborrem els teus punts, el teu sobrenom i el teu avatar.',
-        'Per a tota la resta, com demanar una còpia de les teves dades o corregir la teva edat, escriu a privacidad@thelever.app amb el codi que veus a Configuració → Privadesa i dades → Les teves dades: és el que ens permet saber que la petició és teva. Si només ens vas denunciar alguna cosa des de la web, escriu-nos des del correu que ens vas donar. Responem en un mes com a màxim. La còpia inclou els teus punts de cada dia i de cada setmana a la classificació mundial i el sobrenom i l’avatar amb què hi surts.',
+        'Per a tota la resta, com demanar una còpia de les teves dades o corregir la teva edat, escriu a privacidad@thelever.app amb el codi que veus a Configuració → Privadesa i dades → Les teves dades: és el que ens permet saber que la petició és teva. Si només ens vas denunciar alguna cosa des de la web, escriu-nos des del correu que ens vas donar. Responem en un mes com a màxim. La còpia inclou els teus punts de cada dia i de cada setmana a la classificació mundial i el sobrenom i l’avatar amb què hi surts. També inclou les opinions que ens vas donar.',
         'Si creus que no hem tractat bé les teves dades, pots reclamar davant de l’Agència Espanyola de Protecció de Dades (aepd.es) o de l’autoritat del teu país.',
       ],
     },
@@ -353,6 +355,12 @@ export const appCookies: OwnPage = {
             'thelever.supportCardClosed',
             'TheLever',
             'Que vas tancar la targeta per donar suport a TheLever',
+            'Igual',
+          ],
+          [
+            'thelever.feedbackRequest',
+            'TheLever',
+            'Quina partida o dilema del dia vas acabar primer i si ja et vam demanar la teva opinió, per demanar-te-la a partir del segon i no tornar-te-la a demanar',
             'Igual',
           ],
           [

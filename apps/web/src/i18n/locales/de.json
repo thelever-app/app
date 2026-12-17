@@ -1055,7 +1055,9 @@
     "gamesHere_one": "{{count}} Spiel auf diesem Handy",
     "gamesHere_other": "{{count, number}} Spiele auf diesem Handy",
     "games_one": "{{count}} Spiel",
-    "games_other": "{{count, number}} Spiele"
+    "games_other": "{{count, number}} Spiele",
+    "feedback": "Sag uns deine Meinung",
+    "feedbackDetail": "Was dir gefällt und was du ändern würdest"
   },
   "credits": {
     "title": "Danksagungen und Lizenzen",
@@ -1950,5 +1952,24 @@
         "other": "Es verstößt gegen die Nutzungsbedingungen."
       }
     }
+  },
+  "feedback": {
+    "title": "Wie gefällt dir TheLever bisher?",
+    "why": "Das hilft uns zu entscheiden, was wir verbessern. Wir fragen dich nur dieses eine Mal.",
+    "settingsTitle": "Deine Meinung",
+    "faces": {
+      "1": "Sehr schlecht",
+      "2": "Schlecht",
+      "3": "Geht so",
+      "4": "Gut",
+      "5": "Sehr gut"
+    },
+    "comment": "Was würdest du ändern, oder was fehlt dir?",
+    "commentHint": "Freiwillig. Schreib keine persönlichen Daten.",
+    "send": "Senden",
+    "notNow": "Jetzt nicht",
+    "close": "Schließen",
+    "thanks": "Danke, dass du es uns sagst.",
+    "reply": "Wenn du eine Antwort möchtest, schreib uns an {{email}}."
   }
 }

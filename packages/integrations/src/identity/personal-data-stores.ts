@@ -1,6 +1,7 @@
 import type { EraseAnalyticsData, ExportAnalyticsData } from '@thelever-app/analytics/published';
 import type { EraseConsentData, ExportConsentData } from '@thelever-app/consent/published';
 import type { EraseDilemmasData, ExportDilemmasData } from '@thelever-app/dilemmas/published';
+import type { EraseFeedbackData, ExportFeedbackData } from '@thelever-app/feedback/published';
 import type {
   EraseGameData,
   ExportLikes,
@@ -73,6 +74,14 @@ export function analyticsPersonalData(
   erase: EraseAnalyticsData,
 ): PersonalDataStore {
   return new PublishedPersonalData('analytics', { export: exportData, erase });
+}
+
+/** What the player told the team, with its rating and comment. */
+export function feedbackPersonalData(
+  exportData: ExportFeedbackData,
+  erase: EraseFeedbackData,
+): PersonalDataStore {
+  return new PublishedPersonalData('feedback', { export: exportData, erase });
 }
 
 /** The likes, which outlive the rooms, and the game data of the rooms still kept. */

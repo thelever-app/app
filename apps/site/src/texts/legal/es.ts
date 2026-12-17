@@ -1,8 +1,8 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de diciembre de 2026';
-const COOKIES_UPDATED = '14 de diciembre de 2026';
-const PRIVACY_UPDATED = '16 de diciembre de 2026';
+const COOKIES_UPDATED = '17 de diciembre de 2026';
+const PRIVACY_UPDATED = '17 de diciembre de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,6 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Para moderar (obligación legal del Reglamento de Servicios Digitales e interés legítimo en un servicio seguro, art. 6.1.c y 6.1.f): el dilema o el apodo que reportas, el motivo y tu comentario, sin decir a nadie del grupo que lo reportaste; si reportan tu apodo, el apodo y nuestra decisión; si denuncias contenido ilegal desde la web, lo que nos cuentas y, si nos los das, tu nombre y tu email para responderte; y los avisos de cada decisión.',
         '- Para atender tus peticiones (art. 6.1.c): tu email, lo que nos pidas y el código para peticiones que te damos al entrar por primera vez, que ves en Ajustes → Privacidad y datos → Tus datos.',
         '- Para que un borrado no se deshaga si restauramos una copia de seguridad (art. 6.1.c y 17): tu identificador anónimo, el motivo del borrado y cuándo lo pediste y cuándo terminó.',
+        '- Para conocer tu opinión sobre TheLever y mejorarlo, por interés legítimo (art. 6.1.f): la puntuación y el comentario que nos das en «Danos tu opinión», desde dónde nos la diste (al terminar una partida, en el resultado del dilema del día o en Ajustes), el idioma, el ambiente de la partida o del dilema del día y la versión de la app, ligados a tu identificador. Darla es voluntario, y en el comentario no hace falta que escribas datos tuyos ni de otras personas. Cuándo te la pedimos se registra con los datos de uso, con su misma base y su misma forma de oponerte. Puedes oponerte a que guardemos tu opinión escribiéndonos con tu código para peticiones, y la borramos.',
         '- Si nos apoyas con una donación en Ko-fi (Ko-fi Labs Limited, Reino Unido): Ko-fi nos da tu nombre o tu usuario, tu email, el importe y el mensaje que escribas. Los usamos para gestionar y agradecer tu donación, por interés legítimo (art. 6.1.f), y para cumplir nuestras obligaciones fiscales (art. 6.1.c). No los unimos a tu identificador ni a nada de lo que haces en la app. Ko-fi y quien procesa el pago (PayPal o Stripe) tratan tus datos por su cuenta, según sus propias políticas.',
       ],
     },
@@ -196,6 +197,7 @@ export const appPrivacy: OwnPage = {
         '- Tu apodo y tu puesto en el historial de los demás: hasta que borres tus datos o retires el consentimiento del juego; después apareces como «Jugador».',
         '- Tus dilemas, con sus versiones, sus traducciones y sus estadísticas: hasta que los borres, borres tus datos o pases 24 meses sin abrir la app. Si alguien había reportado uno, al borrarlo lo retiramos y conservamos su texto, sin ningún vínculo contigo, con el reporte.',
         '- Los datos de uso con tu identificador: 13 meses; después, solo totales que no te identifican.',
+        '- Tu opinión: 13 meses desde que nos la das, salvo que antes borres tus datos o te opongas.',
         '- El recuento de primeras entradas por país: 24 meses.',
         '- Los reportes, las denuncias, las decisiones de moderación y sus avisos, tus peticiones con nuestras respuestas y el registro de tus borrados: 3 años. Si borras tus datos, los reportes y las denuncias que hiciste se quedan sin ningún vínculo contigo.',
         '- Tus elecciones de cookies: lo que fije el gestor de cookies de Google, como mucho 13 meses.',
@@ -210,7 +212,7 @@ export const appPrivacy: OwnPage = {
         '- En «Tus permisos», retirar el consentimiento del juego cuando quieras, sin que afecte a lo que ya se trató: no podrás crear ni entrar en salas hasta darlo de nuevo, y borramos lo que respondiste en las partidas que aún no se han borrado y el historial de tu cuenta; tus «Buen dilema» y las marcas del voto a solas se quedan. También oponerte a la analítica.',
         '- En «Borrar mis datos», borrarlos: tu móvil queda como nuevo al momento y borramos todo lo ligado a tu identificador y, si tienes cuenta, la cuenta con su email y lo ligado a ella, en unas horas, y como mucho en un mes, salvo el registro mínimo de lo que aceptaste y el de tu borrado.',
         'Si retiras el consentimiento o borras tus datos, en las salas que aún se conservan tu apodo pasa a «Jugador», y en las partidas enviadas al grupo borramos lo que respondiste y tu apodo pasa a «Jugador» y queda libre. En tus ligas borramos tu apodo, lo que respondiste, lo que los demás predijeron de ti, tus puntos y lo que cuentan de ti los títulos de la semana, y si gestionabas una, pasa a quien lleva más tiempo en ella. Tu voto del dilema del día también se borra, y sigue contando en el recuento mundial sin nombre. En el historial de los demás, tu apodo pasa a «Jugador». También sales de la clasificación mundial: borramos tus puntos, tu apodo y tu avatar.',
-        'Para todo lo demás, como pedir una copia de tus datos o corregir tu edad, escribe a privacidad@thelever.app con el código que ves en Ajustes → Privacidad y datos → Tus datos: es lo que nos permite saber que la petición es tuya. Si solo nos denunciaste algo desde la web, escríbenos desde el email que nos diste. Respondemos en un mes como máximo. La copia incluye tus puntos de cada día y de cada semana en la clasificación mundial y el apodo y el avatar con que sales en ella.',
+        'Para todo lo demás, como pedir una copia de tus datos o corregir tu edad, escribe a privacidad@thelever.app con el código que ves en Ajustes → Privacidad y datos → Tus datos: es lo que nos permite saber que la petición es tuya. Si solo nos denunciaste algo desde la web, escríbenos desde el email que nos diste. Respondemos en un mes como máximo. La copia incluye tus puntos de cada día y de cada semana en la clasificación mundial y el apodo y el avatar con que sales en ella. También incluye las opiniones que nos diste.',
         'Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es) o ante la autoridad de tu país.',
       ],
     },
@@ -353,6 +355,12 @@ export const appCookies: OwnPage = {
             'thelever.supportCardClosed',
             'TheLever',
             'Que cerraste la tarjeta para apoyar TheLever',
+            'Igual',
+          ],
+          [
+            'thelever.feedbackRequest',
+            'TheLever',
+            'Qué partida o dilema del día terminaste primero y si ya te pedimos tu opinión, para pedírtela a partir de la segunda y no repetírtela',
             'Igual',
           ],
           [

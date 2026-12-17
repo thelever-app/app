@@ -72,6 +72,8 @@ function unusedApi(): RoomApi {
     turnOnDailyReminder: vi.fn(),
     turnOffDailyReminder: vi.fn(),
     dailyReminderOpened: vi.fn(),
+    giveFeedback: vi.fn(),
+    feedbackOffered: vi.fn(),
     foundLeague: vi.fn(),
     yourLeagues: vi.fn(),
     leaguePreview: vi.fn(),

@@ -26,6 +26,7 @@
     "@thelever-app/avatar": "workspace:*",
     "@thelever-app/consent": "workspace:*",
     "@thelever-app/dilemmas": "workspace:*",
+    "@thelever-app/feedback": "workspace:*",
     "@thelever-app/game": "workspace:*",
     "@thelever-app/identity": "workspace:*",
     "@thelever-app/moderation": "workspace:*",

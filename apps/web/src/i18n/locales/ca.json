@@ -1095,7 +1095,9 @@
     "gamesHere_many": "{{count, number}} partides en aquest mòbil",
     "games_one": "{{count}} partida",
     "games_other": "{{count, number}} partides",
-    "games_many": "{{count, number}} partides"
+    "games_many": "{{count, number}} partides",
+    "feedback": "Dona’ns la teva opinió",
+    "feedbackDetail": "El que t’agrada i el que canviaries"
   },
   "credits": {
     "title": "Crèdits i llicències",
@@ -2024,5 +2026,24 @@
         "other": "Incompleix les condicions d’ús."
       }
     }
+  },
+  "feedback": {
+    "title": "Què et sembla TheLever fins ara?",
+    "why": "Ens ajuda a decidir què millorar. Només t’ho preguntem aquesta vegada.",
+    "settingsTitle": "La teva opinió",
+    "faces": {
+      "1": "Molt malament",
+      "2": "Malament",
+      "3": "Regular",
+      "4": "Bé",
+      "5": "Molt bé"
+    },
+    "comment": "Què canviaries, o què trobes a faltar?",
+    "commentHint": "Opcional. No escriguis dades personals.",
+    "send": "Envia",
+    "notNow": "Ara no",
+    "close": "Tanca",
+    "thanks": "Gràcies per dir-nos-ho.",
+    "reply": "Si vols que et responguem, escriu-nos a {{email}}."
   }
 }

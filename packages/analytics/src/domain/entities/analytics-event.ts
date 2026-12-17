@@ -67,7 +67,12 @@ export type AnalyticsFact =
       readonly kind: 'sent-game-shared';
       readonly sentGameId: string;
       readonly what: 'reminder' | 'result';
-    };
+    }
+  /**
+   * It was asked for its feedback at the end of a game, live or sent, or at the result of the daily
+   * dilemma voted alone; what it answered is Feedback's, never counted here.
+   */
+  | { readonly kind: 'feedback-offered'; readonly moment: 'game-end' | 'daily-result' };
 
 export type AnalyticsEventKind = AnalyticsFact['kind'];
 
