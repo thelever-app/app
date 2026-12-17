@@ -92,12 +92,11 @@ export class CreateDilemmaEndpoint implements HttpEndpoint {
   readonly perIdentityPerMinute = REVIEWS_PER_MINUTE;
   readonly #save: SaveDilemmaUseCase;
   readonly #seals: SealProvider;
-  readonly #runCommand: RunCommand;
 
-  constructor(save: SaveDilemmaUseCase, seals: SealProvider, runCommand: RunCommand) {
+  /** The use case keeps what it saves in a transaction of its own, after the filter answers. */
+  constructor(save: SaveDilemmaUseCase, seals: SealProvider) {
     this.#save = save;
     this.#seals = seals;
-    this.#runCommand = runCommand;
   }
 
   async handle(req: Request, res: Response): Promise<void> {
@@ -105,15 +104,13 @@ export class CreateDilemmaEndpoint implements HttpEndpoint {
     const { text, options, language } = parseBody(SaveDilemmaRequestDto, req.body);
     const { underEighteen } = await this.#seals.sealFor(identity);
     const body = await saved(() =>
-      this.#runCommand(() =>
-        this.#save.execute({
-          identity,
-          text,
-          options: options.map(({ text: option }) => ({ text: option })),
-          readerLanguage: language,
-          underEighteen,
-        }),
-      ),
+      this.#save.execute({
+        identity,
+        text,
+        options: options.map(({ text: option }) => ({ text: option })),
+        readerLanguage: language,
+        underEighteen,
+      }),
     );
     res.status(body.result === 'saved' ? 201 : 200).json(SaveDilemmaResponseDto.parse(body));
   }
@@ -127,12 +124,11 @@ export class EditDilemmaEndpoint implements HttpEndpoint {
   readonly perIdentityPerMinute = REVIEWS_PER_MINUTE;
   readonly #save: SaveDilemmaUseCase;
   readonly #seals: SealProvider;
-  readonly #runCommand: RunCommand;
 
-  constructor(save: SaveDilemmaUseCase, seals: SealProvider, runCommand: RunCommand) {
+  /** The use case keeps what it saves in a transaction of its own, after the filter answers. */
+  constructor(save: SaveDilemmaUseCase, seals: SealProvider) {
     this.#save = save;
     this.#seals = seals;
-    this.#runCommand = runCommand;
   }
 
   async handle(req: Request, res: Response): Promise<void> {
@@ -140,19 +136,17 @@ export class EditDilemmaEndpoint implements HttpEndpoint {
     const { text, options, language } = parseBody(SaveDilemmaRequestDto, req.body);
     const { underEighteen } = await this.#seals.sealFor(identity);
     const body = await saved(() =>
-      this.#runCommand(() =>
-        this.#save.execute({
-          identity,
-          dilemmaId: String(req.params.dilemmaId),
-          text,
-          options: options.map(({ id, text: option }) => ({
-            ...(id !== undefined && { id }),
-            text: option,
-          })),
-          readerLanguage: language,
-          underEighteen,
-        }),
-      ),
+      this.#save.execute({
+        identity,
+        dilemmaId: String(req.params.dilemmaId),
+        text,
+        options: options.map(({ id, text: option }) => ({
+          ...(id !== undefined && { id }),
+          text: option,
+        })),
+        readerLanguage: language,
+        underEighteen,
+      }),
     );
     res.status(200).json(SaveDilemmaResponseDto.parse(body));
   }

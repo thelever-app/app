@@ -5,6 +5,7 @@ import {
   inTransaction,
   openDatabase,
   PostgresDilemmaRepository,
+  PostgresGameRepository,
   PostgresIssueRepository,
   PostgresModerationNoticeRepository,
   PostgresOutbox,
@@ -25,6 +26,7 @@ import {
   catalogDilemmasForModeration,
   roomNicknamesForModeration,
 } from '../composition/moderation.ts';
+import { roomsForDilemmas } from '../composition/rooms-for-dilemmas.ts';
 import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
 import { SystemClock } from '../rooms/system-clock.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
@@ -73,9 +75,19 @@ try {
   const issues = new PostgresIssueRepository(db);
   const outbox = new PostgresOutbox(db);
   // A version of a private dilemma the team approves is translated into every language.
+  // The job serves no connection: the repository never saves one under this name.
+  const rooms = new PostgresRoomRepository(db, 'sync-moderation');
+  const notifier = new PostgresPlayerNotifier(db);
+  // A dilemma hidden or withdrawn leaves the rounds of the open rooms, whose players see it.
   const dilemmas = catalogDilemmasForModeration(
     new PostgresDilemmaRepository(db),
     new AnthropicTranslator(anthropic.messages),
+    roomsForDilemmas({
+      roomRepository: rooms,
+      gameRepository: new PostgresGameRepository(db),
+      notifier,
+      clock: new SystemClock(),
+    }),
   );
   const tracker = new GitHubIssueTracker({
     repository: required('MODERATION_REPOSITORY'),
@@ -93,8 +105,6 @@ try {
     }),
     { from: `TheLever <${required('SMTP_USER')}>`, replyTo: CONTACT_EMAIL },
   );
-  // The job serves no connection: the repository never saves one under this name.
-  const rooms = new PostgresRoomRepository(db, 'sync-moderation');
   await syncModeration({
     sendIssueEvent: new SendIssueEventUseCase({
       issues,
@@ -112,7 +122,7 @@ try {
       dilemmas,
       nicknames: roomNicknamesForModeration(
         rooms,
-        new PostgresPlayerNotifier(db),
+        notifier,
         new PostgresWorldNicknameRepository(db),
       ),
       notices: new PostgresModerationNoticeRepository(db),

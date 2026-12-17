@@ -96,6 +96,7 @@ import {
 import {
   AdultsOnlyDilemmaForAMinorError,
   AlreadyVotedError,
+  DilemmaInPlayError,
   DilemmaNotFoundError as NoSuchDilemmaError,
   DilemmaOnlyForAdultsError,
   InvalidPredictionError,
@@ -200,6 +201,8 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [NoSuchDilemmaError, 'dilemma-not-found'],
   [DilemmaOnlyForAdultsError, 'dilemma-only-for-adults'],
   [AdultsOnlyDilemmaForAMinorError, 'adults-only-dilemma-for-a-minor'],
+  // Dilemmas' own, from deleting a private dilemma a game of an open room plays.
+  [DilemmaInPlayError, 'dilemma-in-play'],
   // Dilemmas' own, from voting a dilemma alone and reading its world result.
   [AlreadyVotedError, 'already-voted'],
   [UnknownOptionError, 'option-not-in-dilemma'],

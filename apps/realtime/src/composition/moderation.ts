@@ -3,6 +3,7 @@ import {
   ApproveDilemmaVersionUseCase,
   type DilemmaRepository,
   FindDilemmaFamilyUseCase,
+  type PrivateDilemmaRounds,
   FindDilemmaOfReferenceUseCase,
   GetDilemmasUseCase,
   ModerateDilemmaUseCase,
@@ -13,6 +14,7 @@ import {
 } from '@thelever-app/dilemmas';
 import {
   FindNicknameOfReferenceUseCase,
+  type GameRepository,
   type PlayerNotifier,
   type RoomRepository,
   WithdrawNicknameUseCase,
@@ -37,6 +39,7 @@ import {
 } from '@thelever-app/moderation';
 import { LanguageDto } from '@thelever-app/protocol';
 import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
+import { roomsForDilemmas } from './rooms-for-dilemmas.ts';
 import { LoggedDilemmaReports } from '../telemetry/logged-dilemma-reports.ts';
 
 /** What Moderation keeps and reads, on the storage of the room server. */
@@ -46,6 +49,7 @@ export interface ModerationDependencies {
   readonly moderationNotices: ModerationNoticeRepository;
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
+  readonly gameRepository: GameRepository;
   readonly notifier: PlayerNotifier;
   readonly worldNicknames: WorldNicknameRepository;
   readonly translator: Translator;
@@ -69,16 +73,18 @@ export interface ModerationUseCases {
 
 /**
  * The dilemmas of the catalog as Moderation sees them, every language of the app with them. The
- * translator translates a version of a private dilemma the team approves.
+ * translator translates a version of a private dilemma the team approves; one hidden or withdrawn
+ * leaves the rounds of the open rooms that had it.
  */
 export function catalogDilemmasForModeration(
   dilemmaRepository: DilemmaRepository,
   translator: Translator,
+  rooms: PrivateDilemmaRounds,
 ): CatalogDilemmasForModeration {
   return new CatalogDilemmasForModeration({
     findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(dilemmaRepository),
     getDilemmas: new GetDilemmasUseCase(dilemmaRepository),
-    moderateDilemma: new ModerateDilemmaUseCase(dilemmaRepository, LanguageDto.options),
+    moderateDilemma: new ModerateDilemmaUseCase(dilemmaRepository, LanguageDto.options, rooms),
     approveVersion: new ApproveDilemmaVersionUseCase({
       repository: dilemmaRepository,
       translator,
@@ -109,6 +115,7 @@ export function moderationUseCases({
   moderationNotices,
   dilemmaRepository,
   roomRepository,
+  gameRepository,
   notifier,
   worldNicknames,
   translator,
@@ -119,7 +126,11 @@ export function moderationUseCases({
   const ports = {
     issues,
     outbox,
-    dilemmas: catalogDilemmasForModeration(dilemmaRepository, translator),
+    dilemmas: catalogDilemmasForModeration(
+      dilemmaRepository,
+      translator,
+      roomsForDilemmas({ roomRepository, gameRepository, notifier, clock }),
+    ),
     nicknames: roomNicknamesForModeration(roomRepository, notifier, worldNicknames),
     idGenerator,
     clock,

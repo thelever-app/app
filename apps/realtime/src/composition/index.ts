@@ -296,6 +296,7 @@ export async function composeRealtimeServer(
   const myDilemmas = myDilemmaUseCases({
     ...repositories,
     notifier,
+    runCommand,
     dilemmaFilter: configuration.dilemmaFilter,
     translator,
     idGenerator,
@@ -581,8 +582,8 @@ function myDilemmaEndpoints(
 ): HttpEndpoint[] {
   return [
     new PreviewDilemmaEndpoint(myDilemmas.previewDilemma, sealProvider),
-    new CreateDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider, runCommand),
-    new EditDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider, runCommand),
+    new CreateDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider),
+    new EditDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider),
     new ListMyDilemmasEndpoint(myDilemmas.listMyDilemmas),
     new GetMyDilemmaEndpoint(myDilemmas.getMyDilemma),
     new DiscardDilemmaChangesEndpoint(myDilemmas.discardDilemmaChanges, runCommand),

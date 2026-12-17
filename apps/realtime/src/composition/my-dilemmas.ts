@@ -13,14 +13,13 @@ import {
 } from '@thelever-app/dilemmas';
 import {
   CountPrivatePlaysUseCase,
-  EmptyRoundsWithUseCase,
+  type GameRepository,
   type PlayerNotifier,
   type PrivatePlayQueries,
   type RoomRepository,
 } from '@thelever-app/game';
 import {
   GamePlayedDilemmas,
-  GamePrivateDilemmaRounds,
   ModerationDilemmaReviewer,
   ModerationDoubtfulDilemmas,
   ModerationReportedDilemmas,
@@ -34,12 +33,15 @@ import {
   ReviewDilemmaUseCase,
 } from '@thelever-app/moderation';
 import { LanguageDto } from '@thelever-app/protocol';
+import type { RunCommand } from '../rooms/run-command.ts';
 import { catalogDilemmasForModeration } from './moderation.ts';
+import { roomsForDilemmas } from './rooms-for-dilemmas.ts';
 
 /** What the dilemmas each player creates need, on the storage of the room server. */
 export interface MyDilemmaDependencies {
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
+  readonly gameRepository: GameRepository;
   readonly privatePlays: PrivatePlayQueries;
   readonly issues: IssueRepository;
   readonly outbox: Outbox;
@@ -50,6 +52,8 @@ export interface MyDilemmaDependencies {
   readonly translator: Translator;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /** What keeps what a player saves in one transaction, once the filter and the translator answered. */
+  readonly runCommand: RunCommand;
 }
 
 /** The use cases of «Mis dilemas» (glossary, «Dilema privado»). */
@@ -66,19 +70,16 @@ export interface MyDilemmaUseCases {
  * Deleting the dilemmas of a player: withdrawn if reported, so the team still sees them, and out of
  * the rounds of the open rooms. Erasing the data of an identity deletes them this way too.
  */
-export function deleteDilemma({
-  dilemmaRepository,
-  roomRepository,
-  issues,
-  notifier,
-}: Pick<
-  MyDilemmaDependencies,
-  'dilemmaRepository' | 'roomRepository' | 'issues' | 'notifier'
->): DeleteDilemmaUseCase {
+export function deleteDilemma(
+  dependencies: Pick<
+    MyDilemmaDependencies,
+    'dilemmaRepository' | 'roomRepository' | 'gameRepository' | 'issues' | 'notifier' | 'clock'
+  >,
+): DeleteDilemmaUseCase {
   return new DeleteDilemmaUseCase({
-    repository: dilemmaRepository,
-    reports: new ModerationReportedDilemmas(new AnyDilemmaReportedUseCase(issues)),
-    rounds: new GamePrivateDilemmaRounds(new EmptyRoundsWithUseCase(roomRepository, notifier)),
+    repository: dependencies.dilemmaRepository,
+    reports: new ModerationReportedDilemmas(new AnyDilemmaReportedUseCase(dependencies.issues)),
+    rounds: roomsForDilemmas(dependencies),
   });
 }
 
@@ -97,11 +98,16 @@ export function myDilemmaUseCases(dependencies: MyDilemmaDependencies): MyDilemm
       reviewer,
       recentReviews,
       translator: dependencies.translator,
+      transaction: dependencies.runCommand,
       doubtful: new ModerationDoubtfulDilemmas(
         new ReceiveDoubtfulDilemmaUseCase({
           issues,
           outbox,
-          dilemmas: catalogDilemmasForModeration(dilemmaRepository, dependencies.translator),
+          dilemmas: catalogDilemmasForModeration(
+            dilemmaRepository,
+            dependencies.translator,
+            roomsForDilemmas(dependencies),
+          ),
           idGenerator,
         }),
       ),
