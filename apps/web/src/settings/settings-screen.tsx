@@ -9,6 +9,7 @@ import { SignOutSheet } from '../account/sign-out-sheet.tsx';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { Switch } from '../components/switch.tsx';
 import { useDonationUrl } from '../config/donation-url.tsx';
+import { FeedbackSheet } from '../feedback/feedback-sheet.tsx';
 import { legalPathsIn } from '../first-access/legal-links.ts';
 import { HOME_PATH } from '../home-path.ts';
 import screen from '../screens/screen.module.css';
@@ -198,6 +199,7 @@ export function SettingsScreen({
   const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  const [givingFeedback, setGivingFeedback] = useState(false);
   if (deleted) return <DataDeletedScreen />;
 
   return (
@@ -312,6 +314,11 @@ export function SettingsScreen({
         </Block>
         <Block title={t('appSettings.about')}>
           {screenOf('payments', t('appSettings.funding'), FUNDING_PATH)}
+          <button type="button" className={styles.row} onClick={() => setGivingFeedback(true)}>
+            <Icon name="rateReview" size={22} />
+            <RowText title={t('appSettings.feedback')} detail={t('appSettings.feedbackDetail')} />
+            <Icon name="chevronRight" size={20} />
+          </button>
           <Link className={styles.row} to={CONTACT_PATH}>
             <Icon name="mail" size={22} />
             <RowText title={t('appSettings.contact')} detail={CONTACT_EMAIL} />
@@ -323,6 +330,9 @@ export function SettingsScreen({
       </main>
       <LanguageSheet open={choosingLanguage} onOpenChange={setChoosingLanguage} />
       {signingOut && <SignOutSheet onClose={() => setSigningOut(false)} />}
+      {givingFeedback && (
+        <FeedbackSheet moment="settings" ambience={null} onClose={() => setGivingFeedback(false)} />
+      )}
       {deleting && (
         <DeleteDataSheet onClose={() => setDeleting(false)} onDeleted={() => setDeleted(true)} />
       )}

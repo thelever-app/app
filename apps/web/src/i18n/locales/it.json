@@ -1095,7 +1095,9 @@
     "gamesHere_many": "{{count, number}} partite su questo telefono",
     "games_one": "{{count}} partita",
     "games_other": "{{count, number}} partite",
-    "games_many": "{{count, number}} partite"
+    "games_many": "{{count, number}} partite",
+    "feedback": "Dacci la tua opinione",
+    "feedbackDetail": "Cosa ti piace e cosa cambieresti"
   },
   "credits": {
     "title": "Crediti e licenze",
@@ -2024,5 +2026,24 @@
         "other": "Viola le condizioni d’uso."
       }
     }
+  },
+  "feedback": {
+    "title": "Cosa ne pensi di TheLever finora?",
+    "why": "Ci aiuta a decidere cosa migliorare. Te lo chiediamo solo questa volta.",
+    "settingsTitle": "La tua opinione",
+    "faces": {
+      "1": "Molto male",
+      "2": "Male",
+      "3": "Così così",
+      "4": "Bene",
+      "5": "Molto bene"
+    },
+    "comment": "Cosa cambieresti, o cosa ti manca?",
+    "commentHint": "Facoltativo. Non scrivere dati personali.",
+    "send": "Invia",
+    "notNow": "Non ora",
+    "close": "Chiudi",
+    "thanks": "Grazie per avercelo detto.",
+    "reply": "Se vuoi una risposta, scrivici a {{email}}."
   }
 }

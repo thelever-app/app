@@ -1095,7 +1095,9 @@
     "gamesHere_many": "{{count, number}} partidas en este móvil",
     "games_one": "{{count}} partida",
     "games_other": "{{count, number}} partidas",
-    "games_many": "{{count, number}} partidas"
+    "games_many": "{{count, number}} partidas",
+    "feedback": "Danos tu opinión",
+    "feedbackDetail": "Lo que te gusta y lo que cambiarías"
   },
   "credits": {
     "title": "Créditos y licencias",
@@ -2024,5 +2026,24 @@
         "other": "Incumple las condiciones de uso."
       }
     }
+  },
+  "feedback": {
+    "title": "¿Qué te está pareciendo TheLever?",
+    "why": "Nos ayuda a decidir qué mejorar. Solo te lo preguntamos esta vez.",
+    "settingsTitle": "Tu opinión",
+    "faces": {
+      "1": "Muy mal",
+      "2": "Mal",
+      "3": "Regular",
+      "4": "Bien",
+      "5": "Muy bien"
+    },
+    "comment": "¿Qué cambiarías o qué echas de menos?",
+    "commentHint": "Opcional. No escribas datos personales.",
+    "send": "Enviar",
+    "notNow": "Ahora no",
+    "close": "Cerrar",
+    "thanks": "Gracias por contárnoslo.",
+    "reply": "Si quieres que te respondamos, escríbenos a {{email}}."
   }
 }

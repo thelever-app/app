@@ -1055,7 +1055,9 @@
     "gamesHere_one": "{{count}} game on this phone",
     "gamesHere_other": "{{count, number}} games on this phone",
     "games_one": "{{count}} game",
-    "games_other": "{{count, number}} games"
+    "games_other": "{{count, number}} games",
+    "feedback": "Give us your feedback",
+    "feedbackDetail": "What you like and what you would change"
   },
   "credits": {
     "title": "Credits and licences",
@@ -1950,5 +1952,24 @@
         "other": "It breaks the terms of use."
       }
     }
+  },
+  "feedback": {
+    "title": "What do you think of TheLever so far?",
+    "why": "It helps us decide what to improve. We will only ask you this once.",
+    "settingsTitle": "Your feedback",
+    "faces": {
+      "1": "Very bad",
+      "2": "Bad",
+      "3": "Okay",
+      "4": "Good",
+      "5": "Very good"
+    },
+    "comment": "What would you change, or what do you miss?",
+    "commentHint": "Optional. Do not write any personal details.",
+    "send": "Send",
+    "notNow": "Not now",
+    "close": "Close",
+    "thanks": "Thanks for telling us.",
+    "reply": "If you would like a reply, write to us at {{email}}."
   }
 }
