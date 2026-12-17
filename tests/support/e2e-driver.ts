@@ -176,6 +176,7 @@ import type {
   HistoryGameView,
   SignInOutcomeView,
   SignInWaitView,
+  DilemmaNotReviewedView,
   DilemmaPreviewView,
   DilemmaTranslationView,
   MyDilemmaDetailView,
@@ -5636,6 +5637,17 @@ export class E2eDriver implements GameDriver {
 
   /** From «Mis dilemas»: «Crear dilema», the question and its options, and «Ver vista previa». */
   async openThePreview(player: string, draft: DilemmaDraft = {}): Promise<DilemmaPreviewView> {
+    const preview = await this.askForThePreview(player, draft);
+    if ('notReviewed' in preview) {
+      throw new Error(`${player} gets no preview: ${preview.notReviewed}`);
+    }
+    return preview;
+  }
+
+  async askForThePreview(
+    player: string,
+    draft: DilemmaDraft = {},
+  ): Promise<DilemmaPreviewView | DilemmaNotReviewedView> {
     const { page, ownTab } = await this.#myDilemmasPage(player);
     await page.goto(`${this.#stack.webUrl}/my-dilemmas`);
     await page.getByRole('link', { name: spanish('myDilemmas.create'), exact: true }).click();
@@ -5643,7 +5655,50 @@ export class E2eDriver implements GameDriver {
     await main.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
     const form = this.#formOn(player, page, main, { ownTab });
     await this.#write(form, draft);
-    return this.#review(form);
+    return this.#askForReview(form);
+  }
+
+  /** Written in the database, as the room server counts them. */
+  async askedTheFilterBefore(
+    player: string,
+    asked: {
+      readonly kind: 'previews' | 'saves';
+      readonly times: number;
+      readonly day: 'today' | 'yesterday';
+    },
+  ): Promise<void> {
+    const identity = await this.#identityOfDevice(player);
+    const at = Date.now() - (asked.day === 'yesterday' ? DAY_MS : 0);
+    const row = {
+      identity,
+      kind: asked.kind === 'previews' ? ('preview' as const) : ('save' as const),
+      day: new Date(at).toISOString().slice(0, 10),
+      count: asked.times,
+    };
+    await this.#withDatabase((db) =>
+      db
+        .insertInto('daily_requests')
+        .values(row)
+        .onConflict((conflict) =>
+          conflict.columns(['identity', 'kind', 'day']).doUpdateSet({ count: row.count }),
+        )
+        .execute(),
+    );
+  }
+
+  /** «Deshacer» in the line of the preview that says the spelling was corrected. */
+  async undoTheSpellingCorrection(player: string): Promise<void> {
+    const form = this.#dilemmaForms.get(player);
+    if (!form) throw new Error(`${player} has no dilemma open`);
+    await form.within
+      .getByRole('button', { name: spanish('myDilemmas.preview.spellingUndo'), exact: true })
+      .click();
+    await form.within.getByText(spanish('myDilemmas.preview.spellingUndone')).waitFor();
+  }
+
+  /** The script of the filter of the room server says so, until the next scenario writes it again. */
+  async makeTheFilterUnavailable(): Promise<void> {
+    await writeFile(this.#stack.dilemmaFilterScript, JSON.stringify([{ unavailable: true }]));
   }
 
   /**
@@ -5675,7 +5730,18 @@ export class E2eDriver implements GameDriver {
         !response.url().includes('/preview'),
     );
     await save.click();
-    const saved = (await (await answer).json()) as SaveDilemmaResponseDto;
+    const response = await answer;
+    // Not reviewed, the preview stays, saying why.
+    if (!response.ok()) {
+      await save.waitFor();
+      return {
+        saved: false,
+        reasons: null,
+        adultsOnlyForAMinor: false,
+        notReviewed: await this.#notReviewedIn(form),
+      };
+    }
+    const saved = (await response.json()) as SaveDilemmaResponseDto;
     if (saved.result === 'rejected') {
       await within.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
       return this.#stoppedIn(form);
@@ -6260,6 +6326,16 @@ export class E2eDriver implements GameDriver {
 
   /** «Ver vista previa»: what the preview shows or, if the form comes back, what stopped it. */
   async #review(form: DilemmaForm): Promise<DilemmaPreviewView> {
+    const preview = await this.#askForReview(form);
+    if ('notReviewed' in preview) throw new Error(`No preview: ${preview.notReviewed}`);
+    return preview;
+  }
+
+  /**
+   * «Ver vista previa»: what the preview shows or, if the form comes back, what stopped it, also
+   * when the room server did not review it.
+   */
+  async #askForReview(form: DilemmaForm): Promise<DilemmaPreviewView | DilemmaNotReviewedView> {
     const { page, within } = form;
     const answer = this.#answerTo(page, 'POST', (path) => path === '/my-dilemmas/preview');
     const preview = within.getByRole('button', {
@@ -6267,7 +6343,12 @@ export class E2eDriver implements GameDriver {
       exact: true,
     });
     await preview.click();
-    const review = (await (await answer).json()) as PreviewDilemmaResponseDto;
+    const response = await answer;
+    if (!response.ok()) {
+      await preview.waitFor();
+      return this.#notReviewedIn(form);
+    }
+    const review = (await response.json()) as PreviewDilemmaResponseDto;
     form.review = review;
     // The form comes back when the filter rejects it, or when it is for adults and they are not.
     if (review.verdict === 'rejected' || review.adultsOnlyForAMinor) {
@@ -6337,6 +6418,8 @@ export class E2eDriver implements GameDriver {
       offersTheGap: false,
       licenceWarning: text.includes('licencia') || text.includes('cc by'),
       reasons: doubtful && review ? statementOfTheFilterIn(review) : null,
+      spellingCorrected:
+        (await within.getByText(spanish('myDilemmas.preview.spellingCorrected')).count()) > 0,
     };
   }
 
@@ -6384,7 +6467,37 @@ export class E2eDriver implements GameDriver {
       offersTheGap,
       licenceWarning: false,
       reasons: rejected ? await this.#reasonsOn(form.page, reasons.first()) : null,
+      spellingCorrected: false,
     };
+  }
+
+  /**
+   * What the form or the preview says the room server did not review, and whether the form still
+   * has what the player wrote.
+   */
+  async #notReviewedIn(form: DilemmaForm): Promise<DilemmaNotReviewedView> {
+    const { within } = form;
+    const alert = (await within.getByRole('alert').innerText()).trim();
+    const notReviewed =
+      alert === spanish('myDilemmas.editor.dailyLimit')
+        ? 'daily limit'
+        : alert === spanish('myDilemmas.editor.unavailable')
+          ? 'filter unavailable'
+          : undefined;
+    if (!notReviewed) throw new Error(`The form says "${alert}"`);
+    const question = within.getByRole('textbox', { name: spanish('myDilemmas.editor.question') });
+    let keepsWhatWasWritten = true;
+    if (await question.isVisible()) {
+      const options = await Promise.all(
+        (await within.getByRole('textbox', { name: /^Opción \d+$/ }).all()).map((option) =>
+          option.inputValue(),
+        ),
+      );
+      keepsWhatWasWritten =
+        (await question.inputValue()) === form.written?.question &&
+        JSON.stringify(options) === JSON.stringify(form.written.options);
+    }
+    return { notReviewed, keepsWhatWasWritten };
   }
 
   /** Whether the form shows instead of the preview, which has nothing to save from then. */
@@ -6409,6 +6522,7 @@ export class E2eDriver implements GameDriver {
       saved: false,
       reasons: rejected ? await this.#reasonsOn(page, reasons.first()) : null,
       adultsOnlyForAMinor: minor,
+      notReviewed: null,
     };
   }
 

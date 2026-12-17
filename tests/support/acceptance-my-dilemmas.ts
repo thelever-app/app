@@ -1,5 +1,6 @@
 import {
   type Clock,
+  type DailyRequests,
   DeleteDilemmaUseCase,
   type DilemmaRepository,
   DiscardDilemmaChangesUseCase,
@@ -59,7 +60,11 @@ export const TRAIT_WORDS: Readonly<Record<DilemmaTrait, string>> = {
   'adults only': 'TestAdultsOnly',
   compromising: 'TestCompromising',
   loyalty: 'TestLoyalty',
+  'spelling mistakes': 'TestMisspeled',
 };
+
+/** Test data: how the filter of the tests corrects the spelling of a dilemma with spelling mistakes. */
+export const SPELLING_OF_THE_TESTS = { from: 'TestMisspeled', to: 'TestSpelled' } as const;
 
 /** Test data: the facts the filter of the tests writes, as its creator reads them. */
 export const FILTER_FACTS = 'TestFilterFacts';
@@ -102,8 +107,13 @@ export const SCRIPT_OF_THE_TESTS: Readonly<Record<DilemmaTrait, ScriptedResult>>
     'adults only': { classification: { minimumAge: 18 } },
     compromising: { classification: { compromising: true } },
     loyalty: { classification: { category: 'loyalty' } },
+    'spelling mistakes': { spelling: SPELLING_OF_THE_TESTS },
   };
 })();
+
+/** The daily limit of previews and of saves of each player, as the room server sets it. */
+export const DAILY_PREVIEWS = 60;
+export const DAILY_SAVES = 20;
 
 /** The automatic filter of the tests: approved for everyone, but for what the words say. */
 export function scriptedFilterOfTheTests(): ScriptedDilemmaFilter {
@@ -135,6 +145,8 @@ export interface MyDilemmasDependencies {
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
   readonly languages: readonly string[];
+  /** What each player asked the automatic filter for today, for the daily limit. */
+  readonly dailyRequests: DailyRequests;
 }
 
 /**
@@ -172,6 +184,7 @@ export function myDilemmasInMemory({
   idGenerator,
   clock,
   languages,
+  dailyRequests,
 }: MyDilemmasDependencies) {
   const reviewer = new ModerationDilemmaReviewer(
     new ReviewDilemmaUseCase(dilemmaFilter),
@@ -179,7 +192,13 @@ export function myDilemmasInMemory({
   );
   const recentReviews = new ExpiringRecentReviews(() => clock.now().getTime());
   return {
-    previewDilemma: new PreviewDilemmaUseCase(reviewer, recentReviews),
+    previewDilemma: new PreviewDilemmaUseCase({
+      reviewer,
+      recentReviews,
+      dailyRequests,
+      clock,
+      dailyLimit: DAILY_PREVIEWS,
+    }),
     saveDilemma: new SaveDilemmaUseCase({
       repository: dilemmaRepository,
       reviewer,
@@ -198,6 +217,8 @@ export function myDilemmasInMemory({
       idGenerator,
       clock,
       languages,
+      dailyRequests,
+      dailyLimit: DAILY_SAVES,
     }),
     listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository),
     getMyDilemma: new GetMyDilemmaUseCase(

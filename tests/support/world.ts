@@ -10,6 +10,7 @@ import type {
   ModerationNoticeView,
   CreditsView,
   DilemmaDraft,
+  DilemmaNotReviewedView,
   DilemmaPreviewView,
   DonationLinks,
   FundingView,
@@ -270,6 +271,8 @@ export class GameWorld extends World {
   draft: DilemmaDraft = {};
   /** The preview of a dilemma the player has open. */
   preview: DilemmaPreviewView | undefined;
+  /** Why the app did not give the preview the player asked for. */
+  notReviewed: DilemmaNotReviewedView | undefined;
   /** What saving the dilemma the scenario speaks of gave, once a step saved it. */
   saved: SaveDilemmaOutcome | undefined;
   /** The private dilemma the scenario speaks of, and who created it. */

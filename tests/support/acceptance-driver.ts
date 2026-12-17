@@ -159,6 +159,8 @@ import {
 } from './moderation-of-the-tests.ts';
 import {
   AdultsOnlyDilemmaForAMinorError,
+  AutomaticFilterUnavailableError,
+  DailyLimitReachedError,
   DilemmaRejectedByFilterError,
   GAP_MARKER as DILEMMA_GAP_MARKER,
   AlreadyVotedError,
@@ -299,6 +301,7 @@ import {
 } from '@thelever-app/site';
 import {
   InMemoryCuratedCatalog,
+  InMemoryDailyRequests,
   InMemoryDailySchedule,
   InMemoryDilemmaRepository,
   InMemoryWorldNicknameRepository,
@@ -334,6 +337,7 @@ import type {
   DeviceOptions,
   CreditsView,
   DilemmaDraft,
+  DilemmaNotReviewedView,
   DilemmaPreviewView,
   DilemmaTranslationView,
   MyDilemmaDetailView,
@@ -416,6 +420,9 @@ function statementOfTheFilter(
     ? { rule: reason.rule, facts: reason.facts, decidedBy: 'automatic', howToAppeal: true }
     : null;
 }
+
+/** A day, to count what a player asked for yesterday. */
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The languages of the app, which every dilemma is translated into. */
 const APP_LANGUAGES = ['es', 'en', 'fr', 'de', 'it', 'pt', 'ca'];
@@ -976,6 +983,8 @@ export class AcceptanceDriver implements GameDriver {
    */
   readonly #dilemmaFilter = scriptedFilterOfTheTests();
   /** «Mis dilemas», wired as in the room server, on the filter and the translator of the tests. */
+  /** What each player asked the automatic filter for each day, for the daily limit. */
+  readonly #dailyRequests = new InMemoryDailyRequests();
   readonly #myDilemmas = myDilemmasInMemory({
     dilemmaRepository: this.#dilemmaRepository,
     roomRepository: this.#roomRepository,
@@ -989,6 +998,7 @@ export class AcceptanceDriver implements GameDriver {
     idGenerator: this.#dilemmaIds,
     clock: this.#clock,
     languages: APP_LANGUAGES,
+    dailyRequests: this.#dailyRequests,
   });
   /** What the form of a dilemma each player has open holds, with its preview. */
   readonly #dilemmaForms = new Map<
@@ -1000,6 +1010,11 @@ export class AcceptanceDriver implements GameDriver {
       readonly round?: number;
       /** The dilemma of the player it changes. */
       readonly editing?: string;
+      /** As the player wrote it, when the preview shows it with its spelling corrected. */
+      readonly written?: {
+        readonly text: string;
+        readonly options: readonly { readonly id?: string; readonly text: string }[];
+      };
     }
   >();
   /** How many dilemmas the players wrote, so each one is new. */
@@ -4204,7 +4219,45 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async openThePreview(player: string, draft: DilemmaDraft = {}): Promise<DilemmaPreviewView> {
-    return this.#openThePreview(player, this.#written(draft), {});
+    const preview = await this.askForThePreview(player, draft);
+    if ('notReviewed' in preview) {
+      throw new Error(`${player} gets no preview: ${preview.notReviewed}`);
+    }
+    return preview;
+  }
+
+  async askForThePreview(
+    player: string,
+    draft: DilemmaDraft = {},
+  ): Promise<DilemmaPreviewView | DilemmaNotReviewedView> {
+    try {
+      return await this.#openThePreview(player, this.#written(draft), {});
+    } catch (error) {
+      const notReviewed = notReviewedBy(error);
+      if (!notReviewed) throw error;
+      return notReviewed;
+    }
+  }
+
+  async askedTheFilterBefore(
+    player: string,
+    asked: {
+      readonly kind: 'previews' | 'saves';
+      readonly times: number;
+      readonly day: 'today' | 'yesterday';
+    },
+  ): Promise<void> {
+    const { identity } = this.#playerCalled(player);
+    const at = this.#clock.now().getTime() - (asked.day === 'yesterday' ? DAY_MS : 0);
+    const day = new Date(at).toISOString().slice(0, 10);
+    const kind = asked.kind === 'previews' ? 'preview' : 'save';
+    for (let time = 0; time < asked.times; time += 1) {
+      await this.#dailyRequests.take(identity, kind, day, Number.POSITIVE_INFINITY);
+    }
+  }
+
+  async makeTheFilterUnavailable(): Promise<void> {
+    this.#dilemmaFilter.unavailable();
   }
 
   async saveFromThePreview(player: string): Promise<SaveDilemmaOutcome> {
@@ -4227,10 +4280,15 @@ export class AcceptanceDriver implements GameDriver {
           saved: false,
           reasons: statementOfTheFilter(error.reasons),
           adultsOnlyForAMinor: false,
+          notReviewed: null,
         };
       }
       if (error instanceof AdultsOnlyDilemmaForAMinorError) {
-        return { saved: false, reasons: null, adultsOnlyForAMinor: true };
+        return { saved: false, reasons: null, adultsOnlyForAMinor: true, notReviewed: null };
+      }
+      const notReviewed = notReviewedBy(error);
+      if (notReviewed) {
+        return { saved: false, reasons: null, adultsOnlyForAMinor: false, notReviewed };
       }
       throw error;
     }
@@ -4245,6 +4303,13 @@ export class AcceptanceDriver implements GameDriver {
       status: saved.status,
       changesInReview: saved.changesInReview,
     };
+  }
+
+  async undoTheSpellingCorrection(player: string): Promise<void> {
+    const form = this.#dilemmaForms.get(player);
+    if (!form?.written) throw new Error(`${player} has no correction of the spelling to undo`);
+    const { written, ...rest } = form;
+    this.#dilemmaForms.set(player, { ...rest, ...written });
   }
 
   async createDilemma(player: string, draft: DilemmaDraft = {}): Promise<SaveDilemmaOutcome> {
@@ -4570,16 +4635,24 @@ export class AcceptanceDriver implements GameDriver {
       readerLanguage: this.#languageOf(player),
       underEighteen: await this.#isUnderEighteen(identity),
     });
+    const options = form.options ?? written.options.map((text) => ({ text }));
+    const { corrected } = preview;
+    // What the preview shows, and saves, is the dilemma with its spelling corrected.
+    const shown = corrected ?? written;
     this.#dilemmaForms.set(player, {
-      text: written.text,
-      options: form.options ?? written.options.map((text) => ({ text })),
+      text: shown.text,
+      options: options.map((option, index) => ({
+        ...option,
+        text: shown.options[index] ?? option.text,
+      })),
       ...(form.round !== undefined && { round: form.round }),
       ...(form.editing !== undefined && { editing: form.editing }),
+      ...(corrected && { written: { text: written.text, options } }),
     });
     const { classification } = preview;
     return {
-      question: written.text,
-      options: written.options,
+      question: shown.text,
+      options: shown.options,
       verdict: preview.verdict,
       category: classification.category,
       tags: classification.tags,
@@ -4604,6 +4677,7 @@ export class AcceptanceDriver implements GameDriver {
       // A private dilemma is never published: there is no licence to warn about.
       licenceWarning: false,
       reasons: preview.verdict === 'approved' ? null : statementOfTheFilter(preview.reasons),
+      spellingCorrected: corrected !== null,
     };
   }
 
@@ -5214,6 +5288,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#worldPoints,
           this.#worldNicknames,
           this.#myDilemmas.deleteDilemma,
+          this.#dailyRequests,
         ),
       ),
       gamePersonalData(
@@ -7468,4 +7543,18 @@ export class AcceptanceDriver implements GameDriver {
         ...each: unknown[]
       ) => ReturnType<GameDriver['keptOfTheLeagueDay']>
     )(...args);
+}
+
+/**
+ * Why the room server did not review what the player wrote, if that is what the error says. The
+ * form is the player's: the server keeps nothing of what they wrote, nor loses it.
+ */
+function notReviewedBy(error: unknown): DilemmaNotReviewedView | undefined {
+  if (error instanceof DailyLimitReachedError) {
+    return { notReviewed: 'daily limit', keepsWhatWasWritten: true };
+  }
+  if (error instanceof AutomaticFilterUnavailableError) {
+    return { notReviewed: 'filter unavailable', keepsWhatWasWritten: true };
+  }
+  return undefined;
 }
