@@ -322,32 +322,3 @@
   color: var(--color-primary);
   cursor: pointer;
 }
-
-/* Read only by screen readers: the name of the form of a dilemma over the lobby. */
-.hidden {
-  composes: hidden from './room-settings-sheet.module.css';
-}
-
-/* The form of a dilemma, created or edited from a round, scrolls under its own header. */
-.editor {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* The form keeps its header and its actions in place, and only what is between them scrolls. */
-.editor > header,
-.editor > footer {
-  flex-shrink: 0;
-}
-
-.editor > main {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.editor > main > * {
-  flex-shrink: 0;
-}

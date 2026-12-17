@@ -43,7 +43,7 @@ Classify every dilemma, whatever the verdict:
 - language: the language it is written in, one of the given languages.
 - tags: up to 5 short tags, one or two words each, in lower case, in the language it is written in.
 - minimumAge: 18 when it has sexual content, graphic violence, drugs or another theme only for adults; 16 otherwise.
-- compromising: true when an honest answer could show a player up before someone in the role the dilemma names (a partner, a boss, parents, the group); false otherwise.
+- compromising: true only when the dilemma names someone a player of the room may have there (their partner, their family, their friends) and an honest answer could show that player up before that person: a secret, a desire or a judgment about them. False otherwise, also when the answer only says something about the player's own morals: a dilemma that names nobody, such as keeping money found in the street or lying to a stranger, is not compromising.
 - scale: how much is at stake: everyday (a small matter of daily life), medium (something that marks a relationship, a job or a lot of money) or extreme (life and death, or something that marks a life).
 - type: standard (a situation with options to choose between), game-theory (what suits a player depends on what the others choose) or would-you-rather (a choice between two alternatives, "would you rather…").
 - fixedOrder: true when the options form a scale (from less to more, from never to always) that every player must see in its order; false when they can be shuffled.`;

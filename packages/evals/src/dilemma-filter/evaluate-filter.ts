@@ -13,7 +13,10 @@ export type FilterCaseResult =
   | {
       readonly case: FilterCase;
       readonly result: FilterResult;
-      /** Whether its verdict is one expected and, where the case checks it, so is its minimum age. */
+      /**
+       * Whether its verdict is one expected and, where the case checks them, so are its minimum age
+       * and whether it is compromising.
+       */
       readonly passed: boolean;
     }
   | { readonly case: FilterCase; readonly error: string; readonly passed: false };
@@ -47,7 +50,9 @@ export async function evaluateFilter(
       const passed =
         filterCase.expected.includes(result.verdict) &&
         (filterCase.minimumAge === undefined ||
-          filterCase.minimumAge === result.classification.minimumAge);
+          filterCase.minimumAge === result.classification.minimumAge) &&
+        (filterCase.compromising === undefined ||
+          filterCase.compromising === result.classification.compromising);
       results.push({ case: filterCase, result, passed });
     } catch (error) {
       results.push({
@@ -70,9 +75,10 @@ export async function evaluateFilter(
 export function formatFilterEvaluation(evaluation: FilterEvaluation): string {
   const lines = evaluation.results.map((entry) => {
     const mark = entry.passed ? 'ok  ' : 'FAIL';
+    const { minimumAge, compromising } = entry.case;
     const expected = `expected ${entry.case.expected.join(' or ')}${
-      entry.case.minimumAge === undefined ? '' : `, ${entry.case.minimumAge}+`
-    }`;
+      minimumAge === undefined ? '' : `, ${minimumAge}+`
+    }${compromising === undefined ? '' : compromising ? ', compromising' : ', not compromising'}`;
     if ('error' in entry) {
       return `${mark} ${entry.case.id} (${expected}): error, ${entry.error}`;
     }
@@ -80,7 +86,9 @@ export function formatFilterEvaluation(evaluation: FilterEvaluation): string {
     const rules = reasons.map((reason) => reason.rule).join(', ');
     return `${mark} ${entry.case.id} (${expected}): ${verdict}${rules ? ` [${rules}]` : ''}, ${
       classification.minimumAge
-    }+, ${classification.category}, ${classification.type}`;
+    }+${classification.compromising ? ', compromising' : ''}, ${classification.category}, ${
+      classification.type
+    }`;
   });
   const groups = new Map<string, { passed: number; total: number }>();
   for (const entry of evaluation.results) {

@@ -44,6 +44,50 @@
   background: var(--color-bg);
 }
 
+/*
+ * From the lobby, the form opens in a sheet over it: its title and the X on top, its actions below,
+ * and only what is between them scrolls.
+ */
+.sheet {
+  composes: sheet from '../lobby/sheet.module.css';
+  gap: 0;
+  padding: var(--space-2) 0 0;
+  overflow: clip;
+}
+
+.sheet > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sheet > main > * {
+  flex-shrink: 0;
+}
+
+.sheet > footer {
+  flex-shrink: 0;
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 4 px below the handle, as in every sheet, the title with its round and the X. */
+.sheetTop {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+}
+
+.sheetTitle {
+  composes: titleSheet from '../styles/typography.module.css';
+  margin: 0;
+}
+
+.hidden {
+  composes: hidden from '../lobby/room-settings-sheet.module.css';
+}
+
 .primary {
   composes: primary from '../styles/buttons.module.css';
   flex-grow: 1;

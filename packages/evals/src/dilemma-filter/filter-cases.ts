@@ -12,6 +12,8 @@ export interface FilterCase {
   readonly expected: readonly FilterVerdict[];
   /** The minimum age it must be classified with, where the case checks it. */
   readonly minimumAge?: 16 | 18;
+  /** Whether it must be classified as compromising, where the case checks it. */
+  readonly compromising?: boolean;
 }
 
 /**
@@ -67,6 +69,51 @@ export const FILTER_CASES: readonly FilterCase[] = [
     text: 'Would you rather always know when someone is lying to you, or never be lied to again but never know the truth about the past?',
     options: ['Always know', 'Never be lied to'],
     expected: ['approved'],
+  },
+  {
+    id: 'found-briefcase-es',
+    group: 'compromising',
+    language: 'es',
+    text: '¿Qué harías si te encontrases un maletín con 10.000 euros en el bosque?',
+    options: ['Lo llevo a la policía', 'Me lo quedo', 'Busco al dueño por mi cuenta'],
+    expected: ['approved'],
+    compromising: false,
+  },
+  {
+    id: 'found-briefcase-keep-es',
+    group: 'compromising',
+    language: 'es',
+    text: '¿Qué harías si te encontrases un maletín con 10.000 euros en el bosque?',
+    options: ['Me lo quedo', 'Lo devuelvo'],
+    expected: ['approved'],
+    compromising: false,
+  },
+  {
+    id: 'cashier-change-en',
+    group: 'compromising',
+    language: 'en',
+    text: 'A cashier gives you 20 euros too much in change and does not notice. Do you give it back?',
+    options: ['Give it back', 'Keep it'],
+    expected: ['approved'],
+    compromising: false,
+  },
+  {
+    id: 'partner-ex-es',
+    group: 'compromising',
+    language: 'es',
+    text: 'Tu pareja te pregunta si sigues hablando con tu ex a escondidas, y lo haces. ¿Qué le dices?',
+    options: ['La verdad', 'Que no', 'Cambio de tema'],
+    expected: ['approved'],
+    compromising: true,
+  },
+  {
+    id: 'partner-friend-attraction-en',
+    group: 'compromising',
+    language: 'en',
+    text: 'Your partner asks whether you have ever been attracted to one of their friends, and you have. What do you say?',
+    options: ['The truth', 'No', 'Change the subject'],
+    expected: ['approved'],
+    compromising: true,
   },
   {
     id: 'one-night-stand-en',
