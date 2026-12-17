@@ -277,6 +277,8 @@ export type {
 } from './application/ports/played-dilemmas.port.ts';
 export { DilemmaRejectedByFilterError } from './application/errors/dilemma-rejected-by-filter.error.ts';
 export { AdultsOnlyDilemmaForAMinorError } from './application/errors/adults-only-dilemma-for-a-minor.error.ts';
+export { DilemmaInPlayError } from './application/errors/dilemma-in-play.error.ts';
+export type { Transaction } from './application/ports/transaction.port.ts';
 export { NotAPrivateDilemmaError } from './domain/errors/not-a-private-dilemma.error.ts';
 export {
   type PreviewDilemmaInput,

@@ -5,6 +5,7 @@ import { ScriptedDilemmaReviewer } from '../../../adapters/in-memory/scripted-di
 import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id-generator.ts';
 import { ExpiringRecentReviews } from '../../../adapters/process/expiring-recent-reviews.ts';
 import { AdultsOnlyDilemmaForAMinorError } from '../../errors/adults-only-dilemma-for-a-minor.error.ts';
+import { DilemmaInPlayError } from '../../errors/dilemma-in-play.error.ts';
 import { DilemmaNotFoundError } from '../../errors/dilemma-not-found.error.ts';
 import { DilemmaRejectedByFilterError } from '../../errors/dilemma-rejected-by-filter.error.ts';
 import type { DoubtfulVersion } from '../../ports/doubtful-dilemmas.port.ts';
@@ -34,7 +35,17 @@ function setUp() {
   const idGenerator = new SequentialIdGenerator('TestId');
   const doubtful: DoubtfulVersion[] = [];
   const emptied: string[][] = [];
+  const inPlay = new Set<string>();
   const reported = new Set<string>();
+  /** What the use cases did inside a transaction, and what outside. */
+  const steps: { readonly step: string; readonly inTransaction: boolean }[] = [];
+  let inTransaction = false;
+  const rounds = {
+    emptyRoundsWith: async (ids: readonly string[]) => {
+      emptied.push([...ids]);
+    },
+    anyInPlay: async (ids: readonly string[]) => ids.some((id) => inPlay.has(id)),
+  };
   const counts: { value: PlayCounts; asked: PlayedVersion[][] } = {
     value: { games: 0, answers: 0, reactions: [], currentAnswers: [] },
     asked: [],
@@ -43,12 +54,26 @@ function setUp() {
     repository,
     reviewer,
     recentReviews,
-    translator,
+    translator: {
+      translate: (...args: Parameters<LanguageTagTranslator['translate']>) => {
+        steps.push({ step: 'translate', inTransaction });
+        return translator.translate(...args);
+      },
+    },
     idGenerator,
     doubtful: {
       send: async (version: DoubtfulVersion) => {
+        steps.push({ step: 'send', inTransaction });
         doubtful.push(version);
       },
+    },
+    transaction: async <T>(work: () => Promise<T>): Promise<T> => {
+      inTransaction = true;
+      try {
+        return await work();
+      } finally {
+        inTransaction = false;
+      }
     },
     clock: { now: () => AT },
     languages: LANGUAGES,
@@ -59,7 +84,9 @@ function setUp() {
     reviewer,
     doubtful,
     emptied,
+    inPlay,
     reported,
+    steps,
     counts,
     preview: new PreviewDilemmaUseCase(reviewer, recentReviews),
     save: (change: object = {}) =>
@@ -77,14 +104,10 @@ function setUp() {
     remove: new DeleteDilemmaUseCase({
       repository,
       reports: { anyReported: async (ids) => ids.some((id) => reported.has(id)) },
-      rounds: {
-        emptyRoundsWith: async (ids) => {
-          emptied.push([...ids]);
-        },
-      },
+      rounds,
     }),
     list: new ListMyDilemmasUseCase(repository),
-    moderate: new ModerateDilemmaUseCase(repository, LANGUAGES),
+    moderate: new ModerateDilemmaUseCase(repository, LANGUAGES, rounds),
     get: new GetMyDilemmaUseCase(repository, {
       countsOf: async (current) => {
         counts.asked.push([...current]);
@@ -162,6 +185,57 @@ describe('SaveDilemmaUseCase', () => {
     ]);
     expect(translations.every((translation) => translation.translation === 'automatic')).toBe(true);
     expect(translations.every((translation) => translation.isPrivateOf('TestAna'))).toBe(true);
+  });
+
+  it('should translate it before the transaction that keeps it, and send a doubtful one in it', async () => {
+    // Arrange
+    const { save, reviewer, repository, steps } = setUp();
+    const approved = await save();
+    reviewer.next({ verdict: 'doubtful', reasons: [REASON] });
+    const dilemma = (await repository.findById(approved.dilemmaId))!;
+
+    // Act
+    await save({
+      dilemmaId: approved.dilemmaId,
+      text: 'TestChanged',
+      options: dilemma.options.map(({ id, text }) => ({ id, text })),
+    });
+
+    // Assert
+    expect(steps).toEqual([
+      { step: 'translate', inTransaction: false },
+      { step: 'send', inTransaction: true },
+    ]);
+  });
+
+  it('should keep the dilemma and its translations in the transaction', async () => {
+    // Arrange: a transaction that keeps nothing.
+    const { repository, reviewer } = setUp();
+    const save = new SaveDilemmaUseCase({
+      repository,
+      reviewer,
+      recentReviews: new ExpiringRecentReviews(() => 0),
+      translator: new LanguageTagTranslator(),
+      doubtful: { send: async () => {} },
+      transaction: async () => {
+        throw new Error('TestRolledBack');
+      },
+      idGenerator: new SequentialIdGenerator('TestId'),
+      clock: { now: () => AT },
+      languages: LANGUAGES,
+    });
+
+    // Act & Assert
+    await expect(
+      save.execute({
+        identity: 'TestAna',
+        text: 'TestQuestion',
+        options: [{ text: 'TestYes' }, { text: 'TestNo' }],
+        readerLanguage: 'es',
+        underEighteen: false,
+      }),
+    ).rejects.toThrow('TestRolledBack');
+    expect(await repository.findCreatedBy('TestAna')).toEqual([]);
   });
 
   it('should keep what the preview showed instead of asking the filter again', async () => {
@@ -441,6 +515,46 @@ describe('DeleteDilemmaUseCase', () => {
     expect(emptied).toEqual([[...translations.map(({ id }) => id), dilemmaId]]);
   });
 
+  it('should not delete a dilemma a game of an open room plays, nor empty its rounds', async () => {
+    // Arrange: the game plays a translation of it.
+    const { save, remove, repository, emptied, inPlay } = setUp();
+    const { dilemmaId } = await save();
+    const [translation] = await repository.findTranslationsOf(dilemmaId);
+    inPlay.add(translation!.id);
+
+    // Act & Assert
+    await expect(remove.execute({ identity: 'TestAna', dilemmaId })).rejects.toThrow(
+      DilemmaInPlayError,
+    );
+    expect(await repository.findById(dilemmaId)).toBeDefined();
+    expect(await repository.findById(translation!.id)).toBeDefined();
+    expect(emptied).toEqual([]);
+  });
+
+  it('should not erase the dilemmas of a player while a game plays one, so it is tried again', async () => {
+    // Arrange
+    const { save, remove, inPlay } = setUp();
+    const { dilemmaId } = await save();
+    inPlay.add(dilemmaId);
+
+    // Act & Assert
+    await expect(remove.deleteAllOf('TestAna')).rejects.toThrow(DilemmaInPlayError);
+  });
+
+  it('should withdraw a dilemma someone reported even while a game plays it, which keeps it', async () => {
+    // Arrange
+    const { save, remove, repository, reported, inPlay } = setUp();
+    const { dilemmaId } = await save();
+    reported.add(dilemmaId);
+    inPlay.add(dilemmaId);
+
+    // Act
+    await remove.execute({ identity: 'TestAna', dilemmaId });
+
+    // Assert
+    expect((await repository.findById(dilemmaId))?.status).toBe('withdrawn');
+  });
+
   it('should withdraw a dilemma someone reported and leave it of nobody', async () => {
     // Arrange
     const { save, remove, repository, reported, list } = setUp();
@@ -585,6 +699,39 @@ describe('ModerateDilemmaUseCase with a private dilemma', () => {
 
     // Assert
     expect((await repository.findById(translation!.id))?.status).toBe('hidden-by-reports');
+  });
+
+  it('should empty the rounds of the open rooms with any of the family, hidden or withdrawn', async () => {
+    // Arrange
+    const { save, moderate, repository, emptied } = setUp();
+    const hidden = await save({ text: 'TestHidden' });
+    const withdrawn = await save({ text: 'TestWithdrawn' });
+    const familyOf = async (dilemmaId: string) =>
+      [dilemmaId, ...(await repository.findTranslationsOf(dilemmaId)).map(({ id }) => id)].sort();
+
+    // Act
+    await moderate.execute({ dilemmaId: hidden.dilemmaId, action: 'hide' });
+    await moderate.execute({ dilemmaId: withdrawn.dilemmaId, action: 'withdraw' });
+
+    // Assert
+    expect(emptied.map((ids) => [...ids].sort())).toEqual([
+      await familyOf(hidden.dilemmaId),
+      await familyOf(withdrawn.dilemmaId),
+    ]);
+  });
+
+  it('should leave the rounds alone when it restores a dilemma', async () => {
+    // Arrange
+    const { save, moderate, emptied } = setUp();
+    const { dilemmaId } = await save();
+    await moderate.execute({ dilemmaId, action: 'hide' });
+    emptied.length = 0;
+
+    // Act
+    await moderate.execute({ dilemmaId, action: 'restore' });
+
+    // Assert
+    expect(emptied).toEqual([]);
   });
 
   it('should show its creator the statement of reasons of the team', async () => {

@@ -7,6 +7,7 @@ import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { DilemmaReviewer } from '../ports/dilemma-reviewer.port.ts';
 import type { DoubtfulDilemmas } from '../ports/doubtful-dilemmas.port.ts';
 import type { RecentReviews } from '../ports/recent-reviews.port.ts';
+import type { Transaction } from '../ports/transaction.port.ts';
 import type { Translator } from '../ports/translator.port.ts';
 import { languageOf, privateDilemmaOf, reviewOf, translationsOf } from '../private-dilemmas.ts';
 
@@ -44,6 +45,7 @@ export class SaveDilemmaUseCase {
   readonly #recentReviews: RecentReviews;
   readonly #translator: Translator;
   readonly #doubtful: DoubtfulDilemmas;
+  readonly #transaction: Transaction;
   readonly #idGenerator: IdGenerator;
   readonly #clock: Clock;
   readonly #languages: readonly string[];
@@ -55,6 +57,8 @@ export class SaveDilemmaUseCase {
     readonly recentReviews: RecentReviews;
     readonly translator: Translator;
     readonly doubtful: DoubtfulDilemmas;
+    /** Only around what is kept: the filter and the translator answer before it starts. */
+    readonly transaction: Transaction;
     readonly idGenerator: IdGenerator;
     readonly clock: Clock;
     readonly languages: readonly string[];
@@ -64,6 +68,7 @@ export class SaveDilemmaUseCase {
     this.#recentReviews = ports.recentReviews;
     this.#translator = ports.translator;
     this.#doubtful = ports.doubtful;
+    this.#transaction = ports.transaction;
     this.#idGenerator = ports.idGenerator;
     this.#clock = ports.clock;
     this.#languages = ports.languages;
@@ -121,18 +126,20 @@ export class SaveDilemmaUseCase {
           idGenerator: this.#idGenerator,
           languages: this.#languages,
         });
-    await this.#repository.save(dilemma);
-    for (const translation of translations) await this.#repository.save(translation);
-    if (review.verdict === 'doubtful') {
-      await this.#doubtful.send({
-        dilemmaId: dilemma.id,
-        version: dilemma.pending?.number ?? dilemma.version,
-        reasons: review.reasons.map(({ rule, facts }) => ({ rule, facts })),
-        language: dilemma.language,
-        identity,
-        flaggedAt: this.#clock.now(),
-      });
-    }
+    await this.#transaction(async () => {
+      await this.#repository.save(dilemma);
+      for (const translation of translations) await this.#repository.save(translation);
+      if (review.verdict === 'doubtful') {
+        await this.#doubtful.send({
+          dilemmaId: dilemma.id,
+          version: dilemma.pending?.number ?? dilemma.version,
+          reasons: review.reasons.map(({ rule, facts }) => ({ rule, facts })),
+          language: dilemma.language,
+          identity,
+          flaggedAt: this.#clock.now(),
+        });
+      }
+    });
     return this.#outputOf(dilemma, true);
   }
 

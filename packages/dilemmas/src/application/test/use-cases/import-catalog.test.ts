@@ -12,6 +12,9 @@ import type { TranslatableContent, Translator } from '../../ports/translator.por
 import { ModerateDilemmaUseCase } from '../../use-cases/moderate-dilemma.use-case.ts';
 import { ImportCatalogUseCase } from '../../use-cases/import-catalog.use-case.ts';
 
+/** Rooms with none of these dilemmas in their rounds or games. */
+const NO_ROUNDS = { emptyRoundsWith: async () => {}, anyInPlay: async () => false };
+
 const LANGUAGES = ['es', 'en', 'fr'];
 
 const CURATED: CuratedDilemma = {
@@ -579,7 +582,7 @@ describe('ImportCatalogUseCase', () => {
       // Arrange
       const { catalog, repository, importCatalog } = arrange(CURATED);
       await importCatalog.execute();
-      const moderate = new ModerateDilemmaUseCase(repository, LANGUAGES);
+      const moderate = new ModerateDilemmaUseCase(repository, LANGUAGES, NO_ROUNDS);
       await moderate.execute({ dilemmaId: 'dlm-183', action: 'withdraw' });
       await moderate.execute({ dilemmaId: 'dlm-183-en', action: 'hide' });
       catalog.dilemmas = [{ ...CURATED, text: `${CURATED.text} revised` }];
