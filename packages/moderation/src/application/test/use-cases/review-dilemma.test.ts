@@ -92,8 +92,22 @@ describe('ReviewDilemmaUseCase', () => {
     expect(corrected).toBeNull();
   });
 
+  it('should give no correction with another number of options', async () => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    const corrected = { text: 'TestQuestion of {gap}?', options: ['TestYes.'] };
+    const review = filter.review.bind(filter);
+    filter.review = async (dilemma) => ({ ...(await review(dilemma)), corrected });
+
+    // Act
+    const output = await new ReviewDilemmaUseCase(filter).execute(DILEMMA);
+
+    // Assert
+    expect(output.corrected).toBeNull();
+  });
+
   it.each([
-    ['moves the gap', { from: ' of {gap}', to: ' of it' }],
+    ['removes the gap', { from: ' of {gap}', to: ' of it' }],
     ['adds a gap', { from: 'TestYes', to: 'TestYes {gap}' }],
     ['empties a part', { from: 'TestNo', to: ' ' }],
   ])('should give no correction when it %s', async (_case, spelling) => {

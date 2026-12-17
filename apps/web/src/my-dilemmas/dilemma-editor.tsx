@@ -763,6 +763,7 @@ function Preview({
               <button
                 type="button"
                 className={styles.link}
+                disabled={saving}
                 onClick={() => onUndoSpelling(!spelling.undone)}
               >
                 {spelling.undone

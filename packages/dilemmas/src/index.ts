@@ -269,6 +269,7 @@ export type { RecentReviews } from './application/ports/recent-reviews.port.ts';
 export type { DailyRequestKind, DailyRequests } from './application/ports/daily-requests.port.ts';
 export { DailyLimitReachedError } from './application/errors/daily-limit-reached.error.ts';
 export { AutomaticFilterUnavailableError } from './application/errors/automatic-filter-unavailable.error.ts';
+export { TranslatorUnavailableError } from './application/errors/translator-unavailable.error.ts';
 export type {
   DoubtfulDilemmas,
   DoubtfulVersion,

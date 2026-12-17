@@ -108,6 +108,23 @@ describe('My dilemmas', () => {
     });
   });
 
+  it('should not offer a correction too long to be saved', async () => {
+    // Arrange
+    const filter = new ScriptedDilemmaFilter();
+    filter.when('aver', { spelling: { from: 'aver', to: 'a ver'.repeat(100) } });
+    const { http } = await server(filter);
+
+    // Act
+    const response = await call(http, 'POST', '/my-dilemmas/preview', accountTokenOf('ana'), {
+      text: '¿Vas aver a Marta?',
+      options: ['Sí', 'No'],
+      language: 'es',
+    });
+
+    // Assert
+    expect(await response.json()).toMatchObject({ corrected: null });
+  });
+
   it('should save a private dilemma and list it among those of the player', async () => {
     // Arrange
     const { http } = await server();

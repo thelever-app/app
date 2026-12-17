@@ -104,6 +104,7 @@ import {
   DilemmaInPlayError,
   DailyLimitReachedError,
   AutomaticFilterUnavailableError,
+  TranslatorUnavailableError,
   DilemmaNotFoundError as NoSuchDilemmaError,
   DilemmaOnlyForAdultsError,
   InvalidPredictionError,
@@ -213,6 +214,8 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   // Dilemmas' own, from the preview and the saving of a private dilemma.
   [DailyLimitReachedError, 'daily-limit'],
   [AutomaticFilterUnavailableError, 'review-unavailable'],
+  // Saving translates it: without the translator, it is not saved either.
+  [TranslatorUnavailableError, 'review-unavailable'],
   // Dilemmas' own, from voting a dilemma alone and reading its world result.
   [AlreadyVotedError, 'already-voted'],
   [UnknownOptionError, 'option-not-in-dilemma'],
