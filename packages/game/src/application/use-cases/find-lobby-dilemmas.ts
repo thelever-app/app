@@ -1,4 +1,4 @@
-import type { LobbyDilemma } from '../../domain/entities/room.ts';
+import type { LobbyDilemma, Room } from '../../domain/entities/room.ts';
 import { DilemmaNotFoundError } from '../errors/dilemma-not-found.error.ts';
 import type { DilemmaCatalog, DilemmaSearch } from '../ports/dilemma-catalog.port.ts';
 
@@ -57,6 +57,42 @@ export async function findRoundDilemmas(
     status: 'in-exploration',
   });
   return [...inCatalog, ...inExploration];
+}
+
+/**
+ * The dilemmas the players put in the rounds of the room as the catalog has them now: the public
+ * ones, in the catalog or in exploration, as a sent game puts one; and the private ones of each
+ * player who put one and is still in the room, whose identity finds them. One the catalog no
+ * longer gives is left out, and so is the private dilemma of a player who left, which nobody can
+ * look for any more.
+ */
+export async function findChosenDilemmasNow(
+  dilemmaCatalog: DilemmaCatalog,
+  room: Room,
+): Promise<LobbyDilemma[]> {
+  const { dilemmaLanguage } = room.settings;
+  const chosen = room.chosenDilemmas;
+  const found = await findRoundDilemmas(
+    dilemmaCatalog,
+    dilemmaLanguage,
+    chosen.filter((dilemma) => !dilemma.private).map(({ dilemmaId }) => dilemmaId),
+    { alsoInExploration: true },
+  );
+  const byCreator = new Map<string, string[]>();
+  for (const { dilemmaId, playerId } of chosen.filter((dilemma) => dilemma.private)) {
+    const creator = room.players.find(({ id }) => id === playerId)?.identity;
+    if (creator === undefined) continue;
+    byCreator.set(creator, [...(byCreator.get(creator) ?? []), dilemmaId]);
+  }
+  for (const [creator, dilemmaIds] of byCreator) {
+    found.push(
+      ...(await searchRoundDilemmas(dilemmaCatalog, dilemmaLanguage, dilemmaIds, {
+        status: 'private',
+        creator,
+      })),
+    );
+  }
+  return found;
 }
 
 async function searchRoundDilemmas(

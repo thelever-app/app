@@ -617,3 +617,7 @@ export {
   type EmptyRoundsWith,
   EmptyRoundsWithUseCase,
 } from './application/use-cases/empty-rounds-with.use-case.ts';
+export {
+  type AnyDilemmaInPlay,
+  AnyDilemmaInPlayUseCase,
+} from './application/use-cases/any-dilemma-in-play.use-case.ts';

@@ -55,6 +55,14 @@ export class InMemoryGameRepository implements GameRepository, PrivatePlayQuerie
       .map(({ id }) => id);
   }
 
+  async idsPlaying(dilemmaIds: readonly string[]): Promise<readonly string[]> {
+    return [...this.#snapshots.values()]
+      .filter((snapshot) =>
+        snapshot.dilemmas.some(({ dilemmaId }) => dilemmaIds.includes(dilemmaId)),
+      )
+      .map(({ id }) => id);
+  }
+
   async deleteOfRoom(roomId: string): Promise<void> {
     for (const [id, snapshot] of this.#snapshots) {
       if (snapshot.roomId === roomId) this.#snapshots.delete(id);

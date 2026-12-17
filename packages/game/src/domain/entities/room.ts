@@ -601,6 +601,21 @@ export class Room {
   }
 
   /**
+   * Just before the game starts, the dilemmas the players put as the catalog has them now, which
+   * may have changed since: each keeps its round with what it is now, and one the catalog no longer
+   * gives, or that no longer suits the room, leaves its round, which then plays a random dilemma.
+   * The game starts at once and nobody sees the lobby in between, so the lobby does not change.
+   */
+  refreshChosenDilemmas(current: readonly LobbyDilemma[]): void {
+    if (!this.isInLobby) throw new GameInProgressError(this.id);
+    this.#chosenDilemmas = this.#chosenDilemmas.flatMap((chosen) => {
+      const now = current.find(({ dilemmaId }) => dilemmaId === chosen.dilemmaId);
+      if (!now || !this.#suits(now)) return [];
+      return [{ ...lobbyDilemmaOf(now), roundId: chosen.roundId, playerId: chosen.playerId }];
+    });
+  }
+
+  /**
    * The player who put the dilemma of a round takes it out, or the host empties the round; the
    * round stays, without a dilemma.
    */

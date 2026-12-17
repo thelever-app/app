@@ -11,6 +11,7 @@ import { JoinRoomUseCase } from '../../use-cases/join-room.use-case.ts';
 import { ChooseRoundDilemmaUseCase } from '../../use-cases/choose-round-dilemma.use-case.ts';
 import { ClearRoundDilemmaUseCase } from '../../use-cases/clear-round-dilemma.use-case.ts';
 import { EmptyRoundsWithUseCase } from '../../use-cases/empty-rounds-with.use-case.ts';
+import { AnyDilemmaInPlayUseCase } from '../../use-cases/any-dilemma-in-play.use-case.ts';
 import {
   SEARCH_PAGE_SIZE,
   SearchDilemmasUseCase,
@@ -29,7 +30,7 @@ import { RoundOfAnotherPlayerError } from '../../../domain/errors/round-of-anoth
 import { LobbyChangedEvent } from '../../../domain/events/lobby-changed.event.ts';
 import { FixedRandomness } from '../../../domain/test/support/fixed-randomness.ts';
 import { AvatarVO } from '@thelever-app/avatar';
-import { Room } from '../../../domain/entities/room.ts';
+import { CLOSES_WITH_NOBODY_CONNECTED_AFTER_MS, Room } from '../../../domain/entities/room.ts';
 import { lobbyOfThree } from '../support/game-in-decision-phase.ts';
 import { lobbyCatalog, testCatalogWithEnglishFor } from '../support/test-catalog.ts';
 import { InMemoryDilemmaCatalog } from '../../../adapters/in-memory/in-memory-dilemma-catalog.ts';
@@ -73,6 +74,11 @@ async function arrange() {
     ),
     getRoomState: new GetRoomStateUseCase(roomRepository, catalog),
     emptyRoundsWith: new EmptyRoundsWithUseCase(roomRepository, notifier),
+    anyDilemmaInPlay: new AnyDilemmaInPlayUseCase(
+      roomRepository,
+      lobby.gameRepository,
+      lobby.clock,
+    ),
   };
 }
 
@@ -969,6 +975,41 @@ describe('EmptyRoundsWithUseCase', () => {
 
     // Assert
     expect((await roomRepository.findById(roomId))!.version).toBe(before);
+  });
+});
+
+describe('AnyDilemmaInPlayUseCase', () => {
+  /** Luis put his private dilemma in round 2, and Ana started the game. */
+  async function playingTheDilemmaOfLuis() {
+    const arranged = await arrange();
+    const { leaveARoundToFill, chooseRoundDilemma, startGame, roomId, anaId, luisId } = arranged;
+    await leaveARoundToFill();
+    await chooseRoundDilemma.execute({
+      roomId,
+      playerId: luisId,
+      roundId: 2,
+      dilemmaId: 'TestLuisPrivate1',
+    });
+    await startGame.execute({ roomId, playerId: anaId });
+    return arranged;
+  }
+
+  it('should tell that the game of an open room plays one of them', async () => {
+    // Arrange
+    const { anyDilemmaInPlay } = await playingTheDilemmaOfLuis();
+
+    // Act & Assert
+    expect(await anyDilemmaInPlay.execute(['TestOther', 'TestLuisPrivate1'])).toBe(true);
+    expect(await anyDilemmaInPlay.execute(['TestOther'])).toBe(false);
+  });
+
+  it('should not count the game of a room that closed', async () => {
+    // Arrange: nobody connected for longer than a room stays open.
+    const { anyDilemmaInPlay, clock } = await playingTheDilemmaOfLuis();
+    clock.advance(CLOSES_WITH_NOBODY_CONNECTED_AFTER_MS);
+
+    // Act & Assert
+    expect(await anyDilemmaInPlay.execute(['TestLuisPrivate1'])).toBe(false);
   });
 });
 

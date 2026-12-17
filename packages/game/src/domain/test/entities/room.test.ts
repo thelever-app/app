@@ -898,6 +898,53 @@ describe('Room', () => {
     });
   });
 
+  describe('refreshChosenDilemmas', () => {
+    it('should keep each dilemma as the catalog has it now', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+      room.chooseRoundDilemma('TestLuisId', 2, ANOTHER);
+      room.pullEvents();
+
+      // Act
+      room.refreshChosenDilemmas([
+        { ...ANOTHER, hasGap: true },
+        { ...FOR_EVERYONE, scale: 'extreme' },
+      ]);
+
+      // Assert
+      expect(room.chosenDilemmas).toEqual([
+        { ...FOR_EVERYONE, scale: 'extreme', roundId: 3, playerId: 'TestHostId' },
+        { ...ANOTHER, hasGap: true, roundId: 2, playerId: 'TestLuisId' },
+      ]);
+      expect(room.pullEvents()).toEqual([]);
+    });
+
+    it.each([
+      { case: 'is now only for adults', now: [{ ...FOR_EVERYONE, minimumAge: 18 as const }] },
+      { case: 'is now compromising', now: [{ ...FOR_EVERYONE, compromising: true }] },
+      { case: 'the catalog no longer has', now: [] },
+    ])('should leave the round without the dilemma that $case', ({ now }) => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+
+      // Act
+      room.refreshChosenDilemmas(now);
+
+      // Assert
+      expect(room.chosenDilemmas).toEqual([]);
+      expect(room.settings.rounds[2]).toEqual({ id: 3, origin: 'new' });
+    });
+
+    it('should throw an error once the game has started', () => {
+      // Arrange
+      const room = lobbyWithRoundsToFill();
+      room.startGame('TestHostId', 'TestGameId');
+
+      // Act & Assert
+      expect(() => room.refreshChosenDilemmas([FOR_EVERYONE])).toThrow(GameInProgressError);
+    });
+  });
+
   describe('clearRoundDilemma', () => {
     /** Luis chose the dilemma of round 2, and nothing that happened so far is pending. */
     function lobbyWhereLuisChose(): Room {

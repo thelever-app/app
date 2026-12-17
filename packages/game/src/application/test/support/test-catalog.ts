@@ -13,7 +13,7 @@ export const EXPLORATION_SLOTS: ExplorationSlots = [
 /** How many candidates each round draws from, as the room server does. */
 export const CANDIDATES_PER_ROUND = 3;
 
-function dilemma(dilemmaId: string) {
+export function dilemma(dilemmaId: string) {
   return {
     dilemmaId,
     text: `TextOf${dilemmaId}`,

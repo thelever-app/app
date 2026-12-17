@@ -156,6 +156,20 @@ export function describeGameRepositoryContract(
       });
     });
 
+    describe('idsPlaying', () => {
+      it('should find the games that play any of those dilemmas', async () => {
+        // Arrange
+        const { games, room, game, first } = await arrange();
+        start(game, room);
+        await games.save(game);
+
+        // Act & Assert
+        expect(await games.idsPlaying([first.dilemmaId, 'TestUnknownDilemma'])).toEqual([game.id]);
+        expect(await games.idsPlaying(['TestUnknownDilemma'])).toEqual([]);
+        expect(await games.idsPlaying([])).toEqual([]);
+      });
+    });
+
     describe('forget', () => {
       it('should keep nothing of a forgotten player once saved, nor what was predicted or reacted about them', async () => {
         // Arrange

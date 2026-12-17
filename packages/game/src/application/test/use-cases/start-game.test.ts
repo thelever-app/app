@@ -14,7 +14,12 @@ import type { RoomSettingsChanges, RoundChange } from '../../../domain/entities/
 import type { Category } from '../../../domain/vos/category.vo.ts';
 import { LobbyChangedEvent } from '../../../domain/events/lobby-changed.event.ts';
 import { lobbyOfThree } from '../support/game-in-decision-phase.ts';
-import { CANDIDATES_PER_ROUND, EXPLORATION_SLOTS, lobbyCatalog } from '../support/test-catalog.ts';
+import {
+  CANDIDATES_PER_ROUND,
+  dilemma,
+  EXPLORATION_SLOTS,
+  lobbyCatalog,
+} from '../support/test-catalog.ts';
 
 async function arrange() {
   const notifier = new InMemoryPlayerNotifier();
@@ -179,6 +184,97 @@ describe('StartGameUseCase', () => {
         private: true,
       });
       expect(dilemmas[0]).toMatchObject({ origin: 'random', private: false });
+    });
+
+    describe('with the dilemmas the players put as the catalog has them now', () => {
+      /** Luis put his private dilemma in round 2, after a random round 1. */
+      async function withTheDilemmaOfLuis() {
+        const lobby = await arrange();
+        const { setUp, chooseRoundDilemma, roomId, luisId } = lobby;
+        await setUp([...randomRounds(1), { origin: 'specific' }]);
+        const [, chosen] = (await lobby.roomRepository.findById(roomId))!.settings.rounds;
+        await chooseRoundDilemma.execute({
+          roomId,
+          playerId: luisId,
+          roundId: chosen!.id,
+          dilemmaId: 'TestLuisPrivate1',
+        });
+        return lobby;
+      }
+
+      it('should play a random dilemma in the round whose dilemma an edit made only for adults', async () => {
+        // Arrange
+        const { startGame, catalog, gameRepository, roomId, anaId } = await withTheDilemmaOfLuis();
+        catalog.add({
+          ...dilemma('TestLuisPrivate1'),
+          status: 'private',
+          creator: 'TestLuisIdentity',
+          minimumAge: 18,
+        });
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const dilemmas = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(dilemmas.map(({ dilemmaId }) => dilemmaId)).not.toContain('TestLuisPrivate1');
+        expect(dilemmas[1]).toMatchObject({ origin: 'random', chosenBy: null, private: false });
+      });
+
+      it('should play a random dilemma in the round whose dilemma the catalog no longer gives', async () => {
+        // Arrange
+        const { startGame, setUp, catalog, gameRepository, roomId, anaId } = await arrange();
+        await setUp([{ origin: 'specific', dilemmaId: 'TestCatalog3' }]);
+        catalog.changeStatus('TestCatalog3', 'hidden-by-reports');
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const [first] = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(first).toMatchObject({ origin: 'random' });
+        expect(first?.dilemmaId).not.toBe('TestCatalog3');
+      });
+
+      it('should play a dilemma still in exploration, as a sent game puts one', async () => {
+        // Arrange
+        const { startGame, gameRepository, roomRepository, roomId, anaId } = await arrange();
+        const room = (await roomRepository.findById(roomId))!;
+        room.changeRounds(anaId, [{ origin: 'specific' }]);
+        room.chooseRoundDilemma(anaId, room.settings.rounds[0]!.id, {
+          dilemmaId: 'TestNew1',
+          type: 'standard',
+          scale: 'everyday',
+          minimumAge: 16,
+          hasGap: false,
+          compromising: false,
+          private: false,
+        });
+        await roomRepository.save(room);
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const [first] = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(first).toMatchObject({ dilemmaId: 'TestNew1', origin: 'specific' });
+      });
+
+      it('should play a random dilemma in the round of a private dilemma whose creator left', async () => {
+        // Arrange
+        const { startGame, gameRepository, roomRepository, clock, roomId, anaId, luisId } =
+          await withTheDilemmaOfLuis();
+        const room = (await roomRepository.findById(roomId))!;
+        room.leave(luisId, [], clock.now());
+        await roomRepository.save(room);
+
+        // Act
+        const { gameId } = await startGame.execute({ roomId, playerId: anaId });
+
+        // Assert
+        const dilemmas = (await gameRepository.findById(gameId))?.dilemmas ?? [];
+        expect(dilemmas.map(({ dilemmaId }) => dilemmaId)).not.toContain('TestLuisPrivate1');
+      });
     });
 
     it('should take the dilemmas from every category by default', async () => {

@@ -9,6 +9,8 @@ export interface GameRepository {
   findById(id: string): Promise<Game | undefined>;
   /** The games the room played, its current one included, oldest first. */
   idsOfRoom(roomId: string): Promise<readonly string[]>;
+  /** The games, of any room, that play any of those dilemmas. */
+  idsPlaying(dilemmaIds: readonly string[]): Promise<readonly string[]>;
   /**
    * Deletes every game the room played, with its dilemmas, its players and their answers. After
    * `RoomRepository.delete`, there may be none left to delete.
