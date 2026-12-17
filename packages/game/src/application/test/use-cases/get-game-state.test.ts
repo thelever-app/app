@@ -403,6 +403,45 @@ describe('GetGameStateUseCase', () => {
       expect(forAna.dilemmas.map((dilemma) => dilemma.private)).toEqual([true]);
     });
 
+    it('should not mark a private dilemma before its round is revealed', async () => {
+      // Arrange: Luis put his private dilemma in the only round, still in its decision phase.
+      const { getGameState, gameRepository, roomRepository, anaId, luisId } =
+        await gameInDecisionPhase();
+      const room = (await roomRepository.findById('id-1'))!;
+      const [dilemmaId] = TEST_DILEMMA_IDS;
+      const game = Game.create(
+        {
+          roomId: room.id,
+          dilemmas: [
+            {
+              dilemmaId: dilemmaId!,
+              version: 1,
+              optionIds: TEST_OPTION_IDS,
+              hasGap: false,
+              fixedOrder: false,
+              origin: 'new',
+              chosenBy: luisId,
+              private: true,
+            },
+          ],
+          settings: TEST_GAME_SETTINGS,
+        },
+        new FixedIdGenerator('TestUnrevealedPrivateGameId'),
+      );
+      game.start(room.players, new Date(), new KeepOrderRandomness());
+      await gameRepository.save(game);
+
+      // Act
+      const forAna = await getGameState.execute({
+        gameId: game.id,
+        playerId: anaId,
+        language: 'es',
+      });
+
+      // Assert
+      expect(forAna.dilemmas.map((dilemma) => dilemma.private)).toEqual([false]);
+    });
+
     it('should throw an error if the room of the game does not exist', async () => {
       // Arrange
       const { getGameState, gameRepository, luisId } = await gameInDecisionPhase();

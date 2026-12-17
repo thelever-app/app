@@ -1157,7 +1157,8 @@ function withRoundsOf(
   keptRoundIds: readonly number[],
 ): RoundSnapshot[] {
   const rounds = [...ambience];
-  let nextId = Math.max(0, ...current.map(({ id }) => id));
+  // Above every id of both, so a round of the ambience never takes the id of another.
+  let nextId = Math.max(0, ...current.map(({ id }) => id), ...ambience.map(({ id }) => id));
   current.forEach((round, index) => {
     if (!keptRoundIds.includes(round.id)) return;
     if (index < rounds.length) rounds[index] = round;

@@ -104,7 +104,7 @@ export interface GetGameStateOutput {
    */
   readonly dilemmas: readonly (Omit<DilemmaContent, 'language'> & {
     readonly personInTheGap: string | null;
-    /** Whether it is the private dilemma of a player, which plays only in a room. */
+    /** Whether it is the private dilemma of a player, which plays only in a room; false until it is revealed. */
     readonly private: boolean;
   })[];
   /**
@@ -267,8 +267,12 @@ export class GetGameStateUseCase {
         left: room.hasLeft(player.id),
       }));
 
+    // Told only once revealed: before, it would give away that a player of the room wrote it.
+    const revealedIds = new Set(game.revealedDilemmaIds);
     const privateIds = new Set(
-      game.dilemmas.filter((dilemma) => dilemma.private).map(({ dilemmaId }) => dilemmaId),
+      game.dilemmas
+        .filter((dilemma) => dilemma.private && revealedIds.has(dilemma.dilemmaId))
+        .map(({ dilemmaId }) => dilemmaId),
     );
     const dilemmas = shared.contents.map((content) => {
       const optionOrder = inGame

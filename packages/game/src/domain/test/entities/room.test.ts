@@ -638,6 +638,24 @@ describe('Room', () => {
       expect(room.settings.rounds.every((round) => round.origin === 'random')).toBe(true);
     });
 
+    it('should give the rounds of an ambience ids that no kept round has, nor each other', () => {
+      // Arrange
+      const room = lobbyOfThree();
+      room.changeRounds('TestLuisId', [
+        { id: 2, origin: 'random', categories: null, content: { age: 'any', compromising: 'any' } },
+        { id: 1, origin: 'specific' },
+      ]);
+      room.chooseRoundDilemma('TestLuisId', 1, FOR_EVERYONE);
+
+      // Act
+      room.changeSettings('TestHostId', { ambience: 'spicy' });
+
+      // Assert
+      const ids = room.settings.rounds.map(({ id }) => id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(room.chosenDilemmas.map(({ roundId }) => roundId)).toEqual([1]);
+    });
+
     it('should leave out, when it chooses an ambience, a dilemma that does not suit it', () => {
       // Arrange
       const room = lobbyOfThree();
