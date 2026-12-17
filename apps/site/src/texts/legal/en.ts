@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '11 December 2026';
+const UPDATED = '16 December 2026';
 const COOKIES_UPDATED = '14 December 2026';
-const PRIVACY_UPDATED = '15 December 2026';
+const PRIVACY_UPDATED = '16 December 2026';
 
-/** The terms of use of the app, version 2, which the first access asks to accept. */
+/** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Terms of use',
   description: 'The terms to play TheLever: who can play, how it works and what the rules are.',
@@ -35,18 +35,21 @@ export const terms: OwnPage = {
       paragraphs: [
         'In each room, the group answers the same dilemmas at the same time and finds out the result of each one. In a nominal room, everyone sees what each person voted; in an anonymous room, only how many chose each option. What you answer in a game is deleted within 24 hours of the room closing, except what your history keeps.',
         'Dilemmas can deal with hard topics. 18+ dilemmas are only played in rooms with 18+ dilemmas, which only people 18 or over can join. Compromising dilemmas, whose honest answer could expose you to someone in the room, are only played in anonymous rooms and if whoever runs the room turns them on.',
+        'With an account, you can write your own dilemmas. They are private: only you put them in the rounds of your rooms, and the players of those rooms read them when they play them. Before each dilemma is saved, and each time you change it, an automatic filter checks that it follows the rules, and the app classifies it (category, tags, whether it is 18+ and whether it is compromising) and translates it into all the languages of the app. If the filter is unsure, a person on our team decides before it can be played. If you are under 18, you cannot save an 18+ dilemma.',
       ],
     },
     {
       heading: 'Rules',
       paragraphs: [
         'By using TheLever you agree not to use nicknames with illegal, hateful or harassing content, that humiliate anyone or that contain other people’s personal data; not to try to find out what each person voted in an anonymous room; and not to use automated programs, overload the service, get around the age or country restrictions, or access data or parts of the system that are not meant for you.',
+        'In the dilemmas you write, you also agree not to include offensive, hateful or harassing content; content that is forbidden for adults too, such as sexual content involving minors, incitement to violence or terrorism and any other illegal content; sexual, humiliating or violent content aimed at someone in the group, not even through the “someone in your group” gap; or names or details that identify real people.',
       ],
     },
     {
       heading: 'Moderation and reports',
       paragraphs: [
-        'Any player can report a dilemma or a nickname from the game, and our team reviews it. If you breach these terms, we can replace your nickname with a generic one or stop your access, and we will tell you the reason, the facts, the rule applied and how to appeal.',
+        'Any player can report a dilemma or a nickname from the game, and our team reviews it. If you breach these terms, we can replace your nickname with a generic one, withdraw a dilemma of yours or stop your access, and we will tell you the reason, the facts, the rule applied and how to appeal.',
+        'The automatic filter rejects a dilemma that breaches the rules when you save it, and tells you at that moment the rule and the facts: the dilemma is not saved, and you can change it. If the filter is unsure, the dilemma stays under review until a person on our team decides, and we send you an email with the decision. If you disagree with a decision of the filter or of the team, write to privacidad@thelever.app and a person will review it.',
         'Anyone, whether they play or not, can report illegal content by writing to privacidad@thelever.app, which is also the point of contact for the authorities.',
       ],
     },
@@ -60,13 +63,14 @@ export const terms: OwnPage = {
       heading: 'What is ours',
       paragraphs: [
         'The name and brand TheLever, its design and the dilemmas our team writes are ours, unless another licence is stated. The code of the app is open, under the AGPL-3.0 licence, at github.com/thelever-app. Avatars are made with DiceBear.',
+        'The dilemmas you write are yours. While we keep them, you allow us, free of charge, to store, review, classify, translate and show them to the players of the rooms you put them in, only to provide the service to you. If you delete a dilemma, we delete it; if someone had reported it, we withdraw it and keep its text, with no link to you, for as long as we keep reports.',
       ],
     },
     {
       heading: 'Availability and liability',
       paragraphs: [
         'TheLever is free and provided as is. We try to make it work well, but it may have faults or interruptions, and we may change, pause or close the service, giving you reasonable notice if it closes.',
-        'We are not liable for damage not caused by our wilful misconduct or gross negligence, as far as the law allows. Nothing here limits your rights under consumer law. You are responsible for the nicknames you use.',
+        'We are not liable for damage not caused by our wilful misconduct or gross negligence, as far as the law allows. Nothing here limits your rights under consumer law. You are responsible for the nicknames you use and the dilemmas you write.',
       ],
     },
     {
@@ -84,7 +88,7 @@ export const terms: OwnPage = {
     {
       heading: 'Governing law',
       paragraphs: [
-        'These terms are governed by Spanish law. If you are a consumer, you can bring a claim before the courts where you live and you keep the protection of the consumer law of your country. Version 2.',
+        'These terms are governed by Spanish law. If you are a consumer, you can bring a claim before the courts where you live and you keep the protection of the consumer law of your country. Version 3.',
       ],
     },
   ],
@@ -122,6 +126,7 @@ export const appPrivacy: OwnPage = {
         '- To recognise you, under the terms of use (art. 6.1.b): an anonymous identifier of your device and when you last opened the app.',
         '- If you create an account, to give you the account, under the terms of use (art. 6.1.b): your email, which Firebase Authentication (Google) keeps, and which anonymous identifiers of your devices have been joined in it. We use your email to send you the link to sign in, from noreply@thelever.app through Hostinger; to tell you about your data; to check it is you if you ask us something about them; and to tell you what we decide about your reports or your content. When you sign in to your account from a device, what that device had passes to the account, we delete its anonymous identifier from Firebase Authentication and the account keeps that it was yours.',
         '- For the daily reminder: each time you vote the daily dilemma, the time zone and language of your phone and that we already offered you the reminder, to offer it only once and to notify you at your time and in your language, on the basis of legitimate interest (art. 6.1.f), which you can object to by writing to us with your request code; and, if you turn it on, because you ask us to (art. 6.1.b), the notice address your browser gives us with its keys, the last day we notified you and how many notices in a row you have not opened. Each notice goes encrypted through the notice service of your browser (Google, Apple or Mozilla, depending on which one you use), which cannot read what it says. You can turn it off whenever you want in Settings, and it turns itself off after 7 notices in a row not opened or if your browser stops accepting them.',
+        '- If you write dilemmas, to keep them and let you play them, under the terms of use (art. 6.1.b): the text and options of each dilemma and of each version you save, its classification, its translations, that you wrote it and when, what the automatic filter said and, if it was unsure, the decision of our team with its reasons. From the games in which each dilemma is played we keep how many chose each option and what reactions it got, without who voted or who reacted, to show you its statistics. A dilemma may talk about other people: the rules ask that it not identify them, and the filter checks it.',
         '- To send you news or advertising by email, only with your consent (art. 6.1.a GDPR and art. 21 LSSI), which we would ask you for separately and you could withdraw whenever you wanted. Today we send none.',
         '- To protect the service from abuse and automated programs, on the basis of legitimate interest (art. 6.1.f): each time you come in, Firebase App Check checks with Google’s reCAPTCHA Enterprise that the request comes from the real app; to do so, Google analyses technical data of your browser and of how you use the page, and keeps a token and a cookie in it, as the cookies policy of the app explains.',
         '- To comply with the law on age (art. 6.1.c): your year of birth and, if you turn 18 this year or later, the month; and your region (European Economic Area, rest of the world or a country where TheLever is not available), which we work out from your IP address with a database on our own server, IP Geolocation by DB-IP (db-ip.com, CC BY 4.0 licence). TheLever does not keep your IP; our sign-in provider, Firebase Authentication (Google), logs it for a few weeks for security.',
@@ -142,6 +147,7 @@ export const appPrivacy: OwnPage = {
         'A game sent to the group can only be opened with its link, which carries a long code impossible to guess, and without an account: anyone who has the link can open it, see the nicknames and avatars of its members and who has finished, and choose a nickname nobody has chosen yet, even after it closes. Once it closes, whoever has chosen a nickname sees the result: in a nominal game, what each one voted; in an anonymous one, only how many chose each option. So share it only with your group. The link preview in a chat only shows its name if it has one, the nickname of whoever sends it, the ambience, how many dilemmas it has, whether it is only for people 18 or over and, while it is open, when it closes. Whoever sends it writes the nicknames of the others: if you appear in a sent game you have not opened, we only have that nickname and the avatar it got, and they are deleted with it.',
         'A league also opens only with its link, impossible to guess. Before joining, whoever has it sees its name, which daily dilemmas it plays, the nickname of whoever manages it and the nicknames and avatars of its members, unless the league plays the Spicy one and they declared being under 18. Inside, the members see each day who has answered, but not what. Once a member answers a daily dilemma, they see its reveal as it stands: what the members they predicted who have already answered voted, what those members predicted about each other, who guessed whom and the points so far; they see the vote of whoever joins later only after predicting it. At midnight in the league, every member sees the whole reveal with the final points. The ranking of the week can be seen at any time. When the week closes, every member also sees the titles of the week: which pair best guessed each other’s votes, who voted most often with the minority or with the majority and whose votes the others guessed most or least, with how many times out of how many and without any vote. The world result is not in the league: it is seen apart, in the daily dilemma. Your vote on the daily dilemma is the same in all your leagues, even if you gave it alone. Whoever manages the league also sees whom they took out; whoever is taken out stops playing and cannot come back from the link, but their nickname is kept in case they are brought back.',
         'In the world ranking of the daily dilemma, any player sees, for each week, how many players have points and the top 20, with their points and the nickname and avatar they chose, or “Anonymous” if they chose none. You also see your own position and points. The points only say how close each prediction came to the world split, not what anyone voted.',
+        'If you put a dilemma of yours in a round, nobody in the room knows who put it there until the reveal. In a nominal room, the reveal says it is yours; in an anonymous one, it does not. Only you can share the card of a dilemma of yours. For each dilemma of yours you see how many games and answers it has had and its most used reactions, and the split of votes only from 20 answers and not when almost everyone chose the same, so that nobody can work out what each person voted.',
         'Any player can share a card with the result outside the room: the personal one does not show the nicknames of the others unless whoever shares it chooses so, and the group one only shows the split, without names. The card of the daily dilemma shows the world result and only says what you voted if you choose so, and the card of the Mentalist of the week shows the name of the league and the nicknames and points of its ranking, without votes.',
         'Only you see your history. It keeps the nicknames and positions of the other players of each game, as you all saw them when it ended.',
       ],
@@ -149,19 +155,21 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'Minors',
       paragraphs: [
-        'To play you must be at least 16 in the European Economic Area and 18 in the rest of the world. Players aged 16 and 17 only play dilemmas suited to their age, cannot join rooms with 18+ dilemmas and their ads are never personalised. If the age you declare is under the minimum, we only keep your year of birth, the month if you gave it, your region, when you last opened the app, your request code and the record of your first visit, so that you cannot play on that device, and, if you created an account, its email, and we delete it after 24 months without opening the app. If we learn in some other way that someone is under the minimum age, we delete their data. Nor do they see the Spicy daily dilemma, create Spicy leagues or join them. Players aged 16 and 17 appear in the world ranking of the Classic, with the nickname and avatar they choose or as “Anonymous”, and do not see the one of the Spicy.',
+        'To play you must be at least 16 in the European Economic Area and 18 in the rest of the world. Players aged 16 and 17 only play dilemmas suited to their age, cannot join rooms with 18+ dilemmas and their ads are never personalised. If the age you declare is under the minimum, we only keep your year of birth, the month if you gave it, your region, when you last opened the app, your request code and the record of your first visit, so that you cannot play on that device, and, if you created an account, its email, and we delete it after 24 months without opening the app. If we learn in some other way that someone is under the minimum age, we delete their data. Nor do they see the Spicy daily dilemma, create Spicy leagues, join them or save 18+ dilemmas. Players aged 16 and 17 appear in the world ranking of the Classic, with the nickname and avatar they choose or as “Anonymous”, and do not see the one of the Spicy.',
       ],
     },
     {
       heading: 'Automated decisions',
       paragraphs: [
-        'The app does not let you play if the age you declare does not reach the minimum of your region or if you are in a country where it is not available. If you think it is a mistake, write to us and a person will review it. We take no other automated decision about you.',
+        'The app does not let you play if the age you declare does not reach the minimum of your region or if you are in a country where it is not available. If you think it is a mistake, write to us and a person will review it.',
+        'The automatic filter reviews each dilemma you write before saving it and may reject it if it breaches the rules of the terms of use. It tells you at that moment the rule and the facts, and if it is unsure a person on our team decides. The decision only affects that dilemma. If you disagree, write to us and a person will review it.',
+        'We take no other automated decision about you.',
       ],
     },
     {
       heading: 'Who we share your data with',
       paragraphs: [
-        'We do not sell your data. They are processed on our behalf, under contract and only to provide the service, by Google Cloud and Firebase (Google), which host the app, its database and the sign-in; Hostinger, which hosts our email and sends our emails, including the link to sign in to your account; and Anthropic, which translates into your language the explanation of a moderation decision. The cookie manager is Google’s, and the ad network and its partners process their cookies as controllers on their own account, only if you accept it. We may also have to give data to the authorities when the law requires it.',
+        'We do not sell your data. They are processed on our behalf, under contract and only to provide the service, by Google Cloud and Firebase (Google), which host the app, its database and the sign-in; Hostinger, which hosts our email and sends our emails, including the link to sign in to your account; and Anthropic, which reviews, classifies and translates the dilemmas you write and translates into your language the explanation of a moderation decision. Anthropic only receives the text and options of the dilemma, without who wrote it, and does not use it to train its models. The cookie manager is Google’s, and the ad network and its partners process their cookies as controllers on their own account, only if you accept it. We may also have to give data to the authorities when the law requires it.',
         'If TheLever changes owner, for example when it becomes a company, your data will pass to the new owner to keep providing you the same service, with the same purposes and safeguards (art. 21 of the LOPDGDD). We will tell you in the app before the change and you can ask us to delete them before.',
       ],
     },
@@ -174,7 +182,7 @@ export const appPrivacy: OwnPage = {
     {
       heading: 'How long we keep your data',
       paragraphs: [
-        '- What you answer in a game: less than 24 hours from the room closing, except what your history keeps.',
+        '- What you answer in a game: less than 24 hours from the room closing, except what your history keeps. Of a dilemma written by a player, only how many chose each option and its reactions remain, without names, for its statistics.',
         '- A game sent to the group, with the nicknames of its members and what you all answer: between 24 and 25 hours after it closes, when everyone has finished, when its deadline ends, which is one week at most, or when whoever sends it closes it earlier.',
         '- Your vote on the daily dilemma: until 24 hours after that day ends everywhere in the world; then it only stays in the world count, without names, together with the mark that you already voted it.',
         '- What you answer in a league: between 24 and 25 hours after each day closes, at its midnight. The points of each day and what the titles of the week count, until the next week closes. The league, with its name and the nicknames and avatars of its members, until 30 days go by without anyone answering. If you leave a league, your nickname and your answer of that day are deleted at once.',
@@ -185,6 +193,7 @@ export const appPrivacy: OwnPage = {
         '- Your account, with its email and the identifiers joined in it: until you delete your data or spend 24 months without opening the app.',
         '- Your history: on your phone, until you delete your data or the data of the browser, or sign out of your account; in your account, until you delete your data, withdraw the game consent or spend 24 months without opening the app.',
         '- Your nickname and position in the history of the others: until you delete your data or withdraw the game consent; after that you appear as “Player”.',
+        '- Your dilemmas, with their versions, their translations and their statistics: until you delete them, delete your data or spend 24 months without opening the app. If someone had reported one, when you delete it we withdraw it and keep its text, with no link to you, together with the report.',
         '- Usage data with your identifier: 13 months; after that, only totals that do not identify you.',
         '- The count of first entries by country: 24 months.',
         '- Reports, notices of illegal content, moderation decisions and their notices, your requests with our answers and the record of your deletions: 3 years. If you delete your data, the reports and notices you made are left with no link to you.',
