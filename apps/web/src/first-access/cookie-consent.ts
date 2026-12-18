@@ -46,6 +46,15 @@ export function hasAnsweredCookies(storage: Storage = localStorage): boolean {
   }
 }
 
+/** Whether the ads of the device may be personalised, as it kept when the cookie manager was answered. */
+export function personalisesAds(storage: Storage = localStorage): boolean {
+  try {
+    return storage.getItem(PERSONALISED_ADS_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
 export function sendsGlobalPrivacyControl(navigatorOf: Navigator = navigator): boolean {
   return navigatorOf.globalPrivacyControl === true;
 }

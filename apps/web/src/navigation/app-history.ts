@@ -77,3 +77,17 @@ export function useGoHome(): () => void {
     void navigate(HOME_PATH, { replace: true });
   }, [navigate]);
 }
+
+/**
+ * Back to the screen before, as the system back does, so it keeps what it showed; to that address
+ * instead, in place of this entry, when the app opened on this one.
+ */
+export function useGoBack(fallback: string): () => void {
+  const navigate = useNavigate();
+  return useCallback(() => {
+    const place = placeOf(window.history.state) ?? 0;
+    const paths = pathsOf(window.sessionStorage);
+    if (place > 0 && paths[place - 1] !== undefined) void navigate(-1);
+    else void navigate(fallback, { replace: true });
+  }, [navigate, fallback]);
+}

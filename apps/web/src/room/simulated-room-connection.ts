@@ -3,6 +3,7 @@ import { InMemoryUsage } from '@thelever-app/game/in-memory';
 import {
   Dilemma,
   FindCandidatesUseCase,
+  LikeableFromCatalogUseCase,
   GetDilemmasUseCase,
   SearchDilemmasUseCase as SearchCatalogUseCase,
 } from '@thelever-app/dilemmas';
@@ -211,6 +212,7 @@ export class SimulatedRoomConnection implements RoomConnection {
     new GetDilemmasUseCase(this.#repositories.dilemmas),
     new SearchCatalogUseCase(this.#repositories.dilemmas),
     new FindCandidatesUseCase(this.#repositories.dilemmas),
+    new LikeableFromCatalogUseCase(this.#repositories.dilemmas),
   );
   readonly #useCases;
   #roomId = '';

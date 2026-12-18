@@ -96,6 +96,7 @@
   justify-content: center;
   gap: var(--space-2);
   padding: 0 var(--space-4);
+  text-decoration: none;
 }
 
 .secondary {
@@ -583,4 +584,66 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+/* «Privados» and «Públicos», side by side on a track: the one chosen raised on it. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-border);
+}
+
+.tab {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--color-surface-raised);
+}
+
+.tabAlert {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+
+.noMatch {
+  margin: var(--space-4) 0 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+
+/* The language whose figures «Cómo le va» shows. */
+.languageSelect {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
 }

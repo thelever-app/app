@@ -326,6 +326,77 @@ describe('httpRoomApi', () => {
     });
   });
 
+  describe('catalog', () => {
+    it('should explore the catalog by language, order, text, categories and page', async () => {
+      // Arrange
+      const page = { dilemmas: [], total: 0, categories: 0 };
+      const { fetch, calls } = answering(200, page);
+
+      // Act
+      const answer = await apiWith(fetch).exploreCatalog({
+        language: 'es',
+        order: 'best',
+        q: 'tranvía',
+        categories: ['honesty', 'loyalty'],
+        after: 'TestCursor',
+      });
+
+      // Assert
+      expect(answer).toEqual(page);
+      expect(calls[0]!.url).toBe(
+        'https://realtime.example/catalog?language=es&order=best&q=tranv%C3%ADa&categories=honesty%2Cloyalty&after=TestCursor',
+      );
+    });
+
+    it('should like a dilemma of the catalog, and report it', async () => {
+      // Arrange
+      const calls: { url: string; init: RequestInit }[] = [];
+      const fetch = (async (url: RequestInfo | URL, init: RequestInit = {}) => {
+        calls.push({ url: String(url), init });
+        return new Response(null, { status: 204 });
+      }) as typeof globalThis.fetch;
+      const api = apiWith(fetch);
+
+      // Act
+      await api.likeFromCatalog('TestDilemmaId', true);
+      await api.reportFromCatalog('TestDilemmaId', { reason: 'offensive', language: 'es' });
+
+      // Assert
+      expect(calls.map(({ url, init }) => [init.method, url, init.body])).toEqual([
+        [
+          'PUT',
+          'https://realtime.example/catalog/TestDilemmaId/like',
+          JSON.stringify({ liked: true }),
+        ],
+        [
+          'POST',
+          'https://realtime.example/catalog/TestDilemmaId/reports',
+          JSON.stringify({ reason: 'offensive', language: 'es' }),
+        ],
+      ]);
+    });
+
+    it('should vote alone from the catalog and ask for its world result as such', async () => {
+      // Arrange
+      const calls: string[] = [];
+      const fetch = (async (url: RequestInfo | URL) => {
+        calls.push(String(url));
+        return String(url).includes('world-result')
+          ? new Response(JSON.stringify({ shown: false, answers: 1, needed: 20 }), { status: 200 })
+          : new Response(null, { status: 204 });
+      }) as typeof globalThis.fetch;
+      const api = apiWith(fetch);
+
+      // Act
+      await api.voteAlone('TestPublicId', 'TestOption', true);
+      await api.worldResult('TestPublicId', 'TestOption', [], true);
+
+      // Assert
+      expect(calls[0]).toBe('https://realtime.example/dilemmas/TestPublicId/vote?for=catalog');
+      expect(calls[1]).toContain('for=catalog');
+    });
+  });
+
   it('should fail with no code when the server answers something outside the contract', async () => {
     // Arrange
     const { fetch } = answering(500, 'Internal Server Error');

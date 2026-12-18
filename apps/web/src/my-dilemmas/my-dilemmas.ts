@@ -14,6 +14,11 @@ export function myDilemmaPath(dilemmaId: string): string {
   return `${MY_DILEMMAS_PATH}/${encodeURIComponent(dilemmaId)}`;
 }
 
+/** The new room whose first round is that dilemma of the player. */
+export function myDilemmaRoomPath(dilemmaId: string): string {
+  return `${myDilemmaPath(dilemmaId)}/new`;
+}
+
 export function editDilemmaPath(dilemmaId: string): string {
   return `${myDilemmaPath(dilemmaId)}/edit`;
 }

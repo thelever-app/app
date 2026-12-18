@@ -138,11 +138,17 @@ import sentimentSatisfied from '@material-symbols/svg-500/rounded/sentiment_sati
 import sentimentSatisfiedFilled from '@material-symbols/svg-500/rounded/sentiment_satisfied-fill.svg?url';
 import sentimentVerySatisfied from '@material-symbols/svg-500/rounded/sentiment_very_satisfied.svg?url';
 import sentimentVerySatisfiedFilled from '@material-symbols/svg-500/rounded/sentiment_very_satisfied-fill.svg?url';
+import swapVert from '@material-symbols/svg-500/rounded/swap_vert-fill.svg?url';
+import explore from '@material-symbols/svg-500/rounded/explore-fill.svg?url';
+import priorityHigh from '@material-symbols/svg-500/rounded/priority_high-fill.svg?url';
 import styles from './icon.module.css';
 
 /** The Material Symbols the screens use, hosted with the app: never loaded from Google. */
 const ICONS = {
   editNote,
+  swapVert,
+  explore,
+  priorityHigh,
   sell,
   cake,
   personAlert,

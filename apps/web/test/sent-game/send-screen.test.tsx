@@ -500,6 +500,40 @@ describe('SendScreen', () => {
     expect(sendGame.mock.calls[0]![0].settings?.rounds).toHaveLength(5);
   });
 
+  it('should send the dilemmas in the language of the one it opened with', async () => {
+    // Arrange
+    const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({
+      sentGameId: 'test-sent-game-id',
+      deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+    }));
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => {}) });
+    await renderSend(fakeRoomApi({ sendGame }), {
+      pathname: '/send',
+      state: {
+        ambience: 'classic',
+        dilemma: {
+          dilemmaId: 'test-dilemma',
+          text: 'Would you lie for a friend?',
+          from: 'catalog',
+          language: 'en',
+        },
+      },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
+      target: { value: 'Ana' },
+    });
+    addMember('Luis');
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y enviar al grupo' }));
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Ahora vota tú' });
+    expect(sendGame).toHaveBeenCalledWith(expect.objectContaining({ dilemmaLanguage: 'en' }));
+  });
+
   it('should not say a result whose dilemma the sender took out of the first round', async () => {
     // Arrange
     const sendGame = vi.fn<RoomApi['sendGame']>(async () => ({

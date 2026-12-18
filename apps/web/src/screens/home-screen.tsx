@@ -14,18 +14,18 @@ import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { YourSentGames } from '../sent-game/your-sent-games.tsx';
 import { DailyDilemmas } from '../daily/daily-dilemmas.tsx';
 import { ModerationNotices } from '../moderation/moderation-notices.tsx';
-import { MyDilemmasRow } from '../my-dilemmas/my-dilemmas-row.tsx';
+import { DilemmasBlock } from '../catalog/dilemmas-block.tsx';
 import { useOpenedFromANotice } from '../reminder/opened-from-a-notice.ts';
 import { SETTINGS_PATH } from '../settings/settings-paths.ts';
 import screen from './screen.module.css';
 import styles from './home-screen.module.css';
 
 /**
- * /app, in two blocks. «Con tu grupo»: playing live, whose step creates a room or leads to join
- * one with its code, or sending a game to the group, the sent games of the device and, with an
- * account, «Mis dilemas». «Dilema del
- * día»: today's daily dilemma and the leagues of the device. Below them, one notice at most: to
- * install the app, or else to support it.
+ * /app, in three blocks. «Con tu grupo»: playing live, whose step creates a room or leads to join
+ * one with its code, or sending a game to the group, and the sent games of the device. «Dilema del
+ * día»: today's daily dilemma and the leagues of the device. «Dilemas»: the catalog, the player's
+ * own dilemmas and creating one. Below them, one notice at most: to install the app, or else to
+ * support it.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -103,9 +103,9 @@ export function HomeScreen() {
             </button>
           </div>
           <YourSentGames />
-          {email !== undefined && <MyDilemmasRow />}
         </section>
         <DailyDilemmas />
+        <DilemmasBlock />
         {install.shown ? <InstallOffer offer={install} /> : <SupportCard card={support} />}
       </main>
       <ModerationNotices />

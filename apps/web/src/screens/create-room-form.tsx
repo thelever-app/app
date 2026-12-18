@@ -43,9 +43,20 @@ function missingOf(choices: CreateRoomChoices) {
   return undefined;
 }
 
+/**
+ * The dilemma for the first round of the room: of the general catalog, as its link opened it, or
+ * one the catalog shows, which may be compromising.
+ */
+export type FirstDilemma = Pick<
+  DilemmaPreviewResponseDto,
+  'dilemmaId' | 'name' | 'text' | 'category' | 'minimumAge' | 'language'
+> & { readonly compromising?: boolean };
+
+/** Why the ambience leaves the first dilemma out: for adults in Classic, or compromising with filters. */
+export type LeftOut = 'in-classic' | 'with-filters';
+
 export interface CreateRoomFormProps {
-  /** The dilemma of the general catalog for the first round of the room, as its link opened it. */
-  readonly firstDilemma?: DilemmaPreviewResponseDto;
+  readonly firstDilemma?: FirstDilemma | undefined;
 }
 
 /**
@@ -63,14 +74,21 @@ export function CreateRoomForm({ firstDilemma }: CreateRoomFormProps = {}) {
   const { withAccess, accessCodeScreen } = useAccessGate();
   const underEighteen = useUnderEighteen();
 
-  // A dilemma for adults comes with Spicy chosen; with Classic, the room starts without it.
+  // A dilemma for adults comes with Spicy chosen; with Classic, the room starts without it. A
+  // compromising one comes with «Sin filtros» on; with it off, the room starts without it.
   const forAdults = firstDilemma?.minimumAge === 18;
+  const compromising = firstDilemma?.compromising === true;
   const [choices, setChoices] = useState<CreateRoomChoices>(() => ({
     nickname: lastNickname(),
     tone: forAdults ? 'spicy' : undefined,
-    noFilter: false,
+    noFilter: compromising,
   }));
-  const leftOut = forAdults && choices.tone === 'classic';
+  const leftOut: LeftOut | undefined =
+    forAdults && choices.tone === 'classic'
+      ? 'in-classic'
+      : compromising && !choices.noFilter
+        ? 'with-filters'
+        : undefined;
   const [avatar, setAvatar] = useState(() => randomAvatar());
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const missing = missingOf(choices);
@@ -105,7 +123,7 @@ export function CreateRoomForm({ firstDilemma }: CreateRoomFormProps = {}) {
 
   return (
     <>
-      {firstDilemma && <FirstDilemmaCard dilemma={firstDilemma} off={leftOut} />}
+      {firstDilemma && <FirstDilemmaCard dilemma={firstDilemma} leftOut={leftOut} />}
       <form action={formAction} className={styles.form}>
         <div className={styles.identity}>
           <AvatarButton avatar={avatar} onClick={() => setPickingAvatar(true)} />

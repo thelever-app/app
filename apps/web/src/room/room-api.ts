@@ -4,7 +4,10 @@ import {
   type CreateRoomRequestDto,
   type CategoryDto,
   CreateRoomResponseDto,
+  CatalogDilemmaResponseDto,
   DilemmaPreviewResponseDto,
+  ExploreCatalogResponseDto,
+  type ReportFromCatalogRequestDto,
   type ErrorCodeDto,
   FirstAccessResponseDto,
   ForgottenPlayersResponseDto,
@@ -97,20 +100,34 @@ export interface RoomApi {
   checkRequestToComeBack(roomId: string): Promise<RequestToComeBackResponseDto>;
   /** The player stops asking to come back. */
   cancelRequestToComeBack(roomId: string): Promise<void>;
-  /** The dilemma a link of the public web leads to, to start a room with it or vote it alone. */
-  /** To vote it alone, as the public web shows them; or to start a room, also one for adults. */
+  /**
+   * The dilemma a link leads to: to vote it alone, as the public web shows them, or as the catalog
+   * does; or to start a room, also one for adults.
+   */
   previewDilemma(
     publicId: string,
-    purpose?: { readonly toStartARoom: boolean },
+    purpose?: 'room' | 'catalog',
   ): Promise<DilemmaPreviewResponseDto>;
-  /** Votes the option of the dilemma alone, for its world result: once, already-voted the second time. */
-  voteAlone(publicId: string, optionId: string): Promise<void>;
+  /**
+   * Votes the option of the dilemma alone, for its world result: once, already-voted the second
+   * time; from the catalog, also one the public web does not show.
+   */
+  voteAlone(publicId: string, optionId: string, fromCatalog?: boolean): Promise<void>;
   /** How the world voted the dilemma, for the vote and the prediction the device keeps. */
   worldResult(
     publicId: string,
     optionId: string,
     prediction: readonly { readonly optionId: string; readonly share: number }[],
+    fromCatalog?: boolean,
   ): Promise<WorldResultResponseDto>;
+  /** A page of the public dilemmas of the catalog in a language, with how many match. */
+  exploreCatalog(query: CatalogQuery): Promise<ExploreCatalogResponseDto>;
+  /** A dilemma of the catalog as its detail shows it, with how it is doing. */
+  catalogDilemma(publicId: string): Promise<CatalogDilemmaResponseDto>;
+  /** Likes a dilemma of the catalog, or takes the like back. */
+  likeFromCatalog(dilemmaId: string, liked: boolean): Promise<void>;
+  /** Reports a dilemma of the catalog to Moderation. */
+  reportFromCatalog(dilemmaId: string, report: ReportFromCatalogRequestDto): Promise<void>;
   /** The daily dilemmas of the day of the device, in its language, with what it voted. */
   dailyDilemmas(day: string, language: string): Promise<readonly DailyDilemmaDto[]>;
   /**
@@ -276,6 +293,20 @@ export interface RoomApi {
   deleteMyDilemma(dilemmaId: string): Promise<void>;
 }
 
+/** What the catalog is explored by: a language, the order, a text, categories, and the page. */
+export interface CatalogQuery {
+  readonly language: string;
+  readonly order: 'best' | 'newest';
+  readonly q?: string | undefined;
+  readonly categories?: readonly CategoryDto[] | undefined;
+  readonly after?: string | undefined;
+}
+
+/** The query `for=catalog`, or none. */
+function catalogQueryOf(fromCatalog: boolean | undefined): string {
+  return fromCatalog ? '?for=catalog' : '';
+}
+
 /** The parameters of the link the app opened with that say where the visit came from. */
 const ORIGIN_PARAMETERS = ['utm_source', 'utm_campaign', 'utm_content', 'ref'] as const;
 
@@ -385,15 +416,21 @@ export function httpRoomApi({
     previewDilemma: (publicId, purpose) =>
       call(
         'GET',
-        `/dilemmas/${encodeURIComponent(publicId)}${purpose?.toStartARoom ? '?for=room' : ''}`,
+        `/dilemmas/${encodeURIComponent(publicId)}${purpose ? `?for=${purpose}` : ''}`,
         DilemmaPreviewResponseDto,
       ),
-    voteAlone: (publicId, optionId) =>
-      call('POST', `/dilemmas/${encodeURIComponent(publicId)}/vote`, NO_CONTENT, { optionId }),
-    worldResult: (publicId, optionId, prediction) => {
+    voteAlone: (publicId, optionId, fromCatalog) =>
+      call(
+        'POST',
+        `/dilemmas/${encodeURIComponent(publicId)}/vote${catalogQueryOf(fromCatalog)}`,
+        NO_CONTENT,
+        { optionId },
+      ),
+    worldResult: (publicId, optionId, prediction, fromCatalog) => {
       const query = new URLSearchParams({
         option: optionId,
         prediction: predictionQueryOf(prediction),
+        ...(fromCatalog && { for: 'catalog' }),
       });
       return call(
         'GET',
@@ -510,6 +547,19 @@ export function httpRoomApi({
     createMyDilemma: (request) => call('POST', '/my-dilemmas', SaveDilemmaResponseDto, request),
     changeMyDilemma: (dilemmaId, request) =>
       call('PUT', `/my-dilemmas/${encodeURIComponent(dilemmaId)}`, SaveDilemmaResponseDto, request),
+    exploreCatalog: ({ language, order, q, categories, after }) => {
+      const query = new URLSearchParams({ language, order });
+      if (q) query.set('q', q);
+      if (categories && categories.length > 0) query.set('categories', categories.join(','));
+      if (after) query.set('after', after);
+      return call('GET', `/catalog?${query.toString()}`, ExploreCatalogResponseDto);
+    },
+    catalogDilemma: (publicId) =>
+      call('GET', `/catalog/${encodeURIComponent(publicId)}`, CatalogDilemmaResponseDto),
+    likeFromCatalog: (dilemmaId, liked) =>
+      call('PUT', `/catalog/${encodeURIComponent(dilemmaId)}/like`, NO_CONTENT, { liked }),
+    reportFromCatalog: (dilemmaId, report) =>
+      call('POST', `/catalog/${encodeURIComponent(dilemmaId)}/reports`, NO_CONTENT, report),
     myDilemmas: async () => (await call('GET', '/my-dilemmas', MyDilemmasResponseDto)).dilemmas,
     myDilemma: (dilemmaId, language) =>
       call(

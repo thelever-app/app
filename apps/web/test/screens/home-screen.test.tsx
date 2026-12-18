@@ -63,18 +63,41 @@ describe('HomeScreen', () => {
     expect(location()).toBe('/send');
   });
 
-  it('should offer «Mis dilemas» to a player with an account, saying how many need changes', async () => {
+  it('should lead to the catalog from «Dilemas», saying how many dilemmas it has', async () => {
+    // Arrange
+    const exploreCatalog = vi.fn(async () => ({ dilemmas: [], total: 312, categories: 7 }));
+
+    // Act
+    const { t, location } = await renderAtRoute(<HomeScreen />, {
+      api: fakeRoomApi({ exploreCatalog }),
+    });
+    const row = await screen.findByRole('link', { name: new RegExp(t('home.exploreDilemmas')) });
+    await waitFor(() =>
+      expect(row.textContent).toContain(
+        t('home.catalogSize', { dilemmas: t('home.dilemmaCount', { count: 312 }), count: 7 }),
+      ),
+    );
+    fireEvent.click(row);
+
+    // Assert
+    expect(location()).toBe('/catalog');
+  });
+
+  it('should offer «Mis dilemas» with how many the player has, marked while one is rejected', async () => {
     // Arrange
     const mine = (dilemmaId: string, status: 'private' | 'rejected') => ({
       dilemmaId,
+      visibility: 'private' as const,
       language: 'es' as const,
       text: dilemmaId,
       status,
       changesInReview: false,
       category: 'honesty' as const,
+      tags: [],
       minimumAge: 16 as const,
       compromising: false,
       hasGap: false,
+      figures: null,
     });
     const myDilemmas = vi.fn(async () => [mine('test-1', 'private'), mine('test-2', 'rejected')]);
 
@@ -84,23 +107,42 @@ describe('HomeScreen', () => {
       account: { session: fakeSession({ email: vi.fn(async () => 'ana@example.com') }) },
     });
     const row = await screen.findByRole('link', { name: new RegExp(t('home.myDilemmas')) });
-    await waitFor(() =>
-      expect(row.textContent).toContain(
-        `${t('home.myDilemmasCount', { count: 2 })} · ${t('home.myDilemmasRejected', { count: 1 })}`,
-      ),
-    );
+    expect(row.textContent).toContain(t('home.dilemmaCount', { count: 2 }));
+    expect(within(row).getByRole('img', { name: t('home.needsYou') })).toBeDefined();
     fireEvent.click(row);
 
     // Assert
     expect(location()).toBe('/my-dilemmas');
   });
 
-  it('should not offer «Mis dilemas» without an account', async () => {
+  it('should not offer «Mis dilemas» to a player without dilemmas', async () => {
+    // Arrange
+    const myDilemmas = vi.fn(async () => []);
+
     // Act
-    const { t } = await renderAtRoute(<HomeScreen />);
+    const { t } = await renderAtRoute(<HomeScreen />, {
+      api: fakeRoomApi({ myDilemmas }),
+      account: { session: fakeSession({ email: vi.fn(async () => 'ana@example.com') }) },
+    });
+    await waitFor(() => expect(myDilemmas).toHaveBeenCalled());
 
     // Assert
     expect(screen.queryByRole('link', { name: new RegExp(t('home.myDilemmas')) })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: new RegExp(t('home.createDilemmaHint')) }),
+    ).toBeDefined();
+  });
+
+  it('should ask a player without an account to sign in to create a dilemma', async () => {
+    // Act
+    const { t, location } = await renderAtRoute(<HomeScreen />);
+    fireEvent.click(
+      screen.getByRole('link', { name: new RegExp(t('home.createDilemmaNeedsAccount')) }),
+    );
+
+    // Assert
+    expect(screen.queryByRole('link', { name: new RegExp(t('home.myDilemmas')) })).toBeNull();
+    expect(location()).toBe('/sign-in');
   });
 
   it('should offer the two ways to play under «Con tu grupo», each saying how it is played', async () => {

@@ -1,18 +1,19 @@
-import type { DilemmaPreviewResponseDto } from '@thelever-app/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
+import type { FirstDilemma, LeftOut } from './create-room-form.tsx';
 import styles from './first-dilemma-card.module.css';
 
 interface FirstDilemmaCardProps {
-  readonly dilemma: DilemmaPreviewResponseDto;
-  /** A dilemma for adults with Classic chosen: the room starts without it. */
-  readonly off: boolean;
+  readonly dilemma: FirstDilemma;
+  /** Why the room starts without it, if it does: for adults in Classic, or compromising with filters. */
+  readonly leftOut: LeftOut | undefined;
 }
 
 /** The dilemma the room starts with, as the link opened it; off when the ambience leaves it out. */
-export function FirstDilemmaCard({ dilemma, off }: FirstDilemmaCardProps) {
+export function FirstDilemmaCard({ dilemma, leftOut }: FirstDilemmaCardProps) {
   const { t } = useTranslation();
+  const off = leftOut !== undefined;
   const category = t(`categories.${dilemma.category}`);
   return (
     <section
@@ -33,11 +34,13 @@ export function FirstDilemmaCard({ dilemma, off }: FirstDilemmaCardProps) {
           )}
         </span>
         <span className={styles.about} data-testid="first-dilemma-about">
-          {off
+          {leftOut === 'in-classic'
             ? t('playDilemma.offInClassic')
-            : dilemma.minimumAge === 18
-              ? t('playDilemma.aboutForAdults', { category })
-              : t('playDilemma.about', { category })}
+            : leftOut === 'with-filters'
+              ? t('playDilemma.offWithFilters')
+              : dilemma.minimumAge === 18
+                ? t('playDilemma.aboutForAdults', { category })
+                : t('playDilemma.about', { category })}
         </span>
       </span>
     </section>

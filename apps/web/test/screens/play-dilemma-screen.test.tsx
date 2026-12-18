@@ -60,7 +60,7 @@ describe('PlayDilemmaScreen', () => {
     expect(card.textContent).toBe(
       'Empezáis por este dilemaThe leverVida y muerte · Las otras 7 rondas, según el ambiente que elijáis.',
     );
-    expect(api.previewDilemma).toHaveBeenCalledWith('TestPublicId', { toStartARoom: true });
+    expect(api.previewDilemma).toHaveBeenCalledWith('TestPublicId', 'room');
   });
 
   it('should show the text of the dilemma when it has no name', async () => {
