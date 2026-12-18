@@ -83,28 +83,43 @@ export const SaveDilemmaResponseDto = z.discriminatedUnion('result', [
   z.strictObject({ result: z.literal('rejected'), reasons: z.array(FilterReasonDto) }),
 ]);
 
-/** How a player sees each of their dilemmas. */
+/** How a player sees each of their dilemmas: a public one, where it is in the catalog. */
 export const MyDilemmaStatusDto = z.enum([
   'rejected',
   'in-review',
   'private',
+  'in-exploration',
+  'in-catalog',
+  'out-of-exploration',
   'hidden-by-reports',
   'withdrawn',
 ]);
+
+const VisibilityDto = z.enum(['private', 'public']);
+
+const TopReactionsDto = z.array(
+  z.strictObject({ reaction: z.string().min(1), count: z.number().int().min(1) }),
+);
 
 /** GET /my-dilemmas: the dilemmas of the player, those that need them first. */
 export const MyDilemmasResponseDto = z.strictObject({
   dilemmas: z.array(
     z.strictObject({
       dilemmaId: z.string().min(1),
+      visibility: VisibilityDto,
       language: LanguageDto,
       text: z.string().min(1),
       status: MyDilemmaStatusDto,
       changesInReview: z.boolean(),
       category: CategoryDto,
+      tags: z.array(z.string().min(1)),
       minimumAge: MinimumAgeDto,
       compromising: z.boolean(),
       hasGap: z.boolean(),
+      /** Of a public one, in every language; none of a private one. */
+      figures: z
+        .strictObject({ games: z.number().int().min(0), likes: z.number().int().min(0) })
+        .nullable(),
     }),
   ),
 });
@@ -120,6 +135,7 @@ export const MyDilemmaQueryDto = z.strictObject({ language: LanguageDto });
 
 export const MyDilemmaResponseDto = MyDilemmaVersionDto.extend({
   dilemmaId: z.string().min(1),
+  visibility: VisibilityDto,
   language: LanguageDto,
   status: MyDilemmaStatusDto,
   changesInReview: MyDilemmaVersionDto.nullable(),
@@ -130,9 +146,7 @@ export const MyDilemmaResponseDto = MyDilemmaVersionDto.extend({
   statistics: z.strictObject({
     games: z.number().int().min(0),
     answers: z.number().int().min(0),
-    topReactions: z.array(
-      z.strictObject({ reaction: z.string().min(1), count: z.number().int().min(1) }),
-    ),
+    topReactions: TopReactionsDto,
     /** Of the current version; none below 20 answers or when almost everyone chose the same. */
     voteSplit: z
       .strictObject({
@@ -140,6 +154,16 @@ export const MyDilemmaResponseDto = MyDilemmaVersionDto.extend({
         percentages: z.array(z.number().int().min(0).max(100)),
       })
       .nullable(),
+    /** Of a public one, the original first; none of a private one. */
+    byLanguage: z.array(
+      z.strictObject({
+        language: LanguageDto,
+        games: z.number().int().min(0),
+        answers: z.number().int().min(0),
+        likes: z.number().int().min(0),
+        topReactions: TopReactionsDto,
+      }),
+    ),
   }),
 });
 

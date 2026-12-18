@@ -3,7 +3,11 @@ import { z } from 'zod';
 /** POST /dilemmas/:publicId/vote: the option the caller votes alone, of the dilemma in that language. */
 export const VoteAloneRequestDto = z.strictObject({ optionId: z.string().min(1) });
 
+/** The query of the vote: `for=catalog` votes alone a dilemma the catalog shows, as its preview. */
+export const VoteAloneQueryDto = z.strictObject({ for: z.literal('catalog').optional() });
+
 export type VoteAloneRequestDto = z.infer<typeof VoteAloneRequestDto>;
+export type VoteAloneQueryDto = z.infer<typeof VoteAloneQueryDto>;
 
 /**
  * GET /dilemmas/:publicId/world-result?option=…&prediction=…: the option the device voted and the
@@ -12,6 +16,8 @@ export type VoteAloneRequestDto = z.infer<typeof VoteAloneRequestDto>;
  */
 export const WorldResultQueryDto = z.strictObject({
   option: z.string().min(1),
+  /** `for=catalog` when it was voted alone from the catalog, as the vote. */
+  for: z.literal('catalog').optional(),
   prediction: z
     .string()
     .regex(/^[^:,]+:\d{1,3}(,[^:,]+:\d{1,3}){1,3}$/)

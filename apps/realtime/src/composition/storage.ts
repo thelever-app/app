@@ -24,6 +24,7 @@ import {
   PostgresDilemmaLikes,
   PostgresDilemmaQueries,
   PostgresDilemmaRepository,
+  PostgresDilemmaPlays,
   PostgresGameRepository,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
@@ -68,7 +69,7 @@ import type {
   GameRepository,
   HistoryRepository,
   PlayerNotifier,
-  PrivatePlayQueries,
+  DilemmaPlayQueries,
   LeagueDayRepository,
   LeagueRepository,
   RoomRepository,
@@ -76,6 +77,7 @@ import type {
 } from '@thelever-app/game';
 import {
   InMemoryDilemmaLikes,
+  InMemoryDilemmaPlays,
   InMemoryGameRepository,
   InMemoryRoomRepository,
   InMemoryLeagueDayRepository,
@@ -128,7 +130,7 @@ export interface StorageAdapters {
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
   /** What the private dilemmas played in the games add up to, which outlives the rooms. */
-  readonly privatePlays: PrivatePlayQueries;
+  readonly dilemmaPlays: DilemmaPlayQueries;
   /** The sent games, which have no room. */
   readonly sentGameRepository: SentGameRepository;
   /** The leagues and their days. */
@@ -185,7 +187,8 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     await dailySchedule.replace(await seedSchedule(dilemmaRepository, seeds, new Date()));
     const leagueDayRepository = new InMemoryLeagueDayRepository();
     const worldPoints = new InMemoryWorldPointsRepository();
-    const gameRepository = new InMemoryGameRepository();
+    const dilemmaPlays = new InMemoryDilemmaPlays();
+    const gameRepository = new InMemoryGameRepository(dilemmaPlays);
     return {
       dilemmaRepository,
       dilemmaQueries: dilemmaRepository,
@@ -194,8 +197,8 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       ),
       roomRepository: new InMemoryRoomRepository(),
       gameRepository,
-      privatePlays: gameRepository,
-      sentGameRepository: new InMemorySentGameRepository(),
+      dilemmaPlays,
+      sentGameRepository: new InMemorySentGameRepository(dilemmaPlays),
       leagueRepository: new InMemoryLeagueRepository(leagueDayRepository),
       leagueDayRepository,
       dailySchedule,
@@ -229,7 +232,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     worldResults: new PostgresWorldResultRepository(db),
     roomRepository: new PostgresRoomRepository(db, instanceId),
     gameRepository: new PostgresGameRepository(db),
-    privatePlays: new PostgresGameRepository(db),
+    dilemmaPlays: new PostgresDilemmaPlays(db),
     sentGameRepository: new PostgresSentGameRepository(db),
     leagueRepository: new PostgresLeagueRepository(db),
     leagueDayRepository: new PostgresLeagueDayRepository(db),

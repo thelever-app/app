@@ -20,6 +20,7 @@ import {
   type DilemmaQueries,
   type DilemmaRepository,
   FindCandidatesUseCase,
+  LikeableFromCatalogUseCase,
   GetDilemmasUseCase,
   SearchDilemmasUseCase as SearchCatalogUseCase,
   CanPredictTheWorldUseCase,
@@ -138,6 +139,7 @@ export function dilemmaCatalog(
       new GetDilemmasUseCase(dilemmaRepository),
       new SearchCatalogUseCase(dilemmaQueries),
       new FindCandidatesUseCase(dilemmaQueries),
+      new LikeableFromCatalogUseCase(dilemmaRepository),
     ),
   );
 }

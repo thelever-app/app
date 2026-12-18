@@ -148,8 +148,11 @@ export const SendGameRequestDto = z.strictObject({
   playedDilemmaIds: PlayedDilemmaIdsDto.optional(),
   /** Another to the same group, from the end of a sent game. */
   fromAnother: z.boolean().optional(),
-  /** The result whose dilemma goes in the first round: the daily dilemma, a room or a sent game. */
-  fromDilemma: z.enum(['daily', 'room', 'sent-game']).optional(),
+  /**
+   * Where its dilemma for the first round comes from: the daily dilemma, a room, a sent game, the
+   * catalog or the page of a dilemma of the sender.
+   */
+  fromDilemma: z.enum(['daily', 'room', 'sent-game', 'catalog', 'my-dilemmas']).optional(),
 });
 
 export const SendGameResponseDto = z.strictObject({

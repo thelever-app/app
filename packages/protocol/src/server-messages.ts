@@ -487,6 +487,7 @@ export const ErrorCodeDto = z.enum([
   'player-left',
   'option-not-in-dilemma',
   'dilemma-not-found',
+  'dilemma-not-likeable',
   'dilemma-only-for-adults',
   'invalid-page',
   'nickname-missing',

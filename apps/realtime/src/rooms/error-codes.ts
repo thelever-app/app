@@ -38,6 +38,7 @@ import {
   DilemmaAlreadyPlayedError,
   PlayerLeftGameError,
   DilemmaNotSuitableError,
+  DilemmaNotLikeableError,
   DuplicateDilemmaError,
   GameInProgressError,
   GameNotFoundError,
@@ -205,6 +206,7 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [PlayerLeftGameError, 'player-left'],
   [OptionNotInDilemmaError, 'option-not-in-dilemma'],
   [DilemmaNotFoundError, 'dilemma-not-found'],
+  [DilemmaNotLikeableError, 'dilemma-not-likeable'],
   // Dilemmas' own, from the preview of a dilemma by its public id.
   [NoSuchDilemmaError, 'dilemma-not-found'],
   [DilemmaOnlyForAdultsError, 'dilemma-only-for-adults'],
