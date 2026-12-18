@@ -1,6 +1,7 @@
 import {
   DeleteDilemmaUseCase,
   type DilemmaRepository,
+  type PlayedDilemmas,
   DiscardDilemmaChangesUseCase,
   ExpiringRecentReviews,
   GetMyDilemmaUseCase,
@@ -11,12 +12,16 @@ import {
   type Clock,
   type DailyRequests,
   type Translator,
+  type WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import {
-  CountPrivatePlaysUseCase,
+  CountDilemmaPlaysUseCase,
+  CountLikesAndAnswersUseCase,
+  type DilemmaLikes,
+  ExportLikesUseCase,
   type GameRepository,
   type PlayerNotifier,
-  type PrivatePlayQueries,
+  type DilemmaPlayQueries,
   type RoomRepository,
 } from '@thelever-app/game';
 import {
@@ -43,7 +48,11 @@ export interface MyDilemmaDependencies {
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
-  readonly privatePlays: PrivatePlayQueries;
+  readonly dilemmaPlays: DilemmaPlayQueries;
+  /** The likes, which outlive the rooms. */
+  readonly likes: DilemmaLikes;
+  /** The votes alone, which the answers of a public dilemma count. */
+  readonly worldResults: WorldResultRepository;
   readonly issues: IssueRepository;
   readonly outbox: Outbox;
   readonly notifier: PlayerNotifier;
@@ -76,6 +85,17 @@ export interface MyDilemmaUseCases {
   readonly deleteDilemma: DeleteDilemmaUseCase;
 }
 
+/** How Dilemmas reads what Game keeps of how its dilemmas were played and liked. */
+export function playedDilemmas(
+  dependencies: Pick<MyDilemmaDependencies, 'dilemmaPlays' | 'likes'>,
+): PlayedDilemmas {
+  return new GamePlayedDilemmas(
+    new CountDilemmaPlaysUseCase(dependencies.dilemmaPlays),
+    new CountLikesAndAnswersUseCase(dependencies.likes, dependencies.dilemmaPlays),
+    new ExportLikesUseCase(dependencies.likes),
+  );
+}
+
 /**
  * Deleting the dilemmas of a player: withdrawn if reported, so the team still sees them, and out of
  * the rounds of the open rooms. Erasing the data of an identity deletes them this way too.
@@ -94,8 +114,7 @@ export function deleteDilemma(
 }
 
 export function myDilemmaUseCases(dependencies: MyDilemmaDependencies): MyDilemmaUseCases {
-  const { dilemmaRepository, privatePlays, issues, outbox, idGenerator, clock, dailyRequests } =
-    dependencies;
+  const { dilemmaRepository, issues, outbox, idGenerator, clock, dailyRequests } = dependencies;
   const reviewer = new ModerationDilemmaReviewer(
     new ReviewDilemmaUseCase(dependencies.dilemmaFilter),
     LanguageDto.options,
@@ -134,10 +153,11 @@ export function myDilemmaUseCases(dependencies: MyDilemmaDependencies): MyDilemm
       dailyRequests,
       dailyLimit: DAILY_SAVES,
     }),
-    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository),
+    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, playedDilemmas(dependencies)),
     getMyDilemma: new GetMyDilemmaUseCase(
       dilemmaRepository,
-      new GamePlayedDilemmas(new CountPrivatePlaysUseCase(privatePlays)),
+      playedDilemmas(dependencies),
+      dependencies.worldResults,
     ),
     discardDilemmaChanges: new DiscardDilemmaChangesUseCase(dilemmaRepository),
     deleteDilemma: deleteDilemma(dependencies),

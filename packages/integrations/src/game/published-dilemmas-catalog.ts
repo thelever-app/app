@@ -6,6 +6,7 @@ import {
   type GetDilemmasInput,
   type GetDilemmasOutput,
   InvalidPageError as DilemmasInvalidPageError,
+  type LikeableFromCatalog,
   type SearchDilemmas,
 } from '@thelever-app/dilemmas/published';
 import {
@@ -30,15 +31,22 @@ export class PublishedDilemmasCatalog implements DilemmaCatalog {
   readonly #getDilemmas: GetDilemmas;
   readonly #searchDilemmas: SearchDilemmas;
   readonly #findCandidates: FindCandidates;
+  readonly #likeableFromCatalog: LikeableFromCatalog;
 
   constructor(
     getDilemmas: GetDilemmas,
     searchDilemmas: SearchDilemmas,
     findCandidates: FindCandidates,
+    likeableFromCatalog: LikeableFromCatalog,
   ) {
     this.#getDilemmas = getDilemmas;
     this.#searchDilemmas = searchDilemmas;
     this.#findCandidates = findCandidates;
+    this.#likeableFromCatalog = likeableFromCatalog;
+  }
+
+  likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+    return this.#likeableFromCatalog.execute({ dilemmaId, identity });
   }
 
   async findOptionIds(dilemmaIds: readonly string[]): Promise<readonly GameDilemma[]> {

@@ -518,7 +518,7 @@ function SettingsStep({
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
   const people = peopleOf(wizard);
-  const language = deviceLanguage(i18n);
+  const language = wizard.dilemma?.language ?? deviceLanguage(i18n);
   // When the step opened: the deadline it shows counts from then, not from each render.
   const [openedAt] = useState(() => Date.now());
   const preset = AMBIENCE_SETTINGS[ambience];

@@ -69,8 +69,8 @@ export interface GameDilemma {
   readonly fixedOrder: boolean;
 }
 
-/** What a game played of a private dilemma, without who: see `Game.privatePlays`. */
-export interface PrivatePlay {
+/** What a game played of a dilemma, without who: see `Game.dilemmaPlays`. */
+export interface DilemmaPlay {
   readonly dilemmaId: string;
   readonly version: number;
   readonly positions: readonly number[];
@@ -394,17 +394,14 @@ export class Game {
   }
 
   /**
-   * What the game played of each private dilemma it revealed, for the statistics its creator sees:
-   * the option of each vote, by its position among the options of the dilemma, and the emoji of
-   * each reaction to it or to a vote; never who.
+   * What the game played of each dilemma it revealed, for the statistics and the rating of the
+   * dilemma: the option of each vote, by its position among the options of the dilemma, and the
+   * emoji of each reaction to it or to a vote; never who.
    */
-  get privatePlays(): readonly PrivatePlay[] {
+  get dilemmaPlays(): readonly DilemmaPlay[] {
     const revealed = new Set(this.revealedDilemmaIds);
     return this.#dilemmas
-      .filter(
-        ({ dilemmaId }) =>
-          revealed.has(dilemmaId) && this.#origins.get(dilemmaId)?.private === true,
-      )
+      .filter(({ dilemmaId }) => revealed.has(dilemmaId))
       .map((dilemma) => ({
         dilemmaId: dilemma.dilemmaId,
         version: dilemma.version,

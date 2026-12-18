@@ -125,6 +125,51 @@ describe('PostgresDilemmaLikes', () => {
     expect(row).toMatchObject({ given_in: 'game', game_consent_version: 'TestGameConsentVersion' });
   });
 
+  it('should keep a like given from the catalog, and take back only one given from it', async () => {
+    // Arrange
+    const dilemmaId = await savedDilemma();
+    const likes = new PostgresDilemmaLikes(database.db());
+    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, seal: SEAL, at: AT });
+
+    // Act
+    await likes.likeFromCatalog({ identity: 'TestLuisIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.likeFromCatalog({ identity: 'TestAnaIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.unlikeFromCatalog('TestAnaIdentity', dilemmaId);
+
+    // Assert
+    const rows = await database
+      .db()
+      .selectFrom('dilemma_likes')
+      .select(['identity', 'given_in'])
+      .orderBy('identity')
+      .execute();
+    expect(rows).toEqual([
+      { identity: 'TestAnaIdentity', given_in: 'game' },
+      { identity: 'TestLuisIdentity', given_in: 'catalog' },
+    ]);
+
+    // Act
+    await likes.unlikeFromCatalog('TestLuisIdentity', dilemmaId);
+
+    // Assert
+    expect(await likes.hasLiked('TestLuisIdentity', dilemmaId)).toBe(false);
+  });
+
+  it('should count the likes of each dilemma with any, by where they were given', async () => {
+    // Arrange
+    const dilemmaId = await savedDilemma();
+    const likes = new PostgresDilemmaLikes(database.db());
+    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestLuisIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.likeFromCatalog({ identity: 'TestMartaIdentity', dilemmaId, seal: SEAL, at: AT });
+
+    // Act
+    const counts = await likes.countsOf([dilemmaId, 'TestOtherDilemmaId']);
+
+    // Assert
+    expect(counts).toEqual([{ dilemmaId, game: 2, catalog: 1 }]);
+  });
+
   it('should give the account the likes of a device that signs in, once for each dilemma', async () => {
     // Arrange
     const dilemmaId = await savedDilemma();

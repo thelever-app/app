@@ -4,13 +4,17 @@ import { describe, expect, it } from 'vitest';
 import type { Database } from '../../schema.ts';
 import { emptyTables, useTestDatabase } from '../../test/support/test-database.ts';
 import { inTransaction } from '../../transaction.ts';
+import { PostgresDilemmaPlays } from '../postgres-dilemma-plays.ts';
 import { PostgresSentGameRepository } from '../postgres-sent-game-repository.ts';
 
 const database = useTestDatabase<Database>();
 
 describeSentGameRepositoryContract('PostgresSentGameRepository', async () => {
   await emptyTables(database.db());
-  return new PostgresSentGameRepository(database.db());
+  return {
+    sentGames: new PostgresSentGameRepository(database.db()),
+    plays: new PostgresDilemmaPlays(database.db()),
+  };
 });
 
 describe('PostgresSentGameRepository', () => {

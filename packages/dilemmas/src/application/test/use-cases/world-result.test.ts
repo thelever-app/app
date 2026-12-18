@@ -8,6 +8,7 @@ import { FixedIdGenerator } from '../../../domain/test/support/fixed-id-generato
 import type { MinimumAge } from '../../../domain/vos/minimum-age.vo.ts';
 import { AlreadyVotedError } from '../../errors/already-voted.error.ts';
 import { DilemmaNotFoundError } from '../../errors/dilemma-not-found.error.ts';
+import { DilemmaOnlyForAdultsError } from '../../errors/dilemma-only-for-adults.error.ts';
 import { GetWorldResultUseCase } from '../../use-cases/get-world-result.use-case.ts';
 import { PublishWorldResultsUseCase } from '../../use-cases/publish-world-results.use-case.ts';
 import { VoteAloneUseCase } from '../../use-cases/vote-alone.use-case.ts';
@@ -209,6 +210,61 @@ describe('GetWorldResultUseCase', () => {
         ],
         yours: { percentage: 80, points: 90 },
       });
+    });
+
+    it('should show the result of a dilemma for adults voted alone from the catalog to someone of 18 or over', async () => {
+      // Arrange
+      const fromCatalog = { underEighteen: false };
+      const { voteAlone, publish, getWorldResult } = await worldWith(trolley(18));
+      for (let voter = 0; voter < 20; voter += 1) {
+        await voteAlone.execute({
+          identity: `TestIdentity${voter}`,
+          publicId: 'TestPublicId',
+          optionId: voter < 15 ? 'dlm-1-a' : 'dlm-1-b',
+          fromCatalog,
+        });
+      }
+      await publish.execute();
+
+      // Act
+      const result = await getWorldResult.execute({
+        publicId: 'TestPublicId',
+        optionId: 'dlm-1-a',
+        prediction: [
+          { optionId: 'dlm-1-a', share: 50 },
+          { optionId: 'dlm-1-b', share: 50 },
+        ],
+        fromCatalog,
+      });
+
+      // Assert
+      expect(result).toEqual({
+        shown: true,
+        answers: 20,
+        options: [
+          { optionId: 'dlm-1-a', percentage: 75 },
+          { optionId: 'dlm-1-b', percentage: 25 },
+        ],
+        yours: { percentage: 75, points: 75 },
+      });
+    });
+
+    it('should not show the result of a dilemma for adults to someone under 18, even from the catalog', async () => {
+      // Arrange
+      const { getWorldResult } = await worldWith(trolley(18));
+
+      // Act & Assert
+      await expect(
+        getWorldResult.execute({
+          publicId: 'TestPublicId',
+          optionId: 'dlm-1-a',
+          prediction: [
+            { optionId: 'dlm-1-a', share: 50 },
+            { optionId: 'dlm-1-b', share: 50 },
+          ],
+          fromCatalog: { underEighteen: true },
+        }),
+      ).rejects.toThrow(DilemmaOnlyForAdultsError);
     });
 
     it('should reject a prediction that does not share 100 % among the options in steps of 5', async () => {

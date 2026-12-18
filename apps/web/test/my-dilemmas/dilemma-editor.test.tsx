@@ -38,6 +38,7 @@ const SAVED: SaveDilemmaResponseDto = {
 /** «La cartera», a private dilemma of the player, played in 4 games. */
 const WALLET: MyDilemmaResponseDto = {
   dilemmaId: 'test-wallet',
+  visibility: 'private',
   language: 'es',
   status: 'private',
   category: 'honesty',
@@ -55,7 +56,7 @@ const WALLET: MyDilemmaResponseDto = {
   ],
   changesInReview: null,
   rejection: null,
-  statistics: { games: 4, answers: 19, topReactions: [], voteSplit: null },
+  statistics: { games: 4, answers: 19, topReactions: [], voteSplit: null, byLanguage: [] },
 };
 
 /** The form of a new dilemma, with the routes of the room server the test gives. */

@@ -9,7 +9,8 @@ import { parseBody } from '../../http/parse-body.ts';
 /**
  * GET /dilemmas/:publicId: what the screen to play a dilemma with the group shows of it, from the
  * public id its link carries. Only callers with a token, as the preview of a room. To start a room,
- * the seal of whoever asks tells whether they are under 18, who never see a dilemma for adults.
+ * or to vote alone one the catalog shows, the seal of whoever asks tells whether they are under 18,
+ * who never see a dilemma for adults.
  */
 export class DilemmaPreviewEndpoint implements HttpEndpoint {
   readonly method = 'get';
@@ -25,15 +26,15 @@ export class DilemmaPreviewEndpoint implements HttpEndpoint {
 
   async handle(req: Request, res: Response): Promise<void> {
     const publicId = String(req.params.publicId);
-    const toStartARoom = parseBody(DilemmaPreviewQueryDto, req.query).for === 'room';
+    const purpose = parseBody(DilemmaPreviewQueryDto, req.query).for;
+    const underEighteen = async () =>
+      (await this.#sealProvider.sealFor(identityOf(res))).underEighteen;
     const preview = await this.#getDilemmaPreview.execute(
-      toStartARoom
-        ? {
-            publicId,
-            toStartARoom,
-            underEighteen: (await this.#sealProvider.sealFor(identityOf(res))).underEighteen,
-          }
-        : { publicId },
+      purpose === 'room'
+        ? { publicId, toStartARoom: true, underEighteen: await underEighteen() }
+        : purpose === 'catalog'
+          ? { publicId, fromCatalog: { underEighteen: await underEighteen() } }
+          : { publicId },
     );
     res.status(200).json(DilemmaPreviewResponseDto.parse(preview));
   }

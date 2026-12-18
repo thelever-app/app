@@ -5,6 +5,7 @@ import type {
   AnswerPlan,
   CardView,
   ContactView,
+  RoomOfTheFirstDilemmaView,
   GameDriver,
   HistoryGameView,
   ModerationNoticeView,
@@ -157,6 +158,10 @@ export class GameWorld extends World {
 
   /** The dilemma a visitor chose to play with the group from its public page, by its name. */
   dilemmaToPlayWithTheGroup: string | undefined;
+  /** The dilemma a player chose to play live from the app, whose form to create the room they have open. */
+  dilemmaToPlayLive: string | undefined;
+  /** The room the player created from that form, as they saw it. */
+  roomOfTheFirstDilemma: RoomOfTheFirstDilemmaView | undefined;
   /** What the last search with marks showed. */
   marked: readonly MarkedDilemma[] | undefined;
 

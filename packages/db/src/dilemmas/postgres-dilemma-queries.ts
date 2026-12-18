@@ -163,6 +163,9 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
       )
       .select([
         'dilemmas.id',
+        'dilemmas.public_id',
+        sql<string>`coalesce(dilemmas.translation_of, dilemmas.id)`.as('original_id'),
+        'dilemmas.created_at',
         'dilemma_versions.number as version',
         'dilemma_versions.text',
         'dilemma_versions.minimum_age',
@@ -241,6 +244,9 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
 
 interface SummaryRow {
   readonly id: string;
+  readonly public_id: string;
+  readonly original_id: string;
+  readonly created_at: Date;
   readonly version: number;
   readonly text: string;
   readonly minimum_age: number;
@@ -258,6 +264,9 @@ interface SummaryRow {
 function summaryOf(row: SummaryRow): DilemmaSummary {
   return {
     id: row.id,
+    publicId: row.public_id,
+    originalId: row.original_id,
+    createdAt: row.created_at,
     version: row.version,
     text: row.text,
     minimumAge: row.minimum_age as DilemmaSummary['minimumAge'],

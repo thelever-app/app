@@ -3,9 +3,12 @@ import { CategoryDto, LanguageDto } from '../client-messages.ts';
 
 /**
  * The query of GET /dilemmas/:publicId: `for=room` asks for it to start a room with, which may be a
- * dilemma for adults; without it, to vote it alone, as the public web shows them.
+ * dilemma for adults; `for=catalog`, to vote alone one the catalog shows; without it, to vote it
+ * alone, as the public web shows them.
  */
-export const DilemmaPreviewQueryDto = z.strictObject({ for: z.literal('room').optional() });
+export const DilemmaPreviewQueryDto = z.strictObject({
+  for: z.enum(['room', 'catalog']).optional(),
+});
 
 /**
  * GET /dilemmas/:publicId: what the screens to play a dilemma with the group and to vote it alone

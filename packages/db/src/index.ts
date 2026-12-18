@@ -20,6 +20,7 @@ export { PostgresWorldResultRepository } from './dilemmas/postgres-world-result-
 export { PostgresRoomRepository } from './game/postgres-room-repository.ts';
 export { PostgresGameRepository } from './game/postgres-game-repository.ts';
 export { PostgresSentGameRepository } from './game/postgres-sent-game-repository.ts';
+export { PostgresDilemmaPlays } from './game/postgres-dilemma-plays.ts';
 export { PostgresLeagueRepository } from './game/postgres-league-repository.ts';
 export { PostgresLeagueDayRepository } from './game/postgres-league-day-repository.ts';
 export { PostgresDailySchedule } from './dilemmas/postgres-daily-schedule.ts';

@@ -69,6 +69,19 @@ export function languageOf(
     : readerLanguage;
 }
 
+/** A dilemma that player created, private or public, as an original; DilemmaNotFoundError for anyone else's. */
+export async function ownDilemmaOf(
+  repository: DilemmaRepository,
+  identity: string,
+  dilemmaId: string,
+): Promise<Dilemma> {
+  const dilemma = await repository.findById(dilemmaId);
+  if (!dilemma?.isCreatedBy(identity) || dilemma.translationOf) {
+    throw new DilemmaNotFoundError(dilemmaId);
+  }
+  return dilemma;
+}
+
 /** A private dilemma of that player, as an original; DilemmaNotFoundError for anyone else's. */
 export async function privateDilemmaOf(
   repository: DilemmaRepository,

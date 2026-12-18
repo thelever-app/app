@@ -1,0 +1,464 @@
+/* «Catálogo»: the search on the surface, the rows below it, and the detail of a dilemma. */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.back {
+  composes: back from '../components/screen-header.module.css';
+}
+
+.title {
+  composes: title from '../styles/typography.module.css';
+  margin: 0;
+}
+
+.searchField {
+  composes: searchField from '../lobby/pick-round-dilemma-sheet.module.css';
+}
+
+.searchInput {
+  composes: searchInput from '../lobby/pick-round-dilemma-sheet.module.css';
+}
+
+.chips {
+  composes: chips from '../lobby/pick-round-dilemma-sheet.module.css';
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
+}
+
+.chip {
+  composes: chip from '../lobby/pick-round-dilemma-sheet.module.css';
+  min-height: 36px;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: none;
+}
+
+.main {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.caption {
+  composes: caption from '../styles/typography.module.css';
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+/* How many there are, and the order, with its menu below it. */
+.sortRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sort {
+  min-height: 36px;
+  margin-right: calc(-1 * var(--space-2));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.sortMenu {
+  position: absolute;
+  z-index: 2;
+  top: 38px;
+  right: 0;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    0 8px 24px rgb(23 20 15 / 12%);
+}
+
+.sortOption {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sortOption[aria-checked='false'] > :first-child {
+  opacity: 0;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1) var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.rowLink {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.rowText {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 600;
+}
+
+.like {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-top: -10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* Given in a game: it stays, and is not taken back here. */
+.like:disabled,
+.goodDilemma:disabled {
+  cursor: default;
+}
+
+/* The banner between the rows: 320 × 100, centred. */
+.ad {
+  flex-shrink: 0;
+  align-self: center;
+  width: 320px;
+  min-height: 100px;
+  margin: var(--space-2) 0;
+  list-style: none;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: 48px;
+  text-align: center;
+}
+
+.emptyTitle {
+  composes: titleSmall from '../styles/typography.module.css';
+  margin: 0;
+}
+
+.emptyText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-ink-muted);
+}
+
+/* The detail: the way back and the flag to report, the dilemma, how it is doing, and the ways to play it. */
+.detailHeader {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-2) var(--space-1) var(--space-4);
+}
+
+.iconButton {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.detail {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dilemma {
+  composes: dilemma from '../styles/typography.module.css';
+  margin: 0;
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.option {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--swatch);
+  color: var(--color-on-option);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.tagsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.goodDilemma {
+  flex: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.goodDilemma[aria-pressed='true'] {
+  background: var(--color-primary);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+
+/* «Cómo le va»: three figures, the reactions and that it adds up every language. */
+.doing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.doingTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.doingTitle {
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 25px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.figures {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.figure dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure dt {
+  font-family: var(--type-caption-family);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  font-weight: var(--type-caption-weight);
+  color: var(--color-ink-muted);
+}
+
+.reactions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  line-height: 18px;
+  margin: 0;
+}
+
+.reactionsLabel {
+  color: var(--color-ink-muted);
+}
+
+.emojis {
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 4px;
+}
+
+.link {
+  align-self: flex-start;
+  composes: caption from '../styles/typography.module.css';
+  color: var(--color-ink-muted);
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.footerRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.primary {
+  composes: primary from '../styles/buttons.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.secondary {
+  composes: secondary from '../styles/buttons.module.css';
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.adLabel {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  text-align: center;
+}

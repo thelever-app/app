@@ -938,6 +938,9 @@ describe('LobbyScreen', () => {
           minimumAge: 16 as const,
           compromising: false,
           hasGap: false,
+          visibility: 'private' as const,
+          tags: [],
+          figures: null,
         },
         {
           dilemmaId: 'test-waiting',
@@ -949,6 +952,9 @@ describe('LobbyScreen', () => {
           minimumAge: 16 as const,
           compromising: false,
           hasGap: false,
+          visibility: 'private' as const,
+          tags: [],
+          figures: null,
         },
       ]);
       const { t } = await renderLobby(

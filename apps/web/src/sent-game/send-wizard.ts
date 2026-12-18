@@ -2,6 +2,7 @@ import {
   type AmbienceDto,
   type AmbienceOrCustomDto,
   type AvatarDto,
+  type LanguageDto,
   MAXIMUM_MEMBERS,
   MINIMUM_PLAYERS,
   VARIANT_OF_AMBIENCE,
@@ -29,11 +30,16 @@ export interface SendWizard {
   readonly sent: Sent | undefined;
 }
 
-/** A dilemma of a result, sent to a group from it: the daily dilemma, or one of a room or a sent game. */
+/**
+ * A dilemma sent to a group: of a result, the daily dilemma or one of a room or a sent game; one of
+ * the catalog, or of the sender, from its page.
+ */
 export interface ResultDilemma {
   readonly dilemmaId: string;
   readonly text: string;
-  readonly from: 'daily' | 'room' | 'sent-game';
+  readonly from: 'daily' | 'room' | 'sent-game' | 'catalog' | 'my-dilemmas';
+  /** The language it was read in, when it may not be that of the device: the game plays in it. */
+  readonly language?: LanguageDto;
 }
 
 /** A game once sent. */

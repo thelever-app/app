@@ -11,15 +11,19 @@ import {
   PreviewDilemmaUseCase,
   SaveDilemmaUseCase,
   type Translator,
+  type WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import {
   AnyDilemmaInPlayUseCase,
   type Clock as GameClock,
-  CountPrivatePlaysUseCase,
+  CountDilemmaPlaysUseCase,
+  CountLikesAndAnswersUseCase,
+  type DilemmaLikes,
+  ExportLikesUseCase,
   EmptyRoundsWithUseCase,
   type GameRepository,
   type PlayerNotifier,
-  type PrivatePlayQueries,
+  type DilemmaPlayQueries,
   type RoomRepository,
 } from '@thelever-app/game';
 import {
@@ -132,7 +136,10 @@ export interface MyDilemmasDependencies {
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
-  readonly privatePlays: PrivatePlayQueries;
+  readonly dilemmaPlays: DilemmaPlayQueries;
+  readonly likes: DilemmaLikes;
+  /** The votes alone, which the answers of a public dilemma count. */
+  readonly worldResults: WorldResultRepository;
   readonly moderation: {
     readonly issues: IssueRepository;
     readonly outbox: Outbox;
@@ -175,7 +182,9 @@ export function myDilemmasInMemory({
   dilemmaRepository,
   roomRepository,
   gameRepository,
-  privatePlays,
+  dilemmaPlays,
+  likes,
+  worldResults,
   moderation,
   moderatedDilemmas,
   notifier,
@@ -191,6 +200,11 @@ export function myDilemmasInMemory({
     languages,
   );
   const recentReviews = new ExpiringRecentReviews(() => clock.now().getTime());
+  const played = new GamePlayedDilemmas(
+    new CountDilemmaPlaysUseCase(dilemmaPlays),
+    new CountLikesAndAnswersUseCase(likes, dilemmaPlays),
+    new ExportLikesUseCase(likes),
+  );
   return {
     previewDilemma: new PreviewDilemmaUseCase({
       reviewer,
@@ -220,11 +234,8 @@ export function myDilemmasInMemory({
       dailyRequests,
       dailyLimit: DAILY_SAVES,
     }),
-    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository),
-    getMyDilemma: new GetMyDilemmaUseCase(
-      dilemmaRepository,
-      new GamePlayedDilemmas(new CountPrivatePlaysUseCase(privatePlays)),
-    ),
+    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, played),
+    getMyDilemma: new GetMyDilemmaUseCase(dilemmaRepository, played, worldResults),
     discardDilemmaChanges: new DiscardDilemmaChangesUseCase(dilemmaRepository),
     deleteDilemma: new DeleteDilemmaUseCase({
       repository: dilemmaRepository,

@@ -411,13 +411,18 @@
     },
     "withYourGroup": "Con tu grupo",
     "myDilemmas": "Mis dilemas",
-    "myDilemmasCount_one": "{{count}} dilema",
-    "myDilemmasCount_many": "{{count, number}} dilemas",
-    "myDilemmasCount_other": "{{count, number}} dilemas",
-    "myDilemmasRejected_one": "{{count}} necesita cambios",
-    "myDilemmasRejected_many": "{{count, number}} necesitan cambios",
-    "myDilemmasRejected_other": "{{count, number}} necesitan cambios",
-    "myDilemmasNone": "Crea dilemas para jugarlos con tu grupo"
+    "dilemmas": "Dilemas",
+    "exploreDilemmas": "Explorar dilemas",
+    "catalogSize_one": "{{dilemmas}} en {{count}} categoría",
+    "catalogSize_many": "{{dilemmas}} en {{count, number}} categorías",
+    "catalogSize_other": "{{dilemmas}} en {{count, number}} categorías",
+    "dilemmaCount_one": "{{count}} dilema",
+    "dilemmaCount_many": "{{count, number}} dilemas",
+    "dilemmaCount_other": "{{count, number}} dilemas",
+    "needsYou": "Necesita tu revisión",
+    "createDilemma": "Crear un dilema",
+    "createDilemmaHint": "Para jugarlo con tu grupo",
+    "createDilemmaNeedsAccount": "Necesitas una cuenta"
   },
   "joinCode": {
     "title": "Escribe el código de la sala",
@@ -753,7 +758,8 @@
     "home": "Ir al inicio",
     "leftOut": "No entra en esta sala",
     "offInClassic": "Este dilema es +18 y no entra en Clásico. Marca Picante para empezar por él.",
-    "aboutForAdults": "{{category}} · +18 · Las otras 7 rondas, según el ambiente que elijáis."
+    "aboutForAdults": "{{category}} · +18 · Las otras 7 rondas, según el ambiente que elijáis.",
+    "offWithFilters": "Este dilema es comprometido y solo entra con Sin filtros. Actívalo para empezar por él."
   },
   "voteAlone": {
     "loading": "Buscando el dilema…",
@@ -1910,7 +1916,10 @@
       "in-review": "En revisión",
       "hidden-by-reports": "Oculto por reportes",
       "withdrawn": "Retirado",
-      "changesInReview": "Cambios en revisión"
+      "changesInReview": "Cambios en revisión",
+      "in-catalog": "En catálogo",
+      "in-exploration": "En exploración",
+      "out-of-exploration": "Fuera del catálogo"
     },
     "rejectedText": "El equipo lo ha rechazado. Ábrelo para ver el motivo completo y cómo reclamar.",
     "inReviewText": "El filtro automático tiene dudas y lo revisa el equipo. Hasta entonces no se puede poner en una ronda. Te escribiremos cuando lo decidan.",
@@ -1943,7 +1952,10 @@
       "deleteConfirm": "Borrar",
       "deleteCancel": "Cancelar",
       "failed": "No se ha podido hacer. Inténtalo otra vez.",
-      "inPlay": "Ahora se está jugando en una sala abierta. Podrás borrarlo cuando esa sala se cierre."
+      "inPlay": "Ahora se está jugando en una sala abierta. Podrás borrarlo cuando esa sala se cierre.",
+      "in-catalog": "En el catálogo general. La comunidad lo ha valorado bien y aparece en «Mejor valorados».",
+      "in-exploration": "En «Nuevos» del catálogo, recibiendo sus primeras partidas.",
+      "language": "Idioma"
     },
     "editor": {
       "newTitle": "Nuevo dilema",
@@ -2031,7 +2043,20 @@
         "identifiable-real-person": "Habla de una persona real a la que se puede reconocer.",
         "other": "Incumple las condiciones de uso."
       }
-    }
+    },
+    "tabs": "Qué dilemas",
+    "tab": {
+      "private": "Privados",
+      "public": "Públicos"
+    },
+    "hint": {
+      "private": "Solo tú puedes ponerlos en una ronda.",
+      "public": "Están en el catálogo y los juega cualquiera."
+    },
+    "noMatch": "Ningún dilema con este filtro.",
+    "likes_one": "{{count}} like",
+    "likes_many": "{{count, number}} likes",
+    "likes_other": "{{count, number}} likes"
   },
   "feedback": {
     "title": "¿Qué te está pareciendo TheLever?",
@@ -2051,5 +2076,53 @@
     "close": "Cerrar",
     "thanks": "Gracias por contárnoslo.",
     "reply": "Si quieres que te respondamos, escríbenos a {{email}}."
+  },
+  "catalog": {
+    "title": "Catálogo",
+    "search": "Buscar dilemas",
+    "searchPlaceholder": "Busca por texto o etiqueta, como familia o tranvía",
+    "count_one": "{{count}} dilema",
+    "count_many": "{{count, number}} dilemas",
+    "count_other": "{{count, number}} dilemas",
+    "order": {
+      "best": "Mejor valorados",
+      "newest": "Nuevos"
+    },
+    "list": "Dilemas del catálogo",
+    "like": "Buen dilema",
+    "own": "Tuyo",
+    "ad": "Anuncio",
+    "emptyTitle": "Ningún dilema con «{{text}}»",
+    "emptyFilter": "Ningún dilema con este filtro",
+    "emptyText": "Prueba con otra etiqueta o quita el filtro de categoría.",
+    "report": "Reportar este dilema",
+    "reportNote": "Quien lo creó no sabrá que has sido tú.",
+    "byTheTeam": "Del equipo de TheLever",
+    "byTheCommunity": "De la comunidad",
+    "doing": "Cómo le va",
+    "figures": {
+      "games_one": "partida",
+      "games_many": "partidas",
+      "games_other": "partidas",
+      "answers_one": "respuesta",
+      "answers_many": "respuestas",
+      "answers_other": "respuestas",
+      "likes_one": "like",
+      "likes_many": "likes",
+      "likes_other": "likes"
+    },
+    "reactions": "Reacciones",
+    "allLanguages": "Suma todos los idiomas.",
+    "noSplit": "Aquí no verás cómo ha votado la gente. Lo descubrirás al votar o jugándolo.",
+    "noSplitGap": "Aquí no verás cómo ha votado la gente. Lo descubrirás jugándolo.",
+    "illegalContent": "Denunciar contenido ilegal",
+    "playLive": "Jugar en vivo",
+    "send": "Enviar al grupo",
+    "voteAlone": "Votar a solas",
+    "notFound": {
+      "title": "Este dilema ya no está en el catálogo",
+      "text": "Puede que lo hayan retirado o que ahora sea privado.",
+      "action": "Volver al catálogo"
+    }
   }
 }

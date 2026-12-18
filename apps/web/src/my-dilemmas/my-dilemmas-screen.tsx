@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { GAP_MARKER } from '@thelever-app/protocol';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useAccount } from '../account/account-context.tsx';
 import { SIGN_IN_PATH } from '../account/account-paths.ts';
 import { signInFrom } from '../account/sign-in-screen.tsx';
-import { Icon } from '../components/icon.tsx';
+import { Icon, type IconName } from '../components/icon.tsx';
+import catalog from '../catalog/catalog.module.css';
+import { CATEGORIES, type Category } from '../lobby/categories.ts';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { HOME_PATH } from '../home-path.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
@@ -47,25 +50,112 @@ export function useMyDilemmas(signedIn: boolean): MyDilemmasLoad & { readonly re
   return { ...load, reload };
 }
 
+/** «Privados» or «Públicos»: the dilemmas only the player plays, or those of the catalog. */
+type Tab = MyDilemmaSummary['visibility'];
+
+const TABS: readonly Tab[] = ['private', 'public'];
+
+/** Whether the dilemma is of that category and has what the player typed in its text or tags. */
+function matches(
+  dilemma: MyDilemmaSummary,
+  category: Category | undefined,
+  text: string,
+  someone: string,
+): boolean {
+  const typed = text.trim().replace(/^#/, '').toLocaleLowerCase();
+  if (category && dilemma.category !== category) return false;
+  if (!typed) return true;
+  const written = dilemma.text.replaceAll(GAP_MARKER, someone).toLocaleLowerCase();
+  return (
+    written.includes(typed) || dilemma.tags.some((tag) => tag.toLocaleLowerCase().includes(typed))
+  );
+}
+
 /**
- * /my-dilemmas: the dilemmas the player created, those that need them first (rejected, then in
- * review), and the way to create another. Without an account, the way to sign in, where they are kept.
+ * /my-dilemmas: the dilemmas the player created, the private ones and the public ones on two tabs,
+ * each marked while one of its dilemmas needs them; searched by text and tags and filtered by
+ * category, those that need them first, and the way to create another. Without an account, the
+ * way to sign in, where they are kept.
  */
 export function MyDilemmasScreen() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { email } = useAccount();
+  const tabsId = useId();
   const signedIn = email !== undefined;
   const load = useMyDilemmas(signedIn);
   const someone = t('pickDilemmas.someone');
+  const [tab, setTab] = useState<Tab>('private');
+  const [category, setCategory] = useState<Category | undefined>(undefined);
+  const [text, setText] = useState('');
+  const all = load.status === 'loaded' ? load.dilemmas : [];
+  const shown = inOrder(
+    all.filter(
+      (dilemma) => dilemma.visibility === tab && matches(dilemma, category, text, someone),
+    ),
+  );
+  const listed = load.status === 'loaded' && all.length > 0;
 
   return (
     <div className={screen.screen}>
-      <header className={styles.header}>
-        <Link className={styles.back} to={HOME_PATH} aria-label={t('myDilemmas.back')}>
-          <Icon name="arrowBack" />
-        </Link>
-        <h1 className={styles.title}>{t('myDilemmas.title')}</h1>
+      <header className={listed ? catalog.top : styles.header}>
+        <div className={catalog.titleRow}>
+          <Link className={styles.back} to={HOME_PATH} aria-label={t('myDilemmas.back')}>
+            <Icon name="arrowBack" />
+          </Link>
+          <h1 className={styles.title}>{t('myDilemmas.title')}</h1>
+        </div>
+        {listed && (
+          <>
+            <div className={styles.tabs} role="tablist" aria-label={t('myDilemmas.tabs')}>
+              {TABS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="tab"
+                  id={`${tabsId}-${option}`}
+                  aria-selected={tab === option}
+                  aria-controls={`${tabsId}-panel`}
+                  className={styles.tab}
+                  onClick={() => setTab(option)}
+                >
+                  {t(`myDilemmas.tab.${option}`)}
+                  {all.some(
+                    (dilemma) => dilemma.visibility === option && needsChanges(dilemma),
+                  ) && (
+                    <span role="img" aria-label={t('home.needsYou')} className={styles.tabAlert}>
+                      <Icon name="priorityHigh" size={13} />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <label className={catalog.searchField}>
+              <Icon name="search" size={22} />
+              <input
+                type="search"
+                className={catalog.searchInput}
+                aria-label={t('catalog.search')}
+                placeholder={t('catalog.searchPlaceholder')}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+              />
+            </label>
+            <div className={catalog.chips} role="group" aria-label={t('pickDilemmas.categories')}>
+              {[undefined, ...CATEGORIES].map((id) => (
+                <button
+                  key={id ?? 'all'}
+                  type="button"
+                  aria-pressed={category === id}
+                  className={catalog.chip}
+                  onClick={() => setCategory(id)}
+                >
+                  {id ? t(`categories.${id}`) : t('pickDilemmas.all')}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </header>
       {!signedIn ? (
         <main className={styles.empty}>
@@ -89,7 +179,7 @@ export function MyDilemmasScreen() {
         </main>
       ) : load.status === 'loading' ? (
         <main className={styles.main} aria-busy="true" />
-      ) : load.dilemmas.length === 0 ? (
+      ) : all.length === 0 ? (
         <main className={styles.empty}>
           <span aria-hidden="true" className={styles.emptyIcon}>
             <Icon name="editNote" size={32} />
@@ -98,14 +188,21 @@ export function MyDilemmasScreen() {
           <p className={styles.caption}>{t('myDilemmas.emptyText')}</p>
         </main>
       ) : (
-        <main className={styles.main}>
+        <main
+          className={styles.main}
+          id={`${tabsId}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${tabsId}-${tab}`}
+        >
+          <p className={styles.caption}>{t(`myDilemmas.hint.${tab}`)}</p>
+          {shown.length === 0 && <p className={styles.noMatch}>{t('myDilemmas.noMatch')}</p>}
           <ul className={styles.rows}>
-            {inOrder(load.dilemmas).map((dilemma) => (
+            {shown.map((dilemma) => (
               <li key={dilemma.dilemmaId}>
                 <Link
                   className={styles.row}
                   to={myDilemmaPath(dilemma.dilemmaId)}
-                  data-attention={dilemma.status !== 'private' || undefined}
+                  data-attention={needsChanges(dilemma) || undefined}
                 >
                   <span className={styles.rowText}>
                     {dilemma.status !== 'private' && (
@@ -123,7 +220,15 @@ export function MyDilemmasScreen() {
                     <span className={styles.rowTitle}>
                       <DilemmaText text={dilemma.text} personInTheGap={someone} />
                     </span>
-                    <span className={styles.caption}>{metaOf(dilemma, t)}</span>
+                    <span className={styles.caption}>
+                      {dilemma.figures
+                        ? [
+                            t(`categories.${dilemma.category}`),
+                            t('myDilemmas.manage.games', { count: dilemma.figures.games }),
+                            t('myDilemmas.likes', { count: dilemma.figures.likes }),
+                          ].join(' · ')
+                        : metaOf(dilemma, t)}
+                    </span>
                     {dilemma.status === 'rejected' && (
                       <span className={styles.caption}>{t('myDilemmas.rejectedText')}</span>
                     )}
@@ -157,7 +262,10 @@ const STATUS_ICONS = {
   'hidden-by-reports': 'visibilityOff',
   withdrawn: 'visibilityOff',
   private: 'lock',
-} as const;
+  'in-catalog': 'verified',
+  'in-exploration': 'explore',
+  'out-of-exploration': 'visibilityOff',
+} as const satisfies Record<MyDilemmaSummary['status'], IconName>;
 
 /** Those that need the player first: rejected, then in review, then the rest as they came. */
 function inOrder(dilemmas: readonly MyDilemmaSummary[]): MyDilemmaSummary[] {

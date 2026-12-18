@@ -411,13 +411,18 @@
     },
     "withYourGroup": "Amb el teu grup",
     "myDilemmas": "Els meus dilemes",
-    "myDilemmasCount_one": "{{count}} dilema",
-    "myDilemmasCount_many": "{{count, number}} dilemes",
-    "myDilemmasCount_other": "{{count, number}} dilemes",
-    "myDilemmasRejected_one": "{{count}} necessita canvis",
-    "myDilemmasRejected_many": "{{count, number}} necessiten canvis",
-    "myDilemmasRejected_other": "{{count, number}} necessiten canvis",
-    "myDilemmasNone": "Crea dilemes per jugar-los amb el teu grup"
+    "dilemmas": "Dilemes",
+    "exploreDilemmas": "Explorar dilemes",
+    "catalogSize_one": "{{dilemmas}} en {{count}} categoria",
+    "catalogSize_many": "{{dilemmas}} en {{count, number}} categories",
+    "catalogSize_other": "{{dilemmas}} en {{count, number}} categories",
+    "dilemmaCount_one": "{{count}} dilema",
+    "dilemmaCount_many": "{{count, number}} dilemes",
+    "dilemmaCount_other": "{{count, number}} dilemes",
+    "needsYou": "Necessita la teva revisió",
+    "createDilemma": "Crear un dilema",
+    "createDilemmaHint": "Per jugar-hi amb el teu grup",
+    "createDilemmaNeedsAccount": "Necessites un compte"
   },
   "joinCode": {
     "title": "Escriu el codi de la sala",
@@ -753,7 +758,8 @@
     "home": "Anar a l’inici",
     "leftOut": "No entra en aquesta sala",
     "offInClassic": "Aquest dilema és +18 i no entra a Clàssic. Tria Picant per començar-hi.",
-    "aboutForAdults": "{{category}} · +18 · Les altres 7 rondes, segons l’ambient que trieu."
+    "aboutForAdults": "{{category}} · +18 · Les altres 7 rondes, segons l’ambient que trieu.",
+    "offWithFilters": "Aquest dilema és compromès i només hi entra amb Sense filtres. Activa-ho per començar per ell."
   },
   "voteAlone": {
     "loading": "Cercant el dilema…",
@@ -1910,7 +1916,10 @@
       "in-review": "En revisió",
       "hidden-by-reports": "Ocult per denúncies",
       "withdrawn": "Retirat",
-      "changesInReview": "Canvis en revisió"
+      "changesInReview": "Canvis en revisió",
+      "in-catalog": "Al catàleg",
+      "in-exploration": "En exploració",
+      "out-of-exploration": "Fora del catàleg"
     },
     "rejectedText": "L’equip l’ha rebutjat. Obre’l per veure el motiu complet i com reclamar.",
     "inReviewText": "El filtre automàtic té dubtes i l’equip el revisa. Fins aleshores no es pot posar en una ronda. T’escriurem quan ho decideixin.",
@@ -1943,7 +1952,10 @@
       "deleteConfirm": "Esborrar",
       "deleteCancel": "Cancel·lar",
       "failed": "No s’ha pogut fer. Torna-ho a provar.",
-      "inPlay": "Ara s’està jugant en una sala oberta. El podràs esborrar quan aquesta sala es tanqui."
+      "inPlay": "Ara s’està jugant en una sala oberta. El podràs esborrar quan aquesta sala es tanqui.",
+      "in-catalog": "Al catàleg general. La comunitat l’ha valorat bé i surt a Més ben valorats.",
+      "in-exploration": "A Nous del catàleg, rebent les primeres partides.",
+      "language": "Idioma"
     },
     "editor": {
       "newTitle": "Dilema nou",
@@ -2031,7 +2043,20 @@
         "identifiable-real-person": "Parla d’una persona real que es pot reconèixer.",
         "other": "Incompleix les condicions d’ús."
       }
-    }
+    },
+    "tabs": "Quins dilemes",
+    "tab": {
+      "private": "Privats",
+      "public": "Públics"
+    },
+    "hint": {
+      "private": "Només tu els pots posar en una ronda.",
+      "public": "Són al catàleg i qualsevol hi pot jugar."
+    },
+    "noMatch": "Cap dilema amb aquest filtre.",
+    "likes_one": "{{count}} like",
+    "likes_many": "{{count, number}} likes",
+    "likes_other": "{{count, number}} likes"
   },
   "feedback": {
     "title": "Què et sembla TheLever fins ara?",
@@ -2051,5 +2076,53 @@
     "close": "Tanca",
     "thanks": "Gràcies per dir-nos-ho.",
     "reply": "Si vols que et responguem, escriu-nos a {{email}}."
+  },
+  "catalog": {
+    "title": "Catàleg",
+    "search": "Cercar dilemes",
+    "searchPlaceholder": "Cerca per text o etiqueta, com família o tramvia",
+    "count_one": "{{count}} dilema",
+    "count_many": "{{count, number}} dilemes",
+    "count_other": "{{count, number}} dilemes",
+    "order": {
+      "best": "Més ben valorats",
+      "newest": "Nous"
+    },
+    "list": "Dilemes del catàleg",
+    "like": "Bon dilema",
+    "own": "Teu",
+    "ad": "Anunci",
+    "emptyTitle": "Cap dilema amb «{{text}}»",
+    "emptyFilter": "Cap dilema amb aquest filtre",
+    "emptyText": "Prova amb una altra etiqueta o treu el filtre de categoria.",
+    "report": "Reportar aquest dilema",
+    "reportNote": "Qui el va crear no sabrà que has estat tu.",
+    "byTheTeam": "De l’equip de TheLever",
+    "byTheCommunity": "De la comunitat",
+    "doing": "Com li va",
+    "figures": {
+      "games_one": "partida",
+      "games_many": "partides",
+      "games_other": "partides",
+      "answers_one": "resposta",
+      "answers_many": "respostes",
+      "answers_other": "respostes",
+      "likes_one": "like",
+      "likes_many": "likes",
+      "likes_other": "likes"
+    },
+    "reactions": "Reaccions",
+    "allLanguages": "Suma tots els idiomes.",
+    "noSplit": "Aquí no veuràs com ha votat la gent. Ho descobriràs en votar o jugant-hi.",
+    "noSplitGap": "Aquí no veuràs com ha votat la gent. Ho descobriràs jugant-hi.",
+    "illegalContent": "Denunciar contingut il·legal",
+    "playLive": "Jugar en directe",
+    "send": "Enviar al grup",
+    "voteAlone": "Votar sol",
+    "notFound": {
+      "title": "Aquest dilema ja no és al catàleg",
+      "text": "Potser l’han retirat o ara és privat.",
+      "action": "Tornar al catàleg"
+    }
   }
 }

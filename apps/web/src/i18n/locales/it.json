@@ -411,13 +411,18 @@
     },
     "withYourGroup": "Con il tuo gruppo",
     "myDilemmas": "I miei dilemmi",
-    "myDilemmasCount_one": "{{count}} dilemma",
-    "myDilemmasCount_many": "{{count, number}} dilemmi",
-    "myDilemmasCount_other": "{{count, number}} dilemmi",
-    "myDilemmasRejected_one": "{{count}} va modificato",
-    "myDilemmasRejected_many": "{{count, number}} vanno modificati",
-    "myDilemmasRejected_other": "{{count, number}} vanno modificati",
-    "myDilemmasNone": "Crea dilemmi per giocarli con il tuo gruppo"
+    "dilemmas": "Dilemmi",
+    "exploreDilemmas": "Esplora i dilemmi",
+    "catalogSize_one": "{{dilemmas}} in {{count}} categoria",
+    "catalogSize_many": "{{dilemmas}} in {{count, number}} categorie",
+    "catalogSize_other": "{{dilemmas}} in {{count, number}} categorie",
+    "dilemmaCount_one": "{{count}} dilemma",
+    "dilemmaCount_many": "{{count, number}} dilemmi",
+    "dilemmaCount_other": "{{count, number}} dilemmi",
+    "needsYou": "Da rivedere",
+    "createDilemma": "Crea un dilemma",
+    "createDilemmaHint": "Per giocarlo con il tuo gruppo",
+    "createDilemmaNeedsAccount": "Ti serve un account"
   },
   "joinCode": {
     "title": "Scrivi il codice della stanza",
@@ -753,7 +758,8 @@
     "home": "Vai all’inizio",
     "leftOut": "Non entra in questa stanza",
     "offInClassic": "Questo dilemma è +18 e non entra in Classico. Scegli Piccante per iniziare con questo.",
-    "aboutForAdults": "{{category}} · +18 · Gli altri 7 round seguono l’atmosfera che sceglierete."
+    "aboutForAdults": "{{category}} · +18 · Gli altri 7 round seguono l’atmosfera che sceglierete.",
+    "offWithFilters": "Questo dilemma è compromettente ed entra solo con Senza filtri. Attivalo per iniziare da questo."
   },
   "voteAlone": {
     "loading": "Ricerca del dilemma…",
@@ -1910,7 +1916,10 @@
       "in-review": "In revisione",
       "hidden-by-reports": "Nascosto per segnalazioni",
       "withdrawn": "Ritirato",
-      "changesInReview": "Modifiche in revisione"
+      "changesInReview": "Modifiche in revisione",
+      "in-catalog": "Nel catalogo",
+      "in-exploration": "In esplorazione",
+      "out-of-exploration": "Fuori dal catalogo"
     },
     "rejectedText": "Il team l’ha rifiutato. Aprilo per vedere il motivo completo e come fare reclamo.",
     "inReviewText": "Il filtro automatico ha dei dubbi e il team lo sta revisionando. Fino ad allora non si può mettere in un turno. Ti scriveremo quando avranno deciso.",
@@ -1943,7 +1952,10 @@
       "deleteConfirm": "Elimina",
       "deleteCancel": "Annulla",
       "failed": "Non è andata. Riprova.",
-      "inPlay": "Si sta giocando ora in una stanza aperta. Potrai eliminarlo quando quella stanza si chiuderà."
+      "inPlay": "Si sta giocando ora in una stanza aperta. Potrai eliminarlo quando quella stanza si chiuderà.",
+      "in-catalog": "Nel catalogo generale. La community l’ha votato bene e compare tra I più votati.",
+      "in-exploration": "Tra i Nuovi del catalogo, sta ricevendo le prime partite.",
+      "language": "Lingua"
     },
     "editor": {
       "newTitle": "Nuovo dilemma",
@@ -2031,7 +2043,20 @@
         "identifiable-real-person": "Parla di una persona reale riconoscibile.",
         "other": "Viola le condizioni d’uso."
       }
-    }
+    },
+    "tabs": "Quali dilemmi",
+    "tab": {
+      "private": "Privati",
+      "public": "Pubblici"
+    },
+    "hint": {
+      "private": "Solo tu puoi metterli in un round.",
+      "public": "Sono nel catalogo e chiunque può giocarli."
+    },
+    "noMatch": "Nessun dilemma con questo filtro.",
+    "likes_one": "{{count}} like",
+    "likes_many": "{{count, number}} like",
+    "likes_other": "{{count, number}} like"
   },
   "feedback": {
     "title": "Cosa ne pensi di TheLever finora?",
@@ -2051,5 +2076,53 @@
     "close": "Chiudi",
     "thanks": "Grazie per avercelo detto.",
     "reply": "Se vuoi una risposta, scrivici a {{email}}."
+  },
+  "catalog": {
+    "title": "Catalogo",
+    "search": "Cerca dilemmi",
+    "searchPlaceholder": "Cerca per testo o etichetta, come famiglia o tram",
+    "count_one": "{{count}} dilemma",
+    "count_many": "{{count, number}} dilemmi",
+    "count_other": "{{count, number}} dilemmi",
+    "order": {
+      "best": "I più votati",
+      "newest": "Nuovi"
+    },
+    "list": "Dilemmi del catalogo",
+    "like": "Bel dilemma",
+    "own": "Tuo",
+    "ad": "Annuncio",
+    "emptyTitle": "Nessun dilemma con «{{text}}»",
+    "emptyFilter": "Nessun dilemma con questo filtro",
+    "emptyText": "Prova con un’altra etichetta o togli il filtro della categoria.",
+    "report": "Segnala questo dilemma",
+    "reportNote": "Chi l’ha creato non saprà che sei stato tu.",
+    "byTheTeam": "Del team di TheLever",
+    "byTheCommunity": "Della community",
+    "doing": "Come sta andando",
+    "figures": {
+      "games_one": "partita",
+      "games_many": "partite",
+      "games_other": "partite",
+      "answers_one": "risposta",
+      "answers_many": "risposte",
+      "answers_other": "risposte",
+      "likes_one": "like",
+      "likes_many": "like",
+      "likes_other": "like"
+    },
+    "reactions": "Reazioni",
+    "allLanguages": "Somma tutte le lingue.",
+    "noSplit": "Qui non vedrai come hanno votato le persone. Lo scoprirai votando o giocandolo.",
+    "noSplitGap": "Qui non vedrai come hanno votato le persone. Lo scoprirai giocandolo.",
+    "illegalContent": "Segnala contenuti illegali",
+    "playLive": "Gioca dal vivo",
+    "send": "Invia al gruppo",
+    "voteAlone": "Vota da solo",
+    "notFound": {
+      "title": "Questo dilemma non è più nel catalogo",
+      "text": "Forse è stato ritirato o reso privato.",
+      "action": "Torna al catalogo"
+    }
   }
 }

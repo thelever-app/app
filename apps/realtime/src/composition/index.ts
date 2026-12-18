@@ -143,6 +143,13 @@ import { SocketNotifier } from '../rooms/sockets/socket-notifier.ts';
 import { StateSender } from '../rooms/sockets/state-sender.ts';
 import { moderationUseCases, type ModerationUseCases } from './moderation.ts';
 import { myDilemmaUseCases, type MyDilemmaUseCases } from './my-dilemmas.ts';
+import { catalogUseCases, type CatalogUseCases } from './catalog.ts';
+import {
+  CatalogDilemmaEndpoint,
+  ExploreCatalogEndpoint,
+  LikeFromCatalogEndpoint,
+  ReportFromCatalogEndpoint,
+} from '../catalog/catalog.endpoints.ts';
 import {
   CreateDilemmaEndpoint,
   DeleteDilemmaEndpoint,
@@ -304,6 +311,13 @@ export async function composeRealtimeServer(
     idGenerator,
     clock,
   });
+  const catalogOfDilemmas = catalogUseCases({
+    ...repositories,
+    catalog,
+    sealProvider: firstAccess.sealProvider,
+    clock,
+    moderation,
+  });
   const sentGames = sentGameUseCases({
     ...repositories,
     catalog,
@@ -374,6 +388,12 @@ export async function composeRealtimeServer(
         ),
         ...moderationEndpoints(moderation, runCommand),
         ...myDilemmaEndpoints(myDilemmas, firstAccess.sealProvider, runCommand, firstAccess.gate),
+        ...catalogEndpoints(
+          catalogOfDilemmas,
+          firstAccess.sealProvider,
+          runCommand,
+          firstAccess.gate,
+        ),
         ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
         ...leagueEndpoints(
           daily,
@@ -572,10 +592,13 @@ function dilemmaEndpoints(
     new DilemmaPreviewEndpoint(new GetDilemmaPreviewUseCase(dilemmaRepository), sealProvider),
     // Voting alone needs the game consent too: the vote counts for the world result.
     requiringFirstAccess(
-      new VoteAloneEndpoint(new VoteAloneUseCase(dilemmaRepository, worldResults)),
+      new VoteAloneEndpoint(new VoteAloneUseCase(dilemmaRepository, worldResults), sealProvider),
       gate,
     ),
-    new WorldResultEndpoint(new GetWorldResultUseCase(dilemmaRepository, worldResults)),
+    new WorldResultEndpoint(
+      new GetWorldResultUseCase(dilemmaRepository, worldResults),
+      sealProvider,
+    ),
   ];
 }
 
@@ -613,6 +636,27 @@ function myDilemmaEndpoints(
     new DiscardDilemmaChangesEndpoint(myDilemmas.discardDilemmaChanges, runCommand),
     new DeleteDilemmaEndpoint(myDilemmas.deleteDilemma, runCommand),
   ].map((endpoint) => requiringFirstAccess(endpoint, gate));
+}
+
+/**
+ * The routes of the catalog, which a player explores without an account: the age decides whether
+ * they see a dilemma for adults, and only who finished the first access likes or reports one.
+ */
+function catalogEndpoints(
+  catalog: CatalogUseCases,
+  sealProvider: FirstAccessSealProvider,
+  runCommand: RunCommand,
+  gate: FirstAccessGate,
+): HttpEndpoint[] {
+  return [
+    new ExploreCatalogEndpoint(catalog.exploreCatalog, sealProvider),
+    new CatalogDilemmaEndpoint(catalog.getCatalogDilemma, sealProvider),
+    requiringFirstAccess(new LikeFromCatalogEndpoint(catalog.likeFromCatalog, runCommand), gate),
+    requiringFirstAccess(
+      new ReportFromCatalogEndpoint(catalog.reportFromCatalog, runCommand),
+      gate,
+    ),
+  ];
 }
 
 /**

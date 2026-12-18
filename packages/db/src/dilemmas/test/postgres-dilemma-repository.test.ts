@@ -1,6 +1,7 @@
 import {
   Dilemma,
   FindCandidatesUseCase,
+  LikeableFromCatalogUseCase,
   GetDilemmasUseCase,
   SearchDilemmasUseCase,
 } from '@thelever-app/dilemmas';
@@ -60,6 +61,7 @@ describeDilemmaCatalogContract('PublishedDilemmasCatalog on PostgreSQL', async (
     new GetDilemmasUseCase(repository),
     new SearchDilemmasUseCase(queries),
     new FindCandidatesUseCase(queries),
+    new LikeableFromCatalogUseCase(repository),
   );
   return { catalog, stored };
 });

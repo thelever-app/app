@@ -109,7 +109,15 @@ async function start(): Promise<void> {
                 <SoundProvider effects={effects} preference={preference}>
                   <DonationUrlProvider donationUrl={inPlayApp() ? undefined : config.donationUrl}>
                     <BrowserRouter>
-                      <App adsenseClient={config.adsenseClient} />
+                      <App
+                        adsenseClient={config.adsenseClient}
+                        catalogAds={
+                          // The app of Google Play shows no ads of AdSense, which are for the web.
+                          !inPlayApp() && config.adsenseClient && config.catalogAdSlot
+                            ? { client: config.adsenseClient, slot: config.catalogAdSlot }
+                            : undefined
+                        }
+                      />
                     </BrowserRouter>
                   </DonationUrlProvider>
                 </SoundProvider>

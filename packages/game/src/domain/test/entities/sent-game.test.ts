@@ -598,6 +598,20 @@ describe('A sent game', () => {
       ).toEqual(person === 'Luis' ? ['TestDilemma1'] : ['TestDilemma1', 'TestDilemma2']);
     });
 
+    it('gives what it played of each dilemma once it closes, without who nor reactions', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      finishNominal(game, 'Ana');
+      finishNominal(game, 'Luis', 'TestWait');
+
+      expect(game.dilemmaPlays).toEqual([]);
+      game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
+      expect(game.dilemmaPlays).toEqual([
+        { dilemmaId: 'TestDilemma1', version: 1, positions: [0, 1], reactions: [] },
+        { dilemmaId: 'TestDilemma2', version: 1, positions: [0, 1], reactions: [] },
+      ]);
+    });
+
     it('shows no reveal nor results before it closes', () => {
       const game = sentGame();
 

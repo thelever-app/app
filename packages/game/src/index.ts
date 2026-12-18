@@ -55,7 +55,7 @@ export {
   type GameStageState,
   type Reaction,
   type ReactionTarget,
-  type PrivatePlay,
+  type DilemmaPlay,
 } from './domain/entities/game.ts';
 export {
   DistributionPredictionVO,
@@ -199,10 +199,10 @@ export type { RoomRepository } from './application/ports/room-repository.port.ts
 export type { GameRepository } from './application/ports/game-repository.port.ts';
 export type { PlayerNotifier } from './application/ports/player-notifier.port.ts';
 export type { SealProvider } from './application/ports/seal-provider.port.ts';
-export {
-  GAME_LIKE_WEIGHT,
-  type DilemmaLike,
-  type DilemmaLikes,
+export type {
+  DilemmaLike,
+  DilemmaLikeCounts,
+  DilemmaLikes,
 } from './application/ports/dilemma-likes.port.ts';
 export {
   GAP_MARKER,
@@ -606,13 +606,28 @@ export { GetHistoryUseCase } from './application/use-cases/get-history.use-case.
 export { ForgottenPlayersUseCase } from './application/use-cases/forgotten-players.use-case.ts';
 export type {
   PlayedVersion,
-  PrivatePlayCounts,
-  PrivatePlayQueries,
-} from './application/ports/private-play-queries.port.ts';
+  DilemmaAnswers,
+  DilemmaPlayCounts,
+  DilemmaPlayQueries,
+} from './application/ports/dilemma-play-queries.port.ts';
 export {
-  type CountPrivatePlays,
-  CountPrivatePlaysUseCase,
-} from './application/use-cases/count-private-plays.use-case.ts';
+  type CountDilemmaPlays,
+  CountDilemmaPlaysUseCase,
+} from './application/use-cases/count-dilemma-plays.use-case.ts';
+export {
+  type CountLikesAndAnswers,
+  CountLikesAndAnswersUseCase,
+  type LikesAndAnswers,
+} from './application/use-cases/count-likes-and-answers.use-case.ts';
+export {
+  LikeFromCatalogUseCase,
+  type LikeFromCatalogInput,
+} from './application/use-cases/like-from-catalog.use-case.ts';
+export { DilemmaNotLikeableError } from './domain/errors/dilemma-not-likeable.error.ts';
+export {
+  ReportFromCatalogUseCase,
+  type ReportFromCatalogInput,
+} from './application/use-cases/report-from-catalog.use-case.ts';
 export {
   type EmptyRoundsWith,
   EmptyRoundsWithUseCase,

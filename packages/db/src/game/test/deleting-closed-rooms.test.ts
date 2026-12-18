@@ -101,7 +101,7 @@ const KEPT = [
   'sent_game_members',
   'sent_game_member_dilemmas',
   'sent_game_answers',
-  'private_dilemma_plays',
+  'dilemma_plays',
 ];
 
 /** How many rows each table of the app has, by its name. */

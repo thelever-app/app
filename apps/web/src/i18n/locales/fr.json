@@ -411,13 +411,18 @@
     },
     "withYourGroup": "Avec ton groupe",
     "myDilemmas": "Mes dilemmes",
-    "myDilemmasCount_one": "{{count}} dilemme",
-    "myDilemmasCount_many": "{{count, number}} dilemmes",
-    "myDilemmasCount_other": "{{count, number}} dilemmes",
-    "myDilemmasRejected_one": "{{count}} doit être modifié",
-    "myDilemmasRejected_many": "{{count, number}} doivent être modifiés",
-    "myDilemmasRejected_other": "{{count, number}} doivent être modifiés",
-    "myDilemmasNone": "Crée des dilemmes pour les jouer avec ton groupe"
+    "dilemmas": "Dilemmes",
+    "exploreDilemmas": "Explorer les dilemmes",
+    "catalogSize_one": "{{dilemmas}} dans {{count}} catégorie",
+    "catalogSize_many": "{{dilemmas}} dans {{count, number}} catégories",
+    "catalogSize_other": "{{dilemmas}} dans {{count, number}} catégories",
+    "dilemmaCount_one": "{{count}} dilemme",
+    "dilemmaCount_many": "{{count, number}} dilemmes",
+    "dilemmaCount_other": "{{count, number}} dilemmes",
+    "needsYou": "À revoir",
+    "createDilemma": "Créer un dilemme",
+    "createDilemmaHint": "Pour y jouer avec ton groupe",
+    "createDilemmaNeedsAccount": "Il te faut un compte"
   },
   "joinCode": {
     "title": "Écris le code de la salle",
@@ -753,7 +758,8 @@
     "home": "Aller à l’accueil",
     "leftOut": "Pas dans cette salle",
     "offInClassic": "Ce dilemme est +18 et n’entre pas dans Classique. Choisis Épicé pour commencer par lui.",
-    "aboutForAdults": "{{category}} · +18 · Les 7 autres manches suivent l’ambiance que vous choisirez."
+    "aboutForAdults": "{{category}} · +18 · Les 7 autres manches suivent l’ambiance que vous choisirez.",
+    "offWithFilters": "Ce dilemme est compromettant et ne passe qu’avec Sans filtres. Active-le pour commencer par lui."
   },
   "voteAlone": {
     "loading": "Recherche du dilemme…",
@@ -1910,7 +1916,10 @@
       "in-review": "En révision",
       "hidden-by-reports": "Masqué après des signalements",
       "withdrawn": "Retiré",
-      "changesInReview": "Modifications en révision"
+      "changesInReview": "Modifications en révision",
+      "in-catalog": "Au catalogue",
+      "in-exploration": "En exploration",
+      "out-of-exploration": "Hors du catalogue"
     },
     "rejectedText": "L’équipe l’a refusé. Ouvre-le pour voir le motif complet et comment contester.",
     "inReviewText": "Le filtre automatique a des doutes et l’équipe l’examine. D’ici là, il ne peut pas être mis dans une manche. Nous t’écrirons quand elle aura décidé.",
@@ -1943,7 +1952,10 @@
       "deleteConfirm": "Supprimer",
       "deleteCancel": "Annuler",
       "failed": "Ça n’a pas marché. Réessaie.",
-      "inPlay": "Il est en train d’être joué dans une salle ouverte. Tu pourras le supprimer quand cette salle sera fermée."
+      "inPlay": "Il est en train d’être joué dans une salle ouverte. Tu pourras le supprimer quand cette salle sera fermée.",
+      "in-catalog": "Dans le catalogue général. La communauté l’a bien noté et il apparaît dans Les mieux notés.",
+      "in-exploration": "Dans Nouveaux du catalogue, il reçoit ses premières parties.",
+      "language": "Langue"
     },
     "editor": {
       "newTitle": "Nouveau dilemme",
@@ -2031,7 +2043,20 @@
         "identifiable-real-person": "Il parle d’une personne réelle qu’on peut reconnaître.",
         "other": "Il enfreint les conditions d’utilisation."
       }
-    }
+    },
+    "tabs": "Quels dilemmes",
+    "tab": {
+      "private": "Privés",
+      "public": "Publics"
+    },
+    "hint": {
+      "private": "Toi seul peux les mettre dans une manche.",
+      "public": "Ils sont dans le catalogue et tout le monde peut y jouer."
+    },
+    "noMatch": "Aucun dilemme avec ce filtre.",
+    "likes_one": "{{count}} like",
+    "likes_many": "{{count, number}} likes",
+    "likes_other": "{{count, number}} likes"
   },
   "feedback": {
     "title": "Que penses-tu de TheLever jusqu’ici ?",
@@ -2051,5 +2076,53 @@
     "close": "Fermer",
     "thanks": "Merci de nous l’avoir dit.",
     "reply": "Si tu veux une réponse, écris-nous à {{email}}."
+  },
+  "catalog": {
+    "title": "Catalogue",
+    "search": "Rechercher des dilemmes",
+    "searchPlaceholder": "Cherche par texte ou étiquette, comme famille ou tramway",
+    "count_one": "{{count}} dilemme",
+    "count_many": "{{count, number}} dilemmes",
+    "count_other": "{{count, number}} dilemmes",
+    "order": {
+      "best": "Les mieux notés",
+      "newest": "Nouveaux"
+    },
+    "list": "Dilemmes du catalogue",
+    "like": "Bon dilemme",
+    "own": "À toi",
+    "ad": "Annonce",
+    "emptyTitle": "Aucun dilemme avec « {{text}} »",
+    "emptyFilter": "Aucun dilemme avec ce filtre",
+    "emptyText": "Essaie une autre étiquette ou retire le filtre de catégorie.",
+    "report": "Signaler ce dilemme",
+    "reportNote": "La personne qui l’a créé ne saura pas que c’est toi.",
+    "byTheTeam": "De l’équipe de TheLever",
+    "byTheCommunity": "De la communauté",
+    "doing": "Comment il se porte",
+    "figures": {
+      "games_one": "partie",
+      "games_many": "parties",
+      "games_other": "parties",
+      "answers_one": "réponse",
+      "answers_many": "réponses",
+      "answers_other": "réponses",
+      "likes_one": "like",
+      "likes_many": "likes",
+      "likes_other": "likes"
+    },
+    "reactions": "Réactions",
+    "allLanguages": "Toutes les langues réunies.",
+    "noSplit": "Ici, tu ne verras pas comment les gens ont voté. Tu le découvriras en votant ou en y jouant.",
+    "noSplitGap": "Ici, tu ne verras pas comment les gens ont voté. Tu le découvriras en y jouant.",
+    "illegalContent": "Signaler un contenu illicite",
+    "playLive": "Jouer en direct",
+    "send": "Envoyer au groupe",
+    "voteAlone": "Voter seul",
+    "notFound": {
+      "title": "Ce dilemme n’est plus dans le catalogue",
+      "text": "Il a peut-être été retiré ou rendu privé.",
+      "action": "Retour au catalogue"
+    }
   }
 }

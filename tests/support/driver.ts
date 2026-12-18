@@ -267,7 +267,14 @@ export type SaveDilemmaOutcome =
 
 /** How a player sees each of their dilemmas. */
 export type MyDilemmaStatusView =
-  'rejected' | 'in-review' | 'private' | 'hidden-by-reports' | 'withdrawn';
+  | 'rejected'
+  | 'in-review'
+  | 'private'
+  | 'in-exploration'
+  | 'in-catalog'
+  | 'out-of-exploration'
+  | 'hidden-by-reports'
+  | 'withdrawn';
 
 /** A dilemma of the player, as their list of dilemmas shows it. */
 export interface MyDilemmaView {
@@ -277,6 +284,76 @@ export interface MyDilemmaView {
   readonly changesInReview: boolean;
   /** Whether it is about someone in the group. */
   readonly hasGap: boolean;
+  /** The tab of their dilemmas it is in. */
+  readonly visibility: 'private' | 'public';
+}
+
+/** What `player` searches among their dilemmas: in their text and their tags, and in a category. */
+export interface MyDilemmasSearch {
+  readonly text?: string;
+  readonly category?: Category;
+}
+
+/** How a public dilemma is doing in a language, as its creator or the catalog shows it. */
+export interface HowItIsDoingView {
+  readonly games: number;
+  readonly answers: number;
+  readonly likes: number;
+  /** The reactions it got most, the most first. */
+  readonly topReactions: readonly string[];
+}
+
+/** The tabs of their dilemmas: whether each one is flagged as needing their review. */
+export interface MyDilemmaTabsView {
+  readonly private: boolean;
+  readonly public: boolean;
+}
+
+/** The block of dilemmas of the home, as `player` sees it. */
+export interface HomeDilemmasView {
+  /** The row of their dilemmas: how many it says and whether it is flagged; none without dilemmas. */
+  readonly mine: { readonly count: number; readonly needsYourReview: boolean } | null;
+  /** Whether it shows the row to create a dilemma. */
+  readonly create: boolean;
+}
+
+/** A dilemma of the catalog, as a row of the catalog shows it and the room server sent it. */
+export interface CatalogRowView {
+  readonly dilemmaId: string;
+  readonly text: string;
+  readonly category: Category;
+  readonly tags: readonly string[];
+  readonly minimumAge: 16 | 18;
+  /** Marked as their own. */
+  readonly own: boolean;
+  /** Whether the row offers «Buen dilema». */
+  readonly likeable: boolean;
+}
+
+/** What `player` searches in the catalog: in the text and the tags, and in a category. */
+export interface CatalogSearch {
+  readonly text?: string;
+  readonly category?: Category;
+}
+
+/** A dilemma of the catalog, as its detail shows it. */
+export interface CatalogDilemmaView extends HowItIsDoingView {
+  /** Whether it shows how people voted it. */
+  readonly showsTheVotes: boolean;
+  /** Whether it shows the nickname of who created it. */
+  readonly showsTheCreator: boolean;
+  /** Whether it offers to vote it alone. */
+  readonly canVoteAlone: boolean;
+  /** Where its link to the web form of illegal content leads; none without one. */
+  readonly illegalContentForm: string | undefined;
+}
+
+/** The room a player created from the form a dilemma opened, as they see it in the lobby. */
+export interface RoomOfTheFirstDilemmaView {
+  readonly variant: RoomVariant;
+  readonly compromisingDilemmas: boolean;
+  /** The dilemma round 1 plays; none unless it is a specific one. */
+  readonly firstDilemma: string | undefined;
 }
 
 /** A dilemma of the player, as they open it from their dilemmas. */
@@ -296,6 +373,11 @@ export interface MyDilemmaDetailView extends MyDilemmaView {
   readonly topReactions: readonly string[];
   /** The share of each option of the current version; none while it is hidden. */
   readonly voteSplit: readonly number[] | null;
+  /** How a public dilemma is doing in each language it is played in; none for a private one. */
+  readonly byLanguage:
+    readonly (HowItIsDoingView & { readonly language: DilemmaLanguage })[] | null;
+  /** Whether its page offers to play it live and to send it to a group. */
+  readonly playable: boolean;
 }
 
 /** A version of a dilemma in a language, as Dilemmas keeps it. */
@@ -1199,7 +1281,7 @@ export interface GameDriver {
   unlike(player: string, position?: number): Promise<void>;
   /** The like of `player` to the dilemma in that position (from 1), as it is kept. */
   likeRecordedFor(player: string, position: number): Promise<RecordedLike | undefined>;
-  /** What the likes of the dilemma in that position (from 1) weigh for its rating. */
+  /** How many likes the dilemma in that position (from 1) has, wherever they were given. */
   likesCountedFor(position: number): Promise<number>;
   /** `player` gave «Buen dilema» to the dilemma in that position (from 1) in a game before this one. */
   likedBefore(player: string, position: number): Promise<void>;
@@ -1298,8 +1380,21 @@ export interface GameDriver {
   optionsAfterAddingOne(player: string, options: number): Promise<number>;
   /** Whether the form of a dilemma offers `player` to save it without translating it. */
   translationsCanBeTurnedOff(player: string): Promise<boolean>;
-  /** The dilemmas of `player`, as their list shows them. */
-  myDilemmasSeenBy(player: string): Promise<MyDilemmaView[]>;
+  /** The dilemmas of `player`, as their list shows them: the private tab, then the public one. */
+  myDilemmasSeenBy(player: string, search?: MyDilemmasSearch): Promise<MyDilemmaView[]>;
+  /** The tabs of their dilemmas, as `player` opens them. */
+  myDilemmaTabsSeenBy(player: string): Promise<MyDilemmaTabsView>;
+  /** The block of dilemmas of the home of `player`. */
+  homeDilemmasSeenBy(player: string): Promise<HomeDilemmasView>;
+  /**
+   * That dilemma of `creator` is public in the general catalog, as publishing it will leave it;
+   * until publishing exists, written where Dilemmas keeps it.
+   */
+  publishInTheCatalog(creator: string, dilemmaId: string): Promise<void>;
+  /** `player` chooses «Jugar en vivo» on the page of that dilemma of theirs: the form to create a room with it. */
+  playMyDilemma(player: string, dilemmaId: string): Promise<void>;
+  /** `player` chooses «Enviar al grupo» on the page of that dilemma of theirs: the steps to send a game. */
+  sendMyDilemma(player: string, dilemmaId: string): Promise<void>;
   /** That dilemma of `player`, as they open it from their dilemmas. */
   myDilemmaSeenBy(player: string, dilemmaId: string): Promise<MyDilemmaDetailView>;
   /** `player` opens that dilemma of theirs, changes it and opens the preview of the changes. */
@@ -1327,6 +1422,49 @@ export interface GameDriver {
   likedBy(dilemmaId: string, count: number): Promise<void>;
   /** How many players like that dilemma. Only in the application. */
   likesOf(dilemmaId: string): Promise<number>;
+
+  // The catalog
+
+  /**
+   * `player` gives «Buen dilema» from the catalog to that dilemma, or to the first one of the
+   * catalog they did not create; which one it was.
+   */
+  likeFromCatalog(player: string, dilemmaId?: string): Promise<string>;
+  /**
+   * Where the like of `player` to that dilemma was given, as it is kept: in the reveal of a game or
+   * from the catalog; none if they do not like it. Only in the application.
+   */
+  likeGivenTo(player: string, dilemmaId: string): Promise<'game' | 'catalog' | undefined>;
+  /** `player` plays that dilemma in a room of their own and gives it «Buen dilema» in its reveal. */
+  likeInTheRevealAfterPlaying(player: string, dilemmaId: string): Promise<void>;
+  /** The catalog as `player` opens it from the home, with that search: the rows of its first page, in order. */
+  catalogSeenBy(player: string, search?: CatalogSearch): Promise<CatalogRowView[]>;
+  /** `player` opens that dilemma in the catalog, from its row. */
+  catalogDilemmaSeenBy(player: string, dilemmaId: string): Promise<CatalogDilemmaView>;
+  /** `player` opens their own dilemma from its row of the catalog: whether what opens shows how it is doing. */
+  howItIsDoingFromTheCatalog(player: string, dilemmaId: string): Promise<boolean>;
+  /**
+   * That dilemma was played in games of other players, one per number, with that many answers
+   * each, which vote its options in turn; each game reacts to it once.
+   */
+  playedByOthers(dilemmaId: string, answers: readonly number[]): Promise<void>;
+  /** `player` chooses «Jugar en vivo» in the detail of that dilemma: the form to create a room with it. */
+  playFromTheCatalog(player: string, dilemmaId: string): Promise<void>;
+  /** `player` creates the room the form they have open offers, as it comes. */
+  createTheRoomWithTheFirstDilemma(player: string): Promise<RoomOfTheFirstDilemmaView>;
+  /** `player` chooses «Enviar al grupo» in the detail of that dilemma: the steps to send a game. */
+  sendFromTheCatalog(player: string, dilemmaId: string): Promise<void>;
+  /**
+   * `player` chooses «Votar a solas» in the detail of that dilemma and votes its first option,
+   * predicting that half the world voted the same: whether the app took the vote.
+   */
+  voteAloneFromTheCatalog(player: string, dilemmaId: string): Promise<boolean>;
+  /** `player` reports that dilemma from its detail in the catalog as confusing. */
+  reportFromTheCatalog(player: string, dilemmaId: string): Promise<ReportedDilemma>;
+  /** The positions in the list of the best valued dilemmas `player` browses where a banner ad is, after every page. Only on screen. */
+  catalogAdsSeenBy(
+    player: string,
+  ): Promise<{ readonly rows: number; readonly adsAfter: readonly number[] }>;
   /** Whether Moderation still has that version of the dilemma for its report. Only in the application. */
   keptForTheReport(dilemmaId: string): Promise<boolean>;
   /** Whether that dilemma, of any player, is withdrawn. Only in the application. */
@@ -1437,7 +1575,7 @@ export interface GameDriver {
   catalogDilemmaNamed(
     name: string,
     facts?: { readonly minimumAge?: 16 | 18; readonly compromising?: boolean },
-  ): Promise<void>;
+  ): Promise<string>;
   /** A dilemma of a player with that name, private or in exploration. Only in the application. */
   dilemmaOutsideTheCatalogNamed(name: string, kind: 'private' | 'in-exploration'): Promise<void>;
   /** The curation team reviews the arguments of the dilemma, and the catalog is loaded again. */

@@ -113,8 +113,8 @@ describe('VoteAloneScreen', () => {
 
     // Assert
     expect(await screen.findByText(t('world.fewTitle'))).toBeDefined();
-    expect(api.voteAlone).toHaveBeenCalledWith('TestPublicId', 'TestOptionA');
-    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionA', SEVENTY);
+    expect(api.voteAlone).toHaveBeenCalledWith('TestPublicId', 'TestOptionA', false);
+    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionA', SEVENTY, false);
     expect(votes.voteOf('TestPublicId')).toEqual({
       optionId: 'TestOptionA',
       prediction: SEVENTY,
@@ -162,7 +162,7 @@ describe('VoteAloneScreen', () => {
     // Assert
     expect(await screen.findByText(t('world.fewTitle'))).toBeDefined();
     expect(screen.queryByRole('button', { name: t('voteAlone.see') })).toBeNull();
-    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionB', SEVENTY);
+    expect(api.worldResult).toHaveBeenCalledWith('TestPublicId', 'TestOptionB', SEVENTY, false);
   });
 
   it('should offer to vote again a dilemma that changed since the device voted it', async () => {

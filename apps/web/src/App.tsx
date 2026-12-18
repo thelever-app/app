@@ -47,6 +47,11 @@ import {
   NewDilemmaScreen,
 } from './my-dilemmas/my-dilemmas-screen.tsx';
 import { MY_DILEMMAS_PATH, NEW_DILEMMA_PATH } from './my-dilemmas/my-dilemmas.ts';
+import type { CatalogAds } from './catalog/ad-banner.tsx';
+import { CatalogDilemmaScreen } from './catalog/catalog-dilemma-screen.tsx';
+import { CATALOG_PATH } from './catalog/catalog-paths.ts';
+import { CatalogRoomScreen, MyDilemmaRoomScreen } from './catalog/catalog-room-screen.tsx';
+import { CatalogScreen } from './catalog/catalog-screen.tsx';
 
 /**
  * The addresses of the web. The room, not its game, has the address: it outlives the rematch,
@@ -54,22 +59,31 @@ import { MY_DILEMMAS_PATH, NEW_DILEMMA_PATH } from './my-dilemmas/my-dilemmas.ts
  * of the public web. A public page of a dilemma leads to /new/:publicId to play it with the group.
  * A game is sent to the group from /send, and its link, /sent/:sentGameId, is the only key to it.
  * The account signs in at /sign-in, where the link of its email opens the app, and the games the
- * device keeps are at /history.
+ * device keeps are at /history. The public dilemmas are explored at /catalog.
  * Any other address goes back to the start of the app. Every address waits for the first access
  * of the device, and then opens, but the web form of illegal content, which anyone sends without
  * the app.
  */
-export function App({ adsenseClient }: { readonly adsenseClient?: string | undefined }) {
+interface AppProps {
+  readonly adsenseClient?: string | undefined;
+  /** The ad unit of the banners of the catalog; none where the app shows no ads. */
+  readonly catalogAds?: CatalogAds | undefined;
+}
+
+export function App({ adsenseClient, catalogAds }: AppProps) {
   useRememberedHistory();
   return (
     <Routes>
       <Route path={ILLEGAL_CONTENT_PATH} element={<IllegalContentScreen />} />
-      <Route path="*" element={<GatedApp adsenseClient={adsenseClient} />} />
+      <Route
+        path="*"
+        element={<GatedApp adsenseClient={adsenseClient} catalogAds={catalogAds} />}
+      />
     </Routes>
   );
 }
 
-function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefined }) {
+function GatedApp({ adsenseClient, catalogAds }: AppProps) {
   return (
     <FirstAccessGate adsenseClient={adsenseClient}>
       <Routes>
@@ -100,10 +114,14 @@ function GatedApp({ adsenseClient }: { readonly adsenseClient?: string | undefin
         <Route path={SIGN_IN_PATH} element={<SignInScreen />} />
         <Route path={SIGN_IN_LINK_PATH} element={<SignInLinkScreen />} />
         <Route path={HISTORY_PATH} element={<HistoryScreen />} />
+        <Route path={CATALOG_PATH} element={<CatalogScreen ads={catalogAds} />} />
+        <Route path={`${CATALOG_PATH}/:publicId`} element={<CatalogDilemmaScreen />} />
+        <Route path={`${CATALOG_PATH}/:publicId/new`} element={<CatalogRoomScreen />} />
         <Route path={MY_DILEMMAS_PATH} element={<MyDilemmasScreen />} />
         <Route path={NEW_DILEMMA_PATH} element={<NewDilemmaScreen />} />
         <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId`} element={<ManageDilemmaScreen />} />
         <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId/edit`} element={<EditDilemmaScreen />} />
+        <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId/new`} element={<MyDilemmaRoomScreen />} />
         <Route path={`${HISTORY_PATH}/:gameId`} element={<HistoryEntryScreen />} />
         <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
       </Routes>

@@ -42,6 +42,10 @@ export class CachedDilemmaCatalog implements DilemmaCatalog {
     return this.#catalog.search(criteria, page);
   }
 
+  likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+    return this.#catalog.likeableFromCatalog(dilemmaId, identity);
+  }
+
   async findContents(
     dilemmas: readonly PlayedVersion[],
     language: string,

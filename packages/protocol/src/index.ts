@@ -80,6 +80,14 @@ export { RequestToComeBackResponseDto } from './http/request-to-come-back.ts';
 export { RoomPreviewResponseDto } from './http/room-preview.ts';
 export { DilemmaPreviewQueryDto, DilemmaPreviewResponseDto } from './http/dilemma-preview.ts';
 export {
+  CatalogDilemmaResponseDto,
+  ExploreCatalogQueryDto,
+  ExploreCatalogResponseDto,
+  LikeFromCatalogRequestDto,
+  ReportFromCatalogRequestDto,
+} from './http/catalog.ts';
+export {
+  VoteAloneQueryDto,
   VoteAloneRequestDto,
   WorldResultQueryDto,
   predictionQueryOf,

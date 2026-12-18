@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRepository } from '../../application/ports/game-repository.port.ts';
-import type { PrivatePlayQueries } from '../../application/ports/private-play-queries.port.ts';
+import type { DilemmaPlayQueries } from '../../application/ports/dilemma-play-queries.port.ts';
 import type { RoomRepository } from '../../application/ports/room-repository.port.ts';
 import { Game, type GameDilemma, type GameSettings } from '../../domain/entities/game.ts';
 import { Room } from '../../domain/entities/room.ts';
@@ -44,20 +44,21 @@ const ANONYMOUS: GameSettings = {
  * What every GameRepository must do, in memory or in PostgreSQL (ADR 0002).
  * `create` returns repositories with no rooms and no games, after storing CONTRACT_DILEMMAS
  * wherever the games can refer to them; `dilemmas` are their ids, the ids of their options and
- * whether they have the gap. Each game belongs to a room saved first, as the use cases do. The
- * repository of the games also answers what they played of the private dilemmas.
+ * whether they have the gap. Each game belongs to a room saved first, as the use cases do. `plays`
+ * answers what the games saved played of the dilemmas.
  */
 export function describeGameRepositoryContract(
   name: string,
   create: () => Promise<{
-    games: GameRepository & PrivatePlayQueries;
+    games: GameRepository;
+    plays: DilemmaPlayQueries;
     rooms: RoomRepository;
     dilemmas: readonly GameDilemma[];
   }>,
 ): void {
   /** A saved room with Ana as host and Luis, and its game, not started yet. */
   async function arrange(settings: GameSettings = ANONYMOUS) {
-    const { games, rooms, dilemmas } = await create();
+    const { games, plays, rooms, dilemmas } = await create();
     const room = Room.create(
       {
         hostUnderEighteen: false,
@@ -100,6 +101,7 @@ export function describeGameRepositoryContract(
     const [first, second] = dilemmas as [GameDilemma, GameDilemma];
     return {
       games,
+      plays,
       rooms,
       dilemmas,
       room,
@@ -266,8 +268,8 @@ export function describeGameRepositoryContract(
       });
     });
 
-    describe('the plays of the private dilemmas', () => {
-      /** A game with the votes of Ana and Luis to its first dilemma, a private one, revealed. */
+    describe('the plays of the dilemmas', () => {
+      /** A game with the votes of Ana and Luis to its first dilemma revealed. */
       async function revealed() {
         const arranged = await arrange();
         const { game, room, first } = arranged;
@@ -291,9 +293,9 @@ export function describeGameRepositoryContract(
         return { ...arranged, version: arranged.dilemmas[0]!.version };
       }
 
-      it('should count what the games played of each private dilemma they revealed, as last saved', async () => {
+      it('should count what the games played of each dilemma they revealed, as last saved', async () => {
         // Arrange
-        const { games, game, first, version } = await revealed();
+        const { games, plays, game, first, version } = await revealed();
         await games.save(game);
         game.react('TestAnaId', 0, { kind: 'dilemma' }, '😮', ANA_SEAL);
 
@@ -301,7 +303,7 @@ export function describeGameRepositoryContract(
         await games.save(game);
 
         // Assert
-        const counts = await games.countsOf([{ dilemmaId: first.dilemmaId, version }]);
+        const counts = await plays.countsOf([{ dilemmaId: first.dilemmaId, version }]);
         expect(counts.games).toBe(1);
         expect(counts.answers).toBe(2);
         expect([...counts.reactions].sort((a, b) => a.reaction.localeCompare(b.reaction))).toEqual(
@@ -315,11 +317,11 @@ export function describeGameRepositoryContract(
 
       it('should count the votes to other versions apart from those to the versions given', async () => {
         // Arrange
-        const { games, game, first, version } = await revealed();
+        const { games, plays, game, first, version } = await revealed();
         await games.save(game);
 
         // Act
-        const counts = await games.countsOf([{ dilemmaId: first.dilemmaId, version: version + 1 }]);
+        const counts = await plays.countsOf([{ dilemmaId: first.dilemmaId, version: version + 1 }]);
 
         // Assert
         expect(counts.games).toBe(1);
@@ -327,28 +329,41 @@ export function describeGameRepositoryContract(
         expect(counts.currentAnswers).toEqual([]);
       });
 
-      it('should keep what the games played of the private dilemmas once the games of the room are deleted', async () => {
+      it('should keep what the games played of the dilemmas once the games of the room are deleted', async () => {
         // Arrange
-        const { games, game, room, first, version } = await revealed();
+        const { games, plays, game, room, first, version } = await revealed();
         await games.save(game);
-        const before = await games.countsOf([{ dilemmaId: first.dilemmaId, version }]);
+        const before = await plays.countsOf([{ dilemmaId: first.dilemmaId, version }]);
 
         // Act
         await games.deleteOfRoom(room.id);
 
         // Assert
-        expect(await games.countsOf([{ dilemmaId: first.dilemmaId, version }])).toEqual(before);
+        expect(await plays.countsOf([{ dilemmaId: first.dilemmaId, version }])).toEqual(before);
         expect(before.answers).toBe(2);
+      });
+
+      it('should count the answers to each dilemma the games revealed, leaving out the rest', async () => {
+        // Arrange
+        const { games, plays, game, first, dilemmas } = await revealed();
+
+        // Act
+        await games.save(game);
+
+        // Assert
+        expect(await plays.answersOf(dilemmas.map(({ dilemmaId }) => dilemmaId))).toEqual([
+          { dilemmaId: first.dilemmaId, answers: 2 },
+        ]);
       });
 
       it('should count nothing of a dilemma no game revealed', async () => {
         // Arrange
-        const { games, game, room, dilemmas } = await arrange();
+        const { games, plays, game, room, dilemmas } = await arrange();
         start(game, room);
         await games.save(game);
 
         // Act
-        const counts = await games.countsOf([
+        const counts = await plays.countsOf([
           { dilemmaId: dilemmas[0]!.dilemmaId, version: dilemmas[0]!.version },
         ]);
 

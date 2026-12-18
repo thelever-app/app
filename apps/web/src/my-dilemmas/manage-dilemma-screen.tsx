@@ -10,7 +10,18 @@ import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { optionColor } from './dilemma-editor.tsx';
-import { capitalized, editDilemmaPath, languageName, MY_DILEMMAS_PATH } from './my-dilemmas.ts';
+import {
+  capitalized,
+  editDilemmaPath,
+  languageName,
+  MY_DILEMMAS_PATH,
+  myDilemmaRoomPath,
+} from './my-dilemmas.ts';
+import { ambienceToSend } from '../catalog/ambience-to-send.ts';
+import { HowItIsDoing } from '../catalog/how-it-is-doing.tsx';
+import catalog from '../catalog/catalog.module.css';
+import type { SendDilemma } from '../sent-game/send-screen.tsx';
+import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { metaOf } from './my-dilemmas-screen.tsx';
 import { ReasonsSheet } from './reasons-sheet.tsx';
 import styles from './my-dilemmas.module.css';
@@ -22,9 +33,17 @@ type Load =
   | { readonly id: string; readonly status: 'loaded'; readonly dilemma: MyDilemmaResponseDto }
   | { readonly id: string; readonly status: 'failed' };
 
+/** Whether the dilemma can be played: a private one that plays, or a public one in the catalog. */
+export function playable(dilemma: Pick<MyDilemmaResponseDto, 'visibility' | 'status'>): boolean {
+  return dilemma.visibility === 'private'
+    ? dilemma.status === 'private'
+    : dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration';
+}
+
 /**
  * /my-dilemmas/:dilemmaId, «Tu dilema»: the dilemma as it plays, where it stands, its statistics,
- * and the ways to edit it, discard the changes in review or delete it.
+ * or, of a public one, how it is doing in each language, the ways to edit it, discard the changes
+ * in review or delete it, and, while it can be played, to play it live or send it to the group.
  */
 export function ManageDilemmaScreen() {
   const { t, i18n } = useTranslation();
@@ -74,6 +93,20 @@ export function ManageDilemmaScreen() {
 
   const shown = load?.id === dilemmaId ? load : undefined;
   const dilemma = shown?.status === 'loaded' ? shown.dilemma : undefined;
+
+  const send = () => {
+    if (!dilemma) return;
+    const state: SendDilemma = {
+      ambience: ambienceToSend(dilemma),
+      dilemma: {
+        dilemmaId: dilemma.dilemmaId,
+        text: dilemma.text,
+        from: 'my-dilemmas',
+        language: dilemma.language,
+      },
+    };
+    void navigate(SEND_PATH, { state });
+  };
 
   return (
     <div className={screen.screen}>
@@ -192,11 +225,17 @@ export function ManageDilemmaScreen() {
               ].join(' · ')}
             </p>
           </article>
-          <p className={styles.status}>
-            <Icon name="lock" size={20} />
-            {t('myDilemmas.manage.onlyYou')}
-          </p>
-          <Statistics dilemma={dilemma} />
+          {dilemma.visibility === 'private' ? (
+            <>
+              <p className={styles.status}>
+                <Icon name="lock" size={20} />
+                {t('myDilemmas.manage.onlyYou')}
+              </p>
+              <Statistics dilemma={dilemma} />
+            </>
+          ) : (
+            <PublicStatistics dilemma={dilemma} />
+          )}
           <div className={styles.actions}>
             <Link className={styles.row} to={editDilemmaPath(dilemmaId)}>
               <Icon name="edit" size={22} />
@@ -212,6 +251,18 @@ export function ManageDilemmaScreen() {
             </button>
           </div>
         </main>
+      )}
+      {dilemma && playable(dilemma) && (
+        <footer className={catalog.footer}>
+          <Link className={catalog.primary} to={myDilemmaRoomPath(dilemmaId)}>
+            <Icon name="playArrow" size={22} />
+            {t('catalog.playLive')}
+          </Link>
+          <button type="button" className={catalog.secondary} onClick={send}>
+            <Icon name="send" size={20} />
+            {t('catalog.send')}
+          </button>
+        </footer>
       )}
       {reasonsOpen && dilemma?.rejection && (
         <ReasonsSheet
@@ -290,5 +341,62 @@ function Statistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto }) {
         </p>
       )}
     </section>
+  );
+}
+
+/** The icon of where a public dilemma stands. */
+const PUBLIC_ICONS = {
+  'in-catalog': 'verified',
+  'in-exploration': 'explore',
+} as const;
+
+/**
+ * Of a public dilemma, how it is doing in each of its languages, the one of the device first if
+ * it has it: games, answers, likes and reactions.
+ */
+function PublicStatistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto }) {
+  const { t, i18n } = useTranslation();
+  const languages = dilemma.statistics.byLanguage;
+  const [chosen, setChosen] = useState<string>();
+  const shown =
+    languages.find(({ language }) => language === (chosen ?? dilemma.language)) ?? languages[0];
+  return (
+    <>
+      {(dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration') && (
+        <p className={styles.status}>
+          <Icon name={PUBLIC_ICONS[dilemma.status]} size={20} />
+          {t(`myDilemmas.manage.${dilemma.status}`)}
+        </p>
+      )}
+      {shown && (
+        <HowItIsDoing
+          games={shown.games}
+          answers={shown.answers}
+          likes={shown.likes}
+          topReactions={shown.topReactions}
+          aside={
+            languages.length > 1 && (
+              <select
+                className={styles.languageSelect}
+                aria-label={t('myDilemmas.manage.language')}
+                value={shown.language}
+                onChange={(event) => setChosen(event.target.value)}
+              >
+                {languages.map(({ language }) => (
+                  <option key={language} value={language}>
+                    {capitalized(languageName(language, i18n.language))}
+                  </option>
+                ))}
+              </select>
+            )
+          }
+          note={
+            languages.length > 1
+              ? undefined
+              : capitalized(languageName(shown.language, i18n.language))
+          }
+        />
+      )}
+    </>
   );
 }

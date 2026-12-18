@@ -62,10 +62,29 @@ export class CatalogOfTheTests implements DilemmaCatalog {
     return this.#tests.findCandidates(criteria);
   }
 
+  /**
+   * The private ones in Dilemmas; the public ones among the dilemmas of the tests, but those a
+   * search by id asks for that a scenario added to the curated catalog, which Dilemmas keeps.
+   */
   async search(criteria: DilemmaSearch, page: SearchPage): Promise<CatalogPage> {
-    return criteria.status === 'private'
-      ? this.#created.search(criteria, page)
-      : this.#tests.search(criteria, page);
+    if (criteria.status === 'private') return this.#created.search(criteria, page);
+    const { dilemmaIds } = criteria;
+    const created = dilemmaIds?.filter((dilemmaId) => !this.#isOfTheTests(dilemmaId)) ?? [];
+    if (!dilemmaIds || created.length === 0) return this.#tests.search(criteria, page);
+    const tests = dilemmaIds.filter((dilemmaId) => this.#isOfTheTests(dilemmaId));
+    const found = [
+      ...(tests.length > 0
+        ? (await this.#tests.search({ ...criteria, dilemmaIds: tests }, page)).dilemmas
+        : []),
+      ...(await this.#created.search({ ...criteria, dilemmaIds: created }, page)).dilemmas,
+    ];
+    return { dilemmas: found };
+  }
+
+  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+    return this.#isOfTheTests(dilemmaId)
+      ? this.#tests.likeableFromCatalog(dilemmaId, identity)
+      : this.#created.likeableFromCatalog(dilemmaId, identity);
   }
 
   async #inOrder<T extends { readonly dilemmaId: string }>(

@@ -41,7 +41,7 @@ export interface InMemoryDilemma extends Omit<DilemmaContent, 'language' | 'cate
   readonly type?: DilemmaType;
   readonly scale?: Scale;
   readonly fixedOrder?: boolean;
-  /** The identity of the player whose private dilemma it is; none for a public one. */
+  /** The identity of the player who created it; none for one of the curation team. */
   readonly creator?: string | null;
 }
 
@@ -152,6 +152,12 @@ export class InMemoryDilemmaCatalog implements DilemmaCatalog {
       dilemmas: page,
       ...(last && start + size < found.length && { next: last.dilemmaId }),
     };
+  }
+
+  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+    const dilemma = this.#dilemmas.get(dilemmaId);
+    if (!dilemma || dilemma.creator === identity) return false;
+    return dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration';
   }
 
   /** The dilemmas that match, in the order they were given. */

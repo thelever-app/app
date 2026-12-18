@@ -26,6 +26,8 @@ import {
  */
 export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQueries {
   readonly #draws = new SeededDraws();
+  /** When each dilemma was first saved, never at the same moment as another, as the database keeps it. */
+  readonly #createdAt = new Map<string, Date>();
   readonly #dilemmas = new Map<
     string,
     {
@@ -37,6 +39,10 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
   >();
 
   async save(dilemma: Dilemma): Promise<void> {
+    if (!this.#createdAt.has(dilemma.id)) {
+      const last = Math.max(0, ...[...this.#createdAt.values()].map((at) => at.getTime()));
+      this.#createdAt.set(dilemma.id, new Date(Math.max(Date.now(), last + 1)));
+    }
     const { version, pending, ...rest } = dilemma.toSnapshot();
     const versions = new Map(this.#dilemmas.get(dilemma.id)?.versions);
     versions.set(version.number, version);
@@ -194,7 +200,11 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
     const page = rest.slice(0, size);
     const last = page.at(-1);
     return {
-      summaries: page.map(({ dilemma, compromising }) => ({ ...summaryOf(dilemma), compromising })),
+      summaries: page.map(({ dilemma, compromising }) => ({
+        ...summaryOf(dilemma),
+        createdAt: new Date(this.#createdAt.get(dilemma.id)!),
+        compromising,
+      })),
       ...(last && rest.length > size && { next: JSON.stringify(pageEnd(last)) }),
     };
   }
@@ -293,11 +303,13 @@ function pageEndOf(after: string): PageEnd {
   throw new InvalidPageError(after);
 }
 
-function summaryOf(dilemma: Dilemma): DilemmaSummary {
+function summaryOf(dilemma: Dilemma): Omit<DilemmaSummary, 'createdAt'> {
   const { id, version, text, minimumAge, category, tags, options, compromising, type, scale } =
     dilemma;
   return {
     id,
+    publicId: dilemma.publicId,
+    originalId: dilemma.translationOf?.dilemmaId ?? id,
     version,
     text,
     minimumAge,

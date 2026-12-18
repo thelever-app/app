@@ -277,10 +277,28 @@ export type {
 export type { PrivateDilemmaRounds } from './application/ports/private-dilemma-rounds.port.ts';
 export type { ReportedDilemmas } from './application/ports/reported-dilemmas.port.ts';
 export type {
+  LikesAndAnswers,
   PlayCounts,
   PlayedDilemmas,
   PlayedVersion,
+  PlayerLike,
 } from './application/ports/played-dilemmas.port.ts';
+export {
+  type CatalogRow,
+  type ExploreCatalogInput,
+  type ExploreCatalogOutput,
+  ExploreCatalogUseCase,
+} from './application/use-cases/explore-catalog.use-case.ts';
+export {
+  type CatalogDilemma,
+  type GetCatalogDilemmaInput,
+  GetCatalogDilemmaUseCase,
+} from './application/use-cases/get-catalog-dilemma.use-case.ts';
+export {
+  type LikeableFromCatalog,
+  LikeableFromCatalogUseCase,
+} from './application/use-cases/likeable-from-catalog.use-case.ts';
+export { Rating } from './domain/vos/rating.vo.ts';
 export { DilemmaRejectedByFilterError } from './application/errors/dilemma-rejected-by-filter.error.ts';
 export { AdultsOnlyDilemmaForAMinorError } from './application/errors/adults-only-dilemma-for-a-minor.error.ts';
 export { DilemmaInPlayError } from './application/errors/dilemma-in-play.error.ts';

@@ -37,7 +37,7 @@ export function PlayDilemmaScreen() {
 
   useEffect(() => {
     let current = true;
-    withAccess(() => api.previewDilemma(publicId, { toStartARoom: true })).then(
+    withAccess(() => api.previewDilemma(publicId, 'room')).then(
       (dilemma) => {
         // Without a dilemma, the visitor went back from the access code, and leaves the screen.
         if (current && dilemma) setAnswer({ publicId, preview: { status: 'found', dilemma } });

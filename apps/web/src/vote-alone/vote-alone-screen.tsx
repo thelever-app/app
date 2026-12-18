@@ -24,7 +24,8 @@ import { useRoomApi } from '../room/room-api-context.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
 import { type WorldVote, type WorldVotes, worldVotes } from './world-votes.ts';
-import { useGoHome } from '../navigation/app-history.ts';
+import { useGoBack, useGoHome } from '../navigation/app-history.ts';
+import { CATALOG_PATH, catalogRoomPath } from '../catalog/catalog-paths.ts';
 
 /** The votes alone of this device, kept in its storage. */
 const DEVICE_VOTES = worldVotes();
@@ -53,9 +54,10 @@ interface VoteAloneScreenProps {
 }
 
 /**
- * /vote/:publicId, where «Vote and see what the world did» of a public page leads: the dilemma to
- * vote alone and predict which share of the world voted the same, and then the world result. The
- * device keeps its vote and its prediction, and asks for the result with them.
+ * /vote/:publicId, where «Vote and see what the world did» of a public page leads, and «Votar a
+ * solas» of the catalog with `from=catalog`: the dilemma to vote alone and predict which share of
+ * the world voted the same, and then the world result. The device keeps its vote and its
+ * prediction, and asks for the result with them.
  */
 export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) {
   const { t } = useTranslation();
@@ -63,18 +65,21 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
   const { publicId = '' } = useParams();
   const [search] = useSearchParams();
   const back = webPathOf(search.get('back'));
+  const fromCatalog = search.get('from') === 'catalog';
+  const backToCatalog = useGoBack(CATALOG_PATH);
   const api = useRoomApi();
   const kept = useSyncExternalStore(votes.subscribe, () => votes.voteOf(publicId));
   // The answer keeps the public id it answers: while it answers another one, the screen is loading.
   const [answer, setAnswer] = useState<{ readonly publicId: string; readonly preview: Preview }>();
-  // Back to the page of the web it came from, outside the app, or to the start of the app.
-  const leave = () => (back ? window.location.assign(back) : goHome());
+  // Back to the page of the web it came from, outside the app, to the catalog, or to the start.
+  const leave = () =>
+    back ? window.location.assign(back) : fromCatalog ? backToCatalog() : goHome();
   // Whoever came by a link without the access code writes it before seeing the dilemma.
   const { withAccess, accessCodeScreen } = useAccessGate(leave);
 
   useEffect(() => {
     let current = true;
-    withAccess(() => api.previewDilemma(publicId)).then(
+    withAccess(() => api.previewDilemma(publicId, fromCatalog ? 'catalog' : undefined)).then(
       (dilemma) => {
         // Without a dilemma, the visitor went back from the access code, and leaves the screen.
         if (current && dilemma) setAnswer({ publicId, preview: { status: 'found', dilemma } });
@@ -88,7 +93,7 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
     return () => {
       current = false;
     };
-  }, [api, publicId, withAccess]);
+  }, [api, publicId, fromCatalog, withAccess]);
   const preview: Preview = answer?.publicId === publicId ? answer.preview : { status: 'loading' };
   // A vote of an earlier version of the dilemma does not count for this one: it is voted again.
   const vote =
@@ -130,6 +135,7 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
             dilemma={preview.dilemma}
             vote={vote}
             back={back}
+            fromCatalog={fromCatalog}
             withAccess={withAccess}
           />
         ) : (
@@ -137,6 +143,7 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
             publicId={publicId}
             dilemma={preview.dilemma}
             votes={votes}
+            fromCatalog={fromCatalog}
             withAccess={withAccess}
           />
         ))}
@@ -151,11 +158,12 @@ interface VoteFormProps {
   readonly publicId: string;
   readonly dilemma: DilemmaPreviewResponseDto;
   readonly votes: WorldVotes;
+  readonly fromCatalog: boolean;
   readonly withAccess: WithAccess;
 }
 
 /** The dilemma, its options to vote in private and then, as in an anonymous room, the prediction of the world. */
-function VoteForm({ publicId, dilemma, votes, withAccess }: VoteFormProps) {
+function VoteForm({ publicId, dilemma, votes, fromCatalog, withAccess }: VoteFormProps) {
   const { t } = useTranslation();
   const api = useRoomApi();
   const [optionId, setOptionId] = useState<string>();
@@ -173,7 +181,7 @@ function VoteForm({ publicId, dilemma, votes, withAccess }: VoteFormProps) {
     setFailed(false);
     try {
       const voted = await withAccess(async () => {
-        await api.voteAlone(publicId, optionId);
+        await api.voteAlone(publicId, optionId, fromCatalog);
         return true;
       });
       // The visitor went back from the access code: nothing was voted.
@@ -236,18 +244,26 @@ interface WorldResultViewProps {
   readonly dilemma: DilemmaPreviewResponseDto;
   readonly vote: WorldVote;
   readonly back: string | undefined;
+  readonly fromCatalog: boolean;
   readonly withAccess: WithAccess;
 }
 
 /** How the world voted, for the vote and the prediction of the device, and where to go from there. */
-function WorldResultView({ publicId, dilemma, vote, back, withAccess }: WorldResultViewProps) {
+function WorldResultView({
+  publicId,
+  dilemma,
+  vote,
+  back,
+  fromCatalog,
+  withAccess,
+}: WorldResultViewProps) {
   const { t } = useTranslation();
   const api = useRoomApi();
   const [result, setResult] = useState<WorldResultResponseDto | 'failed'>();
 
   useEffect(() => {
     let current = true;
-    withAccess(() => api.worldResult(publicId, vote.optionId, vote.prediction)).then(
+    withAccess(() => api.worldResult(publicId, vote.optionId, vote.prediction, fromCatalog)).then(
       (answer) => {
         if (current && answer) setResult(answer);
       },
@@ -258,7 +274,7 @@ function WorldResultView({ publicId, dilemma, vote, back, withAccess }: WorldRes
     return () => {
       current = false;
     };
-  }, [api, publicId, vote, withAccess]);
+  }, [api, publicId, vote, fromCatalog, withAccess]);
 
   // In the bars, the gap "someone in the group" in words, as everywhere a group is not playing.
   const textOf = (optionId: string) =>
@@ -298,7 +314,10 @@ function WorldResultView({ publicId, dilemma, vote, back, withAccess }: WorldRes
         </div>
       </main>
       <footer className={styles.footer}>
-        <Link className={styles.primary} to={`/new/${publicId}`}>
+        <Link
+          className={styles.primary}
+          to={fromCatalog ? catalogRoomPath(publicId) : `/new/${publicId}`}
+        >
           <Icon name="groups" size={20} />
           {t('voteAlone.play')}
         </Link>

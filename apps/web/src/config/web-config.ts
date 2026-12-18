@@ -22,6 +22,8 @@ export interface WebConfig {
    * access shows; without it, as locally, there are no cookies to ask about.
    */
   readonly adsenseClient?: string;
+  /** The ad unit of AdSense the catalog shows its banners with; without it, no banners. */
+  readonly catalogAdSlot?: string;
 }
 
 const FIREBASE_KEYS = ['apiKey', 'authDomain', 'projectId', 'appId'] as const;
@@ -49,7 +51,15 @@ export async function loadWebConfig(fetchConfig: typeof fetch = fetch): Promise<
       ? {}
       : { appCheckSiteKey: nonEmpty(raw.appCheckSiteKey, 'appCheckSiteKey') }),
     ...(raw.adsenseClient === undefined ? {} : { adsenseClient: publisher(raw.adsenseClient) }),
+    ...(raw.catalogAdSlot === undefined ? {} : { catalogAdSlot: adSlot(raw.catalogAdSlot) }),
   };
+}
+
+function adSlot(value: unknown): string {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+    throw new Error('/config.json has no valid catalogAdSlot');
+  }
+  return value;
 }
 
 function publisher(value: unknown): string {

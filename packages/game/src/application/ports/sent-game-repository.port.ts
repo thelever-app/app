@@ -1,6 +1,10 @@
 import type { SentGame } from '../../domain/entities/sent-game.ts';
 
 export interface SentGameRepository {
+  /**
+   * Saves the sent game, and keeps apart what it played of each dilemma once closed (see
+   * `SentGame.dilemmaPlays`), which outlives it for the statistics and the rating of the dilemma.
+   */
   save(game: SentGame): Promise<void>;
   /** The sent game, locked for the command in progress, as two devices may change it at once. */
   findById(id: string): Promise<SentGame | undefined>;

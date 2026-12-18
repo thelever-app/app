@@ -73,6 +73,12 @@ export interface PlayedBy {
 /** What a list of dilemmas shows of each one, at its current version: never its options or its arguments. */
 export interface DilemmaSummary {
   readonly id: string;
+  /** What a link to it carries. */
+  readonly publicId: string;
+  /** The id of its original; its own in an original. */
+  readonly originalId: string;
+  /** When it was created: the newest of the catalog come first. */
+  readonly createdAt: Date;
   readonly version: number;
   readonly text: string;
   readonly minimumAge: MinimumAge;

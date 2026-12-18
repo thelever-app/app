@@ -46,8 +46,17 @@ describe('loadWebConfig', () => {
     expect(config.appCheckSiteKey).toBe('test-site-key');
   });
 
+  it('should read the ad unit of the banners of the catalog when there is one', async () => {
+    // Act
+    const config = await loadWebConfig(answering({ ...CONFIG, catalogAdSlot: '1234567890' }));
+
+    // Assert
+    expect(config.catalogAdSlot).toBe('1234567890');
+  });
+
   it.each([
     ['a missing file', answering({}, 404)],
+    ['an ad unit that is not one', answering({ ...CONFIG, catalogAdSlot: 'slot' })],
     ['an empty App Check key', answering({ ...CONFIG, appCheckSiteKey: '' })],
     ['a config without the URL', answering({ firebase: FIREBASE })],
     [

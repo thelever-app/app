@@ -19,6 +19,7 @@ export {
   type FindCandidatesInput,
   type FindCandidatesOutput,
 } from './application/use-cases/find-candidates.use-case.ts';
+export type { LikeableFromCatalog } from './application/use-cases/likeable-from-catalog.use-case.ts';
 export { DilemmaNotFoundError } from './application/errors/dilemma-not-found.error.ts';
 export { InvalidPageError } from './application/errors/invalid-page.error.ts';
 export { GAP_MARKER } from './domain/vos/gap.ts';

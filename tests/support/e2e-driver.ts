@@ -12,6 +12,7 @@ import {
   openDatabase,
   PostgresDailySchedule,
   PostgresDilemmaRepository,
+  PostgresDilemmaPlays,
   PostgresGameRepository,
   PostgresIssueRepository,
   PostgresModerationNoticeRepository,
@@ -22,6 +23,8 @@ import {
   PostgresWorldResultRepository,
 } from '@thelever-app/db';
 import {
+  Dilemma,
+  type DilemmaSnapshot,
   ApproveDilemmaVersionUseCase,
   FindDilemmaFamilyUseCase,
   FindDilemmaOfReferenceUseCase,
@@ -66,6 +69,8 @@ import {
   SendGameRequestDto,
   SendGameResponseDto,
   SentGameDto,
+  type CatalogDilemmaResponseDto,
+  type ExploreCatalogResponseDto,
   type MyDilemmaResponseDto,
   type MyDilemmasResponseDto,
   type PreviewDilemmaResponseDto,
@@ -78,7 +83,6 @@ import {
   DEFAULT_DEADLINE_HOURS,
   SentGame,
   DistributionPredictionVO,
-  GAME_LIKE_WEIGHT,
   type PredictedShare,
 } from '@thelever-app/game';
 import type {
@@ -181,6 +185,13 @@ import type {
   DilemmaTranslationView,
   MyDilemmaDetailView,
   MyDilemmaView,
+  MyDilemmasSearch,
+  MyDilemmaTabsView,
+  HomeDilemmasView,
+  CatalogRowView,
+  CatalogSearch,
+  CatalogDilemmaView,
+  RoomOfTheFirstDilemmaView,
   SaveDilemmaOutcome,
   DilemmaDraft,
   StatementOfReasonsView,
@@ -780,6 +791,8 @@ export class E2eDriver implements GameDriver {
   /** The public web: the curated catalog of the scenario, its numbers by name and what was generated. */
   readonly #curatedCatalog = new InMemoryCuratedCatalog();
   readonly #publicNumbers = new Map<string, number>();
+  /** The dilemmas of players the scenario published, as they were before. */
+  readonly #published: DilemmaSnapshot[] = [];
   #site: BuiltSite | undefined;
   #visitorRoomId: string | undefined;
   /** What the card of the first round said on the screen to create the room of the visitor. */
@@ -853,6 +866,15 @@ export class E2eDriver implements GameDriver {
     if (loaded.length > 0) {
       this.#curatedCatalog.discarded.push(...loaded.map(({ number }) => number));
       await this.#importCatalog();
+    }
+    // The dilemmas of players a scenario published go back to how they were, so the games and the
+    // catalog of the scenarios after it never draw them.
+    const published = this.#published.splice(0);
+    if (published.length > 0) {
+      await this.#withDatabase(async (db) => {
+        const repository = new PostgresDilemmaRepository(db);
+        for (const before of published) await repository.save(Dilemma.restore(before));
+      });
     }
     // What a scenario reported, and the dilemmas the team hid or withdrew, leave the database of
     // the worker, so the issues and the games of the scenarios after it start from nothing.
@@ -3831,7 +3853,7 @@ export class E2eDriver implements GameDriver {
     );
   }
 
-  /** The likes given in a game to the dilemma, by what each one weighs. */
+  /** The likes the dilemma has, wherever they were given. */
   async likesCountedFor(position: number): Promise<number> {
     const dilemmaId = this.#dilemmaIdAt(position);
     const rows = await this.#withDatabase((db) =>
@@ -3841,11 +3863,7 @@ export class E2eDriver implements GameDriver {
         .where('dilemma_id', '=', dilemmaId)
         .execute(),
     );
-    assert.ok(
-      rows.every(({ given_in }) => given_in === 'game'),
-      'the scenario has likes from the catalog, which the e2e driver does not weigh',
-    );
-    return rows.length * GAME_LIKE_WEIGHT;
+    return rows.length;
   }
 
   /** A like of a game before this one: kept in the database for the identity of the player. */
@@ -3957,7 +3975,7 @@ export class E2eDriver implements GameDriver {
       minimumAge = 16,
       compromising = false,
     }: { readonly minimumAge?: 16 | 18; readonly compromising?: boolean } = {},
-  ): Promise<void> {
+  ): Promise<string> {
     const number = nextCatalogNumber++;
     this.#publicNumbers.set(name, number);
     this.#curatedCatalog.approved.push({
@@ -3975,6 +3993,7 @@ export class E2eDriver implements GameDriver {
       fixedOrder: false,
     });
     await this.#importCatalog();
+    return `dlm-${number}`;
   }
 
   async dilemmaOutsideTheCatalogNamed(): Promise<void> {
@@ -4303,8 +4322,18 @@ export class E2eDriver implements GameDriver {
     await page.getByText(textIn('es', 'voteAlone.loadingResult')).waitFor({ state: 'detached' });
   }
 
-  async worldAnswersOf(): Promise<number> {
-    throw new Error('Only the application counts the world result: the scenario must not be @ui');
+  /** The answers counted so far, which the daily publication shows once there are enough new ones. */
+  async worldAnswersOf(name: string): Promise<number> {
+    const number = this.#publicNumbers.get(name);
+    if (number === undefined) throw new Error(`"${name}" is not a dilemma of the curated catalog`);
+    const rows = await this.#withDatabase((db) =>
+      db
+        .selectFrom('world_counts')
+        .select('answers')
+        .where('dilemma_id', '=', `dlm-${number}`)
+        .execute(),
+    );
+    return rows.reduce((total, { answers }) => total + answers, 0);
   }
 
   async voteOfTheVisitorIsKept(): Promise<boolean> {
@@ -5799,22 +5828,44 @@ export class E2eDriver implements GameDriver {
     return inTheForm || inThePreview;
   }
 
-  /** In the order of the list; each as the room server sent it to the screen. */
-  async myDilemmasSeenBy(player: string): Promise<MyDilemmaView[]> {
+  /**
+   * In the order of each tab, the private one first, with what the player searched typed and
+   * chosen as the screen asks for it; each as the room server sent it to the screen.
+   */
+  async myDilemmasSeenBy(player: string, search: MyDilemmasSearch = {}): Promise<MyDilemmaView[]> {
     const { page, ownTab } = await this.#myDilemmasPage(player);
-    const answer = this.#answerTo(page, 'GET', (path) => path === '/my-dilemmas');
-    await page.goto(`${this.#stack.webUrl}/my-dilemmas`);
-    const { dilemmas } = (await (await answer).json()) as MyDilemmasResponseDto;
-    const rows = page.getByRole('main').getByRole('link');
-    await waitUntilAsync(async () => (await rows.count()) === dilemmas.length);
-    const listed = await rows.evaluateAll((links) =>
-      links.map((link) => decodeURIComponent(link.getAttribute('href')?.split('/').at(-1) ?? '')),
-    );
+    const dilemmas = await this.#openMyDilemmas(page);
+    const listed: { readonly dilemmaId: string; readonly visibility: 'private' | 'public' }[] = [];
+    if (dilemmas.length > 0) {
+      if (search.text !== undefined) {
+        await page.getByRole('searchbox', { name: spanish('catalog.search') }).fill(search.text);
+      }
+      if (search.category !== undefined) await chooseCategoryChip(page, search.category);
+      for (const visibility of ['private', 'public'] as const) {
+        await this.#myDilemmasTab(page, visibility).click();
+        await page
+          .locator('[role="tab"][aria-selected="true"]')
+          .filter({ hasText: spanish(`myDilemmas.tab.${visibility}`) })
+          .waitFor();
+        const rows = page.getByRole('tabpanel').getByRole('list').getByRole('link');
+        const ids = await steady(() =>
+          rows.evaluateAll((links) =>
+            links.map((link) =>
+              decodeURIComponent(link.getAttribute('href')?.split('/').at(-1) ?? ''),
+            ),
+          ),
+        );
+        listed.push(...ids.map((dilemmaId) => ({ dilemmaId, visibility })));
+      }
+    }
     if (ownTab) await page.close();
-    return listed.map((dilemmaId) => {
+    return listed.map(({ dilemmaId, visibility }) => {
       const dilemma = dilemmas.find((one) => one.dilemmaId === dilemmaId);
       if (!dilemma) {
         throw new Error(`The list shows ${dilemmaId}, which the room server did not send`);
+      }
+      if (dilemma.visibility !== visibility) {
+        throw new Error(`The ${visibility} tab shows ${dilemmaId}, which is ${dilemma.visibility}`);
       }
       return {
         dilemmaId,
@@ -5822,8 +5873,66 @@ export class E2eDriver implements GameDriver {
         status: dilemma.status,
         changesInReview: dilemma.changesInReview,
         hasGap: dilemma.hasGap,
+        visibility,
       };
     });
+  }
+
+  /** Each tab of «Mis dilemas», with the mark it has while one of its dilemmas needs the player. */
+  async myDilemmaTabsSeenBy(player: string): Promise<MyDilemmaTabsView> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    const dilemmas = await this.#openMyDilemmas(page);
+    const flagged = async (visibility: 'private' | 'public') =>
+      dilemmas.length > 0 &&
+      (await this.#myDilemmasTab(page, visibility)
+        .getByRole('img', { name: spanish('home.needsYou') })
+        .count()) > 0;
+    const seen = { private: await flagged('private'), public: await flagged('public') };
+    if (ownTab) await page.close();
+    return seen;
+  }
+
+  /** «Mis dilemas» once it shows what the room server sent it. */
+  async #openMyDilemmas(page: Page): Promise<MyDilemmasResponseDto['dilemmas']> {
+    const answer = this.#answerTo(page, 'GET', (path) => path === '/my-dilemmas');
+    await page.goto(`${this.#stack.webUrl}/my-dilemmas`);
+    const { dilemmas } = (await (await answer).json()) as MyDilemmasResponseDto;
+    // The element, not the role: with dilemmas listed, the main of the screen is the tab panel.
+    await page.locator('main:not([aria-busy="true"])').waitFor();
+    return dilemmas;
+  }
+
+  /** The tab «Privados» or «Públicos», whatever mark it has beside its name. */
+  #myDilemmasTab(page: Page, visibility: 'private' | 'public'): Locator {
+    return page.getByRole('tab', {
+      name: new RegExp(`^${escaped(spanish(`myDilemmas.tab.${visibility}`))}`),
+    });
+  }
+
+  /** The block «Dilemas» of the home, once it knows the dilemmas of a player with an account. */
+  async homeDilemmasSeenBy(player: string): Promise<HomeDilemmasView> {
+    const { page } = screenOf(await this.#withScreen(player));
+    const mineAnswer = this.#signedInToAnAccount(player)
+      ? this.#answerTo(page, 'GET', (path) => path === '/my-dilemmas')
+      : undefined;
+    await page.goto(`${this.#stack.webUrl}/app`);
+    await mineAnswer;
+    const block = page.getByRole('region', { name: spanish('home.dilemmas'), exact: true });
+    await block.waitFor();
+    const mine = block.getByRole('link', {
+      name: new RegExp(`^${escaped(spanish('home.myDilemmas'))}`),
+    });
+    const create = block.getByRole('link', {
+      name: new RegExp(`^${escaped(spanish('home.createDilemma'))}`),
+    });
+    await create.waitFor();
+    if (!(await steady(async () => (await mine.count()) > 0))) {
+      return { mine: null, create: true };
+    }
+    const count = Number(/(\d+)/.exec(await mine.innerText())?.[1]);
+    const needsYourReview =
+      (await mine.getByRole('img', { name: spanish('home.needsYou') }).count()) > 0;
+    return { mine: { count, needsYourReview }, create: true };
   }
 
   /** «Tu dilema»: what the room server sent the screen, and the statement it opens when rejected. */
@@ -5838,6 +5947,10 @@ export class E2eDriver implements GameDriver {
       dilemma.rejection && (await reasons.count()) > 0
         ? await this.#reasonsOn(page, reasons)
         : null;
+    const playable =
+      (await page.getByRole('link', { name: spanish('catalog.playLive'), exact: true }).count()) >
+        0 &&
+      (await page.getByRole('button', { name: spanish('catalog.send'), exact: true }).count()) > 0;
     if (ownTab) await page.close();
     const { statistics } = dilemma;
     return {
@@ -5860,7 +5973,53 @@ export class E2eDriver implements GameDriver {
       answers: statistics.answers,
       topReactions: statistics.topReactions.map(({ reaction }) => reaction),
       voteSplit: statistics.voteSplit?.percentages ?? null,
+      visibility: dilemma.visibility,
+      byLanguage:
+        dilemma.visibility === 'private'
+          ? null
+          : statistics.byLanguage.map((figures) => ({
+              language: LanguageDto.parse(figures.language),
+              games: figures.games,
+              answers: figures.answers,
+              likes: figures.likes,
+              topReactions: figures.topReactions.map(({ reaction }) => reaction),
+            })),
+      playable,
     };
+  }
+
+  /** Written where Dilemmas keeps it, as publishing will leave it; put back once the scenario ends. */
+  async publishInTheCatalog(_creator: string, dilemmaId: string): Promise<void> {
+    await this.#withDatabase(async (db) => {
+      const repository = new PostgresDilemmaRepository(db);
+      const dilemma = await repository.findById(dilemmaId);
+      if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId} in the database of the run`);
+      const before = dilemma.toSnapshot();
+      this.#published.push(before);
+      await repository.save(
+        Dilemma.restore({
+          ...before,
+          visibility: 'public',
+          version: { ...before.version, status: 'in-catalog' },
+        }),
+      );
+    });
+  }
+
+  /** «Jugar en vivo» at the foot of «Tu dilema»: the form to create a room that starts with it. */
+  async playMyDilemma(player: string, dilemmaId: string): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(player));
+    await this.#openMyDilemma(page, dilemmaId);
+    await page.getByRole('link', { name: spanish('catalog.playLive'), exact: true }).click();
+    await page.getByTestId('first-dilemma').waitFor();
+  }
+
+  /** «Enviar al grupo» at the foot of «Tu dilema». */
+  async sendMyDilemma(player: string, dilemmaId: string): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(player));
+    await this.#openMyDilemma(page, dilemmaId);
+    await page.getByRole('button', { name: spanish('catalog.send'), exact: true }).click();
+    await this.#cameToSend(player, page);
   }
 
   /** «Editar» in «Tu dilema»: the question with the words of the change, or new option texts. */
@@ -6122,7 +6281,7 @@ export class E2eDriver implements GameDriver {
     await this.#withDatabase(async (db) => {
       for (const [game, count] of answers.entries()) {
         await db
-          .insertInto('private_dilemma_plays')
+          .insertInto('dilemma_plays')
           .values({
             game_id: randomUUID(),
             dilemma_id: dilemmaId,
@@ -6137,7 +6296,7 @@ export class E2eDriver implements GameDriver {
 
   async answersToVersion(dilemmaId: string, version: number): Promise<number> {
     const { currentAnswers } = await this.#withDatabase((db) =>
-      new PostgresGameRepository(db).countsOf([{ dilemmaId, version }]),
+      new PostgresDilemmaPlays(db).countsOf([{ dilemmaId, version }]),
     );
     return currentAnswers.length;
   }
@@ -6189,6 +6348,352 @@ export class E2eDriver implements GameDriver {
         .execute(),
     );
     return rows.length;
+  }
+
+  /**
+   * «Buen dilema» on its row of the catalog: that dilemma, or the first one of the first page the
+   * player did not create that a room of Classic plays.
+   */
+  async likeFromCatalog(player: string, dilemmaId?: string): Promise<string> {
+    const { page, found } = await this.#openCatalog(player);
+    const chosen = found.find(({ dilemma }) =>
+      dilemmaId === undefined
+        ? !dilemma.own && dilemma.minimumAge === 16 && !dilemma.compromising && !dilemma.hasGap
+        : dilemma.dilemmaId === dilemmaId,
+    );
+    if (!chosen) throw new Error(`The first page of the catalog of ${player} has no such dilemma`);
+    const liked = chosen.dilemma.dilemmaId;
+    const answer = this.#answerTo(page, 'PUT', (path) => path === `/catalog/${liked}/like`);
+    await chosen.row.getByRole('button', { name: spanish('catalog.like'), exact: true }).click();
+    if (!(await answer).ok()) throw new Error(`The room server refused the like of ${player}`);
+    return liked;
+  }
+
+  /** By the identity the device of the player signed in with, as its calls carry it. */
+  async likeGivenTo(player: string, dilemmaId: string): Promise<'game' | 'catalog' | undefined> {
+    const identity = await this.#identityOfDevice(player);
+    const row = await this.#withDatabase((db) =>
+      db
+        .selectFrom('dilemma_likes')
+        .select('given_in')
+        .where('identity', '=', identity)
+        .where('dilemma_id', '=', dilemmaId)
+        .executeTakeFirst(),
+    );
+    return row?.given_in;
+  }
+
+  /**
+   * A room of `player`, with whoever it needs to start, where they put that dilemma in the first
+   * round: everyone answers and they give it «Buen dilema» in its reveal. The room of the scenario
+   * stays the one it speaks of.
+   */
+  async likeInTheRevealAfterPlaying(player: string, dilemmaId: string): Promise<void> {
+    const scenarioHost = this.#host;
+    try {
+      await this.createRoom(player);
+      if (!(await this.tryToSetRound(player, 1, SPECIFIC))) {
+        throw new Error(`${player} cannot make the first round specific`);
+      }
+      if (!(await this.chooseRoundDilemma(player, 1, dilemmaId, 'catalog'))) {
+        throw new Error(`${player} cannot put ${dilemmaId} in the first round`);
+      }
+      const fillers = this.#fillers;
+      await this.startGame(player);
+      const others = Array.from(
+        { length: this.#fillers - fillers },
+        (_, index) => `Filler ${fillers + index + 1}`,
+      );
+      for (const answering of [player, ...others]) await this.answer(answering);
+      if (!(await this.revealSeenBy(player))) await this.revealEarly(player);
+      await this.like(player);
+      await waitUntilAsync(async () => (await this.likeGivenTo(player, dilemmaId)) === 'game');
+    } finally {
+      this.#host = scenarioHost;
+    }
+  }
+
+  // The catalog
+
+  /**
+   * /catalog as `player` opens it, with what they searched typed and chosen as the screen asks for
+   * it: its rows of the first page, in order, each with what the room server sent it.
+   */
+  async #openCatalog(
+    player: string,
+    search: CatalogSearch = {},
+  ): Promise<{
+    readonly page: Page;
+    readonly found: readonly {
+      readonly dilemma: ExploreCatalogResponseDto['dilemmas'][number];
+      readonly row: Locator;
+    }[];
+  }> {
+    const { page } = screenOf(await this.#withScreen(player));
+    let answer = this.#catalogAnswer(page, {});
+    await page.goto(`${this.#stack.webUrl}/catalog`);
+    let first = (await (await answer).json()) as ExploreCatalogResponseDto;
+    if (search.text !== undefined) {
+      answer = this.#catalogAnswer(page, { text: search.text });
+      await page.getByRole('searchbox', { name: spanish('catalog.search') }).fill(search.text);
+      first = (await (await answer).json()) as ExploreCatalogResponseDto;
+    }
+    if (search.category !== undefined) {
+      answer = this.#catalogAnswer(page, search);
+      await chooseCategoryChip(page, search.category);
+      first = (await (await answer).json()) as ExploreCatalogResponseDto;
+    }
+    const rows = page.getByTestId('catalog-dilemma');
+    await waitUntilAsync(async () => (await rows.count()) === first.dilemmas.length);
+    await page.getByRole('main').and(page.locator(':not([aria-busy="true"])')).waitFor();
+    const found = [];
+    for (const row of await rows.all()) {
+      const href = (await row.getByRole('link').getAttribute('href')) ?? '';
+      const id = decodeURIComponent(href.split('/').at(-1) ?? '');
+      const dilemma = first.dilemmas.find((one) =>
+        href.startsWith('/my-dilemmas/') ? one.dilemmaId === id : one.publicId === id,
+      );
+      if (!dilemma) {
+        throw new Error(`The catalog shows ${href}, which the room server did not send`);
+      }
+      found.push({ dilemma, row });
+    }
+    return { page, found };
+  }
+
+  /** The next answer of the room server to the first page of the catalog with that search. */
+  #catalogAnswer(page: Page, { text, category }: CatalogSearch): Promise<Response> {
+    const realtime = new URL(this.#stack.realtimeUrl).host;
+    return page.waitForResponse(
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          url.host === realtime &&
+          response.request().method() === 'GET' &&
+          url.pathname === '/catalog' &&
+          (url.searchParams.get('q') ?? undefined) === text &&
+          (url.searchParams.get('categories') ?? undefined) === category &&
+          !url.searchParams.has('after')
+        );
+      },
+      { timeout: SERVER_ANSWER_TIMEOUT_MS },
+    );
+  }
+
+  async catalogSeenBy(player: string, search: CatalogSearch = {}): Promise<CatalogRowView[]> {
+    const { found } = await this.#openCatalog(player, search);
+    const seen: CatalogRowView[] = [];
+    for (const { dilemma, row } of found) {
+      const marked = await row.getByText(spanish('catalog.own'), { exact: true }).count();
+      const like = row.getByRole('button', { name: spanish('catalog.like'), exact: true });
+      seen.push({
+        dilemmaId: dilemma.dilemmaId,
+        text: dilemma.text,
+        category: dilemma.category,
+        tags: dilemma.tags,
+        minimumAge: dilemma.minimumAge,
+        own: dilemma.own && marked > 0,
+        likeable: (await like.count()) > 0,
+      });
+    }
+    return seen;
+  }
+
+  /** The public id of the dilemma with that id, which the addresses of the catalog carry. */
+  async #publicIdOfDilemma(dilemmaId: string): Promise<string> {
+    const dilemma = await this.#withDatabase((db) =>
+      new PostgresDilemmaRepository(db).findById(dilemmaId),
+    );
+    if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId} in the database of the run`);
+    return dilemma.publicId;
+  }
+
+  /** The detail of the dilemma once it shows, with what the room server sent it. */
+  async #openCatalogDilemma(
+    player: string,
+    dilemmaId: string,
+  ): Promise<{ readonly page: Page; readonly dilemma: CatalogDilemmaResponseDto }> {
+    const { page } = screenOf(await this.#withScreen(player));
+    const publicId = await this.#publicIdOfDilemma(dilemmaId);
+    const answer = this.#answerTo(page, 'GET', (path) => path === `/catalog/${publicId}`);
+    await page.goto(`${this.#stack.webUrl}/catalog/${encodeURIComponent(publicId)}`);
+    const dilemma = (await (await answer).json()) as CatalogDilemmaResponseDto;
+    await page.getByTestId('catalog-detail').waitFor();
+    return { page, dilemma };
+  }
+
+  /** «Cómo le va» as the screen says it, and what else it shows or offers. */
+  async catalogDilemmaSeenBy(player: string, dilemmaId: string): Promise<CatalogDilemmaView> {
+    const { page, dilemma } = await this.#openCatalogDilemma(player, dilemmaId);
+    const detail = page.getByTestId('catalog-detail');
+    const doing = detail.getByRole('region', { name: spanish('catalog.doing'), exact: true });
+    const figures = (await doing.locator('dd').allInnerTexts()).map((text) =>
+      Number(text.replace(/\D/g, '')),
+    );
+    const illegal = detail.getByRole('link', {
+      name: spanish('catalog.illegalContent'),
+      exact: true,
+    });
+    const voteAlone = page.getByRole('link', { name: spanish('catalog.voteAlone'), exact: true });
+    return {
+      games: figures[0] ?? Number.NaN,
+      answers: figures[1] ?? Number.NaN,
+      likes: figures[2] ?? Number.NaN,
+      topReactions: dilemma.statistics.topReactions.map(({ reaction }) => reaction),
+      showsTheVotes: /\d+\s?%/.test(await detail.innerText()),
+      showsTheCreator: 'creator' in dilemma || 'nickname' in dilemma,
+      canVoteAlone: (await voteAlone.count()) > 0,
+      illegalContentForm:
+        (await illegal.count()) > 0
+          ? ((await illegal.getAttribute('href')) ?? undefined)
+          : undefined,
+    };
+  }
+
+  /** Its row of the catalog opens «Tu dilema», which shows «Cómo le va». */
+  async howItIsDoingFromTheCatalog(player: string, dilemmaId: string): Promise<boolean> {
+    const { page, found } = await this.#openCatalog(player);
+    const own = found.find(({ dilemma }) => dilemma.dilemmaId === dilemmaId);
+    if (!own) {
+      throw new Error(`The first page of the catalog of ${player} does not show ${dilemmaId}`);
+    }
+    await own.row.getByRole('link').click();
+    await page.waitForURL(
+      (url) => decodeURIComponent(url.pathname) === `/my-dilemmas/${dilemmaId}`,
+    );
+    return page
+      .getByRole('region', { name: spanish('catalog.doing'), exact: true })
+      .first()
+      .waitFor()
+      .then(() => true)
+      .catch(() => false);
+  }
+
+  /** What games of other players keep of it, as playedInGames writes it, at its current version. */
+  async playedByOthers(dilemmaId: string, answers: readonly number[]): Promise<void> {
+    await this.#withDatabase(async (db) => {
+      const dilemma = await new PostgresDilemmaRepository(db).findById(dilemmaId);
+      if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId} in the database of the run`);
+      for (const [game, count] of answers.entries()) {
+        await db
+          .insertInto('dilemma_plays')
+          .values({
+            game_id: randomUUID(),
+            dilemma_id: dilemmaId,
+            version: dilemma.version,
+            positions: Array.from({ length: count }, (_, index) => index % dilemma.options.length),
+            reactions: [PLAYED_REACTIONS[game % PLAYED_REACTIONS.length]!],
+          })
+          .execute();
+      }
+    });
+  }
+
+  async playFromTheCatalog(player: string, dilemmaId: string): Promise<void> {
+    const { page } = await this.#openCatalogDilemma(player, dilemmaId);
+    await page.getByRole('link', { name: spanish('catalog.playLive'), exact: true }).click();
+    await page.getByTestId('first-dilemma').waitFor();
+  }
+
+  /**
+   * The form as it comes: its nickname, written if empty, and its ambience, Classic if it comes
+   * with none, with «Sin filtros» as it is. The room as the lobby and the database keep it.
+   */
+  async createTheRoomWithTheFirstDilemma(player: string): Promise<RoomOfTheFirstDilemmaView> {
+    const creator = this.#playerCalled(player);
+    const { page } = screenOf(creator);
+    const nickname = page.getByRole('textbox', { name: SCREEN.nickname });
+    if ((await nickname.count()) > 0 && (await nickname.inputValue()) === '') {
+      await nickname.fill(player);
+    }
+    const group = page.getByRole('group', { name: spanish('createRoom.ambience') });
+    if ((await group.locator('input[type="radio"]:checked').count()) === 0) {
+      const noFilter = await noFilterSwitchOn(group).isChecked();
+      await chooseAmbience(page, ambienceWith('classic', noFilter));
+    }
+    await page.getByRole('button', { name: SCREEN.create }).click();
+    await page.waitForURL(/\/rooms\//);
+    const lobby = await waitUntil(
+      () => lastLobbyOf(creator),
+      `${player} gets the lobby of their room`,
+    );
+    creator.nickname = player;
+    const roomId = new URL(page.url()).pathname.split('/').at(-1)!;
+    const first = await this.#withDatabase((db) =>
+      db
+        .selectFrom('room_rounds')
+        .select(['origin', 'dilemma_id'])
+        .where('room_id', '=', roomId)
+        .orderBy('position')
+        .executeTakeFirst(),
+    );
+    return {
+      variant: lobby.settings.variant,
+      compromisingDilemmas: lobby.settings.compromisingDilemmas,
+      firstDilemma: first?.origin === 'specific' ? (first.dilemma_id ?? undefined) : undefined,
+    };
+  }
+
+  async sendFromTheCatalog(player: string, dilemmaId: string): Promise<void> {
+    const { page } = await this.#openCatalogDilemma(player, dilemmaId);
+    await page.getByRole('button', { name: spanish('catalog.send'), exact: true }).click();
+    await this.#cameToSend(player, page);
+  }
+
+  /** «Votar a solas», its first option, and the prediction of the world as it starts, even. */
+  async voteAloneFromTheCatalog(player: string, dilemmaId: string): Promise<boolean> {
+    const { page } = await this.#openCatalogDilemma(player, dilemmaId);
+    const vote = page.getByRole('link', { name: spanish('catalog.voteAlone'), exact: true });
+    if ((await vote.count()) === 0) return false;
+    await vote.click();
+    const form = page.getByTestId('vote-alone');
+    await form.getByRole('radio').first().click();
+    await form.getByRole('button', { name: textIn('es', 'dilemma.continue') }).click();
+    await form.getByRole('button', { name: textIn('es', 'voteAlone.see') }).click();
+    return page
+      .getByTestId('world-result')
+      .waitFor()
+      .then(async () => {
+        await page
+          .getByText(textIn('es', 'voteAlone.loadingResult'))
+          .waitFor({ state: 'detached' });
+        return true;
+      })
+      .catch(() => false);
+  }
+
+  /** The flag of the detail, «Confuso» and «Enviar reporte», once the room server keeps it. */
+  async reportFromTheCatalog(player: string, dilemmaId: string): Promise<ReportedDilemma> {
+    this.#moderated = true;
+    const { page, dilemma } = await this.#openCatalogDilemma(player, dilemmaId);
+    await page.getByRole('button', { name: SCREEN.report, exact: true }).click();
+    await page.getByRole('radio', { name: SCREEN.reasons.confusing, exact: true }).click();
+    const answer = this.#answerTo(page, 'POST', (path) => path === `/catalog/${dilemmaId}/reports`);
+    await page.getByRole('button', { name: SCREEN.sendReport }).click();
+    if (!(await answer).ok()) throw new Error(`The room server refused the report of ${player}`);
+    return { dilemmaId, text: dilemma.text };
+  }
+
+  /** After which dilemma of the first page of the best valued each banner sits. */
+  async catalogAdsSeenBy(
+    player: string,
+  ): Promise<{ readonly rows: number; readonly adsAfter: readonly number[] }> {
+    const { page, found } = await this.#openCatalog(player);
+    const list = page.getByRole('list', { name: spanish('catalog.list'), exact: true });
+    await list.getByTestId('catalog-ad').first().waitFor();
+    const adsAfter = await list.evaluate((ul) => {
+      const after: number[] = [];
+      let rows = 0;
+      const items = Array.from(ul.children) as readonly {
+        getAttribute(name: string): string | null;
+      }[];
+      for (const item of items) {
+        if (item.getAttribute('data-testid') === 'catalog-dilemma') rows += 1;
+        if (item.getAttribute('data-testid') === 'catalog-ad') after.push(rows);
+      }
+      return after;
+    });
+    return { rows: found.length, adsAfter };
   }
 
   /** Whether the version reported is still among the versions of the dilemma. */
@@ -7329,6 +7834,7 @@ export class E2eDriver implements GameDriver {
           ...config,
           realtimeUrl: realtime.origin.replace(/^http/, 'ws'),
           adsenseClient: TEST_ADS.client,
+          catalogAdSlot: TEST_ADS.slots.phone,
           donationUrl: DONATION_URL,
         },
       });
@@ -8919,8 +9425,8 @@ export class E2eDriver implements GameDriver {
   ): Promise<{ readonly origin: DilemmaOrigin; readonly dilemmaId: string | undefined }> {
     const { page } = screenOf(this.#playerCalled(sender));
     if (!(await page.getByRole('heading', { name: SENT_SCREEN.settings }).isVisible())) {
-      const ambience = await this.ambienceToSendWith(sender);
-      if (!ambience) throw new Error(`${sender} has no ambience checked`);
+      // Steps that came with no ambience, as from a dilemma for anyone: the sender chooses Classic.
+      const ambience = (await this.ambienceToSendWith(sender)) ?? 'classic';
       await this.toTheSettingsToSend(sender, ambience);
     }
     const head = page.getByRole('button', { name: roundHeadName(1) });
@@ -10384,6 +10890,14 @@ function noFilterSwitchOn(within: Page | Locator, language = 'es'): Locator {
 }
 
 /** The ambience as its tone and the switch «Sin filtros»: the switch first, then the card of the tone. */
+/** The chip of that category in the group of categories of a list. */
+async function chooseCategoryChip(page: Page, category: Category): Promise<void> {
+  await page
+    .getByRole('group', { name: spanish('pickDilemmas.categories') })
+    .getByRole('button', { name: spanish(`categories.${category}`), exact: true })
+    .click();
+}
+
 async function chooseAmbience(
   within: Page | Locator,
   ambience: Ambience,

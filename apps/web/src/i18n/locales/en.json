@@ -386,11 +386,16 @@
     },
     "withYourGroup": "With your group",
     "myDilemmas": "My dilemmas",
-    "myDilemmasCount_one": "{{count}} dilemma",
-    "myDilemmasCount_other": "{{count, number}} dilemmas",
-    "myDilemmasRejected_one": "{{count}} needs changes",
-    "myDilemmasRejected_other": "{{count, number}} need changes",
-    "myDilemmasNone": "Create dilemmas to play them with your group"
+    "dilemmas": "Dilemmas",
+    "exploreDilemmas": "Explore dilemmas",
+    "catalogSize_one": "{{dilemmas}} in {{count}} category",
+    "catalogSize_other": "{{dilemmas}} in {{count, number}} categories",
+    "dilemmaCount_one": "{{count}} dilemma",
+    "dilemmaCount_other": "{{count, number}} dilemmas",
+    "needsYou": "Needs your review",
+    "createDilemma": "Create a dilemma",
+    "createDilemmaHint": "To play it with your group",
+    "createDilemmaNeedsAccount": "You need an account"
   },
   "joinCode": {
     "title": "Type the room code",
@@ -723,7 +728,8 @@
     "home": "Go home",
     "leftOut": "Left out of this room",
     "offInClassic": "This dilemma is 18+ and doesn’t fit Classic. Choose Spicy to start with it.",
-    "aboutForAdults": "{{category}} · 18+ · The other 7 rounds follow the ambience you choose."
+    "aboutForAdults": "{{category}} · 18+ · The other 7 rounds follow the ambience you choose.",
+    "offWithFilters": "This dilemma is compromising and only fits with No filters. Turn it on to start with it."
   },
   "voteAlone": {
     "loading": "Finding the dilemma…",
@@ -1838,7 +1844,10 @@
       "in-review": "In review",
       "hidden-by-reports": "Hidden by reports",
       "withdrawn": "Withdrawn",
-      "changesInReview": "Changes in review"
+      "changesInReview": "Changes in review",
+      "in-catalog": "In the catalogue",
+      "in-exploration": "Being explored",
+      "out-of-exploration": "Out of the catalogue"
     },
     "rejectedText": "The team has rejected it. Open it to see the full reason and how to appeal.",
     "inReviewText": "The automatic filter has doubts and the team is reviewing it. Until then it can’t be put in a round. We’ll write to you when they decide.",
@@ -1869,7 +1878,10 @@
       "deleteConfirm": "Delete",
       "deleteCancel": "Cancel",
       "failed": "That didn’t work. Try again.",
-      "inPlay": "It is being played in an open room right now. You can delete it once that room closes."
+      "inPlay": "It is being played in an open room right now. You can delete it once that room closes.",
+      "in-catalog": "In the general catalogue. The community rated it well and it shows in Top rated.",
+      "in-exploration": "In New in the catalogue, getting its first games.",
+      "language": "Language"
     },
     "editor": {
       "newTitle": "New dilemma",
@@ -1957,7 +1969,19 @@
         "identifiable-real-person": "It talks about a real person who can be recognised.",
         "other": "It breaks the terms of use."
       }
-    }
+    },
+    "tabs": "Which dilemmas",
+    "tab": {
+      "private": "Private",
+      "public": "Public"
+    },
+    "hint": {
+      "private": "Only you can put them in a round.",
+      "public": "They’re in the catalogue and anyone can play them."
+    },
+    "noMatch": "No dilemmas with this filter.",
+    "likes_one": "{{count}} like",
+    "likes_other": "{{count, number}} likes"
   },
   "feedback": {
     "title": "What do you think of TheLever so far?",
@@ -1977,5 +2001,49 @@
     "close": "Close",
     "thanks": "Thanks for telling us.",
     "reply": "If you would like a reply, write to us at {{email}}."
+  },
+  "catalog": {
+    "title": "Catalogue",
+    "search": "Search dilemmas",
+    "searchPlaceholder": "Search by text or tag, like family or trolley",
+    "count_one": "{{count}} dilemma",
+    "count_other": "{{count, number}} dilemmas",
+    "order": {
+      "best": "Top rated",
+      "newest": "New"
+    },
+    "list": "Catalogue dilemmas",
+    "like": "Good dilemma",
+    "own": "Yours",
+    "ad": "Ad",
+    "emptyTitle": "No dilemmas with “{{text}}”",
+    "emptyFilter": "No dilemmas with this filter",
+    "emptyText": "Try another tag or remove the category filter.",
+    "report": "Report this dilemma",
+    "reportNote": "Whoever created it won’t know it was you.",
+    "byTheTeam": "By the TheLever team",
+    "byTheCommunity": "By the community",
+    "doing": "How it’s doing",
+    "figures": {
+      "games_one": "game",
+      "games_other": "games",
+      "answers_one": "answer",
+      "answers_other": "answers",
+      "likes_one": "like",
+      "likes_other": "likes"
+    },
+    "reactions": "Reactions",
+    "allLanguages": "Adds up every language.",
+    "noSplit": "You won’t see how people voted here. You’ll find out when you vote or play it.",
+    "noSplitGap": "You won’t see how people voted here. You’ll find out when you play it.",
+    "illegalContent": "Report illegal content",
+    "playLive": "Play live",
+    "send": "Send to the group",
+    "voteAlone": "Vote alone",
+    "notFound": {
+      "title": "This dilemma is no longer in the catalogue",
+      "text": "It may have been withdrawn or made private.",
+      "action": "Back to the catalogue"
+    }
   }
 }

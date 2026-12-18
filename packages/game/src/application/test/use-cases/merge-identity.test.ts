@@ -157,7 +157,7 @@ describe('MergeIdentityUseCase', () => {
       'TestBoth',
       'TestDevice',
     ]);
-    expect(likes.weightOf('TestBoth')).toBe(1);
+    expect(likes.countOf('TestBoth')).toBe(1);
   });
 
   it('should give the account the history kept for the device', async () => {

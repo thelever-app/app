@@ -419,6 +419,21 @@ export function describeDilemmaCatalogContract(
       });
     });
 
+    describe('likeableFromCatalog', () => {
+      it('should let anyone like a dilemma of the general catalog, but not one that does not exist', async () => {
+        // Arrange
+        const { catalog, stored } = await create();
+
+        // Act & Assert
+        expect(await catalog.likeableFromCatalog(stored[0]!.dilemmaId, 'TestAnaIdentity')).toBe(
+          true,
+        );
+        expect(await catalog.likeableFromCatalog('TestMissingDilemma', 'TestAnaIdentity')).toBe(
+          false,
+        );
+      });
+    });
+
     describe('findCandidates', () => {
       it('should give every dilemma that matches', async () => {
         // Arrange

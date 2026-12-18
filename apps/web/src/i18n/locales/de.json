@@ -386,11 +386,16 @@
     },
     "withYourGroup": "Mit deiner Gruppe",
     "myDilemmas": "Meine Dilemmas",
-    "myDilemmasCount_one": "{{count}} Dilemma",
-    "myDilemmasCount_other": "{{count, number}} Dilemmas",
-    "myDilemmasRejected_one": "{{count}} braucht Änderungen",
-    "myDilemmasRejected_other": "{{count, number}} brauchen Änderungen",
-    "myDilemmasNone": "Erstelle Dilemmas, um sie mit deiner Gruppe zu spielen"
+    "dilemmas": "Dilemmas",
+    "exploreDilemmas": "Dilemmas entdecken",
+    "catalogSize_one": "{{dilemmas}} in {{count}} Kategorie",
+    "catalogSize_other": "{{dilemmas}} in {{count, number}} Kategorien",
+    "dilemmaCount_one": "{{count}} Dilemma",
+    "dilemmaCount_other": "{{count, number}} Dilemmas",
+    "needsYou": "Braucht deine Prüfung",
+    "createDilemma": "Ein Dilemma erstellen",
+    "createDilemmaHint": "Um es mit deiner Gruppe zu spielen",
+    "createDilemmaNeedsAccount": "Du brauchst ein Konto"
   },
   "joinCode": {
     "title": "Gib den Raumcode ein",
@@ -723,7 +728,8 @@
     "home": "Zur Startseite",
     "leftOut": "Nicht in diesem Raum",
     "offInClassic": "Dieses Dilemma ist ab 18 und passt nicht zu Klassisch. Wähl Pikant, um damit zu starten.",
-    "aboutForAdults": "{{category}} · Ab 18 · Die anderen 7 Runden folgen der Stimmung, die ihr wählt."
+    "aboutForAdults": "{{category}} · Ab 18 · Die anderen 7 Runden folgen der Stimmung, die ihr wählt.",
+    "offWithFilters": "Dieses Dilemma ist heikel und passt nur zu Ohne Filter. Schalte es ein, um damit zu beginnen."
   },
   "voteAlone": {
     "loading": "Dilemma wird gesucht…",
@@ -1838,7 +1844,10 @@
       "in-review": "In Prüfung",
       "hidden-by-reports": "Nach Meldungen ausgeblendet",
       "withdrawn": "Entfernt",
-      "changesInReview": "Änderungen in Prüfung"
+      "changesInReview": "Änderungen in Prüfung",
+      "in-catalog": "Im Katalog",
+      "in-exploration": "In Erkundung",
+      "out-of-exploration": "Nicht mehr im Katalog"
     },
     "rejectedText": "Das Team hat es abgelehnt. Öffne es, um den vollständigen Grund und die Einspruchsmöglichkeit zu sehen.",
     "inReviewText": "Der automatische Filter hat Zweifel und das Team prüft es. Bis dahin kann es in keine Runde eingesetzt werden. Wir schreiben dir, wenn entschieden ist.",
@@ -1869,7 +1878,10 @@
       "deleteConfirm": "Löschen",
       "deleteCancel": "Abbrechen",
       "failed": "Das hat nicht geklappt. Versuche es noch einmal.",
-      "inPlay": "Es wird gerade in einem offenen Raum gespielt. Du kannst es löschen, sobald dieser Raum geschlossen ist."
+      "inPlay": "Es wird gerade in einem offenen Raum gespielt. Du kannst es löschen, sobald dieser Raum geschlossen ist.",
+      "in-catalog": "Im allgemeinen Katalog. Die Community hat es gut bewertet und es erscheint unter Am besten bewertet.",
+      "in-exploration": "Unter Neu im Katalog, es bekommt seine ersten Spiele.",
+      "language": "Sprache"
     },
     "editor": {
       "newTitle": "Neues Dilemma",
@@ -1957,7 +1969,19 @@
         "identifiable-real-person": "Es handelt von einer echten Person, die man erkennen kann.",
         "other": "Es verstößt gegen die Nutzungsbedingungen."
       }
-    }
+    },
+    "tabs": "Welche Dilemmas",
+    "tab": {
+      "private": "Privat",
+      "public": "Öffentlich"
+    },
+    "hint": {
+      "private": "Nur du kannst sie in eine Runde setzen.",
+      "public": "Sie sind im Katalog und alle können sie spielen."
+    },
+    "noMatch": "Kein Dilemma mit diesem Filter.",
+    "likes_one": "{{count}} Like",
+    "likes_other": "{{count, number}} Likes"
   },
   "feedback": {
     "title": "Wie gefällt dir TheLever bisher?",
@@ -1977,5 +2001,49 @@
     "close": "Schließen",
     "thanks": "Danke, dass du es uns sagst.",
     "reply": "Wenn du eine Antwort möchtest, schreib uns an {{email}}."
+  },
+  "catalog": {
+    "title": "Katalog",
+    "search": "Dilemmas suchen",
+    "searchPlaceholder": "Suche nach Text oder Schlagwort, etwa Familie oder Straßenbahn",
+    "count_one": "{{count}} Dilemma",
+    "count_other": "{{count, number}} Dilemmas",
+    "order": {
+      "best": "Am besten bewertet",
+      "newest": "Neu"
+    },
+    "list": "Dilemmas im Katalog",
+    "like": "Gutes Dilemma",
+    "own": "Deins",
+    "ad": "Anzeige",
+    "emptyTitle": "Kein Dilemma mit „{{text}}“",
+    "emptyFilter": "Kein Dilemma mit diesem Filter",
+    "emptyText": "Versuch es mit einem anderen Schlagwort oder entferne den Kategoriefilter.",
+    "report": "Dieses Dilemma melden",
+    "reportNote": "Wer es erstellt hat, erfährt nicht, dass du es warst.",
+    "byTheTeam": "Vom TheLever-Team",
+    "byTheCommunity": "Aus der Community",
+    "doing": "So läuft es",
+    "figures": {
+      "games_one": "Spiel",
+      "games_other": "Spiele",
+      "answers_one": "Antwort",
+      "answers_other": "Antworten",
+      "likes_one": "Like",
+      "likes_other": "Likes"
+    },
+    "reactions": "Reaktionen",
+    "allLanguages": "Alle Sprachen zusammen.",
+    "noSplit": "Hier siehst du nicht, wie abgestimmt wurde. Du erfährst es, wenn du abstimmst oder es spielst.",
+    "noSplitGap": "Hier siehst du nicht, wie abgestimmt wurde. Du erfährst es, wenn du es spielst.",
+    "illegalContent": "Rechtswidrige Inhalte melden",
+    "playLive": "Live spielen",
+    "send": "An die Gruppe senden",
+    "voteAlone": "Allein abstimmen",
+    "notFound": {
+      "title": "Dieses Dilemma ist nicht mehr im Katalog",
+      "text": "Vielleicht wurde es zurückgezogen oder auf privat gestellt.",
+      "action": "Zurück zum Katalog"
+    }
   }
 }

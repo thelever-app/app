@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { Ambience, DilemmaLanguage, ReportReason } from '@thelever-app/game';
+import type { Ambience, Category, DilemmaLanguage, ReportReason } from '@thelever-app/game';
 
 /** The languages as the scenarios name them. */
 const LANGUAGES: Readonly<Record<string, DilemmaLanguage>> = {
@@ -20,6 +20,17 @@ export const AMBIENCE_NAMES: Readonly<Record<string, Ambience>> = {
   'Spicy no filter': 'spicy-no-filter',
 };
 
+/** The categories as the scenarios name them. */
+const CATEGORIES: Readonly<Record<string, Category>> = {
+  'Life and death': 'life-and-death',
+  Honesty: 'honesty',
+  Loyalty: 'loyalty',
+  Justice: 'justice',
+  'Love and relationships': 'love-and-relationships',
+  'Work and money': 'work-and-money',
+  'Technology and the future': 'technology-and-the-future',
+};
+
 /** The reasons to report a dilemma as the scenarios write them. */
 const REPORT_REASONS: Readonly<Record<string, ReportReason>> = {
   offensive: 'offensive',
@@ -34,6 +45,13 @@ export function languageNamed(name: string): DilemmaLanguage {
   const language = LANGUAGES[name];
   assert.ok(language, `The steps do not know the language "${name}"`);
   return language;
+}
+
+/** The category a scenario names, such as «Life and death». */
+export function categoryNamed(name: string): Category {
+  const category = CATEGORIES[name];
+  assert.ok(category, `The steps do not know the category "${name}"`);
+  return category;
 }
 
 /** The reason to report a dilemma a scenario writes, such as «badly translated». */

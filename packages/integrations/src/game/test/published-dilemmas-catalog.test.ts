@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FindCandidatesUseCase,
+  LikeableFromCatalogUseCase,
   GetDilemmasUseCase,
   SearchDilemmasUseCase,
 } from '@thelever-app/dilemmas';
@@ -31,6 +32,7 @@ async function catalogWithContractDilemmas() {
       new GetDilemmasUseCase(repository),
       new SearchDilemmasUseCase(repository),
       new FindCandidatesUseCase(repository),
+      new LikeableFromCatalogUseCase(repository),
     ),
     stored,
     repository,

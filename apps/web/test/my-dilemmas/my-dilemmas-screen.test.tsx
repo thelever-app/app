@@ -21,6 +21,9 @@ function mine(text: string, overrides: Partial<MyDilemmaSummary> = {}): MyDilemm
     minimumAge: 16,
     compromising: false,
     hasGap: false,
+    visibility: 'private',
+    tags: [],
+    figures: null,
     ...overrides,
   };
 }
@@ -28,6 +31,7 @@ function mine(text: string, overrides: Partial<MyDilemmaSummary> = {}): MyDilemm
 /** «La cartera», a private dilemma played in 4 games, with changes in review. */
 const WALLET: MyDilemmaResponseDto = {
   dilemmaId: 'test-wallet',
+  visibility: 'private',
   language: 'es',
   status: 'private',
   category: 'honesty',
@@ -50,6 +54,7 @@ const WALLET: MyDilemmaResponseDto = {
     answers: 19,
     topReactions: [{ reaction: '🔥', count: 3 }],
     voteSplit: null,
+    byLanguage: [],
   },
 };
 
@@ -78,6 +83,62 @@ describe('MyDilemmasScreen', () => {
       expect.stringContaining('Honestidad · +18 · Comprometido'),
     ]);
     expect(within(rows[0]!).getByText(t('myDilemmas.status.rejected'))).toBeDefined();
+  });
+
+  it('should split the dilemmas into private and public, each tab marked while one needs the player', async () => {
+    // Arrange
+    const myDilemmas = vi.fn(async () => [
+      mine('TestPrivate'),
+      mine('TestRejected', { status: 'rejected' }),
+      mine('TestPublic', {
+        visibility: 'public',
+        status: 'in-catalog',
+        category: 'loyalty',
+        figures: { games: 128, likes: 54 },
+      }),
+    ]);
+    const { t } = await renderAtRoute(<MyDilemmasScreen />, {
+      api: fakeRoomApi({ myDilemmas }),
+      account: SIGNED_IN,
+    });
+    const privateTab = await screen.findByRole('tab', {
+      name: new RegExp(t('myDilemmas.tab.private')),
+    });
+
+    // Act
+    fireEvent.click(screen.getByRole('tab', { name: t('myDilemmas.tab.public') }));
+
+    // Assert
+    expect(within(privateTab).getByRole('img', { name: t('home.needsYou') })).toBeDefined();
+    const [row] = screen.getAllByRole('link', { name: /TestPublic/ });
+    expect(row!.textContent).toContain(t('myDilemmas.status.in-catalog'));
+    expect(row!.textContent).toContain('Lealtad · 128 partidas · 54 likes');
+    expect(screen.queryByText('TestPrivate')).toBeNull();
+    expect(screen.getByText(t('myDilemmas.hint.public'))).toBeDefined();
+  });
+
+  it('should search the player’s dilemmas by text and tags, and filter them by category', async () => {
+    // Arrange
+    const myDilemmas = vi.fn(async () => [
+      mine('TestWallet', { tags: ['dinero'] }),
+      mine('TestBrother', { category: 'loyalty', tags: ['familia'] }),
+    ]);
+    const { t } = await renderAtRoute(<MyDilemmasScreen />, {
+      api: fakeRoomApi({ myDilemmas }),
+      account: SIGNED_IN,
+    });
+    await screen.findByText('TestWallet');
+
+    // Act
+    fireEvent.change(screen.getByRole('searchbox', { name: t('catalog.search') }), {
+      target: { value: '#familia' },
+    });
+
+    // Assert
+    expect(screen.queryByText('TestWallet')).toBeNull();
+    expect(screen.getByText('TestBrother')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: t('categories.honesty') }));
+    expect(screen.getByText(t('myDilemmas.noMatch'))).toBeDefined();
   });
 
   it('should say there are none yet, with the way to create one', async () => {
@@ -232,5 +293,68 @@ describe('ManageDilemmaScreen', () => {
     // Assert
     const statement = screen.getByRole('dialog', { name: t('myDilemmas.reasons.withdrawnTitle') });
     expect(statement.textContent).toContain('TestFacts');
+  });
+
+  it('should offer playing a private dilemma that plays live and sending it to the group', async () => {
+    // Arrange
+    const { t, location, locationState } = await renderManage();
+
+    // Act
+    const live = screen.getByRole('link', { name: t('catalog.playLive') });
+    fireEvent.click(screen.getByRole('button', { name: t('catalog.send') }));
+
+    // Assert
+    expect(live.getAttribute('href')).toBe('/my-dilemmas/test-wallet/new');
+    expect(location()).toBe('/send');
+    expect(locationState()).toEqual({
+      ambience: 'custom',
+      dilemma: {
+        dilemmaId: 'test-wallet',
+        text: WALLET.text,
+        from: 'my-dilemmas',
+        language: 'es',
+      },
+    });
+  });
+
+  it('should not offer playing a dilemma that is not approved', async () => {
+    // Arrange
+    const inReview = { ...WALLET, status: 'in-review' as const };
+
+    // Act
+    const { t } = await renderManage(fakeRoomApi({ myDilemma: vi.fn(async () => inReview) }));
+
+    // Assert
+    expect(screen.queryByRole('link', { name: t('catalog.playLive') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('catalog.send') })).toBeNull();
+  });
+
+  it('should show how a public dilemma is doing in each of its languages', async () => {
+    // Arrange
+    const published: MyDilemmaResponseDto = {
+      ...WALLET,
+      visibility: 'public',
+      status: 'in-catalog',
+      statistics: {
+        ...WALLET.statistics,
+        byLanguage: [
+          { language: 'es', games: 128, answers: 917, likes: 54, topReactions: [] },
+          { language: 'fr', games: 7, answers: 30, likes: 2, topReactions: [] },
+        ],
+      },
+    };
+    const { t } = await renderManage(fakeRoomApi({ myDilemma: vi.fn(async () => published) }));
+    expect(screen.getByText(t('myDilemmas.manage.in-catalog'))).toBeDefined();
+    const doing = screen.getByRole('region', { name: t('catalog.doing') });
+    expect(doing.textContent).toContain('917');
+
+    // Act
+    fireEvent.change(screen.getByRole('combobox', { name: t('myDilemmas.manage.language') }), {
+      target: { value: 'fr' },
+    });
+
+    // Assert
+    expect(doing.textContent).toContain('30');
+    expect(doing.textContent).not.toContain('917');
   });
 });

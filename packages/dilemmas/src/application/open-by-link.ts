@@ -1,4 +1,5 @@
 import type { Dilemma } from '../domain/entities/dilemma.ts';
+import { hasGap } from '../domain/vos/gap.ts';
 import { DilemmaNotFoundError } from './errors/dilemma-not-found.error.ts';
 import { DilemmaOnlyForAdultsError } from './errors/dilemma-only-for-adults.error.ts';
 import type { DilemmaRepository } from './ports/dilemma-repository.port.ts';
@@ -40,6 +41,48 @@ export async function openToStartARoom(
   if (!open) throw new DilemmaNotFoundError(publicId);
   if (underEighteen && !dilemma.isSuitableForMinors()) {
     throw new DilemmaOnlyForAdultsError(publicId);
+  }
+  return dilemma;
+}
+
+/** Whether the catalog shows it: public, in the general catalog or in exploration. */
+export function isInTheCatalog(dilemma: Dilemma): boolean {
+  return (
+    dilemma.visibility === 'public' &&
+    (dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration')
+  );
+}
+
+/**
+ * The dilemma the catalog leads to, by its public id: one it shows, compromising ones and those for
+ * adults included. Any other is not found, as one that does not exist: DilemmaNotFoundError.
+ * Someone under 18 never gets one for adults: DilemmaOnlyForAdultsError.
+ */
+export async function openFromCatalog(
+  dilemmaRepository: DilemmaRepository,
+  publicId: string,
+  underEighteen: boolean,
+): Promise<Dilemma> {
+  const dilemma = await dilemmaRepository.findByPublicId(publicId);
+  if (!dilemma || !isInTheCatalog(dilemma)) throw new DilemmaNotFoundError(publicId);
+  if (underEighteen && !dilemma.isSuitableForMinors()) {
+    throw new DilemmaOnlyForAdultsError(publicId);
+  }
+  return dilemma;
+}
+
+/**
+ * The dilemma of the catalog a player votes alone, as `openFromCatalog` opens it, but one with the
+ * gap "someone in the group", which needs a group, is not found.
+ */
+export async function openToVoteAloneFromCatalog(
+  dilemmaRepository: DilemmaRepository,
+  publicId: string,
+  underEighteen: boolean,
+): Promise<Dilemma> {
+  const dilemma = await openFromCatalog(dilemmaRepository, publicId, underEighteen);
+  if (hasGap([dilemma.text, ...dilemma.options.map(({ text }) => text)])) {
+    throw new DilemmaNotFoundError(publicId);
   }
   return dilemma;
 }
