@@ -246,10 +246,10 @@ describe('The end of the game', () => {
           identity: 'TestLuisIdentity',
           dilemmaId: arranged.dilemmaIds[0],
           seal: LUIS_SEAL,
-          weight: 1,
+          givenIn: 'game',
         }),
       ]);
-      expect(likes.weightOf(arranged.dilemmaIds[0]!)).toBe(1);
+      expect(likes.countOf(arranged.dilemmaIds[0]!)).toBe(1);
       expect(notifier.receivedBy(luisId).at(-1)).toBeInstanceOf(DilemmaLikedEvent);
       expect(notifier.receivedBy(anaId)).toHaveLength(before);
       const state = await getGameState.execute({ gameId, playerId: luisId, language: 'es' });
@@ -285,7 +285,7 @@ describe('The end of the game', () => {
 
       // Assert
       expect(likes.likes).toEqual([]);
-      expect(likes.weightOf(arranged.dilemmaIds[0]!)).toBe(0);
+      expect(likes.countOf(arranged.dilemmaIds[0]!)).toBe(0);
       expect(notifier.receivedBy(luisId).at(-1)).toBeInstanceOf(DilemmaUnlikedEvent);
       expect(notifier.receivedBy(anaId)).toHaveLength(before);
       const state = await getGameState.execute({ gameId, playerId: luisId, language: 'es' });
@@ -304,7 +304,7 @@ describe('The end of the game', () => {
       await unlikeDilemma.execute({ roomId, playerId: luisId, position: 0 });
 
       // Assert
-      expect(likes.weightOf(arranged.dilemmaIds[0]!)).toBe(1);
+      expect(likes.countOf(arranged.dilemmaIds[0]!)).toBe(1);
     });
   });
 

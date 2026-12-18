@@ -27,7 +27,7 @@ export type UsageFact =
       readonly members: number;
       readonly deadlineHours: number;
       readonly fromAnother: boolean;
-      readonly fromDilemma: 'daily' | 'room' | 'sent-game' | null;
+      readonly fromDilemma: 'daily' | 'room' | 'sent-game' | 'catalog' | 'my-dilemmas' | null;
     }
   /** Someone claimed a nickname of a sent game; someone finished its dilemmas. */
   | {

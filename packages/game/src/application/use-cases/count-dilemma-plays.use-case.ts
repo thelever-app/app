@@ -1,26 +1,26 @@
 import type {
   PlayedVersion,
-  PrivatePlayCounts,
-  PrivatePlayQueries,
-} from '../ports/private-play-queries.port.ts';
+  DilemmaPlayCounts,
+  DilemmaPlayQueries,
+} from '../ports/dilemma-play-queries.port.ts';
 
 /** How another context learns how the games of the rooms played a private dilemma. */
-export interface CountPrivatePlays {
-  execute(current: readonly PlayedVersion[]): Promise<PrivatePlayCounts>;
+export interface CountDilemmaPlays {
+  execute(current: readonly PlayedVersion[]): Promise<DilemmaPlayCounts>;
 }
 
 /**
  * How the games played a private dilemma and its translations: games and votes of every version,
  * the reactions, and the option of each vote to the version given of each one.
  */
-export class CountPrivatePlaysUseCase implements CountPrivatePlays {
-  readonly #queries: PrivatePlayQueries;
+export class CountDilemmaPlaysUseCase implements CountDilemmaPlays {
+  readonly #queries: DilemmaPlayQueries;
 
-  constructor(queries: PrivatePlayQueries) {
+  constructor(queries: DilemmaPlayQueries) {
     this.#queries = queries;
   }
 
-  async execute(current: readonly PlayedVersion[]): Promise<PrivatePlayCounts> {
+  async execute(current: readonly PlayedVersion[]): Promise<DilemmaPlayCounts> {
     return this.#queries.countsOf(current);
   }
 }

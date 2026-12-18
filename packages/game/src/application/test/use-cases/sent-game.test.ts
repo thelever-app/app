@@ -1,3 +1,4 @@
+import { DilemmaNotSuitableError } from '../../../domain/errors/dilemma-not-suitable.error.ts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
 import { InMemoryDilemmaReports } from '../../../adapters/in-memory/in-memory-dilemma-reports.ts';
@@ -331,6 +332,34 @@ describe('Sending a game with the settings the sender changed', () => {
 
     const game = await arranged.repository.findById(sentGameId);
     expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['TestNew1']);
+  });
+
+  it.each([
+    ['plays first a private dilemma of the sender, as private', 'TestLuisIdentity', true],
+    ['refuses a private dilemma of another player', 'TestAnaIdentity', false],
+  ])('%s', async (_case, identity, sent) => {
+    const arranged = arrange();
+
+    const sending = arranged.send.execute({
+      identity,
+      senderNickname: 'Luis',
+      senderAvatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
+      memberNicknames: ['Ana'],
+      ambience: 'classic',
+      settings: { ...changed, rounds: [{ origin: 'specific', dilemmaId: 'TestLuisPrivate1' }] },
+      deadlineHours: 24,
+      predictions: 'everyone',
+      deadlineText: 'mañana a las 16:00',
+      dilemmaLanguage: 'es',
+    });
+
+    if (!sent) {
+      await expect(sending).rejects.toThrow(DilemmaNotSuitableError);
+      return;
+    }
+    const game = await arranged.repository.findById((await sending).sentGameId);
+    expect(game?.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['TestLuisPrivate1']);
+    expect(game?.settings.play.rounds[0]).toMatchObject({ dilemma: { private: true } });
   });
 
   it('records the result whose dilemma the sender sends to a group', async () => {

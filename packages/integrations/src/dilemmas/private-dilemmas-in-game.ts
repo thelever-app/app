@@ -1,19 +1,23 @@
 import type {
+  LikesAndAnswers,
   PlayCounts,
   PlayedDilemmas,
   PlayedVersion,
+  PlayerLike,
   PrivateDilemmaRounds,
 } from '@thelever-app/dilemmas';
 import type {
   AnyDilemmaInPlay,
-  CountPrivatePlays,
+  CountDilemmaPlays,
+  CountLikesAndAnswers,
   EmptyRoundsWith,
+  ExportLikes,
 } from '@thelever-app/game/published';
 
 /**
  * The anticorruption layer between Dilemmas and Game for the dilemmas in the rooms: the rounds of
- * the open rooms a deleted or moderated dilemma leaves empty, whether a game of an open room still
- * plays one, and how the games played a private one.
+ * the open rooms a deleted or moderated dilemma leaves empty, and whether a game of an open room
+ * still plays one.
  */
 export class GamePrivateDilemmaRounds implements PrivateDilemmaRounds {
   readonly #emptyRoundsWith: EmptyRoundsWith;
@@ -33,16 +37,43 @@ export class GamePrivateDilemmaRounds implements PrivateDilemmaRounds {
   }
 }
 
+/**
+ * The anticorruption layer between Dilemmas and Game for how the dilemmas were played and liked:
+ * the statistics and the rating Dilemmas shows.
+ */
 export class GamePlayedDilemmas implements PlayedDilemmas {
-  readonly #countPrivatePlays: CountPrivatePlays;
+  readonly #countDilemmaPlays: CountDilemmaPlays;
+  readonly #countLikesAndAnswers: CountLikesAndAnswers;
+  readonly #exportLikes: ExportLikes;
 
-  constructor(countPrivatePlays: CountPrivatePlays) {
-    this.#countPrivatePlays = countPrivatePlays;
+  constructor(
+    countDilemmaPlays: CountDilemmaPlays,
+    countLikesAndAnswers: CountLikesAndAnswers,
+    exportLikes: ExportLikes,
+  ) {
+    this.#countDilemmaPlays = countDilemmaPlays;
+    this.#countLikesAndAnswers = countLikesAndAnswers;
+    this.#exportLikes = exportLikes;
+  }
+
+  async likesAndAnswersOf(dilemmaIds: readonly string[]): Promise<readonly LikesAndAnswers[]> {
+    const counts = await this.#countLikesAndAnswers.execute(dilemmaIds);
+    return counts.map(({ dilemmaId, gameLikes, catalogLikes, answers }) => ({
+      dilemmaId,
+      gameLikes,
+      catalogLikes,
+      answers,
+    }));
+  }
+
+  async likesOf(identity: string): Promise<readonly PlayerLike[]> {
+    const likes = (await this.#exportLikes.execute(identity)) ?? [];
+    return likes.map(({ dilemmaId, givenIn }) => ({ dilemmaId, givenIn }));
   }
 
   async countsOf(current: readonly PlayedVersion[]): Promise<PlayCounts> {
     const { games, answers, reactions, currentAnswers } =
-      await this.#countPrivatePlays.execute(current);
+      await this.#countDilemmaPlays.execute(current);
     return { games, answers, reactions, currentAnswers };
   }
 }

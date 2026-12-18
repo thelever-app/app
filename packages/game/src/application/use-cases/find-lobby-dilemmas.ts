@@ -5,16 +5,20 @@ import type { DilemmaCatalog, DilemmaSearch } from '../ports/dilemma-catalog.por
 /**
  * The dilemmas of the general catalog in the language of the dilemmas of the room with those ids,
  * in that order, with what the room checks; with the identity of a player, their private dilemmas
- * that can be played too. A dilemma that is not there is not found. Whether each one suits the
- * room is for the room to say, so it finds those for adults and the compromising ones.
+ * that can be played too, and when asked those still in exploration. A dilemma that is not there
+ * is not found. Whether each one suits the room is for the room to say, so it finds those for
+ * adults and the compromising ones.
  */
 export async function findLobbyDilemmas(
   dilemmaCatalog: DilemmaCatalog,
   dilemmaLanguage: string,
   dilemmaIds: readonly string[],
   creator?: string,
+  { alsoInExploration }: { readonly alsoInExploration: boolean } = { alsoInExploration: false },
 ): Promise<LobbyDilemma[]> {
-  const inCatalog = await findRoundDilemmas(dilemmaCatalog, dilemmaLanguage, dilemmaIds);
+  const inCatalog = await findRoundDilemmas(dilemmaCatalog, dilemmaLanguage, dilemmaIds, {
+    alsoInExploration,
+  });
   const missing = dilemmaIds.filter(
     (dilemmaId) => !inCatalog.some((dilemma) => dilemma.dilemmaId === dilemmaId),
   );
@@ -57,6 +61,33 @@ export async function findRoundDilemmas(
     status: 'in-exploration',
   });
   return [...inCatalog, ...inExploration];
+}
+
+/**
+ * The dilemmas a player puts in the rounds of a game they send: public ones, in the catalog or in
+ * exploration, as a game may have played one, and their own private ones that can be played. One
+ * that is not there is left out.
+ */
+export async function findSentRoundDilemmas(
+  dilemmaCatalog: DilemmaCatalog,
+  dilemmaLanguage: string,
+  dilemmaIds: readonly string[],
+  sender: string,
+): Promise<LobbyDilemma[]> {
+  const found = await findRoundDilemmas(dilemmaCatalog, dilemmaLanguage, dilemmaIds, {
+    alsoInExploration: true,
+  });
+  const missing = dilemmaIds.filter(
+    (dilemmaId) => !found.some((dilemma) => dilemma.dilemmaId === dilemmaId),
+  );
+  if (missing.length === 0) return found;
+  return [
+    ...found,
+    ...(await searchRoundDilemmas(dilemmaCatalog, dilemmaLanguage, missing, {
+      status: 'private',
+      creator: sender,
+    })),
+  ];
 }
 
 /**

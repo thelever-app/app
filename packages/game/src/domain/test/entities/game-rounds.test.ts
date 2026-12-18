@@ -1455,7 +1455,7 @@ describe('Game, by rounds', () => {
   });
 });
 
-describe('Game.privatePlays', () => {
+describe('Game.dilemmaPlays', () => {
   /** The game moves on to the round at that position, everyone answering the rounds before. */
   function playUntil(game: Game, position: number): void {
     while ((game.round?.position ?? 0) < position) {
@@ -1464,16 +1464,30 @@ describe('Game.privatePlays', () => {
     }
   }
 
-  it('should give nothing of a private dilemma not revealed yet', () => {
+  it('should give nothing of a dilemma not revealed yet', () => {
+    // Arrange
+    const game = gameOfThree();
+
+    // Act & Assert
+    expect(game.dilemmaPlays).toEqual([]);
+  });
+
+  it('should give each public dilemma revealed too, without a vote of the person in the gap', () => {
     // Arrange
     const game = gameOfThree();
     playUntil(game, 2);
 
-    // Act & Assert
-    expect(game.privatePlays).toEqual([]);
+    // Act
+    const plays = game.dilemmaPlays;
+
+    // Assert
+    expect(plays).toEqual([
+      { dilemmaId: 'TestDilemma1', version: 1, positions: [0, 0, 0], reactions: [] },
+      { dilemmaId: 'TestDilemma2', version: 1, positions: [0, 0], reactions: [] },
+    ]);
   });
 
-  it('should give the position of each vote and the emoji of each reaction of a private dilemma revealed, without who', () => {
+  it('should give the position of each vote and the emoji of each reaction of a dilemma revealed, without who', () => {
     // Arrange
     const game = gameOfThree();
     playUntil(game, 2);
@@ -1482,16 +1496,14 @@ describe('Game.privatePlays', () => {
     game.react('Ana', 2, { kind: 'vote', playerId: 'Luis' }, '❤️', SEAL);
 
     // Act
-    const plays = game.privatePlays;
+    const plays = game.dilemmaPlays;
 
     // Assert
-    expect(plays).toEqual([
-      {
-        dilemmaId: 'TestDilemma3',
-        version: 1,
-        positions: [2, 0, 2],
-        reactions: ['😮', '❤️'],
-      },
-    ]);
+    expect(plays.at(-1)).toEqual({
+      dilemmaId: 'TestDilemma3',
+      version: 1,
+      positions: [2, 0, 2],
+      reactions: ['😮', '❤️'],
+    });
   });
 });

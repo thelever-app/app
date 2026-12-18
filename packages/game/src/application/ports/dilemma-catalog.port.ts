@@ -126,4 +126,9 @@ export interface DilemmaCatalog {
    * A `next` that does not come from that search throws InvalidPageError.
    */
   search(criteria: DilemmaSearch, page: SearchPage): Promise<CatalogPage>;
+  /**
+   * Whether the identity can like or report the dilemma from the catalog: one of the general
+   * catalog or in exploration that it did not create.
+   */
+  likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean>;
 }

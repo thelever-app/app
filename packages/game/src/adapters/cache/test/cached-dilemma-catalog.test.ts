@@ -77,6 +77,11 @@ class CountingCatalog implements DilemmaCatalog {
     this.asked.push(['search', criteria.status]);
     return { dilemmas: [] };
   }
+
+  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+    this.asked.push(['likeable', dilemmaId, identity]);
+    return true;
+  }
 }
 
 describe('CachedDilemmaCatalog', () => {
@@ -237,5 +242,22 @@ describe('CachedDilemmaCatalog', () => {
         ['candidates', 'in-catalog'],
       ]);
     });
+  });
+
+  it('should always ask the catalog whether a dilemma can be liked from it', async () => {
+    // Arrange
+    const inner = new CountingCatalog();
+    const cached = new CachedDilemmaCatalog(inner);
+
+    // Act
+    await cached.likeableFromCatalog('TestDilemma1', 'TestAnaIdentity');
+    const likeable = await cached.likeableFromCatalog('TestDilemma1', 'TestAnaIdentity');
+
+    // Assert
+    expect(likeable).toBe(true);
+    expect(inner.asked).toEqual([
+      ['likeable', 'TestDilemma1', 'TestAnaIdentity'],
+      ['likeable', 'TestDilemma1', 'TestAnaIdentity'],
+    ]);
   });
 });

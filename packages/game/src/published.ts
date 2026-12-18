@@ -29,10 +29,14 @@ export type {
   ListYourLeagues,
   YourLeague,
 } from './application/use-cases/list-your-leagues.use-case.ts';
-export type { CountPrivatePlays } from './application/use-cases/count-private-plays.use-case.ts';
+export type { CountDilemmaPlays } from './application/use-cases/count-dilemma-plays.use-case.ts';
+export type {
+  CountLikesAndAnswers,
+  LikesAndAnswers,
+} from './application/use-cases/count-likes-and-answers.use-case.ts';
 export type { EmptyRoundsWith } from './application/use-cases/empty-rounds-with.use-case.ts';
 export type { AnyDilemmaInPlay } from './application/use-cases/any-dilemma-in-play.use-case.ts';
 export type {
   PlayedVersion,
-  PrivatePlayCounts,
-} from './application/ports/private-play-queries.port.ts';
+  DilemmaPlayCounts,
+} from './application/ports/dilemma-play-queries.port.ts';

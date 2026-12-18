@@ -55,7 +55,7 @@ import {
   type RoomVariant,
 } from '../vos/room-settings.vo.ts';
 import type { SentRoundSnapshot } from '../vos/round.vo.ts';
-import type { AnswerDraft, DidNotVoteReason, GameDilemma } from './game.ts';
+import type { AnswerDraft, DidNotVoteReason, DilemmaPlay, GameDilemma } from './game.ts';
 import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS, MINIMUM_PLAYERS_FOR_THE_GAP } from './room.ts';
 
 /** How long a sent game gives its members to answer: 24 hours, 3 days or 1 week (glossary, «Plazo»). */
@@ -396,6 +396,23 @@ export class SentGame {
   /** In the order the sender wrote them, the sender first. */
   get members(): readonly SentGameMember[] {
     return [...this.#members.values()].map((member) => this.#memberOf(member));
+  }
+
+  /**
+   * What it played of each dilemma once its closing is recorded, which reveals them all: the option
+   * of each vote, by its position among the options of the dilemma; never who, and nobody reacts.
+   */
+  get dilemmaPlays(): readonly DilemmaPlay[] {
+    if (this.#closedAt === null) return [];
+    return this.#dilemmas.map((dilemma) => ({
+      dilemmaId: dilemma.dilemmaId,
+      version: dilemma.version,
+      positions: [...this.#answersTo(dilemma.dilemmaId).values()].flatMap(({ vote }) => {
+        const position = vote === null ? -1 : dilemma.optionIds.indexOf(vote);
+        return position === -1 ? [] : [position];
+      }),
+      reactions: [],
+    }));
   }
 
   /** Whether it is closed at that moment: once closed, or once its deadline has ended. */

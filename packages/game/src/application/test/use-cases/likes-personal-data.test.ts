@@ -57,6 +57,6 @@ describe('ForgetLikesUseCase', () => {
 
     // Assert
     expect(await likes.likesOf('TestAnaIdentity')).toEqual([]);
-    expect(likes.weightOf('TestDilemma1')).toBe(1);
+    expect(likes.countOf('TestDilemma1')).toBe(1);
   });
 });

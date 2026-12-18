@@ -31,7 +31,7 @@ import type { SealProvider } from '../ports/seal-provider.port.ts';
 import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
 import type { Usage } from '../ports/usage.port.ts';
 import { composeDilemmas } from './compose-dilemmas.ts';
-import { findRoundDilemmas } from './find-lobby-dilemmas.ts';
+import { findSentRoundDilemmas } from './find-lobby-dilemmas.ts';
 import { recordUsage } from './record-usage.ts';
 
 export interface SendGameInput {
@@ -61,8 +61,8 @@ export interface SendGameInput {
   readonly playedDilemmaIds?: readonly string[];
   /** Whether it is another one to the same group, from the end of a sent game. */
   readonly fromAnother?: boolean;
-  /** The result whose dilemma the sender sends to a group, if from one. */
-  readonly fromDilemma?: 'daily' | 'room' | 'sent-game';
+  /** Where the dilemma the sender sends to a group comes from: a result, the catalog or their page. */
+  readonly fromDilemma?: 'daily' | 'room' | 'sent-game' | 'catalog' | 'my-dilemmas';
 }
 
 export interface SentGameSettingsInput {
@@ -138,7 +138,7 @@ export class SendGameUseCase {
             { dilemmaLanguage, newDilemmas: true },
             SENT_GAME_DILEMMAS,
           )
-        : await this.#settingsFrom(input.settings, dilemmaLanguage);
+        : await this.#settingsFrom(input.settings, dilemmaLanguage, input.identity);
     const members = 1 + input.memberNicknames.length;
     const { underEighteen } = await this.#sealProvider.sealFor(input.identity);
     const sender = {
@@ -226,6 +226,7 @@ export class SendGameUseCase {
   async #settingsFrom(
     changed: SentGameSettingsInput,
     dilemmaLanguage: DilemmaLanguage,
+    sender: string,
   ): Promise<PlaySettingsVO<SentRoundSnapshot>> {
     const anonymous = changed.variant === 'anonymous';
     const compromisingDilemmas = anonymous && changed.compromisingDilemmas;
@@ -233,9 +234,12 @@ export class SendGameUseCase {
     const specificIds = changed.rounds.flatMap((round) =>
       round.origin === 'specific' ? [round.dilemmaId] : [],
     );
-    const found = await findRoundDilemmas(this.#dilemmaCatalog, dilemmaLanguage, specificIds, {
-      alsoInExploration: true,
-    });
+    const found = await findSentRoundDilemmas(
+      this.#dilemmaCatalog,
+      dilemmaLanguage,
+      specificIds,
+      sender,
+    );
     const rounds = changed.rounds.map((change, index): SentRoundSnapshot => {
       const id = index + 1;
       if (change.origin === 'random') {
@@ -264,7 +268,15 @@ export class SendGameUseCase {
       return {
         id,
         origin: 'specific',
-        dilemma: { dilemmaId, type, scale, minimumAge, hasGap, compromising, private: false },
+        dilemma: {
+          dilemmaId,
+          type,
+          scale,
+          minimumAge,
+          hasGap,
+          compromising,
+          private: dilemma.private,
+        },
       };
     });
     return new PlaySettingsVO(

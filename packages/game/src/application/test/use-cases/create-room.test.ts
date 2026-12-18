@@ -147,7 +147,41 @@ describe('CreateRoomUseCase', () => {
     });
 
     it.each([
-      ['in exploration', 'TestNew1'],
+      ['in exploration', 'TestNew1', 'TestAnaIdentity', false],
+      ['private of the host', 'TestLuisPrivate1', 'TestLuisIdentity', true],
+    ])(
+      'should create the room with a first dilemma %s',
+      async (_case, firstRoundDilemmaId, hostIdentity, isPrivate) => {
+        // Arrange
+        const roomRepository = new InMemoryRoomRepository();
+        const createRoom = new CreateRoomUseCase(
+          roomRepository,
+          lobbyCatalog(),
+          new SequentialIdGenerator(),
+          new SequentialRandomness(),
+          new ManualClock(),
+          new InMemorySealProvider(),
+          new InMemoryUsage(),
+        );
+
+        // Act
+        const { roomId } = await createRoom.execute({
+          ...ANA,
+          hostIdentity,
+          dilemmaLanguage: 'es',
+          firstRoundDilemmaId,
+        });
+
+        // Assert
+        const room = await roomRepository.findById(roomId);
+        expect(room?.chosenDilemmas).toMatchObject([
+          { dilemmaId: firstRoundDilemmaId, private: isPrivate, roundId: 1 },
+        ]);
+      },
+    );
+
+    it.each([
+      ['private of another player', 'TestLuisPrivate1'],
       ['in another language', 'TestCatalan1'],
       ['that does not exist', 'TestMissing'],
     ])('should create no room with a first dilemma %s', async (_case, firstRoundDilemmaId) => {

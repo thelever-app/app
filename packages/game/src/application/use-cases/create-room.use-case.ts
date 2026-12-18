@@ -25,7 +25,10 @@ export interface CreateRoomInput {
   readonly hostAvatar: { readonly face: string; readonly hair: string; readonly color: string };
   /** The language of the device of the host or, with a first dilemma, the language of that dilemma. */
   readonly dilemmaLanguage: string;
-  /** A dilemma of the general catalog in that language, for the first round, specific. */
+  /**
+   * A dilemma in that language, for the first round, specific: of the general catalog, in
+   * exploration or a private one of the host that can be played.
+   */
   readonly firstRoundDilemmaId?: string;
   /** The dilemmas the device of the host says they played. */
   readonly hostPlayedDilemmaIds?: readonly string[];
@@ -73,9 +76,13 @@ export class CreateRoomUseCase {
     const [firstRoundDilemma] =
       firstRoundDilemmaId === undefined
         ? []
-        : await findLobbyDilemmas(this.#dilemmaCatalog, input.dilemmaLanguage, [
-            firstRoundDilemmaId,
-          ]);
+        : await findLobbyDilemmas(
+            this.#dilemmaCatalog,
+            input.dilemmaLanguage,
+            [firstRoundDilemmaId],
+            input.hostIdentity,
+            { alsoInExploration: true },
+          );
     const code = await this.#freeCode();
     const { face, hair, color } = input.hostAvatar;
     const hostAvatar = new AvatarVO(face, hair, color);

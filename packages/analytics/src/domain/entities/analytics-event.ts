@@ -37,7 +37,7 @@ export type AnalyticsFact =
       readonly members: number;
       readonly deadlineHours: number;
       readonly fromAnother: boolean;
-      readonly fromDilemma?: 'daily' | 'room' | 'sent-game' | null;
+      readonly fromDilemma?: 'daily' | 'room' | 'sent-game' | 'catalog' | 'my-dilemmas' | null;
     }
   /** It claimed a nickname of a sent game; it finished its dilemmas. */
   | { readonly kind: 'sent-game-claimed' | 'sent-game-finished'; readonly sentGameId: string }

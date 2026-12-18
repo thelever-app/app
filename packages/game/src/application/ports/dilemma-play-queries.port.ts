@@ -4,8 +4,8 @@ export interface PlayedVersion {
   readonly version: number;
 }
 
-/** How the games played some dilemmas, without who: what their creator's statistics count. */
-export interface PrivatePlayCounts {
+/** How the games played some dilemmas, without who: what their statistics count. */
+export interface DilemmaPlayCounts {
   /** The games that revealed any of them, at any version. */
   readonly games: number;
   /** The votes to any of them, at any version. */
@@ -16,7 +16,18 @@ export interface PrivatePlayCounts {
   readonly currentAnswers: readonly number[];
 }
 
-/** The reads of what the games kept of the private dilemmas they played. */
-export interface PrivatePlayQueries {
-  countsOf(current: readonly PlayedVersion[]): Promise<PrivatePlayCounts>;
+/** How many answers the games gave a dilemma, at any version: the players its rating counts. */
+export interface DilemmaAnswers {
+  readonly dilemmaId: string;
+  readonly answers: number;
+}
+
+/**
+ * The reads of what the games of the rooms and the sent games kept of the dilemmas they revealed,
+ * which outlives them.
+ */
+export interface DilemmaPlayQueries {
+  countsOf(current: readonly PlayedVersion[]): Promise<DilemmaPlayCounts>;
+  /** Of each of those dilemmas the games answered; one without answers is left out. */
+  answersOf(dilemmaIds: readonly string[]): Promise<readonly DilemmaAnswers[]>;
 }
