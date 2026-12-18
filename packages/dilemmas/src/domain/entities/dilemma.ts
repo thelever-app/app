@@ -396,6 +396,11 @@ export class Dilemma {
     );
   }
 
+  /** Whether that player created it, or its original if it is a translation. */
+  isCreatedBy(identity: string): boolean {
+    return this.#creator.type === 'player' && this.#creator.identity === identity;
+  }
+
   /** Whether it is a private dilemma of that player. */
   isPrivateOf(identity: string): boolean {
     return (

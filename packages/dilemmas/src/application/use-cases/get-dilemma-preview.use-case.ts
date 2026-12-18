@@ -1,14 +1,19 @@
 import type { Category } from '../../domain/vos/category.vo.ts';
 import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
-import { openByLink, openToStartARoom } from '../open-by-link.ts';
+import { openByLink, openToStartARoom, openToVoteAloneFromCatalog } from '../open-by-link.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 
 /**
- * To vote it alone, as the public web shows it; or to start a room with it, which may be one for
- * adults, and then whether who asks is under 18, who never sees a dilemma for adults.
+ * To vote it alone, as the public web shows it or as the catalog does; or to start a room with it,
+ * which may be one for adults, and then whether who asks is under 18, who never sees a dilemma for
+ * adults.
  */
 export type GetDilemmaPreviewInput =
-  | { readonly publicId: string; readonly toStartARoom?: false }
+  | {
+      readonly publicId: string;
+      readonly toStartARoom?: false;
+      readonly fromCatalog?: { readonly underEighteen: boolean };
+    }
   | { readonly publicId: string; readonly toStartARoom: true; readonly underEighteen: boolean };
 
 export interface GetDilemmaPreviewOutput {
@@ -31,8 +36,9 @@ export interface GetDilemmaPreviewOutput {
  * What the screens to play a dilemma with the group and to vote it alone show of it, from the
  * public id a link carries, so nobody reaches a dilemma by guessing ids. To vote it alone, only one
  * the public web shows: public, in the general catalog, suitable from 16 and not compromising. To
- * start a room, also one for adults, which someone under 18 is told is only for adults. Any other is
- * not found, as one that does not exist: DilemmaNotFoundError.
+ * start a room, also one for adults, which someone under 18 is told is only for adults. To vote it
+ * alone from the catalog, one the catalog shows without the gap, which someone under 18 is told is
+ * only for adults if it is. Any other is not found, as one that does not exist: DilemmaNotFoundError.
  */
 export interface GetDilemmaPreview {
   execute(input: GetDilemmaPreviewInput): Promise<GetDilemmaPreviewOutput>;
@@ -48,7 +54,13 @@ export class GetDilemmaPreviewUseCase implements GetDilemmaPreview {
   async execute(input: GetDilemmaPreviewInput): Promise<GetDilemmaPreviewOutput> {
     const dilemma = input.toStartARoom
       ? await openToStartARoom(this.#dilemmaRepository, input.publicId, input.underEighteen)
-      : await openByLink(this.#dilemmaRepository, input.publicId);
+      : input.fromCatalog
+        ? await openToVoteAloneFromCatalog(
+            this.#dilemmaRepository,
+            input.publicId,
+            input.fromCatalog.underEighteen,
+          )
+        : await openByLink(this.#dilemmaRepository, input.publicId);
     return {
       dilemmaId: dilemma.id,
       ...(dilemma.name !== undefined && { name: dilemma.name }),

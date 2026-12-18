@@ -1,7 +1,7 @@
 import { type PredictedShare, WorldPrediction } from '../../domain/vos/world-prediction.vo.ts';
 import { MINIMUM_WORLD_ANSWERS, WorldResult } from '../../domain/vos/world-result.vo.ts';
 import { ballotOf } from '../ballot.ts';
-import { openByLink } from '../open-by-link.ts';
+import { openByLink, openToVoteAloneFromCatalog } from '../open-by-link.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { WorldResultRepository } from '../ports/world-result-repository.port.ts';
 
@@ -12,6 +12,8 @@ export interface GetWorldResultInput {
   readonly optionId: string;
   /** The share of the world the device predicted for each option, by its id in the language of the link. */
   readonly prediction: readonly PredictedShare[];
+  /** When the device voted it alone from the catalog, and whether its player is under 18, as the vote. */
+  readonly fromCatalog?: { readonly underEighteen: boolean };
 }
 
 export type GetWorldResultOutput =
@@ -32,7 +34,8 @@ export type GetWorldResultOutput =
 
 /**
  * How the world voted the dilemma, its translations included, as published once a day, for the
- * device that voted it: without figures below 20 answers (MINIMUM_WORLD_ANSWERS).
+ * device that voted it: without figures below 20 answers (MINIMUM_WORLD_ANSWERS). Only of a dilemma
+ * it may vote alone, from a link of the public web or from the catalog.
  */
 export class GetWorldResultUseCase {
   readonly #dilemmaRepository: DilemmaRepository;
@@ -47,8 +50,15 @@ export class GetWorldResultUseCase {
     publicId,
     optionId,
     prediction,
+    fromCatalog,
   }: GetWorldResultInput): Promise<GetWorldResultOutput> {
-    const dilemma = await openByLink(this.#dilemmaRepository, publicId);
+    const dilemma = fromCatalog
+      ? await openToVoteAloneFromCatalog(
+          this.#dilemmaRepository,
+          publicId,
+          fromCatalog.underEighteen,
+        )
+      : await openByLink(this.#dilemmaRepository, publicId);
     const predicted = WorldPrediction.of(
       dilemma.options.map(({ id }) => id),
       prediction,

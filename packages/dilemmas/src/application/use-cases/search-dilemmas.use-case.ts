@@ -74,7 +74,19 @@ export class SearchDilemmasUseCase implements SearchDilemmas {
       ...(after !== undefined && { after }),
     });
     return {
-      dilemmas: summaries.map(({ id, ...summary }) => ({ dilemmaId: id, ...summary })),
+      dilemmas: summaries.map((summary) => ({
+        dilemmaId: summary.id,
+        version: summary.version,
+        text: summary.text,
+        minimumAge: summary.minimumAge,
+        category: summary.category,
+        tags: summary.tags,
+        optionCount: summary.optionCount,
+        compromising: summary.compromising,
+        type: summary.type,
+        scale: summary.scale,
+        hasGap: summary.hasGap,
+      })),
       ...(next !== undefined && { next }),
     };
   }

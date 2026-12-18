@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryDailyRequests } from '../../../adapters/in-memory/in-memory-daily-requests.ts';
 import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
+import { InMemoryWorldResultRepository } from '../../../adapters/in-memory/in-memory-world-result-repository.ts';
 import { LanguageTagTranslator } from '../../../adapters/in-memory/language-tag-translator.ts';
 import { ScriptedDilemmaReviewer } from '../../../adapters/in-memory/scripted-dilemma-reviewer.ts';
 import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id-generator.ts';
@@ -12,7 +13,11 @@ import { DilemmaInPlayError } from '../../errors/dilemma-in-play.error.ts';
 import { DilemmaNotFoundError } from '../../errors/dilemma-not-found.error.ts';
 import { DilemmaRejectedByFilterError } from '../../errors/dilemma-rejected-by-filter.error.ts';
 import type { DoubtfulVersion } from '../../ports/doubtful-dilemmas.port.ts';
-import type { PlayCounts, PlayedVersion } from '../../ports/played-dilemmas.port.ts';
+import type {
+  PlayCounts,
+  PlayedDilemmas,
+  PlayedVersion,
+} from '../../ports/played-dilemmas.port.ts';
 import {
   ApproveDilemmaVersionUseCase,
   RejectDilemmaVersionUseCase,
@@ -57,6 +62,14 @@ function setUp() {
   const counts: { value: PlayCounts; asked: PlayedVersion[][] } = {
     value: { games: 0, answers: 0, reactions: [], currentAnswers: [] },
     asked: [],
+  };
+  const played: PlayedDilemmas = {
+    countsOf: async (current) => {
+      counts.asked.push([...current]);
+      return counts.value;
+    },
+    likesAndAnswersOf: async () => [],
+    likesOf: async () => [],
   };
   const ports = {
     repository,
@@ -131,14 +144,9 @@ function setUp() {
       reports: { anyReported: async (ids) => ids.some((id) => reported.has(id)) },
       rounds,
     }),
-    list: new ListMyDilemmasUseCase(repository),
+    list: new ListMyDilemmasUseCase(repository, played),
     moderate: new ModerateDilemmaUseCase(repository, LANGUAGES, rounds),
-    get: new GetMyDilemmaUseCase(repository, {
-      countsOf: async (current) => {
-        counts.asked.push([...current]);
-        return counts.value;
-      },
-    }),
+    get: new GetMyDilemmaUseCase(repository, played, new InMemoryWorldResultRepository()),
   };
 }
 
@@ -828,6 +836,7 @@ describe('GetMyDilemmaUseCase', () => {
         { reaction: 'TestD', count: 2 },
       ],
       voteSplit: null,
+      byLanguage: [],
     });
     const translations = await repository.findTranslationsOf(dilemmaId);
     expect(counts.asked[0]).toHaveLength(translations.length + 1);

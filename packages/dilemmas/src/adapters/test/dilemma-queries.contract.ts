@@ -251,6 +251,9 @@ export function describeDilemmaQueriesContract(
         expect(summaries).toEqual([
           {
             id: 'TestDilemmaId',
+            publicId: 'TestDilemmaPublicId',
+            originalId: 'TestDilemmaId',
+            createdAt: expect.any(Date),
             version: 2,
             text: 'TestRevisedText',
             minimumAge: 18,
@@ -263,6 +266,21 @@ export function describeDilemmaQueriesContract(
             hasGap: true,
           },
         ]);
+      });
+
+      it('should tell when each dilemma was created, a later one after an earlier one', async () => {
+        // Arrange
+        const { repository, queries } = await create();
+        await repository.save(catalogDilemma('TestOlderDilemma'));
+        await repository.save(catalogDilemma('TestNewerDilemma'));
+
+        // Act
+        const { summaries } = await queries.search(EVERYONE, ALL);
+
+        // Assert
+        const createdAt = (id: string) =>
+          summaries.find((summary) => summary.id === id)!.createdAt.getTime();
+        expect(createdAt('TestNewerDilemma')).toBeGreaterThan(createdAt('TestOlderDilemma'));
       });
 
       it('should find the public dilemmas with that status, by id', async () => {

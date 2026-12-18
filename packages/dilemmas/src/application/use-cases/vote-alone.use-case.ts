@@ -1,6 +1,6 @@
 import { ballotOf } from '../ballot.ts';
 import { AlreadyVotedError } from '../errors/already-voted.error.ts';
-import { openByLink } from '../open-by-link.ts';
+import { openByLink, openToVoteAloneFromCatalog } from '../open-by-link.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { WorldResultRepository } from '../ports/world-result-repository.port.ts';
 
@@ -10,13 +10,20 @@ export interface VoteAloneInput {
   /** The dilemma, by the public id of the link that opened it, in its language. */
   readonly publicId: string;
   readonly optionId: string;
+  /**
+   * When the player votes it from the catalog, and whether they are under 18: then also one for
+   * adults to someone of 18 or over, and a compromising one or one in exploration, but never one
+   * with the gap.
+   */
+  readonly fromCatalog?: { readonly underEighteen: boolean };
 }
 
 /**
  * Counts a vote alone for the world result of the dilemma, with those of its translations: once
  * for each identity and version of the original (AlreadyVotedError the second time). Only for a
- * dilemma a link of the public web leads to (DilemmaNotFoundError) and one of its options
- * (UnknownOptionError). Its option is not seen until the results are published.
+ * dilemma a link of the public web leads to, or the catalog for its vote alone (DilemmaNotFoundError,
+ * or DilemmaOnlyForAdultsError), and one of its options (UnknownOptionError). Its option is not seen
+ * until the results are published.
  */
 export class VoteAloneUseCase {
   readonly #dilemmaRepository: DilemmaRepository;
@@ -27,8 +34,15 @@ export class VoteAloneUseCase {
     this.#worldResults = worldResults;
   }
 
-  async execute({ identity, publicId, optionId }: VoteAloneInput): Promise<void> {
-    const ballot = ballotOf(await openByLink(this.#dilemmaRepository, publicId), optionId);
+  async execute({ identity, publicId, optionId, fromCatalog }: VoteAloneInput): Promise<void> {
+    const dilemma = fromCatalog
+      ? await openToVoteAloneFromCatalog(
+          this.#dilemmaRepository,
+          publicId,
+          fromCatalog.underEighteen,
+        )
+      : await openByLink(this.#dilemmaRepository, publicId);
+    const ballot = ballotOf(dilemma, optionId);
     if (!(await this.#worldResults.countVote(identity, ballot))) {
       throw new AlreadyVotedError(ballot.dilemmaId, ballot.version);
     }

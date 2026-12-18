@@ -83,6 +83,8 @@ describe('Dilemma.createPrivate', () => {
     expect(dilemma.canBeRead()).toBe(true);
     expect(dilemma.isPrivateOf('TestIdentity')).toBe(true);
     expect(dilemma.isPrivateOf('TestOther')).toBe(false);
+    expect(dilemma.isCreatedBy('TestIdentity')).toBe(true);
+    expect(dilemma.isCreatedBy('TestOther')).toBe(false);
   });
 
   it('should wait in review, out of the reach of players, when the filter finds it doubtful', () => {
