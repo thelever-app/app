@@ -92,9 +92,12 @@ Given('a player creating a room', async function (this: GameWorld) {
 });
 
 // From the public page of a dilemma, the visitor creates the room the screen offers to play it.
+// From the catalog or their dilemmas, the player creates the room the form offers to play it.
 When('creates the room', async function (this: GameWorld) {
   if (this.dilemmaToPlayWithTheGroup) await this.driver.createTheRoomOfTheDilemma();
-  else await this.host();
+  else if (this.dilemmaToPlayLive) {
+    this.roomOfTheFirstDilemma = await this.driver.createTheRoomWithTheFirstDilemma(this.player);
+  } else await this.host();
 });
 
 Then('the host is asked for a nickname', async function (this: GameWorld) {

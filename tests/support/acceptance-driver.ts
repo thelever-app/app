@@ -131,10 +131,15 @@ import {
   type HistoryEntry,
   KeepHistoryUseCase,
   MergeIdentityUseCase as MergeGameUseCase,
+  CountDilemmaPlaysUseCase,
+  CountLikesAndAnswersUseCase,
+  LikeFromCatalogUseCase,
+  ReportFromCatalogUseCase,
 } from '@thelever-app/game';
 import {
   InMemoryDilemmaCatalog,
   InMemoryDilemmaLikes,
+  InMemoryDilemmaPlays,
   InMemoryGameRepository,
   ManualClock,
   InMemoryPlayerNotifier,
@@ -171,6 +176,7 @@ import {
   RejectDilemmaVersionUseCase,
   Dilemma,
   FindCandidatesUseCase,
+  LikeableFromCatalogUseCase,
   DilemmaNotFoundError,
   DilemmaOnlyForAdultsError,
   GetDilemmaPreviewUseCase,
@@ -189,6 +195,8 @@ import {
   ForgetWorldRankingOfUseCase,
   MergeIdentityUseCase as MergeDilemmasUseCase,
   WithdrawWorldNicknameUseCase,
+  ExploreCatalogUseCase,
+  GetCatalogDilemmaUseCase,
 } from '@thelever-app/dilemmas';
 import {
   EraseAnalyticsDataUseCase,
@@ -274,7 +282,10 @@ import {
   ModerationNicknameReports,
   PublishedDilemmasCatalog,
 } from '@thelever-app/integrations/game';
-import { ModerationWorldNicknameReports } from '@thelever-app/integrations/dilemmas';
+import {
+  GamePlayedDilemmas,
+  ModerationWorldNicknameReports,
+} from '@thelever-app/integrations/dilemmas';
 import {
   CatalogDilemmasForModeration,
   RoomNicknamesForModeration,
@@ -328,7 +339,14 @@ import type {
   ClassificationPart,
   AnswerPlan,
   CardView,
+  CatalogDilemmaView,
   CatalogEntry,
+  CatalogRowView,
+  CatalogSearch,
+  HomeDilemmasView,
+  MyDilemmaTabsView,
+  MyDilemmasSearch,
+  RoomOfTheFirstDilemmaView,
   MarkedDilemma,
   ContentChoices,
   OpenSettingsView,
@@ -402,6 +420,7 @@ import type {
 import {
   CANDIDATES_PER_ROUND,
   catalogEntryOf,
+  loadTestDilemmas,
   EXPLORATION_SLOTS,
   explorationSlotsFor,
   roundsForAGameOf,
@@ -679,7 +698,11 @@ interface SendScreen {
   fromAnother: boolean;
   /** The dilemma of a result the steps came with, for the first round, and which result it is. */
   dilemma:
-    { readonly dilemmaId: string; readonly from: 'daily' | 'room' | 'sent-game' } | undefined;
+    | {
+        readonly dilemmaId: string;
+        readonly from: 'daily' | 'room' | 'sent-game' | 'catalog' | 'my-dilemmas';
+      }
+    | undefined;
   /** Whether the sender closes the share sheet on sending, which only the device knows. */
   closesTheShareSheet: boolean;
   /** The game sent from these steps, and whether its link was shared. */
@@ -734,6 +757,33 @@ function withoutTheGap({
 }
 
 const SOMEONE_ELSE = 'Someone else';
+/** Test data: another one. */
+const SOMEONE_MORE = 'Someone more';
+
+/** How many dilemmas the first page of the catalog brings, as the room server asks for them. */
+const CATALOG_PAGE_SIZE = 20;
+
+/** Where the detail of a dilemma of the catalog links to: the web form of illegal content. */
+const ILLEGAL_CONTENT_FORM = '/denunciar';
+
+/** Test data: the reaction each game of other players gives a dilemma, in turn. */
+const PLAYED_REACTIONS = ['😂', '😮', '🤔'] as const;
+
+/**
+ * The ambience the steps to send a game come with from a dilemma, as the screen presets it: a
+ * compromising one needs no filters, one for adults Spicy; any other, the sender chooses.
+ */
+function ambienceToSend({
+  minimumAge,
+  compromising,
+}: {
+  readonly minimumAge: number;
+  readonly compromising: boolean;
+}): Ambience | 'custom' {
+  const adult = minimumAge === 18;
+  if (compromising) return adult ? 'spicy-no-filter' : 'classic-no-filter';
+  return adult ? 'spicy' : 'custom';
+}
 
 /** Test data: the id of a link that leads to no sent game. */
 const UNKNOWN_SENT_GAME_ID = 'TestUnknownSentGame';
@@ -923,10 +973,20 @@ export class AcceptanceDriver implements GameDriver {
       new GetDilemmasUseCase(this.#dilemmaRepository),
       new SearchCatalogUseCase(this.#dilemmaRepository),
       new FindCandidatesUseCase(this.#dilemmaRepository),
+      new LikeableFromCatalogUseCase(this.#dilemmaRepository),
     ),
   );
   readonly #roomRepository = new InMemoryRoomRepository();
-  readonly #gameRepository = new InMemoryGameRepository();
+  /** What the games of the rooms and the sent games played of each dilemma, which outlives them. */
+  readonly #dilemmaPlays = new InMemoryDilemmaPlays();
+  readonly #gameRepository = new InMemoryGameRepository(this.#dilemmaPlays);
+  readonly #likes = new InMemoryDilemmaLikes();
+  /** How Dilemmas reads what Game keeps of how its dilemmas were played and liked. */
+  readonly #playedDilemmas = new GamePlayedDilemmas(
+    new CountDilemmaPlaysUseCase(this.#dilemmaPlays),
+    new CountLikesAndAnswersUseCase(this.#likes, this.#dilemmaPlays),
+    new ExportLikesUseCase(this.#likes),
+  );
   /** Kept with its concrete type to read what each player received. */
   readonly #notifier = new InMemoryPlayerNotifier();
   readonly #clock = new ManualClock();
@@ -985,11 +1045,17 @@ export class AcceptanceDriver implements GameDriver {
   /** «Mis dilemas», wired as in the room server, on the filter and the translator of the tests. */
   /** What each player asked the automatic filter for each day, for the daily limit. */
   readonly #dailyRequests = new InMemoryDailyRequests();
+  /** The world results, and what the visitor chose to vote alone, voted and saw of it. */
+  readonly #worldResults = new InMemoryWorldResultRepository(
+    async (id) => (await this.#dilemmaRepository.findById(id))?.version,
+  );
   readonly #myDilemmas = myDilemmasInMemory({
     dilemmaRepository: this.#dilemmaRepository,
     roomRepository: this.#roomRepository,
     gameRepository: this.#gameRepository,
-    privatePlays: this.#gameRepository,
+    dilemmaPlays: this.#dilemmaPlays,
+    likes: this.#likes,
+    worldResults: this.#worldResults,
     moderation: this.#moderation,
     moderatedDilemmas: this.#moderationCatalog,
     notifier: this.#notifier,
@@ -1025,6 +1091,23 @@ export class AcceptanceDriver implements GameDriver {
   readonly #roundTakenTold = new Map<string, number>();
   /** Who was told the team will review what they reported. */
   readonly #toldOfReview = new Set<string>();
+  /** The dilemma whose form to create a room each player has open, from the catalog or their dilemmas. */
+  readonly #firstDilemmaToPlay = new Map<
+    string,
+    {
+      readonly dilemmaId: string;
+      readonly language: string;
+      readonly minimumAge: number;
+      readonly compromising: boolean;
+    }
+  >();
+  /** How many games of other players the scenario made up. */
+  #gamesOfOthers = 0;
+  readonly #exploreCatalog = new ExploreCatalogUseCase(
+    this.#dilemmaRepository,
+    this.#dilemmaRepository,
+    this.#playedDilemmas,
+  );
   #noticeAcknowledged = false;
   /** The first access of each identity and the documents it accepted, in Identity and Consent. */
   readonly #firstAccesses = new InMemoryFirstAccessRepository();
@@ -1106,7 +1189,6 @@ export class AcceptanceDriver implements GameDriver {
   readonly #seals = new Map<string, Seal>();
   /** The player of the visitor in the room they created from a public page. */
   #visitorHostId: string | undefined;
-  readonly #likes = new InMemoryDilemmaLikes();
   /** Whether each player turned on the nicknames of the others on the card they have open. */
   readonly #namesOnTheCard = new Set<string>();
   /** The Dilemmas context, for what the curation team does: Game reads its own test catalog. */
@@ -1132,10 +1214,6 @@ export class AcceptanceDriver implements GameDriver {
   #dilemmaToPlay: GetDilemmaPreviewOutput | undefined;
   /** The language the link from the public web opens the app in. */
   #appLanguage: DilemmaLanguage | undefined;
-  /** The world results, and what the visitor chose to vote alone, voted and saw of it. */
-  readonly #worldResults = new InMemoryWorldResultRepository(
-    async (id) => (await this.#dilemmaRepository.findById(id))?.version,
-  );
   #dilemmaToVote: GetDilemmaPreviewOutput | undefined;
   /** Whether the app the visitor opened by a link said the dilemma to vote is not available. */
   #dilemmaToVoteUnavailable = false;
@@ -1145,7 +1223,7 @@ export class AcceptanceDriver implements GameDriver {
   #worldResultSeen: GetWorldResultOutput | undefined;
   #visitorRoomId: string | undefined;
   /** The sent games, and what the steps to send and the link of each device hold. */
-  readonly #sentGames = new InMemorySentGameRepository();
+  readonly #sentGames = new InMemorySentGameRepository(this.#dilemmaPlays);
   readonly #sendScreens = new Map<string, SendScreen>();
   readonly #sentGameScreens = new Map<string, SentGameScreen>();
   /** The sent game of the scenario, and the last one any device sent. */
@@ -1397,7 +1475,8 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async start(): Promise<void> {
-    // Nothing to prepare: the constructor already built a fresh set of adapters for this scenario.
+    // Dilemmas keeps the dilemmas of the tests too, as the database of the room server does.
+    await loadTestDilemmas(this.#dilemmaRepository);
   }
 
   async stop(): Promise<void> {
@@ -3023,7 +3102,7 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async likesCountedFor(position: number): Promise<number> {
-    return this.#likes.weightOf(await this.#dilemmaIdAt(position));
+    return this.#likes.countOf(await this.#dilemmaIdAt(position));
   }
 
   async likedBefore(player: string, position: number): Promise<void> {
@@ -3172,7 +3251,7 @@ export class AcceptanceDriver implements GameDriver {
       minimumAge = 16,
       compromising = false,
     }: { readonly minimumAge?: 16 | 18; readonly compromising?: boolean } = {},
-  ): Promise<void> {
+  ): Promise<string> {
     const number = this.#curatedCatalog.approved.length + this.#curatedCatalog.discarded.length + 1;
     this.#publicNumbers.set(name, number);
     this.#curatedCatalog.approved.push({
@@ -3190,6 +3269,7 @@ export class AcceptanceDriver implements GameDriver {
       fixedOrder: false,
     });
     await this.#importCatalog.execute();
+    return `dlm-${number}`;
   }
 
   /**
@@ -3589,6 +3669,7 @@ export class AcceptanceDriver implements GameDriver {
       new GetDilemmasUseCase(this.#dilemmaRepository),
       new SearchCatalogUseCase(this.#dilemmaRepository),
       new FindCandidatesUseCase(this.#dilemmaRepository),
+      new LikeableFromCatalogUseCase(this.#dilemmaRepository),
     );
     const { roomId, hostId } = await new CreateRoomUseCase(
       this.#roomRepository,
@@ -4356,17 +4437,83 @@ export class AcceptanceDriver implements GameDriver {
     }).success;
   }
 
-  async myDilemmasSeenBy(player: string): Promise<MyDilemmaView[]> {
+  /** The private tab, then the public one, each with what the search of the screen finds in it. */
+  async myDilemmasSeenBy(player: string, search: MyDilemmasSearch = {}): Promise<MyDilemmaView[]> {
     const listed = await this.#myDilemmas.listMyDilemmas.execute({
       identity: this.#playerCalled(player).identity,
     });
-    return listed.map(({ dilemmaId, text, status, changesInReview, hasGap }) => ({
+    const text = search.text?.replace(/^#/, '').toLowerCase();
+    return (['private', 'public'] as const).flatMap((tab) =>
+      listed
+        .filter((dilemma) => dilemma.visibility === tab)
+        .filter((dilemma) => !search.category || dilemma.category === search.category)
+        .filter(
+          (dilemma) =>
+            !text ||
+            dilemma.text.toLowerCase().includes(text) ||
+            dilemma.tags.some((tag) => tag.toLowerCase().includes(text)),
+        )
+        .map(({ dilemmaId, text: question, status, changesInReview, hasGap, visibility }) => ({
+          dilemmaId,
+          question,
+          status,
+          changesInReview,
+          hasGap,
+          visibility,
+        })),
+    );
+  }
+
+  /** A tab is flagged when one of its dilemmas was rejected, which only its creator can fix. */
+  async myDilemmaTabsSeenBy(player: string): Promise<MyDilemmaTabsView> {
+    const mine = await this.myDilemmasSeenBy(player);
+    const flagged = (tab: 'private' | 'public') =>
+      mine.some(({ visibility, status }) => visibility === tab && status === 'rejected');
+    return { private: flagged('private'), public: flagged('public') };
+  }
+
+  /** What the home is built from: the dilemmas of the player and whether one was rejected. */
+  async homeDilemmasSeenBy(player: string): Promise<HomeDilemmasView> {
+    const mine = this.#introduce(player).email ? await this.myDilemmasSeenBy(player) : [];
+    return {
+      mine:
+        mine.length === 0
+          ? null
+          : {
+              count: mine.length,
+              needsYourReview: mine.some(({ status }) => status === 'rejected'),
+            },
+      create: true,
+    };
+  }
+
+  /** Publishing does not exist yet: the dilemma is written public, in the general catalog. */
+  async publishInTheCatalog(creator: string, dilemmaId: string): Promise<void> {
+    const dilemma = await this.#dilemmaRepository.findById(dilemmaId);
+    if (!dilemma) throw new Error(`${creator} has no dilemma ${dilemmaId}`);
+    const snapshot = dilemma.toSnapshot();
+    await this.#dilemmaRepository.save(
+      Dilemma.restore({
+        ...snapshot,
+        visibility: 'public',
+        version: { ...snapshot.version, status: 'in-catalog' },
+      }),
+    );
+  }
+
+  async playMyDilemma(player: string, dilemmaId: string): Promise<void> {
+    const dilemma = await this.myDilemmaSeenBy(player, dilemmaId);
+    if (!dilemma.playable) throw new Error(`The page of ${dilemmaId} offers no way to play it`);
+    this.#firstDilemmaToPlay.set(player, dilemma);
+  }
+
+  async sendMyDilemma(player: string, dilemmaId: string): Promise<void> {
+    const dilemma = await this.myDilemmaSeenBy(player, dilemmaId);
+    if (!dilemma.playable) throw new Error(`The page of ${dilemmaId} offers no way to send it`);
+    await this.#toSendFromAResult(player, ambienceToSend(dilemma), {
       dilemmaId,
-      question: text,
-      status,
-      changesInReview,
-      hasGap,
-    }));
+      from: 'my-dilemmas',
+    });
   }
 
   async myDilemmaSeenBy(player: string, dilemmaId: string): Promise<MyDilemmaDetailView> {
@@ -4385,6 +4532,7 @@ export class AcceptanceDriver implements GameDriver {
       status: dilemma.status,
       changesInReview: dilemma.changesInReview !== null,
       hasGap: listed?.hasGap ?? false,
+      visibility: dilemma.visibility,
       version: dilemma.version,
       options: dilemma.options.map(({ text }) => text),
       category: dilemma.category,
@@ -4402,6 +4550,21 @@ export class AcceptanceDriver implements GameDriver {
       answers: dilemma.statistics.answers,
       topReactions: dilemma.statistics.topReactions.map(({ reaction }) => reaction),
       voteSplit: dilemma.statistics.voteSplit?.percentages ?? null,
+      byLanguage:
+        dilemma.visibility === 'public'
+          ? dilemma.statistics.byLanguage.map((figures) => ({
+              language: LanguageDto.parse(figures.language),
+              games: figures.games,
+              answers: figures.answers,
+              likes: figures.likes,
+              topReactions: figures.topReactions.map(({ reaction }) => reaction),
+            }))
+          : null,
+      // As its page offers it: a private one games play, or a public one still in the catalog.
+      playable:
+        dilemma.visibility === 'private'
+          ? dilemma.status === 'private'
+          : dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration',
     };
   }
 
@@ -4479,7 +4642,7 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async answersToVersion(dilemmaId: string, version: number): Promise<number> {
-    const { currentAnswers } = await this.#gameRepository.countsOf([{ dilemmaId, version }]);
+    const { currentAnswers } = await this.#dilemmaPlays.countsOf([{ dilemmaId, version }]);
     return currentAnswers.length;
   }
 
@@ -4514,6 +4677,225 @@ export class AcceptanceDriver implements GameDriver {
       if (await this.#likes.hasLiked(identity, dilemmaId)) count += 1;
     }
     return count;
+  }
+
+  async likeFromCatalog(player: string, dilemmaId?: string): Promise<string> {
+    const { identity } = this.#playerCalled(player);
+    const liked = dilemmaId ?? (await this.#firstOfTheCatalogNotCreatedBy(identity));
+    await new LikeFromCatalogUseCase(
+      this.#catalog,
+      this.#likes,
+      this.#sealProvider,
+      this.#clock,
+    ).execute({ identity, dilemmaId: liked, liked: true });
+    return liked;
+  }
+
+  /**
+   * The first dilemma of the catalog in Spanish, the best rated first, that the identity did not
+   * create and a room of Classic plays: for everyone, not compromising and without the gap.
+   */
+  async #firstOfTheCatalogNotCreatedBy(identity: string): Promise<string> {
+    const { dilemmas } = await new ExploreCatalogUseCase(
+      this.#dilemmaRepository,
+      this.#dilemmaRepository,
+      this.#playedDilemmas,
+    ).execute({ identity, language: 'es', underEighteen: false, order: 'best', size: 50 });
+    const found = dilemmas.find(
+      (row) => !row.own && row.minimumAge === 16 && !row.compromising && !row.hasGap,
+    );
+    if (!found) throw new Error('The catalog has no dilemma the player did not create');
+    return found.dilemmaId;
+  }
+
+  async likeGivenTo(player: string, dilemmaId: string): Promise<'game' | 'catalog' | undefined> {
+    const { identity } = this.#playerCalled(player);
+    const likes = await this.#likes.likesOf(identity);
+    return likes.find((like) => like.dilemmaId === dilemmaId)?.givenIn;
+  }
+
+  async likeInTheRevealAfterPlaying(player: string, dilemmaId: string): Promise<void> {
+    await this.#inARoomOfTheirOwn(player, 2, async (players) => {
+      await this.setRounds(player, [{ origin: 'specific' }]);
+      assert(await this.chooseRoundDilemma(player, 1, dilemmaId), 'it cannot be put');
+      await this.startGame(player);
+      for (const other of players) await this.reconnect(other);
+      const { dilemmas } = await this.#gameStateOf(player);
+      const [first] = dilemmas[0]?.options ?? [];
+      for (const other of players) await this.answer(other, { vote: first!.text });
+      if (!(await this.revealSeenBy(player))) await this.revealEarly(player);
+      await this.like(player);
+    });
+  }
+
+  /** The first page of what the room server answers the catalog with, in Spanish. */
+  async catalogSeenBy(player: string, search: CatalogSearch = {}): Promise<CatalogRowView[]> {
+    const { identity } = this.#playerCalled(player);
+    const { dilemmas } = await this.#exploreCatalog.execute({
+      identity,
+      language: 'es',
+      underEighteen: await this.#isUnderEighteen(identity),
+      order: 'best',
+      ...(search.text !== undefined && { text: search.text }),
+      ...(search.category !== undefined && { categories: [search.category] }),
+      size: CATALOG_PAGE_SIZE,
+    });
+    return dilemmas.map((row) => ({
+      dilemmaId: row.dilemmaId,
+      text: row.text,
+      category: row.category,
+      tags: row.tags,
+      minimumAge: row.minimumAge,
+      own: row.own,
+      // As the screen offers it: «Buen dilema» on every dilemma but those of the player.
+      likeable: !row.own,
+    }));
+  }
+
+  async catalogDilemmaSeenBy(player: string, dilemmaId: string): Promise<CatalogDilemmaView> {
+    const dilemma = await this.#catalogDilemmaFor(player, dilemmaId);
+    const { statistics } = dilemma;
+    return {
+      games: statistics.games,
+      answers: statistics.answers,
+      likes: statistics.likes,
+      topReactions: statistics.topReactions.map(({ reaction }) => reaction),
+      // The room server sends no vote split and no creator, so the screen has none to show.
+      showsTheVotes: 'voteSplit' in statistics,
+      showsTheCreator: 'creator' in dilemma || 'nickname' in dilemma,
+      canVoteAlone: !dilemma.hasGap,
+      illegalContentForm: ILLEGAL_CONTENT_FORM,
+    };
+  }
+
+  /** Their own dilemma opens on their dilemmas, which show how it is doing in each language. */
+  async howItIsDoingFromTheCatalog(player: string, dilemmaId: string): Promise<boolean> {
+    const { own } = await this.#catalogDilemmaFor(player, dilemmaId);
+    if (!own) return false;
+    const { byLanguage } = await this.myDilemmaSeenBy(player, dilemmaId);
+    return (byLanguage?.length ?? 0) > 0;
+  }
+
+  /** Kept as Game keeps what each game played, one game each. */
+  async playedByOthers(dilemmaId: string, answers: readonly number[]): Promise<void> {
+    const dilemma = await this.#dilemmaRepository.findById(dilemmaId);
+    if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId}`);
+    const { number: version, options } = dilemma.toSnapshot().version;
+    for (const [game, count] of answers.entries()) {
+      this.#dilemmaPlays.keep(`played-by-others-${++this.#gamesOfOthers}`, [
+        {
+          dilemmaId,
+          version,
+          positions: Array.from({ length: count }, (_, index) => index % options.length),
+          reactions: [PLAYED_REACTIONS[game % PLAYED_REACTIONS.length]!],
+        },
+      ]);
+    }
+  }
+
+  async playFromTheCatalog(player: string, dilemmaId: string): Promise<void> {
+    const dilemma = await this.#catalogDilemmaFor(player, dilemmaId);
+    this.#firstDilemmaToPlay.set(player, dilemma);
+  }
+
+  /** The form comes with the ambience the dilemma needs, as the screen presets it. */
+  async createTheRoomWithTheFirstDilemma(player: string): Promise<RoomOfTheFirstDilemmaView> {
+    const dilemma = this.#firstDilemmaToPlay.get(player);
+    if (!dilemma) throw new Error(`${player} has no form to create a room with a dilemma`);
+    const { identity } = this.#introduce(player);
+    const adult = dilemma.minimumAge === 18;
+    const { roomId } = await this.#createRoom.execute({
+      ambience: dilemma.compromising
+        ? adult
+          ? 'spicy-no-filter'
+          : 'classic-no-filter'
+        : adult
+          ? 'spicy'
+          : 'classic',
+      hostNickname: player,
+      hostIdentity: identity,
+      hostAvatar: { face: 'face-01', hair: 'hair-01', color: 'mustard' },
+      dilemmaLanguage: dilemma.language,
+      firstRoundDilemmaId: dilemma.dilemmaId,
+    });
+    const room = await this.#roomRepository.findById(roomId);
+    if (!room) throw new Error(`${player} created no room`);
+    const [first] = room.settings.rounds;
+    const chosen = room.chosenDilemmas.find(({ roundId }) => roundId === first?.id);
+    return {
+      variant: room.settings.variant,
+      compromisingDilemmas: room.settings.compromisingDilemmas,
+      firstDilemma: first?.origin === 'specific' ? chosen?.dilemmaId : undefined,
+    };
+  }
+
+  async sendFromTheCatalog(player: string, dilemmaId: string): Promise<void> {
+    const dilemma = await this.#catalogDilemmaFor(player, dilemmaId);
+    await this.#toSendFromAResult(player, ambienceToSend(dilemma), {
+      dilemmaId,
+      from: 'catalog',
+    });
+  }
+
+  async voteAloneFromTheCatalog(player: string, dilemmaId: string): Promise<boolean> {
+    const { identity } = this.#introduce(player);
+    const dilemma = await this.#catalogDilemmaFor(player, dilemmaId);
+    if (dilemma.hasGap) return false;
+    const fromCatalog = { underEighteen: await this.#isUnderEighteen(identity) };
+    const optionId = dilemma.options[0]!.optionId;
+    try {
+      await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
+        identity,
+        publicId: dilemma.publicId,
+        optionId,
+        fromCatalog,
+      });
+      await new GetWorldResultUseCase(this.#dilemmaRepository, this.#worldResults).execute({
+        publicId: dilemma.publicId,
+        optionId,
+        prediction: dilemma.options.map((option, at) => ({
+          optionId: option.optionId,
+          share: at === 0 ? 50 : Math.floor(50 / (dilemma.options.length - 1)),
+        })),
+        fromCatalog,
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof DilemmaOnlyForAdultsError) return false;
+      throw error;
+    }
+  }
+
+  async reportFromTheCatalog(player: string, dilemmaId: string): Promise<ReportedDilemma> {
+    const { identity } = this.#introduce(player);
+    const dilemma = await this.#catalogDilemmaFor(player, dilemmaId);
+    await new ReportFromCatalogUseCase(
+      this.#catalog,
+      new ModerationDilemmaReports(this.#moderation.receiveDilemmaReport),
+      this.#clock,
+    ).execute({ identity, dilemmaId, reason: 'confusing', language: dilemma.language });
+    this.#toldOfReview.add(player);
+    return { dilemmaId, text: dilemma.text };
+  }
+
+  catalogAdsSeenBy(): Promise<{ readonly rows: number; readonly adsAfter: readonly number[] }> {
+    throw new Error('Only the device shows ads: the scenario must be @screen');
+  }
+
+  /** The detail of the dilemma, as the room server answers it to `player`. */
+  async #catalogDilemmaFor(player: string, dilemmaId: string) {
+    const { identity } = this.#introduce(player);
+    const dilemma = await this.#dilemmaRepository.findById(dilemmaId);
+    if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId}`);
+    return new GetCatalogDilemmaUseCase(
+      this.#dilemmaRepository,
+      this.#playedDilemmas,
+      this.#worldResults,
+    ).execute({
+      publicId: dilemma.publicId,
+      identity,
+      underEighteen: await this.#isUnderEighteen(identity),
+    });
   }
 
   async keptForTheReport(dilemmaId: string): Promise<boolean> {
@@ -6144,7 +6526,8 @@ export class AcceptanceDriver implements GameDriver {
     const screen = this.#sendScreenOf(sender);
     const game = await this.#tryToSend(
       sender,
-      screen.members.length > 0 ? {} : { members: [SOMEONE_ELSE] },
+      // Two others, as an anonymous game needs.
+      screen.members.length > 0 ? {} : { members: [SOMEONE_ELSE, SOMEONE_MORE] },
     );
     const [first] = game.settings.play.rounds;
     if (!first) throw new Error('The game to send has no rounds');

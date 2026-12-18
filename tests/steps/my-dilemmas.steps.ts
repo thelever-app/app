@@ -1,16 +1,21 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
+import type { Category } from '@thelever-app/game';
 import type {
   DilemmaDraft,
   DilemmaNotReviewedView,
   DilemmaTrait,
+  HomeDilemmasView,
   MyDilemmaDetailView,
+  MyDilemmaView,
   MyDilemmaStatusView,
   SaveDilemmaOutcome,
   StatementOfReasonsView,
 } from '../support/driver.ts';
 import { SPELLING_OF_THE_TESTS } from '../support/acceptance-my-dilemmas.ts';
+import { categoryNamed } from '../support/scenario-words.ts';
 import { SOMEONE, type GameWorld } from '../support/world.ts';
+import { inTwoGames } from './explore-the-catalog.steps.ts';
 
 /** The gap the scenarios put in a dilemma about someone in the group. */
 const GAP = 'someone in the group';
@@ -367,9 +372,9 @@ Given(
 );
 
 When('the player opens their dilemmas', async function (this: GameWorld) {
-  this.dilemmas = (await this.driver.myDilemmasSeenBy(this.player)).map(
-    ({ dilemmaId }) => dilemmaId,
-  );
+  const seen = await this.driver.myDilemmasSeenBy(this.player);
+  seenIn.set(this, seen);
+  this.dilemmas = seen.map(({ dilemmaId }) => dilemmaId);
 });
 
 Then(
@@ -381,6 +386,197 @@ Then(
     );
   },
 );
+
+// The tabs, the search and the home
+
+/** The dilemmas of the player as their list showed them last, in order. */
+const seenIn = new WeakMap<GameWorld, readonly MyDilemmaView[]>();
+
+/** The dilemmas a step created, by what tells them apart in the scenario. */
+const createdIn = new WeakMap<GameWorld, Map<string, string[]>>();
+
+function created(world: GameWorld, which: string): string[] {
+  let kept = createdIn.get(world);
+  if (!kept) {
+    kept = new Map();
+    createdIn.set(world, kept);
+  }
+  let ids = kept.get(which);
+  if (!ids) {
+    ids = [];
+    kept.set(which, ids);
+  }
+  return ids;
+}
+
+function seenOf(world: GameWorld): readonly MyDilemmaView[] {
+  const seen = seenIn.get(world);
+  assert.ok(seen, 'The player has not opened their dilemmas');
+  return seen;
+}
+
+/** What the home of the player showed of their dilemmas, last time they opened it. */
+const homeIn = new WeakMap<GameWorld, HomeDilemmasView>();
+
+function homeOf(world: GameWorld): HomeDilemmasView {
+  const home = homeIn.get(world);
+  assert.ok(home, 'The player has not opened the home');
+  return home;
+}
+
+/** The categories a dilemma of the player is classified in, by the traits the automatic filter answers to. */
+const TRAITS_OF_THE_CATEGORY: Readonly<Partial<Record<Category, readonly DilemmaTrait[]>>> = {
+  honesty: [],
+  loyalty: ['loyalty'],
+};
+
+Given(
+  /^the player has (\d+) private dilemmas? and (\d+) public dilemmas?$/,
+  async function (this: GameWorld, privates: string, publics: string) {
+    for (let index = 0; index < Number(privates); index += 1) {
+      created(this, 'private').push(await createsADilemma(this, this.player));
+    }
+    for (let index = 0; index < Number(publics); index += 1) {
+      const dilemmaId = await createsADilemma(this, this.player);
+      await this.driver.publishInTheCatalog(this.player, dilemmaId);
+      created(this, 'public').push(dilemmaId);
+    }
+  },
+);
+
+Then(
+  /^the (private|public) tab shows the (?:(\d+) private dilemmas|public dilemma)$/,
+  function (this: GameWorld, tab: string, count: string | null) {
+    const shown = seenOf(this)
+      .filter(({ visibility }) => visibility === tab)
+      .map(({ dilemmaId }) => dilemmaId);
+    const expected = created(this, tab);
+    if (count !== null) assert.equal(expected.length, Number(count));
+    assert.deepEqual([...shown].sort(), [...expected].sort());
+  },
+);
+
+Given(
+  'the player has a private dilemma about {string} and another about {string}',
+  async function (this: GameWorld, first: string, second: string) {
+    for (const word of [first, second]) {
+      created(this, word).push(
+        await createsADilemma(this, this.player, { question: `TestQuestion ${word}` }),
+      );
+    }
+  },
+);
+
+When(
+  'the player searches their dilemmas for {string}',
+  async function (this: GameWorld, text: string) {
+    seenIn.set(this, await this.driver.myDilemmasSeenBy(this.player, { text }));
+  },
+);
+
+Then('the player only sees the dilemma about {string}', function (this: GameWorld, word: string) {
+  assert.deepEqual(
+    seenOf(this).map(({ dilemmaId }) => dilemmaId),
+    created(this, word),
+  );
+});
+
+Given(
+  'the player has a private dilemma in {string} and another in {string}',
+  async function (this: GameWorld, first: string, second: string) {
+    for (const name of [first, second]) {
+      const traits = TRAITS_OF_THE_CATEGORY[categoryNamed(name)];
+      assert.ok(traits, `The automatic filter of the tests does not classify in ${name}`);
+      created(this, name).push(await createsADilemma(this, this.player, { traits }));
+    }
+  },
+);
+
+When(
+  'the player filters their dilemmas by the category {string}',
+  async function (this: GameWorld, name: string) {
+    seenIn.set(
+      this,
+      await this.driver.myDilemmasSeenBy(this.player, { category: categoryNamed(name) }),
+    );
+  },
+);
+
+Then('the player only sees the dilemma in {string}', function (this: GameWorld, name: string) {
+  assert.deepEqual(
+    seenOf(this).map(({ dilemmaId }) => dilemmaId),
+    created(this, name),
+  );
+});
+
+// Each dilemma is written and saved in the form, as the player does it.
+Given(
+  'the player has {int} dilemmas',
+  { timeout: 300_000 },
+  async function (this: GameWorld, count: number) {
+    for (let index = 0; index < count; index += 1) await createsADilemma(this, this.player);
+  },
+);
+
+Given('the player has no dilemmas', async function (this: GameWorld) {
+  await hasAnAccount(this, this.player);
+});
+
+When('the player opens the home', async function (this: GameWorld) {
+  homeIn.set(this, await this.driver.homeDilemmasSeenBy(this.player));
+});
+
+Then('the row of their dilemmas says {int} dilemmas', function (this: GameWorld, count: number) {
+  assert.equal(homeOf(this).mine?.count, count);
+});
+
+Then('the home does not show the row of their dilemmas', function (this: GameWorld) {
+  assert.equal(homeOf(this).mine, null);
+});
+
+Then('the home shows the row to create a dilemma', function (this: GameWorld) {
+  assert.equal(homeOf(this).create, true);
+});
+
+Given(
+  'a private dilemma of the player rejected by the curation team',
+  async function (this: GameWorld) {
+    const dilemmaId = await createsADilemma(this, this.player, { traits: ['doubtful'] });
+    await this.driver.teamDecides({ dilemmaId }, 'reject');
+  },
+);
+
+Then('the row of their dilemmas is flagged as needing their review', function (this: GameWorld) {
+  assert.equal(homeOf(this).mine?.needsYourReview, true);
+});
+
+Then(
+  'in their dilemmas, the private tab is flagged as needing their review',
+  async function (this: GameWorld) {
+    assert.deepEqual(await this.driver.myDilemmaTabsSeenBy(this.player), {
+      private: true,
+      public: false,
+    });
+  },
+);
+
+// Playing and sending from its page
+
+When('the player chooses to play it from its page', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  await this.driver.playMyDilemma(this.player, dilemmaId);
+  this.dilemmaToPlayLive = dilemmaId;
+});
+
+When('the player chooses to send it to a group from its page', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  await this.driver.sendMyDilemma(this.player, dilemmaId);
+  this.sending = { device: this.player, dilemmaId };
+});
+
+Then('the player cannot play it or send it to a group', function (this: GameWorld) {
+  assert.equal(before(this).playable, false);
+});
 
 // What the automatic filter does not approve
 
@@ -734,6 +930,35 @@ Given(
     await this.driver.playedInGames(this.player, dilemmaId, answersPerGame(games, answers));
     await keepsItAsItIs(this);
     assert.ok(before(this).voteSplit, 'The vote split is not shown');
+  },
+);
+
+Given(
+  'a public dilemma of the player that {int} people have answered',
+  async function (this: GameWorld, answers: number) {
+    const dilemmaId = await createsADilemma(this, this.player);
+    await this.driver.publishInTheCatalog(this.player, dilemmaId);
+    await this.driver.playedByOthers(dilemmaId, inTwoGames(answers));
+    playedIn.set(this, { games: 2, answers });
+  },
+);
+
+/** How many games and answers a step gave the public dilemma of the player. */
+const playedIn = new WeakMap<GameWorld, { readonly games: number; readonly answers: number }>();
+
+Then(
+  'the player sees its games, answers, likes and top reactions for each language',
+  async function (this: GameWorld) {
+    const played = playedIn.get(this);
+    assert.ok(played, 'No step played the dilemma');
+    const { byLanguage } = before(this);
+    assert.ok(byLanguage, 'It does not show how it is doing in each language');
+    const spanish = byLanguage.find(({ language }) => language === 'es');
+    assert.ok(spanish, 'It does not show how it is doing in Spanish');
+    assert.equal(spanish.games, played.games);
+    assert.equal(spanish.answers, played.answers);
+    assert.equal(spanish.likes, await this.driver.likesOf(myDilemmaOf(this).dilemmaId));
+    assert.ok(spanish.topReactions.length > 0, 'It shows no reactions');
   },
 );
 

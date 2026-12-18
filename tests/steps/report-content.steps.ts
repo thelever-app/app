@@ -165,6 +165,25 @@ Then('the issue contains no data about {string}', async function (this: GameWorl
   assert.equal(await this.driver.issuesMention(player), false);
 });
 
+// From the catalog
+
+When(
+  'the player reports a dilemma from its detail in the catalog',
+  async function (this: GameWorld) {
+    this.dilemmaId ||= await this.driver.catalogDilemmaNamed('TestDilemmaToReport');
+    const dilemma = await this.driver.reportFromTheCatalog(this.player, this.dilemmaId);
+    Object.assign(reported(this), {
+      dilemma,
+      reason: REASON_NAMES.confusing,
+      reporter: this.player,
+    });
+  },
+);
+
+Then('the player is told that the team will review it', async function (this: GameWorld) {
+  assert.ok(await this.driver.toldTheTeamWillReview(this.player));
+});
+
 Then(
   '{string} is told that the team will review it',
   async function (this: GameWorld, player: string) {

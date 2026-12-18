@@ -337,7 +337,7 @@ Feature: Create and manage my dilemmas
     Then its statistics show 4 games and 25 answers
     And the vote split is hidden until the new version reaches 20 answers
 
-  @ui @todo
+  @ui
   Scenario: The creator sees how a published dilemma is doing
     Given a public dilemma of the player that 35 people have answered
     When the player opens it in their dilemmas
@@ -369,6 +369,69 @@ Feature: Create and manage my dilemmas
     Given a public dilemma with 25 answers of which only 2 chose an option other than the majority
     When the player opens it in their dilemmas
     Then the player sees the number of answers but not how the votes split
+
+  @ui
+  Scenario: The dilemmas of the player are split into private and public
+    Given the player has 2 private dilemmas and 1 public dilemma
+    When the player opens their dilemmas
+    Then the private tab shows the 2 private dilemmas
+    And the public tab shows the public dilemma
+
+  @ui
+  Scenario: The player searches their dilemmas by text
+    Given the player has a private dilemma about "hermano" and another about "examen"
+    When the player searches their dilemmas for "hermano"
+    Then the player only sees the dilemma about "hermano"
+
+  @ui
+  Scenario: The player filters their dilemmas by category
+    Given the player has a private dilemma in "Loyalty" and another in "Honesty"
+    When the player filters their dilemmas by the category "Loyalty"
+    Then the player only sees the dilemma in "Loyalty"
+
+  @ui
+  Scenario: The home says how many dilemmas the player has
+    Given the player has 6 dilemmas
+    When the player opens the home
+    Then the row of their dilemmas says 6 dilemmas
+
+  @ui
+  Scenario: A player without dilemmas does not see the row of their dilemmas
+    Given the player has no dilemmas
+    When the player opens the home
+    Then the home does not show the row of their dilemmas
+    And the home shows the row to create a dilemma
+
+  @ui
+  Scenario: A rejected dilemma is flagged on the home and on its tab
+    Given a private dilemma of the player rejected by the curation team
+    When the player opens the home
+    Then the row of their dilemmas is flagged as needing their review
+    And in their dilemmas, the private tab is flagged as needing their review
+
+  @ui
+  Scenario: The player plays a private dilemma from its page
+    Given a private dilemma of the player
+    When the player chooses to play it from its page
+    And creates the room
+    Then the room has that dilemma in round 1
+
+  @ui
+  Scenario: The player sends a private dilemma to a group from its page
+    Given a private dilemma of the player
+    When the player chooses to send it to a group from its page
+    Then the game to send has that dilemma as its first round
+
+  @ui
+  Scenario Outline: A dilemma that is not approved cannot be played from its page
+    Given a private dilemma of the player <status>
+    When the player opens it in their dilemmas
+    Then the player cannot play it or send it to a group
+
+    Examples:
+      | status                        |
+      | in review                     |
+      | rejected by the curation team |
 
   @ui @todo
   Scenario: The player sees the status of their dilemmas

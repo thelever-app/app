@@ -64,13 +64,13 @@ Feature: Report content
     Background:
       Given a player who has completed the first access
 
-    @ui @todo
+    @ui
     Scenario: A player reports a dilemma from the catalog
       When the player reports a dilemma from its detail in the catalog
       Then an issue is created in the moderation repository with the id and text of the dilemma and the reason
       And the player is told that the team will review it
 
-    @ui @todo
+    @ui
     Scenario: The detail of a dilemma links to the illegal content form
       When the player opens a dilemma in the catalog
       Then the player can open the web form to report illegal content
