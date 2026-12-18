@@ -357,10 +357,11 @@ export interface Database {
     objects_to_analytics: boolean;
   };
   /**
-   * What each game played of each private dilemma it revealed, for the statistics of its creator:
-   * never who. No foreign key: it outlives the game and the room.
+   * What each game of a room and each sent game played of each dilemma it revealed, for the
+   * statistics and the rating of the dilemma: never who. No foreign key: it outlives the game.
    */
-  private_dilemma_plays: {
+  dilemma_plays: {
+    /** The id of the game of a room, or of the sent game. */
     game_id: string;
     dilemma_id: string;
     version: number;
@@ -598,7 +599,7 @@ export interface Database {
   dilemma_likes: {
     identity: string;
     dilemma_id: string;
-    /** In the reveal of a game, or from the catalog, which weighs less. */
+    /** In the reveal of a game, or from the catalog. */
     given_in: 'game' | 'catalog';
     liked_at: Date;
     game_consent_version: string;
@@ -879,7 +880,7 @@ export type GameTables = Pick<
   | 'game_player_dilemmas'
   | 'answers'
   | 'reactions'
-  | 'private_dilemma_plays'
+  | 'dilemma_plays'
   | 'dilemma_likes'
   | 'sent_games'
   | 'sent_game_dilemmas'

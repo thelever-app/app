@@ -8,6 +8,7 @@ import { type Kysely, sql, type Transaction } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 import type { GameTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
+import { keepDilemmaPlays } from './postgres-dilemma-plays.ts';
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 
@@ -22,10 +23,15 @@ export class PostgresSentGameRepository implements SentGameRepository {
     this.#db = db;
   }
 
+  /** What it played of the dilemmas goes to rows of their own, without who, that outlive it. */
   async save(game: SentGame): Promise<void> {
+    const saveIn = async (db: Transaction<GameTables>) => {
+      await save(db, game.toSnapshot());
+      await keepDilemmaPlays(db, game.id, game.dilemmaPlays);
+    };
     const transaction = currentTransaction<GameTables>();
-    if (transaction) return save(transaction, game.toSnapshot());
-    await this.#db.transaction().execute((own) => save(own, game.toSnapshot()));
+    if (transaction) return saveIn(transaction);
+    await this.#db.transaction().execute(saveIn);
   }
 
   async findById(id: string): Promise<SentGame | undefined> {

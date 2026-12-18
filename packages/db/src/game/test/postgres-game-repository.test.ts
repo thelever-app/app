@@ -23,6 +23,7 @@ import { recordingReads } from '../../test/support/recording-reads.ts';
 import { roomOf, TEST_GAME_SETTINGS } from '../../test/support/rooms.ts';
 import { emptyTables, useTestDatabase } from '../../test/support/test-database.ts';
 import { PostgresDilemmaRepository } from '../../dilemmas/postgres-dilemma-repository.ts';
+import { PostgresDilemmaPlays } from '../postgres-dilemma-plays.ts';
 import { PostgresGameRepository } from '../postgres-game-repository.ts';
 import { PostgresRoomRepository } from '../postgres-room-repository.ts';
 import { inTransaction } from '../../transaction.ts';
@@ -65,6 +66,7 @@ describeGameRepositoryContract('PostgresGameRepository', async () => {
   for (const dilemma of dilemmas) await dilemmaRepository.save(dilemma);
   return {
     games: new PostgresGameRepository(database.db()),
+    plays: new PostgresDilemmaPlays(database.db()),
     rooms: new PostgresRoomRepository(database.db(), 'TestInstanceId'),
     dilemmas: dilemmas.map((dilemma) => ({
       dilemmaId: dilemma.id,

@@ -1,37 +1,30 @@
 import { isDeepStrictEqual } from 'node:util';
-import {
-  Game,
-  type GameRepository,
-  type GameSnapshot,
-  type PlayedVersion,
-  type PrivatePlay,
-  type PrivatePlayCounts,
-  type PrivatePlayQueries,
-} from '@thelever-app/game';
-import { type Insertable, type Kysely, sql, type Transaction } from 'kysely';
+import { Game, type GameRepository, type GameSnapshot, type DilemmaPlay } from '@thelever-app/game';
+import { type Insertable, type Kysely, type Transaction } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 import type { GameTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
+import { keepDilemmaPlays } from './postgres-dilemma-plays.ts';
 
 type AnswerRow = Insertable<GameTables['answers']>;
 type PlayerDilemmaRow = Insertable<GameTables['game_player_dilemmas']>;
 type PlayerRow = Insertable<GameTables['game_players']>;
 type ReactionRow = Insertable<GameTables['reactions']>;
 
-/** What a command read or saved of a game: the game and what it played of the private dilemmas. */
+/** What a command read or saved of a game: the game and what it played of the dilemmas. */
 interface KnownGame {
   readonly snapshot: GameSnapshot;
-  readonly privatePlays: readonly PrivatePlay[];
+  readonly dilemmaPlays: readonly DilemmaPlay[];
 }
 
 /**
  * A game in its rows. Inside a command, reading it locks the row of its room, the same lock every
  * command on that room takes, so commands on a room and on its games never overlap. A command
  * writes only the rows it changed since it read or saved the game: in a room of 50, one answer
- * is one row, not the 600 the game may hold. What it played of the private dilemmas goes to rows
- * of their own, without who, that outlive the game and the room.
+ * is one row, not the 600 the game may hold. What it played of the dilemmas goes to rows of their
+ * own, without who, that outlive the game and the room.
  */
-export class PostgresGameRepository implements GameRepository, PrivatePlayQueries {
+export class PostgresGameRepository implements GameRepository {
   readonly #db: Kysely<GameTables>;
   /** What each command last read or saved of each game, to compare with what it saves next. */
   readonly #known = new WeakMap<Transaction<GameTables>, Map<string, KnownGame>>();
@@ -41,7 +34,7 @@ export class PostgresGameRepository implements GameRepository, PrivatePlayQuerie
   }
 
   async save(game: Game): Promise<void> {
-    const current = { snapshot: game.toSnapshot(), privatePlays: game.privatePlays };
+    const current = { snapshot: game.toSnapshot(), dilemmaPlays: game.dilemmaPlays };
     const transaction = currentTransaction<GameTables>();
     if (!transaction) {
       await this.#db.transaction().execute((own) => this.#save(own, current, undefined));
@@ -66,43 +59,10 @@ export class PostgresGameRepository implements GameRepository, PrivatePlayQuerie
     if (transaction) {
       this.#remember(transaction, {
         snapshot: found.toSnapshot(),
-        privatePlays: found.privatePlays,
+        dilemmaPlays: found.dilemmaPlays,
       });
     }
     return found;
-  }
-
-  async countsOf(current: readonly PlayedVersion[]): Promise<PrivatePlayCounts> {
-    const dilemmaIds = [...new Set(current.map(({ dilemmaId }) => dilemmaId))];
-    if (dilemmaIds.length === 0) return { games: 0, answers: 0, reactions: [], currentAnswers: [] };
-    const db = currentTransaction<GameTables>() ?? this.#db;
-    const plays = await db
-      .selectFrom('private_dilemma_plays')
-      .select(['game_id', 'dilemma_id', 'version', 'positions'])
-      .where('dilemma_id', 'in', dilemmaIds)
-      .orderBy('kept_at')
-      .orderBy('game_id')
-      .orderBy('dilemma_id')
-      .execute();
-    const reactions = await db
-      .selectFrom('private_dilemma_plays')
-      .select([
-        sql<string>`unnest(reactions)`.as('reaction'),
-        sql<number>`count(*)::integer`.as('count'),
-      ])
-      .where('dilemma_id', 'in', dilemmaIds)
-      .groupBy(sql`1`)
-      .orderBy(sql`2`, 'desc')
-      .orderBy(sql`1`)
-      .execute();
-    const isCurrent = ({ dilemma_id, version }: (typeof plays)[number]) =>
-      current.some((played) => played.dilemmaId === dilemma_id && played.version === version);
-    return {
-      games: new Set(plays.map(({ game_id }) => game_id)).size,
-      answers: plays.reduce((sum, { positions }) => sum + positions.length, 0),
-      reactions,
-      currentAnswers: plays.filter(isCurrent).flatMap(({ positions }) => positions),
-    };
   }
 
   async idsOfRoom(roomId: string): Promise<readonly string[]> {
@@ -129,7 +89,7 @@ export class PostgresGameRepository implements GameRepository, PrivatePlayQuerie
 
   /**
    * Everything of a game hangs from its row in cascade: its dilemmas, its players and their answers.
-   * What it played of the private dilemmas stays, without who.
+   * What it played of the dilemmas stays, without who.
    */
   async deleteOfRoom(roomId: string): Promise<void> {
     await (currentTransaction<GameTables>() ?? this.#db)
@@ -141,50 +101,19 @@ export class PostgresGameRepository implements GameRepository, PrivatePlayQuerie
   /** Writes the game: only what changed since the command last knew it, or all of it if it did not. */
   async #save(
     db: Transaction<GameTables>,
-    { snapshot, privatePlays }: KnownGame,
+    { snapshot, dilemmaPlays }: KnownGame,
     known: KnownGame | undefined,
   ): Promise<void> {
     await this.#saveGame(db, snapshot);
     if (known) await this.#saveChanges(db, known.snapshot, snapshot);
     else await this.#saveWhole(db, snapshot);
-    await this.#savePrivatePlays(
+    await keepDilemmaPlays(
       db,
       snapshot.id,
-      privatePlays.filter(
-        (play) => !known?.privatePlays.some((before) => isDeepStrictEqual(before, play)),
+      dilemmaPlays.filter(
+        (play) => !known?.dilemmaPlays.some((before) => isDeepStrictEqual(before, play)),
       ),
     );
-  }
-
-  /**
-   * What the game played of each private dilemma, replacing what it had played before, and keeping
-   * when it was first kept.
-   */
-  async #savePrivatePlays(
-    db: Transaction<GameTables>,
-    gameId: string,
-    plays: readonly PrivatePlay[],
-  ): Promise<void> {
-    if (plays.length === 0) return;
-    await db
-      .insertInto('private_dilemma_plays')
-      .values(
-        plays.map(({ dilemmaId, version, positions, reactions }) => ({
-          game_id: gameId,
-          dilemma_id: dilemmaId,
-          version,
-          positions: [...positions],
-          reactions: [...reactions],
-        })),
-      )
-      .onConflict((conflict) =>
-        conflict.columns(['game_id', 'dilemma_id']).doUpdateSet((eb) => ({
-          version: eb.ref('excluded.version'),
-          positions: eb.ref('excluded.positions'),
-          reactions: eb.ref('excluded.reactions'),
-        })),
-      )
-      .execute();
   }
 
   /** Replaces whatever was stored of the game, which the command had not read. */
