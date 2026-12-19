@@ -7,9 +7,24 @@ export const FeedbackOfferMomentDto = z.enum(['game-end', 'daily-result']);
 /** Where the player gave it: where they were asked, or from Settings. */
 export const FeedbackMomentDto = z.enum([...FeedbackOfferMomentDto.options, 'settings']);
 
-/** POST /feedback: what the player tells the team, a face from 1 to 5 and maybe a comment. */
+/** What the player would improve, from the list of the feedback. */
+export const ImprovementDto = z.enum([
+  'dilemmas',
+  'predictions',
+  'rules',
+  'inviting',
+  'errors',
+  'other',
+]);
+
+/**
+ * POST /feedback: what the player tells the team, a face from 1 to 5 and maybe what they would
+ * improve and a comment.
+ */
 export const GiveFeedbackRequestDto = z.strictObject({
   rating: z.number().int().min(1).max(5),
+  /** None from the webs installed before there was a list. */
+  improvements: z.array(ImprovementDto).max(ImprovementDto.options.length).default([]),
   /** Measured without the spaces around it, as Feedback keeps it. */
   comment: z.string().trim().max(500).nullable(),
   moment: FeedbackMomentDto,
@@ -25,5 +40,6 @@ export const FeedbackOfferedRequestDto = z.strictObject({ moment: FeedbackOfferM
 
 export type FeedbackOfferMomentDto = z.infer<typeof FeedbackOfferMomentDto>;
 export type FeedbackMomentDto = z.infer<typeof FeedbackMomentDto>;
+export type ImprovementDto = z.infer<typeof ImprovementDto>;
 export type GiveFeedbackRequestDto = z.infer<typeof GiveFeedbackRequestDto>;
 export type FeedbackOfferedRequestDto = z.infer<typeof FeedbackOfferedRequestDto>;

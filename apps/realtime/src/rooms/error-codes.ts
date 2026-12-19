@@ -3,6 +3,7 @@ import {
   CommentTooLongError as FeedbackCommentTooLongError,
   InvalidRatingError,
   RatingMissingError,
+  UnknownImprovementError,
 } from '@thelever-app/feedback';
 import {
   NotChooserError,
@@ -278,6 +279,7 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [RatingMissingError, 'invalid-message'],
   [InvalidRatingError, 'invalid-message'],
   [FeedbackCommentTooLongError, 'invalid-message'],
+  [UnknownImprovementError, 'invalid-message'],
   [InvalidEntryError, 'invalid-notice'],
   [TooManyNoticesError, 'too-many-notices'],
   [ModerationNoticeNotFoundError, 'moderation-notice-not-found'],
