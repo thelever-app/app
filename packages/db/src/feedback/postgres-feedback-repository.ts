@@ -12,8 +12,18 @@ export class PostgresFeedbackRepository implements FeedbackRepository {
   }
 
   async save(feedback: Feedback): Promise<void> {
-    const { id, identity, givenAt, rating, comment, moment, language, ambience, webVersion } =
-      feedback.toSnapshot();
+    const {
+      id,
+      identity,
+      givenAt,
+      rating,
+      improvements,
+      comment,
+      moment,
+      language,
+      ambience,
+      webVersion,
+    } = feedback.toSnapshot();
     await this.#executor()
       .insertInto('feedback')
       .values({
@@ -21,6 +31,7 @@ export class PostgresFeedbackRepository implements FeedbackRepository {
         identity,
         given_at: givenAt,
         rating,
+        improvements,
         comment,
         moment,
         language,
@@ -44,6 +55,7 @@ export class PostgresFeedbackRepository implements FeedbackRepository {
         identity: row.identity,
         givenAt: row.given_at,
         rating: row.rating,
+        improvements: row.improvements,
         comment: row.comment,
         moment: row.moment,
         language: row.language,
