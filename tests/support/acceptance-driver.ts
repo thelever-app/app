@@ -212,6 +212,7 @@ import {
   GiveFeedbackUseCase,
   InvalidRatingError,
   RatingMissingError,
+  UnknownImprovementError,
 } from '@thelever-app/feedback';
 import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
 import {
@@ -368,6 +369,7 @@ import type {
   GameDriver,
   FeedbackOfferMoment,
   FeedbackView,
+  GivenFeedbackView,
   SentFeedbackView,
   GameSettingsView,
   HistoryGameView,
@@ -5748,18 +5750,14 @@ export class AcceptanceDriver implements GameDriver {
     this.#askedForFeedbackAt.set(user, 'game-end');
   }
 
-  async giveFeedbackWhenAsked(user: string, rating: number, comment: string | null): Promise<void> {
+  async giveFeedbackWhenAsked(user: string, feedback: GivenFeedbackView): Promise<void> {
     const moment = this.#askedForFeedbackAt.get(user);
     if (!moment) throw new Error(`${user} was not asked for feedback`);
-    await this.#giveFeedbackAs(user, { rating, comment }, moment);
+    await this.#giveFeedbackAs(user, feedback, moment);
   }
 
-  async giveFeedbackFromSettings(
-    user: string,
-    rating: number,
-    comment: string | null,
-  ): Promise<void> {
-    await this.#giveFeedbackAs(user, { rating, comment }, 'settings');
+  async giveFeedbackFromSettings(user: string, feedback: GivenFeedbackView): Promise<void> {
+    await this.#giveFeedbackAs(user, feedback, 'settings');
   }
 
   /** The room server refuses what the rules of the feedback do not take, as with a 400. */
@@ -5767,19 +5765,25 @@ export class AcceptanceDriver implements GameDriver {
     try {
       await this.#giveFeedbackAs(user, feedback, 'settings');
     } catch (error) {
-      const refused = [RatingMissingError, InvalidRatingError, FeedbackCommentTooLongError];
+      const refused = [
+        RatingMissingError,
+        InvalidRatingError,
+        UnknownImprovementError,
+        FeedbackCommentTooLongError,
+      ];
       if (!refused.some((kind) => error instanceof kind)) throw error;
     }
   }
 
   async #giveFeedbackAs(
     user: string,
-    { rating, comment }: SentFeedbackView,
+    { rating, improvements, comment }: SentFeedbackView,
     moment: FeedbackView['moment'],
   ): Promise<void> {
     await this.#giveFeedback.execute({
       identity: this.#playerCalled(user).identity,
       rating,
+      improvements,
       comment,
       moment,
       language: 'es',
@@ -5791,8 +5795,8 @@ export class AcceptanceDriver implements GameDriver {
   async feedbackKeptOf(user: string): Promise<readonly FeedbackView[]> {
     const kept = await this.#feedback.ofIdentity(this.#playerCalled(user).identity);
     return kept.map((feedback) => {
-      const { rating, comment, moment } = feedback.toSnapshot();
-      return { rating, comment, moment };
+      const { rating, improvements, comment, moment } = feedback.toSnapshot();
+      return { rating, improvements, comment, moment };
     });
   }
 

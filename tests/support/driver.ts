@@ -815,13 +815,20 @@ export interface GameDriver {
    * finishes games until it does; in the application, the device tells the room server it did.
    */
   askForFeedbackAtTheEndOfAGame(user: string): Promise<void>;
-  /** `user` gives that rating, and that comment if any, on the feedback request they were asked. */
-  giveFeedbackWhenAsked(user: string, rating: number, comment: string | null): Promise<void>;
-  /** `user` opens «Danos tu opinión» in Settings and gives that rating, and that comment if any. */
-  giveFeedbackFromSettings(user: string, rating: number, comment: string | null): Promise<void>;
+  /**
+   * `user` gives that rating, those improvements and that comment if any, on the feedback request
+   * they were asked.
+   */
+  giveFeedbackWhenAsked(user: string, feedback: GivenFeedbackView): Promise<void>;
+  /**
+   * `user` opens «Danos tu opinión» in Settings and gives that rating, those improvements and that
+   * comment if any.
+   */
+  giveFeedbackFromSettings(user: string, feedback: GivenFeedbackView): Promise<void>;
   /**
    * The device of `user` sends the room server feedback as written, which no screen lets them do:
-   * without a rating, or with a comment too long. Only in the application.
+   * without a rating, with an improvement not of the list or with a comment too long. Only in the
+   * application.
    */
   sendFeedback(user: string, feedback: SentFeedbackView): Promise<void>;
   /** The feedback the team keeps of `user`, oldest first. */
@@ -2763,13 +2770,24 @@ export type FeedbackOfferMoment = 'game-end' | 'daily-result';
 /** What the team keeps of a feedback. */
 export interface FeedbackView {
   readonly rating: number;
+  /** As the glossary names them, in the order of the list. */
+  readonly improvements: readonly string[];
   readonly comment: string | null;
   readonly moment: FeedbackOfferMoment | 'settings';
+}
+
+/** What the player gives on the feedback sheet. */
+export interface GivenFeedbackView {
+  readonly rating: number;
+  /** As the glossary names them: `other` opens the comment on the sheet. */
+  readonly improvements: readonly string[];
+  readonly comment: string | null;
 }
 
 /** Feedback as a device sends it, whatever its screen lets the player do. */
 export interface SentFeedbackView {
   readonly rating: number | null;
+  readonly improvements: readonly string[];
   readonly comment: string | null;
 }
 
