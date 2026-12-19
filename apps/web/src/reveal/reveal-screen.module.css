@@ -5,6 +5,11 @@
   height: 100dvh;
 }
 
+/* While it is shown, the page itself neither scrolls nor bounces. */
+:global(html):has(.screen) {
+  overflow: hidden;
+}
+
 .screen > header,
 .screen > footer {
   flex-shrink: 0;
@@ -13,6 +18,7 @@
 .screen > main {
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .screen > main > * {

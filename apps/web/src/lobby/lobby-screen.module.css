@@ -6,6 +6,11 @@
   height: 100dvh;
 }
 
+/* While it is shown, the page itself neither scrolls nor bounces. */
+:global(html):has(.screen) {
+  overflow: hidden;
+}
+
 .header {
   display: flex;
   flex-direction: column;
@@ -81,6 +86,7 @@
   flex-grow: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   /* The design leaves 20px between the parts of the lobby. */

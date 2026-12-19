@@ -1,0 +1,42 @@
+/*
+ * What a screen shows while it loads: the shapes of what is coming, on the surface colour, that
+ * breathe; and a wheel that turns, inside a button that is working. With reduced motion, both
+ * stay still.
+ */
+.bone {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  animation: breathe 1.2s var(--ease-enter) infinite alternate;
+}
+
+/* A block the size of a whole piece: an option, a figure, a card. */
+.block {
+  composes: bone;
+  border-radius: var(--radius-md);
+}
+
+.spin {
+  display: inline-flex;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone,
+  .spin {
+    animation: none;
+  }
+}

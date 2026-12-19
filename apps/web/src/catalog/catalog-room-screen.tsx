@@ -9,6 +9,7 @@ import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { CreateRoomForm, type FirstDilemma } from '../screens/create-room-form.tsx';
 import { JoinRefusal } from '../screens/join-refusal.tsx';
+import { RoomFormLoading } from '../screens/room-form-loading.tsx';
 import screen from '../screens/screen.module.css';
 import styles from '../screens/play-dilemma-screen.module.css';
 import { catalogDilemmaPath } from './catalog-paths.ts';
@@ -109,19 +110,19 @@ function RoomWithFirstDilemma({ find, back }: RoomWithFirstDilemmaProps) {
   }
 
   return (
-    <div className={screen.screen}>
+    <div className={`${screen.screen} ${screen.fixed}`}>
       <ScreenHeader
         back={goBack}
         backLabel={t('home.back')}
         title={t('playDilemma.title')}
         titleBelow
       />
-      <div className={styles.body}>
-        {shown === undefined && <p>{t('playDilemma.loading')}</p>}
+      <main className={styles.body}>
+        {shown === undefined && <RoomFormLoading label={t('playDilemma.loading')} />}
         {shown?.status === 'not-found' && <p role="alert">{t('playDilemma.notFound')}</p>}
         {shown?.status === 'failed' && <p role="alert">{t('roomErrors.unknown')}</p>}
         {shown?.status === 'found' && <CreateRoomForm firstDilemma={shown.dilemma} />}
-      </div>
+      </main>
     </div>
   );
 }

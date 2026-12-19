@@ -16,21 +16,21 @@ export function NewRoomScreen() {
   const { t } = useTranslation();
   const goHome = useGoHome();
   return (
-    <div className={screen.screen}>
+    <div className={`${screen.screen} ${screen.fixed}`}>
       <ScreenHeader
         back={goHome}
         backLabel={t('home.back')}
         title={t('createRoom.title')}
         titleBelow
       />
-      <div className={styles.step} data-step="room">
+      <main className={styles.step} data-step="room">
         <Link className={styles.joinRow} to="/join">
           <Icon name="pin" size={22} />
           <span className={styles.joinText}>{t('createRoom.joinLink')}</span>
           <Icon name="chevronRight" size={22} />
         </Link>
         <CreateRoomForm />
-      </div>
+      </main>
     </div>
   );
 }

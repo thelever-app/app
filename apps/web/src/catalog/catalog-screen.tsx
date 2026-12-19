@@ -2,6 +2,7 @@ import type { ExploreCatalogResponseDto } from '@thelever-app/protocol';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { Bone } from '../components/bone.tsx';
 import { FailedNotice } from '../components/failed-notice.tsx';
 import { Icon } from '../components/icon.tsx';
 import { TrackEndIllustration } from '../components/refusal-screen.tsx';
@@ -16,6 +17,7 @@ import type { RoomApi } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { AdBanner, type CatalogAds } from './ad-banner.tsx';
+import { CatalogRowsLoading } from './catalog-loading.tsx';
 import { catalogDilemmaPath } from './catalog-paths.ts';
 import { DilemmaMarks } from './dilemma-marks.tsx';
 import styles from './catalog.module.css';
@@ -87,7 +89,7 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
   };
 
   return (
-    <div className={screen.screen}>
+    <div className={`${screen.screen} ${screen.fixed}`}>
       <header className={styles.top}>
         <div className={styles.titleRow}>
           <button
@@ -133,11 +135,13 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
         )}
         {search.status !== 'failed' && (
           <div className={styles.sortRow}>
-            <span className={styles.caption} data-testid="catalog-count">
-              {search.status === 'found' && search.total !== undefined
-                ? t('catalog.count', { count: search.total })
-                : ''}
-            </span>
+            {search.status === 'found' ? (
+              <span className={styles.caption} data-testid="catalog-count">
+                {search.total !== undefined ? t('catalog.count', { count: search.total }) : ''}
+              </span>
+            ) : (
+              <Bone width="72px" height={12} />
+            )}
             <button
               type="button"
               className={styles.sort}
@@ -170,8 +174,13 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
             )}
           </div>
         )}
+        {search.status === 'searching' && found.length === 0 && <CatalogRowsLoading />}
         {found.length > 0 && (
-          <ul className={styles.rows} aria-label={t('catalog.list')}>
+          <ul
+            className={styles.rows}
+            aria-label={t('catalog.list')}
+            data-stale={search.status === 'searching' || undefined}
+          >
             {found.map((dilemma, at) => {
               const liked = likes.get(dilemma.dilemmaId) ?? dilemma.liked !== null;
               const position = at + 1;

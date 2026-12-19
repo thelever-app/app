@@ -141,6 +141,18 @@ describe('MyDilemmasScreen', () => {
     expect(screen.getByText(t('myDilemmas.noMatch'))).toBeDefined();
   });
 
+  it('should show the shape of the list while it comes', async () => {
+    // Act
+    await renderAtRoute(<MyDilemmasScreen />, {
+      account: SIGNED_IN,
+      api: fakeRoomApi({ myDilemmas: vi.fn(() => new Promise<never>(() => undefined)) }),
+    });
+
+    // Assert
+    expect(await screen.findByTestId('my-dilemmas-loading')).toBeDefined();
+    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
+  });
+
   it('should say there are none yet, with the way to create one', async () => {
     // Act
     const { t, location } = await renderAtRoute(<MyDilemmasScreen />, { account: SIGNED_IN });
@@ -182,10 +194,26 @@ describe('ManageDilemmaScreen', () => {
 
     // Assert
     expect(screen.getByText('Honestidad · Desde 16 · Español')).toBeDefined();
-    expect(screen.getByText(t('myDilemmas.manage.games', { count: 4 }))).toBeDefined();
-    expect(screen.getByText(t('myDilemmas.manage.answers', { count: 19 }))).toBeDefined();
-    expect(screen.getByText(`${t('myDilemmas.manage.reactions')} 🔥`)).toBeDefined();
-    expect(screen.getByText(t('myDilemmas.manage.splitHidden', { minimum: 20 }))).toBeDefined();
+    const statistics = screen.getByRole('region', { name: t('myDilemmas.manage.statistics') });
+    const figures = within(statistics).getAllByRole('definition');
+    expect(figures.map((figure) => figure.textContent)).toEqual(['4', '19']);
+    expect(within(statistics).getByText('🔥')).toBeDefined();
+    expect(
+      within(statistics).getByText(t('myDilemmas.manage.splitHidden', { minimum: 20 })),
+    ).toBeDefined();
+  });
+
+  it('should show the shape of the dilemma while it comes', async () => {
+    // Act
+    await renderAtRoute(<ManageDilemmaScreen />, {
+      api: fakeRoomApi({ myDilemma: vi.fn(() => new Promise<never>(() => undefined)) }),
+      at: '/my-dilemmas/test-wallet',
+      path: '/my-dilemmas/:dilemmaId',
+    });
+
+    // Assert
+    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByTestId('my-dilemmas-loading')).toBeDefined();
   });
 
   it('should show the vote split of every language once 20 people answered', async () => {
@@ -356,5 +384,27 @@ describe('ManageDilemmaScreen', () => {
     // Assert
     expect(doing.textContent).toContain('30');
     expect(doing.textContent).not.toContain('917');
+  });
+
+  it('should show how the votes of a public dilemma split, every language together', async () => {
+    // Arrange
+    const published: MyDilemmaResponseDto = {
+      ...WALLET,
+      visibility: 'public',
+      status: 'in-catalog',
+      statistics: {
+        ...WALLET.statistics,
+        voteSplit: { answers: 40, percentages: [70, 30] },
+        byLanguage: [{ language: 'es', games: 9, answers: 40, likes: 3, topReactions: [] }],
+      },
+    };
+
+    // Act
+    const { t } = await renderManage(fakeRoomApi({ myDilemma: vi.fn(async () => published) }));
+
+    // Assert
+    const doing = screen.getByRole('region', { name: t('catalog.doing') });
+    expect(within(doing).getByText(t('myDilemmas.manage.split'))).toBeDefined();
+    expect(within(doing).getByText('70 %')).toBeDefined();
   });
 });

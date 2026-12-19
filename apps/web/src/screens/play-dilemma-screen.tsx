@@ -7,6 +7,7 @@ import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { CreateRoomForm } from './create-room-form.tsx';
 import { JoinRefusal } from './join-refusal.tsx';
+import { RoomFormLoading } from './room-form-loading.tsx';
 import { useAccessGate } from './use-access-gate.tsx';
 import screen from './screen.module.css';
 import styles from './play-dilemma-screen.module.css';
@@ -66,15 +67,15 @@ export function PlayDilemmaScreen() {
   }
 
   return (
-    <div className={screen.screen}>
+    <div className={`${screen.screen} ${screen.fixed}`}>
       <ScreenHeader
         back={home}
         backLabel={t('home.back')}
         title={t('playDilemma.title')}
         titleBelow
       />
-      <div className={styles.body}>
-        {preview.status === 'loading' && <p>{t('playDilemma.loading')}</p>}
+      <main className={styles.body}>
+        {preview.status === 'loading' && <RoomFormLoading label={t('playDilemma.loading')} />}
         {preview.status === 'not-found' && <p role="alert">{t('playDilemma.notFound')}</p>}
         {preview.status === 'failed' && <p role="alert">{t('roomErrors.unknown')}</p>}
         {preview.status === 'found' && (
@@ -82,7 +83,7 @@ export function PlayDilemmaScreen() {
             <CreateRoomForm firstDilemma={preview.dilemma} />
           </>
         )}
-      </div>
+      </main>
       {accessCodeScreen}
     </div>
   );

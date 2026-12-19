@@ -49,8 +49,8 @@
   overflow: hidden;
 }
 
-/* An avatar takes the circle, whatever size it comes in. */
-.picture.picture > * {
+/* An avatar takes the circle, whatever size it comes in; an icon keeps its own. */
+.picture.picture > [data-face] {
   width: 100%;
   height: 100%;
 }

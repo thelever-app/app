@@ -1,9 +1,6 @@
 /* «Catálogo»: the search on the surface, the rows below it, and the detail of a dilemma. */
 
 .top {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -177,6 +174,29 @@
   background: transparent;
   color: var(--color-ink);
   cursor: pointer;
+}
+
+/* While the first page comes, the place of «Buen dilema» stays, so the text wraps as it will. */
+.likeSlot {
+  flex: none;
+  width: 44px;
+}
+
+/* While another search comes, the rows of the last one stay, faded. */
+.rows[data-stale] {
+  opacity: 0.5;
+  transition: opacity var(--duration-base) var(--ease-enter);
+}
+
+/* The detail while it comes takes the places of the detail itself. */
+.loading {
+  display: contents;
+}
+
+.loadingText {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
 /* Given in a game: it stays, and is not taken back here. */
@@ -366,6 +386,11 @@
   gap: var(--space-2);
 }
 
+/* A private dilemma has no likes: its games and answers, side by side. */
+.figures[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .figure {
   display: flex;
   flex-direction: column-reverse;
@@ -418,8 +443,6 @@
 }
 
 .footer {
-  position: sticky;
-  bottom: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
