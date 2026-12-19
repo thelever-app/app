@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 dicembre 2026';
 const COOKIES_UPDATED = '17 dicembre 2026';
-const PRIVACY_UPDATED = '17 dicembre 2026';
+const PRIVACY_UPDATED = '19 dicembre 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,7 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Per moderare (obbligo legale del regolamento sui servizi digitali e interesse legittimo a un servizio sicuro, art. 6.1.c e 6.1.f): il dilemma o il soprannome che segnali, il motivo e il tuo commento, senza dire a nessuno del gruppo che l’hai segnalato; se viene segnalato il tuo soprannome, il soprannome e la nostra decisione; se segnali contenuti illegali dal sito, ciò che ci racconti e, se ce li dai, il tuo nome e la tua email per risponderti; e gli avvisi di ogni decisione.',
         '- Per gestire le tue richieste (art. 6.1.c): la tua email, ciò che ci chiedi e il codice per le richieste che ti diamo quando apri l’app per la prima volta, che vedi in Impostazioni → Privacy e dati → I tuoi dati.',
         '- Perché una cancellazione non venga annullata se ripristiniamo un backup (art. 6.1.c e 17): il tuo identificativo anonimo, il motivo della cancellazione e quando l’hai chiesta e quando è terminata.',
-        '- Per conoscere la tua opinione su TheLever e migliorarlo, in base al legittimo interesse (art. 6.1.f): il voto e il commento che ci dai in «Dacci la tua opinione», da dove ce l’hai data (alla fine di una partita, nel risultato del dilemma del giorno o nelle Impostazioni), la lingua, l’atmosfera della partita o del dilemma del giorno e la versione dell’app, collegati al tuo identificativo. Darla è facoltativo, e il tuo commento non ha bisogno di dati personali tuoi né di altre persone. Quando te la chiediamo viene registrato con i dati d’uso, con la stessa base e lo stesso modo di opporti. Puoi opporti a che conserviamo la tua opinione scrivendoci con il tuo codice per le richieste, e la cancelliamo.',
+        '- Per conoscere la tua opinione su TheLever e migliorarlo, in base al legittimo interesse (art. 6.1.f): il voto, cosa miglioreresti e il commento che ci dai in «Dacci la tua opinione», da dove ce l’hai data (alla fine di una partita, nel risultato del dilemma del giorno o nelle Impostazioni), la lingua, l’atmosfera della partita o del dilemma del giorno e la versione dell’app, collegati al tuo identificativo. Darla è facoltativo, e il tuo commento non ha bisogno di dati personali tuoi né di altre persone. Quando te la chiediamo viene registrato con i dati d’uso, con la stessa base e lo stesso modo di opporti. Puoi opporti a che conserviamo la tua opinione scrivendoci con il tuo codice per le richieste, e la cancelliamo.',
         '- Se ci sostieni con una donazione su Ko-fi (Ko-fi Labs Limited, Regno Unito): Ko-fi ci dà il tuo nome o nome utente, la tua email, l’importo e il messaggio che scrivi. Li usiamo per gestire la tua donazione e ringraziarti, in base al legittimo interesse (art. 6.1.f), e per rispettare i nostri obblighi fiscali (art. 6.1.c). Non li colleghiamo al tuo identificativo né a niente di ciò che fai nell’app. Ko-fi e chi elabora il pagamento (PayPal o Stripe) trattano i tuoi dati per conto proprio, secondo le loro politiche.',
       ],
     },
