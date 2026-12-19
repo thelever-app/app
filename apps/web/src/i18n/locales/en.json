@@ -1991,8 +1991,18 @@
       "4": "Good",
       "5": "Very good"
     },
-    "comment": "What would you change, or what do you miss?",
-    "commentHint": "Optional. Do not write any personal details.",
+    "improve": "What would you improve?",
+    "improvements": {
+      "dilemmas": "The dilemmas",
+      "predictions": "The predictions",
+      "rules": "Understanding the game",
+      "inviting": "Inviting the group",
+      "errors": "Bugs or slowness",
+      "other": "Something else"
+    },
+    "improveHint": "Optional. You can choose more than one.",
+    "comment": "What else would you improve?",
+    "commentHint": "Do not write any personal details.",
     "send": "Send",
     "notNow": "Not now",
     "close": "Close",

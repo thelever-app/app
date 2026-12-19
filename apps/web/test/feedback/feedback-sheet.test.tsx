@@ -48,10 +48,29 @@ describe('FeedbackSheet', () => {
     ).toBe('true');
   });
 
-  it('should send the face and the comment, and thank the player with where to write', async () => {
+  it('should show no comment until the player marks something else', async () => {
+    // Arrange
+    const { t } = await renderSheet('game-end');
+    expect(screen.queryByLabelText(t('feedback.comment'))).toBeNull();
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.other') }));
+
+    // Assert
+    expect(screen.getByLabelText(t('feedback.comment'))).toBeTruthy();
+    expect(
+      screen
+        .getByRole('button', { name: t('feedback.improvements.other') })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('should send the face, the improvements and the comment, and thank the player with where to write', async () => {
     // Arrange
     const { t, giveFeedback } = await renderSheet('game-end');
     fireEvent.click(screen.getByRole('button', { name: t('feedback.faces.4') }));
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.other') }));
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.dilemmas') }));
     fireEvent.change(screen.getByLabelText(t('feedback.comment')), {
       target: { value: '  Que se pueda jugar con más gente ' },
     });
@@ -63,6 +82,7 @@ describe('FeedbackSheet', () => {
     await screen.findByText(t('feedback.thanks'));
     expect(giveFeedback).toHaveBeenCalledWith({
       rating: 4,
+      improvements: ['dilemmas', 'other'],
       comment: 'Que se pueda jugar con más gente',
       moment: 'game-end',
       language: 'es',
@@ -72,6 +92,30 @@ describe('FeedbackSheet', () => {
     expect(
       screen.getByText(t('feedback.reply', { email: 'privacidad@thelever.app' })),
     ).toBeTruthy();
+  });
+
+  it('should send neither an improvement unmarked again nor the comment once something else is unmarked', async () => {
+    // Arrange
+    const { t, giveFeedback } = await renderSheet('game-end');
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.faces.3') }));
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.errors') }));
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.rules') }));
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.other') }));
+    fireEvent.change(screen.getByLabelText(t('feedback.comment')), {
+      target: { value: 'Que vaya más rápido' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.rules') }));
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.other') }));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.send') }));
+
+    // Assert
+    await waitFor(() =>
+      expect(giveFeedback).toHaveBeenCalledWith(
+        expect.objectContaining({ rating: 3, improvements: ['errors'], comment: null }),
+      ),
+    );
   });
 
   it('should send no comment when the player wrote none', async () => {
@@ -85,7 +129,13 @@ describe('FeedbackSheet', () => {
     // Assert
     await waitFor(() =>
       expect(giveFeedback).toHaveBeenCalledWith(
-        expect.objectContaining({ rating: 5, comment: null, moment: 'settings', ambience: null }),
+        expect.objectContaining({
+          rating: 5,
+          improvements: [],
+          comment: null,
+          moment: 'settings',
+          ambience: null,
+        }),
       ),
     );
   });
@@ -93,6 +143,7 @@ describe('FeedbackSheet', () => {
   it('should count what the player writes, up to 500 characters', async () => {
     // Arrange
     const { t } = await renderSheet('game-end');
+    fireEvent.click(screen.getByRole('button', { name: t('feedback.improvements.other') }));
     const comment = screen.getByLabelText(t('feedback.comment'));
 
     // Act

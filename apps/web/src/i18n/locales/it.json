@@ -2065,8 +2065,18 @@
       "4": "Bene",
       "5": "Molto bene"
     },
-    "comment": "Cosa cambieresti, o cosa ti manca?",
-    "commentHint": "Facoltativo. Non scrivere dati personali.",
+    "improve": "Cosa miglioreresti?",
+    "improvements": {
+      "dilemmas": "I dilemmi",
+      "predictions": "Le previsioni",
+      "rules": "Capire il gioco",
+      "inviting": "Invitare il gruppo",
+      "errors": "Errori o lentezza",
+      "other": "Altro"
+    },
+    "improveHint": "Facoltativo. Puoi sceglierne più di una.",
+    "comment": "Cos’altro miglioreresti?",
+    "commentHint": "Non scrivere dati personali.",
     "send": "Invia",
     "notNow": "Non ora",
     "close": "Chiudi",

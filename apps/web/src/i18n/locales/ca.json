@@ -2065,8 +2065,18 @@
       "4": "Bé",
       "5": "Molt bé"
     },
-    "comment": "Què canviaries, o què trobes a faltar?",
-    "commentHint": "Opcional. No escriguis dades personals.",
+    "improve": "Què milloraries?",
+    "improvements": {
+      "dilemmas": "Els dilemes",
+      "predictions": "Les prediccions",
+      "rules": "Entendre el joc",
+      "inviting": "Convidar el grup",
+      "errors": "Errors o lentitud",
+      "other": "Una altra cosa"
+    },
+    "improveHint": "Opcional. En pots marcar diverses.",
+    "comment": "Quina altra cosa milloraries?",
+    "commentHint": "No escriguis dades personals.",
     "send": "Envia",
     "notNow": "Ara no",
     "close": "Tanca",
