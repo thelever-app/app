@@ -20,6 +20,7 @@ import {
   NEW_DILEMMA_PATH,
   needsChanges,
 } from './my-dilemmas.ts';
+import { MyDilemmasLoading } from './my-dilemmas-loading.tsx';
 import styles from './my-dilemmas.module.css';
 
 /** What the list knows of the player's dilemmas: nothing yet, them, or that it could not ask. */
@@ -97,7 +98,7 @@ export function MyDilemmasScreen() {
   const listed = load.status === 'loaded' && all.length > 0;
 
   return (
-    <div className={screen.screen}>
+    <div className={`${screen.screen} ${screen.fixed}`}>
       <header className={listed ? catalog.top : styles.header}>
         <div className={catalog.titleRow}>
           <Link className={styles.back} to={HOME_PATH} aria-label={t('myDilemmas.back')}>
@@ -178,7 +179,9 @@ export function MyDilemmasScreen() {
           </button>
         </main>
       ) : load.status === 'loading' ? (
-        <main className={styles.main} aria-busy="true" />
+        <main className={styles.listMain} aria-busy="true">
+          <MyDilemmasLoading />
+        </main>
       ) : all.length === 0 ? (
         <main className={styles.empty}>
           <span aria-hidden="true" className={styles.emptyIcon}>
@@ -189,7 +192,7 @@ export function MyDilemmasScreen() {
         </main>
       ) : (
         <main
-          className={styles.main}
+          className={styles.listMain}
           id={`${tabsId}-panel`}
           role="tabpanel"
           aria-labelledby={`${tabsId}-${tab}`}
@@ -236,7 +239,9 @@ export function MyDilemmasScreen() {
                       <span className={styles.caption}>{t('myDilemmas.inReviewText')}</span>
                     )}
                   </span>
-                  <Icon name="chevronRight" size={22} />
+                  <span className={styles.chevron}>
+                    <Icon name="chevronRight" size={22} />
+                  </span>
                 </Link>
               </li>
             ))}

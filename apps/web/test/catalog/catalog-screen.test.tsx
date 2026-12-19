@@ -62,6 +62,17 @@ const DETAIL: CatalogDilemmaResponseDto = {
 const ADS = { client: 'ca-pub-123', slot: '456' };
 
 describe('CatalogScreen', () => {
+  it('should show the shape of the rows while the first page comes', async () => {
+    // Act
+    await renderAtRoute(<CatalogScreen />, {
+      api: fakeRoomApi({ exploreCatalog: vi.fn(() => new Promise<never>(() => undefined)) }),
+    });
+
+    // Assert
+    expect(await screen.findByTestId('catalog-loading')).toBeDefined();
+    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
+  });
+
   it('should list the best rated dilemmas in the language of the device, saying how many there are', async () => {
     // Arrange
     const exploreCatalog = vi.fn(async () => page([row(1), row(2)]));
@@ -214,6 +225,25 @@ describe('CatalogScreen', () => {
     ]);
   });
 
+  it('should turn a wheel on «Más dilemas» while the next page comes', async () => {
+    // Arrange
+    const exploreCatalog = vi.fn(async ({ after }: CatalogQuery) =>
+      after === 'test-page-2'
+        ? new Promise<never>(() => undefined)
+        : page([row(1), row(2)], 'test-page-2'),
+    );
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    await screen.findByText('TestText1');
+    const more = screen.getByRole('button', { name: t('pickDilemmas.more') });
+
+    // Act
+    fireEvent.click(more);
+
+    // Assert
+    await waitFor(() => expect(more.hasAttribute('disabled')).toBe(true));
+    expect(more.querySelector('[class*="spin"]')).not.toBeNull();
+  });
+
   it('should show a banner after every 8 of the best rated, never after the last one', async () => {
     // Arrange
     const rows = Array.from({ length: 16 }, (_, at) => row(at + 1));
@@ -273,6 +303,19 @@ describe('CatalogDilemmaScreen', () => {
     await screen.findByRole('heading', { name: detail.text });
     return rendered;
   }
+
+  it('should show the shape of the dilemma while it comes', async () => {
+    // Act
+    await renderAtRoute(<CatalogDilemmaScreen />, {
+      api: fakeRoomApi({ catalogDilemma: vi.fn(() => new Promise<never>(() => undefined)) }),
+      at: `/catalog/${DETAIL.publicId}`,
+      path: '/catalog/:publicId',
+    });
+
+    // Assert
+    expect(screen.getByTestId('catalog-loading')).toBeDefined();
+    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
+  });
 
   it('should show how it is doing in every language, but never how people voted it', async () => {
     // Act
@@ -397,6 +440,18 @@ describe('CatalogDilemmaScreen', () => {
 });
 
 describe('CatalogRoomScreen', () => {
+  it('should show the shape of the form while the dilemma comes', async () => {
+    // Act
+    const { t } = await renderAtRoute(<CatalogRoomScreen />, {
+      api: fakeRoomApi({ catalogDilemma: vi.fn(() => new Promise<never>(() => undefined)) }),
+      at: '/catalog/test-public-1/new',
+      path: '/catalog/:publicId/new',
+    });
+
+    // Assert
+    expect(screen.getByRole('status', { name: t('playDilemma.loading') })).toBeDefined();
+  });
+
   it('should create the room with a compromising dilemma only with no filters', async () => {
     // Arrange
     const createRoom = vi.fn(async () => ({ roomId: 'test-room', code: 'K7M2Q', playerId: 'h' }));

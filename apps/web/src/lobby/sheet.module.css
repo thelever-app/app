@@ -55,6 +55,15 @@
   composes: secondary from '../components/sheet.module.css';
 }
 
+/* «Más dilemas», with the wheel that turns while the next ones come. */
+.more {
+  composes: secondary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
 .dark {
   flex-shrink: 0;
   min-height: 48px;

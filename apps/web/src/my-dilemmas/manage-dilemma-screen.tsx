@@ -22,6 +22,7 @@ import { HowItIsDoing } from '../catalog/how-it-is-doing.tsx';
 import catalog from '../catalog/catalog.module.css';
 import type { SendDilemma } from '../sent-game/send-screen.tsx';
 import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
+import { ManageDilemmaLoading } from './my-dilemmas-loading.tsx';
 import { metaOf } from './my-dilemmas-screen.tsx';
 import { ReasonsSheet } from './reasons-sheet.tsx';
 import styles from './my-dilemmas.module.css';
@@ -93,6 +94,7 @@ export function ManageDilemmaScreen() {
 
   const shown = load?.id === dilemmaId ? load : undefined;
   const dilemma = shown?.status === 'loaded' ? shown.dilemma : undefined;
+  const standing = dilemma?.visibility === 'public' ? publicStanding(dilemma.status) : undefined;
 
   const send = () => {
     if (!dilemma) return;
@@ -109,12 +111,12 @@ export function ManageDilemmaScreen() {
   };
 
   return (
-    <div className={screen.screen}>
+    <div className={`${screen.screen} ${screen.fixed}`}>
       <header className={styles.header}>
         <Link className={styles.back} to={MY_DILEMMAS_PATH} aria-label={t('myDilemmas.back')}>
           <Icon name="arrowBack" />
         </Link>
-        <h1 className={styles.title}>{t('myDilemmas.manage.title')}</h1>
+        <h1 className={styles.manageTitle}>{t('myDilemmas.manage.title')}</h1>
       </header>
       {shown?.status === 'failed' && (
         <main className={styles.empty}>
@@ -130,9 +132,13 @@ export function ManageDilemmaScreen() {
           </button>
         </main>
       )}
-      {shown === undefined && <main className={styles.main} aria-busy="true" />}
+      {shown === undefined && (
+        <main className={styles.manageMain} aria-busy="true">
+          <ManageDilemmaLoading />
+        </main>
+      )}
       {dilemma && (
-        <main className={styles.main}>
+        <main className={styles.manageMain}>
           {dilemma.changesInReview && (
             <div role="status" className={styles.status}>
               <Icon name="hourglass" size={20} />
@@ -199,55 +205,58 @@ export function ManageDilemmaScreen() {
               {failed === 'in-play' ? t('myDilemmas.manage.inPlay') : t('myDilemmas.manage.failed')}
             </p>
           )}
-          <article className={styles.card}>
-            <h2 className={styles.question}>
+          <article className={styles.dilemmaCard}>
+            {standing && (
+              <span className={styles.badge}>
+                <Icon name={PUBLIC_ICONS[standing]} size={14} />
+                {t(`myDilemmas.status.${standing}`)}
+              </span>
+            )}
+            <h2 className={styles.dilemmaText}>
               <DilemmaText text={dilemma.text} personInTheGap={someone} />
             </h2>
-            <ol
-              className={styles.options}
-              data-layout={dilemma.options.length === 2 ? 'pair' : 'list'}
-              aria-label={t('myDilemmas.manage.options')}
-            >
-              {dilemma.options.map((option, index) => (
-                <li
-                  key={option.id}
-                  className={styles.option}
-                  style={{ '--swatch': optionColor(index, dilemma.options.length) } as object}
-                >
-                  <DilemmaText text={option.text} personInTheGap={someone} />
-                </li>
-              ))}
-            </ol>
-            <p className={styles.caption}>
+            {dilemma.visibility === 'private' && (
+              <ol className={styles.optionList} aria-label={t('myDilemmas.manage.options')}>
+                {dilemma.options.map((option) => (
+                  <li key={option.id} className={styles.optionItem}>
+                    <DilemmaText text={option.text} personInTheGap={someone} />
+                  </li>
+                ))}
+              </ol>
+            )}
+            {standing && <p className={styles.cardNote}>{t(`myDilemmas.manage.${standing}`)}</p>}
+            <p className={styles.cardNote}>
               {[
                 metaOf(dilemma, t),
                 capitalized(languageName(dilemma.language, i18n.language)),
               ].join(' · ')}
             </p>
+            {dilemma.visibility === 'private' && (
+              <p className={styles.cardHint}>{t('myDilemmas.manage.onlyYou')}</p>
+            )}
           </article>
           {dilemma.visibility === 'private' ? (
-            <>
-              <p className={styles.status}>
-                <Icon name="lock" size={20} />
-                {t('myDilemmas.manage.onlyYou')}
-              </p>
-              <Statistics dilemma={dilemma} />
-            </>
+            <Statistics dilemma={dilemma} />
           ) : (
             <PublicStatistics dilemma={dilemma} />
           )}
-          <div className={styles.actions}>
-            <Link className={styles.row} to={editDilemmaPath(dilemmaId)}>
+          <div className={styles.actionList}>
+            <Link className={styles.actionRow} to={editDilemmaPath(dilemmaId)}>
               <Icon name="edit" size={22} />
-              <span className={styles.rowText}>
-                <span className={styles.rowTitle}>{t('myDilemmas.manage.edit')}</span>
-                <span className={styles.caption}>{t('myDilemmas.manage.editHint')}</span>
+              <span className={styles.actionText}>
+                <span className={styles.actionTitle}>{t('myDilemmas.manage.edit')}</span>
+                <span className={styles.actionHint}>{t('myDilemmas.manage.editHint')}</span>
               </span>
-              <Icon name="chevronRight" size={22} />
+              <Icon name="chevronRight" size={20} />
             </Link>
-            <button type="button" className={styles.action} onClick={() => setDeleting(true)}>
+            <button type="button" className={styles.actionRow} onClick={() => setDeleting(true)}>
               <Icon name="delete" size={22} />
-              <span className={styles.rowTitle}>{t('myDilemmas.manage.delete')}</span>
+              <span className={styles.actionText}>
+                <span className={styles.actionTitle} data-strong>
+                  {t('myDilemmas.manage.delete')}
+                </span>
+              </span>
+              <Icon name="chevronRight" size={20} />
             </button>
           </div>
         </main>
@@ -286,61 +295,63 @@ export function ManageDilemmaScreen() {
 }
 
 /**
- * How it has played: the games, the answers and the reactions it got, every version together; the
+ * How it has played: the games and the answers, the reactions it got, every version together; the
  * vote split of the version that plays, once enough people answered it.
  */
 function Statistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto }) {
+  const { t } = useTranslation();
+  const { games, answers, topReactions } = dilemma.statistics;
+  return (
+    <HowItIsDoing
+      title={t('myDilemmas.manage.statistics')}
+      games={games}
+      answers={answers}
+      topReactions={topReactions}
+    >
+      <VoteSplit dilemma={dilemma} />
+    </HowItIsDoing>
+  );
+}
+
+/** How its votes split, every language together, or why it does not show yet. */
+function VoteSplit({ dilemma }: { readonly dilemma: MyDilemmaResponseDto }) {
   const { t, i18n } = useTranslation();
-  const { games, answers, topReactions, voteSplit } = dilemma.statistics;
+  const { voteSplit } = dilemma.statistics;
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' });
   const someone = t('pickDilemmas.someone');
+  if (!voteSplit) {
+    return (
+      <p className={styles.splitHidden}>
+        {t('myDilemmas.manage.splitHidden', { minimum: MINIMUM_ANSWERS_FOR_THE_SPLIT })}
+      </p>
+    );
+  }
   return (
-    <section className={styles.section} aria-labelledby="dilemma-statistics">
-      <h2 id="dilemma-statistics" className={styles.signage}>
-        {t('myDilemmas.manage.statistics')}
-      </h2>
-      <ul className={styles.stats}>
-        <li className={styles.stat}>{t('myDilemmas.manage.games', { count: games })}</li>
-        <li className={styles.stat}>{t('myDilemmas.manage.answers', { count: answers })}</li>
-        {topReactions.length > 0 && (
-          <li className={styles.stat}>
-            {t('myDilemmas.manage.reactions')}{' '}
-            {topReactions.map(({ reaction }) => reaction).join(' ')}
-          </li>
-        )}
+    <div className={styles.splitBlock}>
+      <h3 className={styles.splitTitle}>{t('myDilemmas.manage.split')}</h3>
+      <ul className={styles.split}>
+        {dilemma.options.map((option, index) => {
+          const share = voteSplit.percentages[index] ?? 0;
+          const color = optionColor(index, dilemma.options.length);
+          return (
+            <li key={option.id} className={styles.splitRow}>
+              <span className={styles.splitHead}>
+                <span>
+                  <DilemmaText text={option.text} personInTheGap={someone} />
+                </span>
+                <span className={styles.splitShare}>{percent.format(share / 100)}</span>
+              </span>
+              <span aria-hidden="true" className={styles.bar}>
+                <span
+                  className={styles.barFill}
+                  style={{ width: `${share}%`, '--swatch': color } as object}
+                />
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      {voteSplit ? (
-        <>
-          <h3 className={styles.signage}>{t('myDilemmas.manage.split')}</h3>
-          <ul className={styles.split}>
-            {dilemma.options.map((option, index) => {
-              const share = voteSplit.percentages[index] ?? 0;
-              const color = optionColor(index, dilemma.options.length);
-              return (
-                <li key={option.id} className={styles.splitRow}>
-                  <span className={styles.splitHead}>
-                    <span>
-                      <DilemmaText text={option.text} personInTheGap={someone} />
-                    </span>
-                    <strong>{percent.format(share / 100)}</strong>
-                  </span>
-                  <span aria-hidden="true" className={styles.bar}>
-                    <span
-                      className={styles.barFill}
-                      style={{ width: `${share}%`, '--swatch': color } as object}
-                    />
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      ) : (
-        <p className={styles.caption}>
-          {t('myDilemmas.manage.splitHidden', { minimum: MINIMUM_ANSWERS_FOR_THE_SPLIT })}
-        </p>
-      )}
-    </section>
+    </div>
   );
 }
 
@@ -350,9 +361,16 @@ const PUBLIC_ICONS = {
   'in-exploration': 'explore',
 } as const;
 
+type PublicStanding = keyof typeof PUBLIC_ICONS;
+
+/** Where a public dilemma stands in the catalog, if it is in it. */
+function publicStanding(status: MyDilemmaResponseDto['status']): PublicStanding | undefined {
+  return status === 'in-catalog' || status === 'in-exploration' ? status : undefined;
+}
+
 /**
  * Of a public dilemma, how it is doing in each of its languages, the one of the device first if
- * it has it: games, answers, likes and reactions.
+ * it has it: games, answers, likes and reactions; and how its votes split, every language together.
  */
 function PublicStatistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto }) {
   const { t, i18n } = useTranslation();
@@ -360,43 +378,34 @@ function PublicStatistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto 
   const [chosen, setChosen] = useState<string>();
   const shown =
     languages.find(({ language }) => language === (chosen ?? dilemma.language)) ?? languages[0];
+  if (!shown) return null;
   return (
-    <>
-      {(dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration') && (
-        <p className={styles.status}>
-          <Icon name={PUBLIC_ICONS[dilemma.status]} size={20} />
-          {t(`myDilemmas.manage.${dilemma.status}`)}
-        </p>
-      )}
-      {shown && (
-        <HowItIsDoing
-          games={shown.games}
-          answers={shown.answers}
-          likes={shown.likes}
-          topReactions={shown.topReactions}
-          aside={
-            languages.length > 1 && (
-              <select
-                className={styles.languageSelect}
-                aria-label={t('myDilemmas.manage.language')}
-                value={shown.language}
-                onChange={(event) => setChosen(event.target.value)}
-              >
-                {languages.map(({ language }) => (
-                  <option key={language} value={language}>
-                    {capitalized(languageName(language, i18n.language))}
-                  </option>
-                ))}
-              </select>
-            )
-          }
-          note={
-            languages.length > 1
-              ? undefined
-              : capitalized(languageName(shown.language, i18n.language))
-          }
-        />
-      )}
-    </>
+    <HowItIsDoing
+      games={shown.games}
+      answers={shown.answers}
+      likes={shown.likes}
+      topReactions={shown.topReactions}
+      aside={
+        languages.length > 1 && (
+          <select
+            className={styles.languageSelect}
+            aria-label={t('myDilemmas.manage.language')}
+            value={shown.language}
+            onChange={(event) => setChosen(event.target.value)}
+          >
+            {languages.map(({ language }) => (
+              <option key={language} value={language}>
+                {capitalized(languageName(language, i18n.language))}
+              </option>
+            ))}
+          </select>
+        )
+      }
+      note={
+        languages.length > 1 ? undefined : capitalized(languageName(shown.language, i18n.language))
+      }
+    >
+      <VoteSplit dilemma={dilemma} />
+    </HowItIsDoing>
   );
 }

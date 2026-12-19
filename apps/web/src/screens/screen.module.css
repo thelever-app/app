@@ -6,10 +6,15 @@
   min-height: 100dvh;
 }
 
-/* A screen of the game: its header and its actions stay put, and what is between them scrolls. */
+/* A screen whose header and actions stay put, and what is between them scrolls. */
 .fixed {
   height: 100dvh;
   min-height: 0;
+}
+
+/* While it is shown, the page itself neither scrolls nor bounces: only its middle moves. */
+:global(html):has(.fixed) {
+  overflow: hidden;
 }
 
 .fixed > header,
@@ -17,10 +22,12 @@
   flex-shrink: 0;
 }
 
+/* At either end of its scroll, the gesture stays in it instead of moving the browser. */
 .fixed > main {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Inside a column that scrolls, blocks keep their height instead of shrinking and clipping. */

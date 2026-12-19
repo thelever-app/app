@@ -35,8 +35,6 @@
 }
 
 .footer {
-  position: sticky;
-  bottom: 0;
   display: flex;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4) var(--space-6);
@@ -59,6 +57,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sheet > main > * {
@@ -109,20 +108,7 @@
 }
 
 .spin {
-  display: inline-flex;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
+  composes: spin from '../components/loading.module.css';
 }
 
 .caption {
@@ -140,10 +126,10 @@
 /* A line that says where the dilemma stands, with its icon: on the surface, or dark when it alerts. */
 .status {
   display: flex;
-  gap: var(--space-3);
+  gap: 10px;
   align-items: flex-start;
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-3) 14px;
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
@@ -431,26 +417,42 @@
   font-weight: 600;
 }
 
-/* The list of «Mis dilemas». */
+/* The list of «Mis dilemas»: what each tab holds, below its hint, 8 px apart. */
+.listMain {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
 .rows {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* As a row of the catalog: its chevron, in a column of its own, where the like goes there. */
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: 14px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1) var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 1px var(--color-border);
   color: var(--color-ink);
   text-decoration: none;
+}
+
+.chevron {
+  flex: none;
+  width: 36px;
+  display: inline-flex;
+  justify-content: center;
 }
 
 /* A dilemma that needs the player stands out with a thicker ring. */
@@ -467,8 +469,9 @@
 }
 
 .rowTitle {
-  font-size: 16px;
-  line-height: 22px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 21px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -516,29 +519,27 @@
   font-weight: 700;
 }
 
-/* The statistics of a dilemma. */
-.stats {
+/* How the votes split: a title in signage, and a bar for each option. */
+.splitBlock {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.stat {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: 14px;
-  line-height: 20px;
+.splitTitle {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
 }
 
 .split {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -547,9 +548,9 @@
 .splitRow {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  font-size: 14px;
-  line-height: 20px;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .splitHead {
@@ -558,32 +559,31 @@
   gap: var(--space-2);
 }
 
+.splitShare {
+  font-variant-numeric: tabular-nums;
+}
+
 .bar {
   height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
+  border-radius: 4px;
+  background: var(--color-border);
   overflow: hidden;
 }
 
 .barFill {
+  display: block;
   height: 100%;
-  border-radius: var(--radius-full);
   background: var(--swatch);
 }
 
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.action {
-  composes: row;
-  width: 100%;
-  border: 0;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+/* Why the split does not show yet. */
+.splitHidden {
+  margin: 0;
+  padding: 10px var(--space-3);
+  border-radius: 10px;
+  background: var(--color-surface);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 /* «Privados» and «Públicos», side by side on a track: the one chosen raised on it. */
@@ -646,4 +646,123 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--color-ink);
+}
+
+/* «Tu dilema»: a title a little smaller than a list's, 16 px between its blocks. */
+.manageTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.manageMain {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* The dilemma as it plays, where it stands and its classification, in a card. */
+.dilemmaCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.dilemmaText {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.optionList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.optionItem {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  background: var(--color-surface);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.cardNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+.cardHint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-soft);
+}
+
+/* Edit and delete, as one list of rows split by a line. */
+.actionList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--color-border);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.actionRow {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 14px;
+  border: 0;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.actionText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.actionTitle {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.actionTitle[data-strong] {
+  font-weight: 600;
+}
+
+.actionHint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-muted);
 }

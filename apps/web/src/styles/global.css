@@ -23,6 +23,12 @@
   }
 }
 
+/* The page does not bounce at its ends nor reload on a pull, as an app: a screen that scrolls
+   inside never moves as a whole. */
+html {
+  overscroll-behavior-y: none;
+}
+
 body {
   margin: 0;
   background: var(--color-bg);

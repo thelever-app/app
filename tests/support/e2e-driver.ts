@@ -5894,9 +5894,13 @@ export class E2eDriver implements GameDriver {
 
   /** «Mis dilemas» once it shows what the room server sent it. */
   async #openMyDilemmas(page: Page): Promise<MyDilemmasResponseDto['dilemmas']> {
-    const answer = this.#answerTo(page, 'GET', (path) => path === '/my-dilemmas');
+    const answer = this.#bodyOfAnswerTo<MyDilemmasResponseDto>(
+      page,
+      'GET',
+      (path) => path === '/my-dilemmas',
+    );
     await page.goto(`${this.#stack.webUrl}/my-dilemmas`);
-    const { dilemmas } = (await (await answer).json()) as MyDilemmasResponseDto;
+    const { dilemmas } = await answer;
     // The element, not the role: with dilemmas listed, the main of the screen is the tab panel.
     await page.locator('main:not([aria-busy="true"])').waitFor();
     return dilemmas;
@@ -6515,9 +6519,13 @@ export class E2eDriver implements GameDriver {
   ): Promise<{ readonly page: Page; readonly dilemma: CatalogDilemmaResponseDto }> {
     const { page } = screenOf(await this.#withScreen(player));
     const publicId = await this.#publicIdOfDilemma(dilemmaId);
-    const answer = this.#answerTo(page, 'GET', (path) => path === `/catalog/${publicId}`);
+    const answer = this.#bodyOfAnswerTo<CatalogDilemmaResponseDto>(
+      page,
+      'GET',
+      (path) => path === `/catalog/${publicId}`,
+    );
     await page.goto(`${this.#stack.webUrl}/catalog/${encodeURIComponent(publicId)}`);
-    const dilemma = (await (await answer).json()) as CatalogDilemmaResponseDto;
+    const dilemma = await answer;
     await page.getByTestId('catalog-detail').waitFor();
     return { page, dilemma };
   }
@@ -6741,9 +6749,13 @@ export class E2eDriver implements GameDriver {
 
   /** «Tu dilema» once it shows, with what the room server sent it. */
   async #openMyDilemma(page: Page, dilemmaId: string): Promise<MyDilemmaResponseDto> {
-    const answer = this.#answerTo(page, 'GET', (path) => path === `/my-dilemmas/${dilemmaId}`);
+    const answer = this.#bodyOfAnswerTo<MyDilemmaResponseDto>(
+      page,
+      'GET',
+      (path) => path === `/my-dilemmas/${dilemmaId}`,
+    );
     await page.goto(`${this.#stack.webUrl}/my-dilemmas/${encodeURIComponent(dilemmaId)}`);
-    const dilemma = (await (await answer).json()) as MyDilemmaResponseDto;
+    const dilemma = await answer;
     await page.getByRole('heading', { name: spanish('myDilemmas.manage.title') }).waitFor();
     await page.getByRole('main').and(page.locator(':not([aria-busy="true"])')).waitFor();
     return dilemma;
@@ -6754,17 +6766,43 @@ export class E2eDriver implements GameDriver {
    * waits longer than for the screen: with the whole suite at once, the room server takes longer.
    */
   async #answerTo(page: Page, method: string, path: (path: string) => boolean): Promise<Response> {
-    const realtime = new URL(this.#stack.realtimeUrl).host;
-    return page.waitForResponse(
-      (response) => {
-        const url = new URL(response.url());
-        return (
-          url.host === realtime &&
-          response.request().method() === method &&
-          path(decodeURIComponent(url.pathname))
-        );
+    return page.waitForResponse((response) => this.#isAnswerTo(response, method, path), {
+      timeout: SERVER_ANSWER_TIMEOUT_MS,
+    });
+  }
+
+  /**
+   * The body of the next answer of the room server to such a call that the page can still read.
+   * The screen the page leaves may answer the same call after the wait starts, and leaving it
+   * drops that body.
+   */
+  async #bodyOfAnswerTo<Body>(
+    page: Page,
+    method: string,
+    path: (path: string) => boolean,
+  ): Promise<Body> {
+    let body: Body | undefined;
+    await page.waitForResponse(
+      async (response) => {
+        if (!this.#isAnswerTo(response, method, path)) return false;
+        try {
+          body = (await response.json()) as Body;
+          return true;
+        } catch {
+          return false;
+        }
       },
       { timeout: SERVER_ANSWER_TIMEOUT_MS },
+    );
+    return body as Body;
+  }
+
+  #isAnswerTo(response: Response, method: string, path: (path: string) => boolean): boolean {
+    const url = new URL(response.url());
+    return (
+      url.host === new URL(this.#stack.realtimeUrl).host &&
+      response.request().method() === method &&
+      path(decodeURIComponent(url.pathname))
     );
   }
 

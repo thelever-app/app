@@ -19,6 +19,7 @@ import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { ILLEGAL_CONTENT_PATH } from '../settings/settings-paths.ts';
 import { CATALOG_PATH, catalogRoomPath, catalogVotePath } from './catalog-paths.ts';
 import { ambienceToSend } from './ambience-to-send.ts';
+import { CatalogDilemmaLoading } from './catalog-loading.tsx';
 import { DilemmaMarks } from './dilemma-marks.tsx';
 import { HowItIsDoing } from './how-it-is-doing.tsx';
 import styles from './catalog.module.css';
@@ -125,7 +126,7 @@ export function CatalogDilemmaScreen() {
   };
 
   return (
-    <div className={screen.screen}>
+    <div className={`${screen.screen} ${screen.fixed}`}>
       <header className={styles.detailHeader}>
         <button type="button" className={styles.back} aria-label={t('home.back')} onClick={goBack}>
           <Icon name="arrowBack" />
@@ -148,7 +149,11 @@ export function CatalogDilemmaScreen() {
           </p>
         </main>
       )}
-      {shown === undefined && <main className={styles.detail} aria-busy="true" />}
+      {shown === undefined && (
+        <main className={styles.detail} aria-busy="true">
+          <CatalogDilemmaLoading />
+        </main>
+      )}
       {dilemma && (
         <>
           <main className={styles.detail} data-testid="catalog-detail">

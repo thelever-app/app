@@ -138,6 +138,7 @@
 
 /* «Nueva partida» ends on the footer of its form, which stays at the bottom. */
 .step[data-step='room'] {
+  padding-top: var(--space-3);
   padding-bottom: 0;
 }
 
