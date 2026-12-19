@@ -2,8 +2,8 @@
  * @thelever-app/feedback
  *
  * The Feedback context: what players tell the team of TheLever, a face from 1 to 5, what they
- * would improve and an optional comment, tied to their identity and kept 13 months. Not product analytics: who objects to it can
- * still give it. How often it is asked for is counted there.
+ * would improve and an optional comment, tied to their identity and kept 13 months. Not product
+ * analytics: who objects to it can still give it. How often it is asked for is counted there.
  */
 export { Feedback, type FeedbackSnapshot } from './domain/entities/feedback.ts';
 export { FEEDBACK_MOMENTS, type FeedbackMoment } from './domain/vos/feedback-moment.vo.ts';

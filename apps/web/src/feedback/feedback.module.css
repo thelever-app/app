@@ -1,4 +1,4 @@
-/* The sheet of the feedback, as the artboard TSK176FeedbackSheet draws it. */
+/* The sheet of the feedback, as its artboard draws it. */
 
 .sheet {
   composes: sheet roomy from '../components/sheet.module.css';
