@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de dezembro de 2026';
 const COOKIES_UPDATED = '17 de dezembro de 2026';
-const PRIVACY_UPDATED = '17 de dezembro de 2026';
+const PRIVACY_UPDATED = '19 de dezembro de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,7 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Para moderar (obrigação legal do Regulamento dos Serviços Digitais e interesse legítimo num serviço seguro, art. 6.1.c e 6.1.f): o dilema ou a alcunha que denuncias, o motivo e o teu comentário, sem dizer a ninguém do grupo que o denunciaste; se denunciarem a tua alcunha, a alcunha e a nossa decisão; se denunciares conteúdo ilegal a partir do site, o que nos contas e, se nos deres, o teu nome e o teu email para te respondermos; e os avisos de cada decisão.',
         '- Para tratar os teus pedidos (art. 6.1.c): o teu email, o que nos pedires e o código para pedidos que te damos quando abres a app pela primeira vez, que vês em Definições → Privacidade e dados → Os teus dados.',
         '- Para que um apagamento não se desfaça se restaurarmos uma cópia de segurança (art. 6.1.c e 17): o teu identificador anónimo, o motivo do apagamento e quando o pediste e quando terminou.',
-        '- Para conhecer a tua opinião sobre o TheLever e melhorá-lo, com base no interesse legítimo (art. 6.1.f): a pontuação e o comentário que nos dás em «Dá-nos a tua opinião», de onde no-la deste (ao terminar um jogo, no resultado do dilema do dia ou nas Definições), o idioma, o ambiente do jogo ou do dilema do dia e a versão da app, ligados ao teu identificador. Dá-la é voluntário, e o comentário não precisa de dados pessoais teus nem de outras pessoas. Quando ta pedimos fica registado com os dados de utilização, com a mesma base e a mesma forma de te opores. Podes opor-te a que guardemos a tua opinião escrevendo-nos com o teu código para pedidos, e apagamo-la.',
+        '- Para conhecer a tua opinião sobre o TheLever e melhorá-lo, com base no interesse legítimo (art. 6.1.f): a pontuação, o que melhorarias e o comentário que nos dás em «Dá-nos a tua opinião», de onde no-la deste (ao terminar um jogo, no resultado do dilema do dia ou nas Definições), o idioma, o ambiente do jogo ou do dilema do dia e a versão da app, ligados ao teu identificador. Dá-la é voluntário, e o comentário não precisa de dados pessoais teus nem de outras pessoas. Quando ta pedimos fica registado com os dados de utilização, com a mesma base e a mesma forma de te opores. Podes opor-te a que guardemos a tua opinião escrevendo-nos com o teu código para pedidos, e apagamo-la.',
         '- Se nos apoiares com um donativo no Ko-fi (Ko-fi Labs Limited, Reino Unido): o Ko-fi dá-nos o teu nome ou nome de utilizador, o teu email, o montante e a mensagem que escreveres. Usamo-los para gerir e agradecer o teu donativo, com base no interesse legítimo (art. 6.1.f), e para cumprir as nossas obrigações fiscais (art. 6.1.c). Não os ligamos ao teu identificador nem a nada do que fazes na app. O Ko-fi e quem processa o pagamento (PayPal ou Stripe) tratam os teus dados por conta própria, segundo as suas políticas.',
       ],
     },

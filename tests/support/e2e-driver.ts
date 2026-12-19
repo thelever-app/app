@@ -197,6 +197,7 @@ import type {
   StatementOfReasonsView,
   FeedbackOfferMoment,
   FeedbackView,
+  GivenFeedbackView,
 } from './driver.ts';
 import { roomsForDilemmas, SCRIPT_OF_THE_TESTS, TRAIT_WORDS } from './acceptance-my-dilemmas.ts';
 import { E2eLeagues, testDilemmaReading } from './e2e-leagues.ts';
@@ -1281,30 +1282,43 @@ export class E2eDriver implements GameDriver {
     throw new Error(`The device of ${user} did not ask for feedback at the end of a game`);
   }
 
-  async giveFeedbackWhenAsked(user: string, rating: number, comment: string | null): Promise<void> {
+  async giveFeedbackWhenAsked(user: string, feedback: GivenFeedbackView): Promise<void> {
     const { page } = screenOf(this.#playerCalled(user));
     const request = page.getByRole('dialog', { name: SCREEN_TEXT('feedback.title') });
-    await this.#giveFeedbackOn(request, rating, comment);
+    await this.#giveFeedbackOn(request, feedback);
   }
 
-  async giveFeedbackFromSettings(
-    user: string,
-    rating: number,
-    comment: string | null,
-  ): Promise<void> {
+  async giveFeedbackFromSettings(user: string, feedback: GivenFeedbackView): Promise<void> {
     await this.openSettings(user);
     const { page } = screenOf(this.#playerCalled(user));
     const row = new RegExp(escaped(SCREEN_TEXT('appSettings.feedback')));
     await page.getByRole('button', { name: row }).click();
     const sheet = page.getByRole('dialog', { name: SCREEN_TEXT('feedback.settingsTitle') });
-    await this.#giveFeedbackOn(sheet, rating, comment);
+    await this.#giveFeedbackOn(sheet, feedback);
   }
 
-  /** Chooses the face of the rating on the sheet, writes the comment if any and sends it. */
-  async #giveFeedbackOn(sheet: Locator, rating: number, comment: string | null): Promise<void> {
+  /**
+   * Chooses the face of the rating on the sheet, marks the improvements, writes the comment if any,
+   * which «Otra cosa» opens, and sends it.
+   */
+  async #giveFeedbackOn(
+    sheet: Locator,
+    { rating, improvements, comment }: GivenFeedbackView,
+  ): Promise<void> {
+    if (comment !== null && !improvements.includes('other')) {
+      throw new Error('The sheet opens the comment only with the improvement other');
+    }
     await sheet
       .getByRole('button', { name: SCREEN_TEXT(`feedback.faces.${rating}`), exact: true })
       .click();
+    for (const improvement of improvements) {
+      await sheet
+        .getByRole('button', {
+          name: SCREEN_TEXT(`feedback.improvements.${improvement}`),
+          exact: true,
+        })
+        .click();
+    }
     if (comment !== null) {
       await sheet.getByRole('textbox', { name: SCREEN_TEXT('feedback.comment') }).fill(comment);
     }
@@ -1325,7 +1339,7 @@ export class E2eDriver implements GameDriver {
     return this.#withDatabase((db) =>
       db
         .selectFrom('feedback')
-        .select(['rating', 'comment', 'moment'])
+        .select(['rating', 'improvements', 'comment', 'moment'])
         .where('identity', '=', identity)
         .orderBy('given_at')
         .execute(),

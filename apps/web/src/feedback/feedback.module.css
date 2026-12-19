@@ -1,4 +1,4 @@
-/* The sheet of the feedback, as the artboard FeedbackSheet of TSK-172 draws it. */
+/* The sheet of the feedback, as its artboard draws it. */
 
 .sheet {
   composes: sheet roomy from '../components/sheet.module.css';
@@ -82,6 +82,50 @@
   display: flex;
   justify-content: space-between;
   color: var(--color-ink-muted);
+}
+
+.improve {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.improveLabel {
+  composes: label from '../styles/typography.module.css';
+  margin: 0;
+  font-weight: 600;
+}
+
+/* What the player would improve, two to a row, marked several at once. */
+.improvements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.improvement {
+  min-height: 44px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.improvement[aria-pressed='true'] {
+  background: var(--color-primary);
+  box-shadow: inset 0 0 0 2px var(--color-on-primary);
+  font-weight: 600;
 }
 
 .commentField {

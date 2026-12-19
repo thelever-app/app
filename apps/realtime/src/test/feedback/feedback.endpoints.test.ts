@@ -4,6 +4,7 @@ import { bearer, composedHttpServer } from '../support/room-server.ts';
 
 const FEEDBACK = {
   rating: 4,
+  improvements: ['dilemmas', 'other'],
   comment: 'Que se pueda jugar con más gente',
   moment: 'game-end',
   language: 'es',
@@ -40,6 +41,23 @@ describe('The routes of the feedback', () => {
     expect(given.status).toBe(204);
   });
 
+  it('should take feedback without improvements, as the webs already installed send it', async () => {
+    // Arrange
+    const server = await composedHttpServer();
+    const withoutImprovements = Object.fromEntries(
+      Object.entries(FEEDBACK).filter(([field]) => field !== 'improvements'),
+    );
+
+    // Act
+    const given = await request(server)
+      .post('/feedback')
+      .set('Authorization', bearer('ana'))
+      .send(withoutImprovements);
+
+    // Assert
+    expect(given.status).toBe(204);
+  });
+
   it('should measure the comment without the spaces around it, as the domain keeps it', async () => {
     // Arrange
     const server = await composedHttpServer();
@@ -58,6 +76,7 @@ describe('The routes of the feedback', () => {
     ['without a rating', { rating: null }],
     ['with a rating that is not one of the five faces', { rating: 6 }],
     ['with a comment of more than 500 characters', { comment: 'a'.repeat(501) }],
+    ['with an improvement that is not one of the list', { improvements: ['everything'] }],
   ])('should refuse feedback %s', async (_case, wrong) => {
     // Arrange
     const server = await composedHttpServer();

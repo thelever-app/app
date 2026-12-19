@@ -223,6 +223,7 @@ async function anaPlayed(ports: ReturnType<typeof setUp>): Promise<void> {
   await ports.giveFeedback.execute({
     identity: 'uid-ana',
     rating: 4,
+    improvements: ['dilemmas'],
     comment: 'TestComment',
     moment: 'settings',
     language: 'es',

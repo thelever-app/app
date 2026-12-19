@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de desembre de 2026';
 const COOKIES_UPDATED = '17 de desembre de 2026';
-const PRIVACY_UPDATED = '17 de desembre de 2026';
+const PRIVACY_UPDATED = '19 de desembre de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,7 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Per moderar (obligació legal del Reglament de Serveis Digitals i interès legítim en un servei segur, art. 6.1.c i 6.1.f): el dilema o el sobrenom que denuncies, el motiu i el teu comentari, sense dir a ningú del grup que l’has denunciat; si denuncien el teu sobrenom, el sobrenom i la nostra decisió; si denuncies contingut il·legal des de la web, el que ens expliques i, si ens els dones, el teu nom i el teu correu per respondre’t; i els avisos de cada decisió.',
         '- Per atendre les teves peticions (art. 6.1.c): el teu correu, el que ens demanis i el codi per a peticions que et donem quan obres l’app per primera vegada, que veus a Configuració → Privadesa i dades → Les teves dades.',
         '- Perquè un esborrament no es desfaci si restaurem una còpia de seguretat (art. 6.1.c i 17): el teu identificador anònim, el motiu de l’esborrament i quan el vas demanar i quan va acabar.',
-        '- Per conèixer la teva opinió sobre TheLever i millorar-lo, per interès legítim (art. 6.1.f): la puntuació i el comentari que ens dones a «Dona’ns la teva opinió», des d’on ens la vas donar (en acabar una partida, al resultat del dilema del dia o a Configuració), l’idioma, l’ambient de la partida o del dilema del dia i la versió de l’app, vinculats al teu identificador. Donar-la és voluntari, i al comentari no cal que escriguis dades teves ni d’altres persones. Quan te la demanem queda registrat amb les dades d’ús, amb la mateixa base i la mateixa manera d’oposar-t’hi. Pots oposar-te que guardem la teva opinió escrivint-nos amb el teu codi per a peticions, i l’esborrem.',
+        '- Per conèixer la teva opinió sobre TheLever i millorar-lo, per interès legítim (art. 6.1.f): la puntuació, el que milloraries i el comentari que ens dones a «Dona’ns la teva opinió», des d’on ens la vas donar (en acabar una partida, al resultat del dilema del dia o a Configuració), l’idioma, l’ambient de la partida o del dilema del dia i la versió de l’app, vinculats al teu identificador. Donar-la és voluntari, i al comentari no cal que escriguis dades teves ni d’altres persones. Quan te la demanem queda registrat amb les dades d’ús, amb la mateixa base i la mateixa manera d’oposar-t’hi. Pots oposar-te que guardem la teva opinió escrivint-nos amb el teu codi per a peticions, i l’esborrem.',
         '- Si ens dones suport amb una donació a Ko-fi (Ko-fi Labs Limited, Regne Unit): Ko-fi ens dona el teu nom o el teu usuari, el teu correu, l’import i el missatge que escriguis. Els fem servir per gestionar i agrair la teva donació, per interès legítim (art. 6.1.f), i per complir les nostres obligacions fiscals (art. 6.1.c). No els vinculem al teu identificador ni a res del que fas a l’app. Ko-fi i qui processa el pagament (PayPal o Stripe) tracten les teves dades pel seu compte, segons les seves pròpies polítiques.',
       ],
     },

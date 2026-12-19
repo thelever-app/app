@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 décembre 2026';
 const COOKIES_UPDATED = '17 décembre 2026';
-const PRIVACY_UPDATED = '17 décembre 2026';
+const PRIVACY_UPDATED = '19 décembre 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,7 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Pour modérer (obligation légale du règlement sur les services numériques et intérêt légitime à un service sûr, art. 6.1.c et 6.1.f) : le dilemme ou le pseudo que tu signales, le motif et ton commentaire, sans dire à personne du groupe que tu l’as signalé ; si ton pseudo est signalé, le pseudo et notre décision ; si tu signales un contenu illicite depuis le site, ce que tu nous racontes et, si tu nous les donnes, ton nom et ton e-mail pour te répondre ; et les avis de chaque décision.',
         '- Pour traiter tes demandes (art. 6.1.c) : ton e-mail, ce que tu nous demandes et le code pour les demandes que nous te donnons à ta première ouverture de l’app, que tu vois dans Réglages → Confidentialité et données → Tes données.',
         '- Pour qu’une suppression ne soit pas annulée si nous restaurons une sauvegarde (art. 6.1.c et 17) : ton identifiant anonyme, le motif de la suppression, quand tu l’as demandée et quand elle s’est terminée.',
-        '- Pour connaître ton avis sur TheLever et l’améliorer, sur la base de l’intérêt légitime (art. 6.1.f) : la note et le commentaire que tu nous donnes dans « Donne-nous ton avis », l’endroit d’où tu nous l’as donné (à la fin d’une partie, dans le résultat du dilemme du jour ou dans Réglages), la langue, l’ambiance de la partie ou du dilemme du jour et la version de l’app, liés à ton identifiant. Le donner est facultatif, et ton commentaire n’a besoin d’aucune donnée personnelle sur toi ni sur d’autres personnes. Le moment où nous te le demandons est enregistré avec les données d’usage, sur la même base et avec la même façon de t’y opposer. Tu peux t’opposer à ce que nous gardions ton avis en nous écrivant avec ton code pour les demandes, et nous le supprimons.',
+        '- Pour connaître ton avis sur TheLever et l’améliorer, sur la base de l’intérêt légitime (art. 6.1.f) : la note, ce que tu améliorerais et le commentaire que tu nous donnes dans « Donne-nous ton avis », l’endroit d’où tu nous l’as donné (à la fin d’une partie, dans le résultat du dilemme du jour ou dans Réglages), la langue, l’ambiance de la partie ou du dilemme du jour et la version de l’app, liés à ton identifiant. Le donner est facultatif, et ton commentaire n’a besoin d’aucune donnée personnelle sur toi ni sur d’autres personnes. Le moment où nous te le demandons est enregistré avec les données d’usage, sur la même base et avec la même façon de t’y opposer. Tu peux t’opposer à ce que nous gardions ton avis en nous écrivant avec ton code pour les demandes, et nous le supprimons.',
         '- Si tu nous soutiens par un don sur Ko-fi (Ko-fi Labs Limited, Royaume-Uni) : Ko-fi nous donne ton nom ou ton nom d’utilisateur, ton e-mail, le montant et le message que tu écris. Nous les utilisons pour gérer ton don et te remercier, sur la base de l’intérêt légitime (art. 6.1.f), et pour respecter nos obligations fiscales (art. 6.1.c). Nous ne les lions pas à ton identifiant ni à rien de ce que tu fais dans l’app. Ko-fi et celui qui traite le paiement (PayPal ou Stripe) traitent tes données pour leur propre compte, selon leurs propres politiques.',
       ],
     },

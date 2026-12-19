@@ -8,6 +8,8 @@ export interface GiveFeedbackInput {
   readonly identity: string;
   /** The face the player chose, from 1 to 5; none if they chose none. */
   readonly rating: number | null;
+  /** What the player would improve, as the device names it; none if they chose none. */
+  readonly improvements: readonly string[];
   readonly comment: string | null;
   readonly moment: FeedbackMoment;
   readonly language: string;

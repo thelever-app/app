@@ -1991,8 +1991,18 @@
       "4": "Gut",
       "5": "Sehr gut"
     },
-    "comment": "Was würdest du ändern, oder was fehlt dir?",
-    "commentHint": "Freiwillig. Schreib keine persönlichen Daten.",
+    "improve": "Was würdest du verbessern?",
+    "improvements": {
+      "dilemmas": "Die Dilemmas",
+      "predictions": "Die Vorhersagen",
+      "rules": "Das Spiel verstehen",
+      "inviting": "Die Gruppe einladen",
+      "errors": "Fehler oder Langsamkeit",
+      "other": "Etwas anderes"
+    },
+    "improveHint": "Freiwillig. Du kannst mehrere wählen.",
+    "comment": "Was würdest du noch verbessern?",
+    "commentHint": "Schreib keine persönlichen Daten.",
     "send": "Senden",
     "notNow": "Jetzt nicht",
     "close": "Schließen",

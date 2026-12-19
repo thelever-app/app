@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de diciembre de 2026';
 const COOKIES_UPDATED = '17 de diciembre de 2026';
-const PRIVACY_UPDATED = '17 de diciembre de 2026';
+const PRIVACY_UPDATED = '19 de diciembre de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -138,7 +138,7 @@ export const appPrivacy: OwnPage = {
         '- Para moderar (obligación legal del Reglamento de Servicios Digitales e interés legítimo en un servicio seguro, art. 6.1.c y 6.1.f): el dilema o el apodo que reportas, el motivo y tu comentario, sin decir a nadie del grupo que lo reportaste; si reportan tu apodo, el apodo y nuestra decisión; si denuncias contenido ilegal desde la web, lo que nos cuentas y, si nos los das, tu nombre y tu email para responderte; y los avisos de cada decisión.',
         '- Para atender tus peticiones (art. 6.1.c): tu email, lo que nos pidas y el código para peticiones que te damos al entrar por primera vez, que ves en Ajustes → Privacidad y datos → Tus datos.',
         '- Para que un borrado no se deshaga si restauramos una copia de seguridad (art. 6.1.c y 17): tu identificador anónimo, el motivo del borrado y cuándo lo pediste y cuándo terminó.',
-        '- Para conocer tu opinión sobre TheLever y mejorarlo, por interés legítimo (art. 6.1.f): la puntuación y el comentario que nos das en «Danos tu opinión», desde dónde nos la diste (al terminar una partida, en el resultado del dilema del día o en Ajustes), el idioma, el ambiente de la partida o del dilema del día y la versión de la app, ligados a tu identificador. Darla es voluntario, y en el comentario no hace falta que escribas datos tuyos ni de otras personas. Cuándo te la pedimos se registra con los datos de uso, con su misma base y su misma forma de oponerte. Puedes oponerte a que guardemos tu opinión escribiéndonos con tu código para peticiones, y la borramos.',
+        '- Para conocer tu opinión sobre TheLever y mejorarlo, por interés legítimo (art. 6.1.f): la puntuación, lo que mejorarías y el comentario que nos das en «Danos tu opinión», desde dónde nos la diste (al terminar una partida, en el resultado del dilema del día o en Ajustes), el idioma, el ambiente de la partida o del dilema del día y la versión de la app, ligados a tu identificador. Darla es voluntario, y en el comentario no hace falta que escribas datos tuyos ni de otras personas. Cuándo te la pedimos se registra con los datos de uso, con su misma base y su misma forma de oponerte. Puedes oponerte a que guardemos tu opinión escribiéndonos con tu código para peticiones, y la borramos.',
         '- Si nos apoyas con una donación en Ko-fi (Ko-fi Labs Limited, Reino Unido): Ko-fi nos da tu nombre o tu usuario, tu email, el importe y el mensaje que escribas. Los usamos para gestionar y agradecer tu donación, por interés legítimo (art. 6.1.f), y para cumplir nuestras obligaciones fiscales (art. 6.1.c). No los unimos a tu identificador ni a nada de lo que haces en la app. Ko-fi y quien procesa el pago (PayPal o Stripe) tratan tus datos por su cuenta, según sus propias políticas.',
       ],
     },

@@ -1,4 +1,8 @@
-import type { AmbienceOrCustomDto, FeedbackMomentDto } from '@thelever-app/protocol';
+import {
+  type AmbienceOrCustomDto,
+  type FeedbackMomentDto,
+  ImprovementDto,
+} from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,18 +35,32 @@ interface FeedbackSheetProps {
   readonly onClose: () => void;
 }
 
+/** What the player would improve, in the order of the list, as the sheet shows and sends them. */
+const IMPROVEMENTS = ImprovementDto.options;
+
 /**
  * The sheet where the player tells the team what they think of TheLever: a face, which «Enviar»
- * needs, and a comment if they want; then the thanks, with where to write for a reply. Asked once,
- * with «Ahora no»; from Settings, with the X.
+ * needs, what they would improve and, with «Otra cosa», a comment if they want; then the thanks,
+ * with where to write for a reply. Asked once, with «Ahora no»; from Settings, with the X.
  */
 export function FeedbackSheet({ moment, ambience, onClose }: FeedbackSheetProps) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const helperId = useId();
   const commentId = useId();
+  const improveId = useId();
+  const improveHintId = useId();
   const [rating, setRating] = useState<number>();
+  const [improvements, setImprovements] = useState<readonly ImprovementDto[]>([]);
   const [comment, setComment] = useState('');
+  const other = improvements.includes('other');
+
+  const toggle = (improvement: ImprovementDto) =>
+    setImprovements((marked) =>
+      marked.includes(improvement)
+        ? marked.filter((each) => each !== improvement)
+        : IMPROVEMENTS.filter((each) => each === improvement || marked.includes(each)),
+    );
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [thanked, setThanked] = useState(false);
@@ -55,7 +73,8 @@ export function FeedbackSheet({ moment, ambience, onClose }: FeedbackSheetProps)
     try {
       await api.giveFeedback({
         rating,
-        comment: comment.trim() || null,
+        improvements: [...improvements],
+        comment: other ? comment.trim() || null : null,
         moment,
         language: deviceLanguage(i18n),
         ambience,
@@ -132,26 +151,54 @@ export function FeedbackSheet({ moment, ambience, onClose }: FeedbackSheetProps)
                   <span>{t('feedback.faces.5')}</span>
                 </div>
               </div>
-              <div className={styles.commentField}>
-                <label htmlFor={commentId} className={styles.commentLabel}>
-                  {t('feedback.comment')}
-                </label>
-                <textarea
-                  id={commentId}
-                  className={styles.comment}
-                  rows={3}
-                  maxLength={COMMENT_MAX_LENGTH}
-                  aria-describedby={helperId}
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                />
-                <p id={helperId} className={styles.helper}>
-                  <span>{t('feedback.commentHint')}</span>
-                  <span className={styles.counter}>
-                    {t('report.counter', { count: comment.length, max: COMMENT_MAX_LENGTH })}
-                  </span>
+              <div className={styles.improve}>
+                <p id={improveId} className={styles.improveLabel}>
+                  {t('feedback.improve')}
+                </p>
+                <div
+                  role="group"
+                  aria-labelledby={improveId}
+                  aria-describedby={improveHintId}
+                  className={styles.improvements}
+                >
+                  {IMPROVEMENTS.map((improvement) => (
+                    <button
+                      key={improvement}
+                      type="button"
+                      className={styles.improvement}
+                      aria-pressed={improvements.includes(improvement)}
+                      onClick={() => toggle(improvement)}
+                    >
+                      {t(`feedback.improvements.${improvement}`)}
+                    </button>
+                  ))}
+                </div>
+                <p id={improveHintId} className={styles.helper}>
+                  {t('feedback.improveHint')}
                 </p>
               </div>
+              {other && (
+                <div className={styles.commentField}>
+                  <label htmlFor={commentId} className={styles.commentLabel}>
+                    {t('feedback.comment')}
+                  </label>
+                  <textarea
+                    id={commentId}
+                    className={styles.comment}
+                    rows={2}
+                    maxLength={COMMENT_MAX_LENGTH}
+                    aria-describedby={helperId}
+                    value={comment}
+                    onChange={(event) => setComment(event.target.value)}
+                  />
+                  <p id={helperId} className={styles.helper}>
+                    <span>{t('feedback.commentHint')}</span>
+                    <span className={styles.counter}>
+                      {t('report.counter', { count: comment.length, max: COMMENT_MAX_LENGTH })}
+                    </span>
+                  </p>
+                </div>
+              )}
               {failed && <InlineAlert>{t('roomErrors.unknown')}</InlineAlert>}
               <div className={styles.actions}>
                 <button

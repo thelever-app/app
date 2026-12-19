@@ -2065,8 +2065,18 @@
       "4": "Bien",
       "5": "Muy bien"
     },
-    "comment": "¿Qué cambiarías o qué echas de menos?",
-    "commentHint": "Opcional. No escribas datos personales.",
+    "improve": "¿Qué mejorarías?",
+    "improvements": {
+      "dilemmas": "Los dilemas",
+      "predictions": "Las predicciones",
+      "rules": "Entender el juego",
+      "inviting": "Invitar al grupo",
+      "errors": "Errores o lentitud",
+      "other": "Otra cosa"
+    },
+    "improveHint": "Opcional. Puedes marcar varias.",
+    "comment": "¿Qué otra cosa mejorarías?",
+    "commentHint": "No escribas datos personales.",
     "send": "Enviar",
     "notNow": "Ahora no",
     "close": "Cerrar",

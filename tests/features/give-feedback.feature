@@ -55,18 +55,22 @@ Feature: Give feedback
   Rule: Giving feedback
 
     @ui
-    Scenario: The player gives a rating and a comment when asked
+    Scenario: The player gives a rating, what they would improve and a comment when asked
       When the player is asked for feedback at the end of a game
-      And the player gives the rating 4 with the comment "Que se pueda jugar con más gente"
-      Then the team has the feedback of the player with the rating 4 and that comment, given at the end of a game
+      And the player gives the rating 4, would improve "dilemmas, other" and comments "Que se pueda jugar con más gente"
+      Then the team has the feedback of the player with the rating 4, the improvements "dilemmas, other" and that comment, given at the end of a game
 
     @ui
     Scenario: The player gives feedback from Settings
       When the player gives the rating 5 from Settings
-      Then the team has the feedback of the player with the rating 5 and no comment, given in Settings
+      Then the team has the feedback of the player with the rating 5, no improvements and no comment, given in Settings
 
     Scenario: Feedback needs a rating
       When the player sends feedback without a rating
+      Then the team has no feedback of the player
+
+    Scenario: An improvement is one of the list
+      When the player sends feedback with the improvement "everything"
       Then the team has no feedback of the player
 
     Scenario: A comment has at most 500 characters
@@ -76,14 +80,14 @@ Feature: Give feedback
     Scenario: A player who objects to product analytics can still give feedback
       Given the player objects to product analytics in the settings
       When the player gives the rating 3 from Settings
-      Then the team has the feedback of the player with the rating 3 and no comment, given in Settings
+      Then the team has the feedback of the player with the rating 3, no improvements and no comment, given in Settings
 
     Scenario: The feedback is in the data the player downloads
-      Given the player gave the rating 4 with the comment "Más dilemas picantes"
+      Given the player gave the rating 4, would improve "dilemmas" and commented "Más dilemas picantes"
       When the player asks for a copy of their data
-      Then the copy has the feedback with the rating 4 and the comment "Más dilemas picantes"
+      Then the copy has the feedback with the rating 4, the improvements "dilemmas" and the comment "Más dilemas picantes"
 
     Scenario: Erasing the personal data erases the feedback
-      Given the player gave the rating 4 with the comment "Más dilemas picantes"
+      Given the player gave the rating 4, would improve "dilemmas" and commented "Más dilemas picantes"
       When the personal data of the player is erased
       Then the team has no feedback of the player

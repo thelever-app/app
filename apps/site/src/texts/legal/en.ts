@@ -2,7 +2,7 @@ import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 December 2026';
 const COOKIES_UPDATED = '17 December 2026';
-const PRIVACY_UPDATED = '17 December 2026';
+const PRIVACY_UPDATED = '19 December 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
 export const terms: OwnPage = {
@@ -137,7 +137,7 @@ export const appPrivacy: OwnPage = {
         '- To moderate (legal obligation under the Digital Services Act and legitimate interest in a safe service, art. 6.1.c and 6.1.f): the dilemma or nickname you report, the reason and your comment, without telling anyone in the group that you reported it; if your nickname is reported, the nickname and our decision; if you report illegal content from the website, what you tell us and, if you give them to us, your name and email so we can reply; and the notices of each decision.',
         '- To handle your requests (art. 6.1.c): your email, what you ask us and the request code we give you when you first open the app, which you can see in Settings → Privacy and data → Your data.',
         '- So that a deletion is not undone if we restore a backup (art. 6.1.c and 17): your anonymous identifier, the reason for the deletion, and when you asked for it and when it was completed.',
-        '- To learn what you think of TheLever and improve it, on the basis of legitimate interest (art. 6.1.f): the rating and the comment you give us in “Give us your feedback”, where you gave it (at the end of a game, on the result of the daily dilemma or in Settings), the language, the ambience of the game or of the daily dilemma and the version of the app, linked to your identifier. Giving it is optional, and your comment does not need any personal data about you or anyone else. When we ask you for it is recorded with the usage data, on the same basis and with the same way to object. You can object to us keeping your feedback by writing to us with your request code, and we erase it.',
+        '- To learn what you think of TheLever and improve it, on the basis of legitimate interest (art. 6.1.f): the rating, what you would improve and the comment you give us in “Give us your feedback”, where you gave it (at the end of a game, on the result of the daily dilemma or in Settings), the language, the ambience of the game or of the daily dilemma and the version of the app, linked to your identifier. Giving it is optional, and your comment does not need any personal data about you or anyone else. When we ask you for it is recorded with the usage data, on the same basis and with the same way to object. You can object to us keeping your feedback by writing to us with your request code, and we erase it.',
         '- If you support us with a donation on Ko-fi (Ko-fi Labs Limited, United Kingdom): Ko-fi gives us your name or username, your email, the amount and the message you write. We use them to handle and thank you for your donation, on the basis of legitimate interest (art. 6.1.f), and to meet our tax obligations (art. 6.1.c). We do not link them to your identifier or to anything you do in the app. Ko-fi and whoever processes the payment (PayPal or Stripe) process your data on their own account, under their own policies.',
       ],
     },

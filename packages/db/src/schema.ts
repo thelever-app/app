@@ -9,7 +9,7 @@ import type {
   VersionSnapshot,
   Visibility,
 } from '@thelever-app/dilemmas';
-import type { FeedbackMoment } from '@thelever-app/feedback';
+import type { FeedbackMoment, Improvement } from '@thelever-app/feedback';
 import type {
   Category as RoomCategory,
   DilemmaType as RoomDilemmaType,
@@ -786,6 +786,8 @@ export interface Database {
     identity: string;
     given_at: Date;
     rating: number;
+    /** Each once, in the order of the list; none for the feedback given before there was a list. */
+    improvements: ColumnType<Improvement[], readonly Improvement[] | undefined, never>;
     comment: string | null;
     moment: FeedbackMoment;
     language: string;

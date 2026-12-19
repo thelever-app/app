@@ -5,6 +5,7 @@
  * Plain data and the interfaces of its commands and queries; its domain stays inside.
  */
 export type { FeedbackMoment } from './domain/vos/feedback-moment.vo.ts';
+export type { Improvement } from './domain/vos/improvement.vo.ts';
 export type {
   GiveFeedback,
   GiveFeedbackInput,

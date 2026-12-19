@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryFeedbackRepository } from '../../../adapters/in-memory/in-memory-feedback-repository.ts';
 import { RatingMissingError } from '../../../domain/errors/rating-missing.error.ts';
+import { UnknownImprovementError } from '../../../domain/errors/unknown-improvement.error.ts';
 import {
   EraseFeedbackDataUseCase,
   ExportFeedbackDataUseCase,
@@ -13,6 +14,7 @@ import {
 const GIVEN: GiveFeedbackInput = {
   identity: 'uid-ana',
   rating: 4,
+  improvements: ['dilemmas'],
   comment: 'Más dilemas picantes',
   moment: 'game-end',
   language: 'es',
@@ -50,6 +52,7 @@ describe('GiveFeedbackUseCase', () => {
         identity: 'uid-ana',
         givenAt: new Date('2026-12-17T20:00:00Z'),
         rating: 4,
+        improvements: ['dilemmas'],
         comment: 'Más dilemas picantes',
         moment: 'game-end',
         language: 'es',
@@ -70,6 +73,18 @@ describe('GiveFeedbackUseCase', () => {
     await expect(giving).rejects.toThrow(RatingMissingError);
     expect(await feedback.ofIdentity('uid-ana')).toEqual([]);
   });
+
+  it('should keep nothing of feedback with an improvement that is not one of the list', async () => {
+    // Arrange
+    const { give, feedback } = setUp();
+
+    // Act
+    const giving = give.execute({ ...GIVEN, improvements: ['everything'] });
+
+    // Assert
+    await expect(giving).rejects.toThrow(UnknownImprovementError);
+    expect(await feedback.ofIdentity('uid-ana')).toEqual([]);
+  });
 });
 
 describe('ExportFeedbackDataUseCase', () => {
@@ -86,6 +101,7 @@ describe('ExportFeedbackDataUseCase', () => {
       {
         givenAt: '2026-12-17T20:00:00.000Z',
         rating: 4,
+        improvements: ['dilemmas'],
         comment: 'Más dilemas picantes',
         moment: 'game-end',
         language: 'es',

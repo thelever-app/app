@@ -200,6 +200,7 @@ export {
   FeedbackOfferedRequestDto,
   FeedbackOfferMomentDto,
   GiveFeedbackRequestDto,
+  ImprovementDto,
 } from './http/feedback.ts';
 export {
   AnswerLeagueDayRequestDto,
