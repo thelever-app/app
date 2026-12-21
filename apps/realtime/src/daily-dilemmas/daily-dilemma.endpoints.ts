@@ -1,14 +1,8 @@
-import type {
-  CastDailyVoteUseCase,
-  GetDailyClassicDilemmaUseCase,
-  GetDailyDilemmasUseCase,
-} from '@thelever-app/dilemmas';
+import type { CastDailyVoteUseCase, GetDailyDilemmasUseCase } from '@thelever-app/dilemmas';
 import type { SealProvider } from '@thelever-app/game';
 import {
   CastDailyVoteRequestDto,
   CastDailyVoteResponseDto,
-  DailyClassicDilemmaQueryDto,
-  DailyClassicDilemmaResponseDto,
   DailyDilemmasQueryDto,
   DailyDilemmasResponseDto,
 } from '@thelever-app/protocol';
@@ -43,28 +37,6 @@ export class GetDailyDilemmasEndpoint implements HttpEndpoint {
       underEighteen,
     });
     res.status(200).json(DailyDilemmasResponseDto.parse({ dilemmas }));
-  }
-}
-
-/**
- * GET /daily-dilemmas/classic?day=…&language=…: the classic daily dilemma of the day of a device, for
- * the widget other websites embed. It needs no token: it shows only what anyone may see before
- * playing, its text and its options.
- */
-export class GetDailyClassicDilemmaEndpoint implements HttpEndpoint {
-  readonly method = 'get';
-  readonly path = '/daily-dilemmas/classic';
-  readonly authenticated = false;
-  readonly #getDailyClassicDilemma: GetDailyClassicDilemmaUseCase;
-
-  constructor(getDailyClassicDilemma: GetDailyClassicDilemmaUseCase) {
-    this.#getDailyClassicDilemma = getDailyClassicDilemma;
-  }
-
-  async handle(req: Request, res: Response): Promise<void> {
-    const { day, language } = parseBody(DailyClassicDilemmaQueryDto, req.query);
-    const dilemma = await this.#getDailyClassicDilemma.execute({ day, language });
-    res.status(200).json(DailyClassicDilemmaResponseDto.parse({ dilemma }));
   }
 }
 
