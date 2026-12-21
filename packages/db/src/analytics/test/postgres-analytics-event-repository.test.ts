@@ -83,3 +83,27 @@ describe('PostgresAnalyticsEventRepository with the feedback', () => {
     expect(await repository.ofIdentity('identity-1')).toEqual([offered]);
   });
 });
+
+describe('PostgresAnalyticsEventRepository with the install offer', () => {
+  it('should keep that the player was offered to install TheLever at the end of a game, and installed it', async () => {
+    // Arrange
+    await emptyTables(database.db());
+    const repository = new PostgresAnalyticsEventRepository(database.db());
+    const offered: AnalyticsEvent = {
+      ...eventOf('event-1'),
+      fact: { kind: 'install-offered', moment: 'game-end' },
+    };
+    const accepted: AnalyticsEvent = {
+      ...eventOf('event-2'),
+      occurredAt: new Date('2026-11-23T10:01:00Z'),
+      fact: { kind: 'install-accepted', moment: 'game-end' },
+    };
+
+    // Act
+    await repository.record(offered);
+    await repository.record(accepted);
+
+    // Assert
+    expect(await repository.ofIdentity('identity-1')).toEqual([offered, accepted]);
+  });
+});

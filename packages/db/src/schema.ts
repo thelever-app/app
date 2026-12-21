@@ -247,6 +247,8 @@ export interface Database {
     round_started_at: Date | null;
     round_ends_at: Date | null;
     round_revealed_by: RevealedBy | null;
+    /** The player who revealed the dilemma of the round early; null otherwise. */
+    round_revealed_early_by: string | null;
     round_moved_on_by: string | null;
     /** When the dilemma of the round was revealed; null in its decision phase. */
     round_revealed_at: Date | null;
