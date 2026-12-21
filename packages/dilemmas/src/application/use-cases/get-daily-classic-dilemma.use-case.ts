@@ -1,5 +1,4 @@
-import { inLanguage, scheduledOriginal, today } from '../daily-dilemma-of.ts';
-import type { Clock } from '../ports/clock.port.ts';
+import { inLanguage, scheduledOriginal } from '../daily-dilemma-of.ts';
 import type { DailySchedule } from '../ports/daily-schedule.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 
@@ -12,30 +11,27 @@ export interface DailyClassicDilemmaOutput {
 }
 
 /**
- * The classic daily dilemma of the day of a device, in its language, as anyone can see it without
- * playing: its text and its options, without any vote nor the world result. Null on a day with no
- * classic dilemma scheduled.
+ * The classic daily dilemma of a day, in a language, as anyone can see it without playing: its
+ * text and its options, without any vote nor the world result. Null on a day with no classic
+ * dilemma scheduled. Any day: the public web publishes those of the days around today, ahead of
+ * the time zones that have not reached them yet.
  */
 export class GetDailyClassicDilemmaUseCase {
   readonly #dilemmaRepository: DilemmaRepository;
   readonly #schedule: DailySchedule;
-  readonly #clock: Clock;
 
-  constructor(dilemmaRepository: DilemmaRepository, schedule: DailySchedule, clock: Clock) {
+  constructor(dilemmaRepository: DilemmaRepository, schedule: DailySchedule) {
     this.#dilemmaRepository = dilemmaRepository;
     this.#schedule = schedule;
-    this.#clock = clock;
   }
 
   async execute({
     day,
     language,
   }: {
-    /** The day of the device, in its time zone: it must be today somewhere. */
     readonly day: string;
     readonly language: string;
   }): Promise<DailyClassicDilemmaOutput | null> {
-    today(day, this.#clock);
     const original = await scheduledOriginal(
       this.#dilemmaRepository,
       this.#schedule,

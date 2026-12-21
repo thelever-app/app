@@ -187,9 +187,11 @@ jobs:
           pnpm exec firebase deploy --only hosting --project "$PROJECT" --non-interactive
 
       # The job of the public web reads the public catalog with a user that only reads the tables of
-      # Dilemmas and writes the pages into the bucket of the environment. It runs here, after the
-      # web, so a failure leaves the room server and its web in step; and in prod every night at
-      # 04:00, after any load of the day.
+      # Dilemmas and writes the pages into the bucket of the environment, with the classic daily
+      # dilemma of the days around today, which the widget of other websites reads from the domain
+      # of the web: the room server never hears of the readers of those websites. It runs here,
+      # after the web, so a failure leaves the room server and its web in step; and in prod every
+      # night at 04:00, after any load of the day.
       - name: Deploy the job that generates the public web, run it and schedule it
         env:
           ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}

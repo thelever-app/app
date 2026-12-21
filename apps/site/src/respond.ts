@@ -1,5 +1,6 @@
 import { languageIn, numberIn } from './addresses.ts';
 import { goneFileOf, notFoundFileOf, SITEMAP_FILE, type SiteManifest } from './build-site.ts';
+import { dailyClassicFileAt, JSON_TYPE } from './daily-classics.ts';
 
 /** dev keeps every page out of search engines; prod, only the dilemmas without reviewed arguments. */
 export type Environment = 'dev' | 'prod';
@@ -45,7 +46,8 @@ const FALLBACK_LANGUAGE = 'es';
  * How the service answers an address of the public web: a page as it was generated; the address
  * of a dilemma whose name or category changed, with a permanent redirect to the new one; the
  * address of a withdrawn dilemma, with 410 and the page that says so; the root of the domain, with
- * the home in the language of the browser; and anything else, with 404.
+ * the home in the language of the browser; the classic daily dilemma of a day in a language, as
+ * the widget other websites embed reads it; and anything else, with 404.
  * In dev, and for the pages that may not be indexed, it tells search engines to leave them out.
  */
 export async function respond(
@@ -61,6 +63,10 @@ export async function respond(
   if (path === '/.well-known/assetlinks.json') return assetLinks(androidAppFingerprints);
   if (path === '/sitemap.xml') {
     return page(200, await site.read(SITEMAP_FILE), 'application/xml; charset=utf-8', environment);
+  }
+  const dailyClassic = dailyClassicFileAt(path, languages);
+  if (dailyClassic !== undefined) {
+    return page(200, await site.read(dailyClassic), JSON_TYPE, environment, false);
   }
 
   const { manifest } = site;

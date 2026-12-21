@@ -85,7 +85,6 @@ import { DilemmaPreviewEndpoint } from '../rooms/http/dilemma-preview.endpoint.t
 import { VoteAloneEndpoint } from '../rooms/http/vote-alone.endpoint.ts';
 import {
   CastDailyVoteEndpoint,
-  GetDailyClassicDilemmaEndpoint,
   GetDailyDilemmasEndpoint,
 } from '../daily-dilemmas/daily-dilemma.endpoints.ts';
 import {
@@ -709,43 +708,38 @@ function leagueEndpoints(
   gate: FirstAccessGate,
   noticesPublicKey: string | null,
 ): HttpEndpoint[] {
-  return (
-    [
-      new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
-      new GetWorldRankingEndpoint(daily.getWorldRanking, sealProvider),
-      new ChooseWorldNicknameEndpoint(daily.chooseWorldNickname, runCommand),
-      new ReportWorldNicknameEndpoint(daily.reportWorldNickname, runCommand),
-      new WorldPredictionOfferEndpoint(daily.canPredictTheWorld),
-      new PredictTheWorldEndpoint(daily.predictTheWorld, runCommand),
-      new GetDailyReminderEndpoint(daily.getDailyReminder, noticesPublicKey),
-      new TurnOnDailyReminderEndpoint(daily.turnOnDailyReminder, runCommand),
-      new TurnOffDailyReminderEndpoint(daily.turnOffDailyReminder, runCommand),
-      new RecordDailyReminderOpenedEndpoint(daily.recordDailyReminderOpened, runCommand),
-      new CastDailyVoteEndpoint(
-        daily.castDailyVote,
-        daily.getDailyDilemmas,
-        sealProvider,
-        runCommand,
-      ),
-      new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
-      new ListYourLeaguesEndpoint(leagues.listYourLeagues, runCommand),
-      new LeaguePreviewEndpoint(leagues.getLeaguePreview),
-      new GetLeagueEndpoint(leagues.getLeague, runCommand),
-      new JoinLeagueEndpoint(leagues.joinLeague, runCommand),
-      new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, daily.offerDailyReminder, runCommand),
-      new PredictLeagueDayEndpoint(leagues.predictLeagueDay, runCommand),
-      new LeaveLeagueEndpoint(leagues.leaveLeague, runCommand),
-      new ChangeLeagueProfileEndpoint(leagues.changeLeagueProfile, runCommand),
-      new TakeOutOfLeagueEndpoint(leagues.takeOutOfLeague, runCommand),
-      new BringBackToLeagueEndpoint(leagues.bringBackToLeague, runCommand),
-      new RemindLeagueEndpoint(leagues.recordLeagueReminder),
-      new ReportLeagueDilemmaEndpoint(leagues.reportLeagueDilemma, runCommand),
-      new LikeLeagueDilemmaEndpoint(leagues.likeLeagueDilemma, runCommand),
-    ]
-      .map((endpoint) => requiringFirstAccess(endpoint, gate))
-      // Without a token: what the widget of other websites shows, before anyone opens the app.
-      .concat(new GetDailyClassicDilemmaEndpoint(daily.getDailyClassicDilemma))
-  );
+  return [
+    new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
+    new GetWorldRankingEndpoint(daily.getWorldRanking, sealProvider),
+    new ChooseWorldNicknameEndpoint(daily.chooseWorldNickname, runCommand),
+    new ReportWorldNicknameEndpoint(daily.reportWorldNickname, runCommand),
+    new WorldPredictionOfferEndpoint(daily.canPredictTheWorld),
+    new PredictTheWorldEndpoint(daily.predictTheWorld, runCommand),
+    new GetDailyReminderEndpoint(daily.getDailyReminder, noticesPublicKey),
+    new TurnOnDailyReminderEndpoint(daily.turnOnDailyReminder, runCommand),
+    new TurnOffDailyReminderEndpoint(daily.turnOffDailyReminder, runCommand),
+    new RecordDailyReminderOpenedEndpoint(daily.recordDailyReminderOpened, runCommand),
+    new CastDailyVoteEndpoint(
+      daily.castDailyVote,
+      daily.getDailyDilemmas,
+      sealProvider,
+      runCommand,
+    ),
+    new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
+    new ListYourLeaguesEndpoint(leagues.listYourLeagues, runCommand),
+    new LeaguePreviewEndpoint(leagues.getLeaguePreview),
+    new GetLeagueEndpoint(leagues.getLeague, runCommand),
+    new JoinLeagueEndpoint(leagues.joinLeague, runCommand),
+    new AnswerLeagueDayEndpoint(leagues.answerLeagueDay, daily.offerDailyReminder, runCommand),
+    new PredictLeagueDayEndpoint(leagues.predictLeagueDay, runCommand),
+    new LeaveLeagueEndpoint(leagues.leaveLeague, runCommand),
+    new ChangeLeagueProfileEndpoint(leagues.changeLeagueProfile, runCommand),
+    new TakeOutOfLeagueEndpoint(leagues.takeOutOfLeague, runCommand),
+    new BringBackToLeagueEndpoint(leagues.bringBackToLeague, runCommand),
+    new RemindLeagueEndpoint(leagues.recordLeagueReminder),
+    new ReportLeagueDilemmaEndpoint(leagues.reportLeagueDilemma, runCommand),
+    new LikeLeagueDilemmaEndpoint(leagues.likeLeagueDilemma, runCommand),
+  ].map((endpoint) => requiringFirstAccess(endpoint, gate));
 }
 
 /** What the handlers of the room sockets share. */

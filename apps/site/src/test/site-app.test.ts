@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { buildSite } from '../build-site.ts';
+import { withDailyClassics } from '../daily-classics.ts';
 import { InMemorySiteFiles } from '../files/in-memory-site-files.ts';
 import { publishSite } from '../files/publish-site.ts';
 import { assetPath } from '../serve/assets.ts';
@@ -104,6 +105,48 @@ describe('the service of the public web', () => {
 
     // Assert
     expect(response.status).toBe(404);
+    expect(response.text).toBe('');
+  });
+
+  it('should answer under /_site/ the classic daily dilemma the widget of other websites reads, next to the assets', async () => {
+    // Arrange
+    const files = new InMemorySiteFiles();
+    const dilemma = {
+      language: 'es',
+      text: 'TestText',
+      options: [
+        { optionId: 'TestOptionA', text: 'TestTextA' },
+        { optionId: 'TestOptionB', text: 'TestTextB' },
+      ],
+    };
+    await publishSite(
+      withDailyClassics(
+        buildSite({ dilemmas: [], withdrawn: [] }, LANGUAGES, {
+          origin: 'https://thelever.test',
+          appBase: '',
+          donationUrl: 'https://ko-fi.test/thelever',
+          owner: { name: 'TestOwner', taxId: 'TestTaxId', address: 'TestAddress' },
+        }),
+        [{ day: '2026-12-21', language: 'es', dilemma }],
+      ),
+      files,
+    );
+    const app = await onLoopback(
+      createSiteApp({
+        site: cachedSite(files, 60_000),
+        environment: 'prod',
+        languages: [...LANGUAGES.keys()],
+        origin: 'https://thelever.test',
+      }),
+    );
+
+    // Act
+    const response = await request(app).get('/_site/daily/classic/2026-12-21/es.json');
+
+    // Assert
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('application/json');
+    expect(response.body).toEqual({ dilemma });
   });
 
   it('should read the site again before answering that an address does not exist', async () => {

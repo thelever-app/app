@@ -88,7 +88,7 @@ async function today() {
     votes,
     results,
     get: new GetDailyDilemmasUseCase(dilemmas, schedule, votes, results, clock),
-    classicOnly: new GetDailyClassicDilemmaUseCase(dilemmas, schedule, clock),
+    classicOnly: new GetDailyClassicDilemmaUseCase(dilemmas, schedule),
     schedule,
     cast: new CastDailyVoteUseCase(
       dilemmas,
@@ -222,15 +222,13 @@ describe('GetDailyClassicDilemmaUseCase', () => {
     await expect(classicOnly.execute({ day: '2026-12-11', language: 'es' })).resolves.toBeNull();
   });
 
-  it('should give the day of any place of the planet, and no other', async () => {
-    const { classicOnly } = await today();
+  it('should give the dilemma of a day that is not today anywhere yet, which the public web publishes ahead', async () => {
+    const { classicOnly, schedule } = await today();
+    await schedule.replace([{ day: '2026-12-12', ambience: 'classic', dilemmaId: 'classic' }]);
 
-    await expect(classicOnly.execute({ day: '2026-12-09', language: 'es' })).rejects.toThrow(
-      NotTodayError,
-    );
-    await expect(classicOnly.execute({ day: '2026-12-12', language: 'es' })).rejects.toThrow(
-      NotTodayError,
-    );
+    const classic = await classicOnly.execute({ day: '2026-12-12', language: 'es' });
+
+    expect(classic).toMatchObject({ language: 'es', text: 'TestText classic' });
   });
 });
 

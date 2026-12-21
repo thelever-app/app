@@ -174,7 +174,6 @@ export {
   DailyDilemmaDto,
   DailyDilemmasQueryDto,
   DailyDilemmasResponseDto,
-  DailyClassicDilemmaQueryDto,
   DailyClassicDilemmaResponseDto,
   DayDto,
   TimeZoneDto,
