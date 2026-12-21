@@ -7,15 +7,7 @@ import {
   type PreviewDilemmaResponseDto,
 } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon, type IconName } from '../components/icon.tsx';
@@ -401,7 +393,7 @@ function EditorHeader({ title, round, onBack }: EditorHeaderProps) {
       {round !== undefined && (
         <span className={styles.round}>{t('myDilemmas.editor.round', { number: round })}</span>
       )}
-      <h1 className={inSheet ? styles.sheetTitle : styles.title}>{title}</h1>
+      <h1 className={inSheet ? styles.sheetTitle : styles.manageTitle}>{title}</h1>
     </div>
   );
   if (inSheet) {
@@ -575,7 +567,7 @@ function Form({
               </span>
               <span className={styles.namedActions}>
                 <button type="button" className={styles.insert} onClick={() => putTheGapFor(named)}>
-                  <Icon name="personAdd" size={20} />
+                  <Icon name="personAdd" size={18} />
                   {t('myDilemmas.editor.useGap', { someone })}
                 </button>
                 <button type="button" className={styles.link} onClick={onReasons}>
@@ -585,22 +577,22 @@ function Form({
             </div>
           ) : (
             <button type="button" className={styles.insert} onClick={insertGap}>
-              <Icon name="personAdd" size={20} />
+              <Icon name="personAdd" size={18} />
               {t('myDilemmas.editor.insertGap', { someone })}
             </button>
           )}
         </div>
         <ul className={styles.tips}>
           <li className={styles.tip}>
-            <Icon name="balance" size={20} />
+            <Icon name="balance" size={18} />
             {t('myDilemmas.editor.tipBalance')}
           </li>
           <li className={styles.tip}>
-            <Icon name="personOff" size={20} />
+            <Icon name="personOff" size={18} />
             {t('myDilemmas.editor.tipRealPeople', { someone })}
           </li>
           <li className={styles.tip}>
-            <Icon name="sell" size={20} />
+            <Icon name="sell" size={18} />
             {t('myDilemmas.editor.tipTranslate')}
           </li>
         </ul>
@@ -610,11 +602,6 @@ function Form({
             const number = index + 1;
             return (
               <div key={index} className={styles.optionRow}>
-                <span
-                  aria-hidden="true"
-                  className={styles.swatch}
-                  style={{ '--swatch': optionColor(index, draft.options.length) } as object}
-                />
                 <input
                   className={styles.input}
                   aria-label={t('myDilemmas.editor.optionPlaceholder', { number })}
@@ -632,7 +619,7 @@ function Form({
                       onChange({ ...draft, options: draft.options.filter((_, at) => at !== index) })
                     }
                   >
-                    <Icon name="close" size={22} />
+                    <Icon name="close" size={20} />
                   </button>
                 )}
               </div>
@@ -773,7 +760,7 @@ function Preview({
             </span>
           </p>
         )}
-        <p className={styles.caption}>{t('myDilemmas.preview.asPlayers')}</p>
+        <p className={styles.lead}>{t('myDilemmas.preview.asPlayers')}</p>
         <article className={styles.card}>
           <div className={styles.cardTop}>
             <span>
@@ -824,48 +811,54 @@ function Preview({
           <p className={styles.caption}>{t('myDilemmas.preview.colors')}</p>
         )}
         <section className={styles.section} aria-labelledby="preview-classification">
-          <h2 id="preview-classification" className={styles.signage}>
-            {t('myDilemmas.preview.classification')}
-          </h2>
-          <p className={styles.caption}>{t('myDilemmas.preview.classificationHint')}</p>
+          <div className={styles.sectionHead}>
+            <h2 id="preview-classification" className={styles.sectionTitle}>
+              {t('myDilemmas.preview.classification')}
+            </h2>
+            <span className={styles.sectionHint}>{t('myDilemmas.preview.classificationHint')}</span>
+          </div>
           <ul className={styles.facts}>
-            <Fact icon="sell" changes={changes('category')}>
-              <strong>{t('myDilemmas.preview.category', { category })}</strong>
-              {classification.tags.length > 0 && (
-                <span className={styles.caption}>
-                  {classification.tags.map((tag) => `#${tag}`).join(' ')}
-                </span>
-              )}
-            </Fact>
+            <Fact
+              icon="sell"
+              title={t('myDilemmas.preview.category', { category })}
+              text={classification.tags.map((tag) => `#${tag}`).join(' ')}
+              changes={changes('category')}
+            />
             {classification.minimumAge === 18 ? (
-              <Fact icon="adultsOnly" changes={changes('age')}>
-                <strong>{t('myDilemmas.preview.adults')}</strong>
-                <span className={styles.caption}>{t('myDilemmas.preview.adultsText')}</span>
-              </Fact>
+              <Fact
+                icon="adultsOnly"
+                title={t('myDilemmas.preview.adults')}
+                text={t('myDilemmas.preview.adultsText')}
+                changes={changes('age')}
+              />
             ) : (
-              <Fact icon="cake" changes={changes('age')}>
-                <strong>{t('myDilemmas.preview.from16')}</strong>
-                <span className={styles.caption}>{t('myDilemmas.preview.from16Text')}</span>
-              </Fact>
+              <Fact
+                icon="cake"
+                title={t('myDilemmas.preview.from16')}
+                text={t('myDilemmas.preview.from16Text')}
+                changes={changes('age')}
+              />
             )}
             {classification.compromising && (
-              <Fact icon="heartBroken" changes={changes('compromising')}>
-                <strong>{t('myDilemmas.preview.compromising')}</strong>
-                <span className={styles.caption}>{t('myDilemmas.preview.compromisingText')}</span>
-              </Fact>
+              <Fact
+                icon="heartBroken"
+                title={t('myDilemmas.preview.compromising')}
+                text={t('myDilemmas.preview.compromisingText')}
+                changes={changes('compromising')}
+              />
             )}
-            <Fact icon="translate" changes={false}>
-              <strong>
-                {t('myDilemmas.preview.language', {
-                  language: languageName(classification.language, i18n.language),
-                })}
-              </strong>
-              <span className={styles.caption}>{t('myDilemmas.preview.languageText')}</span>
-            </Fact>
+            <Fact
+              icon="translate"
+              title={t('myDilemmas.preview.language', {
+                language: languageName(classification.language, i18n.language),
+              })}
+              text={t('myDilemmas.preview.languageText')}
+              changes={false}
+            />
           </ul>
         </section>
-        <p className={styles.status}>
-          <Icon name="lock" size={20} />
+        <p className={styles.note}>
+          <Icon name="lock" size={18} />
           {edited ? t('myDilemmas.preview.saveEdit') : t('myDilemmas.preview.saveCreate')}
         </p>
         {failure && (
@@ -893,19 +886,34 @@ function Preview({
 
 interface FactProps {
   readonly icon: IconName;
+  readonly title: string;
+  /** Where that makes it come up, or its tags; empty for nothing. */
+  readonly text: string;
   /** Whether it changes from the version that plays now. */
   readonly changes: boolean;
-  readonly children: ReactNode;
 }
 
-/** One thing the app made of the dilemma, and where that makes it come up. */
-function Fact({ icon, changes, children }: FactProps) {
+/** One thing the app made of the dilemma, and where that makes it come up, on one line. */
+function Fact({ icon, title, text, changes }: FactProps) {
   const { t } = useTranslation();
   return (
     <li className={styles.fact}>
-      <Icon name={icon} size={22} />
-      <span className={styles.factText}>{children}</span>
-      {changes && <span className={styles.changes}>{t('myDilemmas.preview.changes')}</span>}
+      <Icon name={icon} size={20} />
+      <span>
+        <strong>{title}</strong>
+        {text !== '' && (
+          <>
+            {' '}
+            <span>{text}</span>
+          </>
+        )}
+        {changes && (
+          <>
+            {' '}
+            <span className={styles.changes}>{t('myDilemmas.preview.changes')}</span>
+          </>
+        )}
+      </span>
     </li>
   );
 }
