@@ -196,6 +196,21 @@ describe('Room, rematch', () => {
     );
   });
 
+  it('should give the role for good to who stays, when every player of the game has left', () => {
+    // Arrange: Pepe joined at the end of the game, and the role went from Ana to Marta.
+    const room = roomAfterAGame();
+    join(room, 'Pepe');
+    for (const leaver of ['Ana', 'Luis', 'Marta']) room.leave(leaver, ['Ana', 'Luis', 'Marta'], NOW);
+
+    // Act
+    room.startRematch('Pepe', PLAYED);
+
+    // Assert
+    expect(room.host.id).toBe('Pepe');
+    expect(room.players.map(({ id }) => id)).toEqual(['Pepe']);
+    expect(Room.restore(room.toSnapshot()).host.id).toBe('Pepe');
+  });
+
   it('should give the role back to the host who connects again in the lobby of the rematch', () => {
     // Arrange
     const room = roomAfterAGame();

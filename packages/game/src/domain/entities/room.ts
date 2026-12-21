@@ -833,8 +833,9 @@ export class Room {
    * with the same settings and the same host, who may change them there. Who left does not go on
    * to it, who was expelled from the lobby before may join it, and no game of the room plays the
    * dilemmas of the games it played again. A host still away hands the role over to the connected
-   * player who has been in the room longest, and gets it back on connecting again. Once in the
-   * lobby it does nothing, so two who start it at once start one. Whether the game has ended is up
+   * player who has been in the room longest, and gets it back on connecting again; a host who left,
+   * with nobody of the game to take the role on, gives it for good to who has been in the room
+   * longest of those who stay. Once in the lobby it does nothing, so two who start it at once start one. Whether the game has ended is up
    * to the caller, which knows it. Whether it started it.
    */
   startRematch(playerId: string, playedDilemmaIds: readonly string[]): boolean {
@@ -842,6 +843,10 @@ export class Room {
     if (this.isInLobby) return false;
 
     for (const dilemmaId of playedDilemmaIds) this.#playedDilemmaIds.add(dilemmaId);
+    if (this.#leftPlayerIds.has(this.#hostId)) {
+      const staying = this.#players.find(({ id }) => !this.#leftPlayerIds.has(id));
+      if (staying) this.#changeHost(staying.id);
+    }
     for (const playerId of this.#leftPlayerIds) {
       this.#players.splice(
         this.#players.findIndex(({ id }) => id === playerId),
