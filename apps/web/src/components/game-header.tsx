@@ -92,11 +92,21 @@ export function GamePlayers({
                 aria-label={t('playerMenu.open', { name: nameOf(player) })}
                 onClick={() => onOpen(player)}
               >
-                <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
+                <Avatar
+                  avatar={player.avatar}
+                  size="s"
+                  dimmed={!player.connected}
+                  name={nameOf(player)}
+                />
               </button>
             ) : (
               <>
-                <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
+                <Avatar
+                  avatar={player.avatar}
+                  size="s"
+                  dimmed={!player.connected}
+                  name={nameOf(player)}
+                />
                 <span className={styles.hidden}>{nameOf(player)}</span>
               </>
             )}

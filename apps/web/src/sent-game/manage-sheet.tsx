@@ -148,7 +148,12 @@ export function CloseNowDialog({
         <div className={styles.who}>
           <span className={styles.avatars}>
             {missing.map((member) => (
-              <Avatar key={member.memberId} avatar={member.avatar} size="xs" />
+              <Avatar
+                key={member.memberId}
+                avatar={member.avatar}
+                size="xs"
+                name={member.nickname}
+              />
             ))}
           </span>
           <span className={styles.names}>{names}</span>

@@ -64,8 +64,8 @@ export function LeagueHome({
           data-testid="league-members-row"
         >
           <span aria-hidden="true" className={styles.faces}>
-            {league.members.slice(0, 5).map(({ memberId, avatar }) => (
-              <Avatar key={memberId} avatar={avatar} size="sm" />
+            {league.members.slice(0, 5).map(({ memberId, avatar, nickname }) => (
+              <Avatar key={memberId} avatar={avatar} size="sm" name={nickname} />
             ))}
           </span>
           <span className={styles.rowText}>
@@ -323,7 +323,7 @@ function Newcomers({
     >
       <span className={styles.newcomerFaces}>
         {members.slice(0, 3).map((member) => (
-          <Avatar key={member.memberId} avatar={member.avatar} size="sm" />
+          <Avatar key={member.memberId} avatar={member.avatar} size="sm" name={member.nickname} />
         ))}
       </span>
       <span className={styles.newcomerText}>

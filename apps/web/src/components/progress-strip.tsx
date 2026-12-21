@@ -148,7 +148,12 @@ function WhoAnswered({
               title={label}
               data-mover={player.playerId === mover || undefined}
             >
-              <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
+              <Avatar
+                avatar={player.avatar}
+                size="s"
+                dimmed={!player.connected}
+                name={nameOf(player)}
+              />
               {hasAnswered(player) && (
                 <span aria-hidden="true" className={styles.check}>
                   <Icon name="check" size={12} />

@@ -105,11 +105,13 @@ export function JoinScreen() {
               </span>
               <div className={styles.inside}>
                 <ul className={styles.avatars} data-testid="room-avatars">
-                  {preview.room.players.slice(0, VISIBLE_PLAYERS).map(({ avatar }, index) => (
-                    <li key={index}>
-                      <Avatar avatar={avatar} size="xs" />
-                    </li>
-                  ))}
+                  {preview.room.players
+                    .slice(0, VISIBLE_PLAYERS)
+                    .map(({ avatar, nickname }, index) => (
+                      <li key={index}>
+                        <Avatar avatar={avatar} size="xs" name={nickname} />
+                      </li>
+                    ))}
                 </ul>
                 <span className={styles.count} data-testid="player-count">
                   {t('joinRoom.inTheRoom', { count: preview.room.players.length })}

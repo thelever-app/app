@@ -89,7 +89,7 @@ export function JoinLeague({
               <ul className={styles.faces} data-testid="league-preview-members">
                 {preview.members.map((member) => (
                   <li key={member.nickname} data-member={member.nickname}>
-                    <Avatar avatar={member.avatar} size="xs" />
+                    <Avatar avatar={member.avatar} size="xs" name={member.nickname} />
                   </li>
                 ))}
               </ul>

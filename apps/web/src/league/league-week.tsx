@@ -142,7 +142,12 @@ function WeekTitles({ league }: { readonly league: LeagueDto }) {
                       {holders.flatMap((memberId) => {
                         const member = memberOf(memberId);
                         return member ? (
-                          <Avatar key={memberId} avatar={member.avatar} size="xs" />
+                          <Avatar
+                            key={memberId}
+                            avatar={member.avatar}
+                            size="xs"
+                            name={nicknameOf(league, memberId, you)}
+                          />
                         ) : (
                           []
                         );
