@@ -6554,6 +6554,8 @@ export class E2eDriver implements GameDriver {
     }[];
   }> {
     const { page } = screenOf(await this.#withScreen(player));
+    // The home asks for the catalog too: away from it first, not to take its answer for this one.
+    await page.goto('about:blank');
     let answer = this.#catalogAnswer(page, {});
     await page.goto(`${this.#stack.webUrl}/catalog`);
     let first = (await (await answer).json()) as ExploreCatalogResponseDto;
