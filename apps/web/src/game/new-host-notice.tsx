@@ -8,7 +8,10 @@ import styles from './new-host-notice.module.css';
 /** How long the notice of becoming the host stays on screen. */
 const NEW_HOST_NOTICE_MS = 8000;
 
-/** «Ahora eres el anfitrión», for a while, when the role passes to the player from whoever had it. */
+/**
+ * «Ahora eres el anfitrión», for a while, when the role passes to the player during the game: only
+ * when whoever had it leaves, as the pace of the game is everyone's.
+ */
 export function NewHostNotice() {
   const { t } = useTranslation();
   const { game } = useGame();
@@ -36,13 +39,7 @@ export function NewHostNotice() {
         </span>
         <span className={styles.newHostText}>
           <strong className={styles.signal}>{t('newHost.title')}</strong>
-          <span>
-            {previousHost.left
-              ? t('newHost.left', { host: previousHost.nickname })
-              : game.stage.kind === 'ended'
-                ? t('newHost.ended', { host: previousHost.nickname })
-                : t('newHost.disconnected', { host: previousHost.nickname })}
-          </span>
+          <span>{t('newHost.left', { host: previousHost.nickname })}</span>
         </span>
       </div>
     </GameToast>

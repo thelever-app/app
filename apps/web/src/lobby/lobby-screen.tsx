@@ -8,6 +8,7 @@ import { signInFrom } from '../account/sign-in-screen.tsx';
 import mascotWaiting from '../assets/brand/mascot-waiting.svg';
 import { Avatar } from '../avatar/avatar.tsx';
 import { AmbienceSummary } from '../components/ambience-summary.tsx';
+import { BrandMark } from '../components/brand-mark.tsx';
 import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
@@ -211,9 +212,10 @@ export function LobbyScreen() {
     <div className={styles.screen}>
       <header className={styles.header}>
         <div className={styles.headerTop}>
-          <span className={styles.signage}>{t('lobby.codeLabel')}</span>
+          <BrandMark />
           <GameMenu onLeave={leave} leaveLabel={t('lobby.leave')} />
         </div>
+        <span className={styles.codeLabel}>{t('lobby.codeLabel')}</span>
         <p className={styles.code} aria-label={spelled(lobby.code)} data-testid="room-code">
           {lobby.code}
         </p>
@@ -302,14 +304,14 @@ export function LobbyScreen() {
                     }}
                   >
                     <div className={styles.player}>
-                      <Avatar avatar={player.avatar} />
+                      <Avatar avatar={player.avatar} size="s" />
                       <span className={styles.playerName}>{player.nickname}</span>
                     </div>
                   </li>
                 );
               }
               const isSelf = player.playerId === lobby.playerId;
-              const name = isSelf ? t('lobby.you', { name: player.nickname }) : player.nickname;
+              const name = isSelf ? t('lobby.you') : player.nickname;
               const action = isSelf
                 ? () => setOpen({ sheet: 'profile' })
                 : () => setOpen({ sheet: 'menu', playerId: player.playerId });
@@ -318,20 +320,15 @@ export function LobbyScreen() {
                 : t('playerMenu.open', { name: player.nickname });
               const content = (
                 <>
-                  <span className={isSelf ? styles.ownAvatar : undefined}>
-                    <Avatar avatar={player.avatar} dimmed={!player.connected} />
-                  </span>
-                  <span className={styles.playerName}>
-                    {name}
+                  <span className={isSelf ? styles.ownAvatar : styles.avatar}>
+                    <Avatar avatar={player.avatar} size="s" dimmed={!player.connected} />
                     {isSelf && (
                       <span className={styles.editMark} data-edit-mark aria-hidden="true">
-                        <Icon name="edit" size={16} />
+                        <Icon name="edit" size={13} />
                       </span>
                     )}
                   </span>
-                  {player.playerId === lobby.hostId && (
-                    <span className={styles.tag}>{t('lobby.host')}</span>
-                  )}
+                  <span className={isSelf ? styles.ownName : styles.playerName}>{name}</span>
                 </>
               );
               return (

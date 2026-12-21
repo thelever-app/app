@@ -9,7 +9,7 @@ import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * The reveal of a round, after a brief passage from its decision: once every player is ready, or
- * when the host moves everyone on, everyone goes to the next one and, from the last one, to the
+ * when someone moves everyone on, everyone goes to the next one and, from the last one, to the
  * game results.
  */
 export function RevealPhase({ onShowQr }: { readonly onShowQr: () => void }) {
@@ -45,9 +45,7 @@ export function RevealPhase({ onShowQr }: { readonly onShowQr: () => void }) {
       onShowQr={onShowQr}
       onRestart={isHost ? () => send({ type: 'restart-game' }) : undefined}
       onReady={() => send({ type: 'ready-to-move-on', fromPosition: position })}
-      onMoveEveryoneOn={
-        isHost ? () => send({ type: 'move-on', fromPosition: position }) : undefined
-      }
+      onMoveEveryoneOn={() => send({ type: 'move-on', fromPosition: position })}
       isLast={isLast}
       onLeave={() => {
         send({ type: 'leave-room' });

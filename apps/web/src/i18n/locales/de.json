@@ -56,8 +56,7 @@
     "mascotWaiting": "La Palanca wartet",
     "revealEarly": "Jetzt aufdecken",
     "revealCaption_one": "Eine Person fehlt noch. Sie zählt bei diesem Dilemma als „nicht abgestimmt“.",
-    "revealCaption_other": "{{count, number}} fehlen noch. Sie zählen bei diesem Dilemma als „nicht abgestimmt“.",
-    "guest": "{{host}} kann früher aufdecken."
+    "revealCaption_other": "{{count, number}} fehlen noch. Sie zählen bei diesem Dilemma als „nicht abgestimmt“."
   },
   "game": {
     "timeLeft": "Noch {{time}}"
@@ -166,9 +165,7 @@
   },
   "newHost": {
     "title": "Du bist jetzt Gastgeber",
-    "disconnected": "{{host}} ist nicht mehr verbunden. „Jetzt aufdecken“ findest du im ⋮-Menü.",
-    "left": "{{host}} hat das Spiel verlassen. Deine Optionen findest du im Menü ⋮.",
-    "ended": "{{host}} ist nicht mehr verbunden. Du kannst die Revanche starten."
+    "left": "{{host}} hat das Spiel verlassen. Deine Optionen findest du im Menü ⋮."
   },
   "lateJoin": {
     "illustration": "La Palanca neben einer Weiche",
@@ -181,6 +178,7 @@
   "reveal": {
     "region": "Auflösung",
     "position": "Dilemma {{position, number}} von {{total, number}} · Auflösung",
+    "revealedEarly": "{{name}} hat das Dilemma aufgedeckt",
     "chosenBy": "Gewählt von {{name}}",
     "yourHitsRegion": "Deine Treffer",
     "hitsAll": "Alle richtig",
@@ -266,13 +264,13 @@
     "gone_one": "{{names}} ist gegangen.",
     "gone_other": "{{names}} sind gegangen.",
     "closes": "Der Raum schließt nach 15 Minuten ohne verbundene Person.",
+    "home": "Zurück zum Start",
     "placeNominal_one": "Du bist {{position, number}}. von {{players, number}}, mit {{count}} Punkt.",
     "placeNominal_other": "Du bist {{position, number}}. von {{players, number}}, mit {{count, number}} Punkten.",
     "knownBest_one": "{{names}} kennt dich am besten.",
     "knownBest_other": "{{names}} kennen dich am besten.",
     "notInGame": "Diese Partie ist schon vorbei. Gibt es eine Revanche, spielst du mit.",
     "rematch": "Revanche mit derselben Gruppe",
-    "rematchGuest": "{{host}} kann die Revanche starten.",
     "shareCard": "Meine Karte teilen",
     "shareGroupCard": "Gruppenkarte teilen",
     "titles": "Titel der Partie",
@@ -494,8 +492,7 @@
       }
     },
     "players": "Im Raum · {{count}}",
-    "you": "{{name}} (du)",
-    "host": "Gastgeber",
+    "you": "Du",
     "toChangeProfile": "{{name}}. Tippe, um deinen Namen und deinen Avatar zu ändern",
     "waiting": "Teile den Code oder den Link.",
     "start": "Spiel starten",

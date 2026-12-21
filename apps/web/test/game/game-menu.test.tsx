@@ -195,9 +195,9 @@ describe('the menu of the game', () => {
     expect(screen.queryByRole('button', { name: t('reportSent.skip') })).toBeNull();
   });
 
-  it('should let only the host reveal the dilemma early, after confirming it', async () => {
+  it('should let any player reveal the dilemma early, after confirming it', async () => {
     // Arrange
-    const { connection, t } = await renderPhase();
+    const { connection, t } = await renderPhase(aGame({ hostId: 'test-luis-id' }));
     fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
     fireEvent.click(screen.getByRole('button', { name: t('gameMenu.revealEarly') }));
 
@@ -206,18 +206,6 @@ describe('the menu of the game', () => {
 
     // Assert
     expect(connection.send).toHaveBeenLastCalledWith({ type: 'reveal-early' });
-  });
-
-  it('should not offer to reveal early to a guest', async () => {
-    // Arrange
-    const { t } = await renderPhase(aGame({ hostId: 'test-luis-id' }));
-
-    // Act
-    fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
-
-    // Assert
-    expect(screen.queryByRole('button', { name: t('gameMenu.revealEarly') })).toBeNull();
-    expect(screen.getByRole('button', { name: t('gameMenu.leave') })).toBeDefined();
   });
 
   it('should let the host restart the game, after confirming it', async () => {

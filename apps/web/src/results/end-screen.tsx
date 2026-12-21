@@ -22,13 +22,14 @@ import { ShareCardSheet } from './share-card-sheet.tsx';
 import cardStyles from './share-card-sheet.module.css';
 import { TITLE_ICONS, soulmatesOf, titlesOf } from './titles.ts';
 import { TitlesSummary } from './titles-summary.tsx';
+import { InstallOffer, useInstallOffer } from '../install/install-offer.tsx';
 import styles from './end-screen.module.css';
 
 interface EndScreenProps {
   readonly game: PlayState;
-  /** Out of the room, from the menu of the game, or, from a sent game, back to the start. */
+  /** Back to the start: out of the room, from the menu of the game or the footer. */
   readonly onLeave: () => void;
-  /** In a room: the host takes who is still in it to the lobby of a new game. */
+  /** In a room: any player takes who is still in it to the lobby of a new game. */
   readonly onRematch?: (() => void) | undefined;
   /** In a sent game: another one to the same group, instead of the rematch. */
   readonly onSendAnother?: (() => void) | undefined;
@@ -46,10 +47,12 @@ interface EndScreenProps {
 
 /**
  * The end of the game: the place of the player, who is still in the room and who has left, the
- * card to share, the rematch for the host, the way back to the titles and the ranking, in a sent
- * game also to the dilemmas, and the way out; in a sent game, another one to the same group, when the result is deleted and, as the group
- * is not together, that the live mode is there for when it is. Nothing is played any more, and the
- * device keeps the dilemmas the player played, so the next games put first what nobody played.
+ * card to share, the rematch for anyone, the way back to the titles and the ranking, in a sent game
+ * also to the dilemmas, and the way back to the start. In a room, the offer to install the app, as
+ * whoever came by a QR never saw the start; in a sent game, another one to the same group, when the
+ * result is deleted and, as the group is not together, that the live mode is there for when it is.
+ * Nothing is played any more, and the device keeps the dilemmas the player played, so the next
+ * games put first what nobody played.
  */
 export function EndScreen({
   game,
@@ -81,8 +84,7 @@ export function EndScreen({
   const staying = game.players.filter(({ left }) => !left);
   const gone = game.players.filter(({ left }) => left).map(({ nickname }) => nickname);
   const room = inRoom(game) ? game : undefined;
-  const host = room && game.players.find(({ playerId }) => playerId === room.hostId);
-  const isHost = room?.hostId === game.playerId;
+  const installOffer = useInstallOffer();
   const myTitles = titlesOf(game.results, game.playerId);
   const knowers = (game.results?.knownBestBy?.playerIds ?? []).flatMap((playerId) =>
     game.players.filter((player) => player.playerId === playerId),
@@ -181,7 +183,7 @@ export function EndScreen({
           )}
         </div>
         <div className={styles.actions}>
-          {isHost && onRematch && (
+          {onRematch && (
             <button type="button" className={styles.rematch} onClick={onRematch}>
               <Icon name="replay" size={20} />
               {t('end.rematch')}
@@ -217,11 +219,9 @@ export function EndScreen({
               {t('end.reviewDilemmas')}
             </button>
           )}
-          {!isHost && host && (
-            <p className={styles.rematchGuest}>{t('end.rematchGuest', { host: host.nickname })}</p>
-          )}
           {supportInvited && <SupportLink />}
         </div>
+        {room && <InstallOffer offer={installOffer} moment="game-end" />}
         {entry && <SignInNotice icon="bookmarkAdd" />}
         {!room && (
           <section className={styles.liveNotice} aria-labelledby={liveId}>
@@ -275,11 +275,9 @@ export function EndScreen({
       </main>
       <footer className={styles.footer}>
         <span className={styles.closes}>{deletion ?? t('end.closes')}</span>
-        {!room && (
-          <button type="button" className={styles.leave} onClick={onLeave}>
-            {t('sentGame.home')}
-          </button>
-        )}
+        <button type="button" className={styles.leave} onClick={onLeave}>
+          {t('end.home')}
+        </button>
       </footer>
       {played !== '' && (
         <FeedbackRequest

@@ -16,6 +16,7 @@ export function aGame(overrides: Partial<GameStateDto> = {}): GameStateDto {
       phase: 'decision',
       endsAt: '2026-11-09T10:01:00.000Z',
       revealedBy: null,
+      revealedEarlyBy: null,
       movedOnBy: null,
     },
     stage: { kind: 'rounds', movedOnBy: null, step: null },

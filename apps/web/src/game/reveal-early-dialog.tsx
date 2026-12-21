@@ -14,7 +14,7 @@ interface RevealEarlyDialogProps {
   readonly onReveal: () => void;
 }
 
-/** «¿Revelar el dilema ya?»: the host confirms they will not wait for those who have not answered it. */
+/** «¿Revelar el dilema ya?»: the player confirms they will not wait for those who have not answered it. */
 export function RevealEarlyDialog({
   open,
   onOpenChange,

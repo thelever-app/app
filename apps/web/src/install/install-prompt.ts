@@ -5,6 +5,8 @@
  */
 export interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
+  /** What the player chose in the offer, once it showed. */
+  readonly userChoice: Promise<{ readonly outcome: 'accepted' | 'dismissed' }>;
 }
 
 let offered: InstallPromptEvent | undefined;

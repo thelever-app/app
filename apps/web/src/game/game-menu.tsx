@@ -18,7 +18,7 @@ interface GameMenuProps {
   readonly onShowQr?: (() => void) | undefined;
   /** In a sent game, shares its link: the only key to it. */
   readonly onShareLink?: (() => Promise<Shared>) | undefined;
-  /** Only for the host, in the decision of a round: reveals its dilemma without waiting. */
+  /** In the decision of a round: reveals its dilemma without waiting. */
   readonly onRevealEarly?: (() => void) | undefined;
   /** Only for the host, in the rounds: takes everyone back to the lobby, once confirmed. */
   readonly onRestart?: (() => void) | undefined;
@@ -84,7 +84,6 @@ export function GameMenu({
                 <MenuItem
                   icon="visibilityOutline"
                   title={t('gameMenu.revealEarly')}
-                  subtitle={t('gameMenu.onlyHost')}
                   onSelect={onRevealEarly}
                 />
               )}

@@ -65,8 +65,7 @@
     "revealEarly": "Revelar já",
     "revealCaption_one": "Falta {{count}}. Neste dilema ficará como «não votou».",
     "revealCaption_many": "Faltam {{count, number}}. Neste dilema ficarão como «não votou».",
-    "revealCaption_other": "Faltam {{count, number}}. Neste dilema ficarão como «não votou».",
-    "guest": "{{host}} pode revelá-lo antes."
+    "revealCaption_other": "Faltam {{count, number}}. Neste dilema ficarão como «não votou»."
   },
   "game": {
     "timeLeft": "Faltam {{time}}"
@@ -177,9 +176,7 @@
   },
   "newHost": {
     "title": "Agora és o anfitrião",
-    "disconnected": "{{host}} desligou-se. «Revelar já» está no menu ⋮.",
-    "left": "{{host}} saiu da partida. As tuas opções estão no menu ⋮.",
-    "ended": "{{host}} desligou-se. Podes lançar a desforra."
+    "left": "{{host}} saiu da partida. As tuas opções estão no menu ⋮."
   },
   "lateJoin": {
     "illustration": "La Palanca, junto a uma agulha da linha",
@@ -192,6 +189,7 @@
   "reveal": {
     "region": "Revelação",
     "position": "Dilema {{position, number}} de {{total, number}} · Revelação",
+    "revealedEarly": "{{name}} revelou o dilema",
     "chosenBy": "Escolhido por {{name}}",
     "yourHitsRegion": "Os teus acertos",
     "hitsAll": "Acertaste em todos",
@@ -287,6 +285,7 @@
     "gone_many": "{{names}} saíram.",
     "gone_other": "{{names}} saíram.",
     "closes": "A sala fecha ao fim de 15 minutos sem ninguém ligado.",
+    "home": "Voltar ao início",
     "placeNominal_one": "Ficaste em {{position, number}}.º de {{players, number}}, com {{count}} ponto.",
     "placeNominal_many": "Ficaste em {{position, number}}.º de {{players, number}}, com {{count, number}} pontos.",
     "placeNominal_other": "Ficaste em {{position, number}}.º de {{players, number}}, com {{count, number}} pontos.",
@@ -295,7 +294,6 @@
     "knownBest_other": "As pessoas que te conhecem melhor são {{names}}.",
     "notInGame": "Esta partida já terminou. Se houver desforra, vais jogá-la.",
     "rematch": "Desforra com o mesmo grupo",
-    "rematchGuest": "{{host}} pode lançar a desforra.",
     "shareCard": "Partilhar o meu cartão",
     "shareGroupCard": "Partilhar o cartão do grupo",
     "titles": "Títulos da partida",
@@ -522,8 +520,7 @@
       }
     },
     "players": "Na sala · {{count}}",
-    "you": "{{name}} (tu)",
-    "host": "Anfitrião",
+    "you": "Tu",
     "toChangeProfile": "{{name}}. Toca para mudar o teu nome e o teu avatar",
     "waiting": "Partilha o código ou a ligação.",
     "start": "Começar a partida",

@@ -19,8 +19,8 @@ const PLAYERS: GameStateDto['players'] = ['Ana', 'Luis', 'Sara', 'Marta', 'Pablo
 
 async function renderButton({
   readyToMoveOn = [],
-  host = false,
-}: { readonly readyToMoveOn?: readonly string[]; readonly host?: boolean } = {}) {
+  inRoom = false,
+}: { readonly readyToMoveOn?: readonly string[]; readonly inRoom?: boolean } = {}) {
   const game = aGame({ players: PLAYERS, readyToMoveOn: [...readyToMoveOn] });
   const onReady = vi.fn();
   const onMoveEveryoneOn = vi.fn();
@@ -29,7 +29,7 @@ async function renderButton({
       game={game}
       label="TestNext"
       onReady={onReady}
-      onMoveEveryoneOn={host ? onMoveEveryoneOn : undefined}
+      onMoveEveryoneOn={inRoom ? onMoveEveryoneOn : undefined}
     />,
     { game },
   );
@@ -72,11 +72,11 @@ describe('MoveOnButton', () => {
     ).toBe(true);
   });
 
-  it('should let the host who is ready move everyone on without waiting', async () => {
+  it('should let a player who is ready in a room move everyone on without waiting', async () => {
     // Arrange
     const { t, onMoveEveryoneOn } = await renderButton({
       readyToMoveOn: ['test-ana-id'],
-      host: true,
+      inRoom: true,
     });
 
     // Act

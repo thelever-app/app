@@ -16,7 +16,7 @@ import { useGoHome } from '../navigation/app-history.ts';
 
 /**
  * The decision of a round: its dilemma, or waiting for the others once the player answered it or
- * skipped it; the host may reveal it early from either.
+ * skipped it; any player may reveal it early from either.
  */
 export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   const goHome = useGoHome();
@@ -67,7 +67,7 @@ export function DecisionPhase({ onShowQr }: { readonly onShowQr: () => void }) {
           game={game}
           onAnswer={answerDilemma}
           onDone={() => setIsChanging(false)}
-          onRevealEarly={isHost ? openReveal : undefined}
+          onRevealEarly={openReveal}
           onRestart={restart}
           onReport={(reported, reason, comment) =>
             send({

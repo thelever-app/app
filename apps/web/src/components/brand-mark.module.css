@@ -1,0 +1,11 @@
+/* La Palanca waving before the name, smaller than on the start, where the header is the web's. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--color-ink);
+}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { Avatar } from '../avatar/avatar.tsx';
 import { AmbienceSummary } from '../components/ambience-summary.tsx';
+import { BrandMark } from '../components/brand-mark.tsx';
 import { Icon } from '../components/icon.tsx';
 import { VariantBadges } from '../components/variant-badges.tsx';
 import { RoomApiError } from '../room/room-api.ts';
@@ -89,9 +90,12 @@ export function JoinScreen() {
   return (
     <div className={screen.screen}>
       <div className={styles.body}>
-        <button type="button" className={styles.back} aria-label={t('home.back')} onClick={back}>
-          <Icon name="arrowBack" />
-        </button>
+        <div className={styles.top}>
+          <button type="button" className={styles.back} aria-label={t('home.back')} onClick={back}>
+            <Icon name="arrowBack" />
+          </button>
+          <BrandMark />
+        </div>
         {preview.status === 'loading' && <p>{t('joinRoom.loading')}</p>}
         {preview.status === 'failed' && <p role="alert">{t('roomErrors.unknown')}</p>}
         {preview.status === 'found' && (

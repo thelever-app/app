@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import type { GameStateDto } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RevealPhase } from '../../src/phases/reveal-phase.tsx';
+import { MOVED_ON_NOTICE_MS } from '../../src/components/progress-strip.tsx';
 import { REVEAL_INTRO_MS } from '../../src/reveal/reveal-intro.tsx';
 import { aGame } from '../support/game.ts';
 import { measureNothing, serveEmojiData } from '../support/emoji-data.ts';
@@ -71,6 +72,7 @@ function revealed(reveal: Reveal, overrides: Partial<GameStateDto> = {}): GameSt
       phase: 'reveal',
       endsAt: '2026-11-09T10:01:00.000Z',
       revealedBy: 'time',
+      revealedEarlyBy: null,
       movedOnBy: null,
     },
     reveal,
@@ -107,6 +109,34 @@ async function renderReveal(game: GameStateDto, { pastTheIntro = true } = {}) {
 describe('RevealPhase', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('should say in the strip, for a few seconds, who revealed the dilemma early', async () => {
+    // Arrange
+    const game = revealed(NOMINAL_REVEAL);
+    const early = { ...game.round, revealedBy: 'early' as const, revealedEarlyBy: 'test-luis-id' };
+
+    // Act
+    const { t } = await renderReveal({ ...game, round: early });
+
+    // Assert
+    expect(screen.getByRole('status').textContent).toBe(
+      t('reveal.revealedEarly', { name: 'Luis' }),
+    );
+    act(() => vi.advanceTimersByTime(MOVED_ON_NOTICE_MS));
+    expect(screen.queryByText(t('reveal.revealedEarly', { name: 'Luis' }))).toBeNull();
+  });
+
+  it('should not tell the player who revealed the dilemma early that they did', async () => {
+    // Arrange
+    const game = revealed(NOMINAL_REVEAL);
+    const early = { ...game.round, revealedBy: 'early' as const, revealedEarlyBy: 'test-ana-id' };
+
+    // Act
+    const { t } = await renderReveal({ ...game, round: early });
+
+    // Assert
+    expect(screen.queryByText(t('reveal.revealedEarly', { name: 'Ana' }))).toBeNull();
   });
 
   it('should let the host restart the game from the menu of the reveal', async () => {
@@ -493,10 +523,10 @@ describe('RevealPhase', () => {
     expect(connection.send).toHaveBeenCalledWith({ type: 'ready-to-move-on', fromPosition: 0 });
   });
 
-  it('should let the host who is ready take everyone to the next round', async () => {
+  it('should let any player who is ready take everyone to the next round', async () => {
     // Arrange
     const { connection, t } = await renderReveal(
-      revealed(NOMINAL_REVEAL, { readyToMoveOn: ['test-ana-id'] }),
+      revealed(NOMINAL_REVEAL, { hostId: 'test-luis-id', readyToMoveOn: ['test-ana-id'] }),
     );
 
     // Act
@@ -504,19 +534,6 @@ describe('RevealPhase', () => {
 
     // Assert
     expect(connection.send).toHaveBeenCalledWith({ type: 'move-on', fromPosition: 0 });
-  });
-
-  it('should make a guest who is ready wait for the rest', async () => {
-    // Act
-    const { t } = await renderReveal(
-      revealed(NOMINAL_REVEAL, { hostId: 'test-luis-id', readyToMoveOn: ['test-ana-id'] }),
-    );
-
-    // Assert
-    expect(screen.queryByRole('button', { name: t('moveOn.everyone') })).toBeNull();
-    expect(
-      (screen.getByRole('button', { name: t('moveOn.waiting') }) as HTMLButtonElement).disabled,
-    ).toBe(true);
   });
 
   it('should take everyone from the last one of a nominal room to its results', async () => {

@@ -65,8 +65,7 @@
     "revealEarly": "Svela ora",
     "revealCaption_one": "Ne manca {{count}}. In questo dilemma risulterà «non ha votato».",
     "revealCaption_many": "Ne mancano {{count, number}}. In questo dilemma risulteranno «non ha votato».",
-    "revealCaption_other": "Ne mancano {{count, number}}. In questo dilemma risulteranno «non ha votato».",
-    "guest": "{{host}} può svelarlo prima."
+    "revealCaption_other": "Ne mancano {{count, number}}. In questo dilemma risulteranno «non ha votato»."
   },
   "game": {
     "timeLeft": "Restano {{time}}"
@@ -177,9 +176,7 @@
   },
   "newHost": {
     "title": "Ora sei l’host",
-    "disconnected": "{{host}} si è disconnesso. «Svela ora» è nel menu ⋮.",
-    "left": "{{host}} ha lasciato la partita. Le tue opzioni sono nel menu ⋮.",
-    "ended": "{{host}} si è disconnesso. Puoi lanciare la rivincita."
+    "left": "{{host}} ha lasciato la partita. Le tue opzioni sono nel menu ⋮."
   },
   "lateJoin": {
     "illustration": "La Palanca accanto a uno scambio ferroviario",
@@ -192,6 +189,7 @@
   "reveal": {
     "region": "Risultato",
     "position": "Dilemma {{position, number}} di {{total, number}} · Risultato",
+    "revealedEarly": "{{name}} ha rivelato il dilemma",
     "chosenBy": "L’ha scelto {{name}}",
     "yourHitsRegion": "Le tue previsioni",
     "hitsAll": "Li hai indovinati tutti",
@@ -287,6 +285,7 @@
     "gone_many": "{{names}} se ne sono andati.",
     "gone_other": "{{names}} se ne sono andati.",
     "closes": "La stanza si chiude dopo 15 minuti senza nessuno connesso.",
+    "home": "Torna all’inizio",
     "placeNominal_one": "Sei arrivato {{position, number}}º su {{players, number}}, con {{count}} punto.",
     "placeNominal_many": "Sei arrivato {{position, number}}º su {{players, number}}, con {{count, number}} punti.",
     "placeNominal_other": "Sei arrivato {{position, number}}º su {{players, number}}, con {{count, number}} punti.",
@@ -295,7 +294,6 @@
     "knownBest_other": "Le persone che ti conoscono meglio sono {{names}}.",
     "notInGame": "Questa partita è già finita. Se c’è la rivincita, giocherai anche tu.",
     "rematch": "Rivincita con lo stesso gruppo",
-    "rematchGuest": "{{host}} può lanciare la rivincita.",
     "shareCard": "Condividi la mia card",
     "shareGroupCard": "Condividi la card del gruppo",
     "titles": "Titoli della partita",
@@ -522,8 +520,7 @@
       }
     },
     "players": "Nella stanza · {{count}}",
-    "you": "{{name}} (tu)",
-    "host": "Host",
+    "you": "Tu",
     "toChangeProfile": "{{name}}. Tocca per cambiare il tuo nome e il tuo avatar",
     "waiting": "Condividi il codice o il link.",
     "start": "Inizia la partita",

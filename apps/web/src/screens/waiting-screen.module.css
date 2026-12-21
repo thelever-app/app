@@ -9,11 +9,3 @@
   color: var(--color-ink-muted);
   text-align: center;
 }
-
-.guest {
-  margin: 0;
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line-height);
-  color: var(--color-ink-muted);
-  text-align: center;
-}

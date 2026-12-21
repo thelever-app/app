@@ -145,7 +145,7 @@ describe('LobbyScreen', () => {
         within(list)
           .getAllByRole('listitem')
           .map((row) => row.textContent),
-      ).toEqual([`${t('lobby.you', { name: 'Ana' })}${t('lobby.host')}`, 'Luis', 'Marta']);
+      ).toEqual([t('lobby.you'), 'Luis', 'Marta']);
       expect(document.querySelector('[data-leaving]')).toBeNull();
     });
 
@@ -171,7 +171,7 @@ describe('LobbyScreen', () => {
       // Assert
       expect(leaving?.textContent).toBe('Marta');
       expect(stillGoing).toBe(true);
-      expect(named).toEqual([`${t('lobby.you', { name: 'Ana' })}${t('lobby.host')}`, 'Luis']);
+      expect(named).toEqual([t('lobby.you'), 'Luis']);
       expect(document.querySelector('[data-leaving]')).toBeNull();
     });
 
@@ -203,19 +203,16 @@ describe('LobbyScreen', () => {
       expect(send).toHaveBeenCalledWith({ type: 'leave-room' });
     });
 
-    it('should show the code to invite with and who is in the room, the host marked', async () => {
+    it('should show the name of TheLever, the code to invite with and who is in the room, nobody marked as the host', async () => {
       // Act
       const { t } = await renderLobby();
 
       // Assert
+      expect(screen.getByText('TheLever.app')).toBeDefined();
       expect(screen.getByLabelText('K 7 M 2 Q')).toBeDefined();
       const players = screen.getByRole('region', { name: t('lobby.players', { count: 3 }) });
       const rows = within(players).getAllByRole('listitem');
-      expect(rows.map((row) => row.textContent)).toEqual([
-        `${t('lobby.you', { name: 'Ana' })}${t('lobby.host')}`,
-        'Luis',
-        'Marta',
-      ]);
+      expect(rows.map((row) => row.textContent)).toEqual([t('lobby.you'), 'Luis', 'Marta']);
     });
 
     it('should sum up the time per dilemma and the kind of room, leaving the rounds to their section', async () => {

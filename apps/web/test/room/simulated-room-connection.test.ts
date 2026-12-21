@@ -294,7 +294,7 @@ describe('SimulatedRoomConnection', () => {
       expect(lastGame(received).round).toMatchObject({ phase: 'reveal', revealedBy: 'time' });
     });
 
-    it('should reveal the dilemma early when the host asks', async () => {
+    it('should reveal the dilemma early when the player asks, naming who did', async () => {
       // Arrange
       const { received } = await playing();
 
@@ -303,7 +303,12 @@ describe('SimulatedRoomConnection', () => {
       await vi.advanceTimersByTimeAsync(0);
 
       // Assert
-      expect(lastGame(received).round).toMatchObject({ phase: 'reveal', revealedBy: 'host' });
+      const revealed = lastGame(received);
+      expect(revealed.round).toMatchObject({
+        phase: 'reveal',
+        revealedBy: 'early',
+        revealedEarlyBy: revealed.playerId,
+      });
     });
 
     it('should move everyone on to the next round, where the fake players answer again', async () => {
