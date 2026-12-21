@@ -105,8 +105,8 @@ export type RoundPhase = 'decision' | 'reveal';
 /** Stopped: the host restarted it in its rounds, so it has no results and no end. */
 export type GameStage = 'rounds' | 'results' | 'ended' | 'stopped';
 
-/** What revealed the dilemma of a round: everyone answered, its time ran out, or the host. */
-export type RevealedBy = 'everyone' | 'time' | 'host';
+/** What revealed the dilemma of a round: everyone answered, its time ran out, or a player early. */
+export type RevealedBy = 'everyone' | 'time' | 'early';
 
 /** The round in progress: one dilemma, played by everyone at the same time. */
 export interface Round {
@@ -121,6 +121,8 @@ export interface Round {
   readonly revealedBy: RevealedBy | null;
   /** When the dilemma was revealed; null until then. */
   readonly revealedAt: Date | null;
+  /** The player who revealed it early; null otherwise. */
+  readonly revealedEarlyBy: string | null;
   /** Who moved on to this round from the reveal of the previous one; null for the first. */
   readonly movedOnBy: string | null;
 }
@@ -261,6 +263,7 @@ interface RoundState {
   readonly endsAt: Date;
   revealedBy: RevealedBy | null;
   revealedAt: Date | null;
+  revealedEarlyBy: string | null;
   readonly movedOnBy: string | null;
 }
 
@@ -278,8 +281,8 @@ export class Game {
   #round: RoundState | null = null;
   #stage: GameStage = 'rounds';
   /**
-   * The host who moved everyone on to the stage, or stopped the game; null for the rounds and when
-   * everyone was ready.
+   * The player who moved everyone on to the stage, or the host who stopped the game; null for the
+   * rounds and when everyone was ready.
    */
   #stageMovedOnBy: string | null = null;
   /** Who is ready to move on from the reveal or the screen of the results everyone is on. */
@@ -593,7 +596,7 @@ export class Game {
 
   /**
    * Reveals the dilemma of the round once every player who has not left has answered it, also who
-   * is disconnected: a drop of the network takes nobody's vote away, and the host reveals it early
+   * is disconnected: a drop of the network takes nobody's vote away, and any player reveals it early
    * when the group does not want to wait. Who is connected tells only whom nobody has to predict.
    * Whether it revealed it.
    */
@@ -604,7 +607,7 @@ export class Game {
     if (playing.length === 0 || !playing.every((playerId) => this.hasAnswered(playerId))) {
       return false;
     }
-    this.reveal('everyone', at);
+    this.#reveal('everyone', null, at);
     return true;
   }
 
@@ -615,16 +618,35 @@ export class Game {
   runOutRound(at: Date): boolean {
     if (!this.#round || !this.isInDecisionPhase) return false;
     if (at.getTime() < this.#round.endsAt.getTime()) return false;
-    this.reveal('time', at);
+    this.#reveal('time', null, at);
     return true;
+  }
+
+  /**
+   * Any player of the game reveals the dilemma of the round without waiting for the others nor its
+   * time, and the round keeps who did. Once revealed it does nothing, so two who reveal it at once
+   * reveal it once; if its time ran out meanwhile, it is revealed by the time. Whether it revealed
+   * it.
+   */
+  revealEarly(playerId: string, at: Date): boolean {
+    this.#activeStateOf(playerId);
+    if (!this.isInDecisionPhase) return false;
+    if (this.runOutRound(at)) return true;
+    this.#reveal('early', playerId, at);
+    return true;
+  }
+
+  /** The dilemma of the round is revealed because everyone answered or its time ran out. */
+  reveal(by: 'everyone' | 'time', at: Date): void {
+    this.#reveal(by, null, at);
   }
 
   /**
    * The decision phase of the round ends: whoever has no vote for its dilemma is recorded as "did
    * not vote", but for the person in the gap, who has none to give; nobody can answer it any more
-   * and the predictions made are scored. Who may ask for it is up to the room.
+   * and the predictions made are scored.
    */
-  reveal(by: RevealedBy, at: Date): void {
+  #reveal(by: RevealedBy, earlyBy: string | null, at: Date): void {
     const { dilemmaId } = this.#decisionDilemma(this.#roundDilemma().dilemmaId);
     const person = this.#peopleInTheGap.get(dilemmaId);
     for (const [playerId, state] of this.#players) {
@@ -643,13 +665,14 @@ export class Game {
     const round = this.#round as RoundState;
     round.phase = 'reveal';
     round.revealedBy = by;
+    round.revealedEarlyBy = earlyBy;
     round.revealedAt = new Date(at);
     this.#version += 1;
     this.#events.push(new DilemmaRevealedEvent(this.id, round.position, this.#version));
   }
 
   /**
-   * The host takes everyone on without waiting for them to be ready: from the reveal of the round at
+   * A player takes everyone on without waiting for them to be ready: from the reveal of the round at
    * that position to the next round; from the last one, to the game results; from the screens
    * before the ranking, at the position after the last round, to the ranking; and from the
    * ranking, to the end of the game. Asked from where the game no longer is, it does nothing,
@@ -705,7 +728,7 @@ export class Game {
   /**
    * From the reveal of the round at that position, or from the step of the results at that
    * position, the player is ready to move on: in the results, reaching the ranking. Once every player who is connected and has not left
-   * is, everyone moves on, as the host would take them, without anyone who took them. Asked from
+   * is, everyone moves on, as a player would take them, without anyone who took them. Asked from
    * where the game no longer is, it does nothing. Whether everyone moved on.
    */
   getReadyToMoveOn(
@@ -751,7 +774,7 @@ export class Game {
   }
 
   /**
-   * Everyone moves on one step, by the host who took them or, with null, because everyone was
+   * Everyone moves on one step, by the player who took them or, with null, because everyone was
    * ready. Leaving a reveal records the time the group spent on it.
    */
   #moveEveryoneOn(movedOnBy: string | null, at: Date): void {
@@ -1220,6 +1243,7 @@ export class Game {
       endsAt: new Date(at.getTime() + this.#settings.timePerDilemmaSeconds * MS_PER_SECOND),
       revealedBy: null,
       revealedAt: null,
+      revealedEarlyBy: null,
       movedOnBy,
     };
   }

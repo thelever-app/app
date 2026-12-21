@@ -2,7 +2,6 @@ import { PlayerNotInRoomError } from '../../domain/errors/player-not-in-room.err
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
 import { keepSomeoneInTheGap } from '../../domain/services/keep-someone-in-the-gap.ts';
-import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
@@ -63,7 +62,6 @@ export class GetReadyToMoveOnUseCase {
     if (game.getReadyToMoveOn(playerId, fromPosition, room.connectedPlayerIds, this.#clock.now())) {
       keepSomeoneInTheGap(room, game, this.#randomness);
     }
-    if (game.stage.kind === 'ended') handOverHostIfAway(room, game);
     const gameEvents = game.pullEvents();
     if (gameEvents.length === 0) return;
     const roomEvents = room.pullEvents();

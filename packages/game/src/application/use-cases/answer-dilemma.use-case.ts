@@ -2,7 +2,6 @@ import type { VotePrediction } from '../../domain/vos/answer.vo.ts';
 import type { PredictedShare } from '../../domain/vos/distribution-prediction.vo.ts';
 import { PlayerNotInRoomError } from '../../domain/errors/player-not-in-room.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
-import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyone-answered.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
@@ -101,7 +100,6 @@ export class AnswerDilemmaUseCase {
       at,
     );
     revealIfEveryoneAnswered(room, game, at);
-    handOverHostIfAway(room, game);
     const gameEvents = game.pullEvents();
     const roomEvents = room.pullEvents();
     await this.#gameRepository.save(game);

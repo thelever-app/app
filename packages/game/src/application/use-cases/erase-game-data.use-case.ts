@@ -1,7 +1,6 @@
 import type { HistoryRepository } from '../ports/history-repository.port.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
-import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import { moveOnIfEveryoneIsReady } from '../../domain/services/move-on-if-everyone-is-ready.ts';
 import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyone-answered.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
@@ -126,7 +125,6 @@ export class EraseGameDataUseCase implements EraseGameData {
         revealIfEveryoneAnswered(room, current, now);
         moveOnIfEveryoneIsReady(room, current, now, this.#randomness);
       }
-      handOverHostIfAway(room, current);
     }
     room.forget(identity);
 

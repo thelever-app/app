@@ -92,7 +92,7 @@ function round(
       AT,
     );
   }
-  if (game.isInDecisionPhase) game.reveal('host', revealedAt);
+  if (game.isInDecisionPhase) game.reveal('time', revealedAt);
 }
 
 const ALIKE = { Ana: PULL, Luis: PULL, Marta: WAIT };

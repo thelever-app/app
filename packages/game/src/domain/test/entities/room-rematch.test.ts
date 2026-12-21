@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Room } from '../../entities/room.ts';
 import { DilemmaAlreadyPlayedError } from '../../errors/dilemma-already-played.error.ts';
-import { GameNotInProgressError } from '../../errors/game-not-in-progress.error.ts';
-import { NotHostError } from '../../errors/not-host.error.ts';
+import { HostChangedEvent } from '../../events/host-changed.event.ts';
 import { LobbyChangedEvent } from '../../events/lobby-changed.event.ts';
 import { AvatarVO } from '@thelever-app/avatar';
 import type { LobbyDilemma } from '../../vos/round.vo.ts';
@@ -165,14 +164,63 @@ describe('Room, rematch', () => {
     expect(putInTheSpecific).toThrow(DilemmaAlreadyPlayedError);
   });
 
-  it('should only be started by the host, after a game', () => {
+  it('should be started by any player, once, keeping the host', () => {
     // Arrange
     const room = roomAfterAGame();
 
-    // Act & Assert
-    expect(() => room.startRematch('Luis', PLAYED)).toThrow(NotHostError);
-    room.startRematch('Ana', PLAYED);
-    expect(() => room.startRematch('Ana', PLAYED)).toThrow(GameNotInProgressError);
+    // Act
+    const started = room.startRematch('Luis', PLAYED);
+    room.pullEvents();
+    const again = room.startRematch('Marta', PLAYED);
+
+    // Assert
+    expect(started).toBe(true);
+    expect(again).toBe(false);
+    expect(room.pullEvents()).toEqual([]);
+    expect(room.host.id).toBe('Ana');
+  });
+
+  it('should hand the role of a disconnected host over to who has been connected longest', () => {
+    // Arrange
+    const room = roomAfterAGame();
+    room.connect('Marta', 'TestMartaConnection', NOW);
+    room.connect('Luis', 'TestLuisConnection', NOW);
+
+    // Act
+    room.startRematch('Marta', PLAYED);
+
+    // Assert
+    expect(room.host.id).toBe('Luis');
+    expect(room.pullEvents()).toContainEqual(
+      new HostChangedEvent('TestRoomId', 'Luis', room.version),
+    );
+  });
+
+  it('should give the role back to the host who connects again in the lobby of the rematch', () => {
+    // Arrange
+    const room = roomAfterAGame();
+    room.connect('Luis', 'TestLuisConnection', NOW);
+    room.startRematch('Luis', PLAYED);
+
+    // Act
+    room.connect('Ana', 'TestAnaConnection', NOW);
+
+    // Assert
+    expect(room.host.id).toBe('Ana');
+  });
+
+  it('should keep the host away through a snapshot, to give them the role back', () => {
+    // Arrange
+    const room = roomAfterAGame();
+    room.connect('Luis', 'TestLuisConnection', NOW);
+    room.startRematch('Luis', PLAYED);
+
+    // Act
+    const restored = Room.restore(room.toSnapshot());
+    restored.connect('Ana', 'TestAnaConnection', NOW);
+
+    // Assert
+    expect(restored.host.id).toBe('Ana');
   });
 
   it('should keep what was played when restored', () => {

@@ -1,6 +1,5 @@
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
-import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import { moveOnIfEveryoneIsReady } from '../../domain/services/move-on-if-everyone-is-ready.ts';
 import { revealIfEveryoneAnswered } from '../../domain/services/reveal-if-everyone-answered.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
@@ -73,7 +72,6 @@ export class LeaveRoomUseCase {
         moveOnIfEveryoneIsReady(room, game, this.#clock.now(), this.#randomness);
       }
     }
-    handOverHostIfAway(room, game);
     const roomEvents = room.pullEvents();
     const gameEvents = game.pullEvents();
     await this.#roomRepository.save(room);

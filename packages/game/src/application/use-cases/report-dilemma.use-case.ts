@@ -1,7 +1,6 @@
 import { PlayerNotInRoomError } from '../../domain/errors/player-not-in-room.error.ts';
 import { DilemmaNotInGameError } from '../../domain/errors/dilemma-not-in-game.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
-import { handOverHostIfAway } from '../../domain/services/host-handover.ts';
 import { InvalidReportReasonError } from '../errors/invalid-report-reason.error.ts';
 import { InvalidReportLanguageError } from '../errors/invalid-report-language.error.ts';
 import { DILEMMA_LANGUAGES, type DilemmaLanguage } from '../../domain/vos/room-settings.vo.ts';
@@ -92,7 +91,6 @@ export class ReportDilemmaUseCase {
       return;
     }
     game.recordReport(playerId, dilemmaId, reason === 'offensive');
-    handOverHostIfAway(room, game);
     const gameEvents = game.pullEvents();
     const roomEvents = room.pullEvents();
     await this.#gameRepository.save(game);

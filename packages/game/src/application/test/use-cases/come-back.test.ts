@@ -33,7 +33,7 @@ async function arrange() {
     check: new CheckRequestToComeBackUseCase(roomRepository, gameRepository, clock),
     cancel: new CancelRequestToComeBackUseCase(roomRepository, notifier),
     answer: new AnswerRequestToComeBackUseCase({ ...ports, sealProvider: ADULT_SEALS }),
-    connect: new ConnectPlayerUseCase(roomRepository, gameRepository, notifier, idGenerator, clock),
+    connect: new ConnectPlayerUseCase(roomRepository, notifier, idGenerator, clock),
     getRoomState: new GetRoomStateUseCase(roomRepository, lobby.catalog),
   };
 }

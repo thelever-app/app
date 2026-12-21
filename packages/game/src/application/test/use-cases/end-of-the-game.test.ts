@@ -44,13 +44,7 @@ async function arrange() {
   const { roomRepository, gameRepository, clock, catalog } = game;
   const sealProvider = new InMemorySealProvider(new Map([['TestLuisIdentity', LUIS_SEAL]]));
   const likes = new InMemoryDilemmaLikes();
-  const connectPlayer = new ConnectPlayerUseCase(
-    roomRepository,
-    gameRepository,
-    notifier,
-    game.idGenerator,
-    clock,
-  );
+  const connectPlayer = new ConnectPlayerUseCase(roomRepository, notifier, game.idGenerator, clock);
   const connections = new Map<string, string>();
   for (const [name, playerId] of [
     ['Ana', game.anaId],
@@ -370,7 +364,7 @@ describe('The end of the game', () => {
       expect(state.history).toBeNull();
     });
 
-    it('should hand the role of a host still disconnected over when the game ends', async () => {
+    it('should keep the role of a host still disconnected when the game ends', async () => {
       // Arrange
       const arranged = await arrange();
       const { disconnectPlayer, roomRepository, notifier, connections, roomId, anaId, luisId } =
@@ -386,10 +380,9 @@ describe('The end of the game', () => {
       await throughTheResults(arranged, [luisId, arranged.martaId]);
 
       // Assert
-      const room = await roomRepository.findById(roomId);
-      expect(room?.host.id).toBe(luisId);
-      expect(notifier.receivedBy(luisId)).toContainEqual(
-        new HostChangedEvent(roomId, luisId, expect.any(Number)),
+      expect((await roomRepository.findById(roomId))?.host.id).toBe(anaId);
+      expect(notifier.receivedBy(luisId).some((event) => event instanceof HostChangedEvent)).toBe(
+        false,
       );
     });
   });
@@ -455,6 +448,60 @@ describe('The end of the game', () => {
       expect(
         lobby.rounds.every((round) => round.origin !== 'random' || round.withoutNewDilemmas),
       ).toBe(true);
+    });
+
+    it('should let any player start the rematch, the host keeping the role', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { startRematch, roomRepository, roomId, anaId, martaId } = arranged;
+      await toTheEnd(arranged);
+
+      // Act
+      await startRematch.execute({ roomId, playerId: martaId });
+
+      // Assert
+      const room = await roomRepository.findById(roomId);
+      expect(room?.isInLobby).toBe(true);
+      expect(room?.host.id).toBe(anaId);
+    });
+
+    it('should do nothing when the rematch has already started', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { startRematch, roomRepository, notifier, roomId, luisId, martaId } = arranged;
+      await toTheEnd(arranged);
+      await startRematch.execute({ roomId, playerId: luisId });
+      const version = (await roomRepository.findById(roomId))!.version;
+      const received = notifier.receivedBy(luisId).length;
+
+      // Act
+      await startRematch.execute({ roomId, playerId: martaId });
+
+      // Assert
+      expect((await roomRepository.findById(roomId))?.version).toBe(version);
+      expect(notifier.receivedBy(luisId)).toHaveLength(received);
+    });
+
+    it('should hand the role of a host still disconnected over in the lobby of the rematch', async () => {
+      // Arrange
+      const arranged = await arrange();
+      const { startRematch, disconnectPlayer, roomRepository, notifier, connections } = arranged;
+      const { roomId, anaId, luisId, martaId } = arranged;
+      await toTheEnd(arranged);
+      await disconnectPlayer.execute({
+        roomId,
+        playerId: anaId,
+        connectionId: connections.get(anaId)!,
+      });
+
+      // Act
+      await startRematch.execute({ roomId, playerId: martaId });
+
+      // Assert
+      expect((await roomRepository.findById(roomId))?.host.id).toBe(luisId);
+      expect(notifier.receivedBy(luisId)).toContainEqual(
+        new HostChangedEvent(roomId, luisId, expect.any(Number)),
+      );
     });
 
     it('should record who the players who left were, as they do not go on to the rematch', async () => {

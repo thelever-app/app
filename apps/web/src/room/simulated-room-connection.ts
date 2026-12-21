@@ -253,7 +253,7 @@ export class SimulatedRoomConnection implements RoomConnection {
         },
         new InMemoryUsage(),
       ),
-      connectPlayer: new ConnectPlayerUseCase(rooms, games, notifier, idGenerator, clock),
+      connectPlayer: new ConnectPlayerUseCase(rooms, notifier, idGenerator, clock),
       getRoomState: new GetRoomStateUseCase(rooms, catalog),
       getGameState: new GetGameStateUseCase(rooms, games, catalog, likes),
       searchDilemmas: new SearchDilemmasUseCase(rooms, catalog),

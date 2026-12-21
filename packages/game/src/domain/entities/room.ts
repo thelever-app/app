@@ -2,7 +2,6 @@ import { DilemmaAlreadyPlayedError } from '../errors/dilemma-already-played.erro
 import { DilemmaNotSuitableError } from '../errors/dilemma-not-suitable.error.ts';
 import { DuplicateDilemmaError } from '../errors/duplicate-dilemma.error.ts';
 import { GameInProgressError } from '../errors/game-in-progress.error.ts';
-import { GameNotInProgressError } from '../errors/game-not-in-progress.error.ts';
 import { HostCannotBeExpelledError } from '../errors/host-cannot-be-expelled.error.ts';
 import { HostMissingError } from '../errors/host-missing.error.ts';
 import { NicknameAndAvatarTakenError } from '../errors/nickname-and-avatar-taken.error.ts';
@@ -830,15 +829,17 @@ export class Room {
   }
 
   /**
-   * Once the game has ended, the host takes who is still in the room to the lobby of a new game,
-   * with the same settings, which they may change there. Who left does not go on to it, who was
-   * expelled from the lobby before may join it, and no game of the room plays the dilemmas of the
-   * games it played again. Whether the game has ended is up to the caller, which knows it.
+   * Once the game has ended, any player takes who is still in the room to the lobby of a new game,
+   * with the same settings and the same host, who may change them there. Who left does not go on
+   * to it, who was expelled from the lobby before may join it, and no game of the room plays the
+   * dilemmas of the games it played again. A host still away hands the role over to the connected
+   * player who has been in the room longest, and gets it back on connecting again. Once in the
+   * lobby it does nothing, so two who start it at once start one. Whether the game has ended is up
+   * to the caller, which knows it. Whether it started it.
    */
-  startRematch(playerId: string, playedDilemmaIds: readonly string[]): void {
+  startRematch(playerId: string, playedDilemmaIds: readonly string[]): boolean {
     this.#player(playerId);
-    if (playerId !== this.#hostId) throw new NotHostError(playerId);
-    if (this.isInLobby) throw new GameNotInProgressError(this.id);
+    if (this.isInLobby) return false;
 
     for (const dilemmaId of playedDilemmaIds) this.#playedDilemmaIds.add(dilemmaId);
     for (const playerId of this.#leftPlayerIds) {
@@ -851,6 +852,11 @@ export class Room {
     this.#expelled.clear();
     this.#currentGameId = null;
     this.#changeLobby('rematch-started');
+    if (!this.isConnected(this.#hostId)) {
+      const absentHostId = this.#hostId;
+      if (this.#handOverHost()) this.#absentHostId ??= absentHostId;
+    }
+    return true;
   }
 
   /**
@@ -929,17 +935,6 @@ export class Room {
   hasLeft(playerId: string): boolean {
     this.#player(playerId);
     return this.#leftPlayerIds.has(playerId);
-  }
-
-  /**
-   * The host is away (disconnected) when the game needs one: the role passes to the connected
-   * player of the game who has been in the room longest, and the host gets it back on connecting
-   * again.
-   */
-  handOverHost(gamePlayerIds: readonly string[]): void {
-    if (this.isConnected(this.#hostId)) return;
-    const absentHostId = this.#hostId;
-    if (this.#handOverHost(gamePlayerIds)) this.#absentHostId ??= absentHostId;
   }
 
   /**
@@ -1092,17 +1087,10 @@ export class Room {
     this.#events.push(new LobbyChangedEvent(this.id, change, this.#version));
   }
 
-  /**
-   * To the connected player of the game who has been in the room longest and has not left; whether
-   * anyone took it.
-   */
-  #handOverHost(gamePlayerIds: readonly string[]): boolean {
+  /** To the connected player who has been in the room longest; whether anyone took it. */
+  #handOverHost(): boolean {
     const successor = this.#players.find(
-      ({ id }) =>
-        id !== this.#hostId &&
-        gamePlayerIds.includes(id) &&
-        this.#connections.has(id) &&
-        !this.#leftPlayerIds.has(id),
+      ({ id }) => id !== this.#hostId && this.#connections.has(id),
     );
     if (!successor) return false;
     this.#changeHost(successor.id);

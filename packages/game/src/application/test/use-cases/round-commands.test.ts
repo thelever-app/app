@@ -15,7 +15,6 @@ import { RunOutRoundUseCase } from '../../use-cases/run-out-round.use-case.ts';
 import { SkipDilemmaUseCase } from '../../use-cases/skip-dilemma.use-case.ts';
 import { InvalidReportReasonError } from '../../errors/invalid-report-reason.error.ts';
 import { InvalidReportLanguageError } from '../../errors/invalid-report-language.error.ts';
-import { NotHostError } from '../../../domain/errors/not-host.error.ts';
 import { HostChangedEvent } from '../../../domain/events/host-changed.event.ts';
 import { DilemmaRevealedEvent } from '../../../domain/events/dilemma-revealed.event.ts';
 import { ReadyToMoveOnChangedEvent } from '../../../domain/events/ready-to-move-on-changed.event.ts';
@@ -44,7 +43,6 @@ async function arrange() {
   const reports = new InMemoryDilemmaReports();
   const connectPlayer = new ConnectPlayerUseCase(
     game.roomRepository,
-    game.gameRepository,
     notifier,
     game.idGenerator,
     game.clock,
@@ -280,7 +278,7 @@ describe('Round commands', () => {
       });
     });
 
-    it('should pass the role of a host who disconnects from the reveal as the last one not ready', async () => {
+    it('should keep the role of a host who disconnects from the reveal as the last one not ready', async () => {
       // Arrange
       const arranged = await arrange();
       const { disconnectPlayer, getReadyToMoveOn, gameRepository, roomRepository, connections } =
@@ -300,7 +298,7 @@ describe('Round commands', () => {
 
       // Assert
       expect((await gameRepository.findById(gameId))?.round?.position).toBe(1);
-      expect((await roomRepository.findById(roomId))?.host.id).toBe(luisId);
+      expect((await roomRepository.findById(roomId))?.host.id).toBe(anaId);
     });
   });
 
@@ -352,7 +350,7 @@ describe('Round commands', () => {
       expect(notifier.receivedBy(anaId).at(-1)).toBeInstanceOf(RoundStartedEvent);
     });
 
-    it('should pass the role of a host who loses their connections in the reveal', async () => {
+    it('should keep the role of a host who loses their connections in the reveal', async () => {
       // Arrange
       const arranged = await arrange();
       const { roomRepository, notifier, roomId, anaId, luisId, martaId } = arranged;
@@ -362,9 +360,9 @@ describe('Round commands', () => {
       await instanceDies(arranged, anaId);
 
       // Assert
-      expect((await roomRepository.findById(roomId))?.host.id).toBe(luisId);
-      expect(notifier.receivedBy(martaId)).toContainEqual(
-        new HostChangedEvent(roomId, luisId, expect.any(Number)),
+      expect((await roomRepository.findById(roomId))?.host.id).toBe(anaId);
+      expect(notifier.receivedBy(martaId).some((event) => event instanceof HostChangedEvent)).toBe(
+        false,
       );
     });
   });
@@ -382,12 +380,12 @@ describe('Round commands', () => {
       expect((await gameRepository.findById(gameId))?.isInDecisionPhase).toBe(true);
     });
 
-    it('should reveal the dilemma once its time is over, and pass the role of an away host', async () => {
+    it('should reveal the dilemma once its time is over, the away host keeping the role', async () => {
       // Arrange
       const arranged = await arrange();
       const { runOutRound, disconnectPlayer, roomRepository, notifier, clock, connections } =
         arranged;
-      const { roomId, anaId, luisId, martaId } = arranged;
+      const { roomId, anaId, martaId } = arranged;
       await disconnectPlayer.execute({
         roomId,
         playerId: anaId,
@@ -401,64 +399,61 @@ describe('Round commands', () => {
       // Assert
       const received = notifier.receivedBy(martaId);
       expect(received.some((event) => event instanceof DilemmaRevealedEvent)).toBe(true);
-      expect(received).toContainEqual(new HostChangedEvent(roomId, luisId, expect.any(Number)));
-      expect((await roomRepository.findById(roomId))?.host.id).toBe(luisId);
+      expect(received.some((event) => event instanceof HostChangedEvent)).toBe(false);
+      expect((await roomRepository.findById(roomId))?.host.id).toBe(anaId);
     });
   });
 
   describe('RevealEarlyUseCase', () => {
-    it('should let the host reveal the dilemma early and tell everyone', async () => {
+    it('should let any player reveal the dilemma early, keep who did and tell everyone', async () => {
       // Arrange
-      const { revealEarly, gameRepository, notifier, roomId, gameId, anaId, martaId } =
+      const { revealEarly, gameRepository, notifier, roomId, gameId, luisId, martaId } =
         await arrange();
 
       // Act
-      await revealEarly.execute({ roomId, playerId: anaId });
+      await revealEarly.execute({ roomId, playerId: luisId });
 
       // Assert
       const game = await gameRepository.findById(gameId);
-      expect(game?.round?.revealedBy).toBe('host');
+      expect(game?.round).toMatchObject({ revealedBy: 'early', revealedEarlyBy: luisId });
       expect(game?.didNotVoteOf(martaId)).toHaveLength(1);
       expect(notifier.receivedBy(martaId).at(-1)).toBeInstanceOf(DilemmaRevealedEvent);
     });
 
-    it('should not let anyone else reveal it', async () => {
+    it('should reveal it once when a second player reveals it early right after', async () => {
       // Arrange
-      const { revealEarly, roomId, luisId } = await arrange();
+      const { revealEarly, gameRepository, notifier, roomId, gameId, anaId, luisId, martaId } =
+        await arrange();
 
-      // Act & Assert
-      await expect(revealEarly.execute({ roomId, playerId: luisId })).rejects.toThrow(NotHostError);
+      // Act
+      await revealEarly.execute({ roomId, playerId: anaId });
+      await revealEarly.execute({ roomId, playerId: luisId });
+
+      // Assert
+      const game = await gameRepository.findById(gameId);
+      expect(game?.round?.revealedEarlyBy).toBe(anaId);
+      expect(
+        notifier.receivedBy(martaId).filter((event) => event instanceof DilemmaRevealedEvent),
+      ).toHaveLength(1);
     });
   });
 
   describe('MoveOnUseCase', () => {
-    it('should let the host take everyone to the next round without waiting, only once', async () => {
+    it('should let any player take everyone to the next round without waiting, only once', async () => {
       // Arrange
       const arranged = await arrange();
       const { moveOn, gameRepository, notifier, roomId, gameId, anaId, luisId, martaId } = arranged;
       await vote(arranged, 0, anaId, luisId, martaId);
 
       // Act
-      await moveOn.execute({ roomId, playerId: anaId, fromPosition: 0 });
-      await moveOn.execute({ roomId, playerId: anaId, fromPosition: 0 });
+      await moveOn.execute({ roomId, playerId: luisId, fromPosition: 0 });
+      await moveOn.execute({ roomId, playerId: martaId, fromPosition: 0 });
 
       // Assert
       const game = await gameRepository.findById(gameId);
-      expect(game?.round).toMatchObject({ position: 1, phase: 'decision', movedOnBy: anaId });
-      expect(notifier.receivedBy(luisId).at(-1)).toEqual(
-        new RoundStartedEvent(gameId, 1, anaId, expect.any(Number)),
-      );
-    });
-
-    it('should not let anyone else move everyone on', async () => {
-      // Arrange
-      const arranged = await arrange();
-      const { moveOn, roomId, anaId, luisId, martaId } = arranged;
-      await vote(arranged, 0, anaId, luisId, martaId);
-
-      // Act & Assert
-      await expect(moveOn.execute({ roomId, playerId: luisId, fromPosition: 0 })).rejects.toThrow(
-        NotHostError,
+      expect(game?.round).toMatchObject({ position: 1, phase: 'decision', movedOnBy: luisId });
+      expect(notifier.receivedBy(anaId).at(-1)).toEqual(
+        new RoundStartedEvent(gameId, 1, luisId, expect.any(Number)),
       );
     });
   });

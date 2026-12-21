@@ -20,7 +20,6 @@ async function arrange() {
   const notifier = new InMemoryPlayerNotifier();
   const connectPlayer = new ConnectPlayerUseCase(
     game.roomRepository,
-    game.gameRepository,
     notifier,
     game.idGenerator,
     game.clock,
