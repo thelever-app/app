@@ -18,15 +18,10 @@ Feature: Reveal
       Then all players get the second dilemma
 
     @ui
-    Scenario: The host moves everyone on without waiting
+    Scenario: A player moves everyone on without waiting
       Given the reveal is on the first dilemma
-      When "Ana" moves everyone on as the host
+      When "Luis" moves everyone on
       Then all players get the second dilemma
-
-    @ui
-    Scenario: Only the host can move everyone on
-      Given the reveal is on the first dilemma
-      Then "Luis" cannot move everyone on
 
     @ui
     Scenario: Nobody waits for a disconnected player
@@ -36,10 +31,10 @@ Feature: Reveal
       Then "Ana" and "Luis" get the second dilemma
 
     @ui
-    Scenario: Players see that the host moved everyone on
+    Scenario: Players see who moved everyone on
       Given the reveal is on the first dilemma
-      When "Ana" moves everyone on as the host
-      Then "Luis" and "Marta" see in the player strip that "Ana" moved on
+      When "Luis" moves everyone on
+      Then "Ana" and "Marta" see in the player strip that "Luis" moved on
 
     @ui
     Scenario: Nobody is named when every player was ready
@@ -50,8 +45,8 @@ Feature: Reveal
     @ui @screen
     Scenario: The notice of who moved on covers nothing
       Given the reveal is on the first dilemma
-      When "Ana" moves everyone on as the host
-      Then the notice in the player strip of "Luis" covers nothing of the dilemma
+      When "Luis" moves everyone on
+      Then the notice in the player strip of "Ana" covers nothing of the dilemma
       And it disappears by itself
 
     @ui
@@ -156,11 +151,11 @@ Feature: Reveal
       And the reveal does not wait for the ad
 
     @ui @todo
-    Scenario: With AdSense, the host who reveals early sees the banner ad
+    Scenario: With AdSense, the player who reveals early sees the banner ad
       Given the first dilemma comes from the general catalog
       And ads are served with AdSense
-      When "Ana" reveals the first dilemma before time as the host
-      Then only "Ana" sees a banner ad in the reveal
+      When "Luis" reveals the first dilemma before time
+      Then only "Luis" sees a banner ad in the reveal
 
     @ui @todo
     Scenario: With AdSense, a reveal by the time limit shows no banner ad
@@ -333,12 +328,12 @@ Feature: Reveal
       Then all players see the ranking
 
     @ui
-    Scenario: The host takes everyone to the ranking
+    Scenario: A player takes everyone to the ranking
       Given the titles of the game are shown
-      And "Ana" went to the ranking
-      When "Ana" moves everyone on as the host
+      And "Luis" went to the ranking
+      When "Luis" moves everyone on
       Then all players see the ranking
-      And "Luis" and "Marta" see in the player strip that "Ana" moved on
+      And "Ana" and "Marta" see in the player strip that "Luis" moved on
 
     @ui @screen
     Scenario: A player goes from the ranking to any title and back

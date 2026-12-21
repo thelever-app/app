@@ -194,7 +194,7 @@ export function describeGameRepositoryContract(
           LUIS_SEAL,
           STARTED_AT,
         );
-        game.reveal('host', new Date(STARTED_AT.getTime() + 30 * SECOND));
+        game.revealEarly('TestAnaId', new Date(STARTED_AT.getTime() + 30 * SECOND));
         game.react('TestLuisId', 0, { kind: 'dilemma' }, '😮', LUIS_SEAL);
         game.react('TestAnaId', 0, { kind: 'vote', playerId: 'TestLuisId' }, '❤️', ANA_SEAL);
         game.react('TestAnaId', 0, { kind: 'dilemma' }, '🤔', ANA_SEAL);
@@ -288,7 +288,7 @@ export function describeGameRepositoryContract(
           LUIS_SEAL,
           STARTED_AT,
         );
-        game.reveal('host', STARTED_AT);
+        game.revealEarly('TestAnaId', STARTED_AT);
         game.react('TestLuisId', 0, { kind: 'dilemma' }, '😂', LUIS_SEAL);
         return { ...arranged, version: arranged.dilemmas[0]!.version };
       }
@@ -436,7 +436,7 @@ export function describeGameRepositoryContract(
           new Date(STARTED_AT.getTime() + 6 * SECOND),
         );
         for (const [position] of dilemmas.entries()) {
-          if (game.isInDecisionPhase) game.reveal('host', STARTED_AT);
+          if (game.isInDecisionPhase) game.revealEarly('TestAnaId', STARTED_AT);
           game.moveOn('TestAnaId', position, new Date(STARTED_AT.getTime() + MINUTE));
         }
         game.moveOn('TestLuisId', dilemmas.length, new Date(STARTED_AT.getTime() + 2 * MINUTE));
@@ -482,7 +482,7 @@ export function describeGameRepositoryContract(
           LUIS_SEAL,
           new Date(STARTED_AT.getTime() + 20 * SECOND),
         );
-        game.reveal('host', new Date(STARTED_AT.getTime() + 30 * SECOND));
+        game.revealEarly('TestAnaId', new Date(STARTED_AT.getTime() + 30 * SECOND));
         game.react('TestLuisId', 0, { kind: 'dilemma' }, '😮', LUIS_SEAL);
         game.react('TestAnaId', 0, { kind: 'vote', playerId: 'TestLuisId' }, '❤️', ANA_SEAL);
         await games.save(game);
@@ -535,10 +535,10 @@ export function describeGameRepositoryContract(
           ANA_SEAL,
           STARTED_AT,
         );
-        game.reveal('host', STARTED_AT);
+        game.revealEarly('TestAnaId', STARTED_AT);
         game.react('TestLuisId', 0, { kind: 'vote', playerId: 'TestAnaId' }, '😂', LUIS_SEAL);
         for (const [position] of dilemmas.entries()) {
-          if (game.isInDecisionPhase) game.reveal('host', STARTED_AT);
+          if (game.isInDecisionPhase) game.revealEarly('TestAnaId', STARTED_AT);
           game.moveOn('TestAnaId', position, new Date(STARTED_AT.getTime() + MINUTE));
         }
         game.moveOn('TestLuisId', dilemmas.length, STARTED_AT);
@@ -557,7 +557,7 @@ export function describeGameRepositoryContract(
         const { games, room, game, dilemmas } = await arrange();
         start(game, room);
         for (const [position] of dilemmas.entries()) {
-          game.reveal('host', STARTED_AT);
+          game.revealEarly('TestAnaId', STARTED_AT);
           for (const playerId of game.playerIds) {
             game.getReadyToMoveOn(playerId, position, game.playerIds, STARTED_AT);
           }

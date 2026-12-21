@@ -101,7 +101,13 @@ function atStage(
   const game = aGame();
   return aGame({
     players: PLAYERS,
-    round: { ...game.round, position: 2, phase: 'reveal', revealedBy: 'host' },
+    round: {
+      ...game.round,
+      position: 2,
+      phase: 'reveal',
+      revealedBy: 'early',
+      revealedEarlyBy: 'test-luis-id',
+    },
     stage: { kind, movedOnBy: 'test-luis-id', step: kind === 'results' ? step : null },
     ranking,
     results: {

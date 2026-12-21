@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { GameStateDto } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playedDilemmas } from '../../src/game/played-dilemmas.ts';
+import { keepInstallPrompt } from '../../src/install/install-prompt.ts';
 import { ResultsPhase } from '../../src/phases/results-phase.tsx';
 import { describeCard, groupCardOf, personalCardOf } from '../../src/results/card-content.ts';
 import { RESULTS_INTRO_MS } from '../../src/results/results-intro.tsx';
@@ -9,6 +10,7 @@ import { fakeConnection } from '../support/fake-connection.ts';
 import { goInTheStrip } from '../support/results-strip.ts';
 import { aGame } from '../support/game.ts';
 import { providersFor, renderWithProviders } from '../support/render.tsx';
+import { fakeRoomApi } from '../support/routing.tsx';
 
 /** Ana uses the screen in a nominal room with Luis and Marta. */
 const PLAYERS: GameStateDto['players'] = ['Ana', 'Luis', 'Marta'].map((nickname) => ({
@@ -56,7 +58,13 @@ function atStep(step: number | null, overrides: Partial<GameStateDto> = {}): Gam
   const game = aGame();
   return aGame({
     players: PLAYERS,
-    round: { ...game.round, position: 2, phase: 'reveal', revealedBy: 'host' },
+    round: {
+      ...game.round,
+      position: 2,
+      phase: 'reveal',
+      revealedBy: 'early',
+      revealedEarlyBy: 'test-luis-id',
+    },
     stage:
       step === null
         ? { kind: 'ended', movedOnBy: 'test-luis-id', step: null }
@@ -320,9 +328,9 @@ describe('EndScreen', () => {
     expect(notice).toBeNull();
   });
 
-  it('should let the host start the rematch, and tell the others who can', async () => {
+  it('should let any player start the rematch, not only the host', async () => {
     // Arrange
-    const { connection, t } = await renderPhase(atStep(null));
+    const { connection, t } = await renderPhase(atStep(null, { hostId: 'test-luis-id' }));
 
     // Act
     fireEvent.click(screen.getByRole('button', { name: t('end.rematch') }));
@@ -331,13 +339,43 @@ describe('EndScreen', () => {
     expect(connection.send).toHaveBeenCalledWith({ type: 'start-rematch' });
   });
 
-  it('should tell a guest the host can start the rematch, without the button', async () => {
+  it('should take the player out of the room and back to the start from the footer', async () => {
+    // Arrange
+    const { connection, t } = await renderPhase(atStep(null));
+
     // Act
-    const { t } = await renderPhase(atStep(null, { hostId: 'test-luis-id' }));
+    fireEvent.click(screen.getByRole('button', { name: t('end.home') }));
 
     // Assert
-    expect(screen.queryByRole('button', { name: t('end.rematch') })).toBeNull();
-    expect(screen.getByText(t('end.rematchGuest', { host: 'Luis' }))).toBeDefined();
+    expect(connection.send).toHaveBeenCalledWith({ type: 'leave-room' });
+  });
+
+  it('should offer to install the app where the browser offers it, and count the offer and the install', async () => {
+    // Arrange
+    keepInstallPrompt(window);
+    const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: vi.fn(() => Promise.resolve()),
+      userChoice: Promise.resolve({ outcome: 'accepted' as const }),
+    });
+    act(() => {
+      window.dispatchEvent(offer);
+    });
+    const installOffered = vi.fn(async () => undefined);
+    const installAccepted = vi.fn(async () => undefined);
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(<ResultsPhase onShowQr={() => {}} />, {
+      connection: fake.connection,
+      api: fakeRoomApi({ installOffered, installAccepted }),
+    });
+    act(() => fake.deliver(atStep(null)));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('installOffer.install') }));
+
+    // Assert
+    expect(offer.prompt).toHaveBeenCalled();
+    expect(installOffered).toHaveBeenCalledExactlyOnceWith('game-end');
+    await waitFor(() => expect(installAccepted).toHaveBeenCalledExactlyOnceWith('game-end'));
   });
 
   it('should sum up the results: the ranking with its badges and every title with who won it', async () => {

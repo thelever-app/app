@@ -5,13 +5,15 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 import { DonationUrlProvider } from '../../src/config/donation-url.tsx';
 import { createI18n } from '../../src/i18n/i18n.ts';
+import type { RoomApi } from '../../src/room/room-api.ts';
+import { RoomApiProvider } from '../../src/room/room-api-context.tsx';
 import type { RoomConnection } from '../../src/room/room-connection.ts';
 import { RoomProvider } from '../../src/room/room-provider.tsx';
 import { SoundProvider } from '../../src/sound/sound-context.tsx';
 import { SILENT } from '../../src/sound/sound-effects.ts';
 import { soundPreference } from '../../src/sound/sound-preference.ts';
 import { type AccountOptions, TestAccount } from './account.tsx';
-import { TEST_DONATION_URL } from './routing.tsx';
+import { fakeRoomApi, TEST_DONATION_URL } from './routing.tsx';
 
 interface ProvidersOptions {
   readonly connection?: RoomConnection;
@@ -21,6 +23,8 @@ interface ProvidersOptions {
   readonly at?: { readonly pathname: string; readonly state: unknown };
   /** The account of the device: anonymous and without history by default. */
   readonly account?: AccountOptions;
+  /** The HTTP routes of the room server; none expected by default. */
+  readonly api?: RoomApi;
 }
 
 /** A room that has already sent this state, with what the screen sends to it. */
@@ -43,8 +47,17 @@ export function roomThatSent(
   };
 }
 
-/** A wrapper with i18n in Spanish, a silent game and, if given, the room, and the `t` it translates with. */
-export async function providersFor({ game, at, account = {}, ...options }: ProvidersOptions = {}) {
+/**
+ * A wrapper with i18n in Spanish, a silent game, the routes of the room server and, if given, the
+ * room, and the `t` it translates with.
+ */
+export async function providersFor({
+  game,
+  at,
+  account = {},
+  api = fakeRoomApi(),
+  ...options
+}: ProvidersOptions = {}) {
   const i18n = await createI18n('es');
   const connection = options.connection ?? (game ? roomThatSent(game) : undefined);
   function Providers({ children }: { readonly children: ReactNode }) {
@@ -57,13 +70,15 @@ export async function providersFor({ game, at, account = {}, ...options }: Provi
     );
     return (
       <MemoryRouter initialEntries={at ? [at] : ['/']}>
-        <I18nextProvider i18n={i18n}>
-          <SoundProvider effects={SILENT} preference={soundPreference()}>
-            <DonationUrlProvider donationUrl={TEST_DONATION_URL}>
-              <TestAccount {...account}>{content}</TestAccount>
-            </DonationUrlProvider>
-          </SoundProvider>
-        </I18nextProvider>
+        <RoomApiProvider api={api}>
+          <I18nextProvider i18n={i18n}>
+            <SoundProvider effects={SILENT} preference={soundPreference()}>
+              <DonationUrlProvider donationUrl={TEST_DONATION_URL}>
+                <TestAccount {...account}>{content}</TestAccount>
+              </DonationUrlProvider>
+            </SoundProvider>
+          </I18nextProvider>
+        </RoomApiProvider>
       </MemoryRouter>
     );
   }

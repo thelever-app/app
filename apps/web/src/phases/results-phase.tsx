@@ -28,7 +28,7 @@ import type { SendDilemma } from '../sent-game/send-screen.tsx';
  * each title won but El Mentalista, the screens of the group and the ranking of who reads the group
  * best, which marks El Mentalista. Each player goes through the screens before the ranking at their
  * own pace, straight to any of them from the strip; the ranking waits until everyone reaches it, or
- * until the host moves everyone on, and then everyone sees it and goes on to the end together.
+ * until someone moves everyone on, and then everyone sees it and goes on to the end together.
  * From the end, each one comes back to the results on their own device.
  */
 export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
@@ -107,9 +107,7 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
         game={game}
         label={label}
         onReady={() => send({ type: 'ready-to-move-on', fromPosition })}
-        onMoveEveryoneOn={
-          game.hostId === game.playerId ? () => send({ type: 'move-on', fromPosition }) : undefined
-        }
+        onMoveEveryoneOn={() => send({ type: 'move-on', fromPosition })}
       />
     ) : undefined;
   const back = shown > 0 ? () => go(shown - 1) : undefined;

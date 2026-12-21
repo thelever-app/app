@@ -61,9 +61,9 @@ describe('WaitingScreen', () => {
     expect(screen.queryByRole('button', { name: t('waiting.change') })).toBeNull();
   });
 
-  it('should let the host reveal it now and say what happens to who has not answered', async () => {
+  it('should let any player reveal it now and say what happens to who has not answered', async () => {
     // Arrange
-    const { onRevealEarly, t } = await renderWaiting();
+    const { onRevealEarly, t } = await renderWaiting({ ...ANA_ANSWERED, hostId: 'test-luis-id' });
 
     // Act
     fireEvent.click(screen.getByRole('button', { name: t('waiting.revealEarly') }));
@@ -83,14 +83,5 @@ describe('WaitingScreen', () => {
 
     // Assert
     expect(onLeave).toHaveBeenCalledOnce();
-  });
-
-  it('should tell a guest who may reveal it early', async () => {
-    // Act
-    const { t } = await renderWaiting({ ...ANA_ANSWERED, hostId: 'test-luis-id' });
-
-    // Assert
-    expect(screen.queryByRole('button', { name: t('waiting.revealEarly') })).toBeNull();
-    expect(screen.getByText(t('waiting.guest', { host: 'Luis' }))).toBeDefined();
   });
 });

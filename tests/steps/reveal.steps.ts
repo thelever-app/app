@@ -115,13 +115,8 @@ When(
   },
 );
 
-When('{string} moves everyone on as the host', async function (this: GameWorld, host: string) {
-  assert.equal(await this.host(), host, `${host} is not the host`);
-  await this.driver.moveEveryoneOn(host);
-});
-
-Then('{string} cannot move everyone on', async function (this: GameWorld, player: string) {
-  assert.equal(await this.driver.canMoveEveryoneOn(player), false);
+When('{string} moves everyone on', async function (this: GameWorld, player: string) {
+  await this.driver.moveEveryoneOn(player);
 });
 
 Then('all players still see the reveal of the first dilemma', async function (this: GameWorld) {

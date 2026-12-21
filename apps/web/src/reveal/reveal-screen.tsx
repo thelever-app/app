@@ -3,13 +3,14 @@ import type {
   NicknameReportReasonDto,
   ReportReasonDto,
 } from '@thelever-app/protocol';
-import { type CSSProperties, type ReactNode, useCallback, useState } from 'react';
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../avatar/avatar.tsx';
 import { GameHeader, GamePlayers } from '../components/game-header.tsx';
 import { FooterBack } from '../components/footer-back.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { MoveOnButton } from '../components/move-on-button.tsx';
+import { MOVED_ON_NOTICE_MS } from '../components/progress-strip.tsx';
 import {
   DistributionBar,
   DistributionBars,
@@ -49,7 +50,7 @@ interface RevealScreenProps {
    * none for who does not move on.
    */
   readonly onReady: (() => void) | undefined;
-  /** Only for the host: takes everyone on without waiting for them to be ready. */
+  /** In a room: takes everyone on without waiting for them to be ready. */
   readonly onMoveEveryoneOn: (() => void) | undefined;
   /** The last round, whose way on leads to the game results. */
   readonly isLast: boolean;
@@ -165,6 +166,7 @@ export function RevealScreen({
   const adder = playerOf(reveal.chosenBy);
   const personPlayer = playerOf(reveal.personInTheGap);
   const aboutYou = reveal.personInTheGap === game.playerId;
+  const revealer = playerOf(useRevealedEarlyBy(room));
 
   return (
     <div className={styles.screen}>
@@ -202,11 +204,19 @@ export function RevealScreen({
         }
       >
         {room && (
-          <GamePlayers
-            players={room.players}
-            selfId={room.playerId}
-            onOpen={(player) => setReporting({ step: 'menu', player })}
-          />
+          <div className={styles.strip}>
+            <GamePlayers
+              players={room.players}
+              selfId={room.playerId}
+              onOpen={(player) => setReporting({ step: 'menu', player })}
+            />
+            {revealer && (
+              <span role="status" className={styles.revealedEarly}>
+                <Icon name="visibilityOutline" size={16} />
+                {t('reveal.revealedEarly', { name: nameOf(revealer) })}
+              </span>
+            )}
+          </div>
         )}
       </GameHeader>
       <main
@@ -880,4 +890,26 @@ function AnonymousResult({
       </p>
     </DistributionBars>
   );
+}
+
+/**
+ * For a few seconds after another player revealed the dilemma of the round early, who it was, in
+ * the strip, so it covers nothing below; null otherwise.
+ */
+function useRevealedEarlyBy(room: GameStateDto | undefined): string | null {
+  const position = room?.round.position ?? null;
+  const revealedEarlyBy =
+    room && room.round.revealedEarlyBy !== room.playerId ? room.round.revealedEarlyBy : null;
+  const [seenPosition, setSeenPosition] = useState(position);
+  const [revealer, setRevealer] = useState(revealedEarlyBy);
+  if (position !== seenPosition) {
+    setSeenPosition(position);
+    setRevealer(revealedEarlyBy);
+  }
+  useEffect(() => {
+    if (revealer === null) return;
+    const hide = setTimeout(() => setRevealer(null), MOVED_ON_NOTICE_MS);
+    return () => clearTimeout(hide);
+  }, [revealer, seenPosition]);
+  return revealer;
 }

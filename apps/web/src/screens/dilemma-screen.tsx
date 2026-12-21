@@ -27,7 +27,7 @@ interface DilemmaScreenProps {
   readonly onAnswer: (answer: AnswerDraft) => void;
   /** The player confirmed their answer with «Listo». */
   readonly onDone: () => void;
-  /** Only for the host: opens «¿Revelar el dilema ya?». */
+  /** In a room: opens «¿Revelar el dilema ya?». */
   readonly onRevealEarly?: (() => void) | undefined;
   /** Only for the host: restarts the game, once confirmed. */
   readonly onRestart?: (() => void) | undefined;

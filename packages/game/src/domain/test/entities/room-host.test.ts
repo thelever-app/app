@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { Room } from '../../entities/room.ts';
-import { HostChangedEvent } from '../../events/host-changed.event.ts';
 import { PlayerLeftEvent } from '../../events/player-left.event.ts';
 import { FixedRandomness } from '../support/fixed-randomness.ts';
 import { AvatarVO } from '@thelever-app/avatar';
@@ -203,84 +202,6 @@ describe('Room, host and leaving', () => {
 
       // Assert
       expect(room.connectedPlayerIds).toEqual(['Ana', 'Marta']);
-    });
-  });
-
-  describe('handOverHost', () => {
-    it('should pass the role of a disconnected host to the connected player in the room longest', () => {
-      // Arrange
-      const room = roomInGame();
-      room.disconnect('Ana', 'AnaConnection', NOW);
-      room.disconnect('Luis', 'LuisConnection', NOW);
-      room.pullEvents();
-
-      // Act
-      room.handOverHost(PLAYERS);
-
-      // Assert
-      expect(room.host.id).toBe('Marta');
-      expect(room.pullEvents()).toEqual([
-        new HostChangedEvent('TestRoomId', 'Marta', room.version),
-      ]);
-    });
-
-    it('should pass the role of a disconnected host only to a player of the game', () => {
-      // Arrange
-      const room = roomInGame();
-      pedroJoins(room);
-      room.disconnect('Ana', 'AnaConnection', NOW);
-      room.disconnect('Luis', 'LuisConnection', NOW);
-      room.disconnect('Marta', 'MartaConnection', NOW);
-
-      // Act
-      room.handOverHost(PLAYERS);
-
-      // Assert
-      expect(room.host.id).toBe('Ana');
-    });
-
-    it('should not take the role from a connected host', () => {
-      // Arrange
-      const room = roomInGame();
-
-      // Act
-      room.handOverHost(PLAYERS);
-
-      // Assert
-      expect(room.host.id).toBe('Ana');
-    });
-
-    it('should give the role back to the host when they connect again', () => {
-      // Arrange
-      const room = roomInGame();
-      room.disconnect('Ana', 'AnaConnection', NOW);
-      room.handOverHost(PLAYERS);
-      room.pullEvents();
-
-      // Act
-      room.connect('Ana', 'AnaOtherConnection', NOW);
-
-      // Assert
-      expect(room.host.id).toBe('Ana');
-      expect(room.pullEvents().at(-1)).toEqual(
-        new HostChangedEvent('TestRoomId', 'Ana', room.version),
-      );
-    });
-
-    it('should keep everything through a snapshot', () => {
-      // Arrange
-      const room = roomInGame();
-      room.disconnect('Ana', 'AnaConnection', NOW);
-      room.handOverHost(PLAYERS);
-      room.leave('Marta', PLAYERS, NOW);
-
-      // Act
-      const restored = Room.restore(room.toSnapshot());
-      restored.connect('Ana', 'AnaOtherConnection', NOW);
-
-      // Assert
-      expect(restored.hasLeft('Marta')).toBe(true);
-      expect(restored.host.id).toBe('Ana');
     });
   });
 });

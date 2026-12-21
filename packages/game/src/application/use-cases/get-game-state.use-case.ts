@@ -304,6 +304,7 @@ export class GetGameStateUseCase {
         phase: round.phase,
         endsAt: round.endsAt,
         revealedBy: round.revealedBy,
+        revealedEarlyBy: round.revealedEarlyBy,
         movedOnBy: round.movedOnBy,
       },
       stage: game.stage,

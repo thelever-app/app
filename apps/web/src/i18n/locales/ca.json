@@ -65,8 +65,7 @@
     "revealEarly": "Revelar ara",
     "revealCaption_one": "En falta {{count}}. En aquest dilema constarà com a «no ha votat».",
     "revealCaption_many": "En falten {{count, number}}. En aquest dilema constaran com a «no ha votat».",
-    "revealCaption_other": "En falten {{count, number}}. En aquest dilema constaran com a «no ha votat».",
-    "guest": "{{host}} el pot revelar abans."
+    "revealCaption_other": "En falten {{count, number}}. En aquest dilema constaran com a «no ha votat»."
   },
   "game": {
     "timeLeft": "Queden {{time}}"
@@ -177,9 +176,7 @@
   },
   "newHost": {
     "title": "Ara ets l’amfitrió",
-    "disconnected": "{{host}} s’ha desconnectat. «Revelar ara» és al menú ⋮.",
-    "left": "{{host}} ha sortit de la partida. Les teves opcions són al menú ⋮.",
-    "ended": "{{host}} s’ha desconnectat. Pots llançar la revenja."
+    "left": "{{host}} ha sortit de la partida. Les teves opcions són al menú ⋮."
   },
   "lateJoin": {
     "illustration": "La Palanca, al costat d’un canvi d’agulles",
@@ -192,6 +189,7 @@
   "reveal": {
     "region": "Revelació",
     "position": "Dilema {{position, number}} de {{total, number}} · Revelació",
+    "revealedEarly": "{{name}} ha revelat el dilema",
     "chosenBy": "L’ha triat {{name}}",
     "yourHitsRegion": "Els teus encerts",
     "hitsAll": "Els has encertat tots",
@@ -287,6 +285,7 @@
     "gone_many": "{{names}} se n’han anat.",
     "gone_other": "{{names}} se n’han anat.",
     "closes": "La sala es tanca als 15 minuts sense ningú connectat.",
+    "home": "Tornar a l’inici",
     "placeNominal_one": "Has quedat {{position, number}}. de {{players, number}}, amb {{count}} punt.",
     "placeNominal_many": "Has quedat {{position, number}}. de {{players, number}}, amb {{count, number}} punts.",
     "placeNominal_other": "Has quedat {{position, number}}. de {{players, number}}, amb {{count, number}} punts.",
@@ -295,7 +294,6 @@
     "knownBest_other": "Les persones que et coneixen millor són {{names}}.",
     "notInGame": "Aquesta partida ja ha acabat. Si hi ha revenja, hi jugaràs.",
     "rematch": "Revenja amb el mateix grup",
-    "rematchGuest": "{{host}} pot llançar la revenja.",
     "shareCard": "Compartir la meva targeta",
     "shareGroupCard": "Compartir la targeta del grup",
     "titles": "Títols de la partida",
@@ -522,8 +520,7 @@
       }
     },
     "players": "A la sala · {{count}}",
-    "you": "{{name}} (tu)",
-    "host": "Amfitrió",
+    "you": "Tu",
     "toChangeProfile": "{{name}}. Toca per canviar el teu nom i el teu avatar",
     "waiting": "Comparteix el codi o l’enllaç.",
     "start": "Començar la partida",

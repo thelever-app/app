@@ -6,6 +6,13 @@
   padding: var(--space-4) var(--space-4) 28px;
 }
 
+/* The way back, and the name of TheLever after it: whoever came by a QR never saw the start. */
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .back {
   width: 44px;
   height: 44px;

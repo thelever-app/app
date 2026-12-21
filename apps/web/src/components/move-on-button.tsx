@@ -10,14 +10,14 @@ interface MoveOnButtonProps {
   readonly label: string;
   /** The player is ready to move on. */
   readonly onReady: () => void;
-  /** Only for the host: moves everyone on without waiting for them to be ready. */
+  /** In a room: moves everyone on without waiting for them to be ready. */
   readonly onMoveEveryoneOn: (() => void) | undefined;
 }
 
 /**
  * How the player moves on with the group from the reveal or a screen of the results: they say they
- * are ready, and the screen shows how many of those connected are. Once ready, the host can move
- * everyone on without waiting; the others wait for the rest.
+ * are ready, and the screen shows how many of those connected are. Once ready, in a room, they can
+ * move everyone on without waiting.
  */
 export function MoveOnButton({ game, label, onReady, onMoveEveryoneOn }: MoveOnButtonProps) {
   if (!inRoom(game)) {
@@ -39,7 +39,7 @@ export function MoveOnButton({ game, label, onReady, onMoveEveryoneOn }: MoveOnB
   );
 }
 
-/** In a room: ready, then waiting for the rest or, for the host, moving everyone on. */
+/** Ready, then waiting for the rest or moving everyone on. */
 function TogetherButton({
   game,
   label,

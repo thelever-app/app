@@ -146,35 +146,23 @@ describe('the rounds over the room sockets', () => {
     expect(await ana.next('player-answered')).toMatchObject({ playerId: states[1]!.playerId });
   });
 
-  it('should let the host reveal the dilemma early, and tell everyone what it shows', async () => {
+  it('should let any player reveal the dilemma early, and tell everyone what it shows and who did', async () => {
     // Arrange
     server = await startRoomServer();
-    const { ana, luis } = await nominalGame(server);
-
-    // Act
-    ana.send({ type: 'reveal-early' });
-
-    // Assert
-    const seen = await luis.next('game-state');
-    expect(seen.round).toMatchObject({ phase: 'reveal', revealedBy: 'host' });
-    expect(seen.reveal).toMatchObject({ position: 0, didNotVoteCount: 3 });
-    expect((await ana.next('game-state')).round.phase).toBe('reveal');
-  });
-
-  it('should turn down an early reveal by anyone but the host', async () => {
-    // Arrange
-    server = await startRoomServer();
-    const { luis } = await nominalGame(server);
+    const { ana, luis, states } = await nominalGame(server);
 
     // Act
     luis.send({ type: 'reveal-early' });
 
     // Assert
-    expect(await luis.next('error')).toEqual({
-      type: 'error',
-      command: 'reveal-early',
-      code: 'not-host',
+    const seen = await ana.next('game-state');
+    expect(seen.round).toMatchObject({
+      phase: 'reveal',
+      revealedBy: 'early',
+      revealedEarlyBy: states[1]!.playerId,
     });
+    expect(seen.reveal).toMatchObject({ position: 0, didNotVoteCount: 3 });
+    expect((await luis.next('game-state')).round.phase).toBe('reveal');
   });
 
   it('should take everyone to the lobby of a new game when the host restarts the game', async () => {
@@ -267,25 +255,25 @@ describe('the rounds over the room sockets', () => {
     });
   });
 
-  it('should let the host take everyone from the last round of an anonymous game to the ranking, and then to its end', async () => {
+  it('should let any player take everyone from the last round of an anonymous game to the ranking, and then to its end', async () => {
     // Arrange
     server = await startRoomServer();
     const { ana, luis, marta, states } = await anonymousGame(server);
-    ana.send({ type: 'reveal-early' });
+    luis.send({ type: 'reveal-early' });
     await Promise.all([ana, luis, marta].map((client) => client.next('game-state')));
 
     // Act
-    ana.send({ type: 'move-on', fromPosition: 0 });
-    const results = await luis.next('game-state');
-    ana.send({ type: 'move-on', fromPosition: 1 });
+    luis.send({ type: 'move-on', fromPosition: 0 });
+    const results = await ana.next('game-state');
+    luis.send({ type: 'move-on', fromPosition: 1 });
     const ended = await stateWhere(marta, (state) => state.stage.kind === 'ended');
 
     // Assert
-    expect(results.stage).toEqual({ kind: 'results', movedOnBy: states[0]!.playerId, step: 0 });
+    expect(results.stage).toEqual({ kind: 'results', movedOnBy: states[1]!.playerId, step: 0 });
     expect(results.ranking?.map(({ playerId }) => playerId).sort()).toEqual(
       states.map(({ playerId }) => playerId).sort(),
     );
-    expect(ended.stage).toEqual({ kind: 'ended', movedOnBy: states[0]!.playerId, step: null });
+    expect(ended.stage).toEqual({ kind: 'ended', movedOnBy: states[1]!.playerId, step: null });
   });
 
   it('should send each player, once the rounds are over, the game as their history keeps it', async () => {

@@ -20,7 +20,7 @@ interface WaitingScreenProps {
   readonly onLeave: () => void;
 }
 
-/** «Esperando a los demás»: the player answered the dilemma of the round; the host may reveal it now. */
+/** «Esperando a los demás»: the player answered the dilemma of the round, and may reveal it now. */
 export function WaitingScreen({
   game,
   onChange,
@@ -32,8 +32,6 @@ export function WaitingScreen({
   const { t } = useTranslation();
   const total = game.dilemmas.length;
   const { position } = game.round;
-  const isHost = game.hostId === game.playerId;
-  const host = game.players.find(({ playerId }) => playerId === game.hostId)?.nickname ?? '';
 
   return (
     <StatusScreen
@@ -45,7 +43,7 @@ export function WaitingScreen({
             <GameMenu
               code={game.code}
               onShowQr={onShowQr}
-              onRevealEarly={isHost ? onRevealEarly : undefined}
+              onRevealEarly={onRevealEarly}
               onRestart={onRestart}
               onLeave={onLeave}
             />
@@ -58,18 +56,14 @@ export function WaitingScreen({
       text={t('waiting.subtitle')}
       change={onChange && { label: t('waiting.change'), onClick: onChange }}
       footer={
-        isHost ? (
-          <>
-            <button type="button" className={styles.launch} onClick={onRevealEarly}>
-              {t('waiting.revealEarly')}
-            </button>
-            <p className={styles.caption}>
-              {t('waiting.revealCaption', { count: pendingCountOf(game) })}
-            </p>
-          </>
-        ) : (
-          <p className={styles.guest}>{t('waiting.guest', { host })}</p>
-        )
+        <>
+          <button type="button" className={styles.launch} onClick={onRevealEarly}>
+            {t('waiting.revealEarly')}
+          </button>
+          <p className={styles.caption}>
+            {t('waiting.revealCaption', { count: pendingCountOf(game) })}
+          </p>
+        </>
       }
     >
       <PlayerList game={game} anonymous={isAnonymous(game)} />

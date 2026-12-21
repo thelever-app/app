@@ -97,7 +97,7 @@ describe('Game, forgetting a player', () => {
     // Arrange
     const game = gameOf(['Ana', 'Luis']);
     bothAnswer(game);
-    game.reveal('host', after(10 * SECOND));
+    game.reveal('time', after(10 * SECOND));
     game.react('Luis', 0, { kind: 'dilemma' }, '😮', SEAL);
     game.react('Ana', 0, { kind: 'vote', playerId: 'Luis' }, '❤️', SEAL);
     game.react('Ana', 0, { kind: 'dilemma' }, '🤔', SEAL);
@@ -141,7 +141,7 @@ describe('Game, with a player who objects to product analytics', () => {
     // Arrange
     const game = gameOf(['Ana', 'Luis']);
     bothAnswer(game, { Ana: SEAL, Luis: OBJECTING });
-    game.reveal('host', after(10 * SECOND));
+    game.reveal('time', after(10 * SECOND));
 
     // Act
     game.moveOn('Ana', 0, after(40 * SECOND));
@@ -154,7 +154,7 @@ describe('Game, with a player who objects to product analytics', () => {
     // Arrange
     const game = gameOf(['Ana', 'Luis']);
     bothAnswer(game);
-    game.reveal('host', after(10 * SECOND));
+    game.reveal('time', after(10 * SECOND));
 
     // Act
     game.moveOn('Ana', 0, after(40 * SECOND));

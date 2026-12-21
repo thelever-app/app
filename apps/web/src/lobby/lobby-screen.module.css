@@ -37,6 +37,12 @@
   color: var(--color-ink-muted);
 }
 
+/* Under the name of TheLever, what the big characters below are. */
+.codeLabel {
+  composes: signage;
+  margin-top: 2px;
+}
+
 .code {
   margin: -8px 0 0;
   font-family: var(--font-display);
@@ -200,59 +206,62 @@
   gap: var(--space-1);
 }
 
+/*
+ * Five to a row, as who is still in the room at the end of the game, so a long group fits: cells
+ * of 56px spread across the width, a little narrower on the narrowest phones.
+ */
 .playerList {
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 56px));
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-2);
 }
 
-/* A player who joins slides in; one who leaves slides out, and the row goes once it has. */
+/* A player who joins slides in; one who leaves slides out, and the cell goes once it has. */
 .joining {
   composes: join from '../styles/motion.module.css';
+  min-width: 0;
 }
 
 .leaving {
   composes: leave from '../styles/motion.module.css';
+  min-width: 0;
 }
 
+/* The face, and the nickname under it. */
 .player {
   width: 100%;
-  min-height: 52px;
+  min-height: 60px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: 0 var(--space-1);
+  gap: 4px;
+  padding: 4px 0;
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   font: inherit;
   color: var(--color-ink);
-  text-align: left;
 }
 
-/* A row that opens what can be done with that player, or with oneself. */
+/* A cell that opens what can be done with that player, or with oneself. */
 .playerButton {
   composes: player;
-  composes: bleed from '../styles/interaction.module.css';
+  composes: quiet from '../styles/interaction.module.css';
   cursor: pointer;
 }
 
-.playerName {
-  flex-grow: 1;
+.avatar {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 500;
 }
 
-/* The own row is the one to touch: a ring round the avatar and a pencil after the nickname. */
+/* The own cell is the one to touch: a ring round the avatar and a pencil on it. */
 .ownAvatar {
-  display: inline-flex;
+  composes: avatar;
   border-radius: var(--radius-full);
   box-shadow:
     0 0 0 2px var(--color-surface),
@@ -260,22 +269,32 @@
 }
 
 .editMark {
-  flex: none;
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--radius-full);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
-.tag {
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-line-height);
+.playerName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ownName {
+  composes: playerName;
   font-weight: 600;
-  color: var(--color-ink-muted);
 }
 
 .footer {

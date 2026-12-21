@@ -169,6 +169,7 @@ export class PostgresGameRepository implements GameRepository {
       round_started_at: round?.startedAt ?? null,
       round_ends_at: round?.endsAt ?? null,
       round_revealed_by: round?.revealedBy ?? null,
+      round_revealed_early_by: round?.revealedEarlyBy ?? null,
       round_moved_on_by: round?.movedOnBy ?? null,
       round_revealed_at: round?.revealedAt ?? null,
       stage: stage.kind,
@@ -451,6 +452,7 @@ function snapshotOf(row: GameRow): GameSnapshot {
             startedAt: row.round_started_at,
             endsAt: row.round_ends_at,
             revealedBy: row.round_revealed_by,
+            revealedEarlyBy: row.round_revealed_early_by,
             revealedAt: row.round_revealed_at,
             movedOnBy: row.round_moved_on_by,
           }

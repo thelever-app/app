@@ -65,8 +65,7 @@
     "revealEarly": "Revelar ya",
     "revealCaption_one": "Falta {{count}}. En este dilema quedará como «no votó».",
     "revealCaption_many": "Faltan {{count, number}}. En este dilema quedarán como «no votó».",
-    "revealCaption_other": "Faltan {{count, number}}. En este dilema quedarán como «no votó».",
-    "guest": "{{host}} puede revelarlo antes."
+    "revealCaption_other": "Faltan {{count, number}}. En este dilema quedarán como «no votó»."
   },
   "game": {
     "timeLeft": "Quedan {{time}}"
@@ -177,9 +176,7 @@
   },
   "newHost": {
     "title": "Ahora eres el anfitrión",
-    "disconnected": "{{host}} se ha desconectado. «Revelar ya» está en el menú ⋮.",
-    "left": "{{host}} ha salido de la partida. Tus opciones están en el menú ⋮.",
-    "ended": "{{host}} se ha desconectado. Puedes lanzar la revancha."
+    "left": "{{host}} ha salido de la partida. Tus opciones están en el menú ⋮."
   },
   "lateJoin": {
     "illustration": "La Palanca, junto a un desvío de vías",
@@ -192,6 +189,7 @@
   "reveal": {
     "region": "Revelación",
     "position": "Dilema {{position, number}} de {{total, number}} · Revelación",
+    "revealedEarly": "{{name}} reveló el dilema",
     "chosenBy": "Lo eligió {{name}}",
     "yourHitsRegion": "Tus aciertos",
     "hitsAll": "Acertaste a todos",
@@ -287,6 +285,7 @@
     "gone_many": "{{names}} se han ido.",
     "gone_other": "{{names}} se han ido.",
     "closes": "La sala se cierra a los 15 minutos sin nadie conectado.",
+    "home": "Volver al inicio",
     "placeNominal_one": "Quedaste {{position, number}}.º de {{players, number}}, con {{count}} punto.",
     "placeNominal_many": "Quedaste {{position, number}}.º de {{players, number}}, con {{count, number}} puntos.",
     "placeNominal_other": "Quedaste {{position, number}}.º de {{players, number}}, con {{count, number}} puntos.",
@@ -295,7 +294,6 @@
     "knownBest_other": "Quienes mejor te conocen son {{names}}.",
     "notInGame": "Esta partida ya ha terminado. Si hay revancha, jugarás en ella.",
     "rematch": "Revancha con el mismo grupo",
-    "rematchGuest": "{{host}} puede lanzar la revancha.",
     "shareCard": "Compartir mi tarjeta",
     "shareGroupCard": "Compartir la tarjeta del grupo",
     "titles": "Títulos de la partida",
@@ -522,8 +520,7 @@
       }
     },
     "players": "En la sala · {{count}}",
-    "you": "{{name}} (tú)",
-    "host": "Anfitrión",
+    "you": "Tú",
     "toChangeProfile": "{{name}}. Toca para cambiar tu nombre y tu avatar",
     "waiting": "Comparte el código o el enlace.",
     "start": "Empezar la partida",

@@ -65,8 +65,7 @@
     "revealEarly": "Révéler maintenant",
     "revealCaption_one": "Il manque {{count}} réponse : pour ce dilemme, ce sera « n’a pas voté ».",
     "revealCaption_many": "Il manque {{count, number}} réponses : pour ce dilemme, ce sera « n’a pas voté ».",
-    "revealCaption_other": "Il manque {{count, number}} réponses : pour ce dilemme, ce sera « n’a pas voté ».",
-    "guest": "{{host}} peut le révéler plus tôt."
+    "revealCaption_other": "Il manque {{count, number}} réponses : pour ce dilemme, ce sera « n’a pas voté »."
   },
   "game": {
     "timeLeft": "Il reste {{time}}"
@@ -177,9 +176,7 @@
   },
   "newHost": {
     "title": "Tu es maintenant l’hôte",
-    "disconnected": "{{host}} s’est déconnecté. « Révéler maintenant » est dans le menu ⋮.",
-    "left": "{{host}} a quitté la partie. Tes options sont dans le menu ⋮.",
-    "ended": "{{host}} s’est déconnecté. Tu peux lancer la revanche."
+    "left": "{{host}} a quitté la partie. Tes options sont dans le menu ⋮."
   },
   "lateJoin": {
     "illustration": "La Palanca, à côté d’un aiguillage",
@@ -192,6 +189,7 @@
   "reveal": {
     "region": "Révélation",
     "position": "Dilemme {{position, number}} sur {{total, number}} · Révélation",
+    "revealedEarly": "{{name}} a révélé le dilemme",
     "chosenBy": "Choisi par {{name}}",
     "yourHitsRegion": "Tes bonnes prédictions",
     "hitsAll": "Tu les as tous trouvés",
@@ -287,6 +285,7 @@
     "gone_many": "{{names}} sont partis.",
     "gone_other": "{{names}} sont partis.",
     "closes": "La salle ferme après 15 minutes sans personne de connecté.",
+    "home": "Retour à l’accueil",
     "placeNominal_one": "Tu finis {{position, number}}e sur {{players, number}}, avec {{count}} point.",
     "placeNominal_many": "Tu finis {{position, number}}e sur {{players, number}}, avec {{count, number}} points.",
     "placeNominal_other": "Tu finis {{position, number}}e sur {{players, number}}, avec {{count, number}} points.",
@@ -295,7 +294,6 @@
     "knownBest_other": "{{names}} te connaissent le mieux.",
     "notInGame": "Cette partie est déjà terminée. S’il y a une revanche, tu y joueras.",
     "rematch": "Revanche avec le même groupe",
-    "rematchGuest": "{{host}} peut lancer la revanche.",
     "shareCard": "Partager ma carte",
     "shareGroupCard": "Partager la carte du groupe",
     "titles": "Titres de la partie",
@@ -522,8 +520,7 @@
       }
     },
     "players": "Dans la salle · {{count}}",
-    "you": "{{name}} (toi)",
-    "host": "Hôte",
+    "you": "Toi",
     "toChangeProfile": "{{name}}. Touche pour changer ton nom et ton avatar",
     "waiting": "Partage le code ou le lien.",
     "start": "Lancer la partie",

@@ -56,8 +56,7 @@
     "mascotWaiting": "La Palanca, waiting",
     "revealEarly": "Reveal now",
     "revealCaption_one": "{{count}} still to answer. They'll count as “didn't vote” on this dilemma.",
-    "revealCaption_other": "{{count, number}} still to answer. They'll count as “didn't vote” on this dilemma.",
-    "guest": "{{host}} can reveal it sooner."
+    "revealCaption_other": "{{count, number}} still to answer. They'll count as “didn't vote” on this dilemma."
   },
   "game": {
     "timeLeft": "{{time}} left"
@@ -166,9 +165,7 @@
   },
   "newHost": {
     "title": "You're the host now",
-    "disconnected": "{{host}} has disconnected. “Reveal now” is in the ⋮ menu.",
-    "left": "{{host}} has left the game. Your options are in the ⋮ menu.",
-    "ended": "{{host}} has disconnected. You can start the rematch."
+    "left": "{{host}} has left the game. Your options are in the ⋮ menu."
   },
   "lateJoin": {
     "illustration": "La Palanca, next to a railway junction",
@@ -181,6 +178,7 @@
   "reveal": {
     "region": "Reveal",
     "position": "Dilemma {{position, number}} of {{total, number}} · Reveal",
+    "revealedEarly": "{{name}} revealed the dilemma",
     "chosenBy": "Chosen by {{name}}",
     "yourHitsRegion": "Your guesses",
     "hitsAll": "You got them all",
@@ -266,13 +264,13 @@
     "gone_one": "{{names}} has left.",
     "gone_other": "{{names}} have left.",
     "closes": "The room closes after 15 minutes with nobody connected.",
+    "home": "Back to the start",
     "placeNominal_one": "You came #{{position, number}} of {{players, number}}, with {{count}} point.",
     "placeNominal_other": "You came #{{position, number}} of {{players, number}}, with {{count, number}} points.",
     "knownBest_one": "{{names}} knows you best.",
     "knownBest_other": "{{names}} know you best.",
     "notInGame": "This game is already over. If there’s a rematch, you’ll play in it.",
     "rematch": "Rematch with the same group",
-    "rematchGuest": "{{host}} can start the rematch.",
     "shareCard": "Share my card",
     "shareGroupCard": "Share the group card",
     "titles": "Game titles",
@@ -494,8 +492,7 @@
       }
     },
     "players": "In the room · {{count}}",
-    "you": "{{name}} (you)",
-    "host": "Host",
+    "you": "You",
     "toChangeProfile": "{{name}}. Tap to change your name and your avatar",
     "waiting": "Share the code or the link.",
     "start": "Start the game",

@@ -1,4 +1,3 @@
-import { NotHostError } from '../../domain/errors/not-host.error.ts';
 import { PlayerNotInRoomError } from '../../domain/errors/player-not-in-room.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { Randomness } from '../../domain/ports/randomness.port.ts';
@@ -13,7 +12,7 @@ import type { Usage } from '../ports/usage.port.ts';
 
 export interface MoveOnInput {
   readonly roomId: string;
-  /** The host, who moves everyone on without waiting for them to be ready. */
+  /** Any player of the game, who moves everyone on without waiting for them to be ready. */
   readonly playerId: string;
   /**
    * The position of the round whose reveal the player is moving on from or, from a screen of the
@@ -23,7 +22,7 @@ export interface MoveOnInput {
 }
 
 /**
- * The host takes everyone, without waiting for them to be ready, from the reveal of a round to the
+ * A player takes everyone, without waiting for them to be ready, from the reveal of a round to the
  * next one, from the last one to the game results, through each of their screens, and from the
  * last to the end of the game. Moving on twice from the same place moves one step: the second
  * finds it already moved and nothing happens.
@@ -59,7 +58,6 @@ export class MoveOnUseCase {
       roomId,
     );
     if (!room.hasPlayer(playerId)) throw new PlayerNotInRoomError(playerId);
-    if (room.host.id !== playerId) throw new NotHostError(playerId);
 
     const stageBefore = game.stage.kind;
     if (!game.moveOn(playerId, fromPosition, this.#clock.now())) return;

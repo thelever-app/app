@@ -211,7 +211,7 @@ async function playedRoom() {
     );
     room.connect(player.id, `Test${player.nickname}Connection`, new Date());
   }
-  game.reveal('host', startedAt);
+  game.reveal('time', startedAt);
   game.react(luis.id, 0, { kind: 'dilemma' }, '😮', SEAL_BEFORE_FIRST_ACCESS);
   await new PostgresDilemmaLikes(database.db()).like({
     identity: luis.identity,

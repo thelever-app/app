@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../entities/game.ts';
 import { Room } from '../../entities/room.ts';
-import { handOverHostIfAway } from '../../services/host-handover.ts';
 import { revealIfEveryoneAnswered } from '../../services/reveal-if-everyone-answered.ts';
 import { AvatarVO } from '@thelever-app/avatar';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
@@ -98,32 +97,5 @@ describe('revealIfEveryoneAnswered', () => {
     game.leave('Luis');
     revealIfEveryoneAnswered(room, game, AT);
     expect(game.round?.revealedBy).toBe('everyone');
-  });
-});
-
-describe('handOverHostIfAway', () => {
-  it('should pass the role of a disconnected host once the dilemma is revealed', () => {
-    // Arrange
-    const { room, game } = roomAndGame();
-    room.disconnect('Ana', 'AnaConnection', NOW);
-
-    // Act & Assert
-    handOverHostIfAway(room, game);
-    expect(room.host.id).toBe('Ana');
-    game.reveal('time', AT);
-    handOverHostIfAway(room, game);
-    expect(room.host.id).toBe('Luis');
-  });
-
-  it('should leave the role with a connected host', () => {
-    // Arrange
-    const { room, game } = roomAndGame();
-    game.reveal('host', AT);
-
-    // Act
-    handOverHostIfAway(room, game);
-
-    // Assert
-    expect(room.host.id).toBe('Ana');
   });
 });

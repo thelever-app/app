@@ -287,3 +287,75 @@ Then(
     }
   },
 );
+
+// Back to the start, and the offer to install TheLever
+
+When(
+  '{string} goes back to the start from the end of the game',
+  async function (this: GameWorld, player: string) {
+    await this.driver.goHomeFromTheEnd(player);
+    this.away.add(player);
+  },
+);
+
+Then('{string} sees the home screen', async function (this: GameWorld, player: string) {
+  assert.ok(await this.driver.homeShownTo(player), `${player} does not see the home screen`);
+});
+
+Then(
+  '{string} and {string} see at the end of the game that {string} has left',
+  async function (this: GameWorld, first: string, second: string, player: string) {
+    for (const viewer of [first, second]) {
+      const end = await this.driver.endOfTheGameSeenBy(viewer);
+      assert.ok(end, `${viewer} does not see the end of the game`);
+      assert.ok(end.gone.includes(player), `${viewer} does not see that ${player} has left`);
+    }
+  },
+);
+
+Given(
+  '{string} can install TheLever on his device',
+  async function (this: GameWorld, player: string) {
+    await this.driver.browserOffersToInstall(player);
+  },
+);
+
+Then(
+  'the end of the game offers {string} to install TheLever',
+  async function (this: GameWorld, player: string) {
+    assert.equal(await this.driver.offeredToInstall(player), true);
+  },
+);
+
+Given(
+  '{string} objects to product analytics in the settings',
+  async function (this: GameWorld, player: string) {
+    await this.driver.objectToProductAnalytics(player);
+  },
+);
+
+When(
+  '{string} is offered to install TheLever at the end of the game and installs it',
+  async function (this: GameWorld, player: string) {
+    this.player = player;
+    await this.driver.installFromTheEndOfTheGame(player);
+  },
+);
+
+Then(
+  'the product analytics counts that {string} was offered to install TheLever at the end of a game',
+  async function (this: GameWorld, player: string) {
+    assert.ok((await this.driver.installOffersCountedOf(player)).includes('offered'));
+  },
+);
+
+Then('that he installed it from there', async function (this: GameWorld) {
+  assert.ok((await this.driver.installOffersCountedOf(this.player)).includes('accepted'));
+});
+
+Then(
+  'the product analytics counts nothing about installing TheLever for {string}',
+  async function (this: GameWorld, player: string) {
+    assert.deepEqual(await this.driver.installOffersCountedOf(player), []);
+  },
+);

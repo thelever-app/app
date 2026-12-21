@@ -93,16 +93,18 @@ export const GameStateDto = z.strictObject({
     /** When its time per dilemma runs out, by the clock of the server. */
     endsAt: z.iso.datetime(),
     /** What revealed the dilemma; null in its decision phase. */
-    revealedBy: z.enum(['everyone', 'time', 'host']).nullable(),
+    revealedBy: z.enum(['everyone', 'time', 'early']).nullable(),
+    /** The player who revealed the dilemma early; null otherwise. */
+    revealedEarlyBy: z.string().min(1).nullable(),
     /**
-     * The host who moved everyone on to this round from the reveal of the previous one; null for
+     * The player who moved everyone on to this round from the reveal of the previous one; null for
      * the first, and when everyone was ready to move on.
      */
     movedOnBy: z.string().min(1).nullable(),
   }),
   /**
    * The rounds, one after another; then the game results, screen by screen; then the end of the
-   * game. The host who moved everyone to the results or to the end; null in the rounds, and when
+   * game. The player who moved everyone to the results or to the end; null in the rounds, and when
    * everyone was ready to move on.
    */
   stage: z.strictObject({

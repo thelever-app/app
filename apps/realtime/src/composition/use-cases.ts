@@ -284,13 +284,7 @@ export function gameCommands({
       clock,
       sealProvider,
     }),
-    connectPlayer: new ConnectPlayerUseCase(
-      roomRepository,
-      gameRepository,
-      notifier,
-      idGenerator,
-      clock,
-    ),
+    connectPlayer: new ConnectPlayerUseCase(roomRepository, notifier, idGenerator, clock),
     disconnectPlayer: new DisconnectPlayerUseCase(
       roomRepository,
       gameRepository,

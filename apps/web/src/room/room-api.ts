@@ -42,6 +42,7 @@ import {
   type TurnOnDailyReminderRequestDto,
   type GiveFeedbackRequestDto,
   type FeedbackOfferMomentDto,
+  type InstallOfferMomentDto,
   type FoundLeagueRequestDto,
   FoundLeagueResponseDto,
   type AnswerLeagueDayRequestDto,
@@ -156,6 +157,10 @@ export interface RoomApi {
   giveFeedback(request: GiveFeedbackRequestDto): Promise<void>;
   /** The device asked the player for feedback there, which the product analytics counts. */
   feedbackOffered(moment: FeedbackOfferMomentDto): Promise<void>;
+  /** The device offered the player to install TheLever there, which the product analytics counts. */
+  installOffered(moment: InstallOfferMomentDto): Promise<void>;
+  /** The player installed TheLever from that offer, which the product analytics counts. */
+  installAccepted(moment: InstallOfferMomentDto): Promise<void>;
   /** Founds a league; its id, the secret of its link. */
   foundLeague(request: FoundLeagueRequestDto): Promise<FoundLeagueResponseDto>;
   /** The leagues of the device, for the home. */
@@ -609,6 +614,8 @@ export function httpRoomApi({
     dailyReminderOpened: () => call('POST', '/daily-reminder/opened', NO_CONTENT),
     giveFeedback: (request) => call('POST', '/feedback', NO_CONTENT, request),
     feedbackOffered: (moment) => call('POST', '/feedback/offered', NO_CONTENT, { moment }),
+    installOffered: (moment) => call('POST', '/install/offered', NO_CONTENT, { moment }),
+    installAccepted: (moment) => call('POST', '/install/accepted', NO_CONTENT, { moment }),
     foundLeague: (request) => call('POST', '/leagues', FoundLeagueResponseDto, request),
     yourLeagues: async () => (await call('GET', '/leagues', YourLeaguesResponseDto)).leagues,
     leaguePreview: (leagueId) =>

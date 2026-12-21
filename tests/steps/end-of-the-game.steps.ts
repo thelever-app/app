@@ -1113,6 +1113,39 @@ When('{string} starts a rematch', async function (this: GameWorld, player: strin
   await this.driver.startRematch(player);
 });
 
+When(
+  '{string} and {string} start a rematch at the same time',
+  async function (this: GameWorld, first: string, second: string) {
+    await this.endIfRequested();
+    await this.driver.startRematchTogether([first, second]);
+  },
+);
+
+Then(
+  'all players still in the room move to the lobby of one new game',
+  async function (this: GameWorld) {
+    const lobbies = new Set<string>();
+    for (const player of this.present()) {
+      assert.equal(await this.driver.isInTheLobby(player), true, `${player} is not in the lobby`);
+      lobbies.add(JSON.stringify(await this.driver.playersSeenBy(player)));
+    }
+    assert.equal(lobbies.size, 1, 'The players are not in the same lobby');
+  },
+);
+
+Given(
+  '{string} disconnected and {string} became the host in the lobby of the rematch',
+  async function (this: GameWorld, host: string, successor: string) {
+    this.beforeTheEnd.push(async () => {
+      await this.driver.disconnect(host);
+      this.away.add(host);
+    });
+    await this.endIfRequested();
+    await this.driver.startRematch(successor);
+    assert.equal(await this.driver.hostSeenBy(successor), successor);
+  },
+);
+
 Then(
   'all players still in the room move to the lobby of a new game',
   async function (this: GameWorld) {
@@ -1131,10 +1164,6 @@ Given('{string} disconnected before the game ended', function (this: GameWorld, 
     await this.driver.disconnect(player);
     this.away.add(player);
   });
-});
-
-Then('{string} can start a rematch', async function (this: GameWorld, player: string) {
-  assert.equal(await this.driver.canStartRematch(player), true);
 });
 
 /** Once the game has ended, the host takes everyone to the lobby of the rematch. */

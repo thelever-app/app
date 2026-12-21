@@ -368,9 +368,9 @@ describe('Game, in an anonymous room', () => {
     it('should take a nominal room to its results too, with its titles', () => {
       // Arrange
       const game = gameOfFour(NOMINAL);
-      game.reveal('host', AT);
+      game.reveal('time', AT);
       game.moveOn('Ana', 0, AT);
-      game.reveal('host', AT);
+      game.reveal('time', AT);
 
       // Act
       const moved = game.moveOn('Ana', 1, AT);

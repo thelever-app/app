@@ -1,5 +1,7 @@
-import { useState, useSyncExternalStore } from 'react';
+import type { InstallOfferMomentDto } from '@thelever-app/protocol';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRoomApi } from '../room/room-api-context.tsx';
 import { HomeNotice, homeNoticeAction } from '../screens/home-notice.tsx';
 import { closeOffer, mayOffer } from './install-offer-state.ts';
 import { installPrompt, type InstallPromptEvent } from './install-prompt.ts';
@@ -45,12 +47,55 @@ export function useInstallOffer(): InstallOfferState {
 
 /**
  * A discreet offer to install the app on the home screen: with the offer of the browser where it
- * makes one, and with how to do it on iOS.
+ * makes one, and with how to do it on iOS. Where a moment is given, the product analytics counts
+ * that it showed there and that the player installed it from there.
  */
-export function InstallOffer({ offer }: { readonly offer: InstallOfferState }) {
+export function InstallOffer({
+  offer,
+  moment,
+}: {
+  readonly offer: InstallOfferState;
+  readonly moment?: InstallOfferMomentDto;
+}) {
+  if (!offer.shown) return null;
+  if (moment === undefined) return <InstallNotice offer={offer} />;
+  return <CountedInstallOffer offer={offer} moment={moment} />;
+}
+
+/** The offer, which the product analytics counts once it shows, and once the player installs. */
+function CountedInstallOffer({
+  offer,
+  moment,
+}: {
+  readonly offer: InstallOfferState;
+  readonly moment: InstallOfferMomentDto;
+}) {
+  const api = useRoomApi();
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current) return;
+    counted.current = true;
+    api.installOffered(moment).catch(() => undefined);
+  }, [api, moment]);
+  return (
+    <InstallNotice
+      offer={offer}
+      onInstalled={() => {
+        api.installAccepted(moment).catch(() => undefined);
+      }}
+    />
+  );
+}
+
+function InstallNotice({
+  offer,
+  onInstalled,
+}: {
+  readonly offer: InstallOfferState;
+  readonly onInstalled?: () => void;
+}) {
   const { t } = useTranslation();
   const { offered } = offer;
-  if (!offer.shown) return null;
   return (
     <HomeNotice
       label={t('installOffer.title')}
@@ -65,6 +110,11 @@ export function InstallOffer({ offer }: { readonly offer: InstallOfferState }) {
             onClick={() => {
               installPrompt.use();
               void offered.prompt();
+              offered.userChoice
+                .then(({ outcome }) => {
+                  if (outcome === 'accepted') onInstalled?.();
+                })
+                .catch(() => undefined);
             }}
           >
             {t('installOffer.install')}

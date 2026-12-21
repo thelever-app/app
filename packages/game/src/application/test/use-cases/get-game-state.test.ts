@@ -155,11 +155,10 @@ describe('GetGameStateUseCase', () => {
 
     it('should return whether each player is connected', async () => {
       // Arrange
-      const { getGameState, roomRepository, gameRepository, clock, roomId, gameId, anaId, luisId } =
+      const { getGameState, roomRepository, clock, roomId, gameId, anaId, luisId } =
         await gameInDecisionPhase();
       const connectPlayer = new ConnectPlayerUseCase(
         roomRepository,
-        gameRepository,
         new InMemoryPlayerNotifier(),
         new FixedIdGenerator('TestConnectionId'),
         clock,
@@ -177,16 +176,8 @@ describe('GetGameStateUseCase', () => {
 
     it('should return the version of the game and of the room it was computed from', async () => {
       // Arrange
-      const {
-        getGameState,
-        answerDilemma,
-        roomRepository,
-        gameRepository,
-        clock,
-        roomId,
-        gameId,
-        luisId,
-      } = await gameInDecisionPhase();
+      const { getGameState, answerDilemma, roomRepository, clock, roomId, gameId, luisId } =
+        await gameInDecisionPhase();
       await answerDilemma.execute({
         language: 'es',
         roomId,
@@ -197,7 +188,6 @@ describe('GetGameStateUseCase', () => {
       });
       await new ConnectPlayerUseCase(
         roomRepository,
-        gameRepository,
         new InMemoryPlayerNotifier(),
         new FixedIdGenerator('TestConnectionId'),
         clock,
@@ -382,7 +372,7 @@ describe('GetGameStateUseCase', () => {
         new FixedIdGenerator('TestPrivateGameId'),
       );
       game.start(room.players, new Date(), new KeepOrderRandomness());
-      game.reveal('host', new Date());
+      game.reveal('time', new Date());
       await gameRepository.save(game);
 
       // Act

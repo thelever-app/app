@@ -1,4 +1,3 @@
-import { NotHostError } from '../../domain/errors/not-host.error.ts';
 import { PlayerNotInRoomError } from '../../domain/errors/player-not-in-room.error.ts';
 import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
@@ -9,13 +8,14 @@ import { notifyGame } from './notify-game.ts';
 
 export interface RevealEarlyInput {
   readonly roomId: string;
-  /** The host, who may reveal the dilemma of the round at any moment of its decision phase. */
+  /** Any player of the game, who may reveal the dilemma of the round at any moment of its decision. */
   readonly playerId: string;
 }
 
 /**
- * The host reveals the dilemma of the round without waiting: what is not answered is recorded as
- * "did not vote". If its time ran out meanwhile, it is already revealed and nothing else happens.
+ * A player reveals the dilemma of the round without waiting, and the others see who: what is not
+ * answered is recorded as "did not vote". If it is already revealed, by another player or by its
+ * time, nothing else happens.
  */
 export class RevealEarlyUseCase {
   readonly #roomRepository: RoomRepository;
@@ -42,12 +42,9 @@ export class RevealEarlyUseCase {
       roomId,
     );
     if (!room.hasPlayer(playerId)) throw new PlayerNotInRoomError(playerId);
-    if (room.host.id !== playerId) throw new NotHostError(playerId);
 
-    game.runOutRound(this.#clock.now());
-    if (game.isInDecisionPhase) game.reveal('host', this.#clock.now());
+    if (!game.revealEarly(playerId, this.#clock.now())) return;
     const gameEvents = game.pullEvents();
-    if (gameEvents.length === 0) return;
     await this.#gameRepository.save(game);
 
     await notifyGame({ room, game }, { roomEvents: [], gameEvents }, this.#notifier);

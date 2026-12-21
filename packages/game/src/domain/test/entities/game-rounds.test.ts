@@ -124,6 +124,7 @@ describe('Game, by rounds', () => {
         endsAt: after(60 * SECOND),
         revealedBy: null,
         revealedAt: null,
+        revealedEarlyBy: null,
         movedOnBy: null,
       });
       expect(game.isInDecisionPhase).toBe(true);
@@ -605,7 +606,7 @@ describe('Game, by rounds', () => {
     it('should keep the report of the dilemma of the round in its reveal too, without letting it be skipped', () => {
       // Arrange
       const game = gameOfThree();
-      game.reveal('host', AT);
+      game.reveal('time', AT);
 
       // Act
       game.recordReport('Luis', 'TestDilemma1', true);
@@ -721,18 +722,58 @@ describe('Game, by rounds', () => {
       expect(game.runOutRound(after(61 * SECOND))).toBe(false);
     });
 
-    it('should reveal early when the host asks', () => {
+    it('should reveal early when any player asks, and keep who did', () => {
       // Arrange
       const game = gameOfThree();
 
       // Act
-      game.reveal('host', AT);
+      const revealed = game.revealEarly('Luis', AT);
 
       // Assert
-      expect(game.round?.revealedBy).toBe('host');
+      expect(revealed).toBe(true);
+      expect(game.round?.revealedBy).toBe('early');
+      expect(game.round?.revealedEarlyBy).toBe('Luis');
       expect(game.didNotVoteOf('Ana')).toEqual([
         { dilemmaId: 'TestDilemma1', reason: 'not-answered' },
       ]);
+    });
+
+    it('should reveal once when two players reveal early at the same time', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.revealEarly('Ana', AT);
+      game.pullEvents();
+
+      // Act
+      const again = game.revealEarly('Luis', after(SECOND));
+
+      // Assert
+      expect(again).toBe(false);
+      expect(game.round?.revealedEarlyBy).toBe('Ana');
+      expect(game.pullEvents()).toEqual([]);
+    });
+
+    it('should reveal by time, naming nobody, when its time ran out before revealing early', () => {
+      // Arrange
+      const game = gameOfThree();
+
+      // Act
+      const revealed = game.revealEarly('Luis', after(60 * SECOND));
+
+      // Assert
+      expect(revealed).toBe(true);
+      expect(game.round?.revealedBy).toBe('time');
+      expect(game.round?.revealedEarlyBy).toBeNull();
+    });
+
+    it('should not let a player who left the game reveal it early', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.leave('Marta');
+
+      // Act & Assert
+      expect(() => game.revealEarly('Marta', AT)).toThrow(PlayerLeftGameError);
+      expect(game.isInDecisionPhase).toBe(true);
     });
 
     it('should count the vote of an incomplete answer and score only the predictions made', () => {
@@ -759,7 +800,7 @@ describe('Game, by rounds', () => {
     it('should not take any answer once the dilemma is revealed', () => {
       // Arrange
       const game = gameOfThree();
-      game.reveal('host', AT);
+      game.reveal('time', AT);
 
       // Act & Assert
       expect(() => game.answer('Luis', 'TestDilemma1', complete(game, 'Luis'), SEAL, AT)).toThrow(
@@ -788,6 +829,7 @@ describe('Game, by rounds', () => {
         endsAt: after(90 * SECOND),
         revealedBy: null,
         revealedAt: null,
+        revealedEarlyBy: null,
         movedOnBy: 'Marta',
       });
       expect(game.pullEvents()).toEqual([
@@ -1091,7 +1133,7 @@ describe('Game, by rounds', () => {
 
       // Act: the others answer and the host reveals it, without waiting for Pedro.
       everyoneAnswers(game);
-      game.reveal('host', AT);
+      game.reveal('time', AT);
 
       // Assert
       expect(game.didNotVoteOf('Pedro')).toEqual([
@@ -1372,7 +1414,7 @@ describe('Game, by rounds', () => {
       const game = gameOfThree();
       game.answer('Ana', 'TestDilemma1', complete(game, 'Ana'), SEAL, AT);
       game.answer('Luis', 'TestDilemma1', { vote: 'TestPull' }, SEAL, AT);
-      game.reveal('host', AT);
+      game.reveal('time', AT);
 
       // Act
       const reveal = game.revealOf(0);

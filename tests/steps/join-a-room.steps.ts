@@ -490,7 +490,7 @@ Then('is asked to choose another nickname or another avatar', async function (th
 });
 
 Then(
-  '{string} sees the edit mark on his own nickname and avatar',
+  '{string} sees the edit mark on his own avatar',
   async function (this: GameWorld, player: string) {
     this.player = player;
     assert.ok((await this.driver.editMarksSeenBy(player)).includes(player));
@@ -1198,3 +1198,36 @@ Then('any player can show the QR and the code of the room', async function (this
     assert.match(await this.driver.roomCodeSeenBy(player), /^[A-Z0-9]{5}$/);
   }
 });
+
+// The lobby, in a grid, and the name of TheLever
+
+Given('a lobby with {int} players', async function (this: GameWorld, count: number) {
+  await this.host();
+  for (let number = 2; number <= count; number++) await this.isInTheRoom(`Player ${number}`);
+});
+
+Then(
+  'the lobby shows them in rows of {int} avatars with their nicknames below',
+  async function (this: GameWorld, perRow: number) {
+    const grid = await this.driver.lobbyGridSeenBy(await this.host());
+    assert.deepEqual(grid.rows.slice(0, -1), Array(grid.rows.length - 1).fill(perRow));
+    assert.ok(grid.rows.at(-1)! <= perRow, `The last row has ${grid.rows.at(-1)} avatars`);
+    assert.equal(grid.nicknamesBelow, true, 'The nicknames are not below the avatars');
+  },
+);
+
+Given('a room created by {string}', async function (this: GameWorld, host: string) {
+  await this.hostIs(host);
+});
+
+Then('the player sees the logo and the name of TheLever', async function (this: GameWorld) {
+  assert.ok(await this.driver.brandShownTo(this.player), 'The join screen has no TheLever');
+});
+
+Then(
+  'the player sees the logo and the name of TheLever in the lobby',
+  async function (this: GameWorld) {
+    assert.equal(await this.driver.isInTheLobby(this.player), true);
+    assert.ok(await this.driver.brandShownTo(this.player), 'The lobby has no TheLever');
+  },
+);
