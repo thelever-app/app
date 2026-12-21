@@ -200,8 +200,8 @@ describe('Room, rematch', () => {
     // Arrange: Pepe joined at the end of the game, and the role went from Ana to Marta.
     const room = roomAfterAGame();
     join(room, 'Pepe');
-    for (const leaver of ['Ana', 'Luis', 'Marta'])
-      room.leave(leaver, ['Ana', 'Luis', 'Marta'], NOW);
+    const players = ['Ana', 'Luis', 'Marta'];
+    for (const leaver of players) room.leave(leaver, players, NOW);
 
     // Act
     room.startRematch('Pepe', PLAYED);
