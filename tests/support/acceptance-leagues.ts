@@ -627,11 +627,10 @@ export class AcceptanceLeagues {
 
   async seeTheWidget(embedding: WidgetEmbedding = {}, visitor = VISITOR): Promise<void> {
     const language = embedding.language ?? 'es';
-    const shown = await new GetDailyClassicDilemmaUseCase(
-      this.#dilemmas,
-      this.#schedule,
-      this.#parts.clock,
-    ).execute({ day: this.#todayOf(visitor), language });
+    const shown = await new GetDailyClassicDilemmaUseCase(this.#dilemmas, this.#schedule).execute({
+      day: this.#todayOf(visitor),
+      language,
+    });
     this.#widgets.set(visitor, { shown, language, source: embedding.source });
   }
 

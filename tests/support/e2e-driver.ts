@@ -41,6 +41,7 @@ import {
 import { InMemoryIssueTracker, InMemoryMailer } from '@thelever-app/moderation/in-memory';
 import { moderationInMemory, TEAM_REASONS } from './moderation-of-the-tests.ts';
 import {
+  GetDailyClassicDilemmaUseCase,
   GetPublicCatalogUseCase,
   ImportCatalogUseCase,
   PublishWorldResultsUseCase,
@@ -50,8 +51,11 @@ import { InMemoryCuratedCatalog, LanguageTagTranslator } from '@thelever-app/dil
 import {
   buildSite,
   type BuiltSite,
+  dailyClassicsOf,
+  daysToPublishAt,
   LANGUAGES as SITE_LANGUAGES,
   publishSite,
+  withDailyClassics,
 } from '@thelever-app/site';
 import {
   CategoryDto,
@@ -4143,11 +4147,20 @@ export class E2eDriver implements GameDriver {
     throw new Error('Only the application withdraws a dilemma: the scenario must not be @ui');
   }
 
+  /** As the job generate-site does: the pages, and the classic daily dilemma of the days around today. */
   async generatePublicPages(): Promise<void> {
     await this.#withDatabase(async (db) => {
-      const catalog = await new GetPublicCatalogUseCase(
-        new PostgresDilemmaRepository(db),
-      ).execute();
+      const dilemmas = new PostgresDilemmaRepository(db);
+      const catalog = await new GetPublicCatalogUseCase(dilemmas).execute();
+      const dailyClassic = new GetDailyClassicDilemmaUseCase(
+        dilemmas,
+        new PostgresDailySchedule(db),
+      );
+      const dailyClassics = await dailyClassicsOf(
+        (query) => dailyClassic.execute(query),
+        daysToPublishAt(new Date()),
+        [...SITE_LANGUAGES.keys()],
+      );
       this.#site = buildSite(catalog, SITE_LANGUAGES, {
         origin: this.#stack.siteUrl,
         appBase: this.#stack.webUrl,
@@ -4156,7 +4169,7 @@ export class E2eDriver implements GameDriver {
         adSlots: TEST_ADS.slots,
         donationUrl: DONATION_URL,
       });
-      await publishSite(this.#site, this.#stack.siteFiles);
+      await publishSite(withDailyClassics(this.#site, dailyClassics), this.#stack.siteFiles);
     });
   }
 
@@ -7986,6 +7999,13 @@ export class E2eDriver implements GameDriver {
       },
       [ACCESS_CODE_KEY, this.#stack.accessCode] as const,
     );
+    // As Firebase Hosting does, the web sends /_site/ to the service of the public web.
+    await context.route(`${this.#stack.webUrl}/_site/**`, async (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      await route.fulfill({
+        response: await route.fetch({ url: `${this.#stack.siteUrl}${pathname}${search}` }),
+      });
+    });
     const realtime = new URL(this.#stack.realtimeUrl);
     await context.route('**/config.json', async (route) => {
       const response = await route.fetch();
@@ -10536,6 +10556,7 @@ export class E2eDriver implements GameDriver {
     if (embedding.language !== undefined && embedding.language !== 'es') {
       await this.#daily.classicOfTodayIn(embedding.language);
     }
+    await this.generatePublicPages();
     if (!this.#players.has(visitor)) await this.newDevice(visitor, { country: 'ES' });
     const { page } = screenOf(this.#playerCalled(visitor));
     const [width, height] = (embedding.size ?? '300 x 250').split(' x ');
