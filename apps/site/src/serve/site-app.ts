@@ -28,7 +28,8 @@ const RECHECK_AFTER_MS = 10_000;
 
 /**
  * The service of the public web: the pages and the sitemap the job generated, the robots.txt and
- * the ads.txt of the environment, and the assets of the pages under /_site/.
+ * the ads.txt of the environment, the assets of the pages under /_site/ and, next to them, the
+ * classic daily dilemma of each day the widget of other websites reads.
  */
 export function createSiteApp({ site, ...options }: SiteAppOptions): Express {
   const app = express();
@@ -42,7 +43,12 @@ export function createSiteApp({ site, ...options }: SiteAppOptions): Express {
     res.status(200).send('ok');
   });
 
-  app.get('/_site/{*asset}', async (req, res) => {
+  // The classic daily dilemma of a day is no asset: respond answers it, below.
+  app.get('/_site/{*asset}', async (req, res, next) => {
+    if (req.path.startsWith('/_site/daily/')) {
+      next();
+      return;
+    }
     const asset = ASSETS.get(req.path.slice('/_site/'.length));
     if (!asset) {
       res.status(404).end();
