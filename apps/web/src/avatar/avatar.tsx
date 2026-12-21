@@ -1,5 +1,5 @@
 import type { AvatarDto } from '@thelever-app/protocol';
-import { type CSSProperties, useMemo } from 'react';
+import { type CSSProperties, useLayoutEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { avatarDataUri, faceLayerDataUri, hairLayerDataUri } from '@thelever-app/ui';
 import { useAvatarZoom } from './avatar-zoom.ts';
@@ -98,17 +98,32 @@ interface EnlargedProps {
   readonly data: AvatarDto;
 }
 
+/** A position kept between the edges of the screen, the nearer one when it does not fit. */
+function within(position: number, size: number, screen: number): number {
+  return Math.max(EDGE, Math.min(position, screen - size - EDGE));
+}
+
 /**
  * The avatar enlarged over the screen, above the small one so the finger that holds it does not
- * cover it, or under it when there is no room above. It grows from the small one and takes no touch.
+ * cover it, under it when there is no room above, and inside the screen when it fits neither. It
+ * grows from the small one and takes no touch.
  */
 function Enlarged({ at, src, style, dimmed, name, data }: EnlargedProps) {
   const height = ZOOM + (name ? NAME : 0);
   const centre = at.left + at.width / 2;
-  const left = Math.min(Math.max(centre - ZOOM / 2, EDGE), window.innerWidth - ZOOM - EDGE);
-  const above = at.top - GAP - height >= EDGE;
-  const top = above ? at.top - GAP - height : at.bottom + GAP;
+  const left = within(centre - ZOOM / 2, ZOOM, window.innerWidth);
+  const above = at.top - GAP - height;
+  const top = above >= EDGE ? above : within(at.bottom + GAP, height, window.innerHeight);
   const origin = `${centre - left}px ${at.top + at.height / 2 - top}px`;
+  // A long name is wider than the avatar: it moves aside to stay inside the screen.
+  const label = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const pill = label.current;
+    if (!pill) return;
+    const width = pill.offsetWidth;
+    const centred = left + ZOOM / 2 - width / 2;
+    pill.style.translate = `${within(centred, width, window.innerWidth) - centred}px 0`;
+  }, [left, name]);
   return (
     <div
       className={styles.zoom}
@@ -122,7 +137,11 @@ function Enlarged({ at, src, style, dimmed, name, data }: EnlargedProps) {
       <span className={styles.zoomed} data-dimmed={dimmed || undefined}>
         <img alt="" src={src} className={styles.face} draggable={false} />
       </span>
-      {name && <span className={styles.zoomName}>{name}</span>}
+      {name && (
+        <span ref={label} className={styles.zoomName}>
+          {name}
+        </span>
+      )}
     </div>
   );
 }

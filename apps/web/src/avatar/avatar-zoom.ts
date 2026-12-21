@@ -33,17 +33,24 @@ export interface AvatarZoom {
   readonly handlers: ZoomHandlers | undefined;
 }
 
-/** The click that follows a long press would open what is under the avatar: it is swallowed once. */
+/**
+ * The click that follows a long press would open what is under the avatar: it is swallowed once.
+ * Some browsers send no click after a long press, so the next touch or a short while ends the wait.
+ */
 function swallowNextClick(): void {
   const swallow = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    stop();
   };
-  window.addEventListener('click', swallow, { capture: true, once: true });
-  window.setTimeout(
-    () => window.removeEventListener('click', swallow, { capture: true }),
-    RELEASE_WINDOW,
-  );
+  const stop = () => {
+    window.clearTimeout(timeout);
+    window.removeEventListener('click', swallow, { capture: true });
+    window.removeEventListener('pointerdown', stop, { capture: true });
+  };
+  window.addEventListener('click', swallow, { capture: true });
+  window.addEventListener('pointerdown', stop, { capture: true });
+  const timeout = window.setTimeout(stop, RELEASE_WINDOW);
 }
 
 /**
@@ -60,9 +67,10 @@ export function useAvatarZoom(enabled: boolean): AvatarZoom {
     window.clearTimeout(timer.current);
     press.current = null;
   }, []);
+  // Whether the finger held the avatar long enough lasts until it lifts, though the page may have
+  // taken the enlarged avatar away before: the click of the release is still not for what is under.
   const hide = useCallback(() => {
     cancel();
-    held.current = false;
     setAt(null);
   }, [cancel]);
   const later = useCallback((delay: number, grow: () => void) => {
@@ -99,6 +107,7 @@ export function useAvatarZoom(enabled: boolean): AvatarZoom {
       onPointerDown: (event) => {
         if (event.pointerType === 'mouse') return;
         const avatar = event.currentTarget;
+        held.current = false;
         press.current = { x: event.clientX, y: event.clientY };
         later(PRESS_DELAY, () => {
           held.current = true;
@@ -112,9 +121,13 @@ export function useAvatarZoom(enabled: boolean): AvatarZoom {
       },
       onPointerUp: () => {
         if (held.current) swallowNextClick();
+        held.current = false;
         hide();
       },
-      onPointerCancel: hide,
+      onPointerCancel: () => {
+        held.current = false;
+        hide();
+      },
       onContextMenu: (event) => {
         if (press.current || held.current) event.preventDefault();
       },

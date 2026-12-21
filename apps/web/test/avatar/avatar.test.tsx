@@ -183,6 +183,70 @@ describe('Avatar zoom', () => {
     expect(shown).toBe(false);
   });
 
+  it('should not open what is under it though the page moved while it was held', () => {
+    // Arrange
+    const onClick = vi.fn();
+    render(
+      <button type="button" onClick={onClick}>
+        <Avatar avatar={avatar} size="s" />
+      </button>,
+    );
+    const small = screen.getByRole('button').firstElementChild as HTMLElement;
+    fireEvent.pointerDown(small, { pointerType: 'touch', clientX: 10, clientY: 10 });
+    wait(500);
+
+    // Act
+    fireEvent.scroll(window);
+    fireEvent.pointerUp(small, { pointerType: 'touch', clientX: 10, clientY: 10 });
+    fireEvent.click(small);
+
+    // Assert
+    expect(zoom()).toBeNull();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('should keep the next tap when the release of a long press brought no click', () => {
+    // Arrange
+    const onClick = vi.fn();
+    const { container } = render(
+      <>
+        <Avatar avatar={avatar} size="s" />
+        <button type="button" onClick={onClick}>
+          Otra cosa
+        </button>
+      </>,
+    );
+    const small = container.firstElementChild as HTMLElement;
+    fireEvent.pointerDown(small, { pointerType: 'touch', clientX: 10, clientY: 10 });
+    wait(500);
+    fireEvent.pointerUp(small, { pointerType: 'touch', clientX: 10, clientY: 10 });
+
+    // Act
+    fireEvent.pointerDown(screen.getByRole('button'), { pointerType: 'touch' });
+    fireEvent.click(screen.getByRole('button'));
+
+    // Assert
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('should put the enlarged avatar inside the screen when it fits neither above nor below', () => {
+    // Arrange
+    vi.stubGlobal('innerHeight', 375);
+    const { container } = render(<Avatar avatar={avatar} size="s" name="Marta" />);
+    const small = container.firstElementChild as HTMLElement;
+    small.getBoundingClientRect = () => new DOMRect(100, 150, 32, 32);
+
+    // Act
+    fireEvent.pointerEnter(small, { pointerType: 'mouse' });
+    wait(200);
+
+    // Assert
+    const top = parseFloat(zoom()!.style.top);
+    expect(top).toBeGreaterThanOrEqual(8);
+    expect(top + 160 + 36).toBeLessThanOrEqual(375 - 8);
+    vi.unstubAllGlobals();
+  });
+
   it('should not enlarge the avatars that are already big', () => {
     // Arrange
     const { container } = render(<Avatar avatar={avatar} size="lg" />);
