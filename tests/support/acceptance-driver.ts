@@ -1434,7 +1434,7 @@ export class AcceptanceDriver implements GameDriver {
     });
     this.#startRematch = new StartRematchUseCase(rooms, games, notifier, this.#history);
     this.#restartGame = new RestartGameUseCase(rooms, games, notifier);
-    this.#connectPlayer = new ConnectPlayerUseCase(rooms, games, notifier, idGenerator, clock);
+    this.#connectPlayer = new ConnectPlayerUseCase(rooms, notifier, idGenerator, clock);
     this.#disconnectPlayer = new DisconnectPlayerUseCase(
       rooms,
       games,
@@ -2009,6 +2009,14 @@ export class AcceptanceDriver implements GameDriver {
 
   async editMarksSeenBy(): Promise<string[]> {
     throw new Error('Only the device shows the edit mark: the scenario must be @screen');
+  }
+
+  async lobbyGridSeenBy(): Promise<{ rows: number[]; nicknamesBelow: boolean }> {
+    throw new Error('Only the device lays out the lobby: the scenario must be @screen');
+  }
+
+  async brandShownTo(): Promise<boolean> {
+    throw new Error('Only the device shows the name of TheLever: the scenario must be @screen');
   }
 
   /** The email of the account of that identity, as Identity knows it; none for a device. */
@@ -2926,17 +2934,29 @@ export class AcceptanceDriver implements GameDriver {
     }));
   }
 
-  async startRematch(host: string): Promise<void> {
+  async startRematch(player: string): Promise<void> {
     await this.#startRematch.execute({
       roomId: this.#currentRoomId(),
-      playerId: this.#playerIdOf(host),
+      playerId: this.#playerIdOf(player),
     });
   }
 
-  /** The end of the game offers the rematch to the host alone. */
-  async canStartRematch(player: string): Promise<boolean> {
-    const { stage, hostId } = await this.#gameStateOf(player);
-    return stage.kind === 'ended' && hostId === this.#playerIdOf(player);
+  /** The room server takes the commands of a room one after another, so they arrive in some order. */
+  async startRematchTogether(players: readonly string[]): Promise<void> {
+    for (const player of players) await this.startRematch(player);
+  }
+
+  /** «Volver al inicio» leaves the room, as leaving it from the menu does. */
+  async goHomeFromTheEnd(player: string): Promise<void> {
+    await this.leave(player);
+  }
+
+  /** Out of the room, or out of its game for good, the device is back at its start. */
+  async homeShownTo(user: string): Promise<boolean> {
+    if (!(await this.isInTheRoom(user))) return true;
+    const playerId = this.#playerIdOf(user);
+    const { players } = await this.#gameStateOf(this.#hostName());
+    return players.some((player) => player.playerId === playerId && player.left);
   }
 
   async restartGame(host: string): Promise<void> {
@@ -4034,17 +4054,27 @@ export class AcceptanceDriver implements GameDriver {
     await this.#runOutRound.execute({ roomId: this.#currentRoomId() });
   }
 
-  async revealEarly(host: string): Promise<void> {
+  async revealEarly(player: string): Promise<void> {
     await this.#revealEarly.execute({
       roomId: this.#currentRoomId(),
-      playerId: this.#playerIdOf(host),
+      playerId: this.#playerIdOf(player),
     });
   }
 
-  /** The application lets the host reveal a dilemma early: the screen offers it to them. */
+  /** The room server takes the commands of a room one after another, so they arrive in some order. */
+  async revealEarlyTogether(players: readonly string[]): Promise<void> {
+    for (const player of players) await this.revealEarly(player);
+  }
+
+  /** The application lets any player reveal the dilemma of a round in its decision phase early. */
   async canRevealEarly(player: string): Promise<boolean> {
-    const { hostId, playerId } = await this.#gameStateOf(player);
-    return hostId === playerId;
+    return (await this.#gameStateOf(player)).round.phase === 'decision';
+  }
+
+  async revealedEarlySeenBy(viewer: string): Promise<string | null> {
+    const { round } = await this.#gameStateOf(viewer);
+    if (round.phase !== 'reveal' || round.revealedEarlyBy === null) return null;
+    return this.#nameOf(round.revealedEarlyBy);
   }
 
   /** The reveal the application gives `viewer`, with only their own predictions, as the screen does. */
@@ -4115,25 +4145,14 @@ export class AcceptanceDriver implements GameDriver {
     for (const move of moves) await this.#getReadyToMoveOn.execute(move);
   }
 
-  /** In the results, from the ranking, where the host is ready for it before taking everyone there. */
-  async moveEveryoneOn(host: string): Promise<void> {
-    const { state, open } = await this.#resultsOf(host);
+  /** In the results, from the ranking, where the player is ready for it before taking everyone there. */
+  async moveEveryoneOn(player: string): Promise<void> {
+    const { state, open } = await this.#resultsOf(player);
     if (state.stage.kind === 'results' && !open) {
-      await this.goToTheRanking(host);
-      if ((await this.#resultsOf(host)).open) return;
+      await this.goToTheRanking(player);
+      if ((await this.#resultsOf(player)).open) return;
     }
-    await this.#moveOn.execute(await this.#moveOnBy(host));
-  }
-
-  /** Whether the room server takes everyone on when `player` asks it to. */
-  async canMoveEveryoneOn(player: string): Promise<boolean> {
-    try {
-      await this.moveEveryoneOn(player);
-      return true;
-    } catch (error) {
-      if (error instanceof NotHostError) return false;
-      throw error;
-    }
+    await this.#moveOn.execute(await this.#moveOnBy(player));
   }
 
   /** Of the players connected and still in the game, how many are ready to move on. */
@@ -4156,7 +4175,7 @@ export class AcceptanceDriver implements GameDriver {
     };
   }
 
-  /** The host who moved everyone to the round they are on or, in the results, to the screen they are on. */
+  /** The player who moved everyone to the round they are on or, in the results, to the screen they are on. */
   async movedOnSeenBy(viewer: string): Promise<string | null> {
     const { round, stage } = await this.#gameStateOf(viewer);
     const movedOnBy = stage.kind === 'rounds' ? round.movedOnBy : stage.movedOnBy;
@@ -5797,6 +5816,25 @@ export class AcceptanceDriver implements GameDriver {
     return kept.map((feedback) => {
       const { rating, improvements, comment, moment } = feedback.toSnapshot();
       return { rating, improvements, comment, moment };
+    });
+  }
+
+  /** What the device tells the room server, as install.endpoints.ts receives it. */
+  async installFromTheEndOfTheGame(user: string): Promise<void> {
+    for (const kind of ['install-offered', 'install-accepted'] as const) {
+      await this.#recordAnalyticsEvent.execute({
+        identity: this.#playerCalled(user).identity,
+        fact: { kind, moment: 'game-end' },
+      });
+    }
+  }
+
+  async installOffersCountedOf(user: string): Promise<readonly ('offered' | 'accepted')[]> {
+    const events = await this.#analyticsEvents.ofIdentity(this.#playerCalled(user).identity);
+    return events.flatMap(({ fact }) => {
+      if (fact.kind === 'install-offered') return ['offered' as const];
+      if (fact.kind === 'install-accepted') return ['accepted' as const];
+      return [];
     });
   }
 

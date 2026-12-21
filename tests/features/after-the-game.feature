@@ -121,10 +121,15 @@ Feature: After the game
       Then "Luis" sees the first title of the game
 
     @ui
-    Scenario: The host starts a rematch with the same group
-      When "Ana" starts a rematch
+    Scenario: A player starts a rematch with the same group
+      When "Luis" starts a rematch
       Then all players still in the room move to the lobby of a new game
       And the new game keeps the configuration of the previous one
+      And "Ana" is still the host
+
+    Scenario: Two players start the rematch at the same time
+      When "Luis" and "Marta" start a rematch at the same time
+      Then all players still in the room move to the lobby of one new game
 
     @ui @screen @todo
     Scenario: Each player sees one interstitial ad when leaving the game results
@@ -134,11 +139,17 @@ Feature: After the game
       And is not shown another full screen ad in that game
 
     @ui
-    Scenario: The host is still disconnected when the game ends
+    Scenario: The host is still disconnected when the rematch starts
       Given "Luis" has been in the room longer than "Marta"
       And "Ana" disconnected before the game ended
+      When "Marta" starts a rematch
       Then "Luis" is the host
-      And "Luis" can start a rematch
+
+    @ui
+    Scenario: The host recovers the role after reconnecting
+      Given "Ana" disconnected and "Luis" became the host in the lobby of the rematch
+      When "Ana" reconnects
+      Then "Ana" is the host again
 
     @ui
     Scenario: The host changes the configuration before the rematch starts
@@ -160,7 +171,7 @@ Feature: After the game
     @ui
     Scenario: The categories of a random round run out
       Given the room has played every dilemma of the categories of round 2
-      When "Ana" starts a rematch
+      When "Luis" starts a rematch
       Then "Ana" is told round 2 has no new dilemmas left
       And "Ana" can change its categories
 
@@ -169,6 +180,29 @@ Feature: After the game
       When "Marta" leaves the room
       And "Ana" starts a rematch
       Then the rematch lobby has "Ana" and "Luis"
+
+    @ui
+    Scenario: The end of the game takes the player back to the start
+      When "Marta" goes back to the start from the end of the game
+      Then "Marta" sees the home screen
+      And "Ana" and "Luis" see at the end of the game that "Marta" has left
+
+    @ui @screen
+    Scenario: The end of the game offers to install TheLever
+      Given "Luis" can install TheLever on his device
+      When "Luis" sees the end of the game
+      Then the end of the game offers "Luis" to install TheLever
+
+    @ui
+    Scenario: Offering to install TheLever at the end of the game is counted in the product analytics
+      When "Luis" is offered to install TheLever at the end of the game and installs it
+      Then the product analytics counts that "Luis" was offered to install TheLever at the end of a game
+      And that he installed it from there
+
+    Scenario: Offering to install TheLever is not counted for a player who objects to product analytics
+      Given "Luis" objects to product analytics in the settings
+      When "Luis" is offered to install TheLever at the end of the game and installs it
+      Then the product analytics counts nothing about installing TheLever for "Luis"
 
     @ui
     Scenario: The end of the game shows who is still in the room

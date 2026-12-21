@@ -69,8 +69,8 @@ Then('the first dilemma is not revealed yet', async function (this: GameWorld) {
   }
 });
 
-Then('{string} can reveal it early', async function (this: GameWorld, host: string) {
-  assert.ok(await this.driver.canRevealEarly(host), `${host} cannot reveal early`);
+Then('{string} can reveal it early', async function (this: GameWorld, player: string) {
+  assert.ok(await this.driver.canRevealEarly(player), `${player} cannot reveal early`);
 });
 
 Then('{string} can answer the first dilemma', async function (this: GameWorld, player: string) {
@@ -209,10 +209,34 @@ When('the time for the dilemma runs out', async function (this: GameWorld) {
   await this.driver.runOutRound();
 });
 
-When('{string} reveals it early', async function (this: GameWorld, host: string) {
+When('{string} reveals it early', async function (this: GameWorld, player: string) {
   await this.game();
-  await this.driver.revealEarly(host);
+  await this.driver.revealEarly(player);
 });
+
+When(
+  '{string} and {string} reveal it early at the same time',
+  async function (this: GameWorld, first: string, second: string) {
+    await this.game();
+    await this.driver.revealEarlyTogether([first, second]);
+  },
+);
+
+Then('the first dilemma is revealed once to every player', async function (this: GameWorld) {
+  for (const viewer of this.present()) {
+    assert.equal(await this.driver.dilemmaShownTo(viewer), 1);
+    assert.ok(await this.driver.revealSeenBy(viewer), `${viewer} is not on the reveal`);
+  }
+});
+
+Then(
+  '{string} and {string} see in the player strip that {string} revealed it',
+  async function (this: GameWorld, firstViewer: string, secondViewer: string, player: string) {
+    for (const viewer of [firstViewer, secondViewer]) {
+      assert.equal(await this.driver.revealedEarlySeenBy(viewer), player);
+    }
+  },
+);
 
 When('the first dilemma is revealed', async function (this: GameWorld) {
   await this.game();
@@ -1100,41 +1124,6 @@ Given(
     }
   },
 );
-
-Then(
-  '{string} can reveal the next dilemma early',
-  async function (this: GameWorld, player: string) {
-    assert.ok(await this.driver.canRevealEarly(player), `${player} cannot reveal early`);
-  },
-);
-
-Given(
-  '{string} disconnected and {string} became the host',
-  async function (this: GameWorld, host: string, successor: string) {
-    await this.game();
-    await this.driver.disconnect(host);
-    this.away.add(host);
-    await this.driver.runOutRound();
-    assert.equal(await this.driver.hostSeenBy(successor), successor);
-  },
-);
-
-Given(
-  '{string} disconnected during the game and {string} became the host',
-  async function (this: GameWorld, host: string, successor: string) {
-    await this.isInTheRoom(successor);
-    await this.game();
-    await this.driver.disconnect(host);
-    this.away.add(host);
-    await this.driver.runOutRound();
-    assert.equal(await this.driver.hostSeenBy(successor), successor);
-  },
-);
-
-When('{string} reconnects during the game', async function (this: GameWorld, player: string) {
-  await this.driver.reconnect(player);
-  this.away.delete(player);
-});
 
 Then('{string} is the host again', async function (this: GameWorld, player: string) {
   for (const viewer of this.present()) {

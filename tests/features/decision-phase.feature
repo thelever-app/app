@@ -125,11 +125,22 @@ Feature: Decision phase
       And "Marta" is recorded as "did not vote" for the first dilemma
 
     @ui
-    Scenario: The host reveals the dilemma early
+    Scenario: A player reveals the dilemma early
       Given "Marta" has not answered the first dilemma
-      When "Ana" reveals it early
+      When "Luis" reveals it early
       Then the first dilemma is revealed to every player
       And "Marta" is recorded as "did not vote" for the first dilemma
+
+    @ui
+    Scenario: Players see who revealed the dilemma early
+      Given "Marta" has not answered the first dilemma
+      When "Luis" reveals it early
+      Then "Ana" and "Marta" see in the player strip that "Luis" revealed it
+
+    Scenario: Two players reveal the dilemma early at the same time
+      Given "Marta" has not answered the first dilemma
+      When "Ana" and "Luis" reveal it early at the same time
+      Then the first dilemma is revealed once to every player
 
     @ui
     Scenario: A dilemma about someone in the group
@@ -250,7 +261,7 @@ Feature: Decision phase
       Given "Marta" has disconnected without answering the first dilemma
       When "Ana" and "Luis" answer it
       Then the first dilemma is not revealed yet
-      And "Ana" can reveal it early
+      And "Luis" can reveal it early
 
     @ui
     Scenario: A player whose connection drops for a moment can still answer
@@ -311,19 +322,10 @@ Feature: Decision phase
       When "Ana" leaves the game
       Then "Luis" becomes the host
 
-    @ui
-    Scenario: The host is still disconnected when a dilemma is revealed
-      Given "Luis" has been in the room longer than "Marta"
-      And "Ana" has disconnected
+    Scenario: A disconnected host keeps the role during the game
+      Given "Ana" has disconnected
       When the first dilemma is revealed
-      Then "Luis" becomes the host
-      And "Luis" can reveal the next dilemma early
-
-    @ui
-    Scenario: The host recovers the role after reconnecting
-      Given "Ana" disconnected and "Luis" became the host
-      When "Ana" reconnects during the game
-      Then "Ana" is the host again
+      Then "Ana" is still the host
 
     @ui
     Scenario: A host who left voluntarily comes back as a regular player

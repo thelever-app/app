@@ -919,8 +919,17 @@ export interface GameDriver {
    * someone with that avatar goes by it, they are asked to choose another one.
    */
   changeNickname(player: string, nickname: string): Promise<void>;
-  /** The nicknames whose row in the lobby `viewer` sees with the edit mark. Only on the device (@screen). */
+  /** The nicknames whose avatar in the lobby `viewer` sees with the edit mark. Only on the device (@screen). */
   editMarksSeenBy(viewer: string): Promise<string[]>;
+  /**
+   * How many avatars each row of the players of the lobby has, as `viewer` sees it, and whether
+   * each nickname is below its avatar. Only on the device (@screen).
+   */
+  lobbyGridSeenBy(
+    viewer: string,
+  ): Promise<{ readonly rows: readonly number[]; readonly nicknamesBelow: boolean }>;
+  /** Whether the screen of `user` shows the logo and the name of TheLever. Only on the device (@screen). */
+  brandShownTo(user: string): Promise<boolean>;
 
   settingsSeenBy(viewer: string): Promise<SettingsView>;
   changeSettings(host: string, changes: Partial<SettingsView>): Promise<void>;
@@ -1200,10 +1209,14 @@ export interface GameDriver {
   isGameDataKept(): Promise<boolean>;
   /** The time for the dilemma of the round runs out, and every device notices. */
   runOutRound(): Promise<void>;
-  /** `host` reveals the dilemma of the round early. */
-  revealEarly(host: string): Promise<void>;
+  /** `player` reveals the dilemma of the round early. */
+  revealEarly(player: string): Promise<void>;
+  /** The players reveal the dilemma of the round early at the same time. */
+  revealEarlyTogether(players: readonly string[]): Promise<void>;
   /** Whether `player` has a way to reveal the dilemma of a round early. */
   canRevealEarly(player: string): Promise<boolean>;
+  /** Who `viewer` sees in the player strip of the reveal that revealed it early; null for nobody. */
+  revealedEarlySeenBy(viewer: string): Promise<string | null>;
   /** What `viewer` sees of the reveal of the dilemma of the round; undefined in its decision phase. */
   revealSeenBy(viewer: string): Promise<RevealView | undefined>;
   /**
@@ -1220,10 +1233,8 @@ export interface GameDriver {
   getReadyToMoveOn(player: string): Promise<void>;
   /** The players are ready to move on from the reveal of the round at the same time. */
   getReadyToMoveOnTogether(players: readonly string[]): Promise<void>;
-  /** `host` moves everyone on from the reveal of the round, or from a screen of the results. */
-  moveEveryoneOn(host: string): Promise<void>;
-  /** Whether `player` has a way to move everyone on without waiting for them to be ready. */
-  canMoveEveryoneOn(player: string): Promise<boolean>;
+  /** `player` moves everyone on from the reveal of the round, or from a screen of the results. */
+  moveEveryoneOn(player: string): Promise<void>;
   /** How many of the players `viewer` sees ready to move on, and of how many; null for none. */
   readyToMoveOnSeenBy(
     viewer: string,
@@ -1318,10 +1329,21 @@ export interface GameDriver {
   /** Every title of the game with a winner, in the order they are shown. */
   titlesOfTheGame(): Promise<TitleView[]>;
   endOfTheGameSeenBy(viewer: string): Promise<EndOfTheGameView | undefined>;
-  /** `host` starts the rematch from the end of the game. */
-  startRematch(host: string): Promise<void>;
-  /** Whether `player` has a way to start the rematch. */
-  canStartRematch(player: string): Promise<boolean>;
+  /** `player` starts the rematch from the end of the game. */
+  startRematch(player: string): Promise<void>;
+  /** The players start the rematch from the end of the game at the same time. */
+  startRematchTogether(players: readonly string[]): Promise<void>;
+  /** From the end of the game, `player` goes back to the start, out of the room. */
+  goHomeFromTheEnd(player: string): Promise<void>;
+  /** Whether `user` is on the home screen, out of any room. */
+  homeShownTo(user: string): Promise<boolean>;
+  /**
+   * The end of the game offers `user` to install TheLever, as the device tells the room server,
+   * and they install it from there.
+   */
+  installFromTheEndOfTheGame(user: string): Promise<void>;
+  /** What the product analytics counted of the offer to install TheLever to `user`, in order. */
+  installOffersCountedOf(user: string): Promise<readonly ('offered' | 'accepted')[]>;
   /** `host` restarts the game in progress from the menu of the game, and confirms it. */
   restartGame(host: string): Promise<void>;
   /** Whether `player` is offered to restart the game in progress. */

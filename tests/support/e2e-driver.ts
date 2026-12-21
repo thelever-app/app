@@ -339,7 +339,6 @@ const SCREEN = {
   changeAvatar: 'Cambiar avatar',
   missingAvatar: 'Elige otro avatar',
   namesake: /^(.+) ya está en la sala; os distinguirá el avatar\.$/,
-  host: 'Anfitrión',
   share: 'Compartir enlace',
   copied: 'Enlace copiado',
   showQr: 'Mostrar QR',
@@ -429,6 +428,7 @@ const SCREEN = {
   revealEarly: 'Revelar ya',
   revealEarlyTitle: '¿Revelar el dilema ya?',
   movedOn: /(.+) pasó (?:al siguiente|de pantalla)/,
+  revealedEarly: /(.+) reveló el dilema/,
   moveEveryoneOn: spanish('moveOn.everyone'),
   waitingForTheRest: spanish('moveOn.waiting'),
   readyToMoveOn: /(\d+) de (\d+) listos para seguir/,
@@ -673,6 +673,8 @@ const WAIT_TIMEOUT_MS = 10_000;
 const SERVER_ANSWER_TIMEOUT_MS = 30_000;
 /** How long the strip of the web says who moved everyone on (components/progress-strip.tsx). */
 const MOVED_ON_NOTICE_MS = 3000;
+/** The passage to a reveal, before its screen and the notice of who revealed it (reveal-intro.tsx). */
+const REVEAL_INTRO_MS = 2000;
 /** Long enough for the longest wait between two attempts to reconnect, 10 s, and the attempt itself. */
 const RECONNECTION_TIMEOUT_MS = 15_000;
 /** The screen that waits to come back asks how it goes every 2 seconds. */
@@ -1116,6 +1118,7 @@ export class E2eDriver implements GameDriver {
     await page.evaluate(`(() => {
       const offer = new Event('beforeinstallprompt', { cancelable: true });
       offer.prompt = async () => undefined;
+      offer.userChoice = Promise.resolve({ outcome: 'accepted' });
       window.dispatchEvent(offer);
     })()`);
   }
@@ -1373,6 +1376,41 @@ export class E2eDriver implements GameDriver {
     return counted;
   }
 
+  /** The browser offers to install, so the end of the game does; the player installs it there. */
+  async installFromTheEndOfTheGame(user: string): Promise<void> {
+    await this.browserOffersToInstall(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('heading', { name: SCREEN.endTitle }).waitFor();
+    await page
+      .getByRole('complementary', { name: SCREEN_TEXT('installOffer.title') })
+      .getByRole('button', { name: SCREEN_TEXT('installOffer.install') })
+      .click();
+  }
+
+  /** As the database of the run keeps them; the device tells the room server without waiting. */
+  async installOffersCountedOf(user: string): Promise<readonly ('offered' | 'accepted')[]> {
+    const identity = await this.#identityOfDevice(user);
+    const read = async () => {
+      const events = await this.#withDatabase((db) =>
+        db
+          .selectFrom('analytics_events')
+          .select('kind')
+          .where('identity', '=', identity)
+          .where('kind', 'in', ['install-offered', 'install-accepted'])
+          .orderBy('occurred_at')
+          .execute(),
+      );
+      return events.map(({ kind }) => (kind === 'install-offered' ? 'offered' : 'accepted'));
+    };
+    const deadline = Date.now() + FEEDBACK_OFFER_ARRIVES_MS;
+    let counted = await read();
+    while (counted.length < 2 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      counted = await read();
+    }
+    return counted;
+  }
+
   /** Where the first access of the page is, once it shows any of its screens. */
   async #firstAccessScreenOn(page: Page): Promise<FirstAccessScreen> {
     const screens: readonly (readonly [FirstAccessScreen, Locator])[] = [
@@ -1482,12 +1520,9 @@ export class E2eDriver implements GameDriver {
     return this.#askedOnCreation;
   }
 
-  /** The screen marks the host next to their own row. */
+  /** The lobby offers the host alone to configure the room. */
   async isHost(player: string): Promise<boolean> {
-    const seen = this.#playerCalled(player);
-    const { page } = screenOf(seen);
-    const own = page.locator(`li[data-player-id="${this.#playerIdOf(seen)}"]`);
-    return (await own.textContent())?.includes(SCREEN.host) ?? false;
+    return this.canChangeSettings(player);
   }
 
   /** In the lobby, at its head; during the game, under the share of its menu. */
@@ -1898,6 +1933,47 @@ export class E2eDriver implements GameDriver {
     await rows.first().waitFor();
     return Promise.all(
       (await rows.all()).map(async (row) => (await row.getAttribute('data-nickname')) ?? ''),
+    );
+  }
+
+  /**
+   * Each player of the lobby by where the layout puts their cell, a row for each height, once every
+   * cell has slid in: the slide moves a cell, not its place in the layout.
+   */
+  async lobbyGridSeenBy(viewer: string): Promise<{ rows: number[]; nicknamesBelow: boolean }> {
+    const { page } = screenOf(this.#playerCalled(viewer));
+    const cells = page.locator('li[data-player-id]');
+    const players = this.#lobbyOf(viewer).players.length;
+    await waitUntilAsync(async () => (await cells.count()) === players);
+    await page.waitForFunction('document.getAnimations().length === 0');
+    const boxes = await cells.evaluateAll((items) =>
+      items.map((item) => {
+        const [face, name] = [...(item.firstElementChild?.children ?? [])].map((part) =>
+          part.getBoundingClientRect(),
+        );
+        return { top: (item as unknown as { offsetTop: number }).offsetTop, face, name };
+      }),
+    );
+    const rows: number[] = [];
+    boxes.forEach(({ top }, index) => {
+      if (index === 0 || top !== boxes[index - 1]!.top) rows.push(0);
+      rows[rows.length - 1]! += 1;
+    });
+    const nicknamesBelow = boxes.every(
+      ({ face, name }) => face !== undefined && name !== undefined && name.top >= face.bottom,
+    );
+    return { rows, nicknamesBelow };
+  }
+
+  /** The logo and the name, at the top of the screen. */
+  async brandShownTo(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const brand = page.getByTestId('brand-mark');
+    await brand.waitFor();
+    return (
+      (await brand.isVisible()) &&
+      (await brand.locator('img').count()) === 1 &&
+      (await brand.textContent()) === 'TheLever.app'
     );
   }
 
@@ -3496,18 +3572,57 @@ export class E2eDriver implements GameDriver {
   }
 
   /** «Revancha con el mismo grupo», and everyone still in the room gets the lobby. */
-  async startRematch(host: string): Promise<void> {
-    const { page } = screenOf(this.#playerCalled(host));
-    // Who is still in the room, as the host last saw it.
-    const inTheRoom = this.#gameOf(host)
+  async startRematch(player: string): Promise<void> {
+    await this.startRematchTogether([player]);
+  }
+
+  /** All tap it at once: whoever comes second may find the lobby already there. */
+  async startRematchTogether(players: readonly string[]): Promise<void> {
+    // Who is still in the room, as the first of them last saw it.
+    const inTheRoom = this.#gameOf(players[0]!)
       .players.filter(({ left }) => !left)
       .map(({ playerId }) => playerId);
-    await page.getByRole('button', { name: SCREEN.rematch }).click();
+    await Promise.all(
+      players.map(async (player) => {
+        const starter = this.#playerCalled(player);
+        try {
+          await screenOf(starter).page.getByRole('button', { name: SCREEN.rematch }).click();
+        } catch (error) {
+          if (!lastLobbyOf(starter)) throw error;
+        }
+      }),
+    );
     const staying = this.#withScreens().filter(
       (player) =>
         player.screen?.link && player.playerId !== undefined && inTheRoom.includes(player.playerId),
     );
     await untilTheLobbyShows(staying, 'everyone still in the room gets the lobby of the rematch');
+  }
+
+  /** «Volver al inicio» at the foot of the end of the game, and the others hear that they left. */
+  async goHomeFromTheEnd(player: string): Promise<void> {
+    const leaver = this.#playerCalled(player);
+    const { page } = screenOf(leaver);
+    const playerId = this.#playerIdOf(leaver);
+    await page
+      .locator('footer')
+      .getByRole('button', { name: spanish('end.home'), exact: true })
+      .click();
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
+    await waitUntil(
+      () =>
+        this.#othersThan(leaver).every((other) => {
+          if (!other.screen?.link) return true;
+          return lastGameOf(other)?.players.some((seen) => seen.playerId === playerId && seen.left);
+        }) || undefined,
+      `everyone else hears that ${player} left`,
+    );
+  }
+
+  async homeShownTo(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const home = page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') });
+    return steady(async () => (await home.count()) > 0);
   }
 
   /** «Reiniciar partida» from the menu, confirmed, and everyone still in the room gets the lobby. */
@@ -3562,14 +3677,6 @@ export class E2eDriver implements GameDriver {
       .map((dilemmaId) => order.indexOf(dilemmaId) + 1)
       .filter((position) => position > 0)
       .toSorted((a, b) => a - b);
-  }
-
-  async canStartRematch(player: string): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(player));
-    await page.getByRole('heading', { name: SCREEN.endTitle }).waitFor();
-    return steady(
-      async () => (await page.getByRole('button', { name: SCREEN.rematch }).count()) > 0,
-    );
   }
 
   /** The rounds the lobby marks as having nothing left the room has not played. */
@@ -4913,13 +5020,13 @@ export class E2eDriver implements GameDriver {
   }
 
   /**
-   * From the waiting screen, or from the menu of the dilemma, and confirmed. The last answer may
-   * still be on its way and reveal the round while the host reaches for the button: then the reveal
-   * is already there and the button is gone, which is no failure of the host. Each press is awaited
-   * before the next one, so nothing is left pressing once the reveal is on the screen.
+   * From the waiting screen, or from the menu of the dilemma, and confirmed. The last answer, or
+   * another player, may reveal the round while the player reaches for the button: then the reveal
+   * is already there and the button is gone, which is no failure of the player. Each press is
+   * awaited before the next one, so nothing is left pressing once the reveal is on the screen.
    */
-  async revealEarly(host: string): Promise<void> {
-    const revealer = this.#playerCalled(host);
+  async revealEarly(player: string): Promise<void> {
+    const revealer = this.#playerCalled(player);
     const { page } = screenOf(revealer);
     const reveal = page.getByRole('main', { name: SCREEN.reveal });
     const revealed = async () =>
@@ -4952,16 +5059,16 @@ export class E2eDriver implements GameDriver {
     await this.#untilEveryoneGetsTheReveal();
   }
 
-  /**
-   * Whether the screen offers it: on the waiting screen, or in the menu of a dilemma. On a reveal
-   * nothing is left to reveal, so the role is what tells it: the screen of the next round offers it.
-   */
+  /** All tap it at once: whoever comes second finds the reveal already there. */
+  async revealEarlyTogether(players: readonly string[]): Promise<void> {
+    await Promise.all(players.map((player) => this.revealEarly(player)));
+  }
+
+  /** Whether the screen offers it: on the waiting screen, or in the menu of a dilemma. */
   async canRevealEarly(player: string): Promise<boolean> {
     const viewer = this.#playerCalled(player);
     const { page } = screenOf(viewer);
-    if (lastGameOf(viewer)?.round.phase === 'reveal') {
-      return steady(async () => this.#gameOf(player).hostId === viewer.playerId);
-    }
+    if (lastGameOf(viewer)?.round.phase === 'reveal') return false;
     const footer = page.locator('footer').getByRole('button', { name: SCREEN.revealEarly });
     if (await steady(async () => (await footer.count()) > 0)) return true;
     const menu = page.getByRole('button', { name: SCREEN.moreOptions });
@@ -5193,31 +5300,19 @@ export class E2eDriver implements GameDriver {
   }
 
   /** Ready first, if not yet, then «Pasar a todos»: everyone moves on. */
-  async moveEveryoneOn(host: string): Promise<void> {
-    const before = await this.#whereTheGroupMovesOnFrom(host);
-    // In the results, the host takes everyone from the ranking, ready for it.
+  async moveEveryoneOn(player: string): Promise<void> {
+    const before = await this.#whereTheGroupMovesOnFrom(player);
+    // In the results, the player takes everyone from the ranking, ready for it.
     if (before.stage.kind === 'results' && !rankingOpenIn(before)) {
-      await this.goToTheRanking(host);
-      if (movedOnFrom(before, this.#gameOf(host))) return;
+      await this.goToTheRanking(player);
+      if (movedOnFrom(before, this.#gameOf(player))) return;
     }
-    const from = await this.#whereTheGroupMovesOnFrom(host);
-    if (!from.readyToMoveOn.includes(from.playerId)) await this.getReadyToMoveOn(host);
-    if (movedOnFrom(from, this.#gameOf(host))) return;
-    const { page } = screenOf(this.#playerCalled(host));
+    const from = await this.#whereTheGroupMovesOnFrom(player);
+    if (!from.readyToMoveOn.includes(from.playerId)) await this.getReadyToMoveOn(player);
+    if (movedOnFrom(from, this.#gameOf(player))) return;
+    const { page } = screenOf(this.#playerCalled(player));
     await page.getByRole('button', { name: SCREEN.moveEveryoneOn }).click();
     await this.#untilEveryoneMovesOnFrom(from);
-  }
-
-  /** Once ready, the player is offered «Pasar a todos», or only waits for the rest. */
-  async canMoveEveryoneOn(player: string): Promise<boolean> {
-    const game = this.#gameOf(player);
-    if (!game.readyToMoveOn.includes(game.playerId)) await this.getReadyToMoveOn(player);
-    const { page } = screenOf(this.#playerCalled(player));
-    await page
-      .getByRole('button', { name: SCREEN.waitingForTheRest })
-      .or(page.getByRole('button', { name: SCREEN.moveEveryoneOn }))
-      .waitFor();
-    return (await page.getByRole('button', { name: SCREEN.moveEveryoneOn }).count()) > 0;
   }
 
   /** What the foot of the screen says of how many are ready, «2 de 3 listos para seguir». */
@@ -5270,6 +5365,17 @@ export class E2eDriver implements GameDriver {
     const nickname = (await notice.textContent())?.match(SCREEN.movedOn)?.[1];
     const mover = [...this.#players.values()].find((player) => player.nickname === nickname);
     return mover?.name ?? null;
+  }
+
+  /** The strip of the reveal says it for a few seconds, once the passage to the reveal is over. */
+  async revealedEarlySeenBy(viewer: string): Promise<string | null> {
+    const { page } = screenOf(this.#playerCalled(viewer));
+    const notice = page.getByRole('status').filter({ hasText: SCREEN.revealedEarly });
+    await notice.waitFor({ timeout: REVEAL_INTRO_MS + MOVED_ON_NOTICE_MS }).catch(() => undefined);
+    if ((await notice.count()) === 0) return null;
+    const nickname = (await notice.textContent())?.match(SCREEN.revealedEarly)?.[1];
+    const revealer = [...this.#players.values()].find((player) => player.nickname === nickname);
+    return revealer?.name ?? null;
   }
 
   /** The notice sits in the strip: it overlaps neither the dilemma nor anything that can be tapped. */
@@ -7341,10 +7447,12 @@ export class E2eDriver implements GameDriver {
     });
   }
 
-  /** Who the room server last told `viewer` hosts the game, once it stops changing. */
+  /** Who the room server last told `viewer` hosts the lobby or the game, once it stops changing. */
   async hostSeenBy(viewer: string): Promise<string> {
     const watcher = this.#playerCalled(viewer);
-    return steady(async () => this.#nameOf(this.#gameOf(watcher.name).hostId));
+    return steady(async () =>
+      this.#nameOf((lastLobbyOf(watcher) ?? this.#gameOf(watcher.name)).hostId),
+    );
   }
 
   // Sound and motion

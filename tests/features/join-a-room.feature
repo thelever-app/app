@@ -219,8 +219,21 @@ Feature: Join a room
   @ui @screen
   Scenario: The player sees that their nickname and avatar can be changed
     Given "Luis" is in the lobby
-    Then "Luis" sees the edit mark on his own nickname and avatar
+    Then "Luis" sees the edit mark on his own avatar
     And on nobody else's
+
+  @ui @screen
+  Scenario: The lobby shows the players in a grid
+    Given a lobby with 15 players
+    Then the lobby shows them in rows of 5 avatars with their nicknames below
+
+  @ui @screen
+  Scenario: The join screen and the lobby show the name of TheLever
+    Given a room created by "Ana"
+    When a player opens its invitation link
+    Then the player sees the logo and the name of TheLever
+    When the player joins the room
+    Then the player sees the logo and the name of TheLever in the lobby
 
   @ui
   Scenario: Two players can share an avatar
@@ -325,7 +338,7 @@ Feature: Join a room
   @ui
   Scenario: Whoever has the host role answers the request to come back
     Given "Luis" was expelled from the lobby of "Ana"
-    And "Ana" disconnected during the game and "Marta" became the host
+    And "Ana" left the game voluntarily and "Marta" became the host
     When "Luis" asks to come back
     Then "Marta" is asked whether to let "Luis" back in
 
