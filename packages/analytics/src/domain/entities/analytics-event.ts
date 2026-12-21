@@ -72,7 +72,9 @@ export type AnalyticsFact =
    * It was asked for its feedback at the end of a game, live or sent, or at the result of the daily
    * dilemma voted alone; what it answered is Feedback's, never counted here.
    */
-  | { readonly kind: 'feedback-offered'; readonly moment: 'game-end' | 'daily-result' };
+  | { readonly kind: 'feedback-offered'; readonly moment: 'game-end' | 'daily-result' }
+  /** It was offered to install TheLever at the end of a game in a room; it installed it from there. */
+  | { readonly kind: 'install-offered' | 'install-accepted'; readonly moment: 'game-end' };
 
 export type AnalyticsEventKind = AnalyticsFact['kind'];
 

@@ -22,6 +22,7 @@ const gameState = {
     phase: 'reveal',
     endsAt: '2026-11-09T10:01:00.000Z',
     revealedBy: 'everyone',
+    revealedEarlyBy: null,
     movedOnBy: null,
   },
   stage: { kind: 'rounds', movedOnBy: null, step: null },
@@ -433,6 +434,19 @@ describe('GameStateDto', () => {
 
     // Act & Assert
     expect(GameStateDto.safeParse(deciding).success).toBe(true);
+  });
+
+  it('should accept a dilemma revealed early, with who did, but not by the host as before', () => {
+    // Arrange
+    const early = {
+      ...gameState,
+      round: { ...gameState.round, revealedBy: 'early', revealedEarlyBy: 'player-1' },
+    };
+    const byTheHost = { ...gameState, round: { ...gameState.round, revealedBy: 'host' } };
+
+    // Act & Assert
+    expect(GameStateDto.safeParse(early).success).toBe(true);
+    expect(GameStateDto.safeParse(byTheHost).success).toBe(false);
   });
 
   it('should reject an empty nickname or vote', () => {

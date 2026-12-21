@@ -202,6 +202,7 @@ export {
   GiveFeedbackRequestDto,
   ImprovementDto,
 } from './http/feedback.ts';
+export { InstallOfferMomentDto, InstallOfferRequestDto } from './http/install.ts';
 export {
   AnswerLeagueDayRequestDto,
   AnswerLeagueDayResponseDto,

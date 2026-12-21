@@ -32,9 +32,11 @@ import { z } from 'zod';
  * 22 since any player changes the rounds in the lobby (`change-rounds`), whose origins are random,
  * specific and new: only who put the dilemma of a round sees it, the host empties any round, the
  * host chooses an ambience in the settings, which have no rounds, and the reveal says whether a
- * dilemma is private.
+ * dilemma is private. 23 since any player reveals the dilemma early, moves everyone on and starts
+ * the rematch: what revealed a dilemma early is `early`, no longer `host`, and the round says who
+ * did (`revealedEarlyBy`).
  */
-export const CONTRACT_VERSION = 22;
+export const CONTRACT_VERSION = 23;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a
@@ -232,7 +234,7 @@ export const AnswerDilemmaDto = z.strictObject({
   traceparent: TraceparentDto.optional(),
 });
 
-/** The host reveals the dilemma of the round without waiting for everyone, at any moment of its decision phase. */
+/** A player reveals the dilemma of the round without waiting for everyone, at any moment of its decision phase. */
 export const RevealEarlyDto = z.strictObject({
   type: z.literal('reveal-early'),
   traceparent: TraceparentDto.optional(),
@@ -245,7 +247,7 @@ export const RevealEarlyDto = z.strictObject({
 const FromPositionDto = z.number().int().nonnegative();
 
 /**
- * From the reveal of a round, the host takes everyone to the next one without waiting for them to
+ * From the reveal of a round, a player takes everyone to the next one without waiting for them to
  * be ready; from the last one, to the first screen of the game results; from each, to the next;
  * and from the last, to the end of the game.
  */
@@ -298,7 +300,7 @@ export const UnlikeDilemmaDto = z.strictObject({
   traceparent: TraceparentDto.optional(),
 });
 
-/** Once the game has ended, the host takes who is still in the room to the lobby of a new one. */
+/** Once the game has ended, a player takes who is still in the room to the lobby of a new one. */
 export const StartRematchDto = z.strictObject({
   type: z.literal('start-rematch'),
   traceparent: TraceparentDto.optional(),
