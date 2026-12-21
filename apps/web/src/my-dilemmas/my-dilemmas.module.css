@@ -31,7 +31,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-2) var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
 .footer {
@@ -117,10 +117,12 @@
   color: var(--color-ink-muted);
 }
 
-.signage {
-  composes: signage from '../styles/typography.module.css';
+/* What the preview shows, above the card. */
+.lead {
   margin: 0;
   color: var(--color-ink-muted);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* A line that says where the dilemma stands, with its icon: on the surface, or dark when it alerts. */
@@ -185,32 +187,68 @@
   padding: 0;
 }
 
+/* The question in the narrow type of the dilemmas, as the players will read it. */
 .textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 132px;
+  min-height: 124px;
   padding: var(--space-3) 14px;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
-  font: inherit;
-  font-size: 16px;
-  line-height: 24px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 25px;
   color: var(--color-ink);
-  resize: vertical;
+  resize: none;
 }
 
 .input {
   composes: input from '../screens/form.module.css';
   flex-grow: 1;
+  min-width: 0;
 }
 
+/*
+ * The options, 48 px high and 8 px apart, 6 px below their label as the question. A legend is no flex
+ * item of its fieldset and takes no gap, so its margin keeps those 6 px.
+ */
+fieldset.field {
+  gap: var(--space-2);
+}
+
+fieldset.field > legend {
+  margin-bottom: 6px;
+}
+
+.optionRow > .input {
+  min-height: 48px;
+  font-size: 15px;
+}
+
+/* The gap at hand under the question: a small yellow pill, a tool of the field and not an action. */
 .insert {
-  composes: secondary;
   align-self: flex-start;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: inset 0 0 0 1.5px var(--color-on-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.named .insert {
   min-height: 40px;
-  font-size: 14px;
 }
 
 /* The real person the filter found named, with the gap in their place at hand. */
@@ -218,7 +256,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-3) 14px;
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 2px var(--color-ink);
@@ -238,12 +276,15 @@
   align-items: center;
 }
 
+/* How to write it, together in one block on the surface so it does not compete with the fields. */
 .tips {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 6px;
   margin: 0;
-  padding: 0;
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   list-style: none;
 }
 
@@ -251,29 +292,19 @@
   display: flex;
   gap: var(--space-2);
   align-items: flex-start;
-  color: var(--color-ink-soft);
-  font-size: 14px;
-  line-height: 20px;
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .tip > [aria-hidden='true'] {
   flex: none;
-  color: var(--color-ink-muted);
 }
 
 .optionRow {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-}
-
-/* The colour of each option, as the game paints it: a pair, or a list of three or four. */
-.swatch {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-full);
-  background: var(--swatch);
 }
 
 .iconButton {
@@ -294,17 +325,20 @@
 .add {
   composes: secondary;
   align-self: flex-start;
-  min-height: 40px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
   font-size: 14px;
+  font-weight: 600;
 }
 
 /* The preview: the dilemma as the players see it. */
 .card {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
+  gap: 14px;
+  padding: 18px var(--space-4);
+  border-radius: 20px;
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
@@ -343,6 +377,8 @@
 .question {
   composes: dilemma from '../styles/typography.module.css';
   margin: 0;
+  font-size: 22px;
+  line-height: 29px;
 }
 
 .options {
@@ -358,30 +394,63 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Each option as the game paints it: a pair side by side, or a list of three or four. */
 .option {
-  min-height: 48px;
+  min-height: 56px;
   display: flex;
   align-items: center;
-  padding: var(--space-3) var(--space-4);
+  justify-content: center;
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--swatch);
   color: var(--color-on-option);
-  font-size: var(--type-body-size);
-  line-height: 22px;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 500;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
+.options[data-layout='pair'] > .option {
+  min-height: 88px;
+}
+
+/* What the app made of it, in a card of its own. */
 .section {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 25px;
+  font-weight: 600;
+}
+
+.sectionHint {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .facts {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -389,32 +458,54 @@
 
 .fact {
   display: flex;
-  gap: var(--space-3);
+  gap: 10px;
   align-items: flex-start;
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .fact > [aria-hidden='true'] {
   flex: none;
-  margin-top: 1px;
 }
 
-.factText {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
+.fact strong {
+  font-weight: 600;
 }
 
 .changes {
-  flex: none;
-  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  margin-left: 2px;
+  padding: 0 7px;
   border-radius: var(--radius-full);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-size: var(--type-caption-size);
-  line-height: 22px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
+  vertical-align: 1px;
+}
+
+/* Where it is kept and who can play it: a plain line below, not another block. */
+.note {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.note > [aria-hidden='true'] {
+  flex: none;
+}
+
+.footer > .primary,
+.footer > .secondary {
+  flex: 1 1 auto;
+  min-height: 52px;
 }
 
 /* The list of «Mis dilemas»: what each tab holds, below its hint, 8 px apart. */
