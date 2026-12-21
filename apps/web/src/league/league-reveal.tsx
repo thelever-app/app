@@ -167,7 +167,7 @@ function Newcomers({
       <div className={styles.newcomerHead}>
         <span className={styles.newcomerAvatars}>
           {members.slice(0, 3).map((member) => (
-            <Avatar key={member.memberId} avatar={member.avatar} size="sm" />
+            <Avatar key={member.memberId} avatar={member.avatar} size="sm" name={member.nickname} />
           ))}
         </span>
         <div className={styles.newcomerText}>

@@ -8,7 +8,15 @@
   background: var(--avatar-color);
 }
 
-.avatar[data-dimmed] {
+.avatar,
+.zoom {
+  /* A long press enlarges the avatar: no system menu of the image, no text selected around it. */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.avatar[data-dimmed],
+.zoomed[data-dimmed] {
   opacity: 0.4;
 }
 
@@ -51,4 +59,41 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* Over every sheet and dialog, and through it the touches reach what is under it. */
+.zoom {
+  composes: grow from '../styles/motion.module.css';
+  position: fixed;
+  z-index: 40;
+  width: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.zoomed {
+  width: 160px;
+  height: 160px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--avatar-color);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+.zoomName {
+  max-width: calc(100vw - 2 * var(--space-2));
+  overflow: hidden;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  font-weight: var(--type-label-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

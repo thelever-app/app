@@ -46,6 +46,7 @@ export function RevealEarlyDialog({
                 avatar={player.avatar}
                 size="xs"
                 dimmed={!player.connected}
+                name={player.nickname}
               />
             ))}
           </span>

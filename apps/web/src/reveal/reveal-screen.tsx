@@ -409,7 +409,12 @@ function DilemmaReactions({
                 {reactors.length > 0 ? (
                   <span aria-hidden="true" className={styles.reactors}>
                     {reactors.slice(0, 3).map((player) => (
-                      <Avatar key={player.playerId} avatar={player.avatar} size="xs" />
+                      <Avatar
+                        key={player.playerId}
+                        avatar={player.avatar}
+                        size="xs"
+                        name={nameOf(player)}
+                      />
                     ))}
                     {reactors.length > 3 && `+${reactors.length - 3}`}
                   </span>
@@ -789,7 +794,12 @@ function NominalResult({
         <p className={styles.absent} data-testid="reveal-did-not-vote">
           <span className={styles.absentAvatars}>
             {absent.map((player) => (
-              <Avatar key={player.playerId} avatar={player.avatar} size="xs" />
+              <Avatar
+                key={player.playerId}
+                avatar={player.avatar}
+                size="xs"
+                name={nameOf(player)}
+              />
             ))}
           </span>
           {t('reveal.didNotVote', {
