@@ -85,6 +85,7 @@ export {
   ExploreCatalogResponseDto,
   LikeFromCatalogRequestDto,
   ReportFromCatalogRequestDto,
+  SearchCatalogRequestDto,
 } from './http/catalog.ts';
 export {
   VoteAloneQueryDto,

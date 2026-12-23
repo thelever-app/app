@@ -49,8 +49,9 @@ export const GAP_MARKER = '{gap}';
 export const MAXIMUM_PLAYED_DILEMMAS = 2000;
 
 /**
- * The dilemmas of the catalog the device of the player played, which it sends on entering a room:
- * only to put the games together with, so the room does not play them again.
+ * The dilemmas of the catalog the device of the player played. It sends them on entering a room,
+ * only to put the games together with, so the room does not play them again, and on searching the
+ * catalog for those not played yet, only to leave them out.
  */
 export const PlayedDilemmaIdsDto = z.array(z.string().min(1).max(200)).max(MAXIMUM_PLAYED_DILEMMAS);
 

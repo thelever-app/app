@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { CategoryDto, LanguageDto, ReportReasonDto } from '../client-messages.ts';
+import {
+  CategoryDto,
+  LanguageDto,
+  PlayedDilemmaIdsDto,
+  ReportReasonDto,
+  RoundContentDto,
+} from '../client-messages.ts';
 
 const MinimumAgeDto = z.union([z.literal(16), z.literal(18)]);
 
@@ -25,6 +31,23 @@ export const ExploreCatalogQueryDto = z.strictObject({
   after: z.string().min(1).max(500).optional(),
 });
 
+/**
+ * POST /catalog/search: the dilemmas of the catalog a player explores, with their filters in the
+ * body, because the dilemmas they played are theirs and do not go in an address. `content` is their
+ * minimum age and whether they are compromising, any without it; those of `playedDilemmaIds` are
+ * left out in every language, and nothing keeps them. It answers as GET /catalog does.
+ */
+export const SearchCatalogRequestDto = z.strictObject({
+  language: LanguageDto,
+  order: z.enum(['best', 'newest']),
+  q: z.string().min(1).max(100).optional(),
+  categories: z.array(CategoryDto).min(1).max(CategoryDto.options.length).optional(),
+  content: RoundContentDto.optional(),
+  playedDilemmaIds: PlayedDilemmaIdsDto.optional(),
+  after: z.string().min(1).max(500).optional(),
+});
+
+/** What GET /catalog and POST /catalog/search answer. */
 export const ExploreCatalogResponseDto = z.strictObject({
   dilemmas: z.array(
     z.strictObject({
@@ -100,6 +123,7 @@ export const ReportFromCatalogRequestDto = z.strictObject({
 });
 
 export type ExploreCatalogQueryDto = z.infer<typeof ExploreCatalogQueryDto>;
+export type SearchCatalogRequestDto = z.infer<typeof SearchCatalogRequestDto>;
 export type ExploreCatalogResponseDto = z.infer<typeof ExploreCatalogResponseDto>;
 export type CatalogDilemmaResponseDto = z.infer<typeof CatalogDilemmaResponseDto>;
 export type LikeFromCatalogRequestDto = z.infer<typeof LikeFromCatalogRequestDto>;

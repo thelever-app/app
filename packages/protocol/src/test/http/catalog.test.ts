@@ -5,6 +5,7 @@ import {
   ExploreCatalogResponseDto,
   LikeFromCatalogRequestDto,
   ReportFromCatalogRequestDto,
+  SearchCatalogRequestDto,
 } from '../../http/catalog.ts';
 
 describe('ExploreCatalogQueryDto', () => {
@@ -43,6 +44,45 @@ describe('ExploreCatalogQueryDto', () => {
     expect(ExploreCatalogQueryDto.safeParse({ language: 'es', order: 'oldest' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('SearchCatalogRequestDto', () => {
+  it('should read the filters the player put, and the dilemmas they played', () => {
+    // Arrange
+    const search = {
+      language: 'es',
+      order: 'newest',
+      q: 'hermano',
+      categories: ['honesty', 'loyalty'],
+      content: { age: 'adults-only', compromising: 'no' },
+      playedDilemmaIds: ['dilemma-1'],
+      after: 'TestCursor',
+    };
+
+    // Act & Assert
+    expect(SearchCatalogRequestDto.parse(search)).toEqual(search);
+  });
+
+  it('should need only the language and the order', () => {
+    // Act & Assert
+    expect(SearchCatalogRequestDto.safeParse({ language: 'es', order: 'best' }).success).toBe(true);
+    expect(SearchCatalogRequestDto.safeParse({ order: 'best' }).success).toBe(false);
+    expect(SearchCatalogRequestDto.safeParse({ language: 'es' }).success).toBe(false);
+  });
+
+  it('should reject no category at all, one it does not know and a content it does not know', () => {
+    // Arrange
+    const search = { language: 'es', order: 'best' };
+
+    // Act & Assert
+    for (const wrong of [
+      { categories: [] },
+      { categories: ['gossip'] },
+      { content: { age: 'spicy', compromising: 'any' } },
+    ]) {
+      expect(SearchCatalogRequestDto.safeParse({ ...search, ...wrong }).success).toBe(false);
+    }
   });
 });
 
