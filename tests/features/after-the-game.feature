@@ -185,7 +185,7 @@ Feature: After the game
     Scenario: The end of the game takes the player back to the start
       When "Marta" goes back to the start from the end of the game
       Then "Marta" sees the home screen
-      And "Ana" and "Luis" see at the end of the game that "Marta" has left
+      And "Marta" is no longer in the room
 
     @ui @screen
     Scenario: The end of the game offers to install TheLever
@@ -203,12 +203,6 @@ Feature: After the game
       Given "Luis" objects to product analytics in the settings
       When "Luis" is offered to install TheLever at the end of the game and installs it
       Then the product analytics counts nothing about installing TheLever for "Luis"
-
-    @ui
-    Scenario: The end of the game shows who is still in the room
-      When "Marta" leaves the game
-      Then "Ana" and "Luis" see at the end of the game that they are still in the room
-      And that "Marta" has left
 
     @ui @todo
     Scenario: A player plays the dilemmas of a past game with another group
@@ -290,6 +284,94 @@ Feature: After the game
       When "Marta" sees the end of the game
       And opens the home screen
       Then she sees no invitation to donate
+
+  Rule: Going on tomorrow
+
+    Background:
+      Given a room with players "Ana", "Luis" and "Marta"
+      And "Ana" is the host
+      And the game has ended
+
+    @ui
+    Scenario: A player sends the group a game to go on tomorrow
+      When "Luis" goes on tomorrow
+      Then a sent game of "Luis" is created with "Ana", "Luis" and "Marta" as members
+      And each member has the nickname and the avatar they had in the room
+      And its deadline is 24 hours
+      And the share sheet opens with the message and the link of the sent game
+
+    @ui
+    Scenario: The others see that the game for tomorrow has been sent
+      When "Luis" goes on tomorrow
+      Then "Ana" and "Marta" see that "Luis" has sent the game for tomorrow
+      And "Ana" can share its link
+
+    Scenario: Two players go on tomorrow at the same time
+      When "Luis" and "Marta" go on tomorrow at the same time
+      Then only one sent game is created
+      And both can share its link
+
+    @ui
+    Scenario: A player who has left is a member too
+      Given "Marta" has left the room
+      When "Luis" goes on tomorrow
+      Then a sent game of "Luis" is created with "Ana", "Luis" and "Marta" as members
+
+    Scenario: A player who left before the rematch is a member too
+      Given "Marta" has left the room
+      And "Ana" and "Luis" have played the rematch
+      When "Luis" goes on tomorrow
+      Then a sent game of "Luis" is created with "Ana", "Luis" and "Marta" as members
+
+    Scenario: An expelled player is not a member
+      Given "Ana" has expelled "Marta" from the lobby of the rematch
+      And "Ana" and "Luis" have played the rematch
+      When "Luis" goes on tomorrow
+      Then a sent game of "Luis" is created with "Ana" and "Luis" as members
+
+    Scenario: Two players with the same nickname are told apart by a number
+      Given another "Luis" has joined the room after the game ended
+      When "Ana" goes on tomorrow
+      Then a sent game of "Ana" is created with "Ana", "Luis", "Marta" and "Luis 2" as members
+
+    Scenario: The game for tomorrow keeps the settings of the room
+      Given the room is Spicy with a specific round
+      When "Luis" goes on tomorrow
+      Then the sent game is Spicy with 5 random dilemmas
+      And none of its dilemmas has been played before in that room
+
+    Scenario: There is only one game for tomorrow in a room
+      Given "Luis" has gone on tomorrow
+      When the players play the rematch
+      Then the end of the game shows that "Luis" has sent the game for tomorrow
+      And the rematch has played none of the dilemmas of the sent game
+
+    @ui
+    Scenario: A member goes straight in on the device they played with
+      Given "Luis" has gone on tomorrow
+      When "Marta" opens the link of the sent game
+      Then "Marta" sees the first dilemma without choosing a nickname
+
+    @ui
+    Scenario: A member finds the game for tomorrow on the home even if nobody shares it
+      Given "Luis" has gone on tomorrow
+      When "Marta" goes back to the start from the end of the game
+      Then the home shows "Marta" that it is her turn in the sent game of "Luis"
+
+    Scenario: A member chooses their nickname on another device
+      Given "Luis" has gone on tomorrow
+      When "Marta" opens the link of the sent game on another device
+      Then she chooses who she is among "Ana" and "Marta"
+
+    Scenario: The nickname of who deletes their data is no longer kept for them
+      Given "Luis" has gone on tomorrow
+      When "Marta" deletes her data
+      Then the sent game keeps no nickname for the device of "Marta"
+
+    Scenario: The product analytics counts the games sent from a room and whether their link is shared
+      When "Luis" goes on tomorrow and shares the link
+      Then the product analytics counts a sent game that comes from a room
+      And that "Luis" shared its link
 
   Rule: Restarting the game
 

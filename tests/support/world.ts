@@ -297,6 +297,7 @@ export class GameWorld extends World {
 
   #sentGameSetup: SentGameSetup | undefined;
   #sentGameSent = false;
+  #gameForTomorrow = false;
 
   #host: string | undefined;
   #choices: RoomChoices = {};
@@ -422,6 +423,19 @@ export class GameWorld extends World {
   }
 
   /**
+   * Whoever is still in the room plays the rematch to its end: the host starts it, from the end of
+   * the game or from its lobby if a step took them there.
+   */
+  async playTheRematch(): Promise<void> {
+    await this.endIfRequested();
+    const host = await this.host();
+    if (!(await this.driver.isInTheLobby(host))) await this.driver.startRematch(host);
+    await this.driver.startGame(host);
+    await this.toTheResults();
+    await this.throughTheResults();
+  }
+
+  /**
    * The game is on its results: every round played as its plans say, on the first screen of the
    * results, or still on the one where a step left it.
    */
@@ -537,6 +551,21 @@ export class GameWorld extends World {
     if (this.#sentGameSent) throw new Error('A step sets up the sent game after it was sent');
     this.#sentGameSetup = { ...this.#sentGameSetup, ...setup };
     this.memberDevices.set(setup.sender, setup.sender);
+  }
+
+  /**
+   * `sender` has sent the game for tomorrow of the room: each player is a member of it on the device
+   * they play with.
+   */
+  playsTomorrow(sender: string): void {
+    this.player = sender;
+    this.#gameForTomorrow = true;
+    for (const player of this.inRoom) this.memberDevices.set(player, player);
+  }
+
+  /** Whether a player has sent the game for tomorrow of the room. */
+  get hasGameForTomorrow(): boolean {
+    return this.#gameForTomorrow;
   }
 
   /** Whether the scenario plays a sent game. */

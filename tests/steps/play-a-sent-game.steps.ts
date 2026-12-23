@@ -437,7 +437,8 @@ Given('the sent game has closed', async function (this: GameWorld) {
 When('{string} opens the link of the sent game', async function (this: GameWorld, member: string) {
   const device = this.deviceOf(member);
   await this.driver.openTheSentGameLink(device);
-  await this.claimed(member);
+  // The game for tomorrow of a room keeps the nickname of each one for their device.
+  if (this.hasSentGame) await this.claimed(member);
   this.member = member;
 });
 

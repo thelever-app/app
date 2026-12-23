@@ -33,29 +33,6 @@ Given('the game has ended', function (this: GameWorld) {
   this.requestEnd();
 });
 
-Then(
-  '{string} and {string} see at the end of the game that they are still in the room',
-  async function (this: GameWorld, first: string, second: string) {
-    this.viewers = [first, second];
-    for (const viewer of this.viewers) {
-      const end = await this.driver.endOfTheGameSeenBy(viewer);
-      assert.ok(end, `${viewer} does not see the end of the game`);
-      for (const player of [first, second]) {
-        assert.ok(end.stillInTheRoom.includes(player), `${viewer} does not see ${player}`);
-      }
-    }
-  },
-);
-
-Then('that {string} has left', async function (this: GameWorld, player: string) {
-  for (const viewer of this.viewers) {
-    const end = await this.driver.endOfTheGameSeenBy(viewer);
-    assert.ok(end, `${viewer} does not see the end of the game`);
-    assert.ok(end.gone.includes(player), `${viewer} does not see that ${player} has left`);
-    assert.ok(!end.stillInTheRoom.includes(player), `${viewer} still sees ${player}`);
-  }
-});
-
 // Closing the room
 
 When('every player has left the room', async function (this: GameWorld) {
@@ -302,16 +279,12 @@ Then('{string} sees the home screen', async function (this: GameWorld, player: s
   assert.ok(await this.driver.homeShownTo(player), `${player} does not see the home screen`);
 });
 
-Then(
-  '{string} and {string} see at the end of the game that {string} has left',
-  async function (this: GameWorld, first: string, second: string, player: string) {
-    for (const viewer of [first, second]) {
-      const end = await this.driver.endOfTheGameSeenBy(viewer);
-      assert.ok(end, `${viewer} does not see the end of the game`);
-      assert.ok(end.gone.includes(player), `${viewer} does not see that ${player} has left`);
-    }
-  },
-);
+Then('{string} is no longer in the room', async function (this: GameWorld, player: string) {
+  const [viewer] = this.present();
+  assert.ok(viewer, 'nobody is left to see it');
+  const players = await this.driver.playersAtTheEndSeenBy(viewer);
+  assert.equal(players.find(({ nickname }) => nickname === player)?.left, true);
+});
 
 Given(
   '{string} can install TheLever on his device',

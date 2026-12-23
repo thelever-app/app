@@ -1225,9 +1225,12 @@ When('the rematch starts', async function (this: GameWorld) {
   await this.driver.startGame(await this.host());
 });
 
+/** Of the rematch, or of the game for tomorrow if the scenario sends one. */
 Then('none of its dilemmas has been played before in that room', async function (this: GameWorld) {
-  const now = await this.driver.dilemmasOfTheGame();
-  assert.ok(now.length > 0, 'the rematch plays no dilemma');
+  const now = this.hasGameForTomorrow
+    ? (await this.driver.lastSentGame()).dilemmas
+    : await this.driver.dilemmasOfTheGame();
+  assert.ok(now.length > 0, 'the game plays no dilemma');
   assert.deepEqual(
     now.filter((dilemmaId) => this.dilemmas.includes(dilemmaId)),
     [],
