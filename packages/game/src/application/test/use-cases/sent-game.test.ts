@@ -198,6 +198,7 @@ describe('Sending a game to the group', () => {
       deadlineHours: 24,
       fromAnother: false,
       fromDilemma: null,
+      fromRoom: false,
     });
   });
 

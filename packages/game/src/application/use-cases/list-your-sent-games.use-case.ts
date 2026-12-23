@@ -40,8 +40,8 @@ const ORDER: Readonly<Record<YourSentGameState, number>> = {
 };
 
 /**
- * The sent games where the device claimed a member, the sender's too, while they are kept, but
- * those it sits out of until their result is out: first
+ * The sent games where the device claimed a member or has a nickname kept for it, the sender's too,
+ * while they are kept, but those it sits out of until their result is out: first
  * those where it is the member's turn, then those whose result is out, then those that wait for
  * the others; within each, the one that closes first.
  */
@@ -68,7 +68,7 @@ export class ListYourSentGamesUseCase {
 }
 
 function yoursIn(game: SentGame, identity: string, at: Date): YourSentGame[] {
-  const you = game.memberOf(identity);
+  const you = game.memberOf(identity) ?? game.memberKeptFor(identity);
   if (!you) return [];
   const closed = game.isClosedAt(at);
   // Who sits out, or was taken out, has nothing to do in it until its result is out; the sender

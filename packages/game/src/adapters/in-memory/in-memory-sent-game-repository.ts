@@ -26,7 +26,9 @@ export class InMemorySentGameRepository implements SentGameRepository {
 
   async findIdsWith(identity: string): Promise<readonly string[]> {
     return [...this.#snapshots.values()]
-      .filter(({ members }) => members.some((member) => member.identity === identity))
+      .filter(({ members }) =>
+        members.some((member) => member.identity === identity || member.keptFor === identity),
+      )
       .map(({ id }) => id);
   }
 

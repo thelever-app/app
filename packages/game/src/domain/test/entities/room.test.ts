@@ -1469,6 +1469,8 @@ describe('Room', () => {
         absentHostId: null,
         leftPlayerIds: [],
         playedDilemmaIds: [],
+        pastPlayers: [],
+        gameForTomorrowId: null,
         lastConnectedAt: NOW,
         closedAt: null,
       });

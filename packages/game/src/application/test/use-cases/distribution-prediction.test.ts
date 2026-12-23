@@ -7,6 +7,7 @@ import { MoveOnUseCase } from '../../use-cases/move-on.use-case.ts';
 import { RevealEarlyUseCase } from '../../use-cases/reveal-early.use-case.ts';
 import { GameStageChangedEvent } from '../../../domain/events/game-stage-changed.event.ts';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
+import { InMemorySentGameRepository } from '../../../adapters/in-memory/in-memory-sent-game-repository.ts';
 import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { gameInDecisionPhase } from '../support/game-in-decision-phase.ts';
@@ -42,6 +43,7 @@ async function arrange() {
     game.gameRepository,
     game.catalog,
     new InMemoryDilemmaLikes(),
+    new InMemorySentGameRepository(),
   );
   const stateOf = (playerId: string) =>
     getGameState.execute({ gameId: game.gameId, playerId, language: 'es' });

@@ -42,7 +42,10 @@ export class RestartGameUseCase {
     if (room.host.id !== playerId) throw new NotHostError(playerId);
 
     game.stop(playerId);
-    room.startRematch(playerId, game.revealedDilemmaIds);
+    room.startRematch(playerId, {
+      dilemmaIds: game.revealedDilemmaIds,
+      playerIds: game.playerIds,
+    });
     const events = room.pullEvents();
     await this.#gameRepository.save(game);
     await this.#roomRepository.save(room);

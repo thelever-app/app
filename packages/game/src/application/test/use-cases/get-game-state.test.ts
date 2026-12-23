@@ -8,6 +8,7 @@ import { PlayerNotInGameError } from '../../../domain/errors/player-not-in-game.
 import { Game } from '../../../domain/entities/game.ts';
 import { DistributionPredictionVO } from '../../../domain/vos/distribution-prediction.vo.ts';
 import type { RoomVariant } from '../../../domain/vos/room-settings.vo.ts';
+import { InMemorySentGameRepository } from '../../../adapters/in-memory/in-memory-sent-game-repository.ts';
 import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
@@ -38,6 +39,7 @@ async function gameInDecisionPhase(variant: RoomVariant = 'anonymous') {
       game.gameRepository,
       game.catalog,
       new InMemoryDilemmaLikes(),
+      new InMemorySentGameRepository(),
     ),
   };
 }

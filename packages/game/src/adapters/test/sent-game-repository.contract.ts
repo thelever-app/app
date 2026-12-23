@@ -212,6 +212,55 @@ export function describeSentGameRepositoryContract(
       expect(await repository.findIdsWith('TestAnaIdentityTestOther')).toEqual(['TestOther']);
     });
 
+    it('keeps for whom each nickname is, and finds the game with them until someone else claims it', async () => {
+      const { sentGames: repository } = await create();
+      const game = SentGame.sendToRoom(
+        {
+          id: 'TestForTomorrowId',
+          members: ['Ana', 'Luis', 'Marta'].map((nickname) => ({
+            id: `Tomorrow${nickname}`,
+            identity: `Test${nickname}Playing`,
+            nickname,
+            avatar: new AvatarVO('face-03', 'hair-03', 'coral'),
+          })),
+          settings: {
+            ambience: 'classic',
+            play: playSettingsOf(
+              'classic',
+              { dilemmaLanguage: 'es', newDilemmas: true },
+              5,
+            ).toSnapshot(),
+            deadlineHours: 24,
+            deadlineText: 'mañana a las 23:40',
+            name: null,
+            predictions: 'everyone',
+          },
+          dilemmas: [
+            {
+              dilemmaId: 'TestDilemma1',
+              version: 1,
+              optionIds: ['TestPull', 'TestWait'],
+              hasGap: false,
+              fixedOrder: true,
+            },
+          ],
+          at: SENT_AT,
+        },
+        new FixedRandomness(),
+      );
+      await repository.save(game);
+
+      const found = await repository.findById(game.id);
+      expect(found?.toSnapshot()).toEqual(game.toSnapshot());
+      expect(await repository.findIdsWith('TestAnaPlaying')).toEqual([game.id]);
+      expect(await repository.findIdsWith('TestLuisPlaying')).toEqual([game.id]);
+
+      game.claim('TomorrowLuis', 'TestOtherPhone', false);
+      await repository.save(game);
+      expect(await repository.findIdsWith('TestLuisPlaying')).toEqual([]);
+      expect(await repository.findIdsWith('TestOtherPhone')).toEqual([game.id]);
+    });
+
     it('finds those whose deadline ended and are not recorded as closed, then those due for deletion', async () => {
       const { sentGames: repository } = await create();
       const game = sentGame();

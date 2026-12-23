@@ -214,6 +214,7 @@ export class SendGameUseCase {
       deadlineHours: gameSettings.deadlineHours,
       fromAnother: input.fromAnother === true,
       fromDilemma: input.fromDilemma ?? null,
+      fromRoom: false,
     });
     return { sentGameId: game.id, deadlineAt: game.deadlineAt };
   }

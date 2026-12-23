@@ -21,9 +21,10 @@ export interface EraseGameData {
  * Who withdrew the game consent or deleted their data keeps nothing in the rooms that are still
  * kept: they leave each one, their answers, predictions and reactions go, and so do those of the
  * others about them; for the others they stay as the generic nickname of the room, tied to nobody.
- * From a lobby they are simply out of it. In each sent game, the member they claimed is free again,
- * without their answers nor what the others predicted about them. They leave each league, and
- * every day of it forgets their answer, what the others predicted about them and their points.
+ * From a lobby they are simply out of it. In each sent game, the member they claimed, or kept for
+ * them, is free again, without their answers nor what the others predicted about them. They leave
+ * each league, and every day of it forgets their answer, what the others predicted about them and
+ * their points.
  */
 export class EraseGameDataUseCase implements EraseGameData {
   readonly #roomRepository: RoomRepository;
@@ -101,7 +102,7 @@ export class EraseGameDataUseCase implements EraseGameData {
     if (!room) return undefined;
     const player = room.playerWith(identity);
     if (!player) {
-      // Expelled: the room only keeps that it expelled the identity, and forgets it.
+      // Expelled, or gone after playing: the room forgets the identity, which nobody in it sees.
       room.forget(identity);
       await this.#roomRepository.save(room);
       return undefined;

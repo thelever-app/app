@@ -17,7 +17,8 @@ export type UsageFact =
     }
   /**
    * Someone sent a game to their group; another to the same group from the end of one, or not; with
-   * the dilemma of a result (the daily dilemma, a room or a sent game), or not.
+   * the dilemma of a result (the daily dilemma, a room or a sent game), or not; from the end of the
+   * game of a room, to go on tomorrow, or not.
    */
   | {
       readonly kind: 'sent-game-sent';
@@ -28,6 +29,7 @@ export type UsageFact =
       readonly deadlineHours: number;
       readonly fromAnother: boolean;
       readonly fromDilemma: 'daily' | 'room' | 'sent-game' | 'catalog' | 'my-dilemmas' | null;
+      readonly fromRoom: boolean;
     }
   /** Someone claimed a nickname of a sent game; someone finished its dilemmas. */
   | {
@@ -70,12 +72,12 @@ export type UsageFact =
     }
   /** A member told the league who is missing today. */
   | { readonly kind: 'league-reminded'; readonly identity: string; readonly leagueId: string }
-  /** A member reminded the group who is missing, or told it the result is ready. */
+  /** A member shared the link of the game, who is missing, or that the result is ready. */
   | {
       readonly kind: 'sent-game-shared';
       readonly identity: string;
       readonly sentGameId: string;
-      readonly what: 'reminder' | 'result';
+      readonly what: 'invitation' | 'reminder' | 'result';
     };
 
 /**

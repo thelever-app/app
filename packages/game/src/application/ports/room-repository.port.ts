@@ -7,7 +7,10 @@ export interface RoomRepository {
   findByCode(code: string): Promise<Room | undefined>;
   /** The rooms, open or closed, where a player has that identity. */
   findIdsWith(identity: string): Promise<readonly string[]>;
-  /** The rooms, open or closed, where a player has that identity or that expelled it. */
+  /**
+   * The rooms, open or closed, where a player has that identity, or had it in a game before, or that
+   * expelled it.
+   */
   findIdsTiedTo(identity: string): Promise<readonly string[]>;
   /** The rooms whose lobby has any of those dilemmas in a round. */
   findIdsWithDilemmas(dilemmaIds: readonly string[]): Promise<readonly string[]>;

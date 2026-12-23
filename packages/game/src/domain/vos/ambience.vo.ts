@@ -144,6 +144,35 @@ export function ambienceOf(
   );
 }
 
+/**
+ * What the game for tomorrow of a room plays (glossary, «Seguir mañana»): the settings of the room,
+ * with that many rounds, all of them random. A room of an ambience plays the first ones of the
+ * ambience, whichever a player put a dilemma in; a custom one, its own in order, again from the first
+ * if they are fewer.
+ */
+export function playSettingsForTomorrow(
+  settings: RoomSettingsVO,
+  rounds: number,
+): PlaySettingsVO<RandomRoundSnapshot> {
+  const ambience = ambienceOf(settings);
+  const { dilemmaLanguage, newDilemmas } = settings;
+  if (ambience !== 'custom') {
+    return playSettingsOf(ambience, { dilemmaLanguage, newDilemmas }, rounds);
+  }
+  const own = settings.rounds;
+  return new PlaySettingsVO<RandomRoundSnapshot>({
+    variant: settings.variant,
+    adultsOnly: settings.adultsOnly,
+    compromisingDilemmas: settings.compromisingDilemmas,
+    dilemmaLanguage,
+    newDilemmas,
+    rounds: Array.from({ length: rounds }, (_, index) => {
+      const round = own[index % own.length] as RoundSnapshot;
+      return round.origin === 'random' ? { ...round, id: index + 1 } : randomRound(index + 1);
+    }),
+  });
+}
+
 function matches(settings: PlaySettingsSnapshot, preset: AmbienceConfiguration): boolean {
   return (
     settings.variant === preset.variant &&
