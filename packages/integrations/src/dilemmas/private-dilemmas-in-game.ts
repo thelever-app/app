@@ -1,4 +1,5 @@
 import type {
+  CountedDilemma,
   LikesAndAnswers,
   PlayCounts,
   PlayedDilemmas,
@@ -56,8 +57,10 @@ export class GamePlayedDilemmas implements PlayedDilemmas {
     this.#exportLikes = exportLikes;
   }
 
-  async likesAndAnswersOf(dilemmaIds: readonly string[]): Promise<readonly LikesAndAnswers[]> {
-    const counts = await this.#countLikesAndAnswers.execute(dilemmaIds);
+  async likesAndAnswersOf(
+    dilemmas: readonly CountedDilemma[],
+  ): Promise<readonly LikesAndAnswers[]> {
+    const counts = await this.#countLikesAndAnswers.execute(dilemmas);
     return counts.map(({ dilemmaId, gameLikes, catalogLikes, answers }) => ({
       dilemmaId,
       gameLikes,
@@ -68,7 +71,7 @@ export class GamePlayedDilemmas implements PlayedDilemmas {
 
   async likesOf(identity: string): Promise<readonly PlayerLike[]> {
     const likes = (await this.#exportLikes.execute(identity)) ?? [];
-    return likes.map(({ dilemmaId, givenIn }) => ({ dilemmaId, givenIn }));
+    return likes.map(({ dilemmaId, version, givenIn }) => ({ dilemmaId, version, givenIn }));
   }
 
   async countsOf(current: readonly PlayedVersion[]): Promise<PlayCounts> {

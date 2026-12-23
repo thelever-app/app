@@ -25,6 +25,7 @@ import {
 import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
 import {
   InMemoryDailyReminderRepository,
+  InMemoryBlockedCreators,
   InMemoryDailyRequests,
   InMemoryDailyVoteRepository,
   InMemoryDilemmaRepository,
@@ -119,6 +120,7 @@ function setUp() {
         new InMemoryWorldPointsRepository(),
         new InMemoryWorldNicknameRepository(),
         new InMemoryDilemmaRepository(),
+        new InMemoryBlockedCreators(),
       ),
       new EraseDilemmasDataUseCase(
         worldResults,
@@ -128,6 +130,7 @@ function setUp() {
         new InMemoryWorldNicknameRepository(),
         { deleteAllOf: async () => {} },
         new InMemoryDailyRequests(),
+        new InMemoryBlockedCreators(),
       ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
@@ -160,16 +163,7 @@ function setUp() {
       issues,
       outbox: new InMemoryOutbox(),
       idGenerator: ids,
-      dilemmas: {
-        dilemmaOf: async () => null,
-        familyOf: async (dilemmaId) => [dilemmaId],
-        textOf: async () => null,
-        hide: async () => undefined,
-        approve: async () => false,
-        reject: async () => false,
-        restore: async () => undefined,
-        withdraw: async () => undefined,
-      },
+      dilemmas: { hide: async () => undefined },
     }),
     giveFeedback: new GiveFeedbackUseCase(feedback, ids, clock),
     requestDeletion: new RequestDataDeletionUseCase(deletions, ids, clock),
@@ -201,6 +195,7 @@ async function anaPlayed(ports: ReturnType<typeof setUp>): Promise<void> {
   await ports.likes.like({
     identity: 'uid-ana',
     dilemmaId: 'TestDilemma',
+    version: 1,
     seal: {
       gameConsentVersion: '2',
       researchConsentVersion: null,

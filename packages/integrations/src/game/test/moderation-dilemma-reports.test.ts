@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ReceiveDilemmaReportUseCase,
   ReceiveNicknameReportUseCase,
-  type ModeratedDilemmas,
 } from '@thelever-app/moderation';
 import { InMemoryIssueRepository, InMemoryOutbox } from '@thelever-app/moderation/in-memory';
 import { ModerationDilemmaReports } from '../moderation-dilemma-reports.ts';
@@ -10,25 +9,13 @@ import { ModerationNicknameReports } from '../moderation-nickname-reports.ts';
 
 const AT = new Date('2026-11-21T10:00:00Z');
 
-/** Dilemmas, as Moderation sees them: nothing to find, hide or withdraw here. */
-const NO_DILEMMAS: ModeratedDilemmas = {
-  dilemmaOf: async () => null,
-  familyOf: async (dilemmaId) => [dilemmaId],
-  textOf: async () => null,
-  hide: async () => {},
-  restore: async () => {},
-  withdraw: async () => {},
-  approve: async () => false,
-  reject: async () => false,
-};
-
 function moderation() {
   const issues = new InMemoryIssueRepository();
   let next = 1;
   const ports = {
     issues,
     outbox: new InMemoryOutbox(),
-    dilemmas: NO_DILEMMAS,
+    dilemmas: { hide: async () => {} },
     idGenerator: { generate: () => `TestId${next++}` },
   };
   return {

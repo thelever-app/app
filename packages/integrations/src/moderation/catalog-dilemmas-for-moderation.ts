@@ -1,10 +1,12 @@
 import {
+  type BlockCreatorOf,
   type FindDilemmaFamily,
   type FindDilemmaOfReference,
   type GetDilemmas,
   type ModerateDilemma,
   type ApproveDilemmaVersion,
   type RejectDilemmaVersion,
+  type UnblockCreator,
 } from '@thelever-app/dilemmas/published';
 import type { ModeratedDilemmas, RejectionReasons } from '@thelever-app/moderation';
 
@@ -20,6 +22,8 @@ export class CatalogDilemmasForModeration implements ModeratedDilemmas {
   readonly #approveVersion: ApproveDilemmaVersion;
   readonly #rejectVersion: RejectDilemmaVersion;
   readonly #findDilemmaFamily: FindDilemmaFamily;
+  readonly #blockCreatorOf: BlockCreatorOf;
+  readonly #unblockCreator: UnblockCreator;
 
   constructor(ports: {
     readonly findDilemmaOfReference: FindDilemmaOfReference;
@@ -28,6 +32,8 @@ export class CatalogDilemmasForModeration implements ModeratedDilemmas {
     readonly approveVersion: ApproveDilemmaVersion;
     readonly rejectVersion: RejectDilemmaVersion;
     readonly findDilemmaFamily: FindDilemmaFamily;
+    readonly blockCreatorOf: BlockCreatorOf;
+    readonly unblockCreator: UnblockCreator;
   }) {
     this.#findDilemmaOfReference = ports.findDilemmaOfReference;
     this.#getDilemmas = ports.getDilemmas;
@@ -35,6 +41,8 @@ export class CatalogDilemmasForModeration implements ModeratedDilemmas {
     this.#approveVersion = ports.approveVersion;
     this.#rejectVersion = ports.rejectVersion;
     this.#findDilemmaFamily = ports.findDilemmaFamily;
+    this.#blockCreatorOf = ports.blockCreatorOf;
+    this.#unblockCreator = ports.unblockCreator;
   }
 
   async approve(dilemmaId: string, version: number): Promise<boolean> {
@@ -43,6 +51,14 @@ export class CatalogDilemmasForModeration implements ModeratedDilemmas {
 
   async reject(dilemmaId: string, version: number, reasons: RejectionReasons): Promise<boolean> {
     return this.#rejectVersion.execute({ dilemmaId, version, rejection: reasons });
+  }
+
+  async blockCreatorOf(dilemmaId: string, reasons: RejectionReasons): Promise<string | null> {
+    return this.#blockCreatorOf.execute({ dilemmaId, reasons });
+  }
+
+  async unblockCreator(identity: string): Promise<void> {
+    await this.#unblockCreator.execute(identity);
   }
 
   async familyOf(dilemmaId: string): Promise<readonly string[]> {
