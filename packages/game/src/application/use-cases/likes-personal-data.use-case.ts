@@ -3,6 +3,8 @@ import type { DilemmaLikes } from '../ports/dilemma-likes.port.ts';
 /** A like as the file a player downloads shows it. */
 export interface LikeData {
   readonly dilemmaId: string;
+  /** The version they liked. */
+  readonly version: number;
   readonly givenIn: 'game' | 'catalog';
   readonly at: string;
 }
@@ -26,8 +28,9 @@ export class ExportLikesUseCase implements ExportLikes {
   async execute(identity: string): Promise<readonly LikeData[] | undefined> {
     const likes = await this.#likes.likesOf(identity);
     if (likes.length === 0) return undefined;
-    return likes.map(({ dilemmaId, givenIn, at }) => ({
+    return likes.map(({ dilemmaId, version, givenIn, at }) => ({
       dilemmaId,
+      version,
       givenIn,
       at: at.toISOString(),
     }));

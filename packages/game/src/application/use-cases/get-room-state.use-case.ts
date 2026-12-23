@@ -244,7 +244,10 @@ export class GetRoomStateUseCase {
       .filter((dilemma) => !dilemma.private)
       .map(({ dilemmaId }) => dilemmaId);
     if (publicIds.length > 0) {
-      searches.push({ ...common, dilemmaIds: publicIds, status: 'in-catalog' });
+      // One still in exploration too: its creator may put it, and so may a game sent with it.
+      for (const status of ['in-catalog', 'in-exploration'] as const) {
+        searches.push({ ...common, dilemmaIds: publicIds, status });
+      }
     }
     const privateIds = new Map<string, string[]>();
     for (const dilemma of chosen) {
@@ -254,7 +257,7 @@ export class GetRoomStateUseCase {
       }
     }
     for (const [creator, dilemmaIds] of privateIds) {
-      searches.push({ ...common, dilemmaIds, status: 'private', creator });
+      searches.push({ ...common, dilemmaIds, status: 'own', creator });
     }
     const found = (
       await Promise.all(

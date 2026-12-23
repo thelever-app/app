@@ -259,7 +259,7 @@ export class GetLeagueUseCase {
         order.includes(playerId),
       ),
       points: inTheLeague(reveal.points),
-      youLiked: await this.#likes.hasLiked(identity, day.dilemma.dilemmaId),
+      youLiked: await this.#likes.hasLiked(identity, day.dilemma.dilemmaId, day.dilemma.version),
     };
   }
 }

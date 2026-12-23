@@ -42,7 +42,7 @@ export class CachedDilemmaCatalog implements DilemmaCatalog {
     return this.#catalog.search(criteria, page);
   }
 
-  likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+  likeableFromCatalog(dilemmaId: string, identity: string): Promise<number | null> {
     return this.#catalog.likeableFromCatalog(dilemmaId, identity);
   }
 

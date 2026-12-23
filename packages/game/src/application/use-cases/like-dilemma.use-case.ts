@@ -60,6 +60,7 @@ export class LikeDilemmaUseCase {
     await this.#likes.like({
       identity: player.identity,
       dilemmaId: round.dilemmaId,
+      version: game.dilemmas[position]!.version,
       seal: await this.#sealProvider.sealFor(player.identity),
       at: this.#clock.now(),
     });

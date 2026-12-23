@@ -145,9 +145,27 @@ describe('MergeIdentityUseCase', () => {
     // Arrange
     const { merge, likes } = await setUp();
     const seal = { ...SEAL_BEFORE_FIRST_ACCESS, underEighteen: false };
-    await likes.like({ identity: 'TestLuisAccount', dilemmaId: 'TestBoth', seal, at: AT });
-    await likes.like({ identity: 'TestLuisIdentity', dilemmaId: 'TestBoth', seal, at: AT });
-    await likes.like({ identity: 'TestLuisIdentity', dilemmaId: 'TestDevice', seal, at: AT });
+    await likes.like({
+      identity: 'TestLuisAccount',
+      dilemmaId: 'TestBoth',
+      version: 1,
+      seal,
+      at: AT,
+    });
+    await likes.like({
+      identity: 'TestLuisIdentity',
+      dilemmaId: 'TestBoth',
+      version: 1,
+      seal,
+      at: AT,
+    });
+    await likes.like({
+      identity: 'TestLuisIdentity',
+      dilemmaId: 'TestDevice',
+      version: 1,
+      seal,
+      at: AT,
+    });
 
     // Act
     await merge.execute({ from: 'TestLuisIdentity', into: 'TestLuisAccount' });

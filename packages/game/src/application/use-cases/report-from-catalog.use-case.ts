@@ -48,7 +48,7 @@ export class ReportFromCatalogUseCase {
     if (!(DILEMMA_LANGUAGES as readonly string[]).includes(language)) {
       throw new InvalidReportLanguageError(language);
     }
-    if (!(await this.#dilemmaCatalog.likeableFromCatalog(dilemmaId, identity))) {
+    if ((await this.#dilemmaCatalog.likeableFromCatalog(dilemmaId, identity)) === null) {
       throw new DilemmaNotFoundError(dilemmaId);
     }
     const [dilemma] = await this.#dilemmaCatalog.findOptionIds([dilemmaId]);

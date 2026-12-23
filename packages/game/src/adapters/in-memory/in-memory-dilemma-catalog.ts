@@ -52,6 +52,9 @@ export interface InMemoryDilemma extends Omit<DilemmaContent, 'language' | 'cate
 export type InMemoryDilemmaStatus =
   'in-catalog' | 'in-exploration' | 'private' | 'hidden-by-reports' | 'withdrawn';
 
+/** Those its creator can put in a round. */
+const PLAYABLE: readonly InMemoryDilemmaStatus[] = ['private', 'in-exploration', 'in-catalog'];
+
 /** A fixed set of dilemmas, at their first version and with their translations, for unit and acceptance tests. */
 export class InMemoryDilemmaCatalog implements DilemmaCatalog {
   readonly #dilemmas: Map<string, Required<InMemoryDilemma>>;
@@ -154,10 +157,10 @@ export class InMemoryDilemmaCatalog implements DilemmaCatalog {
     };
   }
 
-  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<number | null> {
     const dilemma = this.#dilemmas.get(dilemmaId);
-    if (!dilemma || dilemma.creator === identity) return false;
-    return dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration';
+    // Every dilemma here is at its first version.
+    return dilemma?.status === 'in-catalog' && dilemma.creator !== identity ? 1 : null;
   }
 
   /** The dilemmas that match, in the order they were given. */
@@ -172,8 +175,9 @@ export class InMemoryDilemmaCatalog implements DilemmaCatalog {
           [dilemma.text, ...dilemma.tags].some((field) => field.toLowerCase().includes(text)) &&
           dilemma.minimumAge <= criteria.maximumMinimumAge &&
           dilemma.language === criteria.language &&
-          dilemma.status === criteria.status &&
-          (criteria.status !== 'private' || dilemma.creator === criteria.creator) &&
+          (criteria.status === 'own'
+            ? dilemma.creator === criteria.creator && PLAYABLE.includes(dilemma.status)
+            : dilemma.status === criteria.status) &&
           (criteria.includeCompromising || !dilemma.compromising),
       )
       .map((dilemma) => ({

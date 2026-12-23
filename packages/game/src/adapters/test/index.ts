@@ -5,6 +5,7 @@
  */
 export { describeRoomRepositoryContract } from './room-repository.contract.ts';
 export { describeGameRepositoryContract } from './game-repository.contract.ts';
+export { describeDilemmaLikesContract } from './dilemma-likes.contract.ts';
 export { CONTRACT_DILEMMAS, describeDilemmaCatalogContract } from './dilemma-catalog.contract.ts';
 export {
   describeSentGameRepositoryContract,

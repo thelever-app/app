@@ -55,13 +55,13 @@ export interface PublicDilemmaSearch {
 }
 
 /**
- * Which dilemmas to look for: public ones, or the private dilemmas of their creator that can be
- * played, at their last approved version.
+ * Which dilemmas to look for: public ones; or, of the player who created them, their own that can
+ * be played, private or public, at the version games play.
  */
 export type DilemmaSearch =
   | PublicDilemmaSearch
   | (Omit<PublicDilemmaSearch, 'status'> & {
-      readonly status: 'private';
+      readonly status: 'own';
       /** The identity of the player who created them. */
       readonly creator: string;
     });
@@ -127,8 +127,8 @@ export interface DilemmaCatalog {
    */
   search(criteria: DilemmaSearch, page: SearchPage): Promise<CatalogPage>;
   /**
-   * Whether the identity can like or report the dilemma from the catalog: one of the general
-   * catalog or in exploration that it did not create.
+   * The version of the dilemma the identity would like or report from the catalog: one of the
+   * general catalog that it did not create; null for any other.
    */
-  likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean>;
+  likeableFromCatalog(dilemmaId: string, identity: string): Promise<number | null>;
 }

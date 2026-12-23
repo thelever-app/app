@@ -52,27 +52,26 @@ function setUp() {
 }
 
 describe('LikeFromCatalogUseCase', () => {
-  it.each(['TestDilemmaInCatalog', 'TestDilemmaInExploration'])(
-    'should keep a like given from the catalog to the public dilemma %s',
-    async (dilemmaId) => {
-      // Arrange
-      const { likes, likeFromCatalog } = setUp();
+  it('should keep a like given from the catalog to a public dilemma, at its version', async () => {
+    // Arrange
+    const dilemmaId = 'TestDilemmaInCatalog';
+    const { likes, likeFromCatalog } = setUp();
 
-      // Act
-      await likeFromCatalog.execute({ identity: 'TestAnaIdentity', dilemmaId, liked: true });
+    // Act
+    await likeFromCatalog.execute({ identity: 'TestAnaIdentity', dilemmaId, liked: true });
 
-      // Assert
-      expect(likes.likes).toEqual([
-        {
-          identity: 'TestAnaIdentity',
-          dilemmaId,
-          seal: SEAL_BEFORE_FIRST_ACCESS,
-          at: new Date('2026-12-18T10:00:00Z'),
-          givenIn: 'catalog',
-        },
-      ]);
-    },
-  );
+    // Assert
+    expect(likes.likes).toEqual([
+      {
+        identity: 'TestAnaIdentity',
+        dilemmaId,
+        version: 1,
+        seal: SEAL_BEFORE_FIRST_ACCESS,
+        at: new Date('2026-12-18T10:00:00Z'),
+        givenIn: 'catalog',
+      },
+    ]);
+  });
 
   it('should take back the like the identity gave from the catalog', async () => {
     // Arrange
@@ -93,6 +92,7 @@ describe('LikeFromCatalogUseCase', () => {
     const like = { identity: 'TestAnaIdentity', dilemmaId: 'TestDilemmaInCatalog' };
     await likes.like({
       ...like,
+      version: 1,
       seal: SEAL_BEFORE_FIRST_ACCESS,
       at: new Date('2026-12-17T10:00:00Z'),
     });
@@ -105,6 +105,7 @@ describe('LikeFromCatalogUseCase', () => {
     expect(likes.likes).toEqual([
       {
         ...like,
+        version: 1,
         seal: SEAL_BEFORE_FIRST_ACCESS,
         at: new Date('2026-12-17T10:00:00Z'),
         givenIn: 'game',
@@ -115,6 +116,7 @@ describe('LikeFromCatalogUseCase', () => {
   it.each([
     ['one the identity created', 'TestDilemmaOfAna'],
     ['a private one', 'TestPrivateDilemma'],
+    ['one in exploration', 'TestDilemmaInExploration'],
     ['one out of the catalog', 'TestWithdrawnDilemma'],
   ])('should refuse a like from the catalog to %s', async (_case, dilemmaId) => {
     // Arrange

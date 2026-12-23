@@ -11,18 +11,21 @@ async function setUp() {
   await likes.like({
     identity: 'TestAnaIdentity',
     dilemmaId: 'TestDilemma2',
+    version: 1,
     seal: SEAL_BEFORE_FIRST_ACCESS,
     at: new Date('2026-11-23T11:00:00Z'),
   });
   await likes.like({
     identity: 'TestAnaIdentity',
     dilemmaId: 'TestDilemma1',
+    version: 1,
     seal: SEAL_BEFORE_FIRST_ACCESS,
     at: new Date('2026-11-23T10:00:00Z'),
   });
   await likes.like({
     identity: 'TestLuisIdentity',
     dilemmaId: 'TestDilemma1',
+    version: 1,
     seal: SEAL_BEFORE_FIRST_ACCESS,
     at: new Date('2026-11-23T10:00:00Z'),
   });
@@ -40,8 +43,8 @@ describe('ExportLikesUseCase', () => {
 
     // Act & Assert
     expect(await exportLikes.execute('TestAnaIdentity')).toEqual([
-      { dilemmaId: 'TestDilemma1', givenIn: 'game', at: '2026-11-23T10:00:00.000Z' },
-      { dilemmaId: 'TestDilemma2', givenIn: 'game', at: '2026-11-23T11:00:00.000Z' },
+      { dilemmaId: 'TestDilemma1', version: 1, givenIn: 'game', at: '2026-11-23T10:00:00.000Z' },
+      { dilemmaId: 'TestDilemma2', version: 1, givenIn: 'game', at: '2026-11-23T11:00:00.000Z' },
     ]);
     expect(await exportLikes.execute('TestMartaIdentity')).toBeUndefined();
   });

@@ -78,9 +78,9 @@ class CountingCatalog implements DilemmaCatalog {
     return { dilemmas: [] };
   }
 
-  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<number | null> {
     this.asked.push(['likeable', dilemmaId, identity]);
-    return true;
+    return 1;
   }
 }
 
@@ -254,7 +254,7 @@ describe('CachedDilemmaCatalog', () => {
     const likeable = await cached.likeableFromCatalog('TestDilemma1', 'TestAnaIdentity');
 
     // Assert
-    expect(likeable).toBe(true);
+    expect(likeable).toBe(1);
     expect(inner.asked).toEqual([
       ['likeable', 'TestDilemma1', 'TestAnaIdentity'],
       ['likeable', 'TestDilemma1', 'TestAnaIdentity'],

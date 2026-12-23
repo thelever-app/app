@@ -34,9 +34,8 @@ export class LikeFromCatalogUseCase {
   }
 
   async execute({ identity, dilemmaId, liked }: LikeFromCatalogInput): Promise<void> {
-    if (!(await this.#dilemmaCatalog.likeableFromCatalog(dilemmaId, identity))) {
-      throw new DilemmaNotLikeableError(dilemmaId);
-    }
+    const version = await this.#dilemmaCatalog.likeableFromCatalog(dilemmaId, identity);
+    if (version === null) throw new DilemmaNotLikeableError(dilemmaId);
     if (!liked) {
       await this.#likes.unlikeFromCatalog(identity, dilemmaId);
       return;
@@ -44,6 +43,7 @@ export class LikeFromCatalogUseCase {
     await this.#likes.likeFromCatalog({
       identity,
       dilemmaId,
+      version,
       seal: await this.#seals.sealFor(identity),
       at: this.#clock.now(),
     });

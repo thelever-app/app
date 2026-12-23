@@ -37,6 +37,7 @@ export type {
 export type { EmptyRoundsWith } from './application/use-cases/empty-rounds-with.use-case.ts';
 export type { AnyDilemmaInPlay } from './application/use-cases/any-dilemma-in-play.use-case.ts';
 export type {
+  CountedDilemma,
   PlayedVersion,
   DilemmaPlayCounts,
 } from './application/ports/dilemma-play-queries.port.ts';
