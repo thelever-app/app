@@ -20,4 +20,5 @@ export { InMemoryWorldPointsRepository } from './in-memory-world-points-reposito
 export { InMemoryWorldNicknameRepository } from './in-memory-world-nickname-repository.ts';
 export { RecordingWorldNicknameReports } from './recording-world-nickname-reports.ts';
 export { ScriptedDilemmaReviewer } from './scripted-dilemma-reviewer.ts';
+export { InMemoryBlockedCreators } from './in-memory-blocked-creators.ts';
 export { InMemoryDailyRequests } from './in-memory-daily-requests.ts';

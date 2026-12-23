@@ -4,7 +4,8 @@ import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
 import type { CatalogQueries } from '../ports/catalog-queries.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { DilemmaContent } from '../ports/dilemma-queries.port.ts';
-import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
+import type { PlayedDilemmas, PlayerLike } from '../ports/played-dilemmas.port.ts';
+import { likedIn } from '../public-counts.ts';
 
 export interface ExploreCatalogInput {
   /** Who explores, if they have an identity: their own dilemmas and their likes are marked. */
@@ -98,7 +99,7 @@ export class ExploreCatalogUseCase {
       },
       { size: input.size, ...(input.after !== undefined && { after: input.after }) },
     );
-    const [own, liked] = await this.#marksFor(input.identity);
+    const [own, likes] = await this.#marksFor(input.identity);
     return {
       dilemmas: summaries.map((summary) => ({
         dilemmaId: summary.id,
@@ -112,7 +113,7 @@ export class ExploreCatalogUseCase {
         hasGap: summary.hasGap,
         optionCount: summary.optionCount,
         own: own.has(summary.originalId),
-        liked: liked.get(summary.id) ?? null,
+        liked: likedIn(likes, summary),
       })),
       total,
       categories,
@@ -120,18 +121,15 @@ export class ExploreCatalogUseCase {
     };
   }
 
-  /** The originals the player created and where they liked each dilemma; nothing without an identity. */
+  /** The originals the player created and their likes; nothing without an identity. */
   async #marksFor(
     identity: string | undefined,
-  ): Promise<[ReadonlySet<string>, ReadonlyMap<string, 'game' | 'catalog'>]> {
-    if (identity === undefined) return [new Set(), new Map()];
+  ): Promise<[ReadonlySet<string>, readonly PlayerLike[]]> {
+    if (identity === undefined) return [new Set(), []];
     const [created, likes] = await Promise.all([
       this.#dilemmaRepository.findCreatedBy(identity),
       this.#played.likesOf(identity),
     ]);
-    return [
-      new Set(created.map(({ id }) => id)),
-      new Map(likes.map(({ dilemmaId, givenIn }) => [dilemmaId, givenIn])),
-    ];
+    return [new Set(created.map(({ id }) => id)), likes];
   }
 }

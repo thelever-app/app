@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryBlockedCreators } from '../../../adapters/in-memory/in-memory-blocked-creators.ts';
 import { InMemoryDailyRequests } from '../../../adapters/in-memory/in-memory-daily-requests.ts';
 import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-memory-daily-reminder-repository.ts';
 import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
@@ -694,6 +695,7 @@ describe('the world ranking and the data of the player', () => {
         world.points,
         world.nicknames,
         new InMemoryDilemmaRepository(),
+        new InMemoryBlockedCreators(),
       ),
       erase: new EraseDilemmasDataUseCase(
         world.results,
@@ -703,6 +705,7 @@ describe('the world ranking and the data of the player', () => {
         world.nicknames,
         { deleteAllOf: async () => {} },
         new InMemoryDailyRequests(),
+        new InMemoryBlockedCreators(),
       ),
       leave: new ForgetWorldRankingOfUseCase(world.points, world.nicknames),
       merge: new MergeIdentityUseCase(

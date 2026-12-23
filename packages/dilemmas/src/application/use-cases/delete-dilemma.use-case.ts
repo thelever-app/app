@@ -3,7 +3,7 @@ import { DilemmaInPlayError } from '../errors/dilemma-in-play.error.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PrivateDilemmaRounds } from '../ports/private-dilemma-rounds.port.ts';
 import type { ReportedDilemmas } from '../ports/reported-dilemmas.port.ts';
-import { privateDilemmaOf } from '../private-dilemmas.ts';
+import { ownDilemmaOf } from '../private-dilemmas.ts';
 
 export interface DeleteDilemmaInput {
   readonly identity: string;
@@ -11,10 +11,10 @@ export interface DeleteDilemmaInput {
 }
 
 /**
- * A player deletes a private dilemma, with its translations, and the rounds of the open rooms that
- * had it are left empty. One someone reported is withdrawn instead, and no longer theirs: the
- * version reported is kept for the report. One a game of an open room plays is not deleted until
- * the room closes, since the game reads it.
+ * A player deletes a dilemma, with its translations, and the rounds of the open rooms that had it
+ * are left empty. A public one, or one someone reported, is withdrawn instead, and no longer theirs:
+ * its versions are kept for the games that played them and for the report. A private one a game of an
+ * open room plays is not deleted until the room closes, since the game reads it.
  */
 export class DeleteDilemmaUseCase {
   readonly #repository: DilemmaRepository;
@@ -32,23 +32,31 @@ export class DeleteDilemmaUseCase {
   }
 
   async execute({ identity, dilemmaId }: DeleteDilemmaInput): Promise<void> {
-    await this.#delete(await privateDilemmaOf(this.#repository, identity, dilemmaId));
+    await this.#delete(await ownDilemmaOf(this.#repository, identity, dilemmaId));
   }
 
   /**
-   * Every private dilemma of the player, as when they delete their data: while a game plays one, it
+   * Every dilemma of the player, as when they delete their data: the private ones are deleted, and
+   * the public ones stay where they are without their author. While a game plays a private one, it
    * throws DilemmaInPlayError, so that the deletion is tried again.
    */
   async deleteAllOf(identity: string): Promise<void> {
     for (const dilemma of await this.#repository.findCreatedBy(identity)) {
-      if (dilemma.isPrivateOf(identity)) await this.#delete(dilemma);
+      if (dilemma.visibility === 'private') {
+        await this.#delete(dilemma);
+        continue;
+      }
+      for (const member of [dilemma, ...(await this.#repository.findTranslationsOf(dilemma.id))]) {
+        member.unlink();
+        await this.#repository.save(member);
+      }
     }
   }
 
   async #delete(original: Dilemma): Promise<void> {
     const family = [...(await this.#repository.findTranslationsOf(original.id)), original];
     const ids = family.map(({ id }) => id);
-    if (await this.#reports.anyReported(ids)) {
+    if (original.visibility === 'public' || (await this.#reports.anyReported(ids))) {
       for (const dilemma of family) {
         dilemma.withdrawAndUnlink();
         await this.#repository.save(dilemma);

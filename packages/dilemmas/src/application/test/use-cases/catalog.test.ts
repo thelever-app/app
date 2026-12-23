@@ -8,6 +8,7 @@ import { FixedIdGenerator } from '../../../domain/test/support/fixed-id-generato
 import { DilemmaNotFoundError } from '../../errors/dilemma-not-found.error.ts';
 import { DilemmaOnlyForAdultsError } from '../../errors/dilemma-only-for-adults.error.ts';
 import type {
+  CountedDilemma,
   LikesAndAnswers,
   PlayCounts,
   PlayedDilemmas,
@@ -30,6 +31,7 @@ class ScriptedPlayedDilemmas implements PlayedDilemmas {
   readonly countsAsked: PlayedVersion[][] = [];
   readonly likesAndAnswers = new Map<string, Omit<LikesAndAnswers, 'dilemmaId'>>();
   readonly likes = new Map<string, PlayerLike[]>();
+  readonly counted: CountedDilemma[] = [];
 
   async countsOf(current: readonly PlayedVersion[]): Promise<PlayCounts> {
     this.countsAsked.push([...current]);
@@ -37,8 +39,11 @@ class ScriptedPlayedDilemmas implements PlayedDilemmas {
     return (only && others.length === 0 && this.countsOfOne.get(only.dilemmaId)) || this.counts;
   }
 
-  async likesAndAnswersOf(dilemmaIds: readonly string[]): Promise<readonly LikesAndAnswers[]> {
-    return dilemmaIds.map((dilemmaId) => ({
+  async likesAndAnswersOf(
+    dilemmas: readonly CountedDilemma[],
+  ): Promise<readonly LikesAndAnswers[]> {
+    this.counted.push(...dilemmas);
+    return dilemmas.map(({ dilemmaId }) => ({
       dilemmaId,
       ...(this.likesAndAnswers.get(dilemmaId) ?? { gameLikes: 0, catalogLikes: 0, answers: 0 }),
     }));
@@ -112,41 +117,39 @@ async function setUp(...dilemmas: Dilemma[]) {
     getCatalogDilemma: new GetCatalogDilemmaUseCase(repository, played, worldResults),
     voteAlone: new VoteAloneUseCase(repository, worldResults),
     preview: new GetDilemmaPreviewUseCase(repository),
-    listMine: new ListMyDilemmasUseCase(repository, played),
-    getMine: new GetMyDilemmaUseCase(repository, played, worldResults),
+    listMine: new ListMyDilemmasUseCase(repository, played, 50),
+    getMine: new GetMyDilemmaUseCase(repository, played, worldResults, 50),
   };
 }
 
 const IN_SPANISH = { language: 'es', underEighteen: false, size: 20 } as const;
 
 describe('LikeableFromCatalogUseCase', () => {
-  it('should let a player like a public dilemma of the general catalog or in exploration', async () => {
+  it('should let a player like a public dilemma of the general catalog', async () => {
     // Arrange
-    const { likeable } = await setUp(
-      dilemma('TestInCatalog'),
-      dilemma('TestInExploration', { status: 'in-exploration' }),
-    );
+    const { likeable } = await setUp(dilemma('TestDilemma'));
 
     // Act & Assert
-    for (const dilemmaId of ['TestInCatalog', 'TestInExploration']) {
-      expect(await likeable.execute({ dilemmaId, identity: 'TestAnaIdentity' })).toBe(true);
-    }
+    expect(await likeable.execute({ dilemmaId: 'TestDilemma', identity: 'TestAnaIdentity' })).toBe(
+      1,
+    );
   });
 
   it.each([
     ['one the player created', dilemma('TestDilemma', { creator: 'TestAnaIdentity' })],
     ['a private one', dilemma('TestDilemma', { visibility: 'private', creator: 'TestLuis' })],
     ['one withdrawn', dilemma('TestDilemma', { status: 'withdrawn' })],
+    ['one in exploration', dilemma('TestDilemma', { status: 'in-exploration' })],
   ])('should not let a player like %s from the catalog', async (_case, found) => {
     // Arrange
     const { likeable } = await setUp(found);
 
     // Act & Assert
     expect(await likeable.execute({ dilemmaId: 'TestDilemma', identity: 'TestAnaIdentity' })).toBe(
-      false,
+      null,
     );
     expect(await likeable.execute({ dilemmaId: 'TestMissing', identity: 'TestAnaIdentity' })).toBe(
-      false,
+      null,
     );
   });
 });
@@ -252,6 +255,36 @@ describe('ExploreCatalogUseCase', () => {
     expect(page).toEqual({ dilemmas: [], total: 0, categories: 0 });
   });
 
+  it('should mark only the likes of the current version of a dilemma of a player, and of any of one of the curated catalog', async () => {
+    // Arrange
+    const { explore, played } = await setUp(
+      dilemma('TestOfAPlayer', { creator: 'TestLuis' }),
+      dilemma('TestOfAnother', { creator: 'TestLuis' }),
+      dilemma('dlm-1'),
+    );
+    played.likes.set('TestAnaIdentity', [
+      { dilemmaId: 'TestOfAPlayer', version: 2, givenIn: 'game' },
+      { dilemmaId: 'TestOfAnother', version: 1, givenIn: 'game' },
+      { dilemmaId: 'dlm-1', version: 2, givenIn: 'game' },
+    ]);
+
+    // Act
+    const { dilemmas } = await explore.execute({
+      ...IN_SPANISH,
+      identity: 'TestAnaIdentity',
+      order: 'best',
+    });
+
+    // Assert
+    expect(new Map(dilemmas.map(({ dilemmaId, liked }) => [dilemmaId, liked]))).toEqual(
+      new Map([
+        ['TestOfAPlayer', null],
+        ['TestOfAnother', 'game'],
+        ['dlm-1', 'game'],
+      ]),
+    );
+  });
+
   it('should give what a row shows of each dilemma, compromising ones included, with its marks for the player', async () => {
     // Arrange
     const { explore, played } = await setUp(
@@ -260,8 +293,8 @@ describe('ExploreCatalogUseCase', () => {
       dilemma('dlm-3'),
     );
     played.likes.set('TestAnaIdentity', [
-      { dilemmaId: 'dlm-1', givenIn: 'catalog' },
-      { dilemmaId: 'dlm-3', givenIn: 'game' },
+      { dilemmaId: 'dlm-1', version: 1, givenIn: 'catalog' },
+      { dilemmaId: 'dlm-3', version: 1, givenIn: 'game' },
     ]);
 
     // Act
@@ -453,7 +486,9 @@ describe('GetCatalogDilemmaUseCase', () => {
     };
     played.likesAndAnswers.set('dlm-1', { gameLikes: 3, catalogLikes: 1, answers: 20 });
     played.likesAndAnswers.set('dlm-1-en', { gameLikes: 1, catalogLikes: 0, answers: 10 });
-    played.likes.set('TestAnaIdentity', [{ dilemmaId: 'dlm-1-en', givenIn: 'catalog' }]);
+    played.likes.set('TestAnaIdentity', [
+      { dilemmaId: 'dlm-1-en', version: 1, givenIn: 'catalog' },
+    ]);
     await worldResults.countVote('TestMartaIdentity', {
       dilemmaId: 'dlm-1',
       version: 1,
@@ -528,6 +563,7 @@ describe('GetCatalogDilemmaUseCase', () => {
   it.each([
     ['a private one', dilemma('dlm-1', { visibility: 'private', creator: 'TestLuisIdentity' })],
     ['one withdrawn', dilemma('dlm-1', { status: 'withdrawn' })],
+    ['one in exploration', dilemma('dlm-1', { status: 'in-exploration' })],
   ])('should not find %s', async (_case, found) => {
     // Arrange
     const { getCatalogDilemma } = await setUp(found);
@@ -553,7 +589,7 @@ describe('Voting alone from the catalog', () => {
   it('should count the vote alone of a player of 18 or over to a dilemma for adults or compromising', async () => {
     // Arrange
     const { voteAlone, preview, worldResults } = await setUp(
-      dilemma('dlm-1', { minimumAge: 18, compromising: true, status: 'in-exploration' }),
+      dilemma('dlm-1', { minimumAge: 18, compromising: true }),
     );
     const fromCatalog = { underEighteen: false };
 
@@ -666,7 +702,7 @@ describe('The public dilemmas of their creator', () => {
       games: 5,
       answers: 33,
       reactions: [{ reaction: '🔥', count: 3 }],
-      currentAnswers: Array.from({ length: 33 }, () => 0),
+      currentAnswers: Array.from({ length: 33 }, (_, index) => index % 2),
     };
     played.countsOfOne.set('dlm-1', {
       games: 3,
@@ -698,7 +734,7 @@ describe('The public dilemmas of their creator', () => {
       games: 5,
       answers: 34,
       topReactions: [{ reaction: '🔥', count: 3 }],
-      voteSplit: null,
+      voteSplit: { answers: 20, percentages: [50, 50] },
       byLanguage: [
         {
           language: 'es',

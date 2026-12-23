@@ -9,9 +9,9 @@ describeCatalogQueriesContract('InMemoryCatalogQueries', async () => {
   return {
     repository,
     queries: new InMemoryCatalogQueries(repository, {
-      likesAndAnswersOf: async (dilemmaIds) =>
-        dilemmaIds.map(
-          (dilemmaId) =>
+      likesAndAnswersOf: async (dilemmas) =>
+        dilemmas.map(
+          ({ dilemmaId }) =>
             played.get(dilemmaId) ?? { dilemmaId, gameLikes: 0, catalogLikes: 0, answers: 0 },
         ),
     }),

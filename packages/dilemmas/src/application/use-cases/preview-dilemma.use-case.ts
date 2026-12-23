@@ -4,10 +4,12 @@ import type {
   ReviewReason,
   SpellingCorrection,
 } from '../ports/dilemma-reviewer.port.ts';
+import type { BlockedCreators } from '../ports/blocked-creators.port.ts';
 import type { Clock } from '../ports/clock.port.ts';
 import type { DailyRequests } from '../ports/daily-requests.port.ts';
 import type { RecentReviews } from '../ports/recent-reviews.port.ts';
 import { contentKey, reviewOf, takeDailyRequest } from '../private-dilemmas.ts';
+import { ensureNotBlocked } from '../publishing.ts';
 
 export interface PreviewDilemmaInput {
   readonly identity: string;
@@ -37,6 +39,7 @@ export interface PreviewDilemmaOutput {
 export class PreviewDilemmaUseCase {
   readonly #reviewer: DilemmaReviewer;
   readonly #recentReviews: RecentReviews;
+  readonly #blockedCreators: BlockedCreators;
   readonly #dailyRequests: DailyRequests;
   readonly #clock: Clock;
   readonly #dailyLimit: number;
@@ -45,12 +48,14 @@ export class PreviewDilemmaUseCase {
   constructor(ports: {
     readonly reviewer: DilemmaReviewer;
     readonly recentReviews: RecentReviews;
+    readonly blockedCreators: BlockedCreators;
     readonly dailyRequests: DailyRequests;
     readonly clock: Clock;
     readonly dailyLimit: number;
   }) {
     this.#reviewer = ports.reviewer;
     this.#recentReviews = ports.recentReviews;
+    this.#blockedCreators = ports.blockedCreators;
     this.#dailyRequests = ports.dailyRequests;
     this.#clock = ports.clock;
     this.#dailyLimit = ports.dailyLimit;
@@ -63,6 +68,7 @@ export class PreviewDilemmaUseCase {
     readerLanguage,
     underEighteen,
   }: PreviewDilemmaInput): Promise<PreviewDilemmaOutput> {
+    await ensureNotBlocked(this.#blockedCreators, identity);
     await takeDailyRequest(
       { dailyRequests: this.#dailyRequests, clock: this.#clock },
       identity,

@@ -45,12 +45,9 @@ export async function openToStartARoom(
   return dilemma;
 }
 
-/** Whether the catalog shows it: public, in the general catalog or in exploration. */
+/** Whether the catalog shows it: public and in the general catalog; one in exploration is only played. */
 export function isInTheCatalog(dilemma: Dilemma): boolean {
-  return (
-    dilemma.visibility === 'public' &&
-    (dilemma.status === 'in-catalog' || dilemma.status === 'in-exploration')
-  );
+  return dilemma.visibility === 'public' && dilemma.status === 'in-catalog';
 }
 
 /**

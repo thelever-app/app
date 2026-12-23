@@ -12,6 +12,7 @@ import type {
 } from '../../application/ports/dilemma-queries.port.ts';
 import type { DilemmaRepository } from '../../application/ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../../application/ports/played-dilemmas.port.ts';
+import { countedOf } from '../../application/public-counts.ts';
 import { Rating } from '../../domain/vos/rating.vo.ts';
 import { hasContent } from './in-memory-dilemma-repository.ts';
 
@@ -79,7 +80,7 @@ export class InMemoryCatalogQueries implements CatalogQueries {
     );
     const originalOf = new Map(families.map(({ id, originalId }) => [id, originalId]));
     const sums = new Map<string, { gameLikes: number; catalogLikes: number; players: number }>();
-    for (const counts of await this.#played.likesAndAnswersOf([...originalOf.keys()])) {
+    for (const counts of await this.#played.likesAndAnswersOf(families.map(countedOf))) {
       const originalId = originalOf.get(counts.dilemmaId)!;
       const sum = sums.get(originalId) ?? { gameLikes: 0, catalogLikes: 0, players: 0 };
       sums.set(originalId, {

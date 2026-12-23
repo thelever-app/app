@@ -10,4 +10,5 @@ export { describeWorldResultRepositoryContract } from './world-result-repository
 export { describeDailyReminderRepositoryContract } from './daily-reminder-repository.contract.ts';
 export { describeWorldPointsRepositoryContract } from './world-points-repository.contract.ts';
 export { describeWorldNicknameRepositoryContract } from './world-nickname-repository.contract.ts';
+export { describeBlockedCreatorsContract } from './blocked-creators.contract.ts';
 export { describeDailyRequestsContract } from './daily-requests.contract.ts';

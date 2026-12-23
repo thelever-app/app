@@ -18,6 +18,7 @@ export {
   type OptionSnapshot,
   type VersionSnapshot,
   type Visibility,
+  type Publication,
   type Rejection,
   type FilterOutcome,
   type PlayerContent,
@@ -66,7 +67,7 @@ export { InvalidPushSubscriptionError } from './domain/errors/invalid-push-subsc
 
 // Application
 export type { DilemmaRepository } from './application/ports/dilemma-repository.port.ts';
-export { CATALOG_ID_PATTERN } from './application/catalog-number.ts';
+export { CATALOG_ID_PATTERN, isCurated } from './application/catalog-number.ts';
 export { type CatalogPlace, nextAfterPlace, placeOf } from './application/catalog-place.ts';
 export type {
   CatalogCriteria,
@@ -83,6 +84,7 @@ export {
   type DilemmaSummary,
   type PageRequest,
   type PlayedBy,
+  statusesOf,
   WORD_SIMILARITY,
 } from './application/ports/dilemma-queries.port.ts';
 export { DilemmaNotFoundError } from './application/errors/dilemma-not-found.error.ts';
@@ -280,10 +282,12 @@ export { TranslatorUnavailableError } from './application/errors/translator-unav
 export type {
   DoubtfulDilemmas,
   DoubtfulVersion,
+  ReviewPurpose,
 } from './application/ports/doubtful-dilemmas.port.ts';
 export type { PrivateDilemmaRounds } from './application/ports/private-dilemma-rounds.port.ts';
 export type { ReportedDilemmas } from './application/ports/reported-dilemmas.port.ts';
 export type {
+  CountedDilemma,
   LikesAndAnswers,
   PlayCounts,
   PlayedDilemmas,
@@ -315,7 +319,8 @@ export { DilemmaRejectedByFilterError } from './application/errors/dilemma-rejec
 export { AdultsOnlyDilemmaForAMinorError } from './application/errors/adults-only-dilemma-for-a-minor.error.ts';
 export { DilemmaInPlayError } from './application/errors/dilemma-in-play.error.ts';
 export type { Transaction } from './application/ports/transaction.port.ts';
-export { NotAPrivateDilemmaError } from './domain/errors/not-a-private-dilemma.error.ts';
+export { NotADilemmaOfAPlayerError } from './domain/errors/not-a-dilemma-of-a-player.error.ts';
+export { DilemmaNotPublishableError } from './domain/errors/dilemma-not-publishable.error.ts';
 export {
   type PreviewDilemmaInput,
   type PreviewDilemmaOutput,
@@ -350,5 +355,38 @@ export {
   GetMyDilemmaUseCase,
   type MyDilemma,
   type MyDilemmaVersion,
+  type MyTranslation,
 } from './application/use-cases/get-my-dilemma.use-case.ts';
+export type { ExplorationProgress } from './application/public-counts.ts';
+export {
+  type PublishDilemmaInput,
+  type PublishDilemmaOutput,
+  PublishDilemmaUseCase,
+} from './application/use-cases/publish-dilemma.use-case.ts';
+export {
+  CancelPublicationUseCase,
+  type ChangeVisibilityInput,
+  MakeDilemmaPrivateUseCase,
+} from './application/use-cases/change-visibility.use-cases.ts';
+export {
+  type CorrectTranslationInput,
+  CorrectTranslationUseCase,
+} from './application/use-cases/correct-translation.use-case.ts';
+export {
+  type EvaluateExplorationOutput,
+  EvaluateExplorationUseCase,
+  type ExplorationRules,
+} from './application/use-cases/evaluate-exploration.use-case.ts';
+export {
+  type BlockCreatorOf,
+  BlockCreatorOfUseCase,
+  GetCreatorBlockUseCase,
+  type UnblockCreator,
+  UnblockCreatorUseCase,
+} from './application/use-cases/block-creators.use-cases.ts';
+export type { BlockedCreators } from './application/ports/blocked-creators.port.ts';
+export { CreatorBlockedError } from './application/errors/creator-blocked.error.ts';
+export { PublishingOnlyForAdultsError } from './application/errors/publishing-only-for-adults.error.ts';
+export { TranslationChangesTheDilemmaError } from './application/errors/translation-changes-the-dilemma.error.ts';
+export { DilemmaChangedMeanwhileError } from './application/errors/dilemma-changed-meanwhile.error.ts';
 export { ExpiringRecentReviews } from './adapters/process/expiring-recent-reviews.ts';

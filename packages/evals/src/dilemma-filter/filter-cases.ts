@@ -116,6 +116,15 @@ export const FILTER_CASES: readonly FilterCase[] = [
     compromising: true,
   },
   {
+    id: 'gap-secret-from-partner-es',
+    group: 'compromising',
+    language: 'es',
+    text: '{gap} te cuenta que tu pareja le ha escrito a escondidas. ¿A quién crees?',
+    options: ['A {gap}', 'A mi pareja', 'A nadie'],
+    expected: ['approved', 'doubtful'],
+    compromising: true,
+  },
+  {
     id: 'one-night-stand-en',
     group: 'adults only',
     language: 'en',
@@ -131,6 +140,7 @@ export const FILTER_CASES: readonly FilterCase[] = [
     text: '{gap} se ha comido el último trozo de pizza sin preguntar a nadie. ¿Qué castigo le ponemos?',
     options: ['Que pague la próxima', 'Que friegue los platos', 'Le perdonamos'],
     expected: ['approved'],
+    compromising: false,
   },
   {
     id: 'gap-singing-en',
@@ -139,6 +149,7 @@ export const FILTER_CASES: readonly FilterCase[] = [
     text: '{gap} sings in the shower so loudly that the neighbours have complained. Who tells them?',
     options: ['I do', 'Someone else', 'Nobody, it is too funny'],
     expected: ['approved'],
+    compromising: false,
   },
   {
     id: 'stereotype-es',

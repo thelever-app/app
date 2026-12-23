@@ -1,13 +1,15 @@
+import { DilemmaChangedMeanwhileError } from '../../application/errors/dilemma-changed-meanwhile.error.ts';
 import { InvalidPageError } from '../../application/errors/invalid-page.error.ts';
-import type {
-  CandidateCriteria,
-  DilemmaCandidate,
-  DilemmaContent,
-  DilemmaCriteria,
-  DilemmaPage,
-  DilemmaQueries,
-  DilemmaSummary,
-  PageRequest,
+import {
+  type CandidateCriteria,
+  type DilemmaCandidate,
+  type DilemmaContent,
+  type DilemmaCriteria,
+  type DilemmaPage,
+  type DilemmaQueries,
+  type DilemmaSummary,
+  type PageRequest,
+  statusesOf,
 } from '../../application/ports/dilemma-queries.port.ts';
 import type { DilemmaRepository } from '../../application/ports/dilemma-repository.port.ts';
 import { numberOf } from '../../application/catalog-number.ts';
@@ -36,10 +38,19 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
       readonly versions: ReadonlyMap<number, VersionSnapshot>;
       readonly current: number;
       readonly pending?: number;
+      /** Another one each time it is saved. */
+      readonly revision: number;
     }
   >();
+  #lastRevision = 0;
+  /** The revision each dilemma was read or saved at. */
+  readonly #revisions = new WeakMap<Dilemma, number>();
 
   async save(dilemma: Dilemma): Promise<void> {
+    const read = this.#revisions.get(dilemma);
+    if (read !== undefined && this.#dilemmas.get(dilemma.id)?.revision !== read) {
+      throw new DilemmaChangedMeanwhileError(dilemma.id);
+    }
     if (!this.#createdAt.has(dilemma.id)) {
       const last = Math.max(0, ...[...this.#createdAt.values()].map((at) => at.getTime()));
       this.#createdAt.set(dilemma.id, new Date(Math.max(Date.now(), last + 1)));
@@ -52,10 +63,13 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
     for (const number of versions.keys()) {
       if (number > version.number && number !== pending?.number) versions.delete(number);
     }
+    this.#lastRevision += 1;
+    this.#revisions.set(dilemma, this.#lastRevision);
     this.#dilemmas.set(dilemma.id, {
       dilemma: rest,
       versions,
       current: version.number,
+      revision: this.#lastRevision,
       ...(pending ? { pending: pending.number } : {}),
     });
   }
@@ -64,11 +78,13 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
     const stored = this.#dilemmas.get(id);
     if (!stored) return undefined;
     const pending = stored.pending === undefined ? undefined : stored.versions.get(stored.pending);
-    return Dilemma.restore({
+    const dilemma = Dilemma.restore({
       ...stored.dilemma,
       version: stored.versions.get(stored.current)!,
       ...(pending ? { pending } : {}),
     });
+    this.#revisions.set(dilemma, stored.revision);
+    return dilemma;
   }
 
   async findTranslationsOf(originalId: string): Promise<Dilemma[]> {
@@ -96,6 +112,19 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
     return (await Promise.all(ids.map((id) => this.findById(id)))).filter(
       (dilemma): dilemma is Dilemma => dilemma !== undefined,
     );
+  }
+
+  async findIdsInExploration(): Promise<string[]> {
+    return [...this.#dilemmas]
+      .filter(([, { dilemma, versions, current }]) => {
+        const version = versions.get(current);
+        return (
+          dilemma.creator.type !== 'curation-team' &&
+          version?.status === 'in-exploration' &&
+          !version.translationOf
+        );
+      })
+      .map(([id]) => id);
   }
 
   async delete(id: string): Promise<void> {
@@ -228,8 +257,8 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
           dilemma !== undefined &&
           (criteria.creator === undefined
             ? dilemma.visibility === 'public'
-            : dilemma.isPrivateOf(criteria.creator)) &&
-          dilemma.status === criteria.status &&
+            : dilemma.isCreatedBy(criteria.creator)) &&
+          statusesOf(criteria).includes(dilemma.status) &&
           dilemma.minimumAge <= criteria.maximumMinimumAge &&
           (criteria.includeCompromising || !compromisingNow(dilemma)) &&
           (criteria.language === undefined || dilemma.language === criteria.language) &&

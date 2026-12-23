@@ -4,8 +4,11 @@ export interface DilemmaRepository {
   /**
    * Adds the current version if it is new and keeps the status, the visibility, the name and
    * the arguments of the current version; the content of a version already saved never changes.
-   * Keeps the changes in review of a private dilemma as a version after the current one, and
+   * Keeps the changes in review of a dilemma of a player as a version after the current one, and
    * deletes any other version after it: changes discarded or rejected.
+   * One read at its current version is only saved if nobody changed or deleted it since:
+   * DilemmaChangedMeanwhileError if someone did, so asking the automatic filter between the two
+   * never undoes what happened meanwhile.
    */
   save(dilemma: Dilemma): Promise<void>;
   /** The dilemma at its current version. */
@@ -23,6 +26,8 @@ export interface DilemmaRepository {
   findTranslationsOf(originalId: string): Promise<Dilemma[]>;
   /** The originals that player created, at their current version, the newest first. */
   findCreatedBy(identity: string): Promise<Dilemma[]>;
+  /** The ids of the originals of players in exploration now, the oldest first. */
+  findIdsInExploration(): Promise<string[]>;
   /** Deletes the dilemma with every version of it. */
   delete(id: string): Promise<void>;
   /**
