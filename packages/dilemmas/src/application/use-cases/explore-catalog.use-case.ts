@@ -1,56 +1,9 @@
 import type { Category } from '../../domain/vos/category.vo.ts';
 import { LanguageVO } from '../../domain/vos/language.vo.ts';
 import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
-import { Rating } from '../../domain/vos/rating.vo.ts';
-import { numberOf } from '../catalog-number.ts';
-import { InvalidPageError } from '../errors/invalid-page.error.ts';
-import type {
-  DilemmaCriteria,
-  DilemmaQueries,
-  DilemmaSummary,
-} from '../ports/dilemma-queries.port.ts';
+import type { CatalogQueries } from '../ports/catalog-queries.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
-
-/** How many dilemmas each read of the search brings, until it has them all. */
-const READ_SIZE = 500;
-
-/** Where a dilemma goes in the order of the catalog: the lowest first, compared part by part. */
-type SortKey = readonly (number | string)[];
-
-function compareKeys(a: SortKey, b: SortKey): number {
-  for (const [index, part] of a.entries()) {
-    const other = b[index]!;
-    if (part < other) return -1;
-    if (part > other) return 1;
-  }
-  return 0;
-}
-
-/**
- * The `next` of a page: where its last dilemma went in the order, so the next page starts after
- * that place even if the dilemma has moved or left the list since.
- */
-function pageAfter(key: SortKey): string {
-  return JSON.stringify(key);
-}
-
-/** The place a `next` says; InvalidPageError if it says none. */
-function keyOfPage(next: string): SortKey {
-  try {
-    const key: unknown = JSON.parse(next);
-    if (
-      Array.isArray(key) &&
-      key.length > 0 &&
-      key.every((part) => typeof part === 'number' || typeof part === 'string')
-    ) {
-      return key as SortKey;
-    }
-  } catch {
-    // Not a place of the catalog.
-  }
-  throw new InvalidPageError(next);
-}
 
 export interface ExploreCatalogInput {
   /** Who explores, if they have an identity: their own dilemmas and their likes are marked. */
@@ -111,49 +64,36 @@ export interface ExploreCatalogOutput {
  * does not come from that search throws InvalidPageError.
  */
 export class ExploreCatalogUseCase {
-  readonly #dilemmaQueries: DilemmaQueries;
+  readonly #catalogQueries: CatalogQueries;
   readonly #dilemmaRepository: DilemmaRepository;
   readonly #played: PlayedDilemmas;
 
   constructor(
-    dilemmaQueries: DilemmaQueries,
+    catalogQueries: CatalogQueries,
     dilemmaRepository: DilemmaRepository,
     played: PlayedDilemmas,
   ) {
-    this.#dilemmaQueries = dilemmaQueries;
+    this.#catalogQueries = catalogQueries;
     this.#dilemmaRepository = dilemmaRepository;
     this.#played = played;
   }
 
   async execute(input: ExploreCatalogInput): Promise<ExploreCatalogOutput> {
     new LanguageVO(input.language);
-    const criteria: DilemmaCriteria = {
-      status: input.order === 'best' ? 'in-catalog' : 'in-exploration',
-      maximumMinimumAge: input.underEighteen ? 16 : 18,
-      includeCompromising: true,
-    };
-    const found = await this.#all({
-      ...criteria,
-      language: input.language,
-      ...(input.text !== undefined && { text: input.text }),
-      ...(input.categories !== undefined && { categories: input.categories }),
-    });
-    const keyOf =
-      input.order === 'best'
-        ? await this.#bestRatedKeys(found, criteria)
-        : ({ id, createdAt }: DilemmaSummary): SortKey => [-createdAt.getTime(), id];
-    const ordered = found
-      .map((summary) => ({ summary, key: keyOf(summary) }))
-      .sort((a, b) => compareKeys(a.key, b.key));
-
-    const after = input.after === undefined ? undefined : keyOfPage(input.after);
-    const start =
-      after === undefined ? 0 : ordered.findIndex(({ key }) => compareKeys(key, after) > 0);
-    const page = start === -1 ? [] : ordered.slice(start, start + input.size);
+    const { summaries, total, categories, next } = await this.#catalogQueries.explore(
+      {
+        status: input.order === 'best' ? 'in-catalog' : 'in-exploration',
+        language: input.language,
+        maximumMinimumAge: input.underEighteen ? 16 : 18,
+        order: input.order,
+        ...(input.text !== undefined && { text: input.text }),
+        ...(input.categories !== undefined && { categories: input.categories }),
+      },
+      { size: input.size, ...(input.after !== undefined && { after: input.after }) },
+    );
     const [own, liked] = await this.#marksFor(input.identity);
-    const last = page.at(-1);
     return {
-      dilemmas: page.map(({ summary }) => ({
+      dilemmas: summaries.map((summary) => ({
         dilemmaId: summary.id,
         publicId: summary.publicId,
         originalId: summary.originalId,
@@ -167,59 +107,10 @@ export class ExploreCatalogUseCase {
         own: own.has(summary.originalId),
         liked: liked.get(summary.id) ?? null,
       })),
-      total: ordered.length,
-      categories: new Set(ordered.map(({ summary }) => summary.category)).size,
-      ...(last && start + input.size < ordered.length && { next: pageAfter(last.key) }),
+      total,
+      categories,
+      ...(next !== undefined && { next }),
     };
-  }
-
-  /** Every dilemma that matches, reading the search page after page. */
-  async #all(criteria: DilemmaCriteria): Promise<DilemmaSummary[]> {
-    const all: DilemmaSummary[] = [];
-    let after: string | undefined;
-    do {
-      const { summaries, next } = await this.#dilemmaQueries.search(criteria, {
-        size: READ_SIZE,
-        ...(after !== undefined && { after }),
-      });
-      all.push(...summaries);
-      after = next;
-    } while (after !== undefined);
-    return all;
-  }
-
-  /**
-   * Where each one goes among the best rated: by the rating of their family in every language, the
-   * best first; then by their number, then by id.
-   */
-  async #bestRatedKeys(
-    found: readonly DilemmaSummary[],
-    criteria: DilemmaCriteria,
-  ): Promise<(summary: DilemmaSummary) => SortKey> {
-    const originals = new Set(found.map(({ originalId }) => originalId));
-    const family = (await this.#all(criteria)).filter(({ originalId }) =>
-      originals.has(originalId),
-    );
-    const counts = await this.#played.likesAndAnswersOf([
-      ...new Set([...found, ...family].map(({ id }) => id)),
-    ]);
-    const originalOf = new Map([...found, ...family].map(({ id, originalId }) => [id, originalId]));
-    const sums = new Map<string, { gameLikes: number; catalogLikes: number; players: number }>();
-    for (const { dilemmaId, gameLikes, catalogLikes, answers } of counts) {
-      const originalId = originalOf.get(dilemmaId)!;
-      const sum = sums.get(originalId) ?? { gameLikes: 0, catalogLikes: 0, players: 0 };
-      sums.set(originalId, {
-        gameLikes: sum.gameLikes + gameLikes,
-        catalogLikes: sum.catalogLikes + catalogLikes,
-        players: sum.players + answers,
-      });
-    }
-    const ratingOf = new Map(
-      [...sums].map(([originalId, sum]) => [originalId, Rating.of(sum).value]),
-    );
-    const rating = ({ originalId }: DilemmaSummary) => ratingOf.get(originalId) ?? 0;
-    const number = ({ id }: DilemmaSummary) => numberOf(id) ?? Number.MAX_SAFE_INTEGER;
-    return (summary) => [-rating(summary), number(summary), summary.id];
   }
 
   /** The originals the player created and where they liked each dilemma; nothing without an identity. */
