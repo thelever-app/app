@@ -87,7 +87,7 @@ export const de: SiteTexts = {
       'Moralische Dilemmas für deine Leute: Alle stimmen geheim ab, sagen voraus, wie die anderen abstimmen, und dann findet ihr gemeinsam heraus, wer was denkt.',
     heading: 'Moralische Dilemmas für deine Leute',
     intro:
-      'Alle stimmen geheim auf dem Handy ab, sagen voraus, wie die anderen abstimmen, und dann findet ihr gemeinsam heraus, wer was denkt. Kostenlos, ohne Installation.',
+      'Alle stimmen geheim auf dem eigenen Gerät ab, sagen voraus, wie die anderen abstimmen, und dann findet ihr gemeinsam heraus, wer was denkt. Kostenlos, ohne Installation.',
     play: 'Jetzt spielen',
     scene: 'La Palanca winkt neben einer Weiche',
     howToPlay: 'So wird gespielt',
@@ -217,7 +217,7 @@ export const de: SiteTexts = {
         {
           heading: 'Was ihr braucht',
           paragraphs: [
-            'Ein Handy pro Person, sonst nichts. TheLever läuft im Browser, du musst also nichts installieren und kein Konto anlegen. Es reicht, wenn eine Person den Raum erstellt und den Link oder den Code teilt.',
+            'Ein Gerät pro Person, sonst nichts. TheLever läuft im Browser, du musst also nichts installieren und kein Konto anlegen. Es reicht, wenn eine Person den Raum erstellt und den Link oder den Code teilt.',
             'Spielen können zwei bis fünfzig Personen. Zu viert oder zu fünft ist die Diskussion persönlicher, und in einer großen Gruppe überrascht das Ergebnis jeder Runde mehr.',
           ],
         },
@@ -225,7 +225,7 @@ export const de: SiteTexts = {
           heading: 'So läuft eine Partie ab',
           paragraphs: [
             '- Wer den Raum erstellt, wählt die Stimmung und die Zahl der Runden, von einer bis zwölf. Standardmäßig sind es acht.',
-            '- In jeder Runde erscheint auf allen Handys dasselbe Dilemma. Alle stimmen geheim ab.',
+            '- In jeder Runde erscheint auf allen Geräten dasselbe Dilemma. Alle stimmen geheim ab.',
             '- Außer abzustimmen, sagen alle voraus, wie der Rest der Gruppe abgestimmt hat.',
             '- Wenn alle abgestimmt haben, kommt die Auflösung. Ihr seht, was die Gruppe gewählt hat und wer richtig vorausgesagt hat, und die Diskussion beginnt.',
             '- Am Ende der Partie bekommt jede Person einen Titel, je nachdem, wie sie abgestimmt und wie sie die anderen vorausgesagt hat.',

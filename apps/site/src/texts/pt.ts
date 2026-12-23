@@ -87,7 +87,7 @@ export const pt: SiteTexts = {
       'Dilemas morais para jogar com a tua malta: cada um vota em segredo, prevê o que os outros vão votar e depois descobrem juntos quem pensa o quê.',
     heading: 'Dilemas morais para jogar com a tua malta',
     intro:
-      'Cada um vota em segredo no telemóvel, prevê o que os outros vão votar e depois descobrem juntos quem pensa o quê. Grátis, sem instalar nada.',
+      'Cada um vota em segredo no dispositivo, prevê o que os outros vão votar e depois descobrem juntos quem pensa o quê. Grátis, sem instalar nada.',
     play: 'Jogar agora',
     scene: 'La Palanca, a acenar junto a uma agulha da linha',
     howToPlay: 'Como se joga',
@@ -215,7 +215,7 @@ export const pt: SiteTexts = {
         {
           heading: 'O que é preciso',
           paragraphs: [
-            'Um telemóvel por pessoa e mais nada. O TheLever funciona no navegador, por isso não é preciso instalar nada nem criar conta. Basta que alguém crie a sala e partilhe o link ou o código.',
+            'Um dispositivo por pessoa e mais nada. O TheLever funciona no navegador, por isso não é preciso instalar nada nem criar conta. Basta que alguém crie a sala e partilhe o link ou o código.',
             'Podem jogar desde duas até cinquenta pessoas. Com quatro ou cinco, o debate é mais íntimo, e num grupo grande o resultado de cada ronda surpreende mais.',
           ],
         },
@@ -223,7 +223,7 @@ export const pt: SiteTexts = {
           heading: 'Como é uma partida',
           paragraphs: [
             '- Quem cria a sala escolhe o ambiente e o número de rondas, de uma a doze. Por defeito, são oito.',
-            '- Em cada ronda aparece o mesmo dilema em todos os telemóveis. Cada pessoa vota em privado.',
+            '- Em cada ronda aparece o mesmo dilema em todos os dispositivos. Cada pessoa vota em privado.',
             '- Além de votar, cada pessoa prevê o que votou o resto do grupo.',
             '- Quando todos tiverem votado, chega a revelação. Vê-se o que o grupo escolheu e quem acertou nas previsões, e começa o debate.',
             '- No fim da partida, cada pessoa recebe um título consoante a forma como votou e como previu os outros.',

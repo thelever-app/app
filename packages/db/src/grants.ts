@@ -1,9 +1,10 @@
 import { type Kysely, sql } from 'kysely';
 
 /**
- * Lets that user read and write the rows of every table of the app, and nothing else: it cannot
- * change the schema, which only the migrator owns, nor see the tables of the migrator. Run after
- * every migration, so a new table is granted too; granting again changes nothing.
+ * Lets that user read and write the rows of every table of the app and read its views, and nothing
+ * else: it cannot change the schema, which only the migrator owns, nor see the tables of the
+ * migrator. The views of an extension have another owner, so they are left out. Run after every
+ * migration, so a new table is granted too; granting again changes nothing.
  */
 export async function grantRowAccess<DB>(db: Kysely<DB>, user: string): Promise<void> {
   const { rows } = await sql<{ name: string }>`
@@ -14,6 +15,13 @@ export async function grantRowAccess<DB>(db: Kysely<DB>, user: string): Promise<
     await sql`grant select, insert, update, delete on table ${sql.table(name)} to ${sql.id(user)}`.execute(
       db,
     );
+  }
+  const { rows: views } = await sql<{ name: string }>`
+    select viewname as name from pg_views
+    where schemaname = 'public' and viewowner = current_user
+  `.execute(db);
+  for (const { name } of views) {
+    await sql`grant select on table ${sql.table(name)} to ${sql.id(user)}`.execute(db);
   }
 }
 

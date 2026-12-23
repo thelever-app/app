@@ -28,7 +28,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     introText: 'Abre este enlace para entrar en TheLever con {email}. No hace falta contraseña.',
     button: 'Entrar en TheLever',
     expiry:
-      'El enlace solo vale un rato y una sola vez. Ábrelo en el mismo móvil en el que lo pediste.',
+      'El enlace solo vale un rato y una sola vez. Ábrelo en el mismo dispositivo en el que lo pediste.',
     fallback: 'Si el botón no funciona, copia este enlace en el navegador.',
     ignore: 'Si no lo has pedido tú, ignora este email. Nadie podrá entrar sin abrir este enlace.',
     use: 'Usamos tu email para que entres, para avisarte sobre tus datos, para comprobar que eres tú si nos pides algo sobre ellos y para contarte qué decidimos sobre tus reportes o tu contenido. Para novedades o publicidad, solo si nos das permiso.',
@@ -40,7 +40,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     introText: 'Open this link to sign in to TheLever with {email}. No password needed.',
     button: 'Sign in to TheLever',
     expiry:
-      'The link only lasts a while and works only once. Open it on the same phone you asked for it on.',
+      'The link only lasts a while and works only once. Open it on the same device you asked for it on.',
     fallback: "If the button doesn't work, copy this link into your browser.",
     ignore:
       "If you didn't ask for it, ignore this email. Nobody can sign in without opening this link.",
@@ -53,7 +53,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     introText: 'Obre aquest enllaç per entrar a TheLever amb {email}. No cal contrasenya.',
     button: 'Entrar a TheLever',
     expiry:
-      "L'enllaç només val una estona i una sola vegada. Obre'l al mateix mòbil on el vas demanar.",
+      "L'enllaç només val una estona i una sola vegada. Obre'l al mateix dispositiu on el vas demanar.",
     fallback: 'Si el botó no funciona, copia aquest enllaç al navegador.',
     ignore:
       "Si no l'has demanat tu, ignora aquest correu. Ningú no podrà entrar sense obrir aquest enllaç.",
@@ -68,7 +68,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
       'Öffne diesen Link, um dich mit {email} bei TheLever anzumelden. Ein Passwort brauchst du nicht.',
     button: 'Bei TheLever anmelden',
     expiry:
-      'Der Link gilt nur eine Weile und nur einmal. Öffne ihn auf demselben Handy, auf dem du ihn angefordert hast.',
+      'Der Link gilt nur eine Weile und nur einmal. Öffne ihn auf demselben Gerät, auf dem du ihn angefordert hast.',
     fallback: 'Wenn der Button nicht funktioniert, kopiere diesen Link in deinen Browser.',
     ignore:
       'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail. Ohne diesen Link kann sich niemand anmelden.',
@@ -83,7 +83,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
       'Ouvre ce lien pour te connecter à TheLever avec {email}. Pas besoin de mot de passe.',
     button: 'Se connecter à TheLever',
     expiry:
-      "Le lien n'est valable que peu de temps, et une seule fois. Ouvre-le sur le même téléphone que celui où tu l'as demandé.",
+      "Le lien n'est valable que peu de temps, et une seule fois. Ouvre-le sur le même appareil que celui où tu l'as demandé.",
     fallback: 'Si le bouton ne marche pas, copie ce lien dans ton navigateur.',
     ignore:
       "Si tu ne l'as pas demandé, ignore cet e-mail. Personne ne peut se connecter sans ouvrir ce lien.",
@@ -96,7 +96,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
     introText: 'Apri questo link per accedere a TheLever con {email}. Non serve la password.',
     button: 'Accedi a TheLever',
     expiry:
-      'Il link è valido solo per poco tempo e una sola volta. Aprilo sullo stesso telefono da cui l’hai chiesto.',
+      'Il link è valido solo per poco tempo e una sola volta. Aprilo sullo stesso dispositivo da cui l’hai chiesto.',
     fallback: 'Se il pulsante non funziona, copia questo link nel browser.',
     ignore:
       'Se non l’hai chiesto tu, ignora questa email. Nessuno può accedere senza aprire questo link.',
@@ -110,7 +110,7 @@ const SIGN_IN_LINK_TEXTS: Readonly<Record<LanguageDto, SignInLinkTexts>> = {
       'Abre esta ligação para entrares no TheLever com {email}. Não precisas de palavra-passe.',
     button: 'Entrar no TheLever',
     expiry:
-      'A ligação só vale durante algum tempo e uma única vez. Abre-a no mesmo telemóvel onde a pediste.',
+      'A ligação só vale durante algum tempo e uma única vez. Abre-a no mesmo dispositivo onde a pediste.',
     fallback: 'Se o botão não funcionar, copia esta ligação para o navegador.',
     ignore:
       'Se não foste tu a pedi-la, ignora este email. Ninguém pode entrar sem abrir esta ligação.',

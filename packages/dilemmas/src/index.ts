@@ -67,6 +67,12 @@ export { InvalidPushSubscriptionError } from './domain/errors/invalid-push-subsc
 // Application
 export type { DilemmaRepository } from './application/ports/dilemma-repository.port.ts';
 export { CATALOG_ID_PATTERN } from './application/catalog-number.ts';
+export { type CatalogPlace, nextAfterPlace, placeOf } from './application/catalog-place.ts';
+export type {
+  CatalogCriteria,
+  CatalogPage,
+  CatalogQueries,
+} from './application/ports/catalog-queries.port.ts';
 export {
   type CandidateCriteria,
   type DilemmaCandidate,
@@ -298,7 +304,12 @@ export {
   type LikeableFromCatalog,
   LikeableFromCatalogUseCase,
 } from './application/use-cases/likeable-from-catalog.use-case.ts';
-export { Rating } from './domain/vos/rating.vo.ts';
+export {
+  CATALOG_LIKE_WEIGHT,
+  CONFIDENCE_QUANTILE,
+  GAME_LIKE_WEIGHT,
+  Rating,
+} from './domain/vos/rating.vo.ts';
 export { DilemmaRejectedByFilterError } from './application/errors/dilemma-rejected-by-filter.error.ts';
 export { AdultsOnlyDilemmaForAMinorError } from './application/errors/adults-only-dilemma-for-a-minor.error.ts';
 export { DilemmaInPlayError } from './application/errors/dilemma-in-play.error.ts';

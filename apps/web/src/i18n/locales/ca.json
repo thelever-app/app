@@ -390,7 +390,7 @@
   "home": {
     "back": "Tornar",
     "playLive": "Jugar en directe",
-    "playLiveHint": "Alhora, en persona o a distància, cadascú amb el seu mòbil",
+    "playLiveHint": "Alhora, en persona o a distància, cadascú amb el seu dispositiu",
     "sendToGroup": "Enviar al grup",
     "sendToGroupHint": "Per xat, cada persona respon quan pot",
     "yourGames": {
@@ -951,7 +951,7 @@
         },
         "deleted": {
           "title": "S’esborren en 24 hores",
-          "text": "des que es tanca la sala, la partida o el dia de la lliga, i el teu vot del dilema del dia, des que aquell dia acaba a tot el món. Només queden els punts de la teva lliga, fins que es tanca la setmana següent, els teus punts de la classificació mundial, 8 setmanes, i el teu historial, al mòbil i, si tens compte, també en el compte, fins que l’esborris. En una sala nominal, el repartiment queda també a l’historial dels altres."
+          "text": "des que es tanca la sala, la partida o el dia de la lliga, i el teu vot del dilema del dia, des que aquell dia acaba a tot el món. Només queden els punts de la teva lliga, fins que es tanca la setmana següent, els teus punts de la classificació mundial, 8 setmanes, i el teu historial, al dispositiu i, si tens compte, també en el compte, fins que l’esborris. En una sala nominal, el repartiment queda també a l’historial dels altres."
         },
         "decide": {
           "title": "Tu decideixes.",
@@ -1093,9 +1093,9 @@
     "account": "Compte",
     "connected": "Compte connectat",
     "myGames": "Les meves partides",
-    "gamesHere_one": "{{count}} partida en aquest mòbil",
-    "gamesHere_other": "{{count, number}} partides en aquest mòbil",
-    "gamesHere_many": "{{count, number}} partides en aquest mòbil",
+    "gamesHere_one": "{{count}} partida en aquest dispositiu",
+    "gamesHere_other": "{{count, number}} partides en aquest dispositiu",
+    "gamesHere_many": "{{count, number}} partides en aquest dispositiu",
     "games_one": "{{count}} partida",
     "games_other": "{{count, number}} partides",
     "games_many": "{{count, number}} partides",
@@ -1268,7 +1268,7 @@
     "consent": "Només conservem un registre mínim del teu consentiment, perquè ho exigeix la llei.",
     "public": "Els teus dilemes públics continuen al catàleg, però ja sense vincular-los a tu.",
     "history": "A l’historial de qui ha jugat amb tu, el teu sobrenom passa a ser «Jugador».",
-    "device": "Aquest mòbil torna a començar de zero, com el primer dia.",
+    "device": "Aquest dispositiu torna a començar de zero, com el primer dia.",
     "undo": "No es pot desfer.",
     "confirm": "Sí, esborrar les meves dades",
     "cancel": "Cancel·lar",
@@ -1276,7 +1276,7 @@
   },
   "dataDeleted": {
     "title": "Hem rebut la teva petició",
-    "text": "Aquest mòbil ja no guarda res teu i en un mes com a màxim haurem esborrat les teves dades dels nostres servidors. Les còpies de seguretat triguen una mica més a renovar-se i mentrestant no es fan servir. Si tornes a jugar, començaràs de zero.",
+    "text": "Aquest dispositiu ja no guarda res teu i en un mes com a màxim haurem esborrat les teves dades dels nostres servidors. Les còpies de seguretat triguen una mica més a renovar-se i mentrestant no es fan servir. Si tornes a jugar, començaràs de zero.",
     "home": "Tornar a l’inici"
   },
   "badges": {
@@ -1292,7 +1292,7 @@
       "deletion": "El resultat s’esborra {{when}}.",
       "live": {
         "title": "Quan estigueu junts, jugueu en directe",
-        "text": "Tots alhora, cadascú amb el seu mòbil. Cada dilema es descobreix alhora i se’n parla en el moment. Es comença des de l’inici."
+        "text": "Tots alhora, cadascú amb el seu dispositiu. Cada dilema es descobreix alhora i se’n parla en el moment. Es comença des de l’inici."
       }
     },
     "loading": "Obrint la partida…",
@@ -1457,7 +1457,7 @@
       },
       "taken": {
         "title": "Ja han triat tots",
-        "text": "Si vas triar el sobrenom en un altre mòbil o navegador, obre-ho allà."
+        "text": "Si vas triar el sobrenom en un altre dispositiu o navegador, obre-ho allà."
       },
       "adults": {
         "title": "Aquesta partida té dilemes +18",
@@ -1796,7 +1796,7 @@
     },
     "check": {
       "title": "Revisa el teu correu",
-      "text": "T'hem enviat un enllaç a <strong>{{email}}</strong>. Obre'l en aquest mòbil per entrar.",
+      "text": "T'hem enviat un enllaç a <strong>{{email}}</strong>. Obre'l en aquest dispositiu per entrar.",
       "change": "No és aquest? Canvia-ho",
       "spam": "Si no apareix en un parell de minuts, mira a la carpeta de correu brossa o de promocions.",
       "resendIn": "Reenviar en {{time}}",
@@ -1826,7 +1826,7 @@
   },
   "history": {
     "title": "Historial",
-    "onlyHere": "Les teves partides només són en aquest mòbil.",
+    "onlyHere": "Les teves partides només són en aquest dispositiu.",
     "empty": {
       "title": "Encara no has jugat cap partida",
       "text": "Quan juguis, aquí veuràs els teus vots, com va quedar la classificació i, a les sales nominals, com es va repartir el grup."

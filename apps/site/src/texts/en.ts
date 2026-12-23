@@ -87,7 +87,7 @@ export const en: SiteTexts = {
       'Moral dilemmas to play with your people: everyone votes in private, predicts what the others will vote, and then you find out together who thinks what.',
     heading: 'Moral dilemmas to play with your people',
     intro:
-      'Everyone votes in private on their phone, predicts what the others will vote, and then you find out together who thinks what. Free, nothing to install.',
+      'Everyone votes in private on their device, predicts what the others will vote, and then you find out together who thinks what. Free, nothing to install.',
     play: 'Play now',
     scene: 'La Palanca, waving next to a railway junction',
     howToPlay: 'How to play',
@@ -214,7 +214,7 @@ export const en: SiteTexts = {
         {
           heading: 'What you need',
           paragraphs: [
-            'One phone per person and nothing else. TheLever works in the browser, so there is nothing to install and no account to create. Someone just creates the room and shares the link or the code.',
+            'One device per person and nothing else. TheLever works in the browser, so there is nothing to install and no account to create. Someone just creates the room and shares the link or the code.',
             'You can play with anything from two to fifty people. With four or five the debate is more intimate, and with a big group the result of each round is more surprising.',
           ],
         },
@@ -222,7 +222,7 @@ export const en: SiteTexts = {
           heading: 'What a game is like',
           paragraphs: [
             '- Whoever creates the room chooses the ambience and the number of rounds, from one to twelve. The default is eight.',
-            '- In each round the same dilemma appears on every phone. Everyone votes in private.',
+            '- In each round the same dilemma appears on every device. Everyone votes in private.',
             '- As well as voting, everyone predicts what the rest of the group voted.',
             '- When everyone has voted, the reveal arrives. You see what the group chose and who got their predictions right, and the debate begins.',
             '- At the end of the game, each player gets a title based on how they voted and how they predicted the others.',

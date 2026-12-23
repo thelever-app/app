@@ -12,6 +12,17 @@ describe('Rating', () => {
       expect(rating.value).toBe(0);
     });
 
+    it.each([1, 5, 11, 30])(
+      'should be exactly 0 for one %i players played and nobody liked',
+      (players) => {
+        // Act
+        const rating = Rating.of({ gameLikes: 0, catalogLikes: 0, players });
+
+        // Assert
+        expect(rating.value).toBe(0);
+      },
+    );
+
     it('should be the lower bound of Wilson at 95 % of the share of weighted likes among the players', () => {
       // Act: 10 likes after playing and 10 from the catalog weigh 15 among 30 players, a half.
       const rating = Rating.of({ gameLikes: 10, catalogLikes: 10, players: 30 });

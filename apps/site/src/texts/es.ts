@@ -87,7 +87,7 @@ export const es: SiteTexts = {
       'Dilemas morales para jugar con tu gente: cada uno vota en privado, predice qué votarán los demás y luego descubrís juntos quién piensa qué.',
     heading: 'Dilemas morales para jugar con tu gente',
     intro:
-      'Cada uno vota en privado desde su móvil, predice qué votarán los demás y luego descubrís juntos quién piensa qué. Gratis, sin instalar nada.',
+      'Cada uno vota en privado desde su dispositivo, predice qué votarán los demás y luego descubrís juntos quién piensa qué. Gratis, sin instalar nada.',
     play: 'Jugar ahora',
     scene: 'La Palanca, saludando junto a un desvío de vías',
     howToPlay: 'Cómo se juega',
@@ -214,7 +214,7 @@ export const es: SiteTexts = {
         {
           heading: 'Qué hace falta',
           paragraphs: [
-            'Un móvil por persona y nada más. TheLever funciona en el navegador, así que no hay que instalar nada ni crear una cuenta. Basta con que alguien cree la sala y comparta el enlace o el código.',
+            'Un dispositivo por persona y nada más. TheLever funciona en el navegador, así que no hay que instalar nada ni crear una cuenta. Basta con que alguien cree la sala y comparta el enlace o el código.',
             'Se puede jugar desde dos personas hasta cincuenta. Con cuatro o cinco el debate es más íntimo, y con un grupo grande el resultado de cada ronda sorprende más.',
           ],
         },
@@ -222,7 +222,7 @@ export const es: SiteTexts = {
           heading: 'Cómo es una partida',
           paragraphs: [
             '- Quien crea la sala elige el ambiente y el número de rondas, de una a doce. Por defecto son ocho.',
-            '- En cada ronda aparece el mismo dilema en todos los móviles. Cada uno vota en privado.',
+            '- En cada ronda aparece el mismo dilema en todos los dispositivos. Cada uno vota en privado.',
             '- Además de votar, cada uno predice qué ha votado el resto del grupo.',
             '- Cuando todos han votado, llega el reveal. Se ve qué ha elegido el grupo, quién acertó sus predicciones y empieza el debate.',
             '- Al final de la partida, cada jugador recibe un título según cómo ha votado y cómo ha predicho a los demás.',
