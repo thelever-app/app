@@ -63,13 +63,43 @@ describe('MeteredUsage', () => {
     expect(counts).toHaveLength(5);
     expect(counts).toEqual(
       expect.arrayContaining([
-        { attributes: { fact: 'sent', 'deadline.hours': '72' }, value: 1 },
+        {
+          attributes: { fact: 'sent', 'deadline.hours': '72', 'sent.from': 'other' },
+          value: 1,
+        },
         { attributes: { fact: 'claimed' }, value: 2 },
         { attributes: { fact: 'finished' }, value: 1 },
         { attributes: { fact: 'shared', what: 'reminder' }, value: 1 },
         { attributes: { fact: 'closed', 'closed.by': 'deadline' }, value: 1 },
       ]),
     );
+  });
+
+  it.each([
+    ['room', { fromDilemma: null, fromRoom: true }],
+    ['dilemma', { fromDilemma: 'daily', fromRoom: false }],
+    ['other', { fromDilemma: null, fromRoom: false }],
+  ] as const)('should tell that a sent game comes from: %s', async (from, comesFrom) => {
+    // Arrange
+    const usage = new MeteredUsage(new KeptUsage());
+
+    // Act
+    await usage.record({
+      kind: 'sent-game-sent',
+      identity: 'TestAnaIdentity',
+      sentGameId: 'TestSentGame',
+      members: 4,
+      // Of its own each time: the counts of the file add up.
+      deadlineHours: from.length,
+      fromAnother: false,
+      ...comesFrom,
+    });
+
+    // Assert
+    expect(await countsOf('thelever.sent_games')).toContainEqual({
+      attributes: { fact: 'sent', 'deadline.hours': String(from.length), 'sent.from': from },
+      value: 1,
+    });
   });
 
   it('should count each fact of a league, never with an id, and pass every fact on', async () => {

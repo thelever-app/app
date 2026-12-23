@@ -17,8 +17,9 @@ export interface Instruments {
   readonly firstAccesses: Counter;
   /**
    * The facts of the sent games, by `fact` (sent, claimed, finished, closed, shared, let-go, sat-out
-   * or played-again), with the `deadline.hours` of one sent, how one closed (`closed.by`) and `what`
-   * was shared.
+   * or played-again), with the `deadline.hours` of one sent and where it comes from (`sent.from`:
+   * the end of a game in a room, a dilemma or other), how one closed (`closed.by`) and `what` was
+   * shared.
    */
   readonly sentGames: Counter;
   /** The sent games the home lists, each time it asks for them, by their `state`. */

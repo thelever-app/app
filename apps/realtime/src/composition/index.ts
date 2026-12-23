@@ -146,6 +146,7 @@ import { myDilemmaUseCases, type MyDilemmaUseCases } from './my-dilemmas.ts';
 import { catalogUseCases, type CatalogUseCases } from './catalog.ts';
 import {
   CatalogDilemmaEndpoint,
+  CatalogOpenedEndpoint,
   ExploreCatalogEndpoint,
   LikeFromCatalogEndpoint,
   ReportFromCatalogEndpoint,
@@ -384,6 +385,8 @@ export async function composeRealtimeServer(
             repositories.worldResults,
             firstAccess.gate,
             firstAccess.sealProvider,
+            privacy.recordAnalyticsEvent,
+            runCommand,
           ),
           roomLock,
           runCommand,
@@ -396,6 +399,7 @@ export async function composeRealtimeServer(
           firstAccess.sealProvider,
           runCommand,
           firstAccess.gate,
+          privacy.recordAnalyticsEvent,
         ),
         ...sentGameEndpoints(sentGames, runCommand, firstAccess.gate),
         ...leagueEndpoints(
@@ -405,6 +409,7 @@ export async function composeRealtimeServer(
           runCommand,
           firstAccess.gate,
           configuration.noticesPublicKey ?? null,
+          privacy.recordAnalyticsEvent,
         ),
         new SentGamePageEndpoint(
           sentGames.getSentGamePreview,
@@ -594,12 +599,19 @@ function dilemmaEndpoints(
   worldResults: WorldResultRepository,
   gate: FirstAccessGate,
   sealProvider: FirstAccessSealProvider,
+  recordAnalyticsEvent: RecordAnalyticsEvent,
+  runCommand: RunCommand,
 ): HttpEndpoint[] {
   return [
     new DilemmaPreviewEndpoint(new GetDilemmaPreviewUseCase(dilemmaRepository), sealProvider),
     // Voting alone needs the game consent too: the vote counts for the world result.
     requiringFirstAccess(
-      new VoteAloneEndpoint(new VoteAloneUseCase(dilemmaRepository, worldResults), sealProvider),
+      new VoteAloneEndpoint(
+        new VoteAloneUseCase(dilemmaRepository, worldResults),
+        sealProvider,
+        recordAnalyticsEvent,
+        runCommand,
+      ),
       gate,
     ),
     new WorldResultEndpoint(
@@ -654,11 +666,13 @@ function catalogEndpoints(
   sealProvider: FirstAccessSealProvider,
   runCommand: RunCommand,
   gate: FirstAccessGate,
+  recordAnalyticsEvent: RecordAnalyticsEvent,
 ): HttpEndpoint[] {
   return [
     new ExploreCatalogEndpoint(catalog.exploreCatalog, sealProvider),
     new SearchCatalogEndpoint(catalog.exploreCatalog, sealProvider),
     new CatalogDilemmaEndpoint(catalog.getCatalogDilemma, sealProvider),
+    requiringFirstAccess(new CatalogOpenedEndpoint(recordAnalyticsEvent, runCommand), gate),
     requiringFirstAccess(new LikeFromCatalogEndpoint(catalog.likeFromCatalog, runCommand), gate),
     requiringFirstAccess(
       new ReportFromCatalogEndpoint(catalog.reportFromCatalog, runCommand),
@@ -712,6 +726,7 @@ function leagueEndpoints(
   runCommand: RunCommand,
   gate: FirstAccessGate,
   noticesPublicKey: string | null,
+  recordAnalyticsEvent: RecordAnalyticsEvent,
 ): HttpEndpoint[] {
   return [
     new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
@@ -729,6 +744,7 @@ function leagueEndpoints(
       daily.getDailyDilemmas,
       sealProvider,
       runCommand,
+      recordAnalyticsEvent,
     ),
     new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
     new ListYourLeaguesEndpoint(leagues.listYourLeagues, runCommand),

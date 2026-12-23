@@ -1,3 +1,4 @@
+import type { RecordAnalyticsEvent } from '@thelever-app/analytics/published';
 import type { CastDailyVoteUseCase, GetDailyDilemmasUseCase } from '@thelever-app/dilemmas';
 import type { SealProvider } from '@thelever-app/game';
 import {
@@ -7,6 +8,7 @@ import {
   DailyDilemmasResponseDto,
 } from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
+import { recordFact } from '../analytics/record-fact.ts';
 import { identityOf } from '../http/authentication.ts';
 import type { HttpEndpoint } from '../http/http-endpoint.ts';
 import { parseBody } from '../http/parse-body.ts';
@@ -43,7 +45,7 @@ export class GetDailyDilemmasEndpoint implements HttpEndpoint {
 /**
  * POST /daily-dilemmas/votes: the device votes a daily dilemma alone, with its prediction of the
  * world; it answers with the daily dilemmas of the day, the one voted with its result, and whether
- * to offer the daily reminder.
+ * to offer the daily reminder. The product analytics counts that it voted alone, and the ambience.
  */
 export class CastDailyVoteEndpoint implements HttpEndpoint {
   readonly method = 'post';
@@ -53,17 +55,20 @@ export class CastDailyVoteEndpoint implements HttpEndpoint {
   readonly #getDailyDilemmas: GetDailyDilemmasUseCase;
   readonly #seals: SealProvider;
   readonly #runCommand: RunCommand;
+  readonly #recordAnalyticsEvent: RecordAnalyticsEvent;
 
   constructor(
     castDailyVote: CastDailyVoteUseCase,
     getDailyDilemmas: GetDailyDilemmasUseCase,
     seals: SealProvider,
     runCommand: RunCommand,
+    recordAnalyticsEvent: RecordAnalyticsEvent,
   ) {
     this.#castDailyVote = castDailyVote;
     this.#getDailyDilemmas = getDailyDilemmas;
     this.#seals = seals;
     this.#runCommand = runCommand;
+    this.#recordAnalyticsEvent = recordAnalyticsEvent;
   }
 
   async handle(req: Request, res: Response): Promise<void> {
@@ -74,6 +79,10 @@ export class CastDailyVoteEndpoint implements HttpEndpoint {
       this.#castDailyVote.execute({ identity, ...body, underEighteen }),
     );
     instruments().dailyVotes.add(1, { ambience: body.ambience });
+    await recordFact(this.#recordAnalyticsEvent, this.#runCommand, {
+      identity,
+      fact: { kind: 'daily-voted-alone', ambience: body.ambience },
+    });
     const dilemmas = await this.#getDailyDilemmas.execute({
       identity,
       day: body.day,
