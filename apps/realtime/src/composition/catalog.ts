@@ -1,5 +1,5 @@
 import {
-  type DilemmaQueries,
+  type CatalogQueries,
   type DilemmaRepository,
   ExploreCatalogUseCase,
   GetCatalogDilemmaUseCase,
@@ -21,7 +21,7 @@ import { playedDilemmas } from './my-dilemmas.ts';
 /** What the catalog needs, on the storage of the room server. */
 export interface CatalogDependencies {
   readonly dilemmaRepository: DilemmaRepository;
-  readonly dilemmaQueries: DilemmaQueries;
+  readonly catalogQueries: CatalogQueries;
   /** The votes alone, which the answers of a dilemma count. */
   readonly worldResults: WorldResultRepository;
   readonly dilemmaPlays: DilemmaPlayQueries;
@@ -48,7 +48,7 @@ export function catalogUseCases(dependencies: CatalogDependencies): CatalogUseCa
   const played = playedDilemmas(dependencies);
   return {
     exploreCatalog: new ExploreCatalogUseCase(
-      dependencies.dilemmaQueries,
+      dependencies.catalogQueries,
       dilemmaRepository,
       played,
     ),
