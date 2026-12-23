@@ -24,6 +24,7 @@ import {
   type FeedbackRepository,
 } from '@thelever-app/feedback';
 import {
+  type BlockedCreators,
   EraseDilemmasDataUseCase,
   ExportDilemmasDataUseCase,
   ForgetDailyVotesOfUseCase,
@@ -114,6 +115,7 @@ export interface PrivacyDependencies {
   readonly dailyReminders: DailyReminderRepository;
   /** What each player asked the automatic filter for today, which goes with their data. */
   readonly dailyRequests: DailyRequests;
+  readonly blockedCreators: BlockedCreators;
   readonly worldPoints: WorldPointsRepository;
   readonly worldNicknames: WorldNicknameRepository;
   readonly likes: DilemmaLikes;
@@ -250,6 +252,7 @@ export function personalDataUseCases(
         worldPoints,
         worldNicknames,
         dependencies.dilemmaRepository,
+        dependencies.blockedCreators,
       ),
       new EraseDilemmasDataUseCase(
         worldResults,
@@ -259,6 +262,7 @@ export function personalDataUseCases(
         worldNicknames,
         deleteDilemma(dependencies),
         dependencies.dailyRequests,
+        dependencies.blockedCreators,
       ),
     ),
     gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),

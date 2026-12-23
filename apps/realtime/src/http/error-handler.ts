@@ -22,6 +22,8 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'dilemma-only-for-adults': 403,
   'dilemma-not-likeable': 403,
   'adults-only-dilemma-for-a-minor': 403,
+  'publishing-only-for-adults': 403,
+  'creator-blocked': 403,
   'option-not-in-dilemma': 400,
   'first-access-required': 403,
   'blocked-country': 403,

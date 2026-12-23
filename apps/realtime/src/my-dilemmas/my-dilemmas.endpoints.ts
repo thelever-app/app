@@ -1,20 +1,31 @@
 import {
+  type CancelPublicationUseCase,
+  type CorrectTranslationUseCase,
   type DeleteDilemmaUseCase,
   DilemmaRejectedByFilterError,
   type DiscardDilemmaChangesUseCase,
+  type GetCreatorBlockUseCase,
   type GetMyDilemmaUseCase,
   type ListMyDilemmasUseCase,
+  type MakeDilemmaPrivateUseCase,
   type PreviewDilemmaUseCase,
+  type PublishDilemmaUseCase,
   type SaveDilemmaUseCase,
 } from '@thelever-app/dilemmas';
 import type { SealProvider } from '@thelever-app/game';
 import {
+  CorrectTranslationRequestDto,
+  CorrectTranslationResponseDto,
   FilterReasonDto,
+  LanguageDto,
   MyDilemmaQueryDto,
   MyDilemmaResponseDto,
+  MyDilemmasQueryDto,
   MyDilemmasResponseDto,
   PreviewDilemmaRequestDto,
   PreviewDilemmaResponseDto,
+  PublishDilemmaRequestDto,
+  PublishDilemmaResponseDto,
   SaveDilemmaRequestDto,
   SaveDilemmaResponseDto,
 } from '@thelever-app/protocol';
@@ -79,12 +90,15 @@ export class PreviewDilemmaEndpoint implements HttpEndpoint {
   }
 }
 
-/** What saving answers: saved, or rejected by the filter with its reasons, and not saved. */
-async function saved(
-  save: () => Promise<Awaited<ReturnType<SaveDilemmaUseCase['execute']>>>,
-): Promise<SaveDilemmaResponseDto> {
+interface RejectedByTheFilter {
+  readonly result: 'rejected';
+  readonly reasons: FilterReasonDto[];
+}
+
+/** What the command answers, or that the filter rejected it, with its reasons: nothing was kept. */
+async function unlessRejected<T>(command: () => Promise<T>): Promise<T | RejectedByTheFilter> {
   try {
-    return { result: 'saved', ...(await save()) };
+    return await command();
   } catch (error) {
     if (!(error instanceof DilemmaRejectedByFilterError)) throw error;
     return {
@@ -113,20 +127,24 @@ export class CreateDilemmaEndpoint implements HttpEndpoint {
     const identity = accountOf(res);
     const { text, options, language } = parseBody(SaveDilemmaRequestDto, req.body);
     const { underEighteen } = await this.#seals.sealFor(identity);
-    const body = await saved(() =>
-      this.#save.execute({
+    const body = await unlessRejected(async () => ({
+      result: 'saved' as const,
+      ...(await this.#save.execute({
         identity,
         text,
         options: options.map(({ text: option }) => ({ text: option })),
         readerLanguage: language,
         underEighteen,
-      }),
-    );
+      })),
+    }));
     res.status(body.result === 'saved' ? 201 : 200).json(SaveDilemmaResponseDto.parse(body));
   }
 }
 
-/** PUT /my-dilemmas/:dilemmaId: a player saves changes of one of their private dilemmas. */
+/**
+ * PUT /my-dilemmas/:dilemmaId: a player saves changes of one of their dilemmas. A public one goes
+ * back to the exploration.
+ */
 export class EditDilemmaEndpoint implements HttpEndpoint {
   readonly method = 'put';
   readonly path = '/my-dilemmas/:dilemmaId';
@@ -145,8 +163,9 @@ export class EditDilemmaEndpoint implements HttpEndpoint {
     const identity = accountOf(res);
     const { text, options, language } = parseBody(SaveDilemmaRequestDto, req.body);
     const { underEighteen } = await this.#seals.sealFor(identity);
-    const body = await saved(() =>
-      this.#save.execute({
+    const body = await unlessRejected(async () => ({
+      result: 'saved' as const,
+      ...(await this.#save.execute({
         identity,
         dilemmaId: String(req.params.dilemmaId),
         text,
@@ -156,26 +175,43 @@ export class EditDilemmaEndpoint implements HttpEndpoint {
         })),
         readerLanguage: language,
         underEighteen,
-      }),
-    );
+      })),
+    }));
     res.status(200).json(SaveDilemmaResponseDto.parse(body));
   }
 }
 
-/** GET /my-dilemmas: the private dilemmas of the player, those that need them first. */
+/**
+ * GET /my-dilemmas?language=…: the dilemmas of the player, those that need them first, and why the
+ * curation team blocked them from creating more, if it did.
+ */
 export class ListMyDilemmasEndpoint implements HttpEndpoint {
   readonly method = 'get';
   readonly path = '/my-dilemmas';
   readonly authenticated = true;
   readonly #list: ListMyDilemmasUseCase;
+  readonly #getBlock: GetCreatorBlockUseCase;
 
-  constructor(list: ListMyDilemmasUseCase) {
+  constructor(list: ListMyDilemmasUseCase, getBlock: GetCreatorBlockUseCase) {
     this.#list = list;
+    this.#getBlock = getBlock;
   }
 
-  async handle(_req: Request, res: Response): Promise<void> {
-    const dilemmas = await this.#list.execute({ identity: accountOf(res) });
-    res.status(200).json(MyDilemmasResponseDto.parse({ dilemmas }));
+  async handle(req: Request, res: Response): Promise<void> {
+    const identity = accountOf(res);
+    const { language } = parseBody(MyDilemmasQueryDto, req.query);
+    const dilemmas = await this.#list.execute({ identity });
+    const block = await this.#getBlock.execute(identity);
+    res.status(200).json(
+      MyDilemmasResponseDto.parse({
+        dilemmas,
+        blocked: block && {
+          facts: block.facts[language],
+          rule: block.rule,
+          decidedAt: block.decidedAt.toISOString(),
+        },
+      }),
+    );
   }
 }
 
@@ -232,7 +268,7 @@ export class DiscardDilemmaChangesEndpoint implements HttpEndpoint {
 }
 
 /**
- * DELETE /my-dilemmas/:dilemmaId: a player deletes one of their private dilemmas, and the rounds of
+ * DELETE /my-dilemmas/:dilemmaId: a player deletes one of their dilemmas, private or public, and the rounds of
  * the open rooms that had it are left empty.
  */
 export class DeleteDilemmaEndpoint implements HttpEndpoint {
@@ -253,5 +289,121 @@ export class DeleteDilemmaEndpoint implements HttpEndpoint {
       this.#delete.execute({ identity, dilemmaId: String(req.params.dilemmaId) }),
     );
     res.status(204).end();
+  }
+}
+
+/**
+ * POST /my-dilemmas/:dilemmaId/publish: a player publishes a private dilemma in the catalog. The
+ * automatic filter reviews it and its translations, so it counts as a save.
+ */
+export class PublishDilemmaEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/my-dilemmas/:dilemmaId/publish';
+  readonly authenticated = true;
+  readonly perIdentityPerMinute = REVIEWS_PER_MINUTE;
+  readonly #publish: PublishDilemmaUseCase;
+  readonly #seals: SealProvider;
+
+  /** The use case keeps what it publishes in a transaction of its own, after the filter answers. */
+  constructor(publish: PublishDilemmaUseCase, seals: SealProvider) {
+    this.#publish = publish;
+    this.#seals = seals;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const identity = accountOf(res);
+    const { language } = parseBody(PublishDilemmaRequestDto, req.body);
+    const { underEighteen } = await this.#seals.sealFor(identity);
+    const body = await unlessRejected(async () => ({
+      result: 'published' as const,
+      ...(await this.#publish.execute({
+        identity,
+        dilemmaId: String(req.params.dilemmaId),
+        readerLanguage: language,
+        underEighteen,
+      })),
+    }));
+    res.status(200).json(PublishDilemmaResponseDto.parse(body));
+  }
+}
+
+/**
+ * POST /my-dilemmas/:dilemmaId/cancel-publication: a player no longer wants a dilemma that waits
+ * for the curation team published: it stays private.
+ */
+export class CancelPublicationEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/my-dilemmas/:dilemmaId/cancel-publication';
+  readonly authenticated = true;
+  readonly #cancel: CancelPublicationUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(cancel: CancelPublicationUseCase, runCommand: RunCommand) {
+    this.#cancel = cancel;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const identity = accountOf(res);
+    await this.#runCommand(() =>
+      this.#cancel.execute({ identity, dilemmaId: String(req.params.dilemmaId) }),
+    );
+    res.status(204).end();
+  }
+}
+
+/**
+ * POST /my-dilemmas/:dilemmaId/make-private: a player takes a public dilemma out of the catalog. It
+ * keeps its likes, and the rounds of the open rooms that had it are left empty.
+ */
+export class MakeDilemmaPrivateEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/my-dilemmas/:dilemmaId/make-private';
+  readonly authenticated = true;
+  readonly #makePrivate: MakeDilemmaPrivateUseCase;
+
+  /** The use case keeps what it changes in a transaction of its own. */
+  constructor(makePrivate: MakeDilemmaPrivateUseCase) {
+    this.#makePrivate = makePrivate;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const identity = accountOf(res);
+    await this.#makePrivate.execute({ identity, dilemmaId: String(req.params.dilemmaId) });
+    res.status(204).end();
+  }
+}
+
+/**
+ * PUT /my-dilemmas/:dilemmaId/translations/:language: a player reviews an automatic translation of
+ * a private dilemma. The automatic filter reviews what they correct, so it counts as a save.
+ */
+export class CorrectTranslationEndpoint implements HttpEndpoint {
+  readonly method = 'put';
+  readonly path = '/my-dilemmas/:dilemmaId/translations/:language';
+  readonly authenticated = true;
+  readonly perIdentityPerMinute = REVIEWS_PER_MINUTE;
+  readonly #correct: CorrectTranslationUseCase;
+
+  constructor(correct: CorrectTranslationUseCase) {
+    this.#correct = correct;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const identity = accountOf(res);
+    const language = parseBody(LanguageDto, req.params.language);
+    const body = parseBody(CorrectTranslationRequestDto, req.body);
+    const answer = await unlessRejected(async () => {
+      await this.#correct.execute({
+        identity,
+        dilemmaId: String(req.params.dilemmaId),
+        language,
+        text: body.text,
+        options: body.options,
+        readerLanguage: body.language,
+      });
+      return { result: 'saved' as const };
+    });
+    res.status(200).json(CorrectTranslationResponseDto.parse(answer));
   }
 }

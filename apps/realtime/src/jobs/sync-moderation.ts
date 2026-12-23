@@ -4,6 +4,7 @@ import {
   databaseConfigFrom,
   inTransaction,
   openDatabase,
+  PostgresBlockedCreators,
   PostgresDilemmaRepository,
   PostgresGameRepository,
   PostgresIssueRepository,
@@ -16,8 +17,10 @@ import {
 } from '@thelever-app/db';
 import {
   CONTACT_EMAIL,
+  GetBlockingIssuesUseCase,
   GetUndecidedIssuesUseCase,
   ReadDecisionUseCase,
+  ReadUnblockUseCase,
   SendIssueEventUseCase,
 } from '@thelever-app/moderation';
 import { initializeApp } from 'firebase-admin/app';
@@ -28,6 +31,7 @@ import {
   roomNicknamesForModeration,
 } from '../composition/moderation.ts';
 import { roomsForDilemmas } from '../composition/rooms-for-dilemmas.ts';
+import { AnthropicDilemmaFilter } from '../moderation/anthropic-dilemma-filter.ts';
 import { RandomIdGenerator } from '../rooms/random-id-generator.ts';
 import { SystemClock } from '../rooms/system-clock.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
@@ -82,21 +86,30 @@ let failed = false;
 try {
   const issues = new PostgresIssueRepository(db);
   const outbox = new PostgresOutbox(db);
-  // A version of a private dilemma the team approves is translated into every language.
   // The job serves no connection: the repository never saves one under this name.
   const rooms = new PostgresRoomRepository(db, 'sync-moderation');
   const notifier = new PostgresPlayerNotifier(db);
-  // A dilemma hidden or withdrawn leaves the rounds of the open rooms, whose players see it.
-  const dilemmas = catalogDilemmasForModeration(
-    new PostgresDilemmaRepository(db),
-    new AnthropicTranslator(new MeteredMessages(anthropic.messages, 'translation')),
-    roomsForDilemmas({
+  const idGenerator = new RandomIdGenerator();
+  const clock = new SystemClock();
+  // A version of a dilemma of a player the team approves is translated into every language, and
+  // the filter reviews the translations of one that becomes public. A dilemma hidden or withdrawn
+  // leaves the rounds of the open rooms, whose players see it.
+  const dilemmas = catalogDilemmasForModeration({
+    dilemmaRepository: new PostgresDilemmaRepository(db),
+    blockedCreators: new PostgresBlockedCreators(db),
+    dilemmaFilter: new AnthropicDilemmaFilter(new MeteredMessages(anthropic.messages, 'filter')),
+    translator: new AnthropicTranslator(new MeteredMessages(anthropic.messages, 'translation')),
+    issues,
+    outbox,
+    idGenerator,
+    clock,
+    rooms: roomsForDilemmas({
       roomRepository: rooms,
       gameRepository: new PostgresGameRepository(db),
       notifier,
-      clock: new SystemClock(),
+      clock,
     }),
-  );
+  });
   const tracker = new GitHubIssueTracker({
     repository: required('MODERATION_REPOSITORY'),
     token: required('GITHUB_TOKEN'),
@@ -138,9 +151,11 @@ try {
       translator: new AnthropicFactsTranslator(
         new MeteredMessages(anthropic.messages, 'facts-translation'),
       ),
-      idGenerator: new RandomIdGenerator(),
-      clock: new SystemClock(),
+      idGenerator,
+      clock,
     }),
+    getBlockingIssues: new GetBlockingIssuesUseCase(issues),
+    readUnblock: new ReadUnblockUseCase({ issues, tracker, dilemmas }),
     runCommand: (command) => inTransaction(db, command),
     logger,
   });
