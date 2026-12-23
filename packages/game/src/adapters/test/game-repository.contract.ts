@@ -351,7 +351,7 @@ export function describeGameRepositoryContract(
         await games.save(game);
 
         // Assert
-        expect(await plays.answersOf(dilemmas.map(({ dilemmaId }) => dilemmaId))).toEqual([
+        expect(await plays.answersOf(dilemmas.map(({ dilemmaId }) => ({ dilemmaId })))).toEqual([
           { dilemmaId: first.dilemmaId, answers: 2 },
         ]);
       });

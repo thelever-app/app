@@ -12,5 +12,5 @@ export type IssueEvent =
   | { readonly type: 'hidden' }
   /** A notice with an email: its acknowledgement of receipt is sent to it. */
   | { readonly type: 'acknowledged'; readonly entryId: string }
-  /** The team decided: that notice had an email, and the decision goes to it. */
+  /** The team decided: the decision goes to the email of that notice, or to the creator of that dilemma. */
   | { readonly type: 'decided'; readonly entryId: string };

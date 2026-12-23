@@ -10,6 +10,7 @@ import catalog from '../catalog/catalog.module.css';
 import { CATEGORIES, type Category } from '../lobby/categories.ts';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { HOME_PATH } from '../home-path.ts';
+import { deviceLanguage } from '../i18n/i18n.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { DilemmaEditor } from './dilemma-editor.tsx';
@@ -31,6 +32,8 @@ export type MyDilemmasLoad =
 
 /** The player's dilemmas, asked once they have an account; `reload` asks again. */
 export function useMyDilemmas(signedIn: boolean): MyDilemmasLoad & { readonly reload: () => void } {
+  const { i18n } = useTranslation();
+  const language = deviceLanguage(i18n);
   const api = useRoomApi();
   const [load, setLoad] = useState<MyDilemmasLoad>({ status: 'loading' });
   const [asked, setAsked] = useState(0);
@@ -39,14 +42,14 @@ export function useMyDilemmas(signedIn: boolean): MyDilemmasLoad & { readonly re
   useEffect(() => {
     if (!signedIn) return;
     let current = true;
-    api.myDilemmas().then(
-      (dilemmas) => current && setLoad({ status: 'loaded', dilemmas }),
+    api.myDilemmas(language).then(
+      ({ dilemmas }) => current && setLoad({ status: 'loaded', dilemmas }),
       () => current && setLoad({ status: 'failed' }),
     );
     return () => {
       current = false;
     };
-  }, [api, signedIn, asked]);
+  }, [api, language, signedIn, asked]);
 
   return { ...load, reload };
 }
@@ -224,19 +227,21 @@ export function MyDilemmasScreen() {
                       <DilemmaText text={dilemma.text} personInTheGap={someone} />
                     </span>
                     <span className={styles.caption}>
-                      {dilemma.figures
+                      {dilemma.exploration
                         ? [
                             t(`categories.${dilemma.category}`),
-                            t('myDilemmas.manage.games', { count: dilemma.figures.games }),
-                            t('myDilemmas.likes', { count: dilemma.figures.likes }),
+                            t('myDilemmas.explored', dilemma.exploration),
                           ].join(' · ')
-                        : metaOf(dilemma, t)}
+                        : dilemma.figures
+                          ? [
+                              t(`categories.${dilemma.category}`),
+                              t('myDilemmas.manage.games', { count: dilemma.figures.games }),
+                              t('myDilemmas.likes', { count: dilemma.figures.likes }),
+                            ].join(' · ')
+                          : metaOf(dilemma, t)}
                     </span>
-                    {dilemma.status === 'rejected' && (
-                      <span className={styles.caption}>{t('myDilemmas.rejectedText')}</span>
-                    )}
-                    {dilemma.status === 'in-review' && (
-                      <span className={styles.caption}>{t('myDilemmas.inReviewText')}</span>
+                    {isExplained(dilemma.status) && (
+                      <span className={styles.caption}>{t(STATUS_TEXTS[dilemma.status])}</span>
                     )}
                   </span>
                   <span className={styles.chevron}>
@@ -263,19 +268,38 @@ export function MyDilemmasScreen() {
 /** The mark of each status but that of a private dilemma that plays. */
 const STATUS_ICONS = {
   rejected: 'block',
+  'publication-rejected': 'block',
   'in-review': 'hourglass',
+  'publication-in-review': 'hourglass',
   'hidden-by-reports': 'visibilityOff',
   withdrawn: 'visibilityOff',
   private: 'lock',
   'in-catalog': 'verified',
   'in-exploration': 'explore',
-  'out-of-exploration': 'visibilityOff',
+  'out-of-exploration': 'info',
 } as const satisfies Record<MyDilemmaSummary['status'], IconName>;
 
-/** Those that need the player first: rejected, then in review, then the rest as they came. */
+/** What the list says below a dilemma of each status that has something for the player to know. */
+const STATUS_TEXTS = {
+  rejected: 'myDilemmas.rejectedText',
+  'publication-rejected': 'myDilemmas.publicationRejectedText',
+  'in-review': 'myDilemmas.inReviewText',
+  'publication-in-review': 'myDilemmas.publicationInReviewText',
+  'out-of-exploration': 'myDilemmas.outOfExplorationText',
+} as const satisfies Partial<Record<MyDilemmaSummary['status'], string>>;
+
+function isExplained(status: MyDilemmaSummary['status']): status is keyof typeof STATUS_TEXTS {
+  return status in STATUS_TEXTS;
+}
+
+/** Those that need the player first, then those in review, then the rest as they came. */
 function inOrder(dilemmas: readonly MyDilemmaSummary[]): MyDilemmaSummary[] {
   const rank = (dilemma: MyDilemmaSummary) =>
-    needsChanges(dilemma) ? 0 : dilemma.status === 'in-review' ? 1 : 2;
+    needsChanges(dilemma)
+      ? 0
+      : dilemma.status === 'in-review' || dilemma.status === 'publication-in-review'
+        ? 1
+        : 2;
   return [...dilemmas].sort((one, other) => rank(one) - rank(other));
 }
 

@@ -416,7 +416,7 @@ export function describeDilemmaQueriesContract(
         expect(any).toEqual(['TestDilemmaId', 'TestTranslationId']);
       });
 
-      it('should find, for a player, only their private dilemmas with that status, and their translations in the language given', async () => {
+      it('should find, for a player, only their dilemmas with that status, and their translations in the language given', async () => {
         // Arrange
         const mine = privateDilemma('TestMine', 'TestCreator');
         mine.edit(
@@ -434,9 +434,16 @@ export function describeDilemmaQueriesContract(
           'doubtful',
           new FixedIdGenerator(),
         );
+        const exploring = privateDilemma('TestMinePublic', 'TestCreator');
+        exploring.publish('approved');
+        const doubtful = privateDilemma('TestMineDoubtful', 'TestCreator');
+        doubtful.publish('approved');
+        doubtful.hideByReports();
         const queries = await saved(
           mine,
           inEnglish(mine),
+          exploring,
+          doubtful,
           privateDilemma('TestMineInReview', 'TestCreator', 'doubtful'),
           privateDilemma('TestOthers', 'TestOtherCreator'),
           catalogDilemma('TestPublic', { status: 'approved' }),
@@ -452,7 +459,15 @@ export function describeDilemmaQueriesContract(
         // Assert
         expect(
           summaries.map(({ id, version, text, category }) => ({ id, version, text, category })),
-        ).toEqual([{ id: 'TestMine', version: 1, text: 'TextOfTestMine', category: 'honesty' }]);
+        ).toEqual([
+          { id: 'TestMine', version: 1, text: 'TextOfTestMine', category: 'honesty' },
+          {
+            id: 'TestMinePublic',
+            version: exploring.version,
+            text: 'TextOfTestMinePublic',
+            category: 'honesty',
+          },
+        ]);
         expect(english).toEqual(['TestMineEn']);
         expect(inReview).toEqual(['TestMineInReview']);
         expect(anyone).toEqual(['TestPublic']);

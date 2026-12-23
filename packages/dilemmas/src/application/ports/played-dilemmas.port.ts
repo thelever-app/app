@@ -19,6 +19,12 @@ export interface PlayCounts {
   readonly currentAnswers: readonly number[];
 }
 
+/** A dilemma whose likes and answers are counted: of every version, or only of the one given. */
+export interface CountedDilemma {
+  readonly dilemmaId: string;
+  readonly version?: number;
+}
+
 /** What the rating of a dilemma counts, as Partida keeps it. */
 export interface LikesAndAnswers {
   readonly dilemmaId: string;
@@ -26,13 +32,15 @@ export interface LikesAndAnswers {
   readonly gameLikes: number;
   /** The likes given from the catalog. */
   readonly catalogLikes: number;
-  /** The answers the games gave it, at any version: the players who played it. */
+  /** The answers the games gave it: the players who played it. */
   readonly answers: number;
 }
 
 /** Where a player liked a dilemma: in the reveal of a game, or from the catalog. */
 export interface PlayerLike {
   readonly dilemmaId: string;
+  /** The version they liked. */
+  readonly version: number;
   readonly givenIn: 'game' | 'catalog';
 }
 
@@ -40,7 +48,7 @@ export interface PlayerLike {
 export interface PlayedDilemmas {
   countsOf(current: readonly PlayedVersion[]): Promise<PlayCounts>;
   /** One for each dilemma asked, in the same order, with zeros for one nobody liked nor played. */
-  likesAndAnswersOf(dilemmaIds: readonly string[]): Promise<readonly LikesAndAnswers[]>;
+  likesAndAnswersOf(dilemmas: readonly CountedDilemma[]): Promise<readonly LikesAndAnswers[]>;
   /** Every dilemma the identity liked, wherever it liked it. */
   likesOf(identity: string): Promise<readonly PlayerLike[]>;
 }

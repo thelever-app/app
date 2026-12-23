@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
+import { deviceLanguage } from '../i18n/i18n.ts';
 import { CATEGORIES, type Category } from './categories.ts';
 import { MoreDilemmas } from './more-dilemmas.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
@@ -358,6 +359,8 @@ export function RoomPickRoundDilemmaSheet({
   readonly mine?:
     (Pick<MyDilemmasTab, 'onCreate' | 'onSignIn'> & { readonly signedIn: boolean }) | undefined;
 }) {
+  const { i18n } = useTranslation();
+  const language = deviceLanguage(i18n);
   const api = useRoomApi();
   const source = useMemo(() => roomDilemmas(api, roomId), [api, roomId]);
   const own = useMemo(() => myRoomDilemmas(api, roomId), [api, roomId]);
@@ -367,15 +370,15 @@ export function RoomPickRoundDilemmaSheet({
   useEffect(() => {
     if (!signedIn) return;
     let current = true;
-    api.myDilemmas().then(
-      (found) => current && setDilemmas(found),
+    api.myDilemmas(language).then(
+      (found) => current && setDilemmas(found.dilemmas),
       // Without them, the sheet opens on the catalog, and the tab searches as ever.
       () => current && setDilemmas([]),
     );
     return () => {
       current = false;
     };
-  }, [api, signedIn]);
+  }, [api, signedIn, language]);
 
   return (
     <PickRoundDilemmaSheet

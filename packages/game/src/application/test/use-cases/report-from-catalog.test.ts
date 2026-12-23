@@ -44,37 +44,35 @@ function setUp() {
 }
 
 describe('ReportFromCatalogUseCase', () => {
-  it.each(['TestDilemmaInCatalog', 'TestDilemmaInExploration'])(
-    'should hand Moderation the report of the public dilemma %s, at its current version',
-    async (dilemmaId) => {
-      // Arrange
-      const { reports, reportFromCatalog } = setUp();
+  it('should hand Moderation the report of a dilemma of the catalog, at its current version', async () => {
+    // Arrange
+    const { reports, reportFromCatalog } = setUp();
 
-      // Act
-      await reportFromCatalog.execute({
-        identity: 'TestAnaIdentity',
-        dilemmaId,
+    // Act
+    await reportFromCatalog.execute({
+      identity: 'TestAnaIdentity',
+      dilemmaId: 'TestDilemmaInCatalog',
+      reason: 'confusing',
+      comment: '  TestComment  ',
+      language: 'es',
+    });
+
+    // Assert
+    expect(reports.reports).toEqual([
+      {
+        dilemmaId: 'TestDilemmaInCatalog',
+        version: 1,
         reason: 'confusing',
-        comment: '  TestComment  ',
+        comment: 'TestComment',
         language: 'es',
-      });
-
-      // Assert
-      expect(reports.reports).toEqual([
-        {
-          dilemmaId,
-          version: 1,
-          reason: 'confusing',
-          comment: 'TestComment',
-          language: 'es',
-          identity: 'TestAnaIdentity',
-          at: AT,
-        },
-      ]);
-    },
-  );
+        identity: 'TestAnaIdentity',
+        at: AT,
+      },
+    ]);
+  });
 
   it.each([
+    ['one in exploration, which is not in the catalog yet', 'TestDilemmaInExploration'],
     ['a private one', 'TestPrivateDilemma'],
     ['one of the player', 'TestDilemmaOfAna'],
     ['one that does not exist', 'TestUnknownDilemma'],

@@ -19,12 +19,14 @@ async function setUp() {
   await likes.like({
     identity: 'TestAnaIdentity',
     dilemmaId: 'TestDilemma1',
+    version: 1,
     seal: SEAL_BEFORE_FIRST_ACCESS,
     at: AT,
   });
   await likes.likeFromCatalog({
     identity: 'TestAnaIdentity',
     dilemmaId: 'TestDilemma2',
+    version: 1,
     seal: SEAL_BEFORE_FIRST_ACCESS,
     at: new Date(AT.getTime() + 1000),
   });
@@ -44,7 +46,12 @@ describe('GamePlayedDilemmas', () => {
     const played = await setUp();
 
     // Act & Assert
-    expect(await played.likesAndAnswersOf(['TestDilemma1', 'TestDilemma2'])).toEqual([
+    expect(
+      await played.likesAndAnswersOf([
+        { dilemmaId: 'TestDilemma1' },
+        { dilemmaId: 'TestDilemma2', version: 1 },
+      ]),
+    ).toEqual([
       { dilemmaId: 'TestDilemma1', gameLikes: 1, catalogLikes: 0, answers: 2 },
       { dilemmaId: 'TestDilemma2', gameLikes: 0, catalogLikes: 1, answers: 0 },
     ]);
@@ -56,8 +63,8 @@ describe('GamePlayedDilemmas', () => {
 
     // Act & Assert
     expect(await played.likesOf('TestAnaIdentity')).toEqual([
-      { dilemmaId: 'TestDilemma1', givenIn: 'game' },
-      { dilemmaId: 'TestDilemma2', givenIn: 'catalog' },
+      { dilemmaId: 'TestDilemma1', version: 1, givenIn: 'game' },
+      { dilemmaId: 'TestDilemma2', version: 1, givenIn: 'catalog' },
     ]);
     expect(await played.likesOf('TestLuisIdentity')).toEqual([]);
   });

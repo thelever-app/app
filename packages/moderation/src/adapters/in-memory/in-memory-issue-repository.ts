@@ -40,6 +40,13 @@ export class InMemoryIssueRepository implements IssueRepository {
       .map((snapshot) => Issue.fromSnapshot(snapshot));
   }
 
+  async blockingACreator(): Promise<Issue[]> {
+    return [...this.#snapshots.values()]
+      .filter(({ blockedCreator }) => blockedCreator !== null)
+      .sort((a, b) => a.openedAt.getTime() - b.openedAt.getTime() || a.id.localeCompare(b.id))
+      .map((snapshot) => Issue.fromSnapshot(snapshot));
+  }
+
   async noticesSentSince(identity: string, since: Date): Promise<number> {
     return [...this.#snapshots.values()]
       .flatMap(({ notices }) => notices)

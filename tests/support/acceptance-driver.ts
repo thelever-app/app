@@ -159,22 +159,22 @@ import {
   InMemoryOutbox,
 } from '@thelever-app/moderation/in-memory';
 import {
+  BLOCK_LABEL,
+  issueThatBlocks,
+  lastUndecidedOf,
   moderationInMemory,
   ModerationOfTheTestCatalog,
   TEAM_REASONS,
+  UNBLOCK_LABEL,
 } from './moderation-of-the-tests.ts';
 import {
   AdultsOnlyDilemmaForAMinorError,
   AutomaticFilterUnavailableError,
   DailyLimitReachedError,
   DilemmaRejectedByFilterError,
+  PublishingOnlyForAdultsError,
   GAP_MARKER as DILEMMA_GAP_MARKER,
   AlreadyVotedError,
-  ApproveDilemmaVersionUseCase,
-  FindDilemmaFamilyUseCase,
-  FindDilemmaOfReferenceUseCase,
-  ModerateDilemmaUseCase,
-  RejectDilemmaVersionUseCase,
   Dilemma,
   FindCandidatesUseCase,
   LikeableFromCatalogUseCase,
@@ -288,14 +288,13 @@ import {
   GamePlayedDilemmas,
   ModerationWorldNicknameReports,
 } from '@thelever-app/integrations/dilemmas';
-import {
-  CatalogDilemmasForModeration,
-  RoomNicknamesForModeration,
-} from '@thelever-app/integrations/moderation';
+import { RoomNicknamesForModeration } from '@thelever-app/integrations/moderation';
 import { CatalogOfTheTests } from './catalog-of-the-tests.ts';
 import {
+  dilemmasForModeration,
   myDilemmasInMemory,
   roomsForDilemmas,
+  SCRIPT_OF_THE_TESTS,
   scriptedFilterOfTheTests,
   TRAIT_WORDS,
 } from './acceptance-my-dilemmas.ts';
@@ -313,6 +312,7 @@ import {
   respond,
 } from '@thelever-app/site';
 import {
+  InMemoryBlockedCreators,
   InMemoryCatalogQueries,
   InMemoryCuratedCatalog,
   InMemoryDailyRequests,
@@ -362,6 +362,10 @@ import type {
   CreditsView,
   DilemmaDraft,
   DilemmaNotReviewedView,
+  DilemmaTrait,
+  PublicChangesWarningView,
+  PublishOutcome,
+  PublishWarningView,
   DilemmaPreviewView,
   DilemmaTranslationView,
   MyDilemmaDetailView,
@@ -450,6 +454,9 @@ function statementOfTheFilter(
     ? { rule: reason.rule, facts: reason.facts, decidedBy: 'automatic', howToAppeal: true }
     : null;
 }
+
+/** A round that plays a dilemma of any content. */
+const ANY_CONTENT = { age: 'any', compromising: 'any' } as const;
 
 /** A day, to count what a player asked for yesterday. */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1004,43 +1011,50 @@ export class AcceptanceDriver implements GameDriver {
   /** Kept with its concrete type to read what each player received. */
   readonly #notifier = new InMemoryPlayerNotifier();
   readonly #clock = new ManualClock();
+  /**
+   * The automatic filter of Moderation, as the test data scripts it: what it says of the dilemmas
+   * whose text has each word of the scenarios, approved for everyone otherwise.
+   */
+  readonly #dilemmaFilter = scriptedFilterOfTheTests();
+  /** The players the curation team blocked from creating dilemmas. */
+  readonly #blockedCreators = new InMemoryBlockedCreators();
+  /** Kept with its concrete type to read the comments Moderation keeps. */
+  readonly #moderationIssues = new InMemoryIssueRepository();
+  readonly #moderationOutbox = new InMemoryOutbox();
+  #translationsInReview = 0;
   /** Moderation in memory, on the catalog of the tests, which Game plays from here. */
   readonly #moderationCatalog = new ModerationOfTheTestCatalog(
     this.#testCatalog,
     DILEMMAS,
-    new CatalogDilemmasForModeration({
-      findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(this.#dilemmaRepository),
-      getDilemmas: new GetDilemmasUseCase(this.#dilemmaRepository),
-      moderateDilemma: new ModerateDilemmaUseCase(
-        this.#dilemmaRepository,
-        APP_LANGUAGES,
-        roomsForDilemmas({
-          roomRepository: this.#roomRepository,
-          gameRepository: this.#gameRepository,
-          notifier: this.#notifier,
-          clock: this.#clock,
-        }),
-      ),
-      approveVersion: new ApproveDilemmaVersionUseCase({
-        repository: this.#dilemmaRepository,
-        translator: this.#translator,
-        idGenerator: this.#dilemmaIds,
-        languages: APP_LANGUAGES,
+    dilemmasForModeration({
+      dilemmaRepository: this.#dilemmaRepository,
+      blockedCreators: this.#blockedCreators,
+      dilemmaFilter: this.#dilemmaFilter,
+      translator: this.#translator,
+      moderation: {
+        issues: this.#moderationIssues,
+        outbox: this.#moderationOutbox,
+        idGenerator: { generate: () => `translation-in-review-${++this.#translationsInReview}` },
+      },
+      idGenerator: this.#dilemmaIds,
+      clock: this.#clock,
+      languages: APP_LANGUAGES,
+      rooms: roomsForDilemmas({
+        roomRepository: this.#roomRepository,
+        gameRepository: this.#gameRepository,
+        notifier: this.#notifier,
+        clock: this.#clock,
       }),
-      rejectVersion: new RejectDilemmaVersionUseCase(this.#dilemmaRepository),
-      findDilemmaFamily: new FindDilemmaFamilyUseCase(this.#dilemmaRepository, APP_LANGUAGES),
     }),
   );
   readonly #sentGames = new InMemorySentGameRepository(this.#dilemmaPlays);
-  /** Kept with its concrete type to read the comments Moderation keeps. */
-  readonly #moderationIssues = new InMemoryIssueRepository();
   /** The world ranking of the daily dilemma, which Moderation and the data of a player reach too. */
   readonly #worldPoints = new InMemoryWorldPointsRepository();
   readonly #worldNicknames = new InMemoryWorldNicknameRepository();
   readonly #moderation = moderationInMemory({
     storage: {
       issues: this.#moderationIssues,
-      outbox: new InMemoryOutbox(),
+      outbox: this.#moderationOutbox,
       notices: new InMemoryModerationNoticeRepository(),
     },
     dilemmas: this.#moderationCatalog,
@@ -1056,11 +1070,6 @@ export class AcceptanceDriver implements GameDriver {
     clock: this.#clock,
     accounts: { emailOf: async (identity) => this.#emailOf(identity) },
   });
-  /**
-   * The automatic filter of Moderation, as the test data scripts it: what it says of the dilemmas
-   * whose text has each word of the scenarios, approved for everyone otherwise.
-   */
-  readonly #dilemmaFilter = scriptedFilterOfTheTests();
   /** «Mis dilemas», wired as in the room server, on the filter and the translator of the tests. */
   /** What each player asked the automatic filter for each day, for the daily limit. */
   readonly #dailyRequests = new InMemoryDailyRequests();
@@ -1076,7 +1085,6 @@ export class AcceptanceDriver implements GameDriver {
     likes: this.#likes,
     worldResults: this.#worldResults,
     moderation: this.#moderation,
-    moderatedDilemmas: this.#moderationCatalog,
     notifier: this.#notifier,
     dilemmaFilter: this.#dilemmaFilter,
     translator: this.#translator,
@@ -1084,6 +1092,7 @@ export class AcceptanceDriver implements GameDriver {
     clock: this.#clock,
     languages: APP_LANGUAGES,
     dailyRequests: this.#dailyRequests,
+    blockedCreators: this.#blockedCreators,
   });
   /** What the form of a dilemma each player has open holds, with its preview. */
   readonly #dilemmaForms = new Map<
@@ -3249,6 +3258,7 @@ export class AcceptanceDriver implements GameDriver {
     await this.#likes.like({
       identity,
       dilemmaId: await this.#dilemmaIdAt(position),
+      version: await this.#versionPlayedAt(position),
       seal: await this.#sealProvider.sealFor(identity),
       at: this.#clock.now(),
     });
@@ -4429,8 +4439,128 @@ export class AcceptanceDriver implements GameDriver {
   // My dilemmas: the private dilemmas a player creates
 
   /** The HTTP routes of «Mis dilemas» ask for the token of an account; a device without one is asked to sign in. */
-  async tryToCreateADilemma(player: string): Promise<'form' | 'sign-in'> {
-    return this.#introduce(player).email ? 'form' : 'sign-in';
+  async tryToCreateADilemma(player: string): Promise<'form' | 'sign-in' | 'blocked'> {
+    const { email, identity } = this.#introduce(player);
+    if (!email) return 'sign-in';
+    return (await this.#myDilemmas.getCreatorBlock.execute(identity)) ? 'blocked' : 'form';
+  }
+
+  async blockSeenBy(player: string): Promise<StatementOfReasonsView | null> {
+    const { identity } = this.#playerCalled(player);
+    const block = await this.#myDilemmas.getCreatorBlock.execute(identity);
+    return (
+      block && {
+        rule: block.rule,
+        facts: block.facts[this.#languageOf(player)] ?? '',
+        decidedBy: 'person',
+        howToAppeal: true,
+      }
+    );
+  }
+
+  async theFilterNowFinds(dilemmaId: string, trait: DilemmaTrait): Promise<void> {
+    const dilemma = await this.#createdDilemma(dilemmaId);
+    this.#dilemmaFilter.when(dilemma.text, SCRIPT_OF_THE_TESTS[trait]);
+  }
+
+  async theFilterNowFindsInTheTranslation(
+    dilemmaId: string,
+    language: DilemmaLanguage,
+    trait: DilemmaTrait,
+  ): Promise<void> {
+    const translation = (await this.translationsOf(dilemmaId)).find(
+      (candidate) => candidate.language === language,
+    );
+    if (!translation) throw new Error(`${dilemmaId} is not translated into ${language}`);
+    this.#dilemmaFilter.when(translation.text, SCRIPT_OF_THE_TESTS[trait]);
+  }
+
+  /** Its page only publishes a dilemma through the sheet that says all of it. */
+  async publishWarningSeenBy(player: string, dilemmaId: string): Promise<PublishWarningView> {
+    const { publishable } = await this.myDilemmaSeenBy(player, dilemmaId);
+    return {
+      licenceInTheGame: publishable,
+      openLicence: publishable,
+      cannotBeWithdrawn: publishable,
+    };
+  }
+
+  async publishDilemma(player: string, dilemmaId: string): Promise<PublishOutcome> {
+    const { identity } = this.#playerCalled(player);
+    try {
+      const { status } = await this.#myDilemmas.publishDilemma.execute({
+        identity,
+        dilemmaId,
+        readerLanguage: this.#languageOf(player),
+        underEighteen: await this.#isUnderEighteen(identity),
+      });
+      return { published: status };
+    } catch (error) {
+      if (!(error instanceof DilemmaRejectedByFilterError)) throw error;
+      const reasons = statementOfTheFilter(error.reasons);
+      if (!reasons) throw error;
+      return { published: null, reasons };
+    }
+  }
+
+  async toldPublishingIsForAdults(player: string, dilemmaId: string): Promise<boolean> {
+    try {
+      await this.publishDilemma(player, dilemmaId);
+      return false;
+    } catch (error) {
+      if (error instanceof PublishingOnlyForAdultsError) return true;
+      throw error;
+    }
+  }
+
+  async makeDilemmaPrivate(player: string, dilemmaId: string): Promise<void> {
+    const { identity } = this.#playerCalled(player);
+    await this.#myDilemmas.makeDilemmaPrivate.execute({ identity, dilemmaId });
+  }
+
+  /** Its question as given, and its options as the automatic translation has them. */
+  async correctTranslation(
+    player: string,
+    dilemmaId: string,
+    language: DilemmaLanguage,
+    text: string,
+  ): Promise<void> {
+    const { identity } = this.#playerCalled(player);
+    const readerLanguage = this.#languageOf(player);
+    const { translations } = await this.#myDilemmas.getMyDilemma.execute({
+      identity,
+      dilemmaId,
+      readerLanguage,
+    });
+    const translation = translations.find((candidate) => candidate.language === language);
+    if (!translation) throw new Error(`${dilemmaId} is not translated into ${language}`);
+    await this.#myDilemmas.correctTranslation.execute({
+      identity,
+      dilemmaId,
+      language,
+      text,
+      options: translation.options,
+      readerLanguage,
+    });
+  }
+
+  async evaluateTheExploration(): Promise<void> {
+    await this.#myDilemmas.evaluateExploration.execute();
+  }
+
+  publicChangesWarningSeenBy(): Promise<PublicChangesWarningView | null> {
+    throw new Error('Only the device warns of it: the scenario must be @screen');
+  }
+
+  keepEditing(): Promise<string> {
+    throw new Error('Only the device has the form open: the scenario must be @screen');
+  }
+
+  /** A dilemma a player created, as Dilemmas keeps it. */
+  async #createdDilemma(dilemmaId: string): Promise<Dilemma> {
+    const dilemma = await this.#dilemmaRepository.findById(dilemmaId);
+    if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId}`);
+    return dilemma;
   }
 
   async openThePreview(player: string, draft: DilemmaDraft = {}): Promise<DilemmaPreviewView> {
@@ -4621,18 +4751,23 @@ export class AcceptanceDriver implements GameDriver {
     };
   }
 
-  /** Publishing does not exist yet: the dilemma is written public, in the general catalog. */
+  /** Written public, in the general catalog, with its translations: 50 players took it there before. */
   async publishInTheCatalog(creator: string, dilemmaId: string): Promise<void> {
     const dilemma = await this.#dilemmaRepository.findById(dilemmaId);
     if (!dilemma) throw new Error(`${creator} has no dilemma ${dilemmaId}`);
-    const snapshot = dilemma.toSnapshot();
-    await this.#dilemmaRepository.save(
-      Dilemma.restore({
-        ...snapshot,
-        visibility: 'public',
-        version: { ...snapshot.version, status: 'in-catalog' },
-      }),
-    );
+    for (const member of [
+      dilemma,
+      ...(await this.#dilemmaRepository.findTranslationsOf(dilemmaId)),
+    ]) {
+      const snapshot = member.toSnapshot();
+      await this.#dilemmaRepository.save(
+        Dilemma.restore({
+          ...snapshot,
+          visibility: 'public',
+          version: { ...snapshot.version, status: 'in-catalog' },
+        }),
+      );
+    }
   }
 
   async playMyDilemma(player: string, dilemmaId: string): Promise<void> {
@@ -4680,10 +4815,12 @@ export class AcceptanceDriver implements GameDriver {
         decidedBy: 'person',
         howToAppeal: true,
       },
+      publishable: dilemma.canBePublished,
       games: dilemma.statistics.games,
       answers: dilemma.statistics.answers,
       topReactions: dilemma.statistics.topReactions.map(({ reaction }) => reaction),
       voteSplit: dilemma.statistics.voteSplit?.percentages ?? null,
+      voteSplitByLanguage: dilemma.statistics.byLanguage.some((figures) => 'voteSplit' in figures),
       byLanguage:
         dilemma.visibility === 'public'
           ? dilemma.statistics.byLanguage.map((figures) => ({
@@ -4790,27 +4927,28 @@ export class AcceptanceDriver implements GameDriver {
       version: dilemma.version,
       automatic: dilemma.translation === 'automatic',
       translationOf: dilemma.toSnapshot().version.translationOf?.dilemmaId ?? dilemma.id,
+      text: dilemma.text,
+      status: dilemma.status,
     }));
   }
 
   async likedBy(dilemmaId: string, count: number): Promise<void> {
+    const { version } = await this.#createdDilemma(dilemmaId);
     for (let like = 0; like < count; like += 1) {
-      const identity = `liker-${++this.#likers}`;
-      await this.#likes.like({ identity, dilemmaId, seal: ADULT_SEAL, at: this.#clock.now() });
+      await this.#likes.like({
+        identity: `liker-${++this.#likers}`,
+        dilemmaId,
+        version,
+        seal: ADULT_SEAL,
+        at: this.#clock.now(),
+      });
     }
   }
 
-  /** Every identity that likes it, among those the scenario brought in. */
   async likesOf(dilemmaId: string): Promise<number> {
-    const identities = [
-      ...Array.from({ length: this.#likers }, (_, index) => `liker-${index + 1}`),
-      ...[...this.#players.values()].map(({ identity }) => identity),
-    ];
-    let count = 0;
-    for (const identity of new Set(identities)) {
-      if (await this.#likes.hasLiked(identity, dilemmaId)) count += 1;
-    }
-    return count;
+    const { version } = await this.#createdDilemma(dilemmaId);
+    const [counts] = await this.#likes.countsOf([{ dilemmaId, version }]);
+    return (counts?.game ?? 0) + (counts?.catalog ?? 0);
   }
 
   async likeFromCatalog(player: string, dilemmaId?: string): Promise<string> {
@@ -4971,6 +5109,18 @@ export class AcceptanceDriver implements GameDriver {
     }
   }
 
+  async votedByOthers(dilemmaId: string, votes: readonly number[]): Promise<void> {
+    const { version } = await this.#createdDilemma(dilemmaId);
+    this.#dilemmaPlays.keep(`played-by-others-${++this.#gamesOfOthers}`, [
+      {
+        dilemmaId,
+        version,
+        positions: votes.flatMap((count, option) => Array.from({ length: count }, () => option)),
+        reactions: [PLAYED_REACTIONS[0]!],
+      },
+    ]);
+  }
+
   async playFromTheCatalog(player: string, dilemmaId: string): Promise<void> {
     const dilemma = await this.#catalogDilemmaFor(player, dilemmaId);
     this.#firstDilemmaToPlay.set(player, dilemma);
@@ -5083,6 +5233,12 @@ export class AcceptanceDriver implements GameDriver {
 
   async keptForTheReport(dilemmaId: string): Promise<boolean> {
     return (await this.#moderationCatalog.textOf(dilemmaId)) !== null;
+  }
+
+  async isLinkedToAPlayer(dilemmaId: string): Promise<boolean> {
+    const dilemma = await this.#dilemmaRepository.findById(dilemmaId);
+    if (!dilemma) throw new Error(`No dilemma ${dilemmaId}`);
+    return dilemma.creator.type === 'player';
   }
 
   async isWithdrawn(dilemmaId: string): Promise<boolean> {
@@ -5280,6 +5436,7 @@ export class AcceptanceDriver implements GameDriver {
   async teamDecides(
     issue: { readonly dilemmaId: string } | { readonly nickname: string } | 'the last one',
     decision: 'withdraw' | 'restore' | 'keep' | 'approve' | 'reject',
+    { blocksTheCreator }: { readonly blocksTheCreator: boolean } = { blocksTheCreator: false },
   ): Promise<void> {
     await this.#moderation.sync();
     const issues = this.#moderation.tracker.issues();
@@ -5287,13 +5444,19 @@ export class AcceptanceDriver implements GameDriver {
       issue === 'the last one'
         ? issues.at(-1)
         : 'dilemmaId' in issue
-          ? issues.find(
-              ({ body }) =>
-                body.includes(`\`${issue.dilemmaId}\``) || body.includes(`'${issue.dilemmaId}'`),
-            )
+          ? lastUndecidedOf(issues, issue.dilemmaId)
           : await this.#issueOfNickname(issue.nickname);
     if (!decided) throw new Error('No issue of that content in the moderation repository');
-    this.#moderation.tracker.decide(decided.number, { label: decision, comment: TEAM_REASONS });
+    this.#moderation.tracker.decide(decided.number, {
+      label: blocksTheCreator ? [decision, BLOCK_LABEL] : decision,
+      comment: TEAM_REASONS,
+    });
+    await this.#moderation.sync();
+  }
+
+  async teamUnblocksTheCreatorOf(dilemmaId: string): Promise<void> {
+    const issue = issueThatBlocks(this.#moderation.tracker.issues(), dilemmaId);
+    await this.#moderation.tracker.label(issue.number, UNBLOCK_LABEL);
     await this.#moderation.sync();
   }
 
@@ -5316,10 +5479,11 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async reportedByDifferentPlayers(dilemmaId: string, count: number): Promise<void> {
+    const version = (await this.#dilemmaRepository.findById(dilemmaId))?.version ?? 1;
     for (let reporter = 1; reporter <= count; reporter++) {
       await this.#moderation.receiveDilemmaReport.execute({
         dilemmaId,
-        version: 1,
+        version,
         reason: 'offensive',
         comment: null,
         language: 'es',
@@ -5339,7 +5503,26 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async isPlayableInNewGames(dilemmaId: string): Promise<boolean> {
-    return this.#catalog.statusOf(dilemmaId) === 'in-catalog';
+    const created = await this.#dilemmaRepository.findById(dilemmaId);
+    if (!created || created.creator.type === 'curation-team') {
+      return this.#catalog.statusOf(dilemmaId) === 'in-catalog';
+    }
+    const candidates = new FindCandidatesUseCase(this.#dilemmaRepository);
+    for (const status of ['in-exploration', 'in-catalog'] as const) {
+      const { candidates: found } = await candidates.execute({
+        maximumMinimumAge: 18,
+        status,
+        language: created.language,
+        includeCompromising: true,
+        count: Number.MAX_SAFE_INTEGER,
+        includeGap: true,
+        excludedIds: [],
+        content: ANY_CONTENT,
+        playedBy: [],
+      });
+      if (found.some((candidate) => candidate.dilemmaId === dilemmaId)) return true;
+    }
+    return false;
   }
 
   async sendIllegalContentNotice(form: IllegalContentNoticeForm): Promise<void> {
@@ -5648,6 +5831,13 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   /** The scenario counts dilemmas from 1, as people do. */
+  /** The version of the dilemma in that position the game plays. */
+  async #versionPlayedAt(position: number): Promise<number> {
+    const played = (await this.#currentGame()).dilemmas[position - 1];
+    if (!played) throw new Error(`The game has no dilemma in position ${position}`);
+    return played.version;
+  }
+
   async #dilemmaIdAt(position: number): Promise<string> {
     const dilemmaId = (await this.dilemmasOfTheGame())[position - 1];
     if (!dilemmaId) throw new Error(`The game has no dilemma in position ${position}`);
@@ -5845,6 +6035,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#worldPoints,
           this.#worldNicknames,
           this.#dilemmaRepository,
+          this.#blockedCreators,
         ),
         new EraseDilemmasDataUseCase(
           this.#worldResults,
@@ -5854,6 +6045,7 @@ export class AcceptanceDriver implements GameDriver {
           this.#worldNicknames,
           this.#myDilemmas.deleteDilemma,
           this.#dailyRequests,
+          this.#blockedCreators,
         ),
       ),
       gamePersonalData(

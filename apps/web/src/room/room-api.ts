@@ -61,6 +61,10 @@ import {
   WorldRankingResponseDto,
   MyDilemmaResponseDto,
   MyDilemmasResponseDto,
+  PublishDilemmaResponseDto,
+  CorrectTranslationResponseDto,
+  type PublishDilemmaRequestDto,
+  type CorrectTranslationRequestDto,
   type PreviewDilemmaRequestDto,
   PreviewDilemmaResponseDto,
   type SaveDilemmaRequestDto,
@@ -300,13 +304,31 @@ export interface RoomApi {
     dilemmaId: string,
     request: SaveDilemmaRequestDto,
   ): Promise<SaveDilemmaResponseDto>;
-  /** The dilemmas of the player, those that need them first. */
-  myDilemmas(): Promise<MyDilemmasResponseDto['dilemmas']>;
+  /**
+   * The dilemmas of the player, those that need them first, and why the curation team blocked them
+   * from creating any, if it did, in that language.
+   */
+  myDilemmas(language: string): Promise<MyDilemmasResponseDto>;
   /** A dilemma of the player, in that language, with its status and how it is doing. */
   myDilemma(dilemmaId: string, language: string): Promise<MyDilemmaResponseDto>;
   /** Drops the changes of a dilemma of the player that wait for the curation team. */
   discardMyDilemmaChanges(dilemmaId: string): Promise<void>;
   deleteMyDilemma(dilemmaId: string): Promise<void>;
+  /** Publishes a private dilemma of the player in the catalog, unless the filter rejects it. */
+  publishMyDilemma(
+    dilemmaId: string,
+    request: PublishDilemmaRequestDto,
+  ): Promise<PublishDilemmaResponseDto>;
+  /** Takes back a publication that waits for the curation team. */
+  cancelMyPublication(dilemmaId: string): Promise<void>;
+  /** Takes a public dilemma of the player out of the catalog: only they can play it again. */
+  makeMyDilemmaPrivate(dilemmaId: string): Promise<void>;
+  /** The player reviews the translation of a private dilemma of theirs into that language. */
+  correctMyTranslation(
+    dilemmaId: string,
+    translation: string,
+    request: CorrectTranslationRequestDto,
+  ): Promise<CorrectTranslationResponseDto>;
 }
 
 /** The query `for=catalog`, or none. */
@@ -575,7 +597,12 @@ export function httpRoomApi({
       call('PUT', `/catalog/${encodeURIComponent(dilemmaId)}/like`, NO_CONTENT, { liked }),
     reportFromCatalog: (dilemmaId, report) =>
       call('POST', `/catalog/${encodeURIComponent(dilemmaId)}/reports`, NO_CONTENT, report),
-    myDilemmas: async () => (await call('GET', '/my-dilemmas', MyDilemmasResponseDto)).dilemmas,
+    myDilemmas: (language) =>
+      call(
+        'GET',
+        `/my-dilemmas?${new URLSearchParams({ language }).toString()}`,
+        MyDilemmasResponseDto,
+      ),
     myDilemma: (dilemmaId, language) =>
       call(
         'GET',
@@ -586,6 +613,29 @@ export function httpRoomApi({
       call('POST', `/my-dilemmas/${encodeURIComponent(dilemmaId)}/discard-changes`, NO_CONTENT, {}),
     deleteMyDilemma: (dilemmaId) =>
       call('DELETE', `/my-dilemmas/${encodeURIComponent(dilemmaId)}`, NO_CONTENT),
+    publishMyDilemma: (dilemmaId, request) =>
+      call(
+        'POST',
+        `/my-dilemmas/${encodeURIComponent(dilemmaId)}/publish`,
+        PublishDilemmaResponseDto,
+        request,
+      ),
+    cancelMyPublication: (dilemmaId) =>
+      call(
+        'POST',
+        `/my-dilemmas/${encodeURIComponent(dilemmaId)}/cancel-publication`,
+        NO_CONTENT,
+        {},
+      ),
+    makeMyDilemmaPrivate: (dilemmaId) =>
+      call('POST', `/my-dilemmas/${encodeURIComponent(dilemmaId)}/make-private`, NO_CONTENT, {}),
+    correctMyTranslation: (dilemmaId, translation, request) =>
+      call(
+        'PUT',
+        `/my-dilemmas/${encodeURIComponent(dilemmaId)}/translations/${encodeURIComponent(translation)}`,
+        CorrectTranslationResponseDto,
+        request,
+      ),
     forgottenPlayers: async (playerIds) =>
       (await call('POST', '/history/forgotten-players', ForgottenPlayersResponseDto, { playerIds }))
         .forgotten,

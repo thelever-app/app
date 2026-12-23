@@ -425,12 +425,10 @@ export function describeDilemmaCatalogContract(
         const { catalog, stored } = await create();
 
         // Act & Assert
-        expect(await catalog.likeableFromCatalog(stored[0]!.dilemmaId, 'TestAnaIdentity')).toBe(
-          true,
-        );
-        expect(await catalog.likeableFromCatalog('TestMissingDilemma', 'TestAnaIdentity')).toBe(
-          false,
-        );
+        expect(await catalog.likeableFromCatalog(stored[0]!.dilemmaId, 'TestAnaIdentity')).toBe(1);
+        expect(
+          await catalog.likeableFromCatalog('TestMissingDilemma', 'TestAnaIdentity'),
+        ).toBeNull();
       });
     });
 

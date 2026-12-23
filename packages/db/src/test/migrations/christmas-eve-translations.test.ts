@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Dilemma, type IdGenerator } from '@thelever-app/dilemmas';
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../connection.ts';
 import { ConsoleLogger } from '../../console-logger.ts';
@@ -44,6 +44,12 @@ function idsOf(id: string): IdGenerator {
 
 /** The dilemma of Christmas Eve, translated with those texts, each with its arguments. */
 async function translatedAs(db: Kysely<Database>, texts: Readonly<Record<string, string>>) {
+  // The repository of today writes and reads what came of publishing a dilemma, which a later
+  // migration adds: this one neither reads nor changes it.
+  await sql`alter table dilemmas add column publication text, add column last_number integer`.execute(
+    db,
+  );
+  await sql`alter table dilemma_versions add column has_been_public boolean`.execute(db);
   const repository = new PostgresDilemmaRepository(db);
   const original = Dilemma.create(
     {

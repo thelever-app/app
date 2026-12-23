@@ -17,6 +17,11 @@ export function numberOf(dilemmaId: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
+/** Whether a dilemma, or its original if it is a translation, is of the curated catalog. */
+export function isCurated(dilemmaId: string): boolean {
+  return CATALOG_ID.test(dilemmaId);
+}
+
 /**
  * What moderating a dilemma reaches: the dilemma and, if it is of the curated catalog, its original
  * and its translations into those languages.

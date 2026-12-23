@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Dilemma } from '../../entities/dilemma.ts';
-import { NotAPrivateDilemmaError } from '../../errors/not-a-private-dilemma.error.ts';
+import { NotADilemmaOfAPlayerError } from '../../errors/not-a-dilemma-of-a-player.error.ts';
 import { UnknownOptionError } from '../../errors/unknown-option.error.ts';
 import { FixedIdGenerator } from '../support/fixed-id-generator.ts';
 
@@ -236,7 +236,7 @@ describe('Dilemma.edit', () => {
     const act = () => dilemma.edit(CHANGED, 'approved', ids());
 
     // Assert
-    expect(act).toThrow(NotAPrivateDilemmaError);
+    expect(act).toThrow(NotADilemmaOfAPlayerError);
   });
 
   it('should keep a dilemma the reports hid out of new games, with its new version', () => {

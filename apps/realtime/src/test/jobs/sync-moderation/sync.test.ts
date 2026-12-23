@@ -30,6 +30,13 @@ function runner(events: readonly string[], failing: readonly string[] = []) {
           done.push(`read ${issueId}`);
         },
       },
+      getBlockingIssues: { execute: async () => ['TestIssue5'] },
+      readUnblock: {
+        execute: async (issueId: string) => {
+          if (failing.includes(issueId)) throw new Error(`TestFailure ${issueId}`);
+          done.push(`unblock ${issueId}`);
+        },
+      },
       runCommand: async <T>(command: () => Promise<T>) => command(),
       logger: new ConsoleLogger(),
     },
@@ -37,7 +44,7 @@ function runner(events: readonly string[], failing: readonly string[] = []) {
 }
 
 describe('syncModeration', () => {
-  it('should send the outbox, then read every undecided issue', async () => {
+  it('should send the outbox, then read every undecided issue and every one that blocks a creator', async () => {
     // Arrange
     const { done, sync } = runner(['TestIssue1', 'TestIssue2']);
 
@@ -50,6 +57,7 @@ describe('syncModeration', () => {
       'sent TestIssue2',
       'read TestIssue1',
       'read TestIssue2',
+      'unblock TestIssue5',
     ]);
     expect(result).toEqual({ sent: 2, read: 2 });
   });
@@ -60,7 +68,16 @@ describe('syncModeration', () => {
 
     // Act & Assert
     await expect(syncModeration(sync)).rejects.toThrow('TestFailure TestIssue1');
-    expect(done).toEqual(['read TestIssue2']);
+    expect(done).toEqual(['read TestIssue2', 'unblock TestIssue5']);
+  });
+
+  it('should fail at the end when it cannot read whether a creator was unblocked', async () => {
+    // Arrange
+    const { done, sync } = runner([], ['TestIssue5']);
+
+    // Act & Assert
+    await expect(syncModeration(sync)).rejects.toThrow('TestFailure TestIssue5');
+    expect(done).toEqual(['read TestIssue1', 'read TestIssue2']);
   });
 
   it('should send the events of the other issues when one of an issue fails, and fail at the end', async () => {
@@ -69,6 +86,11 @@ describe('syncModeration', () => {
 
     // Act & Assert
     await expect(syncModeration(sync)).rejects.toThrow(SendingIssueEventFailedError);
-    expect(done).toEqual(['sent TestIssue4', 'read TestIssue1', 'read TestIssue2']);
+    expect(done).toEqual([
+      'sent TestIssue4',
+      'read TestIssue1',
+      'read TestIssue2',
+      'unblock TestIssue5',
+    ]);
   });
 });

@@ -1925,10 +1925,16 @@
       "changesInReview": "Modifiche in revisione",
       "in-catalog": "Nel catalogo",
       "in-exploration": "In esplorazione",
-      "out-of-exploration": "Fuori dal catalogo"
+      "out-of-exploration": "Fuori dal catalogo",
+      "publication-rejected": "Rifiutato",
+      "publication-in-review": "In revisione"
     },
     "rejectedText": "Il team l’ha rifiutato. Aprilo per vedere il motivo completo e come fare reclamo.",
     "inReviewText": "Il filtro automatico ha dei dubbi e il team lo sta revisionando. Fino ad allora non si può mettere in un turno. Ti scriveremo quando avranno deciso.",
+    "publicationRejectedText": "Il team non l’ha pubblicato. Aprilo per vedere il motivo completo e come fare reclamo.",
+    "publicationInReviewText": "Una persona del team lo sta revisionando prima di pubblicarlo. Nel frattempo puoi continuare a giocarlo.",
+    "outOfExplorationText": "Non è piaciuto abbastanza. Se lo modifichi, puoi pubblicarlo di nuovo.",
+    "explored": "{{players}} persone su {{needed}}",
     "from16": "Dai 16",
     "adultsOnly": "18+",
     "compromising": "Compromettente",
@@ -1956,8 +1962,31 @@
       "failed": "Non è andata. Riprova.",
       "inPlay": "Si sta giocando ora in una stanza aperta. Potrai eliminarlo quando quella stanza si chiuderà.",
       "in-catalog": "Nel catalogo generale. La community l’ha votato bene e compare tra I più votati.",
-      "in-exploration": "Tra i Nuovi del catalogo, sta ricevendo le prime partite.",
-      "language": "Lingua"
+      "in-exploration": "Esce in alcune partite per capire se piace.",
+      "language": "Lingua",
+      "publicationInReviewTitle": "Pubblicazione in revisione.",
+      "publicationInReviewText": "Una persona del team lo sta revisionando prima di pubblicarlo. Ti scriveremo quando avrà deciso. Nel frattempo puoi continuare a giocarlo.",
+      "cancelPublication": "Annulla la pubblicazione",
+      "notLikedTitle": "Non è entrato nel catalogo.",
+      "notLikedText": "L’hanno giocato {{players}} persone e non è piaciuto abbastanza. Torna a essere privato. Se lo modifichi, puoi pubblicarlo di nuovo.",
+      "notPublishedTitle": "Il team non l’ha pubblicato.",
+      "notPublishedText": "Resta privato. Se lo modifichi, puoi pubblicarlo di nuovo.",
+      "explored": "L’hanno giocato {{players}} persone su {{needed}}",
+      "exploredHint": "A {{needed}} si decide se è piaciuto abbastanza per entrare nel catalogo.",
+      "translationInReview": "La traduzione in {{language}} è in revisione. Uscirà in quella lingua quando il team l’approverà.",
+      "translationRejected": "Il team non ha approvato la traduzione in {{language}}. In quella lingua si vede l’originale.",
+      "splitNote": "La ripartizione cambia solo ogni {{step}} risposte nuove. La vedi solo tu.",
+      "editCancelsHint": "Salvando, si annulla la pubblicazione",
+      "editPublicHint": "Salvando, torna in esplorazione senza like",
+      "translations": "Traduzioni",
+      "translationsAutomatic": "Automatiche, in {{total}} lingue",
+      "translationsReviewed": "{{reviewed}} su {{total}} riviste",
+      "publish": "Pubblica nel catalogo",
+      "publishHint": "Lo giocheranno persone di tutto il mondo",
+      "makePrivate": "Rendilo privato",
+      "makePrivateHint": "Esce dal catalogo e conserva i suoi like",
+      "makePrivateExploringHint": "Non esce più nelle partite nuove e conserva i suoi like",
+      "deletePublicText": "Esce dal catalogo e scompare dai tuoi dilemmi. Le partite già giocate non cambiano."
     },
     "editor": {
       "newTitle": "Nuovo dilemma",
@@ -1997,7 +2026,9 @@
       "discardTitle": "Annullare le modifiche?",
       "discardText": "Quello che hai cambiato non verrà salvato.",
       "discardConfirm": "Annulla modifiche",
-      "discardCancel": "Continua a modificare"
+      "discardCancel": "Continua a modificare",
+      "publicTitle": "Salvare le modifiche?",
+      "publicText": "Dato che è pubblico, la nuova versione esce dal catalogo, torna in esplorazione e riparte senza like. Le partite già giocate non cambiano."
     },
     "preview": {
       "title": "Anteprima",
@@ -2044,7 +2075,9 @@
         "aimed-at-someone-in-the-group": "Attacca o espone qualcuno del gruppo.",
         "identifiable-real-person": "Parla di una persona reale riconoscibile.",
         "other": "Viola le condizioni d’uso."
-      }
+      },
+      "notPublishedTitle": "Perché non è stato pubblicato",
+      "translationTitle": "Perché la traduzione non è stata salvata"
     },
     "tabs": "Quali dilemmi",
     "tab": {
@@ -2053,12 +2086,58 @@
     },
     "hint": {
       "private": "Solo tu puoi metterli in un round.",
-      "public": "Sono nel catalogo e chiunque può giocarli."
+      "public": "Chiunque può giocarli."
     },
     "noMatch": "Nessun dilemma con questo filtro.",
     "likes_one": "{{count}} like",
     "likes_many": "{{count, number}} like",
-    "likes_other": "{{count, number}} like"
+    "likes_other": "{{count, number}} like",
+    "publish": {
+      "title": "Pubblicare nel catalogo?",
+      "world": "Lo giocheranno persone di tutto il mondo, in {{languages}} lingue e senza il tuo nome.",
+      "gap": "Usa «{{someone}}», quindi prima lo revisiona una persona del team. Di solito ci vogliono alcuni giorni.",
+      "licence": "Ci autorizzi a usare il suo testo nel gioco e a pubblicarlo in futuro con licenza CC BY 4.0, insieme a risultati aperti.",
+      "kept": "Se verrà pubblicato così, ti avviseremo, e quella versione non si potrà più ritirare anche se elimini il dilemma o il tuo account.",
+      "readLicence": "Leggi la licenza nelle condizioni d’uso",
+      "confirm": "Pubblica",
+      "publishing": "Pubblicazione…",
+      "cancel": "Annulla",
+      "unavailable": "Ora non è possibile controllare il dilemma. Riprova più tardi.",
+      "adultsOnly": "Puoi pubblicare dilemmi a partire dai 18 anni, perché il loro testo viene ceduto con una licenza aperta. Nel frattempo puoi giocarlo e inviarlo al tuo gruppo."
+    },
+    "published": {
+      "exploringTitle": "Pubblicato!",
+      "exploringText": "Comincia a uscire in alcune partite. Quando l’avranno giocato {{players}} persone, entrerà nel catalogo se è piaciuto.",
+      "reviewTitle": "Lo revisionerà il team",
+      "reviewText": "Una persona lo guarderà prima di pubblicarlo. Di solito ci vogliono alcuni giorni e ti scriveremo quando avrà deciso. Nel frattempo puoi continuare a giocarlo con il tuo gruppo.",
+      "rejectedBadge": "Non pubblicato",
+      "rejectedTitle": "Non è stato possibile pubblicarlo",
+      "rejectedText": "Resta privato. Puoi modificarlo e riprovare.",
+      "see": "Vedi il tuo dilemma",
+      "exploringImage": "La Palanca festeggia accanto a un segnale aperto",
+      "reviewImage": "La Palanca aspetta su una banchina",
+      "rejectedImage": "La Palanca, dubbiosa, accanto a un binario morto"
+    },
+    "translations": {
+      "title": "Traduzioni",
+      "hint": "Le ha fatte un’IA. Prima di pubblicare, rivedi quelle nelle lingue che conosci.",
+      "automatic": "Automatica",
+      "reviewed": "Rivista",
+      "translationTo": "Traduzione in {{language}}",
+      "original": "Originale in {{language}}",
+      "save": "Salva come rivista",
+      "checking": "Controllo della traduzione…",
+      "rejected": "Non è stato possibile salvare la traduzione.",
+      "changes": "Con queste modifiche non corrisponde più all’originale, perché è più compromettente, è solo per maggiorenni o non usa «{{someone}}» allo stesso modo. Avvicinala all’originale.",
+      "failed": "Non è stato possibile salvare la traduzione. Riprova.",
+      "unavailable": "Ora non è possibile controllare le traduzioni. Quello che hai scritto resta qui. Riprova più tardi."
+    },
+    "blocked": {
+      "title": "Non puoi creare dilemmi",
+      "text": "E nemmeno modificarli o pubblicarli. Puoi continuare a giocare, e i tuoi dilemmi pubblici restano nel catalogo.",
+      "home": "Torna all’inizio",
+      "image": "La Palanca, dubbiosa, accanto a un passaggio a livello chiuso"
+    }
   },
   "feedback": {
     "title": "Cosa ne pensi di TheLever finora?",

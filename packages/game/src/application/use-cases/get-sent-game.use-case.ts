@@ -237,7 +237,7 @@ export class GetSentGameUseCase {
     const points = game.pointsOf(memberId, at);
     const results = game.results(at);
     const reveals = await Promise.all(
-      game.dilemmas.map(async (_, position) => {
+      game.dilemmas.map(async ({ version }, position) => {
         const reveal = game.revealOf(position, at);
         const answer = answers.find(({ dilemmaId }) => dilemmaId === reveal.dilemmaId);
         return {
@@ -247,7 +247,7 @@ export class GetSentGameUseCase {
             : (answer?.distributionPrediction ?? null),
           yourPoints:
             points.find(({ dilemmaId }) => dilemmaId === reveal.dilemmaId)?.points ?? null,
-          youLiked: await this.#likes.hasLiked(identity, reveal.dilemmaId),
+          youLiked: await this.#likes.hasLiked(identity, reveal.dilemmaId, version),
         };
       }),
     );

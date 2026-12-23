@@ -8,13 +8,14 @@ import type { Scale } from '../../domain/vos/scale.vo.ts';
 export const WORD_SIMILARITY = 0.5;
 
 /**
- * Which public dilemmas to look for, or private ones of a player, at their current version; every
+ * Which public dilemmas to look for, or those of a player, at their current version; every
  * criterion given must hold.
  */
 export interface DilemmaCriteria {
   /**
-   * Only the private dilemmas of that player and their translations, instead of the public ones:
-   * those they put in a round, at the version games play.
+   * Only the dilemmas of that player and their translations, instead of every public one: with the
+   * status approved, all they can put in a round, their public ones in the catalog or in
+   * exploration too; at the version games play.
    */
   readonly creator?: string;
   readonly dilemmaIds?: readonly string[];
@@ -68,6 +69,16 @@ export interface CandidateCriteria extends Omit<
 export interface PlayedBy {
   readonly dilemmaId: string;
   readonly players: number;
+}
+
+/** The statuses of the dilemmas to look for: those of a player that games play have three. */
+export function statusesOf({
+  creator,
+  status,
+}: Pick<DilemmaCriteria, 'creator' | 'status'>): readonly DilemmaStatus[] {
+  return creator !== undefined && status === 'approved'
+    ? ['approved', 'in-exploration', 'in-catalog']
+    : [status];
 }
 
 /** What a list of dilemmas shows of each one, at its current version: never its options or its arguments. */

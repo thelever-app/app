@@ -32,6 +32,7 @@ export type {
   SpellingCorrection,
 } from './application/ports/dilemma-filter.port.ts';
 export { DilemmaFilterUnavailableError } from './application/errors/dilemma-filter-unavailable.error.ts';
+export type { ReviewPurpose } from './domain/vos/review-purpose.vo.ts';
 export type { FilterReason, FilterRule, FilterVerdict } from './domain/vos/filter-verdict.vo.ts';
 export type {
   EraseModerationData,

@@ -23,8 +23,9 @@ export const SEARCH_PAGE_SIZE = 20;
 
 /**
  * The dilemmas of the general catalog that suit the room, in its language, to pick or add one,
- * twenty at a time; with a text, the ones that match it best first. Or the private dilemmas of
- * whoever searches that suit it, which only they can put in a round.
+ * twenty at a time; with a text, the ones that match it best first. Or the dilemmas of
+ * whoever searches that suit it: the private ones only they can put in a round, and their public
+ * ones.
  */
 export class SearchDilemmasUseCase {
   readonly #roomRepository: RoomRepository;
@@ -50,9 +51,7 @@ export class SearchDilemmasUseCase {
       ...(category && { categories: [category] }),
       ...(text && { text }),
       maximumMinimumAge: room.settings.maximumMinimumAge,
-      ...(mine
-        ? { status: 'private' as const, creator: identity }
-        : { status: 'in-catalog' as const }),
+      ...(mine ? { status: 'own' as const, creator: identity } : { status: 'in-catalog' as const }),
       language: room.settings.dilemmaLanguage,
       includeCompromising: room.settings.compromisingDilemmas,
     };

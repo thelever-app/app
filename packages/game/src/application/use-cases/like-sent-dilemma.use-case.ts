@@ -47,6 +47,7 @@ export class LikeSentDilemmaUseCase {
     await this.#likes.like({
       identity,
       dilemmaId: dilemma.dilemmaId,
+      version: dilemma.version,
       seal: await this.#sealProvider.sealFor(identity),
       at,
     });

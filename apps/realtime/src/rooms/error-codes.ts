@@ -103,6 +103,12 @@ import {
 import {
   AdultsOnlyDilemmaForAMinorError,
   AlreadyVotedError,
+  CreatorBlockedError,
+  DilemmaChangedMeanwhileError,
+  DilemmaNotPublishableError,
+  PublishingOnlyForAdultsError,
+  TranslationChangesTheDilemmaError,
+  TranslationOptionCountError,
   DilemmaInPlayError,
   DailyLimitReachedError,
   AutomaticFilterUnavailableError,
@@ -219,6 +225,15 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [AutomaticFilterUnavailableError, 'review-unavailable'],
   // Saving translates it: without the translator, it is not saved either.
   [TranslatorUnavailableError, 'review-unavailable'],
+  // Dilemmas' own, from publishing a dilemma and reviewing its translations.
+  [PublishingOnlyForAdultsError, 'publishing-only-for-adults'],
+  [DilemmaNotPublishableError, 'dilemma-not-publishable'],
+  [TranslationChangesTheDilemmaError, 'translation-changes-the-dilemma'],
+  [TranslationOptionCountError, 'invalid-message'],
+  // Dilemmas' own, from anything that saves a dilemma someone changed since it was read.
+  [DilemmaChangedMeanwhileError, 'dilemma-changed-meanwhile'],
+  // Dilemmas' own, from anything a creator the team blocked cannot do.
+  [CreatorBlockedError, 'creator-blocked'],
   // Dilemmas' own, from voting a dilemma alone and reading its world result.
   [AlreadyVotedError, 'already-voted'],
   [UnknownOptionError, 'option-not-in-dilemma'],

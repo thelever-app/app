@@ -27,6 +27,7 @@ export { PostgresLeagueDayRepository } from './game/postgres-league-day-reposito
 export { PostgresDailySchedule } from './dilemmas/postgres-daily-schedule.ts';
 export { PostgresDailyVoteRepository } from './dilemmas/postgres-daily-vote-repository.ts';
 export { PostgresDailyReminderRepository } from './dilemmas/postgres-daily-reminder-repository.ts';
+export { PostgresBlockedCreators } from './dilemmas/postgres-blocked-creators.ts';
 export { PostgresDailyRequests } from './dilemmas/postgres-daily-requests.ts';
 export { PostgresWorldPointsRepository } from './dilemmas/postgres-world-points-repository.ts';
 export { PostgresWorldNicknameRepository } from './dilemmas/postgres-world-nickname-repository.ts';

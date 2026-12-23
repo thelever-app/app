@@ -4,6 +4,7 @@ import type {
   DilemmaStatus,
   DilemmaType,
   MinimumAge,
+  Publication,
   Scale,
   Translation,
   VersionSnapshot,
@@ -52,6 +53,7 @@ import type {
   Language as ModerationLanguage,
   NicknameReportReason,
   Outcome,
+  ReviewPurpose,
 } from '@thelever-app/moderation';
 import type { AnalyticsEventKind, AnalyticsFact } from '@thelever-app/analytics';
 import type { DeletionReason } from '@thelever-app/identity';
@@ -75,6 +77,10 @@ export interface Database {
     /** Whether Moderation keeps it out of new games, and the status it would have without it. */
     moderation: 'hidden-by-reports' | 'withdrawn' | null;
     moderation_status_before: DilemmaStatus | null;
+    /** What came of publishing it, only while it is private. */
+    publication: Publication | null;
+    /** The highest number its versions have had, only if later than those kept. */
+    last_number: number | null;
   };
   dilemma_versions: {
     dilemma_id: string;
@@ -93,16 +99,26 @@ export interface Database {
     /** In a translation, the version of the original this version translates. */
     translation_of_version: number | null;
     translation: Translation | null;
+    /** Whether it was ever in play for everyone: published again, it keeps its likes. */
+    has_been_public: Generated<boolean>;
+  };
+  /** The players the curation team blocked from creating dilemmas, with the reasons they read. */
+  blocked_creators: {
+    identity: string;
+    /** In every language of the app; written as JSON text. */
+    facts: ColumnType<Record<string, string>, string, string>;
+    rule: string;
+    decided_at: Date;
   };
   /**
-   * The changes in review of a private dilemma, as the version they would be, while games play the
+   * The changes in review of a dilemma of a player, as the version they would be, while games play the
    * current one; written as JSON text.
    */
   dilemma_pending_versions: {
     dilemma_id: string;
     version: ColumnType<VersionSnapshot, string, string>;
   };
-  /** Why the curation team rejected a version of a private dilemma, for its creator. */
+  /** Why the curation team rejected or did not publish a version of a dilemma of a player. */
   dilemma_version_rejections: {
     dilemma_id: string;
     version: number;
@@ -616,6 +632,8 @@ export interface Database {
   dilemma_likes: {
     identity: string;
     dilemma_id: string;
+    /** The version they liked, the latest one if they liked several. */
+    version: number;
     /** In the reveal of a game, or from the catalog. */
     given_in: 'game' | 'catalog';
     liked_at: Date;
@@ -626,7 +644,7 @@ export interface Database {
     objects_to_analytics: boolean;
   };
   /**
-   * A view: what Game publishes to Dilemmas of each dilemma liked or played, added up and only to
+   * A view: what Game publishes to Dilemmas of each version liked or played, added up and only to
    * be read. Whose the likes and the answers are never leaves Game.
    */
   dilemma_likes_and_answers: {
@@ -634,6 +652,7 @@ export interface Database {
     game_likes: ColumnType<number, never, never>;
     catalog_likes: ColumnType<number, never, never>;
     answers: ColumnType<number, never, never>;
+    version: ColumnType<number, never, never>;
   };
   /**
    * The issues of the moderation repository, each with the reports and notices of one content until
@@ -646,7 +665,7 @@ export interface Database {
     nickname: string | null;
     nickname_owner: string | null;
     reference: string | null;
-    /** The private dilemma whose version the filter found doubtful; no foreign key, it may be deleted. */
+    /** The dilemma of a player whose version waits for a person; no foreign key, it may be deleted. */
     reviewed_dilemma_id: string | null;
     reviewed_version: number | null;
     /** Its number in the moderation repository, once it is there. */
@@ -662,6 +681,8 @@ export interface Database {
     >;
     rule: string | null;
     decided_at: Date | null;
+    /** The creator the team blocked with the decision, until it unblocks them. */
+    blocked_creator: string | null;
   };
   /** The reports players make of dilemmas, kept 3 years from each one. */
   dilemma_reports: {
@@ -702,12 +723,14 @@ export interface Database {
     identity: string | null;
     sent_at: Date;
   };
-  /** The versions of private dilemmas the automatic filter found doubtful, kept 3 years. */
+  /** The versions of dilemmas of players that waited for a person, kept 3 years. */
   filter_flags: {
     id: string;
     issue_id: string;
     dilemma_id: string;
     version: number;
+    /** What each waits for a person for. */
+    purpose: ReviewPurpose;
     /** Written as JSON text. */
     reasons: ColumnType<FilterReason[], string, string>;
     /** The language its creator wrote it in. */
@@ -887,6 +910,7 @@ export type DilemmasTables = Pick<
   | 'daily_dilemma_schedule'
   | 'daily_votes'
   | 'daily_reminders'
+  | 'blocked_creators'
   | 'daily_requests'
   | 'world_points'
   | 'world_nicknames'

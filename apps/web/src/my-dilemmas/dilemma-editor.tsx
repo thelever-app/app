@@ -13,9 +13,19 @@ import { ConfirmDialog } from '../components/confirm-dialog.tsx';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { deviceLanguage } from '../i18n/i18n.ts';
-import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
-import { editable, gapToken, languageName, type SavedDilemma, stored } from './my-dilemmas.ts';
+import { AskSheet } from './ask-sheet.tsx';
+import { CreatorBlocked, useCreatorBlock } from './creator-blocked.tsx';
+import {
+  editable,
+  type Failure,
+  failureOf,
+  gapToken,
+  isCreatorBlocked,
+  languageName,
+  type SavedDilemma,
+  stored,
+} from './my-dilemmas.ts';
 import { filterReasons, ReasonsSheet } from './reasons-sheet.tsx';
 import sheet from '../lobby/sheet.module.css';
 import styles from './my-dilemmas.module.css';
@@ -102,8 +112,12 @@ function EditorContent({ editing, round, onBack, onSaved }: Omit<DilemmaEditorPr
     };
   }, [api, editing, language]);
 
+  const { block, ask: askWhy } = useCreatorBlock();
+  const inSheet = useContext(InSheet);
+  if (block) return <CreatorBlocked block={block} onClose={inSheet?.close} />;
+
   if (editing === undefined) {
-    return <EditorFlow round={round} onBack={onBack} onSaved={onSaved} />;
+    return <EditorFlow round={round} onBack={onBack} onSaved={onSaved} onBlocked={askWhy} />;
   }
   if (loaded?.id !== editing) {
     return (
@@ -126,7 +140,15 @@ function EditorContent({ editing, round, onBack, onSaved }: Omit<DilemmaEditorPr
       </>
     );
   }
-  return <EditorFlow edited={loaded.dilemma} round={round} onBack={onBack} onSaved={onSaved} />;
+  return (
+    <EditorFlow
+      edited={loaded.dilemma}
+      round={round}
+      onBack={onBack}
+      onSaved={onSaved}
+      onBlocked={askWhy}
+    />
+  );
 }
 
 /** An option as the player edits it: the one it was, by its id, or a new one. */
@@ -145,19 +167,6 @@ function namedPersonIn(reasons: readonly FilterReasonDto[], draft: Draft): strin
   const named = reasons.find(({ rule }) => rule === 'identifiable-real-person')?.named;
   const written = [draft.question, ...draft.options.map(({ text }) => text)];
   return named && written.some((part) => part.includes(named)) ? named : undefined;
-}
-
-/**
- * Why the room server did not review or save the dilemma: the daily limit of the player, the
- * automatic filter unavailable, or anything else.
- */
-type Failure = 'daily-limit' | 'unavailable' | 'failed';
-
-function failureOf(error: unknown): Failure {
-  if (!(error instanceof RoomApiError)) return 'failed';
-  if (error.code === 'daily-limit') return 'daily-limit';
-  if (error.code === 'review-unavailable') return 'unavailable';
-  return 'failed';
 }
 
 /** What the form and the preview say of each failure. */
@@ -197,10 +206,12 @@ interface EditorFlowProps {
   readonly round: number | undefined;
   readonly onBack: () => void;
   readonly onSaved: (saved: SavedDilemma) => void;
+  /** The room server refused it: the curation team blocked the player from creating dilemmas. */
+  readonly onBlocked: () => void;
 }
 
 /** The form, its review and the preview, from what the dilemma was, if it was anything. */
-function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
+function EditorFlow({ edited, round, onBack, onSaved, onBlocked }: EditorFlowProps) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const language = deviceLanguage(i18n);
@@ -219,6 +230,8 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
   const [step, setStep] = useState<Step>({ step: 'form' });
   const [leaving, setLeaving] = useState(false);
   const [reasonsOpen, setReasonsOpen] = useState(false);
+  // Of a public dilemma, whether it asks before saving, since the new version leaves the catalog.
+  const [confirming, setConfirming] = useState(false);
   // Each review answers only the last one asked: going back while it checks drops it.
   const asked = useRef(0);
 
@@ -268,9 +281,9 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
         }
       },
       (error: unknown) => {
-        if (ask === asked.current) {
-          setStep({ step: 'form', notice: { kind: 'failed', failure: failureOf(error) } });
-        }
+        if (ask !== asked.current) return;
+        if (isCreatorBlocked(error)) onBlocked();
+        setStep({ step: 'form', notice: { kind: 'failed', failure: failureOf(error) } });
       },
     );
   };
@@ -295,10 +308,15 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
     };
     (edited ? api.changeMyDilemma(edited.dilemmaId, body) : api.createMyDilemma(body)).then(
       (result) => {
+        setConfirming(false);
         if (result.result === 'saved') onSaved(result);
         else setStep({ step: 'form', notice: { kind: 'rejected', reasons: result.reasons } });
       },
-      (error: unknown) => setStep({ ...shown, saving: false, failure: failureOf(error) }),
+      (error: unknown) => {
+        setConfirming(false);
+        if (isCreatorBlocked(error)) onBlocked();
+        setStep({ ...shown, saving: false, failure: failureOf(error) });
+      },
     );
   };
 
@@ -335,7 +353,7 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
           failure={step.failure}
           onBack={back}
           onUndoSpelling={(undone) => step.spelling && undoSpelling(step.spelling, undone)}
-          onSave={() => save(step)}
+          onSave={() => (edited?.visibility === 'public' ? setConfirming(true) : save(step))}
         />
       ) : (
         <Form
@@ -351,6 +369,18 @@ function EditorFlow({ edited, round, onBack, onSaved }: EditorFlowProps) {
           onReview={review}
           onReasons={() => setReasonsOpen(true)}
         />
+      )}
+      {confirming && step.step === 'preview' && (
+        <AskSheet
+          title={t('myDilemmas.editor.publicTitle')}
+          confirm={t('myDilemmas.preview.saveChanges')}
+          busy={step.saving ? t('myDilemmas.preview.saveChanges') : undefined}
+          onConfirm={() => save(step)}
+          cancel={t('myDilemmas.editor.discardCancel')}
+          onClose={() => setConfirming(false)}
+        >
+          <p className={styles.askText}>{t('myDilemmas.editor.publicText')}</p>
+        </AskSheet>
       )}
       {reasonsOpen && step.step === 'form' && step.notice?.kind === 'rejected' && (
         <ReasonsSheet

@@ -124,7 +124,6 @@ Feature: Manage my data and settings
     Then the player is signed out at once
     And the app shows the welcome screen as on a new device
 
-  @todo
   Scenario: The public dilemmas of a player are kept without their author after the deletion
     Given a player who created public dilemmas
     When the data of the player is deleted

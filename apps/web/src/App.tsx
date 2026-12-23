@@ -47,6 +47,7 @@ import {
   NewDilemmaScreen,
 } from './my-dilemmas/my-dilemmas-screen.tsx';
 import { MY_DILEMMAS_PATH, NEW_DILEMMA_PATH } from './my-dilemmas/my-dilemmas.ts';
+import { TranslationScreen, TranslationsScreen } from './my-dilemmas/translations-screens.tsx';
 import type { CatalogAds } from './catalog/ad-banner.tsx';
 import { CatalogDilemmaScreen } from './catalog/catalog-dilemma-screen.tsx';
 import { CATALOG_PATH } from './catalog/catalog-paths.ts';
@@ -122,6 +123,14 @@ function GatedApp({ adsenseClient, catalogAds }: AppProps) {
         <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId`} element={<ManageDilemmaScreen />} />
         <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId/edit`} element={<EditDilemmaScreen />} />
         <Route path={`${MY_DILEMMAS_PATH}/:dilemmaId/new`} element={<MyDilemmaRoomScreen />} />
+        <Route
+          path={`${MY_DILEMMAS_PATH}/:dilemmaId/translations`}
+          element={<TranslationsScreen />}
+        />
+        <Route
+          path={`${MY_DILEMMAS_PATH}/:dilemmaId/translations/:translation`}
+          element={<TranslationScreen />}
+        />
         <Route path={`${HISTORY_PATH}/:gameId`} element={<HistoryEntryScreen />} />
         <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
       </Routes>

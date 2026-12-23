@@ -66,6 +66,25 @@ export class FakeDilemmas implements ModeratedDilemmas {
     this.rejections.push({ key, reasons });
     return true;
   }
+
+  /** Who created each dilemma of a player, for the team to block them. */
+  readonly creators = new Map([
+    ['TestPrivate', 'TestCreator'],
+    ['TestDilemma', 'TestCreator'],
+  ]);
+  readonly blocks: { readonly identity: string; readonly reasons: RejectionReasons }[] = [];
+
+  async blockCreatorOf(dilemmaId: string, reasons: RejectionReasons): Promise<string | null> {
+    const identity = this.creators.get(dilemmaId);
+    if (identity === undefined) return null;
+    this.done.push(`block ${identity}`);
+    this.blocks.push({ identity, reasons });
+    return identity;
+  }
+
+  async unblockCreator(identity: string): Promise<void> {
+    this.done.push(`unblock ${identity}`);
+  }
 }
 
 export class FakeNicknames implements ModeratedNicknames {

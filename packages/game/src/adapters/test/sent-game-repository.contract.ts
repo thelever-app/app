@@ -179,7 +179,7 @@ export function describeSentGameRepositoryContract(
       game.answer(ana, 'TestDilemma1', { vote: 'TestPull', ready: true }, ANA_SEAL, LATER);
       game.answer(luis, 'TestDilemma1', { vote: 'TestRun', ready: true }, LUIS_SEAL, LATER);
       await sentGames.save(game);
-      expect(await plays.answersOf(['TestDilemma1'])).toEqual([]);
+      expect(await plays.answersOf([{ dilemmaId: 'TestDilemma1' }])).toEqual([]);
       game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 168 * HOUR));
 
       await sentGames.save(game);
@@ -191,9 +191,9 @@ export function describeSentGameRepositoryContract(
         reactions: [],
         currentAnswers: [0, 2],
       });
-      expect(await plays.answersOf(['TestDilemma1', 'TestDilemma2'])).toEqual([
-        { dilemmaId: 'TestDilemma1', answers: 2 },
-      ]);
+      expect(
+        await plays.answersOf([{ dilemmaId: 'TestDilemma1' }, { dilemmaId: 'TestDilemma2' }]),
+      ).toEqual([{ dilemmaId: 'TestDilemma1', answers: 2 }]);
     });
 
     it('finds nothing for an id it does not have', async () => {

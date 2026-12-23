@@ -2,6 +2,7 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
 import { languageNamed } from '../support/scenario-words.ts';
 import type { GameWorld } from '../support/world.ts';
+import { hasOneInTheCatalog } from './my-dilemmas.steps.ts';
 import { registers } from './register-and-sign-in.steps.ts';
 
 const HOUR = 60 * 60;
@@ -505,4 +506,32 @@ Then(
 
 Then('the player does not see how the group split', function (this: GameWorld) {
   for (const { split } of gameOfTheHistory(this).dilemmas) assert.equal(split, undefined);
+});
+
+// The public dilemmas of a player whose data is deleted
+
+Given('a player who created public dilemmas', async function (this: GameWorld) {
+  this.player = 'Luis';
+  this.dilemmas = [
+    await hasOneInTheCatalog(this, this.player),
+    await hasOneInTheCatalog(this, this.player),
+  ];
+});
+
+When('the data of the player is deleted', async function (this: GameWorld) {
+  await this.driver.requestDataDeletion(this.player);
+  await this.driver.runTheDeletionJob();
+});
+
+Then('the public dilemmas remain in the catalog', async function (this: GameWorld) {
+  assert.equal(this.dilemmas.length, 2);
+  for (const dilemmaId of this.dilemmas) {
+    assert.ok(await this.driver.dilemmaHasStatus(dilemmaId, 'in-catalog'), dilemmaId);
+  }
+});
+
+Then('they are no longer linked to the player', async function (this: GameWorld) {
+  for (const dilemmaId of this.dilemmas) {
+    assert.equal(await this.driver.isLinkedToAPlayer(dilemmaId), false, dilemmaId);
+  }
 });

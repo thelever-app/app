@@ -1,5 +1,10 @@
 import { describeCatalogQueriesContract } from '@thelever-app/dilemmas/contracts';
-import { Dilemma, type LikesAndAnswers } from '@thelever-app/dilemmas';
+import {
+  type Creator,
+  Dilemma,
+  type DilemmaStatus,
+  type LikesAndAnswers,
+} from '@thelever-app/dilemmas';
 import { type Kysely, sql } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '../../schema.ts';
@@ -13,6 +18,7 @@ const database = useTestDatabase<Database>();
 async function play(
   db: Kysely<Database>,
   { dilemmaId, gameLikes, catalogLikes, answers }: LikesAndAnswers,
+  version = 1,
 ): Promise<void> {
   const likes = [
     ...Array.from({ length: gameLikes }, () => 'game' as const),
@@ -23,8 +29,9 @@ async function play(
       .insertInto('dilemma_likes')
       .values(
         likes.map((givenIn, index) => ({
-          identity: `TestIdentity${index}`,
+          identity: `TestIdentity${version}-${index}`,
           dilemma_id: dilemmaId,
+          version,
           given_in: givenIn,
           liked_at: new Date(),
           game_consent_version: 'TestVersion',
@@ -40,9 +47,9 @@ async function play(
     await db
       .insertInto('dilemma_plays')
       .values({
-        game_id: `TestGameOf${dilemmaId}`,
+        game_id: `TestGameOf${dilemmaId}-${version}`,
         dilemma_id: dilemmaId,
-        version: 1,
+        version,
         positions: Array.from({ length: answers }, () => 1),
         reactions: [],
       })
@@ -88,17 +95,53 @@ describe('PostgresCatalogQueries', () => {
     expect(first.summaries.map(({ id }) => id)).toEqual(['dlm-1', 'dlm-2']);
     expect(second.summaries.map(({ id }) => id)).toEqual(['dlm-3']);
   });
+
+  it('should rate a dilemma of a player by its current version, and one of the catalog by all', async () => {
+    // Arrange: both had their likes at the first version, and both have a second one.
+    const db = database.db();
+    await emptyTables(db);
+    const repository = new PostgresDilemmaRepository(db);
+    const player = { type: 'player', identity: 'TestAna' } as const;
+    const team = { type: 'curation-team' } as const;
+    for (const number of [1, 2]) {
+      await repository.save(publicDilemma('TestOfAna', player, 'in-catalog', number));
+      await repository.save(publicDilemma('dlm-1', team, 'in-catalog', number));
+    }
+    await repository.save(publicDilemma('dlm-2', team, 'in-catalog'));
+    await play(db, { dilemmaId: 'TestOfAna', gameLikes: 40, catalogLikes: 0, answers: 40 });
+    await play(db, { dilemmaId: 'dlm-1', gameLikes: 30, catalogLikes: 0, answers: 40 });
+    await play(db, { dilemmaId: 'dlm-2', gameLikes: 10, catalogLikes: 0, answers: 40 });
+    await play(db, { dilemmaId: 'TestOfAna', gameLikes: 5, catalogLikes: 0, answers: 40 }, 2);
+
+    // Act
+    const { summaries } = await new PostgresCatalogQueries(db).explore(
+      { status: 'in-catalog', language: 'es', maximumMinimumAge: 18, order: 'best' },
+      { size: 10 },
+    );
+
+    // Assert
+    expect(summaries.map(({ id }) => id)).toEqual(['dlm-1', 'dlm-2', 'TestOfAna']);
+  });
 });
 
 function inTheCatalog(id: string): Dilemma {
+  return publicDilemma(id, { type: 'curation-team' }, 'in-catalog');
+}
+
+function publicDilemma(
+  id: string,
+  creator: Creator,
+  status: DilemmaStatus,
+  number: number = 1,
+): Dilemma {
   return Dilemma.restore({
     id,
     publicId: `${id}PublicId`,
     language: 'es',
-    creator: { type: 'curation-team' },
+    creator,
     visibility: 'public',
     version: {
-      number: 1,
+      number,
       text: `TextOf${id}`,
       options: [
         { id: `${id}Option1`, text: 'TestOption1' },
@@ -111,7 +154,7 @@ function inTheCatalog(id: string): Dilemma {
       compromising: false,
       scale: 'everyday',
       fixedOrder: false,
-      status: 'in-catalog',
+      status,
     },
   });
 }

@@ -392,7 +392,11 @@ export class GetGameStateUseCase {
       yourPoints: scored?.points ?? null,
       createdByYou: reveal.private && game.dilemmas[position]?.chosenBy === playerId,
       yourReactions: game.reactionOf(playerId, position),
-      youLiked: await this.#likes.hasLiked(identity, reveal.dilemmaId),
+      youLiked: await this.#likes.hasLiked(
+        identity,
+        reveal.dilemmaId,
+        game.dilemmas[position]!.version,
+      ),
     };
   }
 }

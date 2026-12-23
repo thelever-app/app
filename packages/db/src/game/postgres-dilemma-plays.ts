@@ -1,11 +1,12 @@
 import type {
+  CountedDilemma,
   DilemmaAnswers,
   DilemmaPlay,
   DilemmaPlayCounts,
   DilemmaPlayQueries,
   PlayedVersion,
 } from '@thelever-app/game';
-import { type Kysely, sql, type Transaction } from 'kysely';
+import { type Kysely, type RawBuilder, sql, type Transaction } from 'kysely';
 import type { GameTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 
@@ -81,19 +82,31 @@ export class PostgresDilemmaPlays implements DilemmaPlayQueries {
     };
   }
 
-  async answersOf(dilemmaIds: readonly string[]): Promise<readonly DilemmaAnswers[]> {
-    if (dilemmaIds.length === 0) return [];
+  async answersOf(dilemmas: readonly CountedDilemma[]): Promise<readonly DilemmaAnswers[]> {
+    if (dilemmas.length === 0) return [];
     const rows = await (currentTransaction<GameTables>() ?? this.#db)
       .selectFrom('dilemma_plays')
       .select([
         'dilemma_id',
         sql<number>`sum(coalesce(array_length(positions, 1), 0))::integer`.as('answers'),
       ])
-      .where('dilemma_id', 'in', [...dilemmaIds])
+      .where(counted(dilemmas))
       .groupBy('dilemma_id')
       .having(sql`sum(coalesce(array_length(positions, 1), 0))`, '>', 0)
       .orderBy('dilemma_id')
       .execute();
     return rows.map(({ dilemma_id, answers }) => ({ dilemmaId: dilemma_id, answers }));
   }
+}
+
+/** Whether a row, of a play or of a like, is of one of those dilemmas, at the version given if any. */
+export function counted(dilemmas: readonly CountedDilemma[]): RawBuilder<boolean> {
+  return sql<boolean>`exists (
+    select 1
+    from unnest(
+      ${dilemmas.map(({ dilemmaId }) => dilemmaId)}::text[],
+      ${dilemmas.map(({ version }) => version ?? null)}::integer[]
+    ) as counted (id, number)
+    where counted.id = dilemma_id and (counted.number is null or counted.number = version)
+  )`;
 }

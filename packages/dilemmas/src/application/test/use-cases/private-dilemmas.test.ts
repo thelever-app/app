@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryDailyRequests } from '../../../adapters/in-memory/in-memory-daily-requests.ts';
-import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
-import { InMemoryWorldResultRepository } from '../../../adapters/in-memory/in-memory-world-result-repository.ts';
 import { LanguageTagTranslator } from '../../../adapters/in-memory/language-tag-translator.ts';
-import { ScriptedDilemmaReviewer } from '../../../adapters/in-memory/scripted-dilemma-reviewer.ts';
 import { SequentialIdGenerator } from '../../../adapters/in-memory/sequential-id-generator.ts';
 import { ExpiringRecentReviews } from '../../../adapters/process/expiring-recent-reviews.ts';
 import { AdultsOnlyDilemmaForAMinorError } from '../../errors/adults-only-dilemma-for-a-minor.error.ts';
@@ -12,145 +9,19 @@ import { DailyLimitReachedError } from '../../errors/daily-limit-reached.error.t
 import { DilemmaInPlayError } from '../../errors/dilemma-in-play.error.ts';
 import { DilemmaNotFoundError } from '../../errors/dilemma-not-found.error.ts';
 import { DilemmaRejectedByFilterError } from '../../errors/dilemma-rejected-by-filter.error.ts';
-import type { DoubtfulVersion } from '../../ports/doubtful-dilemmas.port.ts';
-import type {
-  PlayCounts,
-  PlayedDilemmas,
-  PlayedVersion,
-} from '../../ports/played-dilemmas.port.ts';
-import {
-  ApproveDilemmaVersionUseCase,
-  RejectDilemmaVersionUseCase,
-} from '../../use-cases/decide-dilemma-version.use-cases.ts';
-import { DeleteDilemmaUseCase } from '../../use-cases/delete-dilemma.use-case.ts';
-import { DiscardDilemmaChangesUseCase } from '../../use-cases/discard-dilemma-changes.use-case.ts';
 import { FindDilemmaFamilyUseCase } from '../../use-cases/find-dilemma-family.use-case.ts';
-import { GetMyDilemmaUseCase } from '../../use-cases/get-my-dilemma.use-case.ts';
-import { ListMyDilemmasUseCase } from '../../use-cases/list-my-dilemmas.use-case.ts';
-import { ModerateDilemmaUseCase } from '../../use-cases/moderate-dilemma.use-case.ts';
 import { ForgetPastDailyRequestsUseCase } from '../../use-cases/forget-past-daily-requests.use-case.ts';
-import { PreviewDilemmaUseCase } from '../../use-cases/preview-dilemma.use-case.ts';
 import { SaveDilemmaUseCase } from '../../use-cases/save-dilemma.use-case.ts';
-
-const LANGUAGES = ['es', 'en', 'fr', 'de', 'it', 'pt', 'ca'];
-const AT = new Date('2026-12-16T10:00:00Z');
-const PREVIEWS_A_DAY = 3;
-const SAVES_A_DAY = 10;
-const REASON = { rule: 'offensive-content', facts: 'TestFacts', termsSection: '4.2' };
-
-function setUp() {
-  const repository = new InMemoryDilemmaRepository();
-  const reviewer = new ScriptedDilemmaReviewer();
-  const recentReviews = new ExpiringRecentReviews(() => 0);
-  const translator = new LanguageTagTranslator();
-  const idGenerator = new SequentialIdGenerator('TestId');
-  const doubtful: DoubtfulVersion[] = [];
-  const emptied: string[][] = [];
-  const inPlay = new Set<string>();
-  const reported = new Set<string>();
-  /** What the use cases did inside a transaction, and what outside. */
-  const steps: { readonly step: string; readonly inTransaction: boolean }[] = [];
-  let inTransaction = false;
-  const clock = { at: AT, now: () => clock.at };
-  const dailyRequests = new InMemoryDailyRequests();
-  const rounds = {
-    emptyRoundsWith: async (ids: readonly string[]) => {
-      emptied.push([...ids]);
-    },
-    anyInPlay: async (ids: readonly string[]) => ids.some((id) => inPlay.has(id)),
-  };
-  const counts: { value: PlayCounts; asked: PlayedVersion[][] } = {
-    value: { games: 0, answers: 0, reactions: [], currentAnswers: [] },
-    asked: [],
-  };
-  const played: PlayedDilemmas = {
-    countsOf: async (current) => {
-      counts.asked.push([...current]);
-      return counts.value;
-    },
-    likesAndAnswersOf: async () => [],
-    likesOf: async () => [],
-  };
-  const ports = {
-    repository,
-    reviewer,
-    recentReviews,
-    translator: {
-      translate: (...args: Parameters<LanguageTagTranslator['translate']>) => {
-        steps.push({ step: 'translate', inTransaction });
-        return translator.translate(...args);
-      },
-    },
-    idGenerator,
-    doubtful: {
-      send: async (version: DoubtfulVersion) => {
-        steps.push({ step: 'send', inTransaction });
-        doubtful.push(version);
-      },
-    },
-    transaction: async <T>(work: () => Promise<T>): Promise<T> => {
-      inTransaction = true;
-      try {
-        return await work();
-      } finally {
-        inTransaction = false;
-      }
-    },
-    clock,
-    languages: LANGUAGES,
-  };
-  const save = new SaveDilemmaUseCase({ ...ports, dailyRequests, dailyLimit: SAVES_A_DAY });
-  const preview = new PreviewDilemmaUseCase({
-    reviewer,
-    recentReviews,
-    dailyRequests,
-    clock,
-    dailyLimit: PREVIEWS_A_DAY,
-  });
-  return {
-    repository,
-    reviewer,
-    doubtful,
-    emptied,
-    inPlay,
-    reported,
-    steps,
-    counts,
-    clock,
-    dailyRequests,
-    preview: (change: object = {}) =>
-      preview.execute({
-        identity: 'TestAna',
-        text: 'TestQuestion',
-        options: ['TestYes', 'TestNo'],
-        readerLanguage: 'es',
-        underEighteen: false,
-        ...change,
-      }),
-    save: (change: object = {}) =>
-      save.execute({
-        identity: 'TestAna',
-        text: 'TestQuestion',
-        options: [{ text: 'TestYes' }, { text: 'TestNo' }],
-        readerLanguage: 'es',
-        underEighteen: false,
-        ...change,
-      }),
-    approve: new ApproveDilemmaVersionUseCase(ports),
-    reject: new RejectDilemmaVersionUseCase(repository),
-    discard: new DiscardDilemmaChangesUseCase(repository),
-    remove: new DeleteDilemmaUseCase({
-      repository,
-      reports: { anyReported: async (ids) => ids.some((id) => reported.has(id)) },
-      rounds,
-    }),
-    list: new ListMyDilemmasUseCase(repository, played),
-    moderate: new ModerateDilemmaUseCase(repository, LANGUAGES, rounds),
-    get: new GetMyDilemmaUseCase(repository, played, new InMemoryWorldResultRepository()),
-  };
-}
-
-const REJECTION = { facts: { es: 'TestFacts', fr: 'fr: TestFacts' }, rule: '4.2', decidedAt: AT };
+import { InMemoryBlockedCreators } from '../../../adapters/in-memory/in-memory-blocked-creators.ts';
+import {
+  AT,
+  LANGUAGES,
+  PREVIEWS_A_DAY,
+  REASON,
+  REJECTION,
+  SAVES_A_DAY,
+  setUp,
+} from '../support/my-dilemmas.ts';
 
 describe('PreviewDilemmaUseCase', () => {
   it('should give what the filter says and how it classified the dilemma', async () => {
@@ -363,6 +234,7 @@ describe('SaveDilemmaUseCase', () => {
       repository,
       reviewer,
       recentReviews: new ExpiringRecentReviews(() => 0),
+      blockedCreators: new InMemoryBlockedCreators(),
       translator: new LanguageTagTranslator(),
       doubtful: { send: async () => {} },
       transaction: async () => {
@@ -509,6 +381,7 @@ describe('SaveDilemmaUseCase', () => {
       {
         dilemmaId,
         version: 1,
+        purpose: 'private',
         reasons: [{ rule: 'offensive-content', facts: 'TestFacts' }],
         language: 'es',
         identity: 'TestAna',

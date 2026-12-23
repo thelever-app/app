@@ -73,6 +73,7 @@ function flag({ dilemmaId, version }: ReportableDilemma, id: string, identity = 
     id,
     dilemmaId,
     version,
+    purpose: 'publication',
     reasons: [{ rule: 'aimed-at-someone-in-the-group', facts: 'TestFilterFacts' }],
     language: 'es',
     identity,
@@ -451,6 +452,80 @@ export function describeIssueRepositoryContract(
       // Assert
       const found = await repository.findById('TestReviewIssue');
       expect(found?.toSnapshot().filterFlags[0]?.identity).toBeNull();
+    });
+
+    it('should give the issues that keep a creator blocked until they are unblocked, the oldest first', async () => {
+      // Arrange
+      const { repository, dilemmas } = await create();
+      const [dilemma, other] = dilemmas;
+      const blocking = ({ dilemmaId, version }: ReportableDilemma, id: string, at: Date) => {
+        const issue = Issue.openWith(
+          id,
+          { kind: 'dilemma-review', dilemmaId, version },
+          flag({ dilemmaId, version }, `${id}Flag`),
+          at,
+        );
+        issue.numbered(at.getUTCHours());
+        issue.decide(
+          {
+            outcome: 'withdrawn',
+            facts: 'TestFacts',
+            translatedFacts: FACTS,
+            rule: '4.2',
+            decidedAt: AT,
+          },
+          { blockedCreator: 'TestCreator' },
+        );
+        return issue;
+      };
+      const later = blocking(dilemma, 'TestLater', new Date('2026-11-22T12:00:00Z'));
+      const earlier = blocking(other, 'TestEarlier', AT);
+      await repository.save(later);
+      await repository.save(earlier);
+
+      // Act
+      const before = await repository.blockingACreator();
+      earlier.unblockCreator();
+      await repository.save(earlier);
+
+      // Assert
+      expect(before.map(({ id }) => id)).toEqual(['TestEarlier', 'TestLater']);
+      expect(before[0]?.blockedCreator).toBe('TestCreator');
+      const after = await repository.blockingACreator();
+      expect(after.map((issue) => issue.toSnapshot())).toEqual([later.toSnapshot()]);
+    });
+
+    it('should find the issue that blocked a creator by them, and forget them once unlinked', async () => {
+      // Arrange
+      const { repository, dilemmas } = await create();
+      const [dilemma] = dilemmas;
+      const issue = Issue.openWith(
+        'TestIssue',
+        { kind: 'dilemma', dilemmaId: dilemma.dilemmaId },
+        report(dilemma, 'TestReport'),
+        AT,
+      );
+      issue.decide(
+        {
+          outcome: 'withdrawn',
+          facts: 'TestFacts',
+          translatedFacts: FACTS,
+          rule: '4.2',
+          decidedAt: AT,
+        },
+        { blockedCreator: 'TestCreator' },
+      );
+      await repository.save(issue);
+      const involving = await repository.involving('TestCreator');
+
+      // Act
+      issue.unlink('TestCreator');
+      await repository.save(issue);
+
+      // Assert
+      expect(involving.map(({ id }) => id)).toEqual(['TestIssue']);
+      expect(await repository.involving('TestCreator')).toEqual([]);
+      expect(await repository.blockingACreator()).toEqual([]);
     });
 
     it('should say whether a player ever reported a dilemma', async () => {

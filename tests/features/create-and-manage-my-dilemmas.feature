@@ -43,14 +43,14 @@ Feature: Create and manage my dilemmas
     And is told that each player reads it in their language
     And that the group will see it is theirs when it is revealed, except in anonymous rooms
 
-  @ui @todo
+  @ui
   Scenario: A public dilemma that passes the filter enters the exploration
     When the player creates a public dilemma
     And the dilemma and its tags pass the automatic filter
     Then the dilemma enters the exploration of new dilemmas
     And the player sees its status as "in exploration"
 
-  @ui @todo
+  @ui
   Scenario: A doubtful public dilemma goes to moderation
     When the player creates a public dilemma
     And the automatic filter marks it as doubtful
@@ -96,7 +96,6 @@ Feature: Create and manage my dilemmas
       | private    | offensive content |
       | private    | other             |
 
-    @todo
     Examples: Public dilemmas
       | visibility | reason                               |
       | public     | offensive content                    |
@@ -122,7 +121,6 @@ Feature: Create and manage my dilemmas
       | private    | gives instructions about an eating disorder |
       | private    | promotes suicide                            |
 
-    @todo
     Examples: Public dilemmas
       | visibility | content              |
       | public     | promotes self-harm   |
@@ -175,7 +173,7 @@ Feature: Create and manage my dilemmas
     And the player saves it from the preview
     Then the dilemma is saved as the player wrote it
 
-  @ui @todo
+  @ui @screen
   Scenario: The player is warned about the licence before publishing
     When the player is about to publish a dilemma in the catalog
     Then the player is told that TheLever gets a non-exclusive licence to use its text in the game and to publish it in the future under CC BY 4.0
@@ -186,7 +184,7 @@ Feature: Create and manage my dilemmas
     When the player saves a private dilemma
     Then the player is not warned about the licence
 
-  @ui @todo
+  @ui
   Scenario: A public dilemma about someone in the group needs a human review
     Given a public dilemma with the gap "someone in the group" that passes the automatic filter
     Then the dilemma stays in review
@@ -217,7 +215,6 @@ Feature: Create and manage my dilemmas
     When the app classifies a new dilemma of the player
     Then its minimum age is 16 or 18
 
-  @todo
   Scenario: Editing a public dilemma creates a new version
     Given a public dilemma of the player with 40 likes
     When the player edits its question
@@ -289,14 +286,14 @@ Feature: Create and manage my dilemmas
     When the player goes back
     Then the player is asked whether to discard the changes
 
-  @ui @todo
+  @ui
   Scenario: A private dilemma is made public
     Given a private dilemma of the player
     When the player makes it public
     Then the player is warned about the licence
     And the dilemma goes through the automatic filter with its tags
 
-  @ui @todo
+  @ui
   Scenario: A public dilemma is made private
     Given a public dilemma of the player in the catalog with 40 likes
     When the player makes it private
@@ -316,7 +313,6 @@ Feature: Create and manage my dilemmas
     Then the dilemma is withdrawn and no longer linked to the player
     And its reported version is kept for the report
 
-  @todo
   Scenario: Deleting a dilemma does not withdraw a version published under CC BY
     Given a public dilemma whose current version has been published in an open dataset
     When the player deletes it
@@ -343,20 +339,19 @@ Feature: Create and manage my dilemmas
     When the player opens it in their dilemmas
     Then the player sees its games, answers, likes and top reactions for each language
 
-  @ui @todo
+  @ui
   Scenario: The creator sees the overall vote split from 20 answers
     Given a public dilemma of the player that 35 people have answered in two languages
     When the player opens it in their dilemmas
     Then the player sees how the votes split in total
     And the split is not broken down by language, room, date or age
 
-  @ui @todo
+  @ui
   Scenario: The vote split is hidden below 20 answers
     Given a public dilemma of the player that 19 people have answered
     When the player opens it in their dilemmas
     Then the player does not see how the votes split
 
-  @todo
   Scenario: The vote split only changes after 20 new answers
     Given the player saw the split of a dilemma calculated with 20 answers
     When the dilemma reaches 30 answers
@@ -364,7 +359,7 @@ Feature: Create and manage my dilemmas
     When the dilemma reaches 40 answers
     Then the split is calculated again with 40 answers
 
-  @ui @todo
+  @ui
   Scenario: The vote split is hidden when almost everyone chose the same
     Given a public dilemma with 25 answers of which only 2 chose an option other than the majority
     When the player opens it in their dilemmas
@@ -433,12 +428,12 @@ Feature: Create and manage my dilemmas
       | in review                     |
       | rejected by the curation team |
 
-  @ui @todo
+  @ui
   Scenario: The player sees the status of their dilemmas
     When the player opens their dilemmas
     Then each dilemma shows its status: private, in review, in exploration, in catalog, withdrawn or hidden by reports
 
-  @ui @todo
+  @ui
   Scenario: A blocked player cannot create dilemmas
     Given the player has been blocked by the curation team
     When the player tries to create a dilemma
@@ -451,14 +446,13 @@ Feature: Create and manage my dilemmas
     And each translation is a dilemma of its own, linked to the others
     And each translation is marked as an automatic translation
 
-  @ui @todo
+  @ui
   Scenario: The player reviews a translation before publishing
     Given the player has created a dilemma
     When the player corrects the French translation before publishing
     Then the French translation is marked as reviewed
     And the translations the player did not review remain marked as automatic
 
-  @todo
   Scenario: Each language version follows its own path
     When the player makes a dilemma public
     And the automatic filter approves every language except German, which it marks as doubtful
@@ -473,3 +467,59 @@ Feature: Create and manage my dilemmas
     Given a dilemma of the player translated into every language
     When the player edits its question
     Then a new version is created in every language
+
+  @ui @screen
+  Scenario: The player is warned before saving changes to a public dilemma
+    Given a public dilemma of the player in the catalog with 40 likes
+    When the player is about to save changes to its question
+    Then the player is told that the new version leaves the catalog, goes back to the exploration and starts with no likes
+    And the changes are not saved until the player confirms
+
+  @ui @screen
+  Scenario: The player keeps editing after the warning
+    Given the player has been warned before saving changes to a public dilemma in the catalog
+    When the player chooses to keep editing
+    Then what the player wrote is kept
+    And the dilemma stays in the catalog as it was
+
+  Scenario: An edited public dilemma goes back to the exploration
+    Given a public dilemma of the player in the catalog
+    When the player edits its question and the changes pass the automatic filter
+    Then the new version is in exploration
+    And the previous version is not used in new games
+
+  @ui
+  Scenario: A dilemma that players like enters the general catalog
+    Given a dilemma of the player in exploration that 50 players have played
+    And the lower bound of its share of likes reaches the threshold
+    When the exploration is evaluated
+    Then the dilemma enters the general catalog
+    And the player sees its status as "in catalog"
+
+  @ui
+  Scenario: A dilemma that players do not like enough leaves the exploration
+    Given a dilemma of the player in exploration that 50 players have played
+    And the lower bound of its share of likes is below the threshold
+    When the exploration is evaluated
+    Then the dilemma is private again and only the player can put it in a round
+    And the player sees its status as "out of the catalog"
+    And it keeps its statistics
+
+  Scenario: A dilemma with fewer than 50 players stays in exploration
+    Given a dilemma of the player in exploration that 49 players have played
+    When the exploration is evaluated
+    Then the dilemma stays in exploration
+
+  @ui
+  Scenario: A dilemma that left the exploration is edited before publishing it again
+    Given a dilemma of the player that left the exploration
+    When the player opens it in their dilemmas
+    Then the player cannot publish it until they edit it
+
+  @ui
+  Scenario: A player under 18 cannot publish a dilemma
+    Given the player declared a birth year that makes them 17
+    And a private dilemma of the player
+    When the player opens it in their dilemmas
+    Then the player cannot publish it
+    And the player is told that publishing is for players aged 18 or over

@@ -49,4 +49,9 @@ export type {
   DecideDilemmaVersionInput,
   RejectDilemmaVersion,
 } from './application/use-cases/decide-dilemma-version.use-cases.ts';
+export type {
+  BlockCreatorOf,
+  UnblockCreator,
+} from './application/use-cases/block-creators.use-cases.ts';
+export type { ReviewPurpose } from './application/ports/doubtful-dilemmas.port.ts';
 export type { Rejection } from './domain/entities/dilemma.ts';

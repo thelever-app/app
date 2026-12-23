@@ -81,7 +81,6 @@ export class CreateRoomUseCase {
             input.dilemmaLanguage,
             [firstRoundDilemmaId],
             input.hostIdentity,
-            { alsoInExploration: true },
           );
     const code = await this.#freeCode();
     const { face, hair, color } = input.hostAvatar;

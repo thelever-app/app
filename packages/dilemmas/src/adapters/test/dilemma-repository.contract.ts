@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DilemmaChangedMeanwhileError } from '../../application/errors/dilemma-changed-meanwhile.error.ts';
 import type { DilemmaRepository } from '../../application/ports/dilemma-repository.port.ts';
 import {
   Dilemma,
@@ -481,7 +482,7 @@ export function describeDilemmaRepositoryContract(
         // Assert
         expect(discarded?.pending).toBeUndefined();
         const found = await repository.findById('TestPrivateId');
-        expect(found?.pending?.number).toBe(2);
+        expect(found?.pending?.number).toBe(3);
         expect(found?.pending?.text).toBe('TestOtherText');
       });
 
@@ -560,6 +561,148 @@ export function describeDilemmaRepositoryContract(
           newer.toSnapshot(),
           older.toSnapshot(),
         ]);
+      });
+
+      it('should keep a dilemma its creator published where each step leaves it', async () => {
+        // Arrange
+        const repository = await create();
+        const dilemma = privateDilemma();
+        const steps: ((dilemma: Dilemma) => void)[] = [
+          (published) => published.publish('doubtful'),
+          (published) => published.rejectVersion(1, REJECTION),
+          (published) => changed(published, 'TestChangedText', 'approved').publish('approved'),
+          (published) => published.enterCatalog(),
+          (published) => changed(published, 'TestChangedAgain', 'doubtful'),
+          (published) => published.discardChanges(),
+          (published) => published.makePrivate(),
+          (published) => published.publish('approved'),
+          (published) => published.leaveExploration(),
+        ];
+        await repository.save(dilemma);
+
+        for (const step of steps) {
+          // Act
+          const found = (await repository.findById('TestPrivateId'))!;
+          step(found);
+          step(dilemma);
+          await repository.save(found);
+
+          // Assert
+          expect((await repository.findById('TestPrivateId'))?.toSnapshot()).toEqual(
+            dilemma.toSnapshot(),
+          );
+        }
+      });
+
+      it('should keep the number of the changes discarded, so no other changes take it', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.save(changed(privateDilemma(), 'TestChangedText', 'doubtful'));
+        const discarding = (await repository.findById('TestPrivateId'))!;
+        discarding.discardChanges();
+        await repository.save(discarding);
+
+        // Act
+        const found = (await repository.findById('TestPrivateId'))!;
+
+        // Assert
+        expect(found.toSnapshot()).toEqual(discarding.toSnapshot());
+        expect(changed(found, 'TestOtherText', 'approved').version).toBe(3);
+      });
+
+      it('should keep that its creator reviewed a translation without changing it', async () => {
+        // Arrange
+        const repository = await create();
+        const original = privateDilemma();
+        await repository.save(original);
+        await repository.save(translated(original, 'en'));
+        const [english] = await repository.findTranslationsOf('TestPrivateId');
+        english!.correctTranslation({
+          text: english!.text,
+          options: english!.options.map(({ text }) => text),
+        });
+
+        // Act
+        await repository.save(english!);
+
+        // Assert
+        const [found] = await repository.findTranslationsOf('TestPrivateId');
+        expect([found?.version, found?.translation]).toEqual([1, 'reviewed']);
+      });
+
+      it('should not save one somebody else changed since it was read', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.save(privateDilemma());
+        const first = (await repository.findById('TestPrivateId'))!;
+        const second = (await repository.findById('TestPrivateId'))!;
+        await repository.save(changed(first, 'TestChangedText', 'approved'));
+
+        // Act & Assert
+        second.publish('approved');
+        await expect(repository.save(second)).rejects.toThrow(DilemmaChangedMeanwhileError);
+        expect((await repository.findById('TestPrivateId'))?.toSnapshot()).toEqual(
+          first.toSnapshot(),
+        );
+      });
+
+      it('should not bring back one deleted since it was read', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.save(privateDilemma());
+        const read = (await repository.findById('TestPrivateId'))!;
+        await repository.delete('TestPrivateId');
+
+        // Act & Assert
+        await expect(repository.save(read)).rejects.toThrow(DilemmaChangedMeanwhileError);
+        expect(await repository.findById('TestPrivateId')).toBeUndefined();
+      });
+
+      it('should save again and again the one it read, while nobody else changes it', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.save(privateDilemma());
+        const read = (await repository.findById('TestPrivateId'))!;
+        await repository.save(changed(read, 'TestChangedText', 'approved'));
+
+        // Act
+        await repository.save(changed(read, 'TestChangedAgain', 'approved'));
+
+        // Assert
+        expect((await repository.findById('TestPrivateId'))?.text).toBe('TestChangedAgain');
+      });
+
+      it('should find the originals of players in exploration, the oldest first', async () => {
+        // Arrange
+        const repository = await create();
+        const exploring = (id: string) => {
+          const original = privateDilemma(id);
+          const inFrench = translated(original, 'fr');
+          original.publish('approved');
+          inFrench.followPublicationOf(original, 'approved');
+          return [original, inFrench] as const;
+        };
+        const [older, olderInFrench] = exploring('TestOlderId');
+        const [orphan] = exploring('TestOrphanId');
+        orphan.unlink();
+        const [accepted] = exploring('TestAcceptedId');
+        accepted.enterCatalog();
+        for (const saved of [
+          older,
+          olderInFrench,
+          orphan,
+          accepted,
+          privateDilemma(),
+          inStatus(dilemma(), 'in-exploration'),
+        ]) {
+          await repository.save(saved);
+        }
+
+        // Act
+        const ids = await repository.findIdsInExploration();
+
+        // Assert
+        expect(ids).toEqual(['TestOlderId', 'TestOrphanId']);
       });
 
       it('should find every translation of an original, at its current version', async () => {

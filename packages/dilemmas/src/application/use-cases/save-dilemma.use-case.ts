@@ -2,6 +2,7 @@ import { Dilemma } from '../../domain/entities/dilemma.ts';
 import type { IdGenerator } from '../../domain/ports/id-generator.port.ts';
 import { AdultsOnlyDilemmaForAMinorError } from '../errors/adults-only-dilemma-for-a-minor.error.ts';
 import { DilemmaRejectedByFilterError } from '../errors/dilemma-rejected-by-filter.error.ts';
+import type { BlockedCreators } from '../ports/blocked-creators.port.ts';
 import type { Clock } from '../ports/clock.port.ts';
 import type { DailyRequests } from '../ports/daily-requests.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
@@ -10,9 +11,10 @@ import type { DoubtfulDilemmas } from '../ports/doubtful-dilemmas.port.ts';
 import type { RecentReviews } from '../ports/recent-reviews.port.ts';
 import type { Transaction } from '../ports/transaction.port.ts';
 import type { Translator } from '../ports/translator.port.ts';
+import { ensureNotBlocked, publishTranslations, reviewTranslations } from '../publishing.ts';
 import {
   languageOf,
-  privateDilemmaOf,
+  ownDilemmaOf,
   reviewOf,
   takeDailyRequest,
   translationsOf,
@@ -34,21 +36,23 @@ export interface SaveDilemmaOutput {
   readonly dilemmaId: string;
   /** Whether anything changed: an edit with the content it has changes nothing. */
   readonly changed: boolean;
-  /** Approved, played from now; or in review until the curation team decides. */
-  readonly status: 'approved' | 'in-review';
+  /** Played from now, in private or in exploration; or in review until the curation team decides. */
+  readonly status: 'approved' | 'in-exploration' | 'in-review';
   /** Whether the changes wait in review while games play the version before them. */
   readonly changesInReview: boolean;
 }
 
 /**
- * A player saves a private dilemma, new or changed, from the preview: what the automatic filter
- * rejects is not saved; what it approves is played at once, translated into every language of the
- * app; what it finds doubtful waits for the curation team, with changes apart while games play the
- * version before them.
+ * A player saves a dilemma from the preview, a new one, which is private, or changes in one: what
+ * the automatic filter rejects is not saved; what it approves is played at once, translated into
+ * every language of the app; what it finds doubtful waits for the curation team, with changes apart
+ * while games play the version before them. A public dilemma goes back to the exploration with its
+ * changes, in every language whose translation the filter approves too.
  */
 export class SaveDilemmaUseCase {
   readonly #repository: DilemmaRepository;
   readonly #reviewer: DilemmaReviewer;
+  readonly #blockedCreators: BlockedCreators;
   readonly #recentReviews: RecentReviews;
   readonly #translator: Translator;
   readonly #doubtful: DoubtfulDilemmas;
@@ -66,6 +70,7 @@ export class SaveDilemmaUseCase {
   constructor(ports: {
     readonly repository: DilemmaRepository;
     readonly reviewer: DilemmaReviewer;
+    readonly blockedCreators: BlockedCreators;
     readonly recentReviews: RecentReviews;
     readonly translator: Translator;
     readonly doubtful: DoubtfulDilemmas;
@@ -79,6 +84,7 @@ export class SaveDilemmaUseCase {
   }) {
     this.#repository = ports.repository;
     this.#reviewer = ports.reviewer;
+    this.#blockedCreators = ports.blockedCreators;
     this.#recentReviews = ports.recentReviews;
     this.#translator = ports.translator;
     this.#doubtful = ports.doubtful;
@@ -92,10 +98,11 @@ export class SaveDilemmaUseCase {
 
   async execute(input: SaveDilemmaInput): Promise<SaveDilemmaOutput> {
     const { identity, readerLanguage } = input;
+    await ensureNotBlocked(this.#blockedCreators, identity);
     const existing =
       input.dilemmaId === undefined
         ? undefined
-        : await privateDilemmaOf(this.#repository, identity, input.dilemmaId);
+        : await ownDilemmaOf(this.#repository, identity, input.dilemmaId);
     await takeDailyRequest(
       { dailyRequests: this.#dailyRequests, clock: this.#clock },
       identity,
@@ -148,13 +155,27 @@ export class SaveDilemmaUseCase {
           idGenerator: this.#idGenerator,
           languages: this.#languages,
         });
+    const isPublic = dilemma.visibility === 'public';
+    const reviewed = isPublic
+      ? await reviewTranslations(this.#reviewer, translations, dilemma)
+      : [];
     await this.#transaction(async () => {
       await this.#repository.save(dilemma);
-      for (const translation of translations) await this.#repository.save(translation);
-      if (review.verdict === 'doubtful') {
+      if (isPublic) {
+        await publishTranslations(dilemma, reviewed, {
+          repository: this.#repository,
+          doubtful: this.#doubtful,
+          identity,
+          at: this.#clock.now(),
+        });
+      } else {
+        for (const translation of translations) await this.#repository.save(translation);
+      }
+      if (dilemma.pending || review.verdict === 'doubtful') {
         await this.#doubtful.send({
           dilemmaId: dilemma.id,
           version: dilemma.pending?.number ?? dilemma.version,
+          purpose: !dilemma.pending ? 'private' : isPublic ? 'public-changes' : 'private-changes',
           reasons: review.reasons.map(({ rule, facts }) => ({ rule, facts })),
           language: dilemma.language,
           identity,
@@ -169,7 +190,10 @@ export class SaveDilemmaUseCase {
     return {
       dilemmaId: dilemma.id,
       changed,
-      status: dilemma.status === 'approved' ? 'approved' : 'in-review',
+      status:
+        dilemma.status === 'approved' || dilemma.status === 'in-exploration'
+          ? dilemma.status
+          : 'in-review',
       changesInReview: dilemma.pending !== undefined,
     };
   }

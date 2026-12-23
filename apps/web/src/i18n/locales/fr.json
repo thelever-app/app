@@ -1925,10 +1925,16 @@
       "changesInReview": "Modifications en révision",
       "in-catalog": "Au catalogue",
       "in-exploration": "En exploration",
-      "out-of-exploration": "Hors du catalogue"
+      "out-of-exploration": "Hors du catalogue",
+      "publication-rejected": "Refusé",
+      "publication-in-review": "En révision"
     },
     "rejectedText": "L’équipe l’a refusé. Ouvre-le pour voir le motif complet et comment contester.",
     "inReviewText": "Le filtre automatique a des doutes et l’équipe l’examine. D’ici là, il ne peut pas être mis dans une manche. Nous t’écrirons quand elle aura décidé.",
+    "publicationRejectedText": "L’équipe ne l’a pas publié. Ouvre-le pour voir le motif complet et comment contester.",
+    "publicationInReviewText": "Une personne de l’équipe l’examine avant de le publier. En attendant, tu peux continuer à y jouer.",
+    "outOfExplorationText": "Il n’a pas assez plu. Si tu le modifies, tu peux le publier à nouveau.",
+    "explored": "{{players}} personnes sur {{needed}}",
     "from16": "Dès 16 ans",
     "adultsOnly": "+18",
     "compromising": "Compromettant",
@@ -1956,8 +1962,31 @@
       "failed": "Ça n’a pas marché. Réessaie.",
       "inPlay": "Il est en train d’être joué dans une salle ouverte. Tu pourras le supprimer quand cette salle sera fermée.",
       "in-catalog": "Dans le catalogue général. La communauté l’a bien noté et il apparaît dans Les mieux notés.",
-      "in-exploration": "Dans Nouveaux du catalogue, il reçoit ses premières parties.",
-      "language": "Langue"
+      "in-exploration": "Il sort dans certaines parties pour savoir s’il plaît.",
+      "language": "Langue",
+      "publicationInReviewTitle": "Publication en révision.",
+      "publicationInReviewText": "Une personne de l’équipe l’examine avant de le publier. Nous t’écrirons quand elle aura décidé. En attendant, tu peux continuer à y jouer.",
+      "cancelPublication": "Annuler la publication",
+      "notLikedTitle": "Il n’est pas entré au catalogue.",
+      "notLikedText": "{{players}} personnes y ont joué et il n’a pas assez plu. Il redevient privé. Si tu le modifies, tu peux le publier à nouveau.",
+      "notPublishedTitle": "L’équipe ne l’a pas publié.",
+      "notPublishedText": "Il reste privé. Si tu le modifies, tu peux le publier à nouveau.",
+      "explored": "{{players}} personnes sur {{needed}} y ont joué",
+      "exploredHint": "À {{needed}}, on décide s’il a assez plu pour entrer au catalogue.",
+      "translationInReview": "La traduction en {{language}} est en révision. Elle sortira dans cette langue quand l’équipe l’aura approuvée.",
+      "translationRejected": "L’équipe n’a pas approuvé la traduction en {{language}}. Dans cette langue, c’est l’original qui s’affiche.",
+      "splitNote": "La répartition ne change que toutes les {{step}} nouvelles réponses. Toi seul la vois.",
+      "editCancelsHint": "L’enregistrement annule la publication",
+      "editPublicHint": "En enregistrant, il revient en exploration sans likes",
+      "translations": "Traductions",
+      "translationsAutomatic": "Automatiques, en {{total}} langues",
+      "translationsReviewed": "{{reviewed}} sur {{total}} relues",
+      "publish": "Publier au catalogue",
+      "publishHint": "Des gens du monde entier y joueront",
+      "makePrivate": "Le rendre privé",
+      "makePrivateHint": "Il quitte le catalogue et garde ses likes",
+      "makePrivateExploringHint": "Il ne sort plus dans les nouvelles parties et garde ses likes",
+      "deletePublicText": "Il quitte le catalogue et disparaît de tes dilemmes. Les parties déjà jouées ne changent pas."
     },
     "editor": {
       "newTitle": "Nouveau dilemme",
@@ -1997,7 +2026,9 @@
       "discardTitle": "Annuler les modifications ?",
       "discardText": "Ce que tu as modifié ne sera pas enregistré.",
       "discardConfirm": "Annuler",
-      "discardCancel": "Continuer à modifier"
+      "discardCancel": "Continuer à modifier",
+      "publicTitle": "Enregistrer les modifications ?",
+      "publicText": "Comme il est public, la nouvelle version quitte le catalogue, revient en exploration et repart sans likes. Les parties déjà jouées ne changent pas."
     },
     "preview": {
       "title": "Aperçu",
@@ -2044,7 +2075,9 @@
         "aimed-at-someone-in-the-group": "Il attaque ou expose quelqu’un du groupe.",
         "identifiable-real-person": "Il parle d’une personne réelle qu’on peut reconnaître.",
         "other": "Il enfreint les conditions d’utilisation."
-      }
+      },
+      "notPublishedTitle": "Pourquoi il n’a pas été publié",
+      "translationTitle": "Pourquoi la traduction n’a pas été enregistrée"
     },
     "tabs": "Quels dilemmes",
     "tab": {
@@ -2053,12 +2086,58 @@
     },
     "hint": {
       "private": "Toi seul peux les mettre dans une manche.",
-      "public": "Ils sont dans le catalogue et tout le monde peut y jouer."
+      "public": "Tout le monde peut y jouer."
     },
     "noMatch": "Aucun dilemme avec ce filtre.",
     "likes_one": "{{count}} like",
     "likes_many": "{{count, number}} likes",
-    "likes_other": "{{count, number}} likes"
+    "likes_other": "{{count, number}} likes",
+    "publish": {
+      "title": "Publier au catalogue ?",
+      "world": "Des gens du monde entier y joueront, en {{languages}} langues et sans ton nom.",
+      "gap": "Il utilise « {{someone}} », donc une personne de l’équipe l’examine d’abord. Cela prend en général quelques jours.",
+      "licence": "Tu nous autorises à utiliser son texte dans le jeu et à le publier plus tard sous licence CC BY 4.0, avec des résultats ouverts.",
+      "kept": "S’il est un jour publié ainsi, nous te préviendrons, et cette version ne pourra plus être retirée même si tu supprimes le dilemme ou ton compte.",
+      "readLicence": "Lire la licence dans les conditions d’utilisation",
+      "confirm": "Publier",
+      "publishing": "Publication…",
+      "cancel": "Annuler",
+      "unavailable": "Impossible de vérifier le dilemme pour le moment. Réessaie plus tard.",
+      "adultsOnly": "Tu peux publier des dilemmes à partir de 18 ans, car leur texte est cédé sous une licence ouverte. En attendant, tu peux y jouer et l’envoyer à ton groupe."
+    },
+    "published": {
+      "exploringTitle": "Publié !",
+      "exploringText": "Il commence à sortir dans certaines parties. Quand {{players}} personnes y auront joué, il entrera au catalogue s’il a plu.",
+      "reviewTitle": "L’équipe va l’examiner",
+      "reviewText": "Une personne le regardera avant de le publier. Cela prend en général quelques jours et nous t’écrirons quand elle aura décidé. En attendant, tu peux continuer à y jouer avec ton groupe.",
+      "rejectedBadge": "Non publié",
+      "rejectedTitle": "Impossible de le publier",
+      "rejectedText": "Il reste privé. Tu peux le modifier et réessayer.",
+      "see": "Voir ton dilemme",
+      "exploringImage": "La Palanca fait la fête à côté d’un signal ouvert",
+      "reviewImage": "La Palanca attend sur un quai",
+      "rejectedImage": "La Palanca, hésitante, devant une fin de voie"
+    },
+    "translations": {
+      "title": "Traductions",
+      "hint": "Une IA les a faites. Avant de publier, relis celles des langues que tu connais.",
+      "automatic": "Automatique",
+      "reviewed": "Relue",
+      "translationTo": "Traduction en {{language}}",
+      "original": "Original en {{language}}",
+      "save": "Enregistrer comme relue",
+      "checking": "Vérification de la traduction…",
+      "rejected": "Impossible d’enregistrer la traduction.",
+      "changes": "Avec ces modifications, elle ne correspond plus à l’original, car elle est plus compromettante, réservée aux adultes ou n’utilise pas « {{someone}} » de la même façon. Rapproche-la de l’original.",
+      "failed": "Impossible d’enregistrer la traduction. Réessaie.",
+      "unavailable": "Impossible de vérifier les traductions pour le moment. Ce que tu as écrit reste ici. Réessaie plus tard."
+    },
+    "blocked": {
+      "title": "Tu ne peux pas créer de dilemmes",
+      "text": "Ni en modifier ou en publier. Tu peux continuer à jouer, et tes dilemmes publics restent au catalogue.",
+      "home": "Retour à l’accueil",
+      "image": "La Palanca, hésitante, devant un passage à niveau fermé"
+    }
   },
   "feedback": {
     "title": "Que penses-tu de TheLever jusqu’ici ?",

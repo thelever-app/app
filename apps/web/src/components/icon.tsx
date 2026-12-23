@@ -142,10 +142,14 @@ import sentimentVerySatisfiedFilled from '@material-symbols/svg-500/rounded/sent
 import swapVert from '@material-symbols/svg-500/rounded/swap_vert-fill.svg?url';
 import explore from '@material-symbols/svg-500/rounded/explore-fill.svg?url';
 import priorityHigh from '@material-symbols/svg-500/rounded/priority_high-fill.svg?url';
+import dataset from '@material-symbols/svg-500/rounded/dataset-fill.svg?url';
+import lockClock from '@material-symbols/svg-500/rounded/lock_clock-fill.svg?url';
 import styles from './icon.module.css';
 
 /** The Material Symbols the screens use, hosted with the app: never loaded from Google. */
 const ICONS = {
+  dataset,
+  lockClock,
   editNote,
   swapVert,
   explore,

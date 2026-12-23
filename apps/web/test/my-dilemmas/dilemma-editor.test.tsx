@@ -1,11 +1,13 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type {
   MyDilemmaResponseDto,
+  MyDilemmasResponseDto,
   PreviewDilemmaResponseDto,
   SaveDilemmaResponseDto,
 } from '@thelever-app/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { EditDilemmaScreen, NewDilemmaScreen } from '../../src/my-dilemmas/my-dilemmas-screen.tsx';
+import { HOME_PATH } from '../../src/home-path.ts';
 import { RoomApiError } from '../../src/room/room-api.ts';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 
@@ -55,6 +57,9 @@ const WALLET: MyDilemmaResponseDto = {
     { id: 'test-no', text: 'No' },
   ],
   changesInReview: null,
+  canBePublished: false,
+  translations: [],
+  exploration: null,
   rejection: null,
   statistics: { games: 4, answers: 19, topReactions: [], voteSplit: null, byLanguage: [] },
 };
@@ -507,5 +512,86 @@ describe('DilemmaEditor', () => {
         language: 'es',
       });
     });
+
+    it('should ask before saving the changes of a public dilemma, which leaves the catalog', async () => {
+      // Arrange
+      const PUBLIC = { ...WALLET, visibility: 'public' as const, status: 'in-catalog' as const };
+      const changeMyDilemma = vi.fn(async () => ({
+        ...SAVED,
+        dilemmaId: 'test-wallet',
+        status: 'in-exploration' as const,
+      }));
+      const { t, location } = await renderEdit(
+        fakeRoomApi({
+          myDilemma: vi.fn(async () => PUBLIC),
+          previewMyDilemma: vi.fn(async () => APPROVED),
+          changeMyDilemma,
+        }),
+      );
+      fireEvent.change(screen.getByRole('textbox', { name: 'Opción 2' }), {
+        target: { value: 'Me la quedo' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: t('myDilemmas.preview.saveChanges') }),
+      );
+
+      // Act
+      const sheet = screen.getByRole('dialog', { name: t('myDilemmas.editor.publicTitle') });
+      const savedBefore = changeMyDilemma.mock.calls.length;
+      fireEvent.click(
+        within(sheet).getByRole('button', { name: t('myDilemmas.preview.saveChanges') }),
+      );
+
+      // Assert
+      expect(within(sheet).getByText(t('myDilemmas.editor.publicText'))).toBeDefined();
+      expect(savedBefore).toBe(0);
+      await waitFor(() => expect(location()).toBe('/my-dilemmas/test-wallet'));
+      expect(changeMyDilemma).toHaveBeenCalledOnce();
+    });
+  });
+});
+
+describe('A player the curation team blocked', () => {
+  const BLOCKED = {
+    blocked: { facts: 'Señala a personas reales.', rule: '4.2', decidedAt: '2026-12-20T10:00:00Z' },
+    dilemmas: [],
+  };
+
+  it('should be told why instead of the form, and how to appeal', async () => {
+    // Act
+    const { t, location } = await renderNew(
+      fakeRoomApi({ myDilemmas: vi.fn(async () => BLOCKED) }),
+    );
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { name: t('myDilemmas.blocked.title') }),
+    ).toBeDefined();
+    expect(screen.getByText('Señala a personas reales.')).toBeDefined();
+    expect(screen.getByText(t('moderationNotice.appeal'))).toBeDefined();
+    expect(screen.queryByLabelText(t('myDilemmas.editor.question'))).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.blocked.home') }));
+    expect(location()).toBe(HOME_PATH);
+  });
+
+  it('should be told why when they are blocked while they write', async () => {
+    // Arrange
+    const myDilemmas = vi
+      .fn(async () => BLOCKED as MyDilemmasResponseDto)
+      .mockResolvedValueOnce({ blocked: null, dilemmas: [] });
+    const previewMyDilemma = vi.fn(async () => {
+      throw new RoomApiError('creator-blocked');
+    });
+    const { t } = await renderNew(fakeRoomApi({ myDilemmas, previewMyDilemma }));
+    write(t, '¿Devuelves la cartera?', 'Sí', 'No');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('myDilemmas.editor.preview') }));
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { name: t('myDilemmas.blocked.title') }),
+    ).toBeDefined();
   });
 });

@@ -31,12 +31,16 @@ export type PublishedVersions = readonly LegalDocumentVersion[];
  * the nickname chosen: given again too. The second terms add the account, which changes nothing
  * for whoever plays without one, so who accepted the first need not accept them. The third terms
  * add the dilemmas the players write, with their rules, the automatic filter and the permission
- * to keep, translate and show them: new obligations, so they are accepted again.
+ * to keep, translate and show them: new obligations, so they are accepted again. The fourth terms
+ * let players publish those dilemmas in the catalog, with the licence they give, which cannot be taken
+ * back once a version is published as open data, and let the curation team stop someone from creating
+ * more: accepted again too.
  */
 export const PUBLISHED_VERSIONS: PublishedVersions = [
   { document: 'terms-of-use', version: 1, asksAgain: true },
   { document: 'terms-of-use', version: 2, asksAgain: false },
   { document: 'terms-of-use', version: 3, asksAgain: true },
+  { document: 'terms-of-use', version: 4, asksAgain: true },
   { document: 'game-consent', version: 1, asksAgain: true },
   { document: 'game-consent', version: 2, asksAgain: true },
   { document: 'game-consent', version: 3, asksAgain: true },

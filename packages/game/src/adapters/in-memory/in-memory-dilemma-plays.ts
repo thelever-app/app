@@ -1,4 +1,5 @@
 import type {
+  CountedDilemma,
   DilemmaAnswers,
   DilemmaPlayCounts,
   DilemmaPlayQueries,
@@ -42,12 +43,24 @@ export class InMemoryDilemmaPlays implements DilemmaPlayQueries {
     };
   }
 
-  async answersOf(dilemmaIds: readonly string[]): Promise<readonly DilemmaAnswers[]> {
+  async answersOf(dilemmas: readonly CountedDilemma[]): Promise<readonly DilemmaAnswers[]> {
     const answers = new Map<string, number>();
     for (const play of this.#plays.values()) {
-      if (!dilemmaIds.includes(play.dilemmaId) || play.positions.length === 0) continue;
+      if (!isCounted(play, dilemmas) || play.positions.length === 0) continue;
       answers.set(play.dilemmaId, (answers.get(play.dilemmaId) ?? 0) + play.positions.length);
     }
     return [...answers].map(([dilemmaId, count]) => ({ dilemmaId, answers: count }));
   }
+}
+
+/** Whether what was played or liked is of one of those dilemmas, at the version counted. */
+export function isCounted(
+  { dilemmaId, version }: { readonly dilemmaId: string; readonly version: number },
+  dilemmas: readonly CountedDilemma[],
+): boolean {
+  return dilemmas.some(
+    (counted) =>
+      counted.dilemmaId === dilemmaId &&
+      (counted.version === undefined || counted.version === version),
+  );
 }

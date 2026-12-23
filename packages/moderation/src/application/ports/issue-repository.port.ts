@@ -12,11 +12,13 @@ export interface IssueRepository {
   undecidedOf(content: IssueContent): Promise<Issue | undefined>;
   /** The issues in the moderation repository the team has not decided on, the oldest first. */
   undecidedInRepository(): Promise<Issue[]>;
+  /** The issues whose decision blocked a creator the team has not unblocked yet, the oldest first. */
+  blockingACreator(): Promise<Issue[]>;
   /** How many notices that identity sent since then, to keep the web form from flooding the team. */
   noticesSentSince(identity: string, since: Date): Promise<number>;
   /**
-   * The issues with anything of that identity, the oldest first: a report or a notice of theirs, or
-   * their nickname.
+   * The issues with anything of that identity, the oldest first: a report a notice or a dilemma
+   * of theirs, their nickname, or that the team blocked them.
    */
   involving(identity: string): Promise<Issue[]>;
   /** Whether a player ever reported any of those dilemmas, decided or not. */

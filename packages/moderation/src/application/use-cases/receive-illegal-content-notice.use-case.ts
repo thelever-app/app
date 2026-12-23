@@ -3,6 +3,7 @@ import type { Clock } from '../../domain/ports/clock.port.ts';
 import { InvalidEntryError } from '../../domain/errors/invalid-entry.error.ts';
 import { isLanguage } from '../../domain/vos/language.vo.ts';
 import { TooManyNoticesError } from '../errors/too-many-notices.error.ts';
+import type { ModeratedDilemmas } from '../ports/moderated-dilemmas.port.ts';
 import type { ModeratedNicknames } from '../ports/moderated-nicknames.port.ts';
 import type { IssueContent } from '../../domain/vos/issue-content.vo.ts';
 import { type ReceivePorts, receiveEntry } from './receive-entry.ts';
@@ -28,13 +29,19 @@ export interface ReceiveIllegalContentNoticeInput {
  */
 export class ReceiveIllegalContentNoticeUseCase {
   readonly #ports: ReceivePorts;
+  readonly #dilemmas: ModeratedDilemmas;
   readonly #nicknames: ModeratedNicknames;
   readonly #clock: Clock;
 
   constructor(
-    ports: ReceivePorts & { readonly nicknames: ModeratedNicknames; readonly clock: Clock },
+    ports: ReceivePorts & {
+      readonly dilemmas: ModeratedDilemmas;
+      readonly nicknames: ModeratedNicknames;
+      readonly clock: Clock;
+    },
   ) {
     this.#ports = ports;
+    this.#dilemmas = ports.dilemmas;
     this.#nicknames = ports.nicknames;
     this.#clock = ports.clock;
   }
@@ -58,11 +65,12 @@ export class ReceiveIllegalContentNoticeUseCase {
       await this.#contentOf(notice.toSnapshot().reference),
       notice,
       sentAt,
+      (dilemmaId) => this.#dilemmas.hide(dilemmaId),
     );
   }
 
   async #contentOf(reference: string): Promise<IssueContent> {
-    const dilemmaId = await this.#ports.dilemmas.dilemmaOf(reference);
+    const dilemmaId = await this.#dilemmas.dilemmaOf(reference);
     if (dilemmaId !== null) return { kind: 'dilemma', dilemmaId };
     const nickname = await this.#nicknames.nicknameOf(reference);
     if (nickname !== null) return { kind: 'nickname', ...nickname };

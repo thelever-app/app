@@ -98,8 +98,12 @@ describe('HomeScreen', () => {
       compromising: false,
       hasGap: false,
       figures: null,
+      exploration: null,
     });
-    const myDilemmas = vi.fn(async () => [mine('test-1', 'private'), mine('test-2', 'rejected')]);
+    const myDilemmas = vi.fn(async () => ({
+      blocked: null,
+      dilemmas: [mine('test-1', 'private'), mine('test-2', 'rejected')],
+    }));
 
     // Act
     const { t, location } = await renderAtRoute(<HomeScreen />, {
@@ -117,7 +121,7 @@ describe('HomeScreen', () => {
 
   it('should not offer «Mis dilemas» to a player without dilemmas', async () => {
     // Arrange
-    const myDilemmas = vi.fn(async () => []);
+    const myDilemmas = vi.fn(async () => ({ blocked: null, dilemmas: [] }));
 
     // Act
     const { t } = await renderAtRoute(<HomeScreen />, {

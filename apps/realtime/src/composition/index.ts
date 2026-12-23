@@ -153,7 +153,11 @@ import {
   SearchCatalogEndpoint,
 } from '../catalog/catalog.endpoints.ts';
 import {
+  CancelPublicationEndpoint,
+  CorrectTranslationEndpoint,
   CreateDilemmaEndpoint,
+  MakeDilemmaPrivateEndpoint,
+  PublishDilemmaEndpoint,
   DeleteDilemmaEndpoint,
   DiscardDilemmaChangesEndpoint,
   EditDilemmaEndpoint,
@@ -300,6 +304,7 @@ export async function composeRealtimeServer(
   const moderation = moderationUseCases({
     ...repositories,
     notifier,
+    dilemmaFilter: configuration.dilemmaFilter,
     translator,
     idGenerator,
     clock,
@@ -650,10 +655,14 @@ function myDilemmaEndpoints(
     new PreviewDilemmaEndpoint(myDilemmas.previewDilemma, sealProvider),
     new CreateDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider),
     new EditDilemmaEndpoint(myDilemmas.saveDilemma, sealProvider),
-    new ListMyDilemmasEndpoint(myDilemmas.listMyDilemmas),
+    new ListMyDilemmasEndpoint(myDilemmas.listMyDilemmas, myDilemmas.getCreatorBlock),
     new GetMyDilemmaEndpoint(myDilemmas.getMyDilemma),
     new DiscardDilemmaChangesEndpoint(myDilemmas.discardDilemmaChanges, runCommand),
     new DeleteDilemmaEndpoint(myDilemmas.deleteDilemma, runCommand),
+    new PublishDilemmaEndpoint(myDilemmas.publishDilemma, sealProvider),
+    new CancelPublicationEndpoint(myDilemmas.cancelPublication, runCommand),
+    new MakeDilemmaPrivateEndpoint(myDilemmas.makeDilemmaPrivate),
+    new CorrectTranslationEndpoint(myDilemmas.correctTranslation),
   ].map((endpoint) => requiringFirstAccess(endpoint, gate));
 }
 

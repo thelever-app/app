@@ -124,10 +124,14 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     createMyDilemma: unexpected('createMyDilemma'),
     changeMyDilemma: unexpected('changeMyDilemma'),
     // No dilemmas of the player, unless the test says otherwise.
-    myDilemmas: vi.fn(async () => []),
+    myDilemmas: vi.fn(async () => ({ blocked: null, dilemmas: [] })),
     myDilemma: unexpected('myDilemma'),
     discardMyDilemmaChanges: unexpected('discardMyDilemmaChanges'),
     deleteMyDilemma: unexpected('deleteMyDilemma'),
+    publishMyDilemma: unexpected('publishMyDilemma'),
+    cancelMyPublication: unexpected('cancelMyPublication'),
+    makeMyDilemmaPrivate: unexpected('makeMyDilemmaPrivate'),
+    correctMyTranslation: unexpected('correctMyTranslation'),
     ...overrides,
   };
 }

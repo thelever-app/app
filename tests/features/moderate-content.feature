@@ -17,21 +17,18 @@ Feature: Moderate content
     Then an issue is created in the moderation repository
     And the dilemma stays in the general catalog until the team decides
 
-  @todo
   Scenario: The team approves a dilemma by labelling its issue
     Given a public dilemma in review with an issue in the moderation repository
     When the team adds the label "approve" to the issue
     Then the dilemma enters the exploration of new dilemmas
     And its creator sees its status as "in exploration"
 
-  @todo
   Scenario: The team rejects a dilemma with a statement of reasons
     Given a public dilemma in review
     When the team rejects it for breaking a rule of the terms of use and writes the facts in the issue
     Then the dilemma is not published
     And its creator sees the reason, the facts, the rule applied, that a person decided it and how to appeal
 
-  @todo
   Scenario: A dilemma about someone in the group waits for a human decision
     Given a public dilemma with the gap "someone in the group" that passed the automatic filter
     Then an issue is created in the moderation repository
@@ -52,12 +49,10 @@ Feature: Moderate content
     When the team withdraws it
     Then the dilemma is not used in new games
 
-  @todo
   Scenario: The creator of a dilemma hidden by reports sees its status
     Given a public dilemma of a player hidden by reports
     Then its creator sees its status as "hidden by reports"
 
-  @todo
   Scenario: The team withdraws a dilemma of a player with a statement of reasons
     Given a public dilemma of a player hidden by reports
     When the team withdraws it
@@ -77,7 +72,6 @@ Feature: Moderate content
     And the withdrawn nickname is no longer proposed to "Marta" when she joins a room
     And "Marta" sees the reason, the facts, the rule applied, that a person decided it and how to appeal the next time she opens the app
 
-  @todo
   Scenario: The team blocks a creator with a statement of reasons
     Given a creator with public dilemmas
     When the team blocks the creator
@@ -86,7 +80,6 @@ Feature: Moderate content
     And the creator can still play
     And the creator sees the reason, the facts, the rule applied, that a person decided it and how to appeal
 
-  @todo
   Scenario: The team unblocks a creator
     Given a blocked creator
     When the team unblocks the creator

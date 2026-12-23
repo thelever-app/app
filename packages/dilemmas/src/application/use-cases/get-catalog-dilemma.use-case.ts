@@ -6,6 +6,7 @@ import { openFromCatalog } from '../open-by-link.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
 import type { WorldResultRepository } from '../ports/world-result-repository.port.ts';
+import { likedIn, publicCountsOf } from '../public-counts.ts';
 import { topReactionsOf } from '../top-reactions.ts';
 import { votesAloneTo } from '../votes-alone.ts';
 
@@ -32,7 +33,6 @@ export interface CatalogDilemma {
   readonly compromising: boolean;
   /** A dilemma with the gap needs a group: it is not voted alone. */
   readonly hasGap: boolean;
-  /** In the general catalog, or in exploration. */
   readonly status: DilemmaStatus;
   /** Whether the player who opens it created it, or its original. */
   readonly own: boolean;
@@ -40,13 +40,13 @@ export interface CatalogDilemma {
   readonly byTheCurationTeam: boolean;
   /** Where the player who opens it liked it; null if they did not. */
   readonly liked: 'game' | 'catalog' | null;
-  /** Of the dilemma and its translations, of every version: never how people voted it. */
+  /** Of the dilemma and its translations: never how people voted it. */
   readonly statistics: {
     /** The games of the rooms and the sent games that revealed it. */
     readonly games: number;
     /** The answers of those games and the votes alone. */
     readonly answers: number;
-    /** Wherever they were given, each counted once. */
+    /** Wherever they were given, each counted once; of one of a player, those of its current version. */
     readonly likes: number;
     readonly topReactions: readonly { readonly reaction: string; readonly count: number }[];
   };
@@ -87,9 +87,9 @@ export class GetCatalogDilemmaUseCase {
       ...(await this.#dilemmaRepository.findTranslationsOf(originalId)),
     ];
     const versions = family.map(({ id, version }) => ({ dilemmaId: id, version }));
-    const [counts, likesAndAnswers, votesAlone, likes] = await Promise.all([
+    const [counts, rated, votesAlone, likes] = await Promise.all([
       this.#played.countsOf(versions),
-      this.#played.likesAndAnswersOf(family.map(({ id }) => id)),
+      publicCountsOf(this.#played, family),
       votesAloneTo(this.#worldResults, originalId, original?.version ?? dilemma.version),
       identity === undefined ? Promise.resolve([]) : this.#played.likesOf(identity),
     ]);
@@ -108,14 +108,11 @@ export class GetCatalogDilemmaUseCase {
       status: dilemma.status,
       own: identity !== undefined && dilemma.isCreatedBy(identity),
       byTheCurationTeam: dilemma.creator.type === 'curation-team',
-      liked: likes.find(({ dilemmaId }) => dilemmaId === dilemma.id)?.givenIn ?? null,
+      liked: likedIn(likes, dilemma),
       statistics: {
         games: counts.games,
         answers: counts.answers + votesAlone,
-        likes: likesAndAnswers.reduce(
-          (sum, { gameLikes, catalogLikes }) => sum + gameLikes + catalogLikes,
-          0,
-        ),
+        likes: rated.gameLikes + rated.catalogLikes,
         topReactions: topReactionsOf(counts.reactions),
       },
     };

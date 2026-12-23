@@ -465,6 +465,26 @@ describe('ChooseRoundDilemmaUseCase and ClearRoundDilemmaUseCase', () => {
     expect((await roomRepository.findById(roomId))?.chosenDilemmas).toEqual([]);
   });
 
+  it('should put a dilemma still in exploration, which its creator finds among theirs', async () => {
+    // Arrange
+    const { leaveARoundToFill, chooseRoundDilemma, roomRepository, roomId, luisId } =
+      await arrange();
+    await leaveARoundToFill();
+
+    // Act
+    await chooseRoundDilemma.execute({
+      roomId,
+      playerId: luisId,
+      roundId: 2,
+      dilemmaId: 'TestNew1',
+    });
+
+    // Assert
+    expect((await roomRepository.findById(roomId))?.chosenDilemmas).toEqual([
+      expect.objectContaining({ dilemmaId: 'TestNew1', private: false, roundId: 2 }),
+    ]);
+  });
+
   it.each([
     {
       case: 'that does not suit the room',
@@ -477,8 +497,8 @@ describe('ChooseRoundDilemmaUseCase and ClearRoundDilemmaUseCase', () => {
       error: DilemmaNotSuitableError,
     },
     {
-      case: 'that is not in the general catalog',
-      dilemmaId: 'TestNew1',
+      case: 'that does not exist',
+      dilemmaId: 'TestUnknown1',
       error: DilemmaNotFoundError,
     },
   ])('should throw an error for a dilemma $case', async ({ dilemmaId, error }) => {
@@ -858,6 +878,27 @@ describe('GetRoomStateUseCase', () => {
     });
   });
 
+  it('should give the text of a dilemma still in exploration that someone put in a round', async () => {
+    // Arrange
+    const lobby = await arrange();
+    const { getRoomState, leaveARoundToFill, chooseRoundDilemma, roomId, luisId } = lobby;
+    await leaveARoundToFill();
+    await chooseRoundDilemma.execute({
+      roomId,
+      playerId: luisId,
+      roundId: 2,
+      dilemmaId: 'TestNew1',
+    });
+
+    // Act
+    const { rounds } = await getRoomState.execute({ roomId, playerId: luisId, language: 'es' });
+
+    // Assert
+    expect(rounds[1]).toMatchObject({
+      dilemma: { dilemmaId: 'TestNew1', text: 'TextOfTestNew1' },
+    });
+  });
+
   it('should throw an error if whoever asks is not in the room', async () => {
     // Arrange
     const { getRoomState, roomId } = await arrange();
@@ -1033,6 +1074,22 @@ describe('SearchDilemmasUseCase, the dilemmas of the player', () => {
     // Assert
     expect(byLuis.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['TestLuisPrivate1']);
     expect(byAna.dilemmas).toEqual([]);
+  });
+
+  it('should still find a dilemma once its creator publishes it', async () => {
+    // Arrange
+    const { searchDilemmas, catalog, roomId } = await arrange();
+    catalog.changeStatus('TestLuisPrivate1', 'in-exploration');
+
+    // Act
+    const byLuis = await searchDilemmas.execute({
+      roomId,
+      identity: 'TestLuisIdentity',
+      mine: true,
+    });
+
+    // Assert
+    expect(byLuis.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['TestLuisPrivate1']);
   });
 
   it('should not find a private dilemma in the catalog', async () => {

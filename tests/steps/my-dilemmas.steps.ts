@@ -9,6 +9,9 @@ import type {
   MyDilemmaDetailView,
   MyDilemmaView,
   MyDilemmaStatusView,
+  PublicChangesWarningView,
+  PublishOutcome,
+  PublishWarningView,
   SaveDilemmaOutcome,
   StatementOfReasonsView,
 } from '../support/driver.ts';
@@ -19,6 +22,9 @@ import { inTwoGames } from './explore-the-catalog.steps.ts';
 
 /** The gap the scenarios put in a dilemma about someone in the group. */
 const GAP = 'someone in the group';
+
+/** Test data: how many different players hide a dilemma (glossary, «Umbral de reportes»). */
+const REPORT_THRESHOLD = 3;
 
 /** Test data: the question a player writes when they edit one. */
 const EDITED_QUESTION = 'TestEditedQuestion';
@@ -39,6 +45,19 @@ const STATUSES: Readonly<Record<string, MyDilemmaStatusView>> = {
   'in review': 'in-review',
   rejected: 'rejected',
   private: 'private',
+  'in exploration': 'in-exploration',
+  'in catalog': 'in-catalog',
+  'out of the catalog': 'out-of-exploration',
+  'hidden by reports': 'hidden-by-reports',
+  withdrawn: 'withdrawn',
+};
+
+/** The words of what the automatic filter finds in a public dilemma, as the scenario writes them. */
+const FOUND_IN_A_PUBLIC_ONE: Readonly<Record<string, DilemmaTrait>> = {
+  'offensive content': 'offensive content',
+  'mentions an identifiable real person': 'mentions a real person',
+  'promotes self-harm': 'promotes self-harm',
+  'contains pornography': 'contains pornography',
 };
 
 /** What a dilemma about someone in the group is aimed at, as the scenario writes it. */
@@ -79,6 +98,54 @@ export async function createsADilemma(
   world.myDilemma = { dilemmaId: saved.dilemmaId, creator };
   world.dilemmaId = saved.dilemmaId;
   return saved.dilemmaId;
+}
+
+/** The player publishes the dilemma the scenario speaks of in the catalog. */
+export async function publishes(world: GameWorld): Promise<PublishOutcome> {
+  const { dilemmaId, creator } = myDilemmaOf(world);
+  world.published = await world.driver.publishDilemma(creator, dilemmaId);
+  return world.published;
+}
+
+/** A dilemma of `creator` the automatic filter approved, in exploration: the one the scenario speaks of. */
+export async function publishesADilemma(
+  world: GameWorld,
+  creator: string,
+  draft: DilemmaDraft = {},
+): Promise<string> {
+  const dilemmaId = await createsADilemma(world, creator, draft);
+  assert.equal((await publishes(world)).published, 'in-exploration');
+  return dilemmaId;
+}
+
+/**
+ * A dilemma of `creator` that waits for the curation team to publish it, since the automatic
+ * filter now has doubts of it: the one the scenario speaks of.
+ */
+export async function waitsToBePublished(world: GameWorld, creator: string): Promise<string> {
+  const dilemmaId = await createsADilemma(world, creator);
+  await world.driver.theFilterNowFinds(dilemmaId, 'doubtful');
+  assert.equal((await publishes(world)).published, 'in-review');
+  return dilemmaId;
+}
+
+/** A public dilemma of `creator` in the general catalog: the one the scenario speaks of. */
+export async function hasOneInTheCatalog(world: GameWorld, creator: string): Promise<string> {
+  const dilemmaId = await createsADilemma(world, creator);
+  await world.driver.publishInTheCatalog(creator, dilemmaId);
+  return dilemmaId;
+}
+
+/** The status the player sees of the dilemma the scenario speaks of. */
+export async function seenAs(world: GameWorld, status: string): Promise<void> {
+  const { dilemmaId, creator } = myDilemmaOf(world);
+  const expected = STATUSES[status];
+  assert.ok(expected, `No status is called "${status}"`);
+  const mine = await world.driver.myDilemmasSeenBy(creator);
+  const seen = mine.find((dilemma) => dilemma.dilemmaId === dilemmaId)?.status;
+  assert.ok(seen, 'It is not in the dilemmas of the player');
+  // One published that waits for the team reads the same as any other in review.
+  assert.equal(seen === 'publication-in-review' ? 'in-review' : seen, expected);
 }
 
 /** The dilemma the scenario speaks of, as its creator opens it now. */
@@ -134,7 +201,7 @@ function toldByTheFilter(reasons: StatementOfReasonsView | null): void {
 }
 
 /** What the player was told of the curation team: the same, decided by a person. */
-function toldByThePerson(reasons: StatementOfReasonsView | null): void {
+export function toldByThePerson(reasons: StatementOfReasonsView | null): void {
   assert.ok(reasons, 'The player is told no reason');
   assert.ok(reasons.rule, 'The player is told no rule');
   assert.ok(reasons.facts, 'The player is told no facts');
@@ -144,6 +211,10 @@ function toldByThePerson(reasons: StatementOfReasonsView | null): void {
 
 /** The reasons of the last save the filter rejected. */
 function reasonsOfTheRejection(world: GameWorld): StatementOfReasonsView | null {
+  if (world.published) {
+    assert.equal(world.published.published, null, 'The dilemma was published');
+    return world.published.published === null ? world.published.reasons : null;
+  }
   const saved = savedOf(world);
   assert.equal(saved.saved, false, 'The dilemma was saved');
   return saved.saved ? null : saved.reasons;
@@ -353,7 +424,11 @@ Then('the player gets an email with the decision', async function (this: GameWor
 Then(
   'the player sees the reason, the facts it is based on, the rule applied, that a person decided it and how to appeal',
   async function (this: GameWorld) {
-    toldByThePerson((await detailOf(this)).rejection);
+    toldByThePerson(
+      this.creating === 'blocked'
+        ? await this.driver.blockSeenBy(this.player)
+        : (await detailOf(this)).rejection,
+    );
   },
 );
 
@@ -584,9 +659,21 @@ When('the player saves a private dilemma', function (this: GameWorld) {
   this.draft = {};
 });
 
+// What the player publishes is a private dilemma of theirs, which the filter approved to be so.
+When(/^the player (?:saves|creates) a public dilemma$/, async function (this: GameWorld) {
+  await createsADilemma(this, this.player);
+});
+
 When(
   'the automatic filter rejects it for {string}',
   async function (this: GameWorld, reason: string) {
+    if (this.myDilemma) {
+      const found = FOUND_IN_A_PUBLIC_ONE[reason];
+      assert.ok(found, `No rule for "${reason}"`);
+      await this.driver.theFilterNowFinds(this.myDilemma.dilemmaId, found);
+      await publishes(this);
+      return;
+    }
     assert.ok(reason === 'offensive content' || reason === 'other', `No rule for "${reason}"`);
     this.draft = { ...this.draft, traits: [...(this.draft.traits ?? []), reason] };
     await savesTheOpenPreview(this, this.player);
@@ -594,6 +681,11 @@ When(
 );
 
 Then('the dilemma is not saved as available', async function (this: GameWorld) {
+  if (this.published) {
+    assert.equal(this.published.published, null);
+    await seenAs(this, 'private');
+    return;
+  }
   assert.equal(savedOf(this).saved, false);
   assert.deepEqual(await this.driver.myDilemmasSeenBy(this.player), []);
 });
@@ -630,8 +722,18 @@ When(
   },
 );
 
+When(
+  /^the player saves a public dilemma for adults that (promotes self-harm|contains pornography)$/,
+  async function (this: GameWorld, content: string) {
+    const dilemmaId = await createsADilemma(this, this.player, { traits: ['adults only'] });
+    await this.driver.theFilterNowFinds(dilemmaId, FOUND_IN_A_PUBLIC_ONE[content]!);
+    await publishes(this);
+  },
+);
+
 Then('the automatic filter rejects it', async function (this: GameWorld) {
   assert.ok(reasonsOfTheRejection(this), 'The player is told no reason');
+  if (this.published) return seenAs(this, 'private');
   assert.deepEqual(await this.driver.myDilemmasSeenBy(this.player), []);
 });
 
@@ -976,6 +1078,82 @@ Then(
   },
 );
 
+Given(
+  'a public dilemma of the player that {int} people have answered in two languages',
+  async function (this: GameWorld, answers: number) {
+    const dilemmaId = await hasOneInTheCatalog(this, this.player);
+    const inEnglish = Math.floor(answers / 2);
+    const english = (await this.driver.translationsOf(dilemmaId)).find(
+      ({ language }) => language === LANGUAGES.English,
+    );
+    assert.ok(english, 'It has no English version');
+    await this.driver.playedByOthers(dilemmaId, [answers - inEnglish]);
+    await this.driver.playedByOthers(english.dilemmaId, [inEnglish]);
+  },
+);
+
+Then('the player sees how the votes split in total', function (this: GameWorld) {
+  const { voteSplit, options, answers } = before(this);
+  assert.ok(answers >= 20, `Only ${answers} answers of both languages count`);
+  assert.equal(voteSplit?.length, options.length, 'It shows no vote split');
+  assert.equal(
+    voteSplit.reduce((sum, share) => sum + share, 0),
+    100,
+  );
+});
+
+// The statistics of each language never carry a split, and nothing is told of a room, a date or an
+// age: what the room server sends has no such field.
+Then('the split is not broken down by language, room, date or age', function (this: GameWorld) {
+  assert.equal(before(this).voteSplitByLanguage, false);
+});
+
+Given(
+  'the player saw the split of a dilemma calculated with {int} answers',
+  async function (this: GameWorld, answers: number) {
+    const dilemmaId = await hasOneInTheCatalog(this, this.player);
+    // As many of each of its two options.
+    await this.driver.votedByOthers(dilemmaId, [answers / 2, answers / 2]);
+    await keepsItAsItIs(this);
+    assert.deepEqual(before(this).voteSplit, [50, 50]);
+  },
+);
+
+/** Every new answer votes the first option, so the split changes as soon as it counts one. */
+When('the dilemma reaches {int} answers', async function (this: GameWorld, answers: number) {
+  const { dilemmaId } = myDilemmaOf(this);
+  const more = answers - (await detailOf(this)).answers;
+  await this.driver.votedByOthers(dilemmaId, [more, 0]);
+  assert.equal((await detailOf(this)).answers, answers);
+});
+
+// Half of the first 20 answers voted the first option, and so did all the later ones.
+Then(
+  /^the split is (?:still the one|calculated again) (?:calculated )?with (\d+) answers$/,
+  async function (this: GameWorld, answers: string) {
+    const first = Math.round(((Number(answers) - 10) * 100) / Number(answers));
+    assert.deepEqual((await detailOf(this)).voteSplit, [first, 100 - first]);
+  },
+);
+
+Given(
+  'a public dilemma with {int} answers of which only {int} chose an option other than the majority',
+  async function (this: GameWorld, answers: number, apart: number) {
+    const dilemmaId = await hasOneInTheCatalog(this, this.player);
+    // The ones apart answered first: they are among the 20 the split would count.
+    await this.driver.votedByOthers(dilemmaId, [0, apart]);
+    await this.driver.votedByOthers(dilemmaId, [answers - apart, 0]);
+  },
+);
+
+Then(
+  'the player sees the number of answers but not how the votes split',
+  function (this: GameWorld) {
+    assert.equal(before(this).answers, 25);
+    assert.equal(before(this).voteSplit, null);
+  },
+);
+
 Then('the player does not see how the votes split', function (this: GameWorld) {
   assert.equal(before(this).voteSplit, null);
 });
@@ -1158,6 +1336,15 @@ Given('a player who is not signed in', function (this: GameWorld) {
   this.player = 'Luis';
 });
 
+Given('the player has been blocked by the curation team', async function (this: GameWorld) {
+  const dilemmaId = await createsADilemma(this, this.player, { traits: ['doubtful'] });
+  await this.driver.teamDecides({ dilemmaId }, 'reject', { blocksTheCreator: true });
+});
+
+Then('the player can still play', async function (this: GameWorld) {
+  await playsAGame(this, this.player);
+});
+
 When('the player tries to create a dilemma', async function (this: GameWorld) {
   this.creating = await this.driver.tryToCreateADilemma(this.player);
 });
@@ -1309,3 +1496,423 @@ Then('the dilemma is saved as the player wrote it', async function (this: GameWo
   assert.match(question, new RegExp(SPELLING_OF_THE_TESTS.from));
   assert.doesNotMatch(question, new RegExp(SPELLING_OF_THE_TESTS.to));
 });
+
+// Publishing in the catalog
+
+When('the dilemma and its tags pass the automatic filter', async function (this: GameWorld) {
+  await publishes(this);
+});
+
+Then('the dilemma enters the exploration of new dilemmas', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  assert.ok(await this.driver.dilemmaHasStatus(dilemmaId, 'in-exploration'));
+});
+
+Then(
+  /^(?:the player|its creator) sees its status as "([^"]*)"$/,
+  async function (this: GameWorld, status: string) {
+    await seenAs(this, status);
+  },
+);
+
+When('the automatic filter marks it as doubtful', async function (this: GameWorld) {
+  await this.driver.theFilterNowFinds(myDilemmaOf(this).dilemmaId, 'doubtful');
+  await publishes(this);
+});
+
+/** What the sheet to publish the dilemma the scenario speaks of said. */
+const warnedIn = new WeakMap<GameWorld, PublishWarningView>();
+
+function warningOf(world: GameWorld): PublishWarningView {
+  const warning = warnedIn.get(world);
+  assert.ok(warning, 'The player was not about to publish a dilemma');
+  return warning;
+}
+
+When('the player is about to publish a dilemma in the catalog', async function (this: GameWorld) {
+  const dilemmaId = await createsADilemma(this, this.player);
+  warnedIn.set(this, await this.driver.publishWarningSeenBy(this.player, dilemmaId));
+});
+
+Then(
+  'the player is told that TheLever gets a non-exclusive licence to use its text in the game and to publish it in the future under CC BY 4.0',
+  function (this: GameWorld) {
+    assert.ok(warningOf(this).licenceInTheGame, 'It says nothing of using its text in the game');
+    assert.ok(warningOf(this).openLicence, 'It says nothing of CC BY 4.0');
+  },
+);
+
+Then(
+  'that if it is ever published that way, that version cannot be withdrawn, even if the dilemma or the account is deleted',
+  function (this: GameWorld) {
+    assert.ok(warningOf(this).cannotBeWithdrawn, 'It does not say it cannot be withdrawn');
+  },
+);
+
+When('the player makes it public', async function (this: GameWorld) {
+  const { dilemmaId, creator } = myDilemmaOf(this);
+  warnedIn.set(this, await this.driver.publishWarningSeenBy(creator, dilemmaId));
+  await publishes(this);
+});
+
+Then('the player is warned about the licence', function (this: GameWorld) {
+  assert.deepEqual(warningOf(this), {
+    licenceInTheGame: true,
+    openLicence: true,
+    cannotBeWithdrawn: true,
+  });
+});
+
+// Approved, it is in exploration; what the filter finds in one it does not approve, the scenarios
+// of the doubtful and the rejected ones tell.
+Then('the dilemma goes through the automatic filter with its tags', function (this: GameWorld) {
+  assert.equal(this.published?.published, 'in-exploration');
+});
+
+Given(
+  'a public dilemma with the gap {string} that passes the automatic filter',
+  async function (this: GameWorld, gap: string) {
+    assert.equal(gap, GAP);
+    await createsADilemma(this, this.player, { withTheGap: true });
+    await publishes(this);
+  },
+);
+
+Then('the dilemma stays in review', async function (this: GameWorld) {
+  await seenAs(this, 'in review');
+});
+
+Then(
+  'it does not enter the catalog until a member of the curation team approves it',
+  async function (this: GameWorld) {
+    const { dilemmaId } = myDilemmaOf(this);
+    assert.equal(await this.driver.dilemmaHasStatus(dilemmaId, 'in-exploration'), false);
+    await this.driver.teamDecides({ dilemmaId }, 'approve');
+    await seenAs(this, 'in exploration');
+  },
+);
+
+// Changing a public dilemma
+
+/** How many people had answered the public dilemma a scenario starts with, before it changes. */
+const ANSWERS_BEFORE_THE_CHANGE = 25;
+
+Given(
+  /^a public dilemma of the player(?: in the catalog)?(?: with (\d+) likes)?$/,
+  async function (this: GameWorld, likes: string | null) {
+    const dilemmaId = await hasOneInTheCatalog(this, this.player);
+    await this.driver.playedByOthers(dilemmaId, [ANSWERS_BEFORE_THE_CHANGE]);
+    if (likes !== null) await this.driver.likedBy(dilemmaId, Number(likes));
+    await keepsItAsItIs(this);
+  },
+);
+
+Then('the new version starts with no likes', async function (this: GameWorld) {
+  assert.equal(await this.driver.likesOf(myDilemmaOf(this).dilemmaId), 0);
+});
+
+When('the player makes it private', async function (this: GameWorld) {
+  const { dilemmaId, creator } = myDilemmaOf(this);
+  await this.driver.makeDilemmaPrivate(creator, dilemmaId);
+});
+
+Then('the dilemma leaves the catalog', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  await seenAs(this, 'private');
+  assert.equal(await this.driver.dilemmaHasStatus(dilemmaId, 'in-catalog'), false);
+});
+
+Then('it keeps its {int} likes', async function (this: GameWorld, likes: number) {
+  assert.equal(await this.driver.likesOf(myDilemmaOf(this).dilemmaId), likes);
+});
+
+When(
+  'the player edits its question and the changes pass the automatic filter',
+  async function (this: GameWorld) {
+    await edits(this, { question: EDITED_QUESTION });
+    assert.equal(this.preview?.verdict, 'approved');
+    const saved = await savesTheOpenPreview(this, this.player);
+    assert.ok(saved.saved && !saved.changesInReview, 'The changes are not in play');
+  },
+);
+
+Then('the new version is in exploration', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  assert.equal((await detailOf(this)).version, before(this).version + 1);
+  assert.ok(await this.driver.dilemmaHasStatus(dilemmaId, 'in-exploration'));
+});
+
+Then('the previous version is not used in new games', async function (this: GameWorld) {
+  const { dilemmaId, creator } = myDilemmaOf(this);
+  const played = await this.driver.textANewGamePlays(creator, dilemmaId);
+  assert.ok(played.startsWith(EDITED_QUESTION), `A new game plays "${played}"`);
+});
+
+/** What the player was told before the changes of a public dilemma were saved. */
+const changesWarnedIn = new WeakMap<GameWorld, PublicChangesWarningView | null>();
+
+When('the player is about to save changes to its question', async function (this: GameWorld) {
+  await edits(this, { question: EDITED_QUESTION });
+  changesWarnedIn.set(this, await this.driver.publicChangesWarningSeenBy(this.player));
+});
+
+Then(
+  'the player is told that the new version leaves the catalog, goes back to the exploration and starts with no likes',
+  function (this: GameWorld) {
+    assert.deepEqual(changesWarnedIn.get(this), {
+      backToTheExploration: true,
+      startsWithNoLikes: true,
+    });
+  },
+);
+
+Then('the changes are not saved until the player confirms', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  const versionNow = async () =>
+    (await this.driver.translationsOf(dilemmaId)).find((one) => one.dilemmaId === dilemmaId)
+      ?.version;
+  assert.equal(await versionNow(), before(this).version);
+  const saved = await savesTheOpenPreview(this, this.player);
+  assert.ok(saved.saved, 'The changes were not saved');
+  assert.equal(await versionNow(), before(this).version + 1);
+});
+
+Given(
+  'the player has been warned before saving changes to a public dilemma in the catalog',
+  async function (this: GameWorld) {
+    await hasOneInTheCatalog(this, this.player);
+    await keepsItAsItIs(this);
+    await edits(this, { question: EDITED_QUESTION });
+    assert.ok(await this.driver.publicChangesWarningSeenBy(this.player), 'It warns of nothing');
+  },
+);
+
+/** What the form held once the player went back to it. */
+const writtenIn = new WeakMap<GameWorld, string>();
+
+When('the player chooses to keep editing', async function (this: GameWorld) {
+  writtenIn.set(this, await this.driver.keepEditing(this.player));
+});
+
+Then('what the player wrote is kept', function (this: GameWorld) {
+  assert.equal(writtenIn.get(this), EDITED_QUESTION);
+});
+
+Then('the dilemma stays in the catalog as it was', async function (this: GameWorld) {
+  assert.deepEqual(await detailOf(this), before(this));
+  await seenAs(this, 'in catalog');
+});
+
+// Test data: nothing publishes the open datasets yet, so the scenario keeps what one would hold of
+// the version, to check it is still the same in Dilemmas, which is what a dataset is built from.
+Given(
+  'a public dilemma whose current version has been published in an open dataset',
+  async function (this: GameWorld) {
+    await hasOneInTheCatalog(this, this.player);
+    await keepsItAsItIs(this);
+  },
+);
+
+Then('it is not used in new games', async function (this: GameWorld) {
+  assert.equal(await this.driver.isPlayableInNewGames(myDilemmaOf(this).dilemmaId), false);
+});
+
+Then('the published version stays in the open dataset', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  const [kept] = await this.driver.translationsOf(dilemmaId);
+  assert.equal(kept?.version, before(this).version);
+  assert.equal(kept?.text, before(this).question);
+});
+
+// Reviewing a translation
+
+/** Test data: the French translation as the player corrects it. */
+const CORRECTED_IN_FRENCH = 'TestCorrectedFrenchQuestion';
+
+Given('the player has created a dilemma', async function (this: GameWorld) {
+  await createsADilemma(this, this.player);
+});
+
+When(
+  'the player corrects the French translation before publishing',
+  async function (this: GameWorld) {
+    const { dilemmaId, creator } = myDilemmaOf(this);
+    await this.driver.correctTranslation(creator, dilemmaId, 'fr', CORRECTED_IN_FRENCH);
+  },
+);
+
+Then('the French translation is marked as reviewed', async function (this: GameWorld) {
+  const french = (await this.driver.translationsOf(myDilemmaOf(this).dilemmaId)).find(
+    ({ language }) => language === LANGUAGES.French,
+  );
+  assert.equal(french?.text, CORRECTED_IN_FRENCH);
+  assert.equal(french?.automatic, false);
+});
+
+Then(
+  'the translations the player did not review remain marked as automatic',
+  async function (this: GameWorld) {
+    const { dilemmaId } = myDilemmaOf(this);
+    const others = (await this.driver.translationsOf(dilemmaId)).filter(
+      (version) => version.dilemmaId !== dilemmaId && version.language !== LANGUAGES.French,
+    );
+    assert.equal(others.length, Object.keys(LANGUAGES).length - 2);
+    for (const { automatic, language } of others) assert.equal(automatic, true, language);
+  },
+);
+
+When('the player makes a dilemma public', async function (this: GameWorld) {
+  await createsADilemma(this, this.player);
+});
+
+When(
+  'the automatic filter approves every language except German, which it marks as doubtful',
+  async function (this: GameWorld) {
+    const { dilemmaId } = myDilemmaOf(this);
+    await this.driver.theFilterNowFindsInTheTranslation(dilemmaId, 'de', 'doubtful');
+    await publishes(this);
+  },
+);
+
+Then('every language except German enters the exploration', async function (this: GameWorld) {
+  const versions = await this.driver.translationsOf(myDilemmaOf(this).dilemmaId);
+  for (const { language, status } of versions) {
+    if (language !== LANGUAGES.German) assert.equal(status, 'in-exploration', language);
+  }
+});
+
+Then('the German version goes to moderation', async function (this: GameWorld) {
+  const german = (await this.driver.translationsOf(myDilemmaOf(this).dilemmaId)).find(
+    ({ language }) => language === LANGUAGES.German,
+  );
+  assert.equal(german?.status, 'in-review');
+  await this.driver.syncModeration();
+  const issues = await this.driver.moderationIssues();
+  assert.ok(
+    issues.some(({ body }) => body.includes(german.dilemmaId)),
+    'It has no issue in the moderation repository',
+  );
+});
+
+// The exploration
+
+/** Test data: of 50 players, the likes given in games whose lower bound reaches the threshold, and one fewer. */
+const ENOUGH_LIKES = 16;
+
+Given(
+  'a dilemma of the player in exploration that {int} players have played',
+  async function (this: GameWorld, players: number) {
+    const dilemmaId = await publishesADilemma(this, this.player);
+    await this.driver.playedByOthers(dilemmaId, inTwoGames(players));
+    await keepsItAsItIs(this);
+  },
+);
+
+Given(
+  /^the lower bound of its share of likes (reaches|is below) the threshold$/,
+  async function (this: GameWorld, bound: string) {
+    const likes = bound === 'reaches' ? ENOUGH_LIKES : ENOUGH_LIKES - 1;
+    await this.driver.likedBy(myDilemmaOf(this).dilemmaId, likes);
+  },
+);
+
+When('the exploration is evaluated', async function (this: GameWorld) {
+  await this.driver.evaluateTheExploration();
+});
+
+Then('the dilemma enters the general catalog', async function (this: GameWorld) {
+  const { dilemmaId } = myDilemmaOf(this);
+  assert.ok(await this.driver.dilemmaHasStatus(dilemmaId, 'in-catalog'));
+});
+
+Then(
+  'the dilemma is private again and only the player can put it in a round',
+  async function (this: GameWorld) {
+    const { dilemmaId, creator } = myDilemmaOf(this);
+    assert.equal((await detailOf(this)).visibility, 'private');
+    assert.equal(await canPutInARound(this, SOMEONE.anotherPlayer, dilemmaId), false);
+    assert.equal(await canPutInARound(this, creator, dilemmaId), true);
+  },
+);
+
+Then('it keeps its statistics', async function (this: GameWorld) {
+  const { games, answers, topReactions } = await detailOf(this);
+  assert.deepEqual(
+    { games, answers, topReactions },
+    {
+      games: before(this).games,
+      answers: before(this).answers,
+      topReactions: before(this).topReactions,
+    },
+  );
+});
+
+Then('the dilemma stays in exploration', async function (this: GameWorld) {
+  await seenAs(this, 'in exploration');
+});
+
+Given('a dilemma of the player that left the exploration', async function (this: GameWorld) {
+  const dilemmaId = await publishesADilemma(this, this.player);
+  await this.driver.playedByOthers(dilemmaId, inTwoGames(50));
+  await this.driver.evaluateTheExploration();
+  await seenAs(this, 'out of the catalog');
+});
+
+Then('the player cannot publish it until they edit it', async function (this: GameWorld) {
+  assert.equal(before(this).publishable, false);
+  await edits(this, { question: EDITED_QUESTION });
+  const saved = await savesTheOpenPreview(this, this.player);
+  assert.ok(saved.saved, 'The changes were not saved');
+  assert.equal((await detailOf(this)).publishable, true);
+});
+
+// Who can publish
+
+Then('the player cannot publish it', async function (this: GameWorld) {
+  const { dilemmaId, creator } = myDilemmaOf(this);
+  assert.equal(await this.driver.toldPublishingIsForAdults(creator, dilemmaId), true);
+  await seenAs(this, 'private');
+});
+
+Then(
+  'the player is told that publishing is for players aged 18 or over',
+  async function (this: GameWorld) {
+    const { dilemmaId, creator } = myDilemmaOf(this);
+    assert.equal(await this.driver.toldPublishingIsForAdults(creator, dilemmaId), true);
+  },
+);
+
+/** `player` creates a room and plays a dilemma of the catalog in it. */
+export async function playsAGame(world: GameWorld, player: string): Promise<void> {
+  world.player = player;
+  await world.hostIs(player);
+  await world.game();
+  assert.ok((await world.driver.dilemmasOfTheGame()).length > 0, `${player} plays no dilemma`);
+}
+
+// Test data: a dilemma in each of them, saved, published and decided on in this order.
+Then(
+  'each dilemma shows its status: private, in review, in exploration, in catalog, withdrawn or hidden by reports',
+  async function (this: GameWorld) {
+    const { player, driver } = this;
+    const expected = new Map<string, MyDilemmaStatusView>();
+    expected.set(await createsADilemma(this, player), 'private');
+    expected.set(await waitsToBePublished(this, player), 'publication-in-review');
+    expected.set(await publishesADilemma(this, player), 'in-exploration');
+    expected.set(await hasOneInTheCatalog(this, player), 'in-catalog');
+    const withdrawn = await hasOneInTheCatalog(this, player);
+    await driver.reportedByDifferentPlayers(withdrawn, REPORT_THRESHOLD);
+    await driver.teamDecides({ dilemmaId: withdrawn }, 'withdraw');
+    expected.set(withdrawn, 'withdrawn');
+    const hidden = await hasOneInTheCatalog(this, player);
+    await driver.reportedByDifferentPlayers(hidden, REPORT_THRESHOLD);
+    expected.set(hidden, 'hidden-by-reports');
+
+    const seen = await driver.myDilemmasSeenBy(player);
+    assert.deepEqual(
+      new Map(seen.map(({ dilemmaId, status }) => [dilemmaId, status])),
+      new Map(seen.map(({ dilemmaId }) => [dilemmaId, expected.get(dilemmaId)])),
+    );
+    assert.equal(seen.length, expected.size);
+  },
+);

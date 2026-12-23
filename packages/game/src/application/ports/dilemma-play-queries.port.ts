@@ -16,7 +16,13 @@ export interface DilemmaPlayCounts {
   readonly currentAnswers: readonly number[];
 }
 
-/** How many answers the games gave a dilemma, at any version: the players its rating counts. */
+/** A dilemma whose likes and answers are counted: of every version, or only of the one given. */
+export interface CountedDilemma {
+  readonly dilemmaId: string;
+  readonly version?: number;
+}
+
+/** How many answers the games gave a dilemma: the players its rating counts. */
 export interface DilemmaAnswers {
   readonly dilemmaId: string;
   readonly answers: number;
@@ -29,5 +35,5 @@ export interface DilemmaAnswers {
 export interface DilemmaPlayQueries {
   countsOf(current: readonly PlayedVersion[]): Promise<DilemmaPlayCounts>;
   /** Of each of those dilemmas the games answered; one without answers is left out. */
-  answersOf(dilemmaIds: readonly string[]): Promise<readonly DilemmaAnswers[]>;
+  answersOf(dilemmas: readonly CountedDilemma[]): Promise<readonly DilemmaAnswers[]>;
 }

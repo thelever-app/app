@@ -45,7 +45,7 @@ export class PublishedDilemmasCatalog implements DilemmaCatalog {
     this.#likeableFromCatalog = likeableFromCatalog;
   }
 
-  likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+  likeableFromCatalog(dilemmaId: string, identity: string): Promise<number | null> {
     return this.#likeableFromCatalog.execute({ dilemmaId, identity });
   }
 
@@ -88,11 +88,11 @@ export class PublishedDilemmasCatalog implements DilemmaCatalog {
 
   async search(criteria: DilemmaSearch, { size, after }: SearchPage): Promise<CatalogPage> {
     try {
-      // A private dilemma of Game is one of Dilemmas approved for its creator's rooms.
+      // The own dilemmas of a player, for Game, are those of Dilemmas approved for their rooms.
       const { status, ...rest } = criteria;
       const { dilemmas, next } = await this.#searchDilemmas.execute({
         ...rest,
-        ...(status === 'private' ? { status: 'approved', creator: criteria.creator } : { status }),
+        ...(status === 'own' ? { status: 'approved', creator: criteria.creator } : { status }),
         size,
         ...(after !== undefined && { after }),
       });

@@ -162,14 +162,21 @@ async function placed(
 
 /**
  * The rating of each original somebody liked or played, as Rating.of works it out: it counts the
- * dilemma and its translations in every language.
+ * dilemma and its translations in every language, at every version if it is of the curated catalog
+ * and only at the current one if it is of a player, as countedOf says.
  */
 function ratings(
   db: Kysely<DilemmasTables>,
   criteria: Pick<CatalogCriteria, 'status' | 'maximumMinimumAge'>,
 ): RawBuilder<unknown> {
   const counted = matching(db, { ...criteria, includeCompromising: true })
-    .innerJoin('dilemma_likes_and_answers as counts', 'counts.dilemma_id', 'dilemmas.id')
+    .innerJoin('dilemma_likes_and_answers as counts', (join) =>
+      join
+        .onRef('counts.dilemma_id', '=', 'dilemmas.id')
+        .on(
+          sql<boolean>`(counts.version = dilemma_versions.number or dilemmas.id ~ ${CATALOG_ID_PATTERN})`,
+        ),
+    )
     .select([
       sql<string>`coalesce(dilemmas.translation_of, dilemmas.id)`.as('original_id'),
       sql<number>`sum(

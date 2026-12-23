@@ -8,8 +8,8 @@ import type { DilemmaQueries } from '../ports/dilemma-queries.port.ts';
 
 export interface SearchDilemmasInput {
   /**
-   * Only the private dilemmas of that player and their translations, instead of the public ones;
-   * with the status approved.
+   * Only the dilemmas of that player and their translations, instead of every public one: with the
+   * status approved, all they can put in a round, their public ones too.
    */
   readonly creator?: string;
   readonly dilemmaIds?: readonly string[];

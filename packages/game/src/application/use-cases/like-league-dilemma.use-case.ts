@@ -62,7 +62,7 @@ export class LikeLeagueDilemmaUseCase {
     const kept = await this.#days.find(league.id, day, ambience);
     if (kept && closeIfDue(kept, league, at)) await this.#days.save(kept);
     if (!kept || !revealedTo(kept, member.id)) throw new LeagueDayNotRevealedError(day);
-    const { dilemmaId } = kept.dilemma;
+    const { dilemmaId, version } = kept.dilemma;
     if (!liked) {
       await this.#likes.unlike(identity, dilemmaId);
       return;
@@ -70,6 +70,7 @@ export class LikeLeagueDilemmaUseCase {
     await this.#likes.like({
       identity,
       dilemmaId,
+      version,
       seal: await this.#seals.sealFor(identity),
       at,
     });

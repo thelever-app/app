@@ -6,6 +6,7 @@ import { NicknameReport } from '../../domain/entities/nickname-report.ts';
 import type { IssueContent } from '../../domain/vos/issue-content.vo.ts';
 import type { FilterRule } from '../../domain/vos/filter-verdict.vo.ts';
 import type { ReportReason } from '../../domain/vos/report-reason.vo.ts';
+import type { ReviewPurpose } from '../../domain/vos/review-purpose.vo.ts';
 
 // What the issues of the moderation repository say, in Spanish, the language of the team. Never a
 // personal datum, since GitHub has no agreement to process them: not who reported, the comment of a
@@ -48,7 +49,45 @@ function quoted(text: string): string {
     .join('\n');
 }
 
-export function issueTitle(content: IssueContent, text: string | null): string {
+const REVIEW_TITLES: Readonly<Record<ReviewPurpose, string>> = {
+  private: 'Dilema privado dudoso',
+  'private-changes': 'Cambios dudosos en un dilema privado',
+  publication: 'Dilema de un jugador para el catálogo',
+  'public-changes': 'Cambios en un dilema público de un jugador',
+  translation: 'Traducción dudosa de un dilema de un jugador',
+};
+
+const REVIEW_SUBJECTS: Readonly<Record<ReviewPurpose, (version: number) => string>> = {
+  private: (version) =>
+    `La versión ${version} de un dilema privado de un jugador, que el filtro automático marcó como dudosa.`,
+  'private-changes': (version) =>
+    `La versión ${version} de un dilema privado de un jugador, con cambios que el filtro automático marcó como dudosos. Mientras tanto se juega la versión anterior.`,
+  publication: (version) =>
+    `La versión ${version} de un dilema de un jugador, que pide publicarla en el catálogo.`,
+  'public-changes': (version) =>
+    `La versión ${version} de un dilema público de un jugador, con los cambios que quiere publicar. Mientras tanto se juega la versión anterior.`,
+  translation: (version) =>
+    `La versión ${version} de la traducción automática de un dilema de un jugador que ya es público. El filtro automático no la aprobó, así que en su idioma se lee el original.`,
+};
+
+const REVIEW_LABELS: Readonly<Record<ReviewPurpose, string>> = {
+  private: '`approve` para aprobarlo, `reject` para rechazarlo',
+  'private-changes':
+    '`approve` para aprobar los cambios, `reject` para descartarlos y dejar el dilema como estaba',
+  publication:
+    '`approve` para publicarlo, que lo pone en exploración, o `reject` para no publicarlo, que lo deja como estaba',
+  'public-changes':
+    '`approve` para publicar los cambios, que pone el dilema otra vez en exploración, o `reject` para descartarlos y dejar el dilema como estaba',
+  translation:
+    '`approve` para publicar la traducción, o `reject` para no publicarla, sin tocar el original',
+};
+
+/** What a person decides on in the issue of a dilemma of a player; private if it is not known. */
+function purposeOf(entry: Entry): ReviewPurpose {
+  return entry instanceof FilterFlag ? entry.purpose : 'private';
+}
+
+export function issueTitle(content: IssueContent, text: string | null, first: Entry): string {
   switch (content.kind) {
     case 'dilemma':
       return shortened(`Dilema: ${text ?? content.dilemmaId}`);
@@ -57,9 +96,13 @@ export function issueTitle(content: IssueContent, text: string | null): string {
     case 'reference':
       return 'Denuncia web';
     case 'dilemma-review':
-      return 'Dilema privado dudoso';
+      return REVIEW_TITLES[purposeOf(first)];
   }
 }
+
+/** Why a person reviews a dilemma for the catalog when the filter gives no reason. */
+const NO_REASONS_TO_PUBLISH =
+  'sin problemas, pero lo revisa una persona porque usa «alguien del grupo» o es más delicado de lo que se clasificó';
 
 /** What reached the issue, in a line: who sent it, as a kind, the reason and the language read. */
 export function entryLine(entry: Entry): string {
@@ -68,9 +111,11 @@ export function entryLine(entry: Entry): string {
     return `Reporte de un jugador · ${REASON_NAMES[reason]} · versión ${version}, leída en ${language}`;
   }
   if (entry instanceof FilterFlag) {
-    const { reasons, version } = entry.toSnapshot();
+    const { reasons, version, purpose } = entry.toSnapshot();
     const rules = reasons.map(({ rule }) => FILTER_RULE_NAMES[rule]).join(', ');
-    return `Filtro automático · ${rules || 'dudoso'} · versión ${version}`;
+    const publishes = purpose === 'publication' || purpose === 'public-changes';
+    const why = rules || (publishes ? NO_REASONS_TO_PUBLISH : 'dudoso');
+    return `Filtro automático · ${why} · versión ${version}`;
   }
   if (entry instanceof NicknameReport) {
     return `Reporte de un jugador · ${REASON_NAMES[entry.reason]}`;
@@ -85,15 +130,23 @@ function queryOf(column: 'nickname' | 'reference', issueId: string): string {
   );
 }
 
-/** The query that shows the team the text of a version of a dilemma. */
+/**
+ * The query that shows the team the text of a version of a dilemma: the changes in review of one
+ * that is played already wait apart until they are approved.
+ */
 function versionQuery(dilemmaId: string, version: number): string {
   return [
     '```sql',
-    `select text from dilemma_versions where dilemma_id = '${dilemmaId}' and number = ${version};`,
-    `select position, text from dilemma_version_options where dilemma_id = '${dilemmaId}' and version = ${version} order by position;`,
+    `select text from dilemma_versions where dilemma_id = '${dilemmaId}' and number = ${version}`,
+    `union all select version->>'text' from dilemma_pending_versions where dilemma_id = '${dilemmaId}' and version->>'number' = '${version}';`,
+    `select position, text from dilemma_version_options where dilemma_id = '${dilemmaId}' and version = ${version}`,
+    `union all select position - 1, option->>'text' from dilemma_pending_versions, jsonb_array_elements(version->'options') with ordinality as options (option, position) where dilemma_id = '${dilemmaId}' and version->>'number' = '${version}' order by position;`,
     '```',
   ].join('\n');
 }
+
+const BLOCK_INSTRUCTIONS =
+  'Si quien creó el dilema no debe crear más, añade también `block` junto a `reject` o `withdraw`: podrá jugar, y sus dilemas públicos se quedan. Para levantar el bloqueo, añade `unblock` a este issue ya cerrado.';
 
 export function issueBody(
   issueId: string,
@@ -110,20 +163,22 @@ export function issueBody(
       case 'reference':
         return `Una denuncia que no apunta a ningún dilema del catálogo ni al apodo de un jugador de una sala que se conserve. Lo que escribió quien la envió no va aquí, porque puede llevar datos personales: léelo en Cloud SQL Studio.\n\n${queryOf('reference', issueId)}`;
       case 'dilemma-review':
-        return `La versión ${content.version} de un dilema privado de un jugador, que el filtro automático marcó como dudosa. El texto no va aquí, porque puede nombrar a alguien: léelo en Cloud SQL Studio.\n\n${versionQuery(content.dilemmaId, content.version)}`;
+        return `${REVIEW_SUBJECTS[purposeOf(first)](content.version)} El texto no va aquí, porque puede nombrar a alguien: léelo en Cloud SQL Studio.\n\n${versionQuery(content.dilemmaId, content.version)}`;
     }
   })();
   if (content.kind === 'dilemma-review') {
     return [
       about,
       `**Motivo:** ${entryLine(first)}`,
-      'Decide con una etiqueta (`approve` para aprobarlo, `reject` para rechazarlo) y un comentario con dos líneas, `Hechos:` con lo que has visto, sin datos personales, y `Regla:` con el apartado de las condiciones de uso; después cierra el issue. A quien lo creó le llega un email con la decisión.',
+      `Decide con una etiqueta (${REVIEW_LABELS[purposeOf(first)]}) y un comentario con dos líneas, \`Hechos:\` con lo que has visto, sin datos personales, y \`Regla:\` con el apartado de las condiciones de uso; después cierra el issue. ${purposeOf(first) === 'translation' ? 'Si la rechazas, a quien creó el dilema le llega un email.' : 'A quien lo creó le llega un email con la decisión.'}`,
+      BLOCK_INSTRUCTIONS,
     ].join('\n\n');
   }
   return [
     about,
     `**Primer aviso:** ${entryLine(first)}`,
     'Decide con una etiqueta (`withdraw` para retirarlo, `restore` o `keep` para mantenerlo) y un comentario con dos líneas, `Hechos:` con lo que has visto, sin datos personales, y `Regla:` con el apartado de las condiciones de uso; después cierra el issue.',
+    ...(content.kind === 'dilemma' ? [BLOCK_INSTRUCTIONS] : []),
     'Si ves una amenaza para la vida o la seguridad de alguien, avisa sin demora a la policía (art. 18 del Reglamento de Servicios Digitales).',
   ].join('\n\n');
 }
@@ -135,17 +190,31 @@ export function receivedComment(entry: Entry): string {
 export const HIDDEN_COMMENT =
   'Oculto de las partidas nuevas: lo han reportado 3 jugadores distintos. Con `restore` o `keep` vuelve a las partidas; con `withdraw` se retira.';
 
+export const NOBODY_BLOCKED_COMMENT =
+  'La decisión está aplicada, pero no he bloqueado a nadie: el dilema es del equipo, o quien lo creó lo ha borrado o ha borrado sus datos.';
+
+export const UNBLOCKED_COMMENT = 'Bloqueo levantado: ya puede volver a crear dilemas.';
+
 /** Why the job did not apply what the team did when closing the issue, and what to do. */
 export type DecisionProblem =
-  'no-decision' | 'several-decisions' | 'no-reasons' | 'nothing-to-withdraw';
+  | 'no-decision'
+  | 'several-decisions'
+  | 'no-reasons'
+  | 'nothing-to-withdraw'
+  | 'block-without-breach'
+  | 'nobody-to-block';
 
 export const PROBLEM_COMMENTS: Readonly<Record<DecisionProblem, string>> = {
   'no-decision':
-    'Lo he vuelto a abrir: se cerró sin decisión. Añade la etiqueta `withdraw`, `restore` o `keep` (en un dilema privado dudoso, `approve` o `reject`) y un comentario con `Hechos:` y `Regla:`, y ciérralo otra vez.',
+    'Lo he vuelto a abrir: se cerró sin decisión. Añade la etiqueta `withdraw`, `restore` o `keep` (en un dilema en revisión, `approve` o `reject`) y un comentario con `Hechos:` y `Regla:`, y ciérralo otra vez.',
   'several-decisions':
     'Lo he vuelto a abrir: tiene más de una etiqueta de decisión. Deja solo una de `withdraw`, `restore`, `keep`, `approve` y `reject` y ciérralo otra vez.',
   'no-reasons':
     'Lo he vuelto a abrir: falta el comentario con la motivación. Escribe uno con una línea `Hechos:` y otra `Regla:` y ciérralo otra vez.',
   'nothing-to-withdraw':
     'Lo he vuelto a abrir: esta denuncia no apunta a un dilema del catálogo ni a un apodo de una sala que se conserve, así que no hay nada que yo pueda retirar. Cámbiala a `keep`, explica en `Hechos:` qué encontraste y ciérralo otra vez: a quien la envió le diremos que no lo hemos encontrado.',
+  'block-without-breach':
+    'Lo he vuelto a abrir: `block` solo vale junto a `reject` o `withdraw`. Añade una de las dos o quita `block`, y ciérralo otra vez.',
+  'nobody-to-block':
+    'Lo he vuelto a abrir: `block` impide crear dilemas, y este issue es de un apodo. Quita la etiqueta y ciérralo otra vez.',
 };

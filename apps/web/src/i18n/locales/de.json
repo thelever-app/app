@@ -1853,10 +1853,16 @@
       "changesInReview": "Änderungen in Prüfung",
       "in-catalog": "Im Katalog",
       "in-exploration": "In Erkundung",
-      "out-of-exploration": "Nicht mehr im Katalog"
+      "out-of-exploration": "Nicht mehr im Katalog",
+      "publication-rejected": "Abgelehnt",
+      "publication-in-review": "In Prüfung"
     },
     "rejectedText": "Das Team hat es abgelehnt. Öffne es, um den vollständigen Grund und die Einspruchsmöglichkeit zu sehen.",
     "inReviewText": "Der automatische Filter hat Zweifel und das Team prüft es. Bis dahin kann es in keine Runde eingesetzt werden. Wir schreiben dir, wenn entschieden ist.",
+    "publicationRejectedText": "Das Team hat es nicht veröffentlicht. Öffne es, um den vollständigen Grund und die Einspruchsmöglichkeit zu sehen.",
+    "publicationInReviewText": "Eine Person aus dem Team prüft es vor der Veröffentlichung. Bis dahin kannst du es weiter spielen.",
+    "outOfExplorationText": "Es hat nicht genug gefallen. Wenn du es bearbeitest, kannst du es erneut veröffentlichen.",
+    "explored": "{{players}} von {{needed}} Personen",
     "from16": "Ab 16",
     "adultsOnly": "Ab 18",
     "compromising": "Heikel",
@@ -1883,8 +1889,31 @@
       "failed": "Das hat nicht geklappt. Versuche es noch einmal.",
       "inPlay": "Es wird gerade in einem offenen Raum gespielt. Du kannst es löschen, sobald dieser Raum geschlossen ist.",
       "in-catalog": "Im allgemeinen Katalog. Die Community hat es gut bewertet und es erscheint unter Am besten bewertet.",
-      "in-exploration": "Unter Neu im Katalog, es bekommt seine ersten Spiele.",
-      "language": "Sprache"
+      "in-exploration": "Es kommt in einigen Spielen vor, um zu sehen, ob es gefällt.",
+      "language": "Sprache",
+      "publicationInReviewTitle": "Veröffentlichung in Prüfung.",
+      "publicationInReviewText": "Eine Person aus dem Team prüft es vor der Veröffentlichung. Wir schreiben dir, wenn entschieden ist. Bis dahin kannst du es weiter spielen.",
+      "cancelPublication": "Veröffentlichung abbrechen",
+      "notLikedTitle": "Es ist nicht in den Katalog gekommen.",
+      "notLikedText": "{{players}} Personen haben es gespielt und es hat nicht genug gefallen. Es ist wieder privat. Wenn du es bearbeitest, kannst du es erneut veröffentlichen.",
+      "notPublishedTitle": "Das Team hat es nicht veröffentlicht.",
+      "notPublishedText": "Es bleibt privat. Wenn du es bearbeitest, kannst du es erneut veröffentlichen.",
+      "explored": "{{players}} von {{needed}} Personen haben es gespielt",
+      "exploredHint": "Bei {{needed}} wird entschieden, ob es genug gefallen hat, um in den Katalog zu kommen.",
+      "translationInReview": "Die Übersetzung auf {{language}} ist in Prüfung. In dieser Sprache erscheint sie, sobald das Team sie freigibt.",
+      "translationRejected": "Das Team hat die Übersetzung auf {{language}} nicht freigegeben. In dieser Sprache wird das Original angezeigt.",
+      "splitNote": "Die Verteilung ändert sich nur alle {{step}} neuen Antworten. Nur du siehst sie.",
+      "editCancelsHint": "Beim Speichern wird die Veröffentlichung abgebrochen",
+      "editPublicHint": "Beim Speichern geht es ohne Likes zurück in die Erkundung",
+      "translations": "Übersetzungen",
+      "translationsAutomatic": "Automatisch, in {{total}} Sprachen",
+      "translationsReviewed": "{{reviewed}} von {{total}} geprüft",
+      "publish": "Im Katalog veröffentlichen",
+      "publishHint": "Menschen aus aller Welt werden es spielen",
+      "makePrivate": "Privat machen",
+      "makePrivateHint": "Es verlässt den Katalog und behält seine Likes",
+      "makePrivateExploringHint": "Es kommt in neuen Spielen nicht mehr vor und behält seine Likes",
+      "deletePublicText": "Es verlässt den Katalog und verschwindet aus deinen Dilemmas. Bereits gespielte Spiele ändern sich nicht."
     },
     "editor": {
       "newTitle": "Neues Dilemma",
@@ -1924,7 +1953,9 @@
       "discardTitle": "Änderungen verwerfen?",
       "discardText": "Was du geändert hast, wird nicht gespeichert.",
       "discardConfirm": "Verwerfen",
-      "discardCancel": "Weiter bearbeiten"
+      "discardCancel": "Weiter bearbeiten",
+      "publicTitle": "Änderungen speichern?",
+      "publicText": "Weil es öffentlich ist, verlässt die neue Version den Katalog, geht zurück in die Erkundung und beginnt ohne Likes. Bereits gespielte Spiele ändern sich nicht."
     },
     "preview": {
       "title": "Vorschau",
@@ -1971,7 +2002,9 @@
         "aimed-at-someone-in-the-group": "Es greift jemanden aus der Gruppe an oder stellt ihn bloß.",
         "identifiable-real-person": "Es handelt von einer echten Person, die man erkennen kann.",
         "other": "Es verstößt gegen die Nutzungsbedingungen."
-      }
+      },
+      "notPublishedTitle": "Warum es nicht veröffentlicht wurde",
+      "translationTitle": "Warum die Übersetzung nicht gespeichert wurde"
     },
     "tabs": "Welche Dilemmas",
     "tab": {
@@ -1980,11 +2013,57 @@
     },
     "hint": {
       "private": "Nur du kannst sie in eine Runde setzen.",
-      "public": "Sie sind im Katalog und alle können sie spielen."
+      "public": "Alle können sie spielen."
     },
     "noMatch": "Kein Dilemma mit diesem Filter.",
     "likes_one": "{{count}} Like",
-    "likes_other": "{{count, number}} Likes"
+    "likes_other": "{{count, number}} Likes",
+    "publish": {
+      "title": "Im Katalog veröffentlichen?",
+      "world": "Menschen aus aller Welt werden es spielen, in {{languages}} Sprachen und ohne deinen Namen.",
+      "gap": "Es verwendet „{{someone}}“, deshalb prüft es vorher eine Person aus dem Team. Das dauert meist ein paar Tage.",
+      "licence": "Du erlaubst uns, den Text im Spiel zu verwenden und ihn künftig zusammen mit offenen Ergebnissen unter der Lizenz CC BY 4.0 zu veröffentlichen.",
+      "kept": "Falls er so veröffentlicht wird, sagen wir dir Bescheid. Diese Version kann dann nicht mehr zurückgezogen werden, auch wenn du das Dilemma oder dein Konto löschst.",
+      "readLicence": "Die Lizenz in den Nutzungsbedingungen lesen",
+      "confirm": "Veröffentlichen",
+      "publishing": "Wird veröffentlicht…",
+      "cancel": "Abbrechen",
+      "unavailable": "Das Dilemma kann gerade nicht geprüft werden. Versuche es später noch einmal.",
+      "adultsOnly": "Du kannst Dilemmas ab 18 Jahren veröffentlichen, weil ihr Text unter einer offenen Lizenz weitergegeben wird. Bis dahin kannst du es spielen und an deine Gruppe senden."
+    },
+    "published": {
+      "exploringTitle": "Veröffentlicht!",
+      "exploringText": "Es kommt jetzt in einigen Spielen vor. Wenn es {{players}} Personen gespielt haben, kommt es in den Katalog, falls es gefallen hat.",
+      "reviewTitle": "Das Team prüft es",
+      "reviewText": "Eine Person sieht es sich vor der Veröffentlichung an. Das dauert meist ein paar Tage, und wir schreiben dir, wenn entschieden ist. Bis dahin kannst du es mit deiner Gruppe weiter spielen.",
+      "rejectedBadge": "Nicht veröffentlicht",
+      "rejectedTitle": "Es konnte nicht veröffentlicht werden",
+      "rejectedText": "Es bleibt privat. Du kannst es bearbeiten und es noch einmal versuchen.",
+      "see": "Dein Dilemma ansehen",
+      "exploringImage": "La Palanca feiert neben einem offenen Signal",
+      "reviewImage": "La Palanca wartet auf einem Bahnsteig",
+      "rejectedImage": "La Palanca zögert neben einem Gleisende"
+    },
+    "translations": {
+      "title": "Übersetzungen",
+      "hint": "Eine KI hat sie erstellt. Prüfe vor dem Veröffentlichen die in den Sprachen, die du kannst.",
+      "automatic": "Automatisch",
+      "reviewed": "Geprüft",
+      "translationTo": "Übersetzung auf {{language}}",
+      "original": "Original auf {{language}}",
+      "save": "Als geprüft speichern",
+      "checking": "Übersetzung wird geprüft…",
+      "rejected": "Die Übersetzung konnte nicht gespeichert werden.",
+      "changes": "Mit diesen Änderungen stimmt sie nicht mehr mit dem Original überein, weil sie heikler ist, nur für Volljährige ist oder „{{someone}}“ anders verwendet. Passe sie an das Original an.",
+      "failed": "Die Übersetzung konnte nicht gespeichert werden. Versuche es noch einmal.",
+      "unavailable": "Übersetzungen können gerade nicht geprüft werden. Was du geschrieben hast, bleibt hier. Versuche es später noch einmal."
+    },
+    "blocked": {
+      "title": "Du kannst keine Dilemmas erstellen",
+      "text": "Du kannst auch keine bearbeiten oder veröffentlichen. Du kannst weiter spielen, und deine öffentlichen Dilemmas bleiben im Katalog.",
+      "home": "Zur Startseite",
+      "image": "La Palanca zögert neben einem geschlossenen Bahnübergang"
+    }
   },
   "feedback": {
     "title": "Wie gefällt dir TheLever bisher?",

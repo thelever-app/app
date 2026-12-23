@@ -1,6 +1,7 @@
 import type {
   Dilemma,
   OptionSnapshot,
+  Translation,
   VersionSnapshot,
   Visibility,
 } from '../../domain/entities/dilemma.ts';
@@ -12,6 +13,12 @@ import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
 import type { WorldResultRepository } from '../ports/world-result-repository.port.ts';
 import { ownDilemmaOf } from '../private-dilemmas.ts';
+import {
+  countedOf,
+  type ExplorationProgress,
+  explorationOf,
+  publicCountsOf,
+} from '../public-counts.ts';
 import { topReactionsOf } from '../top-reactions.ts';
 import { voteSplitOf } from '../vote-split.ts';
 import { votesAloneTo } from '../votes-alone.ts';
@@ -40,6 +47,21 @@ export interface LanguageStatistics {
   readonly topReactions: readonly { readonly reaction: string; readonly count: number }[];
 }
 
+/** One of the languages the app translated a dilemma of a player into. */
+export interface MyTranslation {
+  readonly language: string;
+  readonly text: string;
+  /** In the order of the options of the dilemma. */
+  readonly options: readonly string[];
+  /** Automatic, or reviewed by the player. */
+  readonly translation: Translation;
+  /**
+   * Of a public dilemma, whether a person still has to review it, or did not approve it: until
+   * then its readers get the original.
+   */
+  readonly review: 'in-review' | 'rejected' | null;
+}
+
 export interface MyDilemma extends MyDilemmaVersion {
   readonly dilemmaId: string;
   readonly visibility: Visibility;
@@ -47,7 +69,16 @@ export interface MyDilemma extends MyDilemmaVersion {
   readonly status: MyDilemmaStatus;
   /** The changes waiting in review, if any. */
   readonly changesInReview: MyDilemmaVersion | null;
-  /** Why the curation team rejected it, in the language of the player; only when rejected. */
+  /** Whether the player may publish it now. */
+  readonly canBePublished: boolean;
+  /** The languages it is translated into, for a dilemma games play. */
+  readonly translations: readonly MyTranslation[];
+  /** Only of one in exploration. */
+  readonly exploration: ExplorationProgress | null;
+  /**
+   * Why the curation team rejected it, did not publish it or withdrew it, in the language of the
+   * player.
+   */
   readonly rejection: {
     readonly facts: string;
     readonly rule: string;
@@ -59,10 +90,7 @@ export interface MyDilemma extends MyDilemmaVersion {
     /** Of the games and, of a public one, the votes alone. */
     readonly answers: number;
     readonly topReactions: readonly { readonly reaction: string; readonly count: number }[];
-    /**
-     * Of the current version of a private one, in every language; none until it can be shown, nor
-     * of a public one yet.
-     */
+    /** Of the current version, in every language; none until it can be shown. */
     readonly voteSplit: {
       readonly answers: number;
       readonly percentages: readonly number[];
@@ -87,20 +115,43 @@ function versionOf(version: Omit<VersionSnapshot, 'status'>): MyDilemmaVersion {
   };
 }
 
+/** The statuses whose reasons the creator reads. */
+const DECIDED_BY_THE_TEAM: readonly MyDilemmaStatus[] = [
+  'rejected',
+  'publication-rejected',
+  'withdrawn',
+];
+
+function translationOf(dilemma: Dilemma): MyTranslation {
+  const { language, text, options, translation, status, visibility } = dilemma;
+  return {
+    language,
+    text,
+    options: options.map((option) => option.text),
+    translation: translation ?? 'automatic',
+    review:
+      visibility === 'public' && (status === 'in-review' || status === 'rejected') ? status : null,
+  };
+}
+
 /** A dilemma a player created, as they open it: its content, its status and how it is doing. */
 export class GetMyDilemmaUseCase {
   readonly #repository: DilemmaRepository;
   readonly #played: PlayedDilemmas;
   readonly #worldResults: WorldResultRepository;
+  readonly #explorationPlayers: number;
 
+  /** `explorationPlayers`: how many players have to play a dilemma before its exploration ends. */
   constructor(
     repository: DilemmaRepository,
     played: PlayedDilemmas,
     worldResults: WorldResultRepository,
+    explorationPlayers: number,
   ) {
     this.#repository = repository;
     this.#played = played;
     this.#worldResults = worldResults;
+    this.#explorationPlayers = explorationPlayers;
   }
 
   async execute({
@@ -121,16 +172,24 @@ export class GetMyDilemmaUseCase {
     );
     const isPublic = dilemma.visibility === 'public';
     const { version, pending } = dilemma.toSnapshot();
+    const status = myStatusOf(dilemma);
     const { rejection } = dilemma;
     return {
       dilemmaId: dilemma.id,
       visibility: dilemma.visibility,
       language: dilemma.language,
       ...versionOf(version),
-      status: myStatusOf(dilemma),
+      status,
       changesInReview: pending ? versionOf(pending) : null,
+      canBePublished: dilemma.canBePublished(),
+      translations: translations.map(translationOf),
+      exploration: explorationOf(
+        dilemma,
+        await publicCountsOf(this.#played, family),
+        this.#explorationPlayers,
+      ),
       rejection:
-        rejection && (dilemma.status === 'rejected' || dilemma.status === 'withdrawn')
+        rejection && DECIDED_BY_THE_TEAM.includes(status)
           ? {
               facts: rejection.facts[readerLanguage] ?? rejection.facts[dilemma.language] ?? '',
               rule: rejection.rule,
@@ -143,7 +202,7 @@ export class GetMyDilemmaUseCase {
           counts.answers +
           (isPublic ? await votesAloneTo(this.#worldResults, dilemma.id, dilemma.version) : 0),
         topReactions: topReactionsOf(counts.reactions),
-        voteSplit: isPublic ? null : voteSplitOf(counts.currentAnswers, dilemma.options.length),
+        voteSplit: voteSplitOf(counts.currentAnswers, dilemma.options.length),
         byLanguage: isPublic ? await this.#byLanguage(family) : [],
       },
     };
@@ -155,7 +214,7 @@ export class GetMyDilemmaUseCase {
       Promise.all(
         family.map(({ id, version }) => this.#played.countsOf([{ dilemmaId: id, version }])),
       ),
-      this.#played.likesAndAnswersOf(family.map(({ id }) => id)),
+      this.#played.likesAndAnswersOf(family.map(countedOf)),
     ]);
     return family.map((member, index) => ({
       language: member.language,

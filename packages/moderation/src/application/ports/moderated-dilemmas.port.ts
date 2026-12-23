@@ -24,19 +24,28 @@ export interface ModeratedDilemmas {
    */
   withdraw(dilemmaId: string, reasons: RejectionReasons): Promise<void>;
   /**
-   * The team approves that version of a private dilemma the filter found doubtful: it is played
-   * from then on. False if the version is no longer waiting, because its creator discarded it,
-   * edited it again or deleted the dilemma.
+   * The team approves that version of a dilemma of a player that waits for a person: it is played,
+   * or published, from then on. False if the version is no longer waiting, because its creator
+   * discarded it, edited it again, cancelled its publication or deleted the dilemma.
    */
   approve(dilemmaId: string, version: number): Promise<boolean>;
   /**
    * The team rejects that version: a first version stays rejected with the reasons, which its
-   * creator reads; changes are discarded. False if the version is no longer waiting.
+   * creator reads; changes are discarded; one to publish stays private. False if the version is no
+   * longer waiting.
    */
   reject(dilemmaId: string, version: number, reasons: RejectionReasons): Promise<boolean>;
+  /**
+   * The team blocks who created the dilemma: they create, change and publish none, and read the
+   * reasons, but play as before. Gives who they are; null if there is nobody to block, since it is
+   * of the curation team or its creator deleted it or their data.
+   */
+  blockCreatorOf(dilemmaId: string, reasons: RejectionReasons): Promise<string | null>;
+  /** The team lets them create again. */
+  unblockCreator(identity: string): Promise<void>;
 }
 
-/** Why the team rejected or withdrew a dilemma of a player, as its creator reads it. */
+/** Why the team rejected or withdrew a dilemma of a player, or blocked them, as they read it. */
 export interface RejectionReasons {
   /** What the team saw, in every language of the app. */
   readonly facts: Readonly<Record<Language, string>>;

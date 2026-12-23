@@ -14,6 +14,7 @@ import {
   PostgresAnalyticsEventRepository,
   PostgresAnalyticsObjectionRepository,
   PostgresAccountRepository,
+  PostgresBlockedCreators,
   PostgresFeedbackRepository,
   PostgresHistoryRepository,
   PostgresDataDeletionRepository,
@@ -42,6 +43,7 @@ import {
   type openListenClient,
 } from '@thelever-app/db';
 import type {
+  BlockedCreators,
   DailySchedule,
   DailyReminderRepository,
   DailyRequests,
@@ -54,7 +56,9 @@ import type {
   WorldRankingQueries,
   WorldResultRepository,
 } from '@thelever-app/dilemmas';
+import { isCurated } from '@thelever-app/dilemmas';
 import {
+  InMemoryBlockedCreators,
   InMemoryDailySchedule,
   InMemoryDailyReminderRepository,
   InMemoryDailyRequests,
@@ -149,6 +153,8 @@ export interface StorageAdapters {
   readonly dailyReminders: DailyReminderRepository;
   /** How many previews and saves of dilemmas each identity asked for today, for the daily limit. */
   readonly dailyRequests: DailyRequests;
+  /** The players the curation team blocked from creating dilemmas. */
+  readonly blockedCreators: BlockedCreators;
   /** The world points of each day and the weekly world ranking they add up to. */
   readonly worldPoints: WorldPointsRepository;
   readonly worldRanking: WorldRankingQueries;
@@ -195,7 +201,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     const worldPoints = new InMemoryWorldPointsRepository();
     const dilemmaPlays = new InMemoryDilemmaPlays();
     const gameRepository = new InMemoryGameRepository(dilemmaPlays);
-    const likes = new InMemoryDilemmaLikes();
+    const likes = new InMemoryDilemmaLikes(isCurated);
     return {
       dilemmaRepository,
       dilemmaQueries: dilemmaRepository,
@@ -216,6 +222,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       dailyVotes: new InMemoryDailyVoteRepository(),
       dailyReminders: new InMemoryDailyReminderRepository(),
       dailyRequests: new InMemoryDailyRequests(),
+      blockedCreators: new InMemoryBlockedCreators(),
       worldPoints,
       worldRanking: worldPoints,
       worldNicknames: new InMemoryWorldNicknameRepository(),
@@ -252,10 +259,11 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     dailyVotes: new PostgresDailyVoteRepository(db),
     dailyReminders: new PostgresDailyReminderRepository(db),
     dailyRequests: new PostgresDailyRequests(db),
+    blockedCreators: new PostgresBlockedCreators(db),
     worldPoints: new PostgresWorldPointsRepository(db),
     worldRanking: new PostgresWorldPointsRepository(db),
     worldNicknames: new PostgresWorldNicknameRepository(db),
-    likes: new PostgresDilemmaLikes(db),
+    likes: new PostgresDilemmaLikes(db, isCurated),
     firstAccesses: new PostgresFirstAccessRepository(db),
     acceptances: new PostgresAcceptanceRepository(db),
     analyticsObjections: new PostgresAnalyticsObjectionRepository(db),

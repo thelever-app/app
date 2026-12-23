@@ -612,6 +612,7 @@ export { KeepHistoryUseCase } from './application/use-cases/keep-history.use-cas
 export { GetHistoryUseCase } from './application/use-cases/get-history.use-case.ts';
 export { ForgottenPlayersUseCase } from './application/use-cases/forgotten-players.use-case.ts';
 export type {
+  CountedDilemma,
   PlayedVersion,
   DilemmaAnswers,
   DilemmaPlayCounts,

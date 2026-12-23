@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryBlockedCreators } from '../../../adapters/in-memory/in-memory-blocked-creators.ts';
 import { InMemoryDailyRequests } from '../../../adapters/in-memory/in-memory-daily-requests.ts';
 import { InMemoryDailyReminderRepository } from '../../../adapters/in-memory/in-memory-daily-reminder-repository.ts';
 import { InMemoryDailySchedule } from '../../../adapters/in-memory/in-memory-daily-schedule.ts';
@@ -426,6 +427,7 @@ describe('the daily reminder among the personal data', () => {
       new InMemoryWorldPointsRepository(),
       new InMemoryWorldNicknameRepository(),
       new InMemoryDilemmaRepository(),
+      new InMemoryBlockedCreators(),
     );
     const dailyRequests = new InMemoryDailyRequests();
     await dailyRequests.take('ana', 'save', '2026-12-16', 1);
@@ -437,6 +439,7 @@ describe('the daily reminder among the personal data', () => {
       new InMemoryWorldNicknameRepository(),
       { deleteAllOf: async () => {} },
       dailyRequests,
+      new InMemoryBlockedCreators(),
     );
 
     expect((await exported.execute('ana'))?.dailyReminder).toEqual({

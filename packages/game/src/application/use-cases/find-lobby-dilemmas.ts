@@ -3,21 +3,20 @@ import { DilemmaNotFoundError } from '../errors/dilemma-not-found.error.ts';
 import type { DilemmaCatalog, DilemmaSearch } from '../ports/dilemma-catalog.port.ts';
 
 /**
- * The dilemmas of the general catalog in the language of the dilemmas of the room with those ids,
- * in that order, with what the room checks; with the identity of a player, their private dilemmas
- * that can be played too, and when asked those still in exploration. A dilemma that is not there
- * is not found. Whether each one suits the room is for the room to say, so it finds those for
- * adults and the compromising ones.
+ * The public dilemmas in the language of the dilemmas of the room with those ids, in that order,
+ * with what the room checks, also those still in exploration, which only their creator and who
+ * played them know; with the identity of a player, their private dilemmas that can be played too. A
+ * dilemma that is not there is not found. Whether each one suits the room is for the room to say,
+ * so it finds those for adults and the compromising ones.
  */
 export async function findLobbyDilemmas(
   dilemmaCatalog: DilemmaCatalog,
   dilemmaLanguage: string,
   dilemmaIds: readonly string[],
   creator?: string,
-  { alsoInExploration }: { readonly alsoInExploration: boolean } = { alsoInExploration: false },
 ): Promise<LobbyDilemma[]> {
   const inCatalog = await findRoundDilemmas(dilemmaCatalog, dilemmaLanguage, dilemmaIds, {
-    alsoInExploration,
+    alsoInExploration: true,
   });
   const missing = dilemmaIds.filter(
     (dilemmaId) => !inCatalog.some((dilemma) => dilemma.dilemmaId === dilemmaId),
@@ -28,7 +27,7 @@ export async function findLobbyDilemmas(
       : [
           ...inCatalog,
           ...(await searchRoundDilemmas(dilemmaCatalog, dilemmaLanguage, missing, {
-            status: 'private',
+            status: 'own',
             creator,
           })),
         ];
@@ -84,7 +83,7 @@ export async function findSentRoundDilemmas(
   return [
     ...found,
     ...(await searchRoundDilemmas(dilemmaCatalog, dilemmaLanguage, missing, {
-      status: 'private',
+      status: 'own',
       creator: sender,
     })),
   ];
@@ -118,7 +117,7 @@ export async function findChosenDilemmasNow(
   for (const [creator, dilemmaIds] of byCreator) {
     found.push(
       ...(await searchRoundDilemmas(dilemmaCatalog, dilemmaLanguage, dilemmaIds, {
-        status: 'private',
+        status: 'own',
         creator,
       })),
     );
@@ -132,7 +131,7 @@ async function searchRoundDilemmas(
   dilemmaIds: readonly string[],
   from:
     | { readonly status: 'in-catalog' | 'in-exploration' }
-    | { readonly status: 'private'; readonly creator: string },
+    | { readonly status: 'own'; readonly creator: string },
 ): Promise<LobbyDilemma[]> {
   if (dilemmaIds.length === 0) return [];
   const common = {
@@ -142,8 +141,8 @@ async function searchRoundDilemmas(
     includeCompromising: true,
   };
   const criteria: DilemmaSearch =
-    from.status === 'private'
-      ? { ...common, status: 'private', creator: from.creator }
+    from.status === 'own'
+      ? { ...common, status: 'own', creator: from.creator }
       : { ...common, status: from.status };
   // One page with all of them: no more than were asked for.
   const { dilemmas: found } = await dilemmaCatalog.search(criteria, { size: dilemmaIds.length });
@@ -154,6 +153,6 @@ async function searchRoundDilemmas(
     minimumAge,
     hasGap,
     compromising,
-    private: from.status === 'private',
+    private: from.status === 'own',
   }));
 }

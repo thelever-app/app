@@ -10,7 +10,9 @@ import {
   ConsoleLogger,
   inTransaction,
   openDatabase,
+  PostgresBlockedCreators,
   PostgresDailySchedule,
+  PostgresDilemmaLikes,
   PostgresDilemmaRepository,
   PostgresDilemmaPlays,
   PostgresGameRepository,
@@ -25,22 +27,34 @@ import {
 } from '@thelever-app/db';
 import {
   Dilemma,
-  type DilemmaSnapshot,
-  ApproveDilemmaVersionUseCase,
-  FindDilemmaFamilyUseCase,
-  FindDilemmaOfReferenceUseCase,
-  GetDilemmasUseCase,
-  ModerateDilemmaUseCase,
-  RejectDilemmaVersionUseCase,
+  EvaluateExplorationUseCase,
   WithdrawWorldNicknameUseCase,
 } from '@thelever-app/dilemmas';
-import { FindNicknameOfReferenceUseCase, WithdrawNicknameUseCase } from '@thelever-app/game';
 import {
-  CatalogDilemmasForModeration,
-  RoomNicknamesForModeration,
-} from '@thelever-app/integrations/moderation';
-import { InMemoryIssueTracker, InMemoryMailer } from '@thelever-app/moderation/in-memory';
-import { moderationInMemory, TEAM_REASONS } from './moderation-of-the-tests.ts';
+  AnyDilemmaInPlayUseCase,
+  CountDilemmaPlaysUseCase,
+  CountLikesAndAnswersUseCase,
+  EmptyRoundsWithUseCase,
+  ExportLikesUseCase,
+  FindNicknameOfReferenceUseCase,
+  WithdrawNicknameUseCase,
+} from '@thelever-app/game';
+import { GamePlayedDilemmas, GamePrivateDilemmaRounds } from '@thelever-app/integrations/dilemmas';
+import { RoomNicknamesForModeration } from '@thelever-app/integrations/moderation';
+import {
+  InMemoryIssueTracker,
+  InMemoryMailer,
+  ScriptedDilemmaFilter,
+  type ScriptedResult,
+} from '@thelever-app/moderation/in-memory';
+import {
+  BLOCK_LABEL,
+  issueThatBlocks,
+  lastUndecidedOf,
+  moderationInMemory,
+  TEAM_REASONS,
+  UNBLOCK_LABEL,
+} from './moderation-of-the-tests.ts';
 import {
   GetDailyClassicDilemmaUseCase,
   GetPublicCatalogUseCase,
@@ -80,6 +94,7 @@ import {
   type MyDilemmaResponseDto,
   type MyDilemmasResponseDto,
   type PreviewDilemmaResponseDto,
+  type PublishDilemmaResponseDto,
   type SaveDilemmaResponseDto,
 } from '@thelever-app/protocol';
 import { isDeepStrictEqual } from 'node:util';
@@ -208,12 +223,22 @@ import type {
   RoomOfTheFirstDilemmaView,
   SaveDilemmaOutcome,
   DilemmaDraft,
+  DilemmaTrait,
+  PublicChangesWarningView,
+  PublishOutcome,
+  PublishWarningView,
   StatementOfReasonsView,
   FeedbackOfferMoment,
   FeedbackView,
   GivenFeedbackView,
 } from './driver.ts';
-import { roomsForDilemmas, SCRIPT_OF_THE_TESTS, TRAIT_WORDS } from './acceptance-my-dilemmas.ts';
+import {
+  dilemmasForModeration,
+  EXPLORATION_RULES,
+  roomsForDilemmas,
+  SCRIPT_OF_THE_TESTS,
+  TRAIT_WORDS,
+} from './acceptance-my-dilemmas.ts';
 import { E2eLeagues, testDilemmaReading } from './e2e-leagues.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import {
@@ -736,6 +761,8 @@ interface DilemmaForm {
   readonly round: number | undefined;
   /** The dilemma it changes; none for a new one. */
   readonly editing: string | undefined;
+  /** Whether that dilemma is public, so saving its changes asks first. */
+  readonly isPublic: boolean;
   /** Whether the page was opened for it, beside the room, and closes once it is saved. */
   readonly ownTab: boolean;
   /** The question as the player typed it, before the gap, which they search it by. */
@@ -745,6 +772,11 @@ interface DilemmaForm {
   /** What the automatic filter answered to the last review. */
   review: PreviewDilemmaResponseDto | undefined;
 }
+
+/** What the script of the filter of the room server says of the dilemmas with each word. */
+type FilterScript = readonly (
+  { readonly word: string; readonly result: ScriptedResult } | { readonly unavailable: true }
+)[];
 
 /** Test data: the reaction each game of a private dilemma gives it, in turn. */
 const PLAYED_REACTIONS = ['😂', '😮', '🤔'] as const;
@@ -812,8 +844,8 @@ export class E2eDriver implements GameDriver {
   /** The public web: the curated catalog of the scenario, its numbers by name and what was generated. */
   readonly #curatedCatalog = new InMemoryCuratedCatalog();
   readonly #publicNumbers = new Map<string, number>();
-  /** The dilemmas of players the scenario published, as they were before. */
-  readonly #published: DilemmaSnapshot[] = [];
+  /** Whether the scenario published dilemmas of players. */
+  #published = false;
   #site: BuiltSite | undefined;
   #visitorRoomId: string | undefined;
   /** What the card of the first round said on the screen to create the room of the visitor. */
@@ -888,18 +920,12 @@ export class E2eDriver implements GameDriver {
       this.#curatedCatalog.discarded.push(...loaded.map(({ number }) => number));
       await this.#importCatalog();
     }
-    // The dilemmas of players a scenario published go back to how they were, so the games and the
-    // catalog of the scenarios after it never draw them.
-    const published = this.#published.splice(0);
-    if (published.length > 0) {
-      await this.#withDatabase(async (db) => {
-        const repository = new PostgresDilemmaRepository(db);
-        for (const before of published) await repository.save(Dilemma.restore(before));
-      });
-    }
     // What a scenario reported, and the dilemmas the team hid or withdrew, leave the database of
     // the worker, so the issues and the games of the scenarios after it start from nothing.
     if (this.#moderated) await this.#withDatabase(clearModeration);
+    // The dilemmas of players a scenario published are private again, so the games and the catalog
+    // of the scenarios after it never draw them.
+    if (this.#published) await this.#withDatabase(clearPublished);
     // Nor its likes: a room after it may play the same dilemma, and count them as its own.
     await this.#withDatabase((db) => db.deleteFrom('dilemma_likes').execute());
   }
@@ -4167,6 +4193,7 @@ export class E2eDriver implements GameDriver {
         .values({
           identity,
           dilemma_id: dilemmaId,
+          version: 1,
           given_in: 'game',
           liked_at: new Date(),
           game_consent_version: '0',
@@ -4245,10 +4272,20 @@ export class E2eDriver implements GameDriver {
     );
   }
 
-  async dilemmaHasStatus(): Promise<boolean> {
-    throw new Error(
-      'Only the application keeps the status of a dilemma: the scenario must not be @ui',
+  async dilemmaHasStatus(
+    dilemmaId: string,
+    status: 'in-exploration' | 'in-catalog',
+  ): Promise<boolean> {
+    return (await this.#dilemmaKept(dilemmaId)).status === status;
+  }
+
+  /** That dilemma, as Dilemmas keeps it in the database of the worker. */
+  async #dilemmaKept(dilemmaId: string): Promise<Dilemma> {
+    const dilemma = await this.#withDatabase((db) =>
+      new PostgresDilemmaRepository(db).findById(dilemmaId),
     );
+    if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId} in the database of the run`);
+    return dilemma;
   }
 
   // Public web (CU-14): the curation team loads the catalog into the database of the run, the job
@@ -5767,59 +5804,77 @@ export class E2eDriver implements GameDriver {
   }
 
   async syncModeration(): Promise<void> {
+    await this.#withModeration((moderation) => moderation.sync());
+  }
+
+  /** Moderation, on the database of the worker, with the repository and the inbox of the scenario. */
+  async #withModeration(
+    work: (moderation: ReturnType<typeof moderationInMemory>) => Promise<unknown>,
+  ): Promise<void> {
     this.#moderated = true;
+    const dilemmaFilter = await this.#filterOfTheScript();
     await this.#withDatabase(async (db) => {
-      const dilemmaRepository = new PostgresDilemmaRepository(db);
-      const rooms = roomsForDilemmas({
-        roomRepository: new PostgresRoomRepository(db, 'sync-moderation'),
-        gameRepository: new PostgresGameRepository(db),
-        notifier: new PostgresPlayerNotifier(db),
-        clock: { now: () => new Date() },
-      });
-      const moderation = moderationInMemory({
-        dilemmas: new CatalogDilemmasForModeration({
-          findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(dilemmaRepository),
-          getDilemmas: new GetDilemmasUseCase(dilemmaRepository),
-          moderateDilemma: new ModerateDilemmaUseCase(
-            dilemmaRepository,
-            LanguageDto.options,
-            rooms,
-          ),
-          approveVersion: new ApproveDilemmaVersionUseCase({
-            repository: dilemmaRepository,
+      const clock = { now: () => new Date() };
+      const idGenerator = { generate: () => randomUUID() };
+      const storage = {
+        issues: new PostgresIssueRepository(db),
+        outbox: new PostgresOutbox(db),
+        notices: new PostgresModerationNoticeRepository(db),
+      };
+      await work(
+        moderationInMemory({
+          dilemmas: dilemmasForModeration({
+            dilemmaRepository: new PostgresDilemmaRepository(db),
+            blockedCreators: new PostgresBlockedCreators(db),
+            dilemmaFilter,
             translator: new LanguageTagTranslator(),
-            idGenerator: { generate: () => randomUUID() },
+            moderation: { ...storage, idGenerator },
+            idGenerator,
+            clock,
             languages: LanguageDto.options,
+            rooms: roomsForDilemmas({
+              roomRepository: new PostgresRoomRepository(db, 'sync-moderation'),
+              gameRepository: new PostgresGameRepository(db),
+              notifier: new PostgresPlayerNotifier(db),
+              clock,
+            }),
           }),
-          rejectVersion: new RejectDilemmaVersionUseCase(dilemmaRepository),
-          findDilemmaFamily: new FindDilemmaFamilyUseCase(dilemmaRepository, LanguageDto.options),
+          nicknames: new RoomNicknamesForModeration({
+            findNicknameOfReference: new FindNicknameOfReferenceUseCase(
+              new PostgresRoomRepository(db, 'sync-moderation'),
+            ),
+            withdrawNickname: new WithdrawNicknameUseCase(
+              new PostgresRoomRepository(db, 'sync-moderation'),
+              new PostgresSentGameRepository(db),
+              new PostgresPlayerNotifier(db),
+            ),
+            withdrawWorldNickname: new WithdrawWorldNicknameUseCase(
+              new PostgresWorldNicknameRepository(db),
+            ),
+          }),
+          idPrefix: randomUUID(),
+          clock,
+          storage,
+          tracker: this.#moderationTracker,
+          mailer: this.#moderationMailer,
+          runCommand: (command) => inTransaction(db, command),
         }),
-        nicknames: new RoomNicknamesForModeration({
-          findNicknameOfReference: new FindNicknameOfReferenceUseCase(
-            new PostgresRoomRepository(db, 'sync-moderation'),
-          ),
-          withdrawNickname: new WithdrawNicknameUseCase(
-            new PostgresRoomRepository(db, 'sync-moderation'),
-            new PostgresSentGameRepository(db),
-            new PostgresPlayerNotifier(db),
-          ),
-          withdrawWorldNickname: new WithdrawWorldNicknameUseCase(
-            new PostgresWorldNicknameRepository(db),
-          ),
-        }),
-        idPrefix: randomUUID(),
-        clock: { now: () => new Date() },
-        storage: {
-          issues: new PostgresIssueRepository(db),
-          outbox: new PostgresOutbox(db),
-          notices: new PostgresModerationNoticeRepository(db),
-        },
-        tracker: this.#moderationTracker,
-        mailer: this.#moderationMailer,
-        runCommand: (command) => inTransaction(db, command),
-      });
-      await moderation.sync();
+      );
     });
+  }
+
+  /** The automatic filter as the room server has it now: what the script says of each word. */
+  async #filterOfTheScript(): Promise<ScriptedDilemmaFilter> {
+    const filter = new ScriptedDilemmaFilter();
+    for (const line of await this.#filterScript()) {
+      if ('word' in line) filter.when(line.word, line.result);
+      else filter.unavailable();
+    }
+    return filter;
+  }
+
+  async #filterScript(): Promise<FilterScript> {
+    return JSON.parse(await readFile(this.#stack.dilemmaFilterScript, 'utf8')) as FilterScript;
   }
 
   async moderationIssues(): Promise<ModerationIssueView[]> {
@@ -5919,7 +5974,7 @@ export class E2eDriver implements GameDriver {
    * In the lobby, from the first new round without a dilemma, which asks to sign in without an
    * account; elsewhere, from «Mis dilemas».
    */
-  async tryToCreateADilemma(player: string): Promise<'form' | 'sign-in'> {
+  async tryToCreateADilemma(player: string): Promise<'form' | 'sign-in' | 'blocked'> {
     const { page } = screenOf(await this.#withScreen(player));
     const signInForm = page.getByRole('heading', { name: spanish('account.form.title') });
     if (await page.getByTestId('room-code').isVisible()) {
@@ -5960,9 +6015,272 @@ export class E2eDriver implements GameDriver {
       return 'sign-in';
     }
     await create.click();
-    await mine.getByRole('textbox', { name: spanish('myDilemmas.editor.question') }).waitFor();
+    const blocked = this.#blockedOn(mine);
+    await mine
+      .getByRole('textbox', { name: spanish('myDilemmas.editor.question') })
+      .or(blocked)
+      .waitFor();
+    const outcome = (await blocked.isVisible()) ? 'blocked' : 'form';
     if (ownTab) await mine.close();
-    return 'form';
+    return outcome;
+  }
+
+  /** «No puedes crear dilemas», in place of the form of a creator the curation team blocked. */
+  #blockedOn(page: Page): Locator {
+    return page.getByRole('heading', { name: spanish('myDilemmas.blocked.title'), exact: true });
+  }
+
+  /** «Crear dilema» in «Mis dilemas», which says why instead of opening the form. */
+  async blockSeenBy(player: string): Promise<StatementOfReasonsView | null> {
+    if ((await this.tryToCreateADilemma(player)) !== 'blocked') return null;
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await page.goto(`${this.#stack.webUrl}/my-dilemmas/new`);
+    await this.#blockedOn(page).waitFor();
+    const statement = await this.#statementIn(page.getByRole('main'));
+    if (ownTab) await page.close();
+    return statement;
+  }
+
+  /** The script of the filter of the room server says it from now on of the text of that dilemma. */
+  async theFilterNowFinds(dilemmaId: string, trait: DilemmaTrait): Promise<void> {
+    await this.#scriptTheFilter((await this.#dilemmaKept(dilemmaId)).text, trait);
+  }
+
+  async theFilterNowFindsInTheTranslation(
+    dilemmaId: string,
+    language: DilemmaLanguage,
+    trait: DilemmaTrait,
+  ): Promise<void> {
+    const translation = (await this.translationsOf(dilemmaId)).find(
+      (candidate) => candidate.language === language,
+    );
+    if (!translation) throw new Error(`${dilemmaId} is not translated into ${language}`);
+    await this.#scriptTheFilter(translation.text, trait);
+  }
+
+  /** The last line of the script wins over those before it. */
+  async #scriptTheFilter(word: string, trait: DilemmaTrait): Promise<void> {
+    await writeFile(
+      this.#stack.dilemmaFilterScript,
+      JSON.stringify([
+        ...(await this.#filterScript()),
+        { word, result: SCRIPT_OF_THE_TESTS[trait] },
+      ]),
+    );
+  }
+
+  /** «Publicar en el catálogo» in «Tu dilema», which opens its sheet. */
+  async #openPublishing(
+    player: string,
+    dilemmaId: string,
+  ): Promise<{ readonly page: Page; readonly ownTab: boolean; readonly sheet: Locator }> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await this.#openMyDilemma(page, dilemmaId);
+    await this.#publishOn(page).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.waitFor();
+    return { page, ownTab, sheet };
+  }
+
+  /** The row of the actions of «Tu dilema» that publishes it. */
+  #publishOn(page: Page): Locator {
+    return page.getByRole('button', {
+      name: new RegExp(`^${escaped(spanish('myDilemmas.manage.publish'))}`),
+    });
+  }
+
+  /** What «¿Publicar en el catálogo?» says, closed with «Cancelar». */
+  async publishWarningSeenBy(player: string, dilemmaId: string): Promise<PublishWarningView> {
+    const { page, ownTab, sheet } = await this.#openPublishing(player, dilemmaId);
+    await sheet
+      .getByRole('heading', { name: spanish('myDilemmas.publish.title'), exact: true })
+      .waitFor();
+    const licence = sheet.getByText(spanish('myDilemmas.publish.licence'), { exact: true });
+    const terms = sheet.getByRole('link', { name: spanish('myDilemmas.publish.readLicence') });
+    const said = (await licence.isVisible()) ? await licence.innerText() : '';
+    const warning = {
+      licenceInTheGame: said.includes('permiso para usar su texto en el juego'),
+      openLicence: said.includes('CC BY 4.0') && (await terms.isVisible()),
+      cannotBeWithdrawn: await sheet
+        .getByText(spanish('myDilemmas.publish.kept'), { exact: true })
+        .isVisible(),
+    };
+    await sheet
+      .getByRole('button', { name: spanish('myDilemmas.publish.cancel'), exact: true })
+      .click();
+    await sheet.waitFor({ state: 'hidden' });
+    if (ownTab) await page.close();
+    return warning;
+  }
+
+  /** «Publicar» in the sheet, and the screen that says what came of it, left with «Ver tu dilema». */
+  async publishDilemma(player: string, dilemmaId: string): Promise<PublishOutcome> {
+    this.#published = true;
+    this.#moderated = true;
+    const { page, ownTab, sheet } = await this.#openPublishing(player, dilemmaId);
+    const answer = this.#answerTo(
+      page,
+      'POST',
+      (path) => path === `/my-dilemmas/${dilemmaId}/publish`,
+    );
+    await sheet
+      .getByRole('button', { name: spanish('myDilemmas.publish.confirm'), exact: true })
+      .click();
+    const response = await answer;
+    if (!response.ok()) throw new Error(`The room server refused to publish ${dilemmaId}`);
+    const published = (await response.json()) as PublishDilemmaResponseDto;
+    const title =
+      published.result === 'rejected'
+        ? 'rejectedTitle'
+        : published.status === 'in-review'
+          ? 'reviewTitle'
+          : 'exploringTitle';
+    await page
+      .getByRole('heading', { name: spanish(`myDilemmas.published.${title}`), exact: true })
+      .waitFor();
+    const outcome: PublishOutcome =
+      published.result === 'rejected'
+        ? { published: null, reasons: await this.#statementIn(page.getByRole('main')) }
+        : { published: published.status };
+    await page
+      .getByRole('button', { name: spanish('myDilemmas.published.see'), exact: true })
+      .click();
+    await page.getByRole('heading', { name: spanish('myDilemmas.manage.title') }).waitFor();
+    if (ownTab) await page.close();
+    return outcome;
+  }
+
+  /** The sheet titled as the row, which says from what age and has nothing to publish it with. */
+  async toldPublishingIsForAdults(player: string, dilemmaId: string): Promise<boolean> {
+    const { page, ownTab, sheet } = await this.#openPublishing(player, dilemmaId);
+    const told =
+      (await sheet
+        .getByText(spanish('myDilemmas.publish.adultsOnly'), { exact: true })
+        .isVisible()) &&
+      (await sheet
+        .getByRole('button', { name: spanish('myDilemmas.publish.confirm'), exact: true })
+        .count()) === 0;
+    await sheet
+      .getByRole('button', { name: spanish('moderationNotice.understood'), exact: true })
+      .click();
+    await sheet.waitFor({ state: 'hidden' });
+    if (ownTab) await page.close();
+    return told;
+  }
+
+  /** «Hacerlo privado» in «Tu dilema», which then offers to publish it again. */
+  async makeDilemmaPrivate(player: string, dilemmaId: string): Promise<void> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await this.#openMyDilemma(page, dilemmaId);
+    await page
+      .getByRole('button', {
+        name: new RegExp(`^${escaped(spanish('myDilemmas.manage.makePrivate'))}`),
+      })
+      .click();
+    await this.#publishOn(page).waitFor();
+    if (ownTab) await page.close();
+  }
+
+  /** «Traducciones» in «Tu dilema», that language, its question, and «Guardar como revisada». */
+  async correctTranslation(
+    player: string,
+    dilemmaId: string,
+    language: DilemmaLanguage,
+    text: string,
+  ): Promise<void> {
+    const { page, ownTab } = await this.#myDilemmasPage(player);
+    await this.#openMyDilemma(page, dilemmaId);
+    await page
+      .getByRole('link', {
+        name: new RegExp(`^${escaped(spanish('myDilemmas.manage.translations'))}`),
+      })
+      .click();
+    const row = page.locator(`a[href$="/translations/${language}"]`);
+    await row.click();
+    await page
+      .getByRole('textbox', { name: spanish('myDilemmas.editor.question'), exact: true })
+      .fill(text);
+    await page
+      .getByRole('button', { name: spanish('myDilemmas.translations.save'), exact: true })
+      .click();
+    await row
+      .filter({ hasText: spanish('myDilemmas.translations.reviewed') })
+      .waitFor({ timeout: SERVER_ANSWER_TIMEOUT_MS });
+    if (ownTab) await page.close();
+  }
+
+  /** The use case the daily job runs, on the database of the worker. */
+  async evaluateTheExploration(): Promise<void> {
+    await this.#withDatabase(async (db) => {
+      const plays = new PostgresDilemmaPlays(db);
+      const likes = new PostgresDilemmaLikes(db);
+      const rooms = new PostgresRoomRepository(db, 'e2e-exploration');
+      await new EvaluateExplorationUseCase({
+        repository: new PostgresDilemmaRepository(db),
+        played: new GamePlayedDilemmas(
+          new CountDilemmaPlaysUseCase(plays),
+          new CountLikesAndAnswersUseCase(likes, plays),
+          new ExportLikesUseCase(likes),
+        ),
+        rounds: new GamePrivateDilemmaRounds(
+          new EmptyRoundsWithUseCase(rooms, new PostgresPlayerNotifier(db)),
+          new AnyDilemmaInPlayUseCase(rooms, new PostgresGameRepository(db), {
+            now: () => new Date(),
+          }),
+        ),
+        rules: EXPLORATION_RULES,
+        transaction: (work) => inTransaction(db, work),
+      }).execute();
+    });
+  }
+
+  /** «¿Guardar los cambios?», over the preview. */
+  #publicChangesSheetOn(page: Page): Locator {
+    return page.getByRole('dialog', { name: spanish('myDilemmas.editor.publicTitle') });
+  }
+
+  /** «Guardar cambios» in the preview, which asks first; the sheet stays open. */
+  async publicChangesWarningSeenBy(player: string): Promise<PublicChangesWarningView | null> {
+    const form = this.#openForm(player);
+    await this.#saveOn(form).click();
+    const sheet = this.#publicChangesSheetOn(form.page);
+    await sheet.waitFor();
+    const said = await sheet.innerText();
+    return {
+      backToTheExploration: said.includes('sale del catálogo, vuelve a exploración'),
+      startsWithNoLikes: said.includes('empieza sin likes'),
+    };
+  }
+
+  /** «Seguir editando» in the sheet, and back from the preview to the form. */
+  async keepEditing(player: string): Promise<string> {
+    const { page, within } = this.#openForm(player);
+    const sheet = this.#publicChangesSheetOn(page);
+    await sheet
+      .getByRole('button', { name: spanish('myDilemmas.editor.discardCancel'), exact: true })
+      .click();
+    await sheet.waitFor({ state: 'hidden' });
+    await within
+      .getByRole('button', { name: spanish('myDilemmas.preview.edit'), exact: true })
+      .click();
+    const question = within.getByRole('textbox', { name: spanish('myDilemmas.editor.question') });
+    await question.waitFor();
+    return question.inputValue();
+  }
+
+  /** What saves the dilemma in its preview, or in the sheet that asks before saving a public one. */
+  #saveOn({ within, round }: DilemmaForm): Locator {
+    return within.getByRole('button', {
+      name: new RegExp(
+        `^(?:${[
+          spanish('myDilemmas.preview.save'),
+          spanish('myDilemmas.preview.saveChanges'),
+          ...(round === undefined ? [] : [spanish('myDilemmas.preview.put', { number: round })]),
+        ]
+          .map(escaped)
+          .join('|')})$`,
+      ),
+    });
   }
 
   /** From «Mis dilemas»: «Crear dilema», the question and its options, and «Ver vista previa». */
@@ -6040,19 +6358,13 @@ export class E2eDriver implements GameDriver {
     if (!form) throw new Error(`${player} has no dilemma open`);
     const { page, within } = form;
     if (await this.#formIsOn(form)) return this.#stoppedIn(form);
-    const save = within.getByRole('button', {
-      name: new RegExp(
-        `^(?:${[
-          spanish('myDilemmas.preview.save'),
-          spanish('myDilemmas.preview.saveChanges'),
-          ...(form.round === undefined
-            ? []
-            : [spanish('myDilemmas.preview.put', { number: form.round })]),
-        ]
-          .map(escaped)
-          .join('|')})$`,
-      ),
-    });
+    const save = this.#saveOn(form);
+    // Of a public dilemma, it asks first, unless the scenario has the sheet open already.
+    if (form.isPublic) {
+      const sheet = this.#publicChangesSheetOn(page);
+      if (!(await sheet.isVisible())) await save.click();
+      await sheet.waitFor();
+    }
     const answer = page.waitForResponse(
       (response) =>
         ['POST', 'PUT'].includes(response.request().method()) &&
@@ -6078,6 +6390,7 @@ export class E2eDriver implements GameDriver {
     }
     this.#moderated = true;
     const { dilemmaId, status, changesInReview } = saved;
+    if (form.isPublic) this.#published = true;
     if (form.editing === undefined || !changesInReview) {
       this.#myDilemmaTexts.set(dilemmaId, form.question);
     }
@@ -6256,6 +6569,7 @@ export class E2eDriver implements GameDriver {
       (await page.getByRole('link', { name: spanish('catalog.playLive'), exact: true }).count()) >
         0 &&
       (await page.getByRole('button', { name: spanish('catalog.send'), exact: true }).count()) > 0;
+    const publishable = (await this.#publishOn(page).count()) > 0;
     if (ownTab) await page.close();
     const { statistics } = dilemma;
     return {
@@ -6290,24 +6604,32 @@ export class E2eDriver implements GameDriver {
               topReactions: figures.topReactions.map(({ reaction }) => reaction),
             })),
       playable,
+      publishable,
+      // What the room server sends of each language, all the screen can show of it.
+      voteSplitByLanguage: statistics.byLanguage.some((figures) => 'voteSplit' in figures),
     };
   }
 
-  /** Written where Dilemmas keeps it, as publishing will leave it; put back once the scenario ends. */
+  /**
+   * Written where Dilemmas keeps it, with its translations, as the exploration leaves them; private
+   * again once the scenario ends.
+   */
   async publishInTheCatalog(_creator: string, dilemmaId: string): Promise<void> {
+    this.#published = true;
     await this.#withDatabase(async (db) => {
       const repository = new PostgresDilemmaRepository(db);
       const dilemma = await repository.findById(dilemmaId);
       if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId} in the database of the run`);
-      const before = dilemma.toSnapshot();
-      this.#published.push(before);
-      await repository.save(
-        Dilemma.restore({
-          ...before,
-          visibility: 'public',
-          version: { ...before.version, status: 'in-catalog' },
-        }),
-      );
+      for (const member of [dilemma, ...(await repository.findTranslationsOf(dilemmaId))]) {
+        const before = member.toSnapshot();
+        await repository.save(
+          Dilemma.restore({
+            ...before,
+            visibility: 'public',
+            version: { ...before.version, status: 'in-catalog' },
+          }),
+        );
+      }
     });
   }
 
@@ -6485,7 +6807,7 @@ export class E2eDriver implements GameDriver {
   /** «Editar» in «Tu dilema», once the form shows the dilemma as it is. */
   async #openTheEditor(player: string, dilemmaId: string): Promise<DilemmaForm> {
     const { page, ownTab } = await this.#myDilemmasPage(player);
-    await this.#openMyDilemma(page, dilemmaId);
+    const { visibility } = await this.#openMyDilemma(page, dilemmaId);
     await page
       .getByRole('link', { name: new RegExp(`^${escaped(spanish('myDilemmas.manage.edit'))}`) })
       .click();
@@ -6499,6 +6821,7 @@ export class E2eDriver implements GameDriver {
       within: main,
       round: undefined,
       editing: dilemmaId,
+      isPublic: visibility === 'public',
       ownTab,
       question: await field.inputValue(),
       written: undefined,
@@ -6618,12 +6941,15 @@ export class E2eDriver implements GameDriver {
         version: dilemma.version,
         automatic: dilemma.translation === 'automatic',
         translationOf: dilemma.toSnapshot().version.translationOf?.dilemmaId ?? dilemma.id,
+        text: dilemma.text,
+        status: dilemma.status,
       }));
     });
   }
 
   /** Likes of the reveal of a game, by identities of no player of the scenario. */
   async likedBy(dilemmaId: string, count: number): Promise<void> {
+    const { version } = await this.#dilemmaKept(dilemmaId);
     await this.#withDatabase((db) =>
       db
         .insertInto('dilemma_likes')
@@ -6631,6 +6957,7 @@ export class E2eDriver implements GameDriver {
           Array.from({ length: count }, () => ({
             identity: `liker-${randomUUID()}`,
             dilemma_id: dilemmaId,
+            version,
             given_in: 'game' as const,
             liked_at: new Date(),
             game_consent_version: '1',
@@ -6644,12 +6971,15 @@ export class E2eDriver implements GameDriver {
     );
   }
 
+  /** Those of the version that plays now. */
   async likesOf(dilemmaId: string): Promise<number> {
+    const { version } = await this.#dilemmaKept(dilemmaId);
     const rows = await this.#withDatabase((db) =>
       db
         .selectFrom('dilemma_likes')
         .select('identity')
         .where('dilemma_id', '=', dilemmaId)
+        .where('version', '=', version)
         .execute(),
     );
     return rows.length;
@@ -7037,6 +7367,23 @@ export class E2eDriver implements GameDriver {
     });
   }
 
+  /** A game of other players with that many votes for each option, at its current version. */
+  async votedByOthers(dilemmaId: string, votes: readonly number[]): Promise<void> {
+    const { version } = await this.#dilemmaKept(dilemmaId);
+    await this.#withDatabase((db) =>
+      db
+        .insertInto('dilemma_plays')
+        .values({
+          game_id: randomUUID(),
+          dilemma_id: dilemmaId,
+          version,
+          positions: votes.flatMap((count, option) => Array.from({ length: count }, () => option)),
+          reactions: [PLAYED_REACTIONS[0]],
+        })
+        .execute(),
+    );
+  }
+
   async playFromTheCatalog(player: string, dilemmaId: string): Promise<void> {
     const { page } = await this.#openCatalogDilemma(player, dilemmaId);
     await page.getByRole('link', { name: spanish('catalog.playLive'), exact: true }).click();
@@ -7182,10 +7529,11 @@ export class E2eDriver implements GameDriver {
   }
 
   async isWithdrawn(dilemmaId: string): Promise<boolean> {
-    const dilemma = await this.#withDatabase((db) =>
-      new PostgresDilemmaRepository(db).findById(dilemmaId),
-    );
-    return dilemma?.status === 'withdrawn';
+    return (await this.#dilemmaKept(dilemmaId)).status === 'withdrawn';
+  }
+
+  async isLinkedToAPlayer(dilemmaId: string): Promise<boolean> {
+    return (await this.#dilemmaKept(dilemmaId)).creator.type === 'player';
   }
 
   /**
@@ -7276,6 +7624,7 @@ export class E2eDriver implements GameDriver {
       within,
       round,
       editing: undefined,
+      isPublic: false,
       ownTab,
       question: '',
       written: undefined,
@@ -7532,13 +7881,21 @@ export class E2eDriver implements GameDriver {
     await link.click();
     const sheet = page.getByRole('dialog', {
       name: new RegExp(
-        `^(?:${['title', 'rejectedTitle', 'withdrawnTitle']
+        `^(?:${['title', 'rejectedTitle', 'withdrawnTitle', 'notPublishedTitle']
           .map((key) => escaped(spanish(`myDilemmas.reasons.${key}`)))
           .join('|')})$`,
       ),
     });
     await sheet.waitFor();
-    const said = await sheet
+    const statement = await this.#statementIn(sheet);
+    await sheet.getByRole('button', { name: spanish('moderationNotice.understood') }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    return statement;
+  }
+
+  /** The statement of reasons a sheet or a screen gives. */
+  async #statementIn(place: Locator): Promise<StatementOfReasonsView> {
+    const said = await place
       .locator('dl')
       .first()
       .evaluate((list) =>
@@ -7550,11 +7907,9 @@ export class E2eDriver implements GameDriver {
         ),
       );
     const who = said[spanish('moderationNotice.whoLabel')];
-    const howToAppeal = await sheet
+    const howToAppeal = await place
       .getByText(spanish('moderationNotice.appeal'), { exact: true })
       .isVisible();
-    await sheet.getByRole('button', { name: spanish('moderationNotice.understood') }).click();
-    await sheet.waitFor({ state: 'hidden' });
     if (
       who !== spanish('myDilemmas.reasons.whoTeam') &&
       who !== spanish('myDilemmas.reasons.whoAutomatic')
@@ -7577,7 +7932,7 @@ export class E2eDriver implements GameDriver {
     player: string,
     round: number,
     dilemmaId: string,
-    status: 'approved' | 'in-review',
+    status: 'approved' | 'in-review' | 'in-exploration',
   ): Promise<void> {
     if (status !== 'approved') return;
     const creator = this.#playerCalled(player);
@@ -7600,6 +7955,7 @@ export class E2eDriver implements GameDriver {
   async teamDecides(
     issue: { readonly dilemmaId: string } | { readonly nickname: string } | 'the last one',
     decision: 'withdraw' | 'restore' | 'keep' | 'approve' | 'reject',
+    { blocksTheCreator }: { readonly blocksTheCreator: boolean } = { blocksTheCreator: false },
   ): Promise<void> {
     await this.syncModeration();
     const issues = this.#moderationTracker.issues();
@@ -7607,13 +7963,19 @@ export class E2eDriver implements GameDriver {
       issue === 'the last one'
         ? issues.at(-1)
         : 'dilemmaId' in issue
-          ? issues.find(
-              ({ body }) =>
-                body.includes(`\`${issue.dilemmaId}\``) || body.includes(`'${issue.dilemmaId}'`),
-            )
+          ? lastUndecidedOf(issues, issue.dilemmaId)
           : await this.#issueOfNickname(this.#playerCalled(issue.nickname).nickname);
     if (!decided) throw new Error('No issue of that content in the moderation repository');
-    this.#moderationTracker.decide(decided.number, { label: decision, comment: TEAM_REASONS });
+    this.#moderationTracker.decide(decided.number, {
+      label: blocksTheCreator ? [decision, BLOCK_LABEL] : decision,
+      comment: TEAM_REASONS,
+    });
+    await this.syncModeration();
+  }
+
+  async teamUnblocksTheCreatorOf(dilemmaId: string): Promise<void> {
+    const issue = issueThatBlocks(this.#moderationTracker.issues(), dilemmaId);
+    await this.#moderationTracker.label(issue.number, UNBLOCK_LABEL);
     await this.syncModeration();
   }
 
@@ -7635,8 +7997,22 @@ export class E2eDriver implements GameDriver {
     return { dilemmaId, text };
   }
 
-  async reportedByDifferentPlayers(): Promise<void> {
-    throw new Error('Many players report a dilemma only in the application');
+  /** By identities of no player of the scenario, as the room server receives each report. */
+  async reportedByDifferentPlayers(dilemmaId: string, count: number): Promise<void> {
+    const { version } = await this.#dilemmaKept(dilemmaId);
+    await this.#withModeration(async ({ receiveDilemmaReport }) => {
+      for (let reporter = 0; reporter < count; reporter += 1) {
+        await receiveDilemmaReport.execute({
+          dilemmaId,
+          version,
+          reason: 'offensive',
+          comment: null,
+          language: 'es',
+          identity: `reporter-${randomUUID()}`,
+          reportedAt: new Date(),
+        });
+      }
+    });
   }
 
   async issuesMention(player: string): Promise<boolean> {
@@ -10396,6 +10772,9 @@ export class E2eDriver implements GameDriver {
     const game = await this.#sentGameOn(player, (seen) => seen.you !== null);
     const dilemma = game.you!.dilemmas[position - 1]!;
     let chosen: string | null = null;
+    // Whoever the dilemma is about has no vote of their own: only the ones they predict show.
+    const predicts = page.getByRole('radiogroup', { name: templateOf('predict.voteOf') });
+    if ((await predicts.count()) > 0) return { position, chosen };
     for (const { text } of dilemma.options) {
       const option = page.getByRole('radio', { name: text, exact: true });
       if ((await option.count()) > 0 && (await option.isChecked())) chosen = text;
@@ -11695,6 +12074,7 @@ async function clearModeration(db: DatabaseClient): Promise<void> {
     'dilemma_reports',
     'filter_flags',
     'moderation_issues',
+    'blocked_creators',
   ] as const) {
     await db.deleteFrom(table).execute();
   }
@@ -11721,6 +12101,25 @@ async function clearModeration(db: DatabaseClient): Promise<void> {
     .set({ moderation: null, moderation_status_before: null })
     .where('moderation', 'is not', null)
     .execute();
+}
+
+/** Makes every dilemma of a player private: only in the database of a worker of the tests. */
+async function clearPublished(db: DatabaseClient): Promise<void> {
+  const published = await db
+    .selectFrom('dilemmas')
+    .select('id')
+    .where('visibility', '=', 'public')
+    .where('creator_type', '!=', 'curation-team')
+    .execute();
+  const ids = published.map(({ id }) => id);
+  if (ids.length === 0) return;
+  await db
+    .updateTable('dilemma_versions')
+    .set({ status: 'approved' })
+    .where('dilemma_id', 'in', ids)
+    .where('status', 'in', ['in-exploration', 'in-catalog'])
+    .execute();
+  await db.updateTable('dilemmas').set({ visibility: 'private' }).where('id', 'in', ids).execute();
 }
 
 export async function waitUntil<T>(

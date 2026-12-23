@@ -1,7 +1,7 @@
 /**
  * What an issue is about: a dilemma, the nickname a player goes by, what a notice points to when it
  * names no dilemma, such as a room and a nickname, as its sender wrote it, or a version of a
- * private dilemma the automatic filter found doubtful.
+ * dilemma of a player that waits for a person.
  */
 export type IssueContent =
   | { readonly kind: 'dilemma'; readonly dilemmaId: string }
