@@ -123,6 +123,7 @@ import {
   CheckRequestToComeBackEndpoint,
   RequestToComeBackEndpoint,
 } from '../rooms/http/request-to-come-back.endpoint.ts';
+import { GoOnTomorrowEndpoint } from '../rooms/http/go-on-tomorrow.endpoint.ts';
 import { JoinRoomEndpoint } from '../rooms/http/join-room.endpoint.ts';
 import { RoomPreviewEndpoint } from '../rooms/http/room-preview.endpoint.ts';
 import { SearchDilemmasEndpoint } from '../rooms/http/search-dilemmas.endpoint.ts';
@@ -344,6 +345,7 @@ export async function composeRealtimeServer(
     catalog,
     notifier,
     idGenerator,
+    linkIdGenerator: new RandomLinkIdGenerator(),
     randomness,
     clock,
     sealProvider: firstAccess.sealProvider,
@@ -577,6 +579,7 @@ function httpEndpoints(
     new CheckRequestToComeBackEndpoint(commands.checkRequestToComeBack, roomLock, runCommand),
     new CancelRequestToComeBackEndpoint(commands.cancelRequestToComeBack, roomLock, runCommand),
     new SearchDilemmasEndpoint(queries.searchDilemmas),
+    new GoOnTomorrowEndpoint(commands.goOnTomorrow, roomLock, runCommand),
     ...dilemmas,
   ];
 }

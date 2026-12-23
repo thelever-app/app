@@ -11,6 +11,7 @@ import {
   PostgresOutbox,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
+  PostgresSentGameRepository,
   PostgresWorldNicknameRepository,
 } from '@thelever-app/db';
 import {
@@ -129,6 +130,7 @@ try {
       dilemmas,
       nicknames: roomNicknamesForModeration(
         rooms,
+        new PostgresSentGameRepository(db),
         notifier,
         new PostgresWorldNicknameRepository(db),
       ),

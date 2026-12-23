@@ -34,9 +34,10 @@ import { z } from 'zod';
  * host chooses an ambience in the settings, which have no rounds, and the reveal says whether a
  * dilemma is private. 23 since any player reveals the dilemma early, moves everyone on and starts
  * the rematch: what revealed a dilemma early is `early`, no longer `host`, and the round says who
- * did (`revealedEarlyBy`).
+ * did (`revealedEarlyBy`). 24 since the state of a game that ended says the game for tomorrow of
+ * the room (`gameForTomorrow`): who it is for and, once a player sent it, who and until when.
  */
-export const CONTRACT_VERSION = 23;
+export const CONTRACT_VERSION = 24;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a

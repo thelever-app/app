@@ -17,6 +17,7 @@ import {
   type GameRepository,
   type PlayerNotifier,
   type RoomRepository,
+  type SentGameRepository,
   WithdrawNicknameUseCase,
 } from '@thelever-app/game';
 import {
@@ -50,6 +51,7 @@ export interface ModerationDependencies {
   readonly dilemmaRepository: DilemmaRepository;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
+  readonly sentGameRepository: SentGameRepository;
   readonly notifier: PlayerNotifier;
   readonly worldNicknames: WorldNicknameRepository;
   readonly translator: Translator;
@@ -96,15 +98,16 @@ export function catalogDilemmasForModeration(
   });
 }
 
-/** The nicknames of the players of the rooms and of the world ranking as Moderation sees them. */
+/** The nicknames of the players of the rooms, of the sent games and of the world ranking as Moderation sees them. */
 export function roomNicknamesForModeration(
   roomRepository: RoomRepository,
+  sentGameRepository: SentGameRepository,
   notifier: PlayerNotifier,
   worldNicknames: WorldNicknameRepository,
 ): RoomNicknamesForModeration {
   return new RoomNicknamesForModeration({
     findNicknameOfReference: new FindNicknameOfReferenceUseCase(roomRepository),
-    withdrawNickname: new WithdrawNicknameUseCase(roomRepository, notifier),
+    withdrawNickname: new WithdrawNicknameUseCase(roomRepository, sentGameRepository, notifier),
     withdrawWorldNickname: new WithdrawWorldNicknameUseCase(worldNicknames),
   });
 }
@@ -116,6 +119,7 @@ export function moderationUseCases({
   dilemmaRepository,
   roomRepository,
   gameRepository,
+  sentGameRepository,
   notifier,
   worldNicknames,
   translator,
@@ -131,7 +135,12 @@ export function moderationUseCases({
       translator,
       roomsForDilemmas({ roomRepository, gameRepository, notifier, clock }),
     ),
-    nicknames: roomNicknamesForModeration(roomRepository, notifier, worldNicknames),
+    nicknames: roomNicknamesForModeration(
+      roomRepository,
+      sentGameRepository,
+      notifier,
+      worldNicknames,
+    ),
     idGenerator,
     clock,
   };

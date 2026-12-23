@@ -114,6 +114,9 @@ export {
   SaveDilemmaResponseDto,
 } from './http/my-dilemmas.ts';
 export {
+  DeadlineTextDto,
+  GoOnTomorrowRequestDto,
+  GoOnTomorrowResponseDto,
   AMBIENCE_SETTINGS,
   DeadlineHoursDto,
   SentGamePredictionsDto,

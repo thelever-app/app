@@ -89,6 +89,18 @@ export const AMBIENCE_SETTINGS: Readonly<Record<z.infer<typeof AmbienceDto>, Amb
 /** At most 50 members, the sender too. */
 export const MAXIMUM_MEMBERS = 50;
 
+/**
+ * How the device of the sender says when a sent game closes, in its language and on its clock, as
+ * its message to the group says it («mañana a las 16:00»): the preview of the link says it too.
+ */
+export const DeadlineTextDto = z
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
+  // A chat shows it under the link of the app: nothing it would show other than it reads.
+  .refine((text) => withoutHiddenCharacters(text) === text, 'invisible or control characters');
+
 /** A round as the sender sets it: random, or of a specific dilemma; a sent game has no lobby. */
 const SentGameRoundDto = z.discriminatedUnion('origin', [
   z.strictObject({
@@ -125,17 +137,7 @@ export const SendGameRequestDto = z.strictObject({
    * Everyone when it does not say, as a device with the app from before sends it.
    */
   predictions: SentGamePredictionsDto.default('everyone'),
-  /**
-   * How the device of the sender says when it closes, in its language and on its clock, as its
-   * message to the group says it («mañana a las 16:00»): the preview of the link says it too.
-   */
-  deadlineText: z
-    .string()
-    .trim()
-    .min(1)
-    .max(60)
-    // A chat shows it under the link of the app: nothing it would show other than it reads.
-    .refine((text) => withoutHiddenCharacters(text) === text, 'invisible or control characters'),
+  deadlineText: DeadlineTextDto,
   /** The name the sender gives the game, if any: it shows with who sent it, and in its preview. */
   name: z
     .string()
@@ -159,6 +161,20 @@ export const SendGameResponseDto = z.strictObject({
   /** The id of its link: the only key to it. */
   sentGameId: z.string().min(1),
   deadlineAt: z.iso.datetime(),
+});
+
+/**
+ * POST /rooms/:roomId/game-for-tomorrow: once the game of the room has ended, whoever calls sends
+ * the group a game to go on tomorrow. The room sets the rest: who plays it and its settings.
+ */
+export const GoOnTomorrowRequestDto = z.strictObject({ deadlineText: DeadlineTextDto });
+
+/** The game for tomorrow of the room: the one just sent, or the one another player sent first. */
+export const GoOnTomorrowResponseDto = z.strictObject({
+  sentGameId: z.string().min(1),
+  deadlineAt: z.iso.datetime(),
+  /** Who sent it. */
+  senderNickname: z.string().min(1),
 });
 
 const MemberIdDto = z.string().min(1);
@@ -202,6 +218,11 @@ export const SentGameDto = z.strictObject({
       dilemmasLeft: z.number().int().nonnegative().nullable(),
     }),
   ),
+  /**
+   * The member whose nickname is kept for the device, which played with it in the room the game
+   * comes from: it claims it without choosing. Null otherwise, and once it claims one.
+   */
+  keptForYou: MemberIdDto.nullable(),
   /** The member the device claimed and its own part; null until it claims one. */
   you: z
     .strictObject({
@@ -371,13 +392,20 @@ export const SkipSentDilemmaRequestDto = z.strictObject({ dilemmaId: z.string().
 /** PUT /sent-games/:sentGameId/likes/:position: likes the dilemma of a reveal, or takes it back. */
 export const LikeSentDilemmaRequestDto = z.strictObject({ liked: z.boolean() });
 
-/** POST /sent-games/:sentGameId/shares: a member shared a reminder, or that the result is ready. */
-export const ShareSentGameRequestDto = z.strictObject({ what: z.enum(['reminder', 'result']) });
+/**
+ * POST /sent-games/:sentGameId/shares: a member shared its link, a reminder, or that the result is
+ * ready.
+ */
+export const ShareSentGameRequestDto = z.strictObject({
+  what: z.enum(['invitation', 'reminder', 'result']),
+});
 
 export type DeadlineHoursDto = z.infer<typeof DeadlineHoursDto>;
 export type SentGamePredictionsDto = z.infer<typeof SentGamePredictionsDto>;
 export type SendGameRequestDto = z.infer<typeof SendGameRequestDto>;
 export type SendGameResponseDto = z.infer<typeof SendGameResponseDto>;
+export type GoOnTomorrowRequestDto = z.infer<typeof GoOnTomorrowRequestDto>;
+export type GoOnTomorrowResponseDto = z.infer<typeof GoOnTomorrowResponseDto>;
 export type SentGameDto = z.infer<typeof SentGameDto>;
 export type SentGamePreviewResponseDto = z.infer<typeof SentGamePreviewResponseDto>;
 export type YourSentGamesResponseDto = z.infer<typeof YourSentGamesResponseDto>;

@@ -31,6 +31,7 @@ describe('MeteredUsage', () => {
         deadlineHours: 72,
         fromAnother: false,
         fromDilemma: null,
+        fromRoom: false,
       },
       { kind: 'sent-game-claimed', identity: 'TestLuisIdentity', sentGameId: 'TestSentGame' },
       { kind: 'sent-game-claimed', identity: 'TestMartaIdentity', sentGameId: 'TestSentGame' },

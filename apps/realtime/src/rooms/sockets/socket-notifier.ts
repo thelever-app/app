@@ -5,6 +5,7 @@ import {
   DilemmaUnlikedEvent,
   DilemmaRevealedEvent,
   GameStageChangedEvent,
+  GameForTomorrowSentEvent,
   HostChangedEvent,
   LobbyChangedEvent,
   RequestsToComeBackChangedEvent,
@@ -49,6 +50,7 @@ function messageFor(event: DomainEvent): ServerMessageDto | undefined {
  * player: a change of the lobby, and the changes of the rounds that redraw the screen.
  */
 const SENT_AS_STATE = [
+  GameForTomorrowSentEvent,
   LobbyChangedEvent,
   RequestsToComeBackChangedEvent,
   DilemmaRevealedEvent,
