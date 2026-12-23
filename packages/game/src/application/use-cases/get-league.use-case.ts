@@ -75,6 +75,8 @@ export interface LeagueView {
     readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     /** 7 days or more without answering: the day does not wait for them nor anyone predicts them. */
     readonly inactive: boolean;
+    /** They rest: nobody waits for them nor predicts them until they answer. */
+    readonly resting: boolean;
     /** The last day the member answered in the league, if any. */
     readonly lastAnsweredOn: string | null;
   }[];
@@ -147,7 +149,6 @@ export class GetLeagueUseCase {
     if (!you) throw new NotInTheLeagueError(identity);
     const now = this.#clock.now();
     const todayIs = dayOf(now, league.timeZone);
-    const playing = league.playingMemberIds(todayIs);
 
     const today = await daysOfLeague(league, todayIs, this.#days, this.#daily);
     const yesterday = await this.#days.findBetween(
@@ -174,6 +175,7 @@ export class GetLeagueUseCase {
     const todayViews: LeagueTodayView[] = [];
     for (const day of today) {
       const yourAnswer = day.answerOf(you.id);
+      const playing = league.playingMemberIds(todayIs, day.answeredMemberIds);
       todayViews.push({
         ambience: day.ambience,
         day: day.day,
@@ -204,11 +206,12 @@ export class GetLeagueUseCase {
       timeZone: league.timeZone,
       founderId: league.founderId,
       youId: you.id,
-      members: league.members.map(({ id, nickname, avatar, lastAnsweredOn }) => ({
+      members: league.members.map(({ id, nickname, avatar, lastAnsweredOn, resting }) => ({
         memberId: id,
         nickname,
         avatar,
-        inactive: !playing.includes(id),
+        inactive: league.isInactive(id, todayIs),
+        resting,
         lastAnsweredOn,
       })),
       takenOut:

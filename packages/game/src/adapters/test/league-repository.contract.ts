@@ -11,8 +11,8 @@ const FOUNDED_AT = new Date('2026-12-07T09:00:00.123Z');
 const JOINED_AT = new Date('2026-12-08T10:00:00.456Z');
 
 /**
- * «Los del insti», playing only the spicy dilemma, in Mexico City, founded by Ana, with Luis, who answered once, and Marta,
- * taken out: not the defaults, so a repository that loses them fails.
+ * «Los del insti», playing only the spicy dilemma, in Mexico City, founded by Ana, who rests, with Luis, who answered
+ * once, and Marta, taken out: not the defaults, so a repository that loses them fails.
  */
 export function league(id = 'TestLeagueId'): League {
   const founded = League.found({
@@ -41,6 +41,7 @@ export function league(id = 'TestLeagueId'): League {
   }
   founded.recordAnswer(`${id}-luis`, '2026-12-08');
   founded.takeOut(`TestAnaIdentity${id}`, `${id}-marta`);
+  founded.rest(`TestAnaIdentity${id}`);
   return founded;
 }
 

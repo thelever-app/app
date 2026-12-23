@@ -75,7 +75,7 @@ export class AnswerLeagueDayUseCase {
     if (!day.dilemma.optionIds.includes(vote)) {
       throw new OptionNotInDilemmaError(vote, day.dilemma.dilemmaId);
     }
-    const playingMemberIds = league.playingMemberIds(todayIs);
+    const playingMemberIds = league.playingMemberIds(todayIs, day.answeredMemberIds);
     day.answer({ memberId: member.id, vote, votePredictions, playingMemberIds, at: now });
     if (given === null) {
       const { underEighteen } = await this.#seals.sealFor(identity);

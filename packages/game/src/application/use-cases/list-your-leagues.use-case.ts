@@ -33,6 +33,8 @@ export interface YourLeague {
   readonly week: { readonly position: number; readonly points: number; readonly closed: boolean };
   /** The last day the device answered in the league, if it ever did. */
   readonly lastAnsweredOn: string | null;
+  /** Whether the device rests in the league, which does not wait for it. */
+  readonly resting: boolean;
 }
 
 /**
@@ -65,7 +67,6 @@ export class ListYourLeaguesUseCase {
       const member = league?.memberOf(identity);
       if (!league || !member) continue;
       const todayIs = dayOf(now, league.timeZone);
-      const playing = league.playingMemberIds(todayIs);
       const today = await daysOfLeague(league, todayIs, this.#days, this.#daily);
       const yesterday = await this.#days.findBetween(
         league.id,
@@ -82,16 +83,20 @@ export class ListYourLeaguesUseCase {
         leagueId: league.id,
         name: league.name,
         dailyDilemmas: league.dailyDilemmas,
-        today: today.map((day) => ({
-          ambience: day.ambience,
-          answered: day.answeredMemberIds.includes(member.id),
-          missing: playing.filter((memberId) => !day.answeredMemberIds.includes(memberId)).length,
-          toPredict: day
-            .stillToPredictBy(member.id, playing)
-            .flatMap(
-              (memberId) => league.members.find(({ id }) => id === memberId)?.nickname ?? [],
-            ),
-        })),
+        today: today.map((day) => {
+          const answered = day.answeredMemberIds;
+          const playing = league.playingMemberIds(todayIs, answered);
+          return {
+            ambience: day.ambience,
+            answered: answered.includes(member.id),
+            missing: playing.filter((memberId) => !answered.includes(memberId)).length,
+            toPredict: day
+              .stillToPredictBy(member.id, playing)
+              .flatMap(
+                (memberId) => league.members.find(({ id }) => id === memberId)?.nickname ?? [],
+              ),
+          };
+        }),
         endsAt: today[0]?.endsAt ?? null,
         revealReady,
         week: await placeOf(
@@ -103,6 +108,7 @@ export class ListYourLeaguesUseCase {
           today,
         ),
         lastAnsweredOn: member.lastAnsweredOn,
+        resting: member.resting,
       });
     }
     return yours;

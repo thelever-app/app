@@ -304,11 +304,46 @@ describe('a league', () => {
     });
   });
 
+  describe('a member who rests', () => {
+    it('does not play the day, stays in the league and comes back by answering', () => {
+      const league = founded();
+      join(league, 'Luis');
+
+      league.rest('luis-device');
+
+      expect(league.memberOf('luis-device')?.resting).toBe(true);
+      expect(league.playingMemberIds('2026-12-08')).toEqual(['ana']);
+      league.recordAnswer('luis', '2026-12-08');
+      expect(league.memberOf('luis-device')?.resting).toBe(false);
+      expect(league.playingMemberIds('2026-12-08')).toEqual(['ana', 'luis']);
+    });
+
+    it('still plays the dilemma of the day they had answered', () => {
+      const league = founded();
+      join(league, 'Luis');
+      join(league, 'Marta');
+      league.rest('luis-device');
+      league.rest('marta-device');
+
+      expect(league.playingMemberIds('2026-12-08', ['luis'])).toEqual(['ana', 'luis']);
+    });
+
+    it('is a member of the league', () => {
+      const league = founded();
+      join(league, 'Luis');
+      league.takeOut('ana-device', 'luis');
+
+      expect(() => league.rest('luis-device')).toThrow(NotInTheLeagueError);
+      expect(() => league.rest('nobody-device')).toThrow(NotInTheLeagueError);
+    });
+  });
+
   it('keeps everything through its snapshot', () => {
     const league = founded();
     join(league, 'Luis');
     league.recordAnswer('luis', '2026-12-08');
     league.takeOut('ana-device', 'luis');
+    league.rest('ana-device');
 
     const copy = League.fromSnapshot(league.toSnapshot());
 

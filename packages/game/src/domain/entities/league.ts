@@ -38,6 +38,8 @@ export interface LeagueMember {
   readonly joinedAt: Date;
   /** The last day the member answered in the league, if any. */
   readonly lastAnsweredOn: string | null;
+  /** Whether they rest: the league does not wait for them until they answer (glossary, «Descansar»). */
+  readonly resting: boolean;
 }
 
 export interface LeagueSnapshot {
@@ -61,6 +63,7 @@ interface MemberState {
   identity: IdVO;
   readonly joinedAt: Date;
   lastAnsweredOn: string | null;
+  resting: boolean;
   takenOut: boolean;
 }
 
@@ -153,6 +156,7 @@ export class League {
         identity: new IdVO(member.identity),
         joinedAt: new Date(member.joinedAt),
         lastAnsweredOn: member.lastAnsweredOn,
+        resting: member.resting,
         takenOut: member.takenOut,
       });
     }
@@ -298,22 +302,47 @@ export class League {
     this.#version++;
   }
 
-  /** The member answered the dilemma of that day. */
+  /**
+   * The member rests: they stay in the league with their points, and nobody waits for them nor
+   * predicts them until they answer a dilemma (glossary, «Descansar»).
+   */
+  rest(identity: string): void {
+    const member = this.#byIdentity(identity);
+    if (!member || member.takenOut) throw new NotInTheLeagueError(identity);
+    member.resting = true;
+    this.#version++;
+  }
+
+  /** The member answered the dilemma of that day, and no longer rests. */
   recordAnswer(memberId: string, day: string): void {
     const member = this.#members.get(memberId);
     if (!member) throw new NotInTheLeagueError(memberId);
     if (member.lastAnsweredOn === null || member.lastAnsweredOn < day) member.lastAnsweredOn = day;
+    member.resting = false;
     this.#version++;
   }
 
   /**
-   * The members who play that day: not those taken out, nor those who have not answered for 7
-   * days, counting from the day they joined if they never did.
+   * The members who play a daily dilemma of that day: not those taken out, nor those who have not
+   * answered for 7 days, counting from the day they joined if they never did, nor those who rest,
+   * unless they are among those who had answered that dilemma.
    */
-  playingMemberIds(day: string): readonly string[] {
+  playingMemberIds(day: string, answeredMemberIds: readonly string[] = []): readonly string[] {
     return [...this.#members.values()]
-      .filter((member) => !member.takenOut && !isInactive(member, day, this.#timeZone))
+      .filter(
+        (member) =>
+          !member.takenOut &&
+          !isInactive(member, day, this.#timeZone) &&
+          (!member.resting || answeredMemberIds.includes(member.id)),
+      )
       .map(({ id }) => id);
+  }
+
+  /** Whether that member has not answered for 7 days (glossary, «Miembro inactivo»). */
+  isInactive(memberId: string, day: string): boolean {
+    const member = this.#members.get(memberId);
+    if (!member) throw new NotInTheLeagueError(memberId);
+    return isInactive(member, day, this.#timeZone);
   }
 
   /** The last day anyone answered, or the day it was founded if nobody has. */
@@ -360,6 +389,7 @@ export class League {
       identity: new IdVO(identity),
       joinedAt: new Date(at),
       lastAnsweredOn: null,
+      resting: false,
       takenOut: false,
     });
   }
@@ -386,6 +416,7 @@ function memberOf(member: MemberState): LeagueMember {
     identity: member.identity.value,
     joinedAt: new Date(member.joinedAt),
     lastAnsweredOn: member.lastAnsweredOn,
+    resting: member.resting,
   };
 }
 

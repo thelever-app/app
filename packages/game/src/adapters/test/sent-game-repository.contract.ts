@@ -150,7 +150,7 @@ export function describeSentGameRepositoryContract(
       game.skip(luis, 'TestDilemma2', LATER);
       game.recordReport(ana, 'TestDilemma3', false);
       game.sitOut(ana, LATER);
-      game.takeOut(ana, game.members[2]!.id, LATER);
+      game.stopWaitingFor(ana, game.members[2]!.id, LATER);
       game.closeIfDeadlineEnded(new Date(SENT_AT.getTime() + 168 * HOUR));
 
       await repository.save(game);

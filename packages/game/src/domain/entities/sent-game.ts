@@ -7,12 +7,12 @@ import { DilemmaNotReportedAsOffensiveError } from '../errors/dilemma-not-report
 import { DilemmaNotRevealedError } from '../errors/dilemma-not-revealed.error.ts';
 import { DilemmaOutOfOrderError } from '../errors/dilemma-out-of-order.error.ts';
 import { DilemmaSkippedError } from '../errors/dilemma-skipped.error.ts';
-import { CannotTakeOutError } from '../errors/cannot-take-out.error.ts';
+import { CannotStopWaitingError } from '../errors/cannot-stop-waiting.error.ts';
 import { InvalidGameNameError } from '../errors/invalid-game-name.error.ts';
 import { InvalidRoomSettingError } from '../errors/invalid-room-setting.error.ts';
 import { NicknameInPlayError } from '../errors/nickname-in-play.error.ts';
 import { NotTheSenderError } from '../errors/not-the-sender.error.ts';
-import { TakenOutError } from '../errors/taken-out.error.ts';
+import { SomeoneElseAnsweredError } from '../errors/someone-else-answered.error.ts';
 import { NothingLeftToPlayError } from '../errors/nothing-left-to-play.error.ts';
 import { SittingOutError } from '../errors/sitting-out.error.ts';
 import { DilemmasMissingError } from '../errors/dilemmas-missing.error.ts';
@@ -147,8 +147,8 @@ export interface SentGameSnapshot {
     readonly skipped: readonly string[];
     /** Whether the member sits out: the group no longer waits for them. */
     readonly sittingOut: boolean;
-    /** Whether the sender took the member out, who sits out for good. */
-    readonly takenOut: boolean;
+    /** Whether they sit out because the sender stopped waiting for them. */
+    readonly stoppedWaiting: boolean;
     /** Whose device the nickname is kept for, while nobody claims it; null for none. */
     readonly keptFor: string | null;
     /** The avatar the device chose on claiming the nickname, over the one it was sent with. */
@@ -175,8 +175,8 @@ interface MemberState {
   readonly reports: Map<string, boolean>;
   readonly skipped: Set<string>;
   sittingOut: boolean;
-  /** Taken out by the sender: they sit out and cannot play again. */
-  takenOut: boolean;
+  /** The sender stopped waiting for them: they sit out until either of the two takes it back. */
+  stoppedWaiting: boolean;
 }
 
 /** A member as the game is sent: claimed, kept for a device, or free. */
@@ -378,7 +378,7 @@ export class SentGame {
         reports: new Map(),
         skipped: new Set(),
         sittingOut: false,
-        takenOut: false,
+        stoppedWaiting: false,
       });
     }
     game.#peopleInTheGap = peopleInTheGap(
@@ -579,27 +579,56 @@ export class SentGame {
     return this.#stateOf(memberId).sittingOut || this.nextPositionOf(memberId) === null;
   }
 
-  /** Whether the sender took the member out (glossary, «Sacar de la partida»). */
-  isTakenOut(memberId: string): boolean {
-    return this.#stateOf(memberId).takenOut;
+  /** Whether the sender stopped waiting for the member (glossary, «Dejar de esperar»). */
+  hasStoppedWaitingFor(memberId: string): boolean {
+    return this.#stateOf(memberId).stoppedWaiting;
   }
 
   /**
-   * The sender takes out a member still missing, while it is open (glossary, «Sacar de la
-   * partida»): the group no longer waits for them, what they answered stays and what they did not
-   * counts as did not vote; they cannot play again. If nobody else was missing, it closes.
+   * The sender stops waiting for a member still missing, while it is open (glossary, «Dejar de
+   * esperar»): what they answered stays and what they did not counts as did not vote, unless they
+   * play again. If nobody else was missing, it closes.
    */
-  takeOut(senderId: string, memberId: string, at: Date): void {
+  stopWaitingFor(senderId: string, memberId: string, at: Date): void {
     this.#ensureOpen(at);
     this.#ensureSender(senderId);
     if (memberId === this.#senderId || this.hasFinished(memberId)) {
-      throw new CannotTakeOutError(memberId);
+      throw new CannotStopWaitingError(memberId);
     }
     const member = this.#stateOf(memberId);
     member.sittingOut = true;
-    member.takenOut = true;
+    member.stoppedWaiting = true;
     this.#version += 1;
     this.#closeIfEveryoneFinished(at);
+  }
+
+  /**
+   * The sender waits again for a member they stopped waiting for, while it is open. Nothing changes
+   * for whoever plays, nor for whoever said they will not play, which only they take back.
+   */
+  waitAgainFor(senderId: string, memberId: string, at: Date): void {
+    this.#ensureOpen(at);
+    this.#ensureSender(senderId);
+    const member = this.#stateOf(memberId);
+    if (!member.stoppedWaiting) return;
+    member.sittingOut = false;
+    member.stoppedWaiting = false;
+    this.#version += 1;
+  }
+
+  /** Whether the member may delete it at that moment, as `ensureCanBeDeletedBy` says. */
+  canBeDeletedBy(memberId: string, at: Date): boolean {
+    return memberId === this.#senderId && !this.isClosedAt(at) && !this.#someoneElseAnswered();
+  }
+
+  /**
+   * Only the sender deletes it, for everyone, while it is open and nobody else has answered or
+   * skipped a dilemma (glossary, «Eliminar la partida»); from then on, they may close it.
+   */
+  ensureCanBeDeletedBy(memberId: string, at: Date): void {
+    this.#ensureOpen(at);
+    this.#ensureSender(memberId);
+    if (this.#someoneElseAnswered()) throw new SomeoneElseAnsweredError(this.id);
   }
 
   /**
@@ -628,7 +657,7 @@ export class SentGame {
     return (
       memberId !== this.#senderId &&
       member.identity !== null &&
-      !member.takenOut &&
+      !member.stoppedWaiting &&
       member.answers.size === 0 &&
       member.skipped.size === 0
     );
@@ -657,17 +686,23 @@ export class SentGame {
   sitOut(memberId: string, at: Date): void {
     this.#ensureOpen(at);
     if (this.dilemmasLeftOf(memberId) === 0) throw new NothingLeftToPlayError(memberId);
-    this.#stateOf(memberId).sittingOut = true;
+    const member = this.#stateOf(memberId);
+    member.sittingOut = true;
+    // Their own decision from now on: the sender cannot make the group wait for them again.
+    member.stoppedWaiting = false;
     this.#version += 1;
     this.#closeIfEveryoneFinished(at);
   }
 
-  /** The member who sat out plays again where they left it, while it is open. */
+  /**
+   * The member who sat out plays again where they left it, while it is open, and the group waits for
+   * them again, also when it was the sender who stopped waiting.
+   */
   playAgain(memberId: string, at: Date): void {
     this.#ensureOpen(at);
     const member = this.#stateOf(memberId);
-    if (member.takenOut) throw new TakenOutError(memberId);
     member.sittingOut = false;
+    member.stoppedWaiting = false;
     this.#version += 1;
   }
 
@@ -978,8 +1013,8 @@ export class SentGame {
     member.answers.clear();
     member.reports.clear();
     member.skipped.clear();
-    // Who was taken out stays out: forgetting them does not make the group wait for them again.
-    member.sittingOut = member.takenOut;
+    // Forgetting whoever the sender stopped waiting for does not make the group wait for them again.
+    member.sittingOut = member.stoppedWaiting;
     member.chosenAvatar = null;
     for (const other of this.#members.values()) {
       for (const [dilemmaId, answer] of other.answers) {
@@ -1016,7 +1051,7 @@ export class SentGame {
           .filter((dilemmaId) => member.skipped.has(dilemmaId)),
         avatar: { face: member.avatar.face, hair: member.avatar.hair, color: member.avatar.color },
         sittingOut: member.sittingOut,
-        takenOut: member.takenOut,
+        stoppedWaiting: member.stoppedWaiting,
         keptFor: member.keptFor?.value ?? null,
         chosenAvatar: member.chosenAvatar && {
           face: member.chosenAvatar.face,
@@ -1064,7 +1099,7 @@ export class SentGame {
         reports: new Map(member.reports.map(({ dilemmaId, offensive }) => [dilemmaId, offensive])),
         skipped: new Set(member.skipped),
         sittingOut: member.sittingOut,
-        takenOut: member.takenOut,
+        stoppedWaiting: member.stoppedWaiting,
       });
     }
     return game;
@@ -1087,6 +1122,12 @@ export class SentGame {
   #keepNothingFor(identity: string): void {
     const member = this.#keptFor(identity);
     if (member) member.keptFor = null;
+  }
+
+  #someoneElseAnswered(): boolean {
+    return [...this.#members.values()].some(
+      ({ id, answers, skipped }) => id !== this.#senderId && answers.size + skipped.size > 0,
+    );
   }
 
   #ensureSender(memberId: string): void {

@@ -12,6 +12,7 @@ import { SequentialRandomness } from '../../../adapters/in-memory/sequential-ran
 import { AdultsOnlySentGameError } from '../../../domain/errors/adults-only-sent-game.error.ts';
 import { InvalidRoomSettingError } from '../../../domain/errors/invalid-room-setting.error.ts';
 import { NotAMemberError } from '../../../domain/errors/not-a-member.error.ts';
+import { SomeoneElseAnsweredError } from '../../../domain/errors/someone-else-answered.error.ts';
 import { NotTheSenderError } from '../../../domain/errors/not-the-sender.error.ts';
 import { SentGameNotFoundError } from '../../../domain/errors/sent-game-not-found.error.ts';
 import type { Seal } from '../../../domain/vos/answer.vo.ts';
@@ -31,7 +32,9 @@ import { LetGoOfNicknameUseCase } from '../../use-cases/let-go-of-nickname.use-c
 import { ListYourSentGamesUseCase } from '../../use-cases/list-your-sent-games.use-case.ts';
 import { PlayAgainUseCase } from '../../use-cases/play-again.use-case.ts';
 import { SitOutUseCase } from '../../use-cases/sit-out.use-case.ts';
-import { TakeOutUseCase } from '../../use-cases/take-out.use-case.ts';
+import { StopWaitingUseCase } from '../../use-cases/stop-waiting.use-case.ts';
+import { WaitAgainUseCase } from '../../use-cases/wait-again.use-case.ts';
+import { DeleteSentGameUseCase } from '../../use-cases/delete-sent-game.use-case.ts';
 import { CloseNowUseCase } from '../../use-cases/close-now.use-case.ts';
 import { RecordSentGameShareUseCase } from '../../use-cases/record-sent-game-share.use-case.ts';
 import { ReportSentDilemmaUseCase } from '../../use-cases/report-sent-dilemma.use-case.ts';
@@ -105,7 +108,9 @@ function arrange() {
     letGo: new LetGoOfNicknameUseCase(repository, clock),
     sitOut: new SitOutUseCase(repository, clock, usage),
     playAgain: new PlayAgainUseCase(repository, clock),
-    takeOut: new TakeOutUseCase(repository, clock, usage),
+    stopWaiting: new StopWaitingUseCase(repository, clock, usage),
+    waitAgain: new WaitAgainUseCase(repository, clock),
+    remove: new DeleteSentGameUseCase(repository, clock),
     closeNow: new CloseNowUseCase(repository, clock, usage),
   };
 }
@@ -899,33 +904,89 @@ describe('Managing a sent game', () => {
     expect(preview?.name).toBe('Cena del viernes');
   });
 
-  it('lets the sender take out a member still missing, who sees it and cannot play again', async () => {
+  it('lets the sender stop waiting for a member still missing, who sees it, and wait again', async () => {
     const arranged = arrange();
     const { sentGameId } = await anaSends(arranged);
     const luis = await memberIdOf(arranged, sentGameId, 'Luis');
     await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+    const seenBy = (identity: string) =>
+      arranged.get.execute({ identity, sentGameId, language: 'es' });
+    const manage = { identity: 'TestAnaIdentity', sentGameId, memberId: luis };
 
-    await arranged.takeOut.execute({ identity: 'TestAnaIdentity', sentGameId, memberId: luis });
+    await arranged.stopWaiting.execute(manage);
 
-    const ana = await arranged.get.execute({
-      identity: 'TestAnaIdentity',
-      sentGameId,
-      language: 'es',
-    });
-    const taken = await arranged.get.execute({
-      identity: 'TestLuisIdentity',
-      sentGameId,
-      language: 'es',
-    });
+    const ana = await seenBy('TestAnaIdentity');
+    const stopped = await seenBy('TestLuisIdentity');
     expect(ana.members.find(({ memberId }) => memberId === luis)).toMatchObject({
       finished: true,
+      sittingOut: true,
+      stoppedWaiting: true,
       dilemmasLeft: 5,
     });
-    expect(taken.members.every(({ dilemmasLeft }) => dilemmasLeft === null)).toBe(true);
-    expect(taken.you).toMatchObject({ takenOut: true, sittingOut: true });
+    expect(
+      stopped.members.every(
+        ({ dilemmasLeft, stoppedWaiting }) => dilemmasLeft === null && stoppedWaiting === null,
+      ),
+    ).toBe(true);
+    expect(stopped.members.find(({ memberId }) => memberId === luis)?.sittingOut).toBe(true);
+    expect(stopped.you).toMatchObject({ stoppedWaiting: true, sittingOut: true });
     await expect(
-      arranged.takeOut.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis }),
+      arranged.stopWaiting.execute({ ...manage, identity: 'TestLuisIdentity' }),
     ).rejects.toThrow(NotTheSenderError);
+
+    await arranged.waitAgain.execute(manage);
+
+    expect((await seenBy('TestLuisIdentity')).you).toMatchObject({
+      stoppedWaiting: false,
+      sittingOut: false,
+    });
+  });
+
+  it('lets the sender delete it only while nobody else has answered', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const luis = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
+    await finishes(arranged, sentGameId, 'TestAnaIdentity');
+    const canDelete = async (identity: string) =>
+      (await arranged.get.execute({ identity, sentGameId, language: 'es' })).canDelete;
+
+    expect(await canDelete('TestAnaIdentity')).toBe(true);
+    expect(await canDelete('TestLuisIdentity')).toBe(false);
+    await expect(
+      arranged.remove.execute({ identity: 'TestLuisIdentity', sentGameId }),
+    ).rejects.toThrow(NotTheSenderError);
+    await arranged.remove.execute({ identity: 'TestAnaIdentity', sentGameId });
+
+    expect(await arranged.repository.findById(sentGameId)).toBeUndefined();
+    expect(await arranged.yours.execute({ identity: 'TestLuisIdentity' })).toEqual([]);
+
+    const another = await anaSends(arranged);
+    const luisThere = await memberIdOf(arranged, another.sentGameId, 'Luis');
+    await arranged.claim.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId: another.sentGameId,
+      memberId: luisThere,
+    });
+    await finishes(arranged, another.sentGameId, 'TestLuisIdentity');
+    await expect(
+      arranged.remove.execute({ identity: 'TestAnaIdentity', sentGameId: another.sentGameId }),
+    ).rejects.toThrow(SomeoneElseAnsweredError);
+  });
+
+  it('does not ask on the home the sender who sits out to vote, who still manages it', async () => {
+    const arranged = arrange();
+    await anaSends(arranged);
+    const [before] = await arranged.yours.execute({ identity: 'TestAnaIdentity' });
+
+    await arranged.sitOut.execute({
+      identity: 'TestAnaIdentity',
+      sentGameId: before!.sentGameId,
+    });
+
+    const [listed] = await arranged.yours.execute({ identity: 'TestAnaIdentity' });
+    expect(before?.state).toBe('your-turn');
+    expect(listed?.state).toBe('waiting');
   });
 
   it('shows on the home of who sits out the result of the game, once out', async () => {

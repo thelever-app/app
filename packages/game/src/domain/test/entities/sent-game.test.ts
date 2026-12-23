@@ -10,11 +10,11 @@ import { DuplicateNicknameError } from '../../errors/duplicate-nickname.error.ts
 import { InvalidDeadlineError } from '../../errors/invalid-deadline.error.ts';
 import { InvalidRoomSettingError } from '../../errors/invalid-room-setting.error.ts';
 import { MemberClaimedError } from '../../errors/member-claimed.error.ts';
-import { CannotTakeOutError } from '../../errors/cannot-take-out.error.ts';
 import { InvalidGameNameError } from '../../errors/invalid-game-name.error.ts';
 import { NicknameInPlayError } from '../../errors/nickname-in-play.error.ts';
+import { CannotStopWaitingError } from '../../errors/cannot-stop-waiting.error.ts';
+import { SomeoneElseAnsweredError } from '../../errors/someone-else-answered.error.ts';
 import { NotTheSenderError } from '../../errors/not-the-sender.error.ts';
-import { TakenOutError } from '../../errors/taken-out.error.ts';
 import { NothingLeftToPlayError } from '../../errors/nothing-left-to-play.error.ts';
 import { SittingOutError } from '../../errors/sitting-out.error.ts';
 import { NotEnoughPlayersError } from '../../errors/not-enough-players.error.ts';
@@ -524,33 +524,103 @@ describe('A sent game', () => {
       expect(() => named('  ')).toThrow(InvalidGameNameError);
     });
 
-    it('lets only the sender take out a member still missing, who cannot play again', () => {
+    it('lets only the sender stop waiting for a member still missing, who keeps what they answered', () => {
       const game = sentGame();
       everyoneClaims(game);
       answerNominal(game, 'Luis', 'TestDilemma1');
       finishNominal(game, 'Pablo');
 
-      expect(() => game.takeOut('Marta', 'Luis', LATER)).toThrow(NotTheSenderError);
-      expect(() => game.takeOut('Ana', 'Ana', LATER)).toThrow(CannotTakeOutError);
-      expect(() => game.takeOut('Ana', 'Pablo', LATER)).toThrow(CannotTakeOutError);
-      game.takeOut('Ana', 'Luis', LATER);
+      expect(() => game.stopWaitingFor('Marta', 'Luis', LATER)).toThrow(NotTheSenderError);
+      expect(() => game.stopWaitingFor('Ana', 'Ana', LATER)).toThrow(CannotStopWaitingError);
+      expect(() => game.stopWaitingFor('Ana', 'Pablo', LATER)).toThrow(CannotStopWaitingError);
+      game.stopWaitingFor('Ana', 'Luis', LATER);
 
-      expect(game.isTakenOut('Luis')).toBe(true);
+      expect(game.hasStoppedWaitingFor('Luis')).toBe(true);
+      expect(game.isSittingOut('Luis')).toBe(true);
       expect(game.missingMemberIds).toEqual(['Ana', 'Marta']);
       expect(game.answersOf('Luis')).toHaveLength(1);
-      expect(game.canLetGoOfNickname('Luis')).toBe(false);
-      expect(() => game.playAgain('Luis', LATER)).toThrow(TakenOutError);
       expect(() => answerNominal(game, 'Luis', 'TestDilemma2')).toThrow(SittingOutError);
     });
 
-    it('closes once the sender takes out the last member missing', () => {
+    it('waits again for the member the sender stopped waiting for once they play again', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      answerNominal(game, 'Luis', 'TestDilemma1');
+      game.stopWaitingFor('Ana', 'Luis', LATER);
+
+      game.playAgain('Luis', LATER);
+
+      expect(game.hasStoppedWaitingFor('Luis')).toBe(false);
+      expect(game.missingMemberIds).toContain('Luis');
+      expect(game.nextPositionOf('Luis')).toBe(1);
+    });
+
+    it('lets only the sender wait again for a member they stopped waiting for', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      game.stopWaitingFor('Ana', 'Luis', LATER);
+
+      expect(() => game.waitAgainFor('Marta', 'Luis', LATER)).toThrow(NotTheSenderError);
+      game.waitAgainFor('Ana', 'Luis', LATER);
+
+      expect(game.hasStoppedWaitingFor('Luis')).toBe(false);
+      expect(game.missingMemberIds).toContain('Luis');
+      expect(() => game.waitAgainFor('Ana', 'Luis', AFTER_THE_DEADLINE)).toThrow(
+        SentGameClosedError,
+      );
+    });
+
+    it('does not wait again for a member who said they will not play', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      game.sitOut('Luis', LATER);
+      game.stopWaitingFor('Ana', 'Marta', LATER);
+      game.sitOut('Marta', LATER);
+
+      game.waitAgainFor('Ana', 'Luis', LATER);
+      game.waitAgainFor('Ana', 'Marta', LATER);
+
+      expect(game.missingMemberIds).toEqual(['Ana', 'Pablo']);
+    });
+
+    it('closes once the sender stops waiting for the last member missing', () => {
       const game = sentGame();
       everyoneClaims(game);
       for (const memberId of ['Ana', 'Marta', 'Pablo']) finishNominal(game, memberId);
 
-      game.takeOut('Ana', 'Luis', LATER);
+      game.stopWaitingFor('Ana', 'Luis', LATER);
 
       expect(game.closing).toEqual({ at: LATER, by: 'everyone' });
+    });
+
+    it('can be deleted only by the sender, while it is open and nobody else has answered', () => {
+      const game = sentGame();
+      everyoneClaims(game);
+      finishNominal(game, 'Ana');
+
+      expect(game.canBeDeletedBy('Ana', LATER)).toBe(true);
+      expect(() => game.ensureCanBeDeletedBy('Ana', LATER)).not.toThrow();
+      expect(game.canBeDeletedBy('Luis', LATER)).toBe(false);
+      expect(() => game.ensureCanBeDeletedBy('Luis', LATER)).toThrow(NotTheSenderError);
+      expect(game.canBeDeletedBy('Ana', AFTER_THE_DEADLINE)).toBe(false);
+      expect(() => game.ensureCanBeDeletedBy('Ana', AFTER_THE_DEADLINE)).toThrow(
+        SentGameClosedError,
+      );
+    });
+
+    it('can no longer be deleted once someone else answered or skipped a dilemma', () => {
+      const answered = sentGame();
+      everyoneClaims(answered);
+      answerNominal(answered, 'Luis', 'TestDilemma1');
+      const skipped = sentGame();
+      everyoneClaims(skipped);
+      skipped.recordReport('Marta', 'TestDilemma1', true);
+      skipped.skip('Marta', 'TestDilemma1', LATER);
+
+      for (const game of [answered, skipped]) {
+        expect(game.canBeDeletedBy('Ana', LATER)).toBe(false);
+        expect(() => game.ensureCanBeDeletedBy('Ana', LATER)).toThrow(SomeoneElseAnsweredError);
+      }
     });
 
     it('lets only the sender close it now, for everyone', () => {
@@ -731,14 +801,14 @@ describe('A sent game', () => {
     expect(game.memberOf('TestLuisIdentity')?.id).toBe('Luis');
   });
 
-  it('keeps out a member who was taken out when their player deletes their data', () => {
+  it('does not wait again for a member the sender stopped waiting for when their player deletes their data', () => {
     const game = sentGame();
     game.claim('Luis', 'TestLuisIdentity', false);
-    game.takeOut('Ana', 'Luis', LATER);
+    game.stopWaitingFor('Ana', 'Luis', LATER);
 
     game.forget('TestLuisIdentity');
 
-    expect(game.isTakenOut('Luis')).toBe(true);
+    expect(game.hasStoppedWaitingFor('Luis')).toBe(true);
     expect(game.isSittingOut('Luis')).toBe(true);
     expect(game.missingMemberIds).not.toContain('Luis');
   });
@@ -749,11 +819,11 @@ describe('A sent game', () => {
     answerNominal(game, 'Ana', 'TestDilemma1');
     game.sitOut('Ana', LATER);
     game.claim('Marta', 'TestMartaIdentity', false, new AvatarVO('face-07', 'hair-07', 'coral'));
-    game.takeOut('Ana', 'Marta', LATER);
+    game.stopWaitingFor('Ana', 'Marta', LATER);
     game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
 
     expect(game.toSnapshot().members[0]?.sittingOut).toBe(true);
-    expect(game.toSnapshot().members[2]?.takenOut).toBe(true);
+    expect(game.toSnapshot().members[2]?.stoppedWaiting).toBe(true);
     expect(SentGame.restore(game.toSnapshot()).toSnapshot()).toEqual(game.toSnapshot());
   });
 });
