@@ -363,7 +363,7 @@ Feature: Play the daily dilemma with the league
     @ui
     Scenario: The founder takes a member out of the league
       When "Ana" takes "Luis" out of the league
-      Then "Luis" is told that "Ana" took them out of the league
+      Then "Luis" is told that they are no longer in the league and that "Ana" can bring them back
       And "Luis" cannot join the league again from its link
       And "Luis" is not in the ranking of the week
 
@@ -386,6 +386,64 @@ Feature: Play the daily dilemma with the league
       Given "Luis" joined the league before "Marta"
       When "Ana" leaves the league
       Then "Luis" is the founder of the league
+
+    Scenario: A member who left comes back with no points
+      Given "Luis" got 60 points on Monday and 40 points on Tuesday in the league
+      And "Luis" left the league
+      When "Luis" joins the league again from its link
+      Then "Luis" has 0 points in the ranking of the week
+
+    @ui
+    Scenario: The last member deletes the league
+      Given "Luis" and "Marta" left the league
+      When "Ana" deletes the league
+      Then the league is deleted
+      And its link says that the league is no longer there
+
+  Rule: Resting
+
+    Background:
+      Given the league "Los del insti" of "Ana" with "Luis" and "Marta"
+
+    @ui
+    Scenario: The league does not wait for a member who rests
+      Given "Marta" rests in the league
+      When "Luis" answers today's dilemma in the league
+      Then "Luis" sees that "Ana" is missing
+      And does not see "Marta" as missing
+
+    @ui
+    Scenario: Nobody predicts a member who rests
+      Given "Marta" rests in the league
+      When "Luis" votes today's dilemma in the league
+      Then "Luis" predicts the vote of "Ana" only
+
+    @ui
+    Scenario: A member who rests comes back by answering
+      Given "Luis" rests in the league
+      When "Luis" answers today's dilemma in the league
+      Then "Luis" no longer rests in the league
+
+    Scenario: A member who rests keeps their points
+      Given "Luis" got 60 points on Monday and 40 points on Tuesday in the league
+      When "Luis" rests in the league
+      Then "Luis" has 100 points in the ranking of the week
+
+    Scenario: A dilemma already answered counts after resting
+      Given "Luis" has answered today's dilemma in the league
+      When "Luis" rests in the league
+      And "Marta" votes today's dilemma in the league
+      Then "Marta" predicts the votes of "Ana" and "Luis"
+
+    @ui
+    Scenario: The home does not ask a member who rests to answer
+      Given "Luis" rests in the league
+      When "Luis" goes to the home
+      Then the home shows that "Luis" rests in "Los del insti"
+
+    Scenario: The daily reminder does not name a league where the player rests
+      Given "Luis" rests in the league
+      Then no league waits for "Luis" today
 
   Rule: What is kept
 
