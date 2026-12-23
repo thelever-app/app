@@ -174,6 +174,8 @@ export interface AcceptanceLeaguesParts {
   /** The world ranking, which Moderation and the data of a player reach too. */
   readonly worldPoints: InMemoryWorldPointsRepository;
   readonly worldNicknames: InMemoryWorldNicknameRepository;
+  /** The product analytics count a vote given alone, as daily-dilemma.endpoints.ts does. */
+  readonly votedAlone: (identity: string, ambience: DailyAmbience) => Promise<void>;
 }
 
 /** The id of the daily dilemma of that ambience and day, as the scenarios schedule them. */
@@ -449,6 +451,7 @@ export class AcceptanceLeagues {
       underEighteen: await this.#underEighteen(user),
       timeZone: this.#timeZoneOf(user),
     });
+    await this.#parts.votedAlone(this.#parts.identityOf(user), ambience);
     this.#reminderOffers.set(user, offerReminder);
   }
 

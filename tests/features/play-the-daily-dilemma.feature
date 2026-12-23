@@ -89,6 +89,17 @@ Feature: Daily dilemma
     And the vote still counts in the world result
 
   @ui
+  Scenario: Voting the daily dilemma alone is counted in the product analytics
+    When the player votes today's dilemma
+    Then the product analytics counts that the player voted the classic daily dilemma alone
+    And it says neither what the player voted nor which dilemma
+
+  Scenario: Voting the daily dilemma alone is not counted for a player who objects to product analytics
+    Given the player objects to product analytics in the settings
+    When the player votes today's dilemma
+    Then the product analytics counts no vote alone of the player
+
+  @ui
   Scenario: Voting needs the game consent
     Given the player withdrew the game consent
     When the player tries to vote today's dilemma

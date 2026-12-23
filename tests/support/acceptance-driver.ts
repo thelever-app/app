@@ -333,6 +333,7 @@ import {
   type TitleDto,
 } from '@thelever-app/protocol';
 import type {
+  AnalyticsEventKind,
   AnswerStepsView,
   Ambience,
   AmbienceCardView,
@@ -4863,6 +4864,9 @@ export class AcceptanceDriver implements GameDriver {
 
   /** The first page of what the room server answers the catalog with, in Spanish. */
   async catalogSeenBy(player: string, search: CatalogSearch = {}): Promise<CatalogRowView[]> {
+    const { identity } = this.#playerCalled(player);
+    // What the device tells the room server as the catalog opens, as catalog.endpoints.ts receives it.
+    await this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'catalog-opened' } });
     const { dilemmas } = await this.#explore(player, search);
     return dilemmas.map((row) => ({
       dilemmaId: row.dilemmaId,
@@ -5024,6 +5028,7 @@ export class AcceptanceDriver implements GameDriver {
         optionId,
         fromCatalog,
       });
+      await this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'catalog-voted-alone' } });
       await new GetWorldResultUseCase(this.#dilemmaRepository, this.#worldResults).execute({
         publicId: dilemma.publicId,
         optionId,
@@ -5038,6 +5043,10 @@ export class AcceptanceDriver implements GameDriver {
       if (error instanceof DilemmaOnlyForAdultsError) return false;
       throw error;
     }
+  }
+
+  async comeBackToTheCatalogFromADilemma(): Promise<void> {
+    throw new Error('Only the device knows that it goes back: the scenario must be @screen');
   }
 
   async reportFromTheCatalog(player: string, dilemmaId: string): Promise<ReportedDilemma> {
@@ -5989,6 +5998,14 @@ export class AcceptanceDriver implements GameDriver {
       if (fact.kind === 'install-accepted') return ['accepted' as const];
       return [];
     });
+  }
+
+  async factsCountedOf(
+    user: string,
+    kinds: readonly AnalyticsEventKind[],
+  ): Promise<readonly Readonly<Record<string, unknown>>[]> {
+    const events = await this.#analyticsEvents.ofIdentity(this.#playerCalled(user).identity);
+    return events.flatMap(({ fact }) => (kinds.includes(fact.kind) ? [{ ...fact }] : []));
   }
 
   async feedbackOffersCountedOf(user: string): Promise<readonly FeedbackOfferMoment[]> {
@@ -7460,6 +7477,11 @@ export class AcceptanceDriver implements GameDriver {
     ),
     worldPoints: this.#worldPoints,
     worldNicknames: this.#worldNicknames,
+    votedAlone: (identity, ambience) =>
+      this.#recordAnalyticsEvent.execute({
+        identity,
+        fact: { kind: 'daily-voted-alone', ambience },
+      }),
     teachModeration: (dilemmaId, text) => this.#moderationCatalog.learn(dilemmaId, text),
   });
 

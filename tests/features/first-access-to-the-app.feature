@@ -146,6 +146,13 @@ Feature: First access to the app
     When the user opens the app from a link with the source "cartel", the campaign "bares" and the content "tinder"
     Then the first visit is recorded with that source, that campaign and that content
 
+  @ui @screen
+  Scenario: The first visit from the invitation to a room records that it came from a room
+    Given a device that has never used TheLever
+    And an invitation link to an existing room
+    When the user opens the invitation link
+    Then the first visit is recorded as coming from the invitation to a room
+
   @ui
   Scenario: A user under the minimum age stays blocked on that device
     Given a device in the EEA where the user declared an age of 15

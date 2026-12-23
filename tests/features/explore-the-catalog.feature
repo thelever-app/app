@@ -151,6 +151,28 @@ Feature: Explore the catalog
     Then the player votes it alone in the app
 
   @ui
+  Scenario: Opening the catalog is counted in the product analytics
+    When the player opens the catalog
+    Then the product analytics counts that the player opened the catalog once
+
+  @ui @screen
+  Scenario: Coming back from a dilemma does not count as opening the catalog again
+    When the player opens a dilemma of the catalog and goes back to the list
+    Then the product analytics counts that the player opened the catalog once
+
+  @ui
+  Scenario: Voting a dilemma alone from the catalog is counted in the product analytics
+    When the player chooses to vote a dilemma alone from its detail
+    Then the product analytics counts that the player voted alone in the catalog
+    And it says neither what the player voted nor which dilemma
+
+  Scenario: The use of the catalog is not counted for a player who objects to product analytics
+    Given the player objects to product analytics in the settings
+    When the player opens the catalog
+    And the player chooses to vote a dilemma alone from its detail
+    Then the product analytics counts nothing about the catalog for the player
+
+  @ui
   Scenario: The player sees their own public dilemmas marked in the catalog
     Given a public dilemma of the player in the general catalog
     When the player opens the catalog
