@@ -158,7 +158,7 @@ async function save(db: Transaction<GameTables>, snapshot: SentGameSnapshot): Pr
         avatar_color: member.avatar.color,
         identity: member.identity,
         sitting_out: member.sittingOut,
-        taken_out: member.takenOut,
+        taken_out: member.stoppedWaiting,
         kept_for: member.keptFor,
         chosen_avatar_face: member.chosenAvatar?.face ?? null,
         chosen_avatar_hair: member.chosenAvatar?.hair ?? null,
@@ -303,7 +303,7 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
         ),
         skipped: own.filter(({ skipped }) => skipped).map(({ dilemma_id }) => dilemma_id),
         sittingOut: member.sitting_out,
-        takenOut: member.taken_out,
+        stoppedWaiting: member.taken_out,
         keptFor: member.kept_for,
         chosenAvatar:
           member.chosen_avatar_face === null ||

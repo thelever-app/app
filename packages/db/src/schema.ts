@@ -457,7 +457,7 @@ export interface Database {
     identity: string | null;
     /** Whether the member sits out: the group no longer waits for them. */
     sitting_out: boolean;
-    /** Whether the sender took the member out, who cannot play again. */
+    /** Whether they sit out because the sender stopped waiting for them. */
     taken_out: boolean;
     /** Whose device the nickname is kept for, while nobody claims it. */
     kept_for: string | null;
@@ -568,6 +568,8 @@ export interface Database {
     joined_at: Date;
     last_answered_on: string | null;
     taken_out: boolean;
+    /** Whether they rest: the league does not wait for them until they answer. */
+    resting: boolean;
   };
   league_days: {
     league_id: string;
