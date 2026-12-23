@@ -11,7 +11,7 @@ import { type Kysely, type RawBuilder, sql } from 'kysely';
 import type { DilemmasTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 import {
-  compromisingNow,
+  hasContent,
   hasTag,
   matching,
   matchesTyped,
@@ -51,17 +51,7 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
     const rows = await matching(this.#connection(), criteria)
       .leftJoin(played, (join) => join.onRef('played.id', '=', 'dilemmas.id'))
       .$if(!criteria.includeGap, (query) => query.where('dilemma_versions.has_gap', '=', false))
-      .$if(criteria.content.age !== 'any', (query) =>
-        query.where(
-          'dilemma_versions.minimum_age',
-          '=',
-          criteria.content.age === 'adults-only' ? 18 : 16,
-        ),
-      )
-      .$if(criteria.content.compromising === 'yes', (query) => query.where(compromisingNow()))
-      .$if(criteria.content.compromising === 'no', (query) =>
-        query.where(sql<boolean>`not ${compromisingNow()}`),
-      )
+      .where(hasContent(criteria.content))
       .$if(criteria.excludedIds.length > 0, (query) =>
         query.where(sql<boolean>`dilemmas.id <> all(${[...criteria.excludedIds]}::text[])`),
       )

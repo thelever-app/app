@@ -68,13 +68,13 @@ describe('PostgresCatalogQueries', () => {
     const repository = new PostgresDilemmaRepository(db);
     const microseconds = { 'dlm-1': '100', 'dlm-2': '900', 'dlm-3': '500' };
     for (const [id, micros] of Object.entries(microseconds)) {
-      await repository.save(inExploration(id));
+      await repository.save(inTheCatalog(id));
       await sql`update dilemmas set created_at = ${`2026-12-23 10:00:00.123${micros}+00`}::timestamptz
         where id = ${id}`.execute(db);
     }
     const queries = new PostgresCatalogQueries(db);
     const criteria = {
-      status: 'in-exploration',
+      status: 'in-catalog',
       language: 'es',
       maximumMinimumAge: 18,
       order: 'newest',
@@ -90,7 +90,7 @@ describe('PostgresCatalogQueries', () => {
   });
 });
 
-function inExploration(id: string): Dilemma {
+function inTheCatalog(id: string): Dilemma {
   return Dilemma.restore({
     id,
     publicId: `${id}PublicId`,
@@ -111,7 +111,7 @@ function inExploration(id: string): Dilemma {
       compromising: false,
       scale: 'everyday',
       fixedOrder: false,
-      status: 'in-exploration',
+      status: 'in-catalog',
     },
   });
 }

@@ -1,5 +1,6 @@
 import {
   type Category,
+  type DilemmaContent,
   type DilemmaCriteria,
   type DilemmaSummary,
   type DilemmaType,
@@ -140,6 +141,29 @@ export function compromisingNow(): RawBuilder<boolean> {
           and later_original.number > original_now.number
       )
   ))`;
+}
+
+/** Whether the version of the dilemma is of the content asked. */
+export function hasContent({ age, compromising }: DilemmaContent): RawBuilder<boolean> {
+  const conditions = [
+    ...(age === 'any'
+      ? []
+      : [sql`dilemma_versions.minimum_age = ${age === 'adults-only' ? 18 : 16}`]),
+    ...(compromising === 'any'
+      ? []
+      : [compromising === 'yes' ? compromisingNow() : sql`not ${compromisingNow()}`]),
+  ];
+  return conditions.length === 0
+    ? sql<boolean>`true`
+    : sql<boolean>`(${sql.join(conditions, sql` and `)})`;
+}
+
+/** Whether the dilemma is none of those played, nor another language of one, whatever its status. */
+export function notPlayed(playedIds: readonly string[]): RawBuilder<boolean> {
+  return sql<boolean>`coalesce(dilemmas.translation_of, dilemmas.id) not in (
+    select coalesce(played.translation_of, played.id) from dilemmas as played
+    where played.id = any(${[...playedIds]}::text[])
+  )`;
 }
 
 /** Whether a tag of the version of the dilemma, as search_text leaves it, holds the condition. */
