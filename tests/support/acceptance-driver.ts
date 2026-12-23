@@ -312,6 +312,7 @@ import {
   respond,
 } from '@thelever-app/site';
 import {
+  InMemoryCatalogQueries,
   InMemoryCuratedCatalog,
   InMemoryDailyRequests,
   InMemoryDailySchedule,
@@ -1106,7 +1107,7 @@ export class AcceptanceDriver implements GameDriver {
   /** How many games of other players the scenario made up. */
   #gamesOfOthers = 0;
   readonly #exploreCatalog = new ExploreCatalogUseCase(
-    this.#dilemmaRepository,
+    new InMemoryCatalogQueries(this.#dilemmaRepository, this.#playedDilemmas),
     this.#dilemmaRepository,
     this.#playedDilemmas,
   );
@@ -4718,7 +4719,7 @@ export class AcceptanceDriver implements GameDriver {
    */
   async #firstOfTheCatalogNotCreatedBy(identity: string): Promise<string> {
     const { dilemmas } = await new ExploreCatalogUseCase(
-      this.#dilemmaRepository,
+      new InMemoryCatalogQueries(this.#dilemmaRepository, this.#playedDilemmas),
       this.#dilemmaRepository,
       this.#playedDilemmas,
     ).execute({ identity, language: 'es', underEighteen: false, order: 'best', size: 50 });
