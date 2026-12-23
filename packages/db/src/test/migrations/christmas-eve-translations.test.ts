@@ -118,6 +118,12 @@ describe('the migration that puts right the dilemma of Christmas Eve in German a
         },
       });
       expect(after.version.text).not.toBe(before.version.text);
+      // The daily dilemma finds it by the version of the original it translates.
+      const played = await repository.findTranslation(
+        { dilemmaId: 'dlm-1774', version: 1 },
+        language,
+      );
+      expect(played?.toSnapshot()).toEqual(after);
       expect((await repository.findVersion(id, 1))?.toSnapshot().version.text).toBe(
         before.version.text,
       );
