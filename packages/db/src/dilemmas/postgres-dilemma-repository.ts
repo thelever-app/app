@@ -3,6 +3,7 @@ import {
   CATALOG_ID_PATTERN,
   type Creator,
   Dilemma,
+  DilemmaChangedMeanwhileError,
   type DilemmaRepository,
   type DilemmaSnapshot,
   hasGap,
@@ -44,7 +45,12 @@ type Row = Selectable<DilemmasTables['dilemmas']> &
     readonly rejection_decided_at: Date | null;
     /** Only where the changes in review were asked for, and only if there are any. */
     readonly pending?: VersionSnapshot | null;
+    /** Only where the current version was asked for: another one each time the dilemma is saved. */
+    readonly revision?: string;
   };
+
+/** The transaction that wrote the row last, which PostgreSQL keeps in every row. */
+const REVISION = sql<string>`dilemmas.xmin::text`;
 
 /** The rows of a version as the dilemma they make, with its changes in review if they were read. */
 function dilemmaOf(row: Row): Dilemma {
@@ -90,11 +96,14 @@ function dilemmaOf(row: Row): Dilemma {
           }),
       ...(args === undefined ? {} : { arguments: args }),
       ...(rejection === undefined ? {} : { rejection }),
+      ...(row.has_been_public ? { hasBeenPublic: true as const } : {}),
     },
     ...(row.moderation === null || row.moderation_status_before === null
       ? {}
       : { moderation: { by: row.moderation, statusBefore: row.moderation_status_before } }),
     ...(row.pending ? { pending: row.pending } : {}),
+    ...(row.publication === null ? {} : { publication: row.publication }),
+    ...(row.last_number === null ? {} : { lastNumber: row.last_number }),
   });
 }
 
@@ -149,11 +158,13 @@ function contentOfTheVersion(
 
 /**
  * Each version in its own rows, inserted once; saving again only changes the status, the
- * visibility, the name, the arguments and the rejection of the version saved. The changes in review
- * of a private dilemma wait in a row of their own, never among the versions games play.
+ * visibility, what came of publishing it, the name, the arguments and the rejection of the version
+ * saved. The changes in review of a dilemma of a player wait in a row of their own, never among the versions games play.
  */
 export class PostgresDilemmaRepository implements DilemmaRepository {
   readonly #db: Kysely<DilemmasTables>;
+  /** The revision each dilemma was read or saved at. */
+  readonly #revisions = new WeakMap<Dilemma, string>();
 
   constructor(db: Kysely<DilemmasTables>) {
     this.#db = db;
@@ -161,13 +172,13 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
 
   async save(dilemma: Dilemma): Promise<void> {
     const transaction = currentTransaction<DilemmasTables>();
-    if (transaction) return this.#save(transaction, dilemma.toSnapshot());
-    await this.#db.transaction().execute((own) => this.#save(own, dilemma.toSnapshot()));
+    if (transaction) return this.#saveIfUnchanged(transaction, dilemma);
+    await this.#db.transaction().execute((own) => this.#saveIfUnchanged(own, dilemma));
   }
 
   async findById(id: string): Promise<Dilemma | undefined> {
     const row = await this.#current().where('dilemmas.id', '=', id).executeTakeFirst();
-    return row && dilemmaOf(row);
+    return row && this.#read(row);
   }
 
   async findVersion(id: string, version: number): Promise<Dilemma | undefined> {
@@ -175,7 +186,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .where('dilemmas.id', '=', id)
       .where('dilemma_versions.number', '=', version)
       .executeTakeFirst();
-    return row && dilemmaOf(row);
+    return row && this.#read(row);
   }
 
   async findTranslation(original: TranslationOf, language: string): Promise<Dilemma | undefined> {
@@ -186,7 +197,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .orderBy('dilemma_versions.number', 'desc')
       .limit(1)
       .executeTakeFirst();
-    return row && dilemmaOf(row);
+    return row && this.#read(row);
   }
 
   async findTranslationsOf(originalId: string): Promise<Dilemma[]> {
@@ -194,7 +205,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .where('dilemmas.translation_of', '=', originalId)
       .orderBy('dilemmas.id')
       .execute();
-    return rows.map(dilemmaOf);
+    return rows.map((row) => this.#read(row));
   }
 
   async findCreatedBy(identity: string): Promise<Dilemma[]> {
@@ -205,7 +216,32 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .orderBy('dilemmas.created_at', 'desc')
       .orderBy('dilemmas.id', 'desc')
       .execute();
-    return rows.map(dilemmaOf);
+    return rows.map((row) => this.#read(row));
+  }
+
+  async findIdsInExploration(): Promise<string[]> {
+    const rows = await (currentTransaction<DilemmasTables>() ?? this.#db)
+      .selectFrom('dilemma_versions')
+      .innerJoin('dilemmas', 'dilemmas.id', 'dilemma_versions.dilemma_id')
+      .select('dilemmas.id')
+      .where('dilemma_versions.status', '=', 'in-exploration')
+      .where('dilemmas.visibility', '=', 'public')
+      .where('dilemmas.creator_type', '!=', 'curation-team')
+      .where('dilemmas.translation_of', 'is', null)
+      .where(({ not, exists, selectFrom }) =>
+        not(
+          exists(
+            selectFrom('dilemma_versions as later')
+              .select('later.number')
+              .whereRef('later.dilemma_id', '=', 'dilemma_versions.dilemma_id')
+              .whereRef('later.number', '>', 'dilemma_versions.number'),
+          ),
+        ),
+      )
+      .orderBy('dilemmas.created_at')
+      .orderBy('dilemmas.id')
+      .execute();
+    return rows.map(({ id }) => id);
   }
 
   /**
@@ -263,7 +299,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
         ]),
       )
       .execute();
-    return rows.map(dilemmaOf);
+    return rows.map((row) => this.#read(row));
   }
 
   async findWithdrawnFromCatalog(): Promise<Dilemma[]> {
@@ -271,7 +307,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .where('dilemmas.translation_of', 'is', null)
       .where('dilemma_versions.status', '=', 'withdrawn')
       .execute();
-    return rows.map(dilemmaOf);
+    return rows.map((row) => this.#read(row));
   }
 
   /**
@@ -324,6 +360,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
           ),
         ),
       )
+      .select(REVISION.as('revision'))
       .select((eb) =>
         eb
           .selectFrom('dilemma_pending_versions')
@@ -352,6 +389,34 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .select(contentOfTheVersion);
   }
 
+  /** The dilemma of the row, which is saved again only if nobody saves it before. */
+  #read(row: Row): Dilemma {
+    const dilemma = dilemmaOf(row);
+    if (row.revision !== undefined) this.#revisions.set(dilemma, row.revision);
+    return dilemma;
+  }
+
+  /** Locks the row before looking at it, so whoever saves it at the same time goes before or waits. */
+  async #saveIfUnchanged(db: Transaction<DilemmasTables>, dilemma: Dilemma): Promise<void> {
+    const read = this.#revisions.get(dilemma);
+    if (read !== undefined) {
+      const now = await db
+        .selectFrom('dilemmas')
+        .select(REVISION.as('revision'))
+        .where('id', '=', dilemma.id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (now?.revision !== read) throw new DilemmaChangedMeanwhileError(dilemma.id);
+    }
+    await this.#save(db, dilemma.toSnapshot());
+    const { revision } = await db
+      .selectFrom('dilemmas')
+      .select(REVISION.as('revision'))
+      .where('id', '=', dilemma.id)
+      .executeTakeFirstOrThrow();
+    this.#revisions.set(dilemma, revision);
+  }
+
   async #save(db: Transaction<DilemmasTables>, snapshot: DilemmaSnapshot): Promise<void> {
     const { id, language, creator, visibility, version } = snapshot;
     const changing = {
@@ -359,6 +424,8 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       name: snapshot.name ?? null,
       moderation: snapshot.moderation?.by ?? null,
       moderation_status_before: snapshot.moderation?.statusBefore ?? null,
+      publication: snapshot.publication ?? null,
+      last_number: snapshot.lastNumber ?? null,
     };
     await db
       .insertInto('dilemmas')
@@ -392,7 +459,11 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
     if (saved) {
       await db
         .updateTable('dilemma_versions')
-        .set({ status: version.status })
+        .set({
+          status: version.status,
+          translation: version.translation ?? null,
+          has_been_public: version.hasBeenPublic ?? false,
+        })
         .where('dilemma_id', '=', id)
         .where('number', '=', version.number)
         .execute();
@@ -417,6 +488,7 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
         status: version.status,
         translation_of_version: version.translationOf?.version ?? null,
         translation: version.translation ?? null,
+        has_been_public: version.hasBeenPublic ?? false,
       })
       .execute();
     await db

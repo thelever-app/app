@@ -83,6 +83,7 @@ const KEPT = [
   'feedback',
   'instances',
   'dilemma_likes',
+  'blocked_creators',
   'first_accesses',
   'account_identities',
   'history_entries',
@@ -228,6 +229,7 @@ async function playedRoom() {
   await new PostgresDilemmaLikes(database.db()).like({
     identity: luis.identity,
     dilemmaId: first.id,
+    version: first.version,
     seal: SEAL_BEFORE_FIRST_ACCESS,
     at: startedAt,
   });

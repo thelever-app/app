@@ -32,13 +32,16 @@ async function databaseAt(migration: string): Promise<Kysely<Database>> {
   });
   await migrateTo(db, migration);
   // The repository saves the dilemmas as they are today, with the public id, the classification,
-  // the moderation, the changes in review and the rejections later migrations add; this one
+  // the moderation, the changes in review, the rejections and what came of publishing
+  // them, which later migrations add; this one
   // neither reads nor changes them.
   await sql`
     alter table dilemmas
       add column public_id text,
       add column moderation text,
-      add column moderation_status_before text
+      add column moderation_status_before text,
+      add column last_number integer,
+      add column publication text
   `.execute(db);
   await sql`
     alter table dilemma_versions
@@ -46,7 +49,8 @@ async function databaseAt(migration: string): Promise<Kysely<Database>> {
       add column compromising boolean,
       add column scale text,
       add column fixed_order boolean,
-      add column has_gap boolean
+      add column has_gap boolean,
+      add column has_been_public boolean
   `.execute(db);
   await sql`create table dilemma_pending_versions (dilemma_id text, version jsonb)`.execute(db);
   await sql`

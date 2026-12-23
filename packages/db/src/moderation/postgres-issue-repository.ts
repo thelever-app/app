@@ -81,6 +81,10 @@ export class PostgresIssueRepository implements IssueRepository {
     return this.#issues({ undecided: true, numbered: true });
   }
 
+  async blockingACreator(): Promise<Issue[]> {
+    return this.#issues({ blocking: true });
+  }
+
   async noticesSentSince(identity: string, since: Date): Promise<number> {
     const { count } = await (currentTransaction<ModerationTables>() ?? this.#db)
       .selectFrom('illegal_content_notices')
@@ -96,7 +100,9 @@ export class PostgresIssueRepository implements IssueRepository {
     const rows = await db
       .selectFrom('moderation_issues')
       .select('id')
-      .where('nickname_owner', '=', identity)
+      .where((eb) =>
+        eb.or([eb('nickname_owner', '=', identity), eb('blocked_creator', '=', identity)]),
+      )
       .union(
         db.selectFrom('dilemma_reports').select('issue_id as id').where('identity', '=', identity),
       )
@@ -149,6 +155,7 @@ export class PostgresIssueRepository implements IssueRepository {
     readonly ids?: readonly string[];
     readonly undecided?: boolean;
     readonly numbered?: boolean;
+    readonly blocking?: boolean;
     readonly content?: Exclude<IssueContent, { kind: 'reference' }>;
   }): Promise<Issue[]> {
     const db = currentTransaction<ModerationTables>() ?? this.#db;
@@ -157,6 +164,7 @@ export class PostgresIssueRepository implements IssueRepository {
     if (filter.ids !== undefined) query = query.where('id', 'in', filter.ids);
     if (filter.undecided) query = query.where('outcome', 'is', null);
     if (filter.numbered) query = query.where('number', 'is not', null);
+    if (filter.blocking) query = query.where('blocked_creator', 'is not', null);
     const { content } = filter;
     if (content?.kind === 'dilemma') {
       query = query
@@ -223,6 +231,7 @@ export class PostgresIssueRepository implements IssueRepository {
                 rule: row.rule!,
                 decidedAt: row.decided_at!,
               },
+        blockedCreator: row.blocked_creator,
         dilemmaReports: dilemmaReports
           .filter(({ issue_id }) => issue_id === row.id)
           .map((report) => ({
@@ -264,6 +273,7 @@ export class PostgresIssueRepository implements IssueRepository {
             id: flag.id,
             dilemmaId: flag.dilemma_id,
             version: flag.version,
+            purpose: flag.purpose,
             reasons: flag.reasons,
             language: flag.language,
             identity: flag.identity,
@@ -283,6 +293,7 @@ export class PostgresIssueRepository implements IssueRepository {
       translated_facts: decision ? JSON.stringify(decision.translatedFacts) : null,
       rule: decision?.rule ?? null,
       decided_at: decision?.decidedAt ?? null,
+      blocked_creator: snapshot.blockedCreator,
     };
     await db
       .insertInto('moderation_issues')
@@ -307,6 +318,8 @@ export class PostgresIssueRepository implements IssueRepository {
           translated_facts: sql`coalesce(moderation_issues.translated_facts, excluded.translated_facts)`,
           rule: sql`coalesce(moderation_issues.rule, excluded.rule)`,
           decided_at: sql`coalesce(moderation_issues.decided_at, excluded.decided_at)`,
+          // Only the job that reads the decisions sets it, and unlinking or unblocking empties it.
+          blocked_creator: sql`excluded.blocked_creator`,
           // Unlinking only ever empties it.
           nickname_owner: sql`case when excluded.nickname_owner is null then null else moderation_issues.nickname_owner end`,
         }),
@@ -392,6 +405,7 @@ export class PostgresIssueRepository implements IssueRepository {
             issue_id: id,
             dilemma_id: flag.dilemmaId,
             version: flag.version,
+            purpose: flag.purpose,
             reasons: JSON.stringify(flag.reasons),
             language: flag.language,
             identity: flag.identity,

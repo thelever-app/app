@@ -1,5 +1,6 @@
-import { Dilemma } from '@thelever-app/dilemmas';
+import { Dilemma, isCurated } from '@thelever-app/dilemmas';
 import { SequentialIdGenerator } from '@thelever-app/dilemmas/in-memory';
+import { describeDilemmaLikesContract } from '@thelever-app/game/contracts';
 import { describe, expect, it } from 'vitest';
 import { PostgresDilemmaRepository } from '../../dilemmas/postgres-dilemma-repository.ts';
 import type { Database } from '../../schema.ts';
@@ -39,6 +40,31 @@ async function savedDilemma(): Promise<string> {
   return dilemma.id;
 }
 
+/** One of the curated catalog, which its id tells. */
+async function savedCuratedDilemma(): Promise<string> {
+  const repository = new PostgresDilemmaRepository(database.db());
+  const dilemma = (await repository.findById('dilemma-1'))!.toSnapshot();
+  const options = dilemma.version.options.map(({ text }, index) => ({
+    id: `TestCuratedOption${index}`,
+    text,
+  }));
+  await repository.save(
+    Dilemma.restore({
+      ...dilemma,
+      id: 'dlm-1',
+      publicId: 'TestCuratedPublicId',
+      version: { ...dilemma.version, options },
+    }),
+  );
+  return 'dlm-1';
+}
+
+describeDilemmaLikesContract('PostgresDilemmaLikes', async () => ({
+  dilemmaId: await savedDilemma(),
+  curatedId: await savedCuratedDilemma(),
+  likes: new PostgresDilemmaLikes(database.db(), isCurated),
+}));
+
 describe('PostgresDilemmaLikes', () => {
   it('should keep one like per identity and dilemma, with the seal of the first one', async () => {
     // Arrange
@@ -46,10 +72,11 @@ describe('PostgresDilemmaLikes', () => {
     const likes = new PostgresDilemmaLikes(database.db());
 
     // Act
-    await likes.like({ identity: 'TestLuisIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestLuisIdentity', dilemmaId, version: 1, seal: SEAL, at: AT });
     await likes.like({
       identity: 'TestLuisIdentity',
       dilemmaId,
+      version: 1,
       seal: { ...SEAL, underEighteen: false },
       at: new Date(AT.getTime() + 1000),
     });
@@ -60,6 +87,7 @@ describe('PostgresDilemmaLikes', () => {
       {
         identity: 'TestLuisIdentity',
         dilemma_id: dilemmaId,
+        version: 1,
         given_in: 'game',
         liked_at: AT,
         game_consent_version: 'TestGameConsentVersion',
@@ -69,24 +97,24 @@ describe('PostgresDilemmaLikes', () => {
         objects_to_analytics: false,
       },
     ]);
-    expect(await likes.hasLiked('TestLuisIdentity', dilemmaId)).toBe(true);
-    expect(await likes.hasLiked('TestAnaIdentity', dilemmaId)).toBe(false);
+    expect(await likes.hasLiked('TestLuisIdentity', dilemmaId, 1)).toBe(true);
+    expect(await likes.hasLiked('TestAnaIdentity', dilemmaId, 1)).toBe(false);
   });
 
   it('should take back the like of an identity to a dilemma, and only that one', async () => {
     // Arrange
     const dilemmaId = await savedDilemma();
     const likes = new PostgresDilemmaLikes(database.db());
-    await likes.like({ identity: 'TestLuisIdentity', dilemmaId, seal: SEAL, at: AT });
-    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestLuisIdentity', dilemmaId, version: 1, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, version: 1, seal: SEAL, at: AT });
 
     // Act
     await likes.unlike('TestLuisIdentity', dilemmaId);
     await likes.unlike('TestMartaIdentity', dilemmaId);
 
     // Assert
-    expect(await likes.hasLiked('TestLuisIdentity', dilemmaId)).toBe(false);
-    expect(await likes.hasLiked('TestAnaIdentity', dilemmaId)).toBe(true);
+    expect(await likes.hasLiked('TestLuisIdentity', dilemmaId, 1)).toBe(false);
+    expect(await likes.hasLiked('TestAnaIdentity', dilemmaId, 1)).toBe(true);
   });
 
   it('should make a like given from the catalog count as one of a game', async () => {
@@ -98,6 +126,7 @@ describe('PostgresDilemmaLikes', () => {
       .values({
         identity: 'TestLuisIdentity',
         dilemma_id: dilemmaId,
+        version: 1,
         given_in: 'catalog',
         liked_at: AT,
         game_consent_version: 'TestOlderVersion',
@@ -112,6 +141,7 @@ describe('PostgresDilemmaLikes', () => {
     await new PostgresDilemmaLikes(database.db()).like({
       identity: 'TestLuisIdentity',
       dilemmaId,
+      version: 1,
       seal: SEAL,
       at: AT,
     });
@@ -129,11 +159,23 @@ describe('PostgresDilemmaLikes', () => {
     // Arrange
     const dilemmaId = await savedDilemma();
     const likes = new PostgresDilemmaLikes(database.db());
-    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, version: 1, seal: SEAL, at: AT });
 
     // Act
-    await likes.likeFromCatalog({ identity: 'TestLuisIdentity', dilemmaId, seal: SEAL, at: AT });
-    await likes.likeFromCatalog({ identity: 'TestAnaIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.likeFromCatalog({
+      identity: 'TestLuisIdentity',
+      dilemmaId,
+      version: 1,
+      seal: SEAL,
+      at: AT,
+    });
+    await likes.likeFromCatalog({
+      identity: 'TestAnaIdentity',
+      dilemmaId,
+      version: 1,
+      seal: SEAL,
+      at: AT,
+    });
     await likes.unlikeFromCatalog('TestAnaIdentity', dilemmaId);
 
     // Assert
@@ -152,19 +194,25 @@ describe('PostgresDilemmaLikes', () => {
     await likes.unlikeFromCatalog('TestLuisIdentity', dilemmaId);
 
     // Assert
-    expect(await likes.hasLiked('TestLuisIdentity', dilemmaId)).toBe(false);
+    expect(await likes.hasLiked('TestLuisIdentity', dilemmaId, 1)).toBe(false);
   });
 
   it('should count the likes of each dilemma with any, by where they were given', async () => {
     // Arrange
     const dilemmaId = await savedDilemma();
     const likes = new PostgresDilemmaLikes(database.db());
-    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, seal: SEAL, at: AT });
-    await likes.like({ identity: 'TestLuisIdentity', dilemmaId, seal: SEAL, at: AT });
-    await likes.likeFromCatalog({ identity: 'TestMartaIdentity', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestAnaIdentity', dilemmaId, version: 1, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestLuisIdentity', dilemmaId, version: 1, seal: SEAL, at: AT });
+    await likes.likeFromCatalog({
+      identity: 'TestMartaIdentity',
+      dilemmaId,
+      version: 1,
+      seal: SEAL,
+      at: AT,
+    });
 
     // Act
-    const counts = await likes.countsOf([dilemmaId, 'TestOtherDilemmaId']);
+    const counts = await likes.countsOf([{ dilemmaId }, { dilemmaId: 'TestOtherDilemmaId' }]);
 
     // Assert
     expect(counts).toEqual([{ dilemmaId, game: 2, catalog: 1 }]);
@@ -174,10 +222,11 @@ describe('PostgresDilemmaLikes', () => {
     // Arrange
     const dilemmaId = await savedDilemma();
     const likes = new PostgresDilemmaLikes(database.db());
-    await likes.like({ identity: 'TestAccount', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestAccount', dilemmaId, version: 1, seal: SEAL, at: AT });
     await likes.like({
       identity: 'TestPhone',
       dilemmaId,
+      version: 1,
       seal: SEAL,
       at: new Date('2026-11-19T10:00:00Z'),
     });
@@ -194,13 +243,13 @@ describe('PostgresDilemmaLikes', () => {
     // Arrange
     const dilemmaId = await savedDilemma();
     const likes = new PostgresDilemmaLikes(database.db());
-    await likes.like({ identity: 'TestPhone', dilemmaId, seal: SEAL, at: AT });
+    await likes.like({ identity: 'TestPhone', dilemmaId, version: 1, seal: SEAL, at: AT });
 
     // Act
     await likes.moveAllOf('TestPhone', 'TestAccount');
 
     // Assert
-    expect(await likes.hasLiked('TestAccount', dilemmaId)).toBe(true);
-    expect(await likes.hasLiked('TestPhone', dilemmaId)).toBe(false);
+    expect(await likes.hasLiked('TestAccount', dilemmaId, 1)).toBe(true);
+    expect(await likes.hasLiked('TestPhone', dilemmaId, 1)).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import {
   type DilemmaSummary,
   type DilemmaType,
   type Scale,
+  statusesOf,
   WORD_SIMILARITY,
 } from '@thelever-app/dilemmas';
 import { type Kysely, type RawBuilder, sql } from 'kysely';
@@ -45,7 +46,7 @@ export function summariesOf(db: Kysely<DilemmasTables>, criteria: DilemmaCriteri
 }
 
 /**
- * The current version of each public dilemma, or private one of the creator given, that matches
+ * The current version of each public dilemma, or of each one of the creator given, that matches
  * what a game and a search share. A translation carries the creator of its original.
  */
 export function matching(
@@ -60,7 +61,6 @@ export function matching(
       .$if(creator === undefined, (query) => query.where('dilemmas.visibility', '=', 'public'))
       .$if(creator !== undefined, (query) =>
         query
-          .where('dilemmas.visibility', '=', 'private')
           .where('dilemmas.creator_type', '=', 'player')
           .where('dilemmas.creator_identity', '=', creator ?? ''),
       )
@@ -75,7 +75,7 @@ export function matching(
           ),
         ),
       )
-      .where('dilemma_versions.status', '=', criteria.status)
+      .where('dilemma_versions.status', 'in', statusesOf(criteria))
       .where('dilemma_versions.minimum_age', '<=', criteria.maximumMinimumAge)
       .$if(!criteria.includeCompromising, (query) =>
         query.where(sql<boolean>`not ${compromisingNow()}`),
