@@ -1,20 +1,25 @@
 import {
   type CandidateCriteria,
-  type Category,
   type DilemmaCandidate,
-  type DilemmaType,
   type DilemmaCriteria,
   type DilemmaPage,
   type DilemmaQueries,
-  type DilemmaSummary,
   InvalidPageError,
   type PageRequest,
-  type Scale,
-  WORD_SIMILARITY,
 } from '@thelever-app/dilemmas';
 import { type Kysely, type RawBuilder, sql } from 'kysely';
 import type { DilemmasTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
+import {
+  compromisingNow,
+  hasTag,
+  matching,
+  matchesTyped,
+  readingTyped,
+  summariesOf,
+  summaryOf,
+  type SummaryRow,
+} from './matching-dilemmas.ts';
 
 /**
  * Where a page ends, so the next one starts right after it in the same order: by id without a
@@ -43,7 +48,7 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
     const played = sql<{ id: string; players: number }>`(
       select * from unnest(${playedIds}::text[], ${players}::integer[]) as played (id, players)
     )`.as('played');
-    const rows = await this.#matching(this.#connection(), criteria)
+    const rows = await matching(this.#connection(), criteria)
       .leftJoin(played, (join) => join.onRef('played.id', '=', 'dilemmas.id'))
       .$if(!criteria.includeGap, (query) => query.where('dilemma_versions.has_gap', '=', false))
       .$if(criteria.content.age !== 'any', (query) =>
@@ -94,13 +99,7 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
     const rows =
       typed === ''
         ? await this.#byId(criteria, end, size + 1)
-        : // `<%` matches with the threshold of this transaction: one wrong letter.
-          await this.#inTransaction(async (db) => {
-            await sql`select set_config('pg_trgm.word_similarity_threshold', ${String(WORD_SIMILARITY)}, true)`.execute(
-              db,
-            );
-            return this.#byRank(db, criteria, typed, end, size + 1);
-          });
+        : await readingTyped(this.#db, (db) => this.#byRank(db, criteria, typed, end, size + 1));
     const page = rows.slice(0, size);
     const last = rows.length > size ? page.at(-1) : undefined;
     return {
@@ -110,7 +109,7 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
   }
 
   #byId(criteria: DilemmaCriteria, end: PageEnd | undefined, limit: number) {
-    return this.#summaries(this.#connection(), criteria)
+    return summariesOf(this.#connection(), criteria)
       .$if(end !== undefined, (query) =>
         query.where(sql<boolean>`dilemmas.id collate "C" > ${end!.id}`),
       )
@@ -126,10 +125,8 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
     end: PageEnd | undefined,
     limit: number,
   ) {
-    const words = typed.split(/\s+/).filter((word) => word.length > 0);
-    const ranked = this.#summaries(db, criteria)
-      // Every word typed is part of the text or a tag, or alike enough to one.
-      .where(sql<boolean>`${sql.join(words.map(matchesTextOrTag), sql` and `)}`)
+    const ranked = summariesOf(db, criteria)
+      .where(matchesTyped(typed))
       .select([
         sql<boolean>`${hasTag(sql`= search_text(${typed})`)}`.as('whole_tag'),
         sql<number>`${similarityTo(typed)}::float8`.as('similarity'),
@@ -155,133 +152,16 @@ export class PostgresDilemmaQueries implements DilemmaQueries {
       .execute();
   }
 
-  /** What a list shows of the dilemmas that match, at their current version. */
-  #summaries(db: Kysely<DilemmasTables>, criteria: DilemmaCriteria) {
-    return this.#matching(db, criteria)
-      .$if(criteria.dilemmaIds !== undefined, (query) =>
-        query.where('dilemmas.id', 'in', criteria.dilemmaIds ?? []),
-      )
-      .select([
-        'dilemmas.id',
-        'dilemmas.public_id',
-        sql<string>`coalesce(dilemmas.translation_of, dilemmas.id)`.as('original_id'),
-        'dilemmas.created_at',
-        'dilemma_versions.number as version',
-        'dilemma_versions.text',
-        'dilemma_versions.minimum_age',
-        'dilemma_versions.category',
-        'dilemma_versions.type',
-        'dilemma_versions.scale',
-        compromisingNow().as('compromising'),
-        'dilemma_versions.has_gap',
-        sql<string[]>`array(
-          select tag from dilemma_version_tags as tags
-          where tags.dilemma_id = dilemma_versions.dilemma_id
-            and tags.version = dilemma_versions.number
-          order by tags.position
-        )`.as('tags'),
-        sql<number>`(
-          select count(*)::integer from dilemma_version_options as options
-          where options.dilemma_id = dilemma_versions.dilemma_id
-            and options.version = dilemma_versions.number
-        )`.as('option_count'),
-      ]);
-  }
-
-  /**
-   * The current version of each public dilemma, or private one of the creator given, that matches
-   * what a game and a search share. A translation carries the creator of its original.
-   */
-  #matching(db: Kysely<DilemmasTables>, criteria: Omit<DilemmaCriteria, 'text' | 'dilemmaIds'>) {
-    const { creator } = criteria;
-    return (
-      db
-        .selectFrom('dilemmas')
-        .innerJoin('dilemma_versions', 'dilemma_versions.dilemma_id', 'dilemmas.id')
-        .$if(creator === undefined, (query) => query.where('dilemmas.visibility', '=', 'public'))
-        .$if(creator !== undefined, (query) =>
-          query
-            .where('dilemmas.visibility', '=', 'private')
-            .where('dilemmas.creator_type', '=', 'player')
-            .where('dilemmas.creator_identity', '=', creator ?? ''),
-        )
-        // Only the current version of each dilemma: no later one exists.
-        .where(({ not, exists, selectFrom }) =>
-          not(
-            exists(
-              selectFrom('dilemma_versions as later')
-                .select('later.number')
-                .whereRef('later.dilemma_id', '=', 'dilemma_versions.dilemma_id')
-                .whereRef('later.number', '>', 'dilemma_versions.number'),
-            ),
-          ),
-        )
-        .where('dilemma_versions.status', '=', criteria.status)
-        .where('dilemma_versions.minimum_age', '<=', criteria.maximumMinimumAge)
-        .$if(!criteria.includeCompromising, (query) =>
-          query.where(sql<boolean>`not ${compromisingNow()}`),
-        )
-        .$if(criteria.language !== undefined, (query) =>
-          query.where('dilemmas.language', '=', criteria.language ?? ''),
-        )
-        .$if(criteria.categories !== undefined, (query) =>
-          query.where('dilemma_versions.category', 'in', criteria.categories ?? []),
-        )
-    );
-  }
-
   #connection(): Kysely<DilemmasTables> {
     return currentTransaction<DilemmasTables>() ?? this.#db;
   }
-
-  /** In the transaction of the command, or in one of its own. */
-  async #inTransaction<T>(work: (db: Kysely<DilemmasTables>) => Promise<T>): Promise<T> {
-    const transaction = currentTransaction<DilemmasTables>();
-    if (transaction) return work(transaction);
-    return this.#db.transaction().execute(work);
-  }
 }
 
-interface SummaryRow {
-  readonly id: string;
-  readonly public_id: string;
-  readonly original_id: string;
-  readonly created_at: Date;
-  readonly version: number;
-  readonly text: string;
-  readonly minimum_age: number;
-  readonly category: Category;
-  readonly tags: string[];
-  readonly option_count: number;
-  readonly compromising: boolean;
-  readonly type: DilemmaType;
-  readonly scale: Scale;
-  readonly has_gap: boolean;
-  readonly whole_tag?: boolean;
-  readonly similarity?: number;
-}
-
-function summaryOf(row: SummaryRow): DilemmaSummary {
-  return {
-    id: row.id,
-    publicId: row.public_id,
-    originalId: row.original_id,
-    createdAt: row.created_at,
-    version: row.version,
-    text: row.text,
-    minimumAge: row.minimum_age as DilemmaSummary['minimumAge'],
-    category: row.category,
-    tags: row.tags,
-    optionCount: row.option_count,
-    compromising: row.compromising,
-    type: row.type,
-    scale: row.scale,
-    hasGap: row.has_gap,
-  };
-}
+/** A row of a search: with a text, with its rank too. */
+type FoundRow = SummaryRow & { readonly whole_tag?: boolean; readonly similarity?: number };
 
 /** Where the next page starts, after that row: opaque to whoever pages. */
-function nextAfter(row: SummaryRow): string {
+function nextAfter(row: FoundRow): string {
   const end: PageEnd =
     row.whole_tag === undefined || row.similarity === undefined
       ? { id: row.id }
@@ -308,49 +188,6 @@ function pageEndOf(after: string): PageEnd {
     // Not a page of a search.
   }
   throw new InvalidPageError(after);
-}
-
-/**
- * Whether the version of the dilemma is compromising, or it is a translation whose original is
- * compromising at its current version: one the translator has not caught up with yet.
- */
-function compromisingNow(): RawBuilder<boolean> {
-  return sql<boolean>`(dilemma_versions.compromising or exists (
-    select 1 from dilemma_versions as original_now
-    where original_now.dilemma_id = dilemmas.translation_of
-      and original_now.compromising
-      and not exists (
-        select 1 from dilemma_versions as later_original
-        where later_original.dilemma_id = original_now.dilemma_id
-          and later_original.number > original_now.number
-      )
-  ))`;
-}
-
-/** Whether a tag of the version of the dilemma, as search_text leaves it, holds the condition. */
-function hasTag(condition: RawBuilder<unknown>): RawBuilder<boolean> {
-  return sql<boolean>`exists (
-    select 1 from dilemma_version_tags as typed_tags
-    where typed_tags.dilemma_id = dilemma_versions.dilemma_id
-      and typed_tags.version = dilemma_versions.number
-      and search_text(typed_tags.tag) ${condition}
-  )`;
-}
-
-/**
- * A word typed is part of the text or of a tag, or alike enough to one, as pg_trgm measures it:
- * `ilike` and `<%` are what the trigram indexes answer.
- */
-function matchesTextOrTag(word: string): RawBuilder<boolean> {
-  const pattern = sql`'%' || replace(replace(replace(search_text(${word}), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'`;
-  const alike = (field: RawBuilder<unknown>) =>
-    sql`(${field} ilike ${pattern} or search_text(${word}) <% ${field})`;
-  return sql<boolean>`(${alike(sql`search_text(dilemma_versions.text)`)} or exists (
-    select 1 from dilemma_version_tags as typed_tags
-    where typed_tags.dilemma_id = dilemma_versions.dilemma_id
-      and typed_tags.version = dilemma_versions.number
-      and ${alike(sql`search_text(typed_tags.tag)`)}
-  ))`;
 }
 
 /** How alike what was typed is to the text or to the most alike tag, from 0 to 1. */
