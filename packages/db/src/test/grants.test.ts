@@ -32,8 +32,16 @@ describe('grantRowAccess', () => {
         if not exists (select from pg_roles where rolname = 'thelever_test_app_user') then
           create role thelever_test_app_user;
         end if;
+        if not exists (select from pg_roles where rolname = 'thelever_test_extension_owner') then
+          create role thelever_test_extension_owner;
+        end if;
       end $$
     `.execute(database.db());
+    // A view of another owner, as those of an extension are.
+    await sql`create view test_view_of_another_owner as select 1 as one`.execute(database.db());
+    await sql`alter view test_view_of_another_owner owner to thelever_test_extension_owner`.execute(
+      database.db(),
+    );
 
     // Act
     await grantRowAccess(database.db(), APP_USER);
@@ -43,6 +51,9 @@ describe('grantRowAccess', () => {
       expect(await privilegeOf('rooms', privilege)).toBe(true);
       expect(await privilegeOf('dilemma_versions', privilege)).toBe(true);
     }
+    expect(await privilegeOf('dilemma_likes_and_answers', 'SELECT')).toBe(true);
+    expect(await privilegeOf('dilemma_likes_and_answers', 'UPDATE')).toBe(false);
+    expect(await privilegeOf('test_view_of_another_owner', 'SELECT')).toBe(false);
     expect(await privilegeOf('rooms', 'TRUNCATE')).toBe(false);
     expect(await privilegeOf('kysely_migration', 'SELECT')).toBe(false);
     const { rows } = await sql<{
@@ -84,6 +95,7 @@ describe('grantDilemmaAccess', () => {
     expect(await privilegeOf('game_dilemmas', 'SELECT', CATALOG_USER)).toBe(false);
     expect(await privilegeOf('room_rounds', 'SELECT', CATALOG_USER)).toBe(false);
     expect(await privilegeOf('dilemma_likes', 'SELECT', CATALOG_USER)).toBe(false);
+    expect(await privilegeOf('dilemma_likes_and_answers', 'SELECT', CATALOG_USER)).toBe(false);
     expect(await privilegeOf('dilemma_reports', 'SELECT', CATALOG_USER)).toBe(false);
   });
 

@@ -611,6 +611,16 @@ export interface Database {
     objects_to_analytics: boolean;
   };
   /**
+   * A view: what Game publishes to Dilemmas of each dilemma liked or played, added up and only to
+   * be read. Whose the likes and the answers are never leaves Game.
+   */
+  dilemma_likes_and_answers: {
+    dilemma_id: ColumnType<string, never, never>;
+    game_likes: ColumnType<number, never, never>;
+    catalog_likes: ColumnType<number, never, never>;
+    answers: ColumnType<number, never, never>;
+  };
+  /**
    * The issues of the moderation repository, each with the reports and notices of one content until
    * the team decides, kept 3 years.
    */
@@ -842,7 +852,10 @@ export type ModerationTables = Pick<
   | 'moderation_notices'
 >;
 
-/** The tables of Dilemmas: only its adapters read or write them. */
+/**
+ * The tables of Dilemmas: only its adapters read or write them. And the view Game publishes to it,
+ * which is all it sees of Game.
+ */
 export type DilemmasTables = Pick<
   Database,
   | 'dilemmas'
@@ -862,6 +875,7 @@ export type DilemmasTables = Pick<
   | 'daily_requests'
   | 'world_points'
   | 'world_nicknames'
+  | 'dilemma_likes_and_answers'
 >;
 
 /** The tables of Game: its adapters see only these, never those of another context (ADR 0001). */

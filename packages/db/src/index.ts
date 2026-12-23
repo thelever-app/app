@@ -15,6 +15,7 @@ export { ConsoleLogger } from './console-logger.ts';
 export { migrateToLatest } from './migrator.ts';
 export { inTransaction } from './transaction.ts';
 export { PostgresDilemmaRepository } from './dilemmas/postgres-dilemma-repository.ts';
+export { PostgresCatalogQueries } from './dilemmas/postgres-catalog-queries.ts';
 export { PostgresDilemmaQueries } from './dilemmas/postgres-dilemma-queries.ts';
 export { PostgresWorldResultRepository } from './dilemmas/postgres-world-result-repository.ts';
 export { PostgresRoomRepository } from './game/postgres-room-repository.ts';
