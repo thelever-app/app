@@ -1,7 +1,7 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 décembre 2026';
-const COOKIES_UPDATED = '17 décembre 2026';
+const COOKIES_UPDATED = '23 décembre 2026';
 const PRIVACY_UPDATED = '23 décembre 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
@@ -121,7 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Pour jouer le dilemme du jour, avec le même consentement : ton vote, le jour et son ambiance et, si tu le votes seul, ta prédiction de la part du monde qui votera chaque option. Un même vote vaut pour le résultat du monde et pour toutes tes ligues. Dans une ligue, en plus, son nom, les dilemmes du jour qu’elle joue (le Classique, l’Épicé ou les deux) et le fuseau horaire du l’appareil de la personne qui l’a créée, qui fixe son minuit ; les pseudos et avatars de ses membres, quand chacun est entré et le dernier jour où il a répondu ; qui la gère et qui en a été sorti ; ce que chaque membre répond à chaque dilemme du jour, y compris ce qu’il prédit ensuite de qui entre plus tard ; et les points de chaque jour, avec ce que comptent les titres de la semaine : si chaque membre a voté avec la minorité ou avec la majorité et si chaque prédiction était juste ou non, sans le vote.',
         '- Pour le classement mondial du dilemme du jour, avec le même consentement : ta prédiction de la répartition du monde, aussi quand tu la fais après avoir répondu dans une ligue, et si tu as déjà vu le résultat mondial de ce jour, car ensuite tu ne peux plus la faire depuis une ligue ; les points de ta prédiction de chaque jour, fixés quand ce jour se termine partout dans le monde, et leur total de chaque semaine ; et, si tu les choisis, le pseudo et l’avatar sous lesquels tu y apparais.',
         '- Pour voter seul·e un dilemme du site, avec le même consentement : ton vote s’ajoute au résultat mondial sans que nous gardions ce que tu as voté.',
-        '- Pour ne pas te répéter les dilemmes, avec le même consentement : ton appareil garde la liste des dilemmes que tu as joués, sans tes votes, et l’envoie quand tu entres dans une salle, qui ne l’utilise que pour préparer les parties et la supprime avec la salle, ou quand tu envoies une partie au groupe, qui ne l’utilise que pour choisir ses dilemmes et ne la garde pas.',
+        '- Pour ne pas te répéter les dilemmes, avec le même consentement : ton appareil garde la liste des dilemmes que tu as joués, sans tes votes, et l’envoie quand tu entres dans une salle, qui ne l’utilise que pour préparer les parties et la supprime avec la salle, ou quand tu envoies une partie au groupe, qui ne l’utilise que pour choisir ses dilemmes et ne la garde pas. Il l’envoie aussi quand tu cherches dans le catalogue avec le filtre « Seulement ceux que tu n’as pas joués » : nous ne l’utilisons que pour écarter ces dilemmes des résultats et nous ne la gardons pas.',
         '- Pour évaluer quels dilemmes plaisent et pour que personne ne compte deux fois dans le résultat mondial, sur la base de l’intérêt légitime (art. 6.1.f) : tes « Bon dilemme », conservés à part de la salle, et la marque indiquant que tu as déjà voté seul·e un dilemme, sans ton vote. Ils ne disent pas ce que tu as choisi et ne révèlent pas tes convictions, donc ils ne dépendent pas du consentement du jeu et restent si tu le retires. Tu peux t’y opposer en nous écrivant avec ton code pour les demandes, et nous les supprimons. Cette marque est aussi gardée quand tu votes le dilemme du jour, seul ou dans une ligue, avec ces mêmes règles.',
         '- Pour garder ton historique de parties, avec le même consentement : à la fin de chaque partie dans une salle, la date, la variante, le classement avec le pseudo, l’avatar et la place de chaque joueur, tes votes et, dans une salle nominative, combien ont choisi chaque option, sans ce qu’a voté chacun des autres. Il est gardé sur ton appareil et, si tu as un compte, aussi dans ton compte, qui le conserve même si la salle est supprimée. Dans une salle nominative, cette répartition reste aussi dans l’historique des autres joueurs et, dans un petit groupe ou si vous avez tous voté la même chose, elle laisse voir ce qu’a voté chacun, comme vous l’avez tous vu dans la partie.',
         '- Pour te reconnaître, en vertu des conditions d’utilisation (art. 6.1.b) : un identifiant anonyme de ton appareil et la date de ta dernière ouverture de l’app.',
@@ -300,7 +300,7 @@ export const appCookies: OwnPage = {
           [
             'thelever.playedDilemmas',
             'TheLever',
-            'Les dilemmes que tu as joués, sans tes votes, pour ne pas te les répéter',
+            'Les dilemmes que tu as joués, sans tes votes, pour ne pas te les répéter et pour les écarter du catalogue quand tu le demandes',
             'Jusqu’à ce que tu supprimes tes données ou celles du navigateur, ou que tu te déconnectes de ton compte',
           ],
           [

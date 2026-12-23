@@ -76,6 +76,7 @@ export type {
 export {
   type CandidateCriteria,
   type DilemmaCandidate,
+  type DilemmaContent,
   type DilemmaCriteria,
   type DilemmaPage,
   type DilemmaQueries,

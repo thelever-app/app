@@ -149,6 +149,7 @@ import {
   ExploreCatalogEndpoint,
   LikeFromCatalogEndpoint,
   ReportFromCatalogEndpoint,
+  SearchCatalogEndpoint,
 } from '../catalog/catalog.endpoints.ts';
 import {
   CreateDilemmaEndpoint,
@@ -656,6 +657,7 @@ function catalogEndpoints(
 ): HttpEndpoint[] {
   return [
     new ExploreCatalogEndpoint(catalog.exploreCatalog, sealProvider),
+    new SearchCatalogEndpoint(catalog.exploreCatalog, sealProvider),
     new CatalogDilemmaEndpoint(catalog.getCatalogDilemma, sealProvider),
     requiringFirstAccess(new LikeFromCatalogEndpoint(catalog.likeFromCatalog, runCommand), gate),
     requiringFirstAccess(

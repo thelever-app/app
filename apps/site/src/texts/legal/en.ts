@@ -1,7 +1,7 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 December 2026';
-const COOKIES_UPDATED = '17 December 2026';
+const COOKIES_UPDATED = '23 December 2026';
 const PRIVACY_UPDATED = '23 December 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
@@ -120,7 +120,7 @@ export const appPrivacy: OwnPage = {
         '- To play the daily dilemma, with the same consent: your vote, the day and its ambience and, if you vote it alone, your prediction of the share of the world that will vote each option. One vote counts for the world result and for all your leagues. In a league, also its name, which daily dilemmas it plays (the Classic, the Spicy or both) and the time zone of the device of whoever created it, which sets its midnight; the nicknames and avatars of its members, when each one joined and the last day they answered; who manages it and whom they took out; what each member answers in each daily dilemma, including what they predict later about whoever joins after them; and the points of each day, with what the titles of the week count: whether each member voted with the minority or with the majority and whether each prediction was right or not, without the vote.',
         '- For the world ranking of the daily dilemma, with the same consent: your prediction of the world split also when you make it after answering in a league, and whether you already saw the world result of that day, because after that you can no longer make it from a league; the points of your prediction for each day, fixed when that day ends everywhere in the world, and their total for each week; and, if you choose them, the nickname and avatar you appear with in it.',
         '- To vote alone on a dilemma of the website, with the same consent: your vote adds to the world result without us keeping what you voted.',
-        '- Not to repeat dilemmas, with the same consent: your device keeps the list of dilemmas you have played, without your votes, and sends it when you join a room, which only uses it to put the games together and deletes it with the room, or when you send a game to the group, which only uses it to choose its dilemmas and does not keep it.',
+        '- Not to repeat dilemmas, with the same consent: your device keeps the list of dilemmas you have played, without your votes, and sends it when you join a room, which only uses it to put the games together and deletes it with the room, or when you send a game to the group, which only uses it to choose its dilemmas and does not keep it. It also sends it when you search the catalog with the filter “Only the ones you haven’t played”: we only use it to leave those dilemmas out of the results and do not keep it.',
         '- To rate which dilemmas people like and so that nobody counts twice in the world result, on the basis of legitimate interest (art. 6.1.f): your “Good dilemma” likes, which are kept apart from the room, and the mark that you already voted alone on a dilemma, without your vote. They do not say what you chose nor reveal your beliefs, so they do not depend on the game consent and stay if you withdraw it. You can object by writing to us with your request code, and we delete them. That mark is also kept when you vote the daily dilemma, alone or in a league, under these same rules.',
         '- To keep your history of games, with the same consent: at the end of each game in a room, the date, the variant, the ranking with the nickname, avatar and position of each player, your votes and, in a nominal room, how many chose each option, without what each of the others voted. It is kept on your device and, if you have an account, also in your account, which keeps it even if the room is deleted. In a nominal room, that split also stays in the history of the other players and, in a small group or if you all voted the same, it shows what each one voted, as you all saw it in the game.',
         '- To recognise you, under the terms of use (art. 6.1.b): an anonymous identifier of your device and when you last opened the app.',
@@ -299,7 +299,7 @@ export const appCookies: OwnPage = {
           [
             'thelever.playedDilemmas',
             'TheLever',
-            'The dilemmas you have played, without your votes, so they are not repeated',
+            'The dilemmas you have played, without your votes, so they are not repeated and are left out of the catalog when you ask for it',
             'Until you delete your data or the data of the browser, or sign out of your account',
           ],
           [

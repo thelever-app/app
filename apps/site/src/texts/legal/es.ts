@@ -1,7 +1,7 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de diciembre de 2026';
-const COOKIES_UPDATED = '17 de diciembre de 2026';
+const COOKIES_UPDATED = '23 de diciembre de 2026';
 const PRIVACY_UPDATED = '23 de diciembre de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
@@ -121,7 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Para jugar el dilema del día, con el mismo consentimiento: tu voto, el día y su ambiente y, si lo votas a solas, tu predicción del porcentaje del mundo que votará cada opción. Un mismo voto vale para el resultado mundial y para todas tus ligas. En una liga, además, su nombre, qué dilemas del día juega (el Clásico, el Picante o los dos) y la zona horaria del dispositivo de quien la creó, que marca su medianoche; los apodos y avatares de sus miembros, cuándo entró cada uno y el último día que respondió; quién la gestiona y a quién sacó; lo que responde cada miembro en cada dilema del día, también lo que predice después de quien entra más tarde; y los puntos de cada día, con lo que cuentan los títulos de la semana: si cada miembro votó con la minoría o con la mayoría y si acertó o no cada predicción, sin el voto.',
         '- Para la clasificación mundial del dilema del día, con el mismo consentimiento: tu predicción del reparto del mundo también cuando la haces después de responder en una liga, y si ya viste el resultado mundial de ese día, porque después ya no puedes hacerla desde una liga; los puntos de tu predicción de cada día, que se fijan cuando ese día termina en todo el mundo, y su suma de cada semana; y, si los eliges, el apodo y el avatar con que sales en ella.',
         '- Para votar a solas un dilema de la web, con el mismo consentimiento: tu voto suma al resultado mundial sin que guardemos qué votaste.',
-        '- Para no repetirte dilemas, con el mismo consentimiento: tu dispositivo guarda la lista de dilemas que has jugado, sin tus votos, y la envía al entrar en una sala, que solo la usa para preparar las partidas y la borra con la sala, o al enviar una partida al grupo, que solo la usa para elegir sus dilemas y no la guarda.',
+        '- Para no repetirte dilemas, con el mismo consentimiento: tu dispositivo guarda la lista de dilemas que has jugado, sin tus votos, y la envía al entrar en una sala, que solo la usa para preparar las partidas y la borra con la sala, o al enviar una partida al grupo, que solo la usa para elegir sus dilemas y no la guarda. También la envía cuando buscas en el catálogo con el filtro «Solo los que no has jugado»: la usamos solo para dejar esos dilemas fuera de los resultados y no la guardamos.',
         '- Para valorar qué dilemas gustan y para que nadie cuente dos veces en el resultado mundial, por interés legítimo (art. 6.1.f): tus «Buen dilema», que se guardan aparte de la sala, y la marca de que ya votaste a solas un dilema, sin tu voto. No dicen qué elegiste ni revelan tus convicciones, así que no dependen del consentimiento del juego y se quedan si lo retiras. Puedes oponerte escribiéndonos con tu código para peticiones, y los borramos. Esa marca también se guarda al votar el dilema del día, a solas o en una liga, con estas mismas reglas.',
         '- Para guardar tu historial de partidas, con el mismo consentimiento: al terminar cada partida en una sala, la fecha, la variante, la clasificación con el apodo, el avatar y el puesto de cada jugador, tus votos y, en una sala nominal, cuántos eligieron cada opción, sin lo que votó cada uno de los demás. Se guarda en tu dispositivo y, si tienes cuenta, también en tu cuenta, que lo conserva aunque se borre la sala. En una sala nominal, ese reparto queda también en el historial de los demás jugadores y, en un grupo pequeño o si todos votasteis lo mismo, deja ver lo que votó cada uno, como lo visteis todos en la partida.',
         '- Para reconocerte, por las condiciones de uso (art. 6.1.b): un identificador anónimo de tu dispositivo y cuándo abriste la app por última vez.',
@@ -300,7 +300,7 @@ export const appCookies: OwnPage = {
           [
             'thelever.playedDilemmas',
             'TheLever',
-            'Los dilemas que has jugado, sin tus votos, para no repetírtelos',
+            'Los dilemas que has jugado, sin tus votos, para no repetírtelos y dejarlos fuera del catálogo cuando lo pides',
             'Hasta que borres tus datos o los del navegador, o cierres la sesión de tu cuenta',
           ],
           [

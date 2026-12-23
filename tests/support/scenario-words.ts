@@ -54,6 +54,12 @@ export function categoryNamed(name: string): Category {
   return category;
 }
 
+/** The tone a scenario names, «Classic» or «Spicy». */
+export function toneNamed(name: string): 'classic' | 'spicy' {
+  assert.ok(name === 'Classic' || name === 'Spicy', `The steps do not know the tone "${name}"`);
+  return name === 'Classic' ? 'classic' : 'spicy';
+}
+
 /** The reason to report a dilemma a scenario writes, such as «badly translated». */
 export function reportReasonNamed(text: string): ReportReason {
   const reason = REPORT_REASONS[text];

@@ -1,3 +1,4 @@
+import type { SearchCatalogRequestDto } from '@thelever-app/protocol';
 import { describe, expect, it } from 'vitest';
 import { type AccessCode, deviceAccessCode } from '../../src/identity/access-code.ts';
 import { httpRoomApi, RoomApiError } from '../../src/room/room-api.ts';
@@ -327,25 +328,41 @@ describe('httpRoomApi', () => {
   });
 
   describe('catalog', () => {
-    it('should explore the catalog by language, order, text, categories and page', async () => {
+    it('should ask for the size of the catalog in a language', async () => {
       // Arrange
-      const page = { dilemmas: [], total: 0, categories: 0 };
+      const page = { dilemmas: [], total: 312, categories: 7 };
       const { fetch, calls } = answering(200, page);
 
       // Act
-      const answer = await apiWith(fetch).exploreCatalog({
-        language: 'es',
-        order: 'best',
-        q: 'tranvía',
-        categories: ['honesty', 'loyalty'],
-        after: 'TestCursor',
-      });
+      const answer = await apiWith(fetch).exploreCatalog('es');
 
       // Assert
       expect(answer).toEqual(page);
-      expect(calls[0]!.url).toBe(
-        'https://realtime.example/catalog?language=es&order=best&q=tranv%C3%ADa&categories=honesty%2Cloyalty&after=TestCursor',
-      );
+      expect(calls[0]!.url).toBe('https://realtime.example/catalog?language=es');
+    });
+
+    it('should search the catalog with its filters in the body, never in the address', async () => {
+      // Arrange
+      const page = { dilemmas: [], total: 0, categories: 0 };
+      const { fetch, calls } = answering(200, page);
+      const search: SearchCatalogRequestDto = {
+        language: 'es',
+        order: 'newest',
+        q: 'tranvía',
+        categories: ['honesty', 'loyalty'],
+        content: { age: 'adults-only', compromising: 'any' },
+        playedDilemmaIds: ['TestPlayed'],
+        after: 'TestCursor',
+      };
+
+      // Act
+      const answer = await apiWith(fetch).searchCatalog(search);
+
+      // Assert
+      expect(answer).toEqual(page);
+      expect(calls[0]!.url).toBe('https://realtime.example/catalog/search');
+      expect(calls[0]!.init.method).toBe('POST');
+      expect(JSON.parse(String(calls[0]!.init.body))).toEqual(search);
     });
 
     it('should like a dilemma of the catalog, and report it', async () => {

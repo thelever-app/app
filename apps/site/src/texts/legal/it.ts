@@ -1,7 +1,7 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 dicembre 2026';
-const COOKIES_UPDATED = '17 dicembre 2026';
+const COOKIES_UPDATED = '23 dicembre 2026';
 const PRIVACY_UPDATED = '23 dicembre 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
@@ -121,7 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Per giocare il dilemma del giorno, con lo stesso consenso: il tuo voto, il giorno e la sua atmosfera e, se lo voti da solo, la tua previsione della percentuale del mondo che voterà ogni opzione. Uno stesso voto vale per il risultato del mondo e per tutte le tue leghe. In una lega, inoltre, il suo nome, quali dilemmi del giorno gioca (il Classico, il Piccante o entrambi) e il fuso orario del dispositivo di chi l’ha creata, che ne fissa la mezzanotte; i nickname e gli avatar dei membri, quando è entrato ciascuno e l’ultimo giorno in cui ha risposto; chi la gestisce e chi ha tolto; ciò che risponde ogni membro a ogni dilemma del giorno, anche ciò che prevede dopo su chi entra più tardi; e i punti di ogni giorno, con ciò che contano i titoli della settimana: se ogni membro ha votato con la minoranza o con la maggioranza e se ha indovinato o no ogni previsione, senza il voto.',
         '- Per la classifica mondiale del dilemma del giorno, con lo stesso consenso: la tua previsione della ripartizione del mondo anche quando la fai dopo aver risposto in una lega, e se hai già visto il risultato mondiale di quel giorno, perché dopo non puoi più farla da una lega; i punti della tua previsione di ogni giorno, fissati quando quel giorno finisce in tutto il mondo, e la loro somma di ogni settimana; e, se li scegli, il soprannome e l’avatar con cui ci compari.',
         '- Per votare da solo un dilemma del sito, con lo stesso consenso: il tuo voto si somma al risultato mondiale senza che conserviamo cosa hai votato.',
-        '- Per non ripeterti i dilemmi, con lo stesso consenso: il tuo dispositivo conserva l’elenco dei dilemmi che hai giocato, senza i tuoi voti, e lo invia quando entri in una stanza, che lo usa solo per preparare le partite e lo cancella con la stanza, o quando invii una partita al gruppo, che lo usa solo per sceglierne i dilemmi e non lo conserva.',
+        '- Per non ripeterti i dilemmi, con lo stesso consenso: il tuo dispositivo conserva l’elenco dei dilemmi che hai giocato, senza i tuoi voti, e lo invia quando entri in una stanza, che lo usa solo per preparare le partite e lo cancella con la stanza, o quando invii una partita al gruppo, che lo usa solo per sceglierne i dilemmi e non lo conserva. Lo invia anche quando cerchi nel catalogo con il filtro «Solo quelli che non hai giocato»: lo usiamo solo per lasciare quei dilemmi fuori dai risultati e non lo conserviamo.',
         '- Per valutare quali dilemmi piacciono e perché nessuno conti due volte nel risultato mondiale, in base al legittimo interesse (art. 6.1.f): i tuoi «Bel dilemma», conservati a parte dalla stanza, e il segno che hai già votato da solo un dilemma, senza il tuo voto. Non dicono cosa hai scelto né rivelano le tue convinzioni, quindi non dipendono dal consenso del gioco e restano se lo revochi. Puoi opporti scrivendoci con il tuo codice per le richieste, e li cancelliamo. Quel segno si conserva anche quando voti il dilemma del giorno, da solo o in una lega, con queste stesse regole.',
         '- Per conservare la tua cronologia delle partite, con lo stesso consenso: alla fine di ogni partita in una stanza, la data, la variante, la classifica con il soprannome, l’avatar e la posizione di ogni giocatore, i tuoi voti e, in una stanza nominale, quanti hanno scelto ogni opzione, senza ciò che ha votato ciascuno degli altri. Si conserva sul tuo dispositivo e, se hai un account, anche nel tuo account, che la conserva anche se la stanza viene cancellata. In una stanza nominale, quella ripartizione resta anche nella cronologia degli altri giocatori e, in un gruppo piccolo o se avete votato tutti la stessa cosa, lascia vedere cosa ha votato ciascuno, come l’avete visto tutti nella partita.',
         '- Per riconoscerti, in base alle condizioni d’uso (art. 6.1.b): un identificativo anonimo del tuo dispositivo e quando hai aperto l’app l’ultima volta.',
@@ -300,7 +300,7 @@ export const appCookies: OwnPage = {
           [
             'thelever.playedDilemmas',
             'TheLever',
-            'I dilemmi che hai giocato, senza i tuoi voti, per non ripeterteli',
+            'I dilemmi che hai giocato, senza i tuoi voti, per non ripeterteli e per lasciarli fuori dal catalogo quando lo chiedi',
             'Finché non cancelli i tuoi dati o quelli del browser, o esci dal tuo account',
           ],
           [

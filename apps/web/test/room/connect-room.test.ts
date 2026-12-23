@@ -23,6 +23,7 @@ function unusedApi(): RoomApi {
     voteAlone: vi.fn(),
     worldResult: vi.fn(),
     exploreCatalog: vi.fn(),
+    searchCatalog: vi.fn(),
     catalogDilemma: vi.fn(),
     likeFromCatalog: vi.fn(),
     reportFromCatalog: vi.fn(),

@@ -1,11 +1,17 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { CatalogDilemmaResponseDto, ExploreCatalogResponseDto } from '@thelever-app/protocol';
-import { describe, expect, it, vi } from 'vitest';
+import type {
+  CatalogDilemmaResponseDto,
+  ExploreCatalogResponseDto,
+  SearchCatalogRequestDto,
+} from '@thelever-app/protocol';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CatalogDilemmaScreen } from '../../src/catalog/catalog-dilemma-screen.tsx';
 import { CatalogRoomScreen } from '../../src/catalog/catalog-room-screen.tsx';
 import { CatalogScreen } from '../../src/catalog/catalog-screen.tsx';
+import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
+import { rememberPlayed } from '../../src/game/played-dilemmas.ts';
 import type { SendDilemma } from '../../src/sent-game/send-screen.tsx';
-import { type CatalogQuery, RoomApiError } from '../../src/room/room-api.ts';
+import { RoomApiError } from '../../src/room/room-api.ts';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 
 type Row = ExploreCatalogResponseDto['dilemmas'][number];
@@ -65,7 +71,7 @@ describe('CatalogScreen', () => {
   it('should show the shape of the rows while the first page comes', async () => {
     // Act
     await renderAtRoute(<CatalogScreen />, {
-      api: fakeRoomApi({ exploreCatalog: vi.fn(() => new Promise<never>(() => undefined)) }),
+      api: fakeRoomApi({ searchCatalog: vi.fn(() => new Promise<never>(() => undefined)) }),
     });
 
     // Assert
@@ -75,20 +81,14 @@ describe('CatalogScreen', () => {
 
   it('should list the best rated dilemmas in the language of the device, saying how many there are', async () => {
     // Arrange
-    const exploreCatalog = vi.fn(async () => page([row(1), row(2)]));
+    const searchCatalog = vi.fn(async () => page([row(1), row(2)]));
 
     // Act
-    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ searchCatalog }) });
 
     // Assert
     expect(await screen.findByText('TestText1')).toBeDefined();
-    expect(exploreCatalog).toHaveBeenCalledWith({
-      language: 'es',
-      order: 'best',
-      q: undefined,
-      categories: undefined,
-      after: undefined,
-    });
+    expect(searchCatalog).toHaveBeenCalledWith({ language: 'es', order: 'best' });
     expect(screen.getByTestId('catalog-count').textContent).toBe(
       t('catalog.count', { count: 312 }),
     );
@@ -97,33 +97,25 @@ describe('CatalogScreen', () => {
     );
   });
 
-  it('should search by category, and show the newest first once chosen', async () => {
+  it('should show the most recent first once chosen', async () => {
     // Arrange
-    const exploreCatalog = vi.fn(async () => page([row(1)]));
-    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    const searchCatalog = vi.fn(async () => page([row(1)]));
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ searchCatalog }) });
     await screen.findByText('TestText1');
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: t('categories.loyalty') }));
-    await waitFor(() =>
-      expect(exploreCatalog).toHaveBeenLastCalledWith(
-        expect.objectContaining({ categories: ['loyalty'] }),
-      ),
-    );
     fireEvent.click(screen.getByRole('button', { name: t('catalog.order.best') }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: t('catalog.order.newest') }));
 
     // Assert
     await waitFor(() =>
-      expect(exploreCatalog).toHaveBeenLastCalledWith(
-        expect.objectContaining({ order: 'newest', categories: ['loyalty'] }),
-      ),
+      expect(searchCatalog).toHaveBeenLastCalledWith({ language: 'es', order: 'newest' }),
     );
   });
 
   it('should mark what each dilemma is, and the player’s own ones, which open their page and are not liked', async () => {
     // Arrange
-    const exploreCatalog = vi.fn(async () =>
+    const searchCatalog = vi.fn(async () =>
       page([
         row(1, { minimumAge: 18, compromising: true }),
         row(2, { own: true, originalId: 'test-original-2' }),
@@ -131,7 +123,7 @@ describe('CatalogScreen', () => {
     );
 
     // Act
-    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ searchCatalog }) });
     await screen.findByText('TestText1');
     const [first, own] = screen.getAllByTestId('catalog-dilemma');
 
@@ -150,7 +142,7 @@ describe('CatalogScreen', () => {
     // Arrange
     const likeFromCatalog = vi.fn(async () => undefined);
     const { t } = await renderAtRoute(<CatalogScreen />, {
-      api: fakeRoomApi({ exploreCatalog: vi.fn(async () => page([row(1)])), likeFromCatalog }),
+      api: fakeRoomApi({ searchCatalog: vi.fn(async () => page([row(1)])), likeFromCatalog }),
     });
     const like = await screen.findByRole('button', { name: t('catalog.like') });
 
@@ -171,7 +163,7 @@ describe('CatalogScreen', () => {
     const likeFromCatalog = vi.fn(async () => undefined);
     const { t } = await renderAtRoute(<CatalogScreen />, {
       api: fakeRoomApi({
-        exploreCatalog: vi.fn(async () => page([row(1, { liked: 'game' })])),
+        searchCatalog: vi.fn(async () => page([row(1, { liked: 'game' })])),
         likeFromCatalog,
       }),
     });
@@ -188,10 +180,10 @@ describe('CatalogScreen', () => {
 
   it('should let the player change the order when it shows nothing', async () => {
     // Arrange
-    const exploreCatalog = vi.fn(async ({ order }: CatalogQuery) =>
+    const searchCatalog = vi.fn(async ({ order }: SearchCatalogRequestDto) =>
       order === 'newest' ? page([]) : page([row(1)]),
     );
-    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ searchCatalog }) });
     await screen.findByText('TestText1');
     fireEvent.click(screen.getByRole('button', { name: t('catalog.order.best') }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: t('catalog.order.newest') }));
@@ -207,10 +199,10 @@ describe('CatalogScreen', () => {
 
   it('should not show twice a dilemma that moved down to the next page', async () => {
     // Arrange
-    const exploreCatalog = vi.fn(async ({ after }: CatalogQuery) =>
+    const searchCatalog = vi.fn(async ({ after }: SearchCatalogRequestDto) =>
       after === 'test-page-2' ? page([row(2), row(3)]) : page([row(1), row(2)], 'test-page-2'),
     );
-    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ searchCatalog }) });
     await screen.findByText('TestText1');
 
     // Act
@@ -227,12 +219,12 @@ describe('CatalogScreen', () => {
 
   it('should turn a wheel on «Más dilemas» while the next page comes', async () => {
     // Arrange
-    const exploreCatalog = vi.fn(async ({ after }: CatalogQuery) =>
+    const searchCatalog = vi.fn(async ({ after }: SearchCatalogRequestDto) =>
       after === 'test-page-2'
         ? new Promise<never>(() => undefined)
         : page([row(1), row(2)], 'test-page-2'),
     );
-    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ searchCatalog }) });
     await screen.findByText('TestText1');
     const more = screen.getByRole('button', { name: t('pickDilemmas.more') });
 
@@ -247,10 +239,10 @@ describe('CatalogScreen', () => {
   it('should show a banner after every 8 of the best rated, never after the last one', async () => {
     // Arrange
     const rows = Array.from({ length: 16 }, (_, at) => row(at + 1));
-    const exploreCatalog = vi.fn(async () => page(rows));
+    const searchCatalog = vi.fn(async () => page(rows));
 
     // Act
-    await renderAtRoute(<CatalogScreen ads={ADS} />, { api: fakeRoomApi({ exploreCatalog }) });
+    await renderAtRoute(<CatalogScreen ads={ADS} />, { api: fakeRoomApi({ searchCatalog }) });
     await screen.findByText('TestText16');
 
     // Assert
@@ -266,7 +258,7 @@ describe('CatalogScreen', () => {
     // Arrange
     const rows = Array.from({ length: 9 }, (_, at) => row(at + 1));
     const { t } = await renderAtRoute(<CatalogScreen ads={ADS} />, {
-      api: fakeRoomApi({ exploreCatalog: vi.fn(async () => page(rows)) }),
+      api: fakeRoomApi({ searchCatalog: vi.fn(async () => page(rows)) }),
     });
     await screen.findByText('TestText9');
 
@@ -280,8 +272,8 @@ describe('CatalogScreen', () => {
 
   it('should say nothing matches what the player typed', async () => {
     // Arrange
-    const exploreCatalog = vi.fn(async () => ({ dilemmas: [], total: 0, categories: 0 }));
-    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ exploreCatalog }) });
+    const searchCatalog = vi.fn(async () => ({ dilemmas: [], total: 0, categories: 0 }));
+    const { t } = await renderAtRoute(<CatalogScreen />, { api: fakeRoomApi({ searchCatalog }) });
 
     // Act
     fireEvent.change(screen.getByRole('searchbox', { name: t('catalog.search') }), {
@@ -290,6 +282,261 @@ describe('CatalogScreen', () => {
 
     // Assert
     expect(await screen.findByText(t('catalog.emptyTitle', { text: 'zzz' }))).toBeDefined();
+  });
+});
+
+describe('CatalogScreen filters', () => {
+  afterEach(() => localStorage.clear());
+
+  /** The catalog of someone of 18 or over, unless said otherwise, once its first page came. */
+  async function renderCatalog({
+    searchCatalog = vi.fn(async () => page([row(1)])),
+    underEighteen = false,
+    at = '/',
+  }: {
+    readonly searchCatalog?: (
+      search: SearchCatalogRequestDto,
+    ) => Promise<ExploreCatalogResponseDto>;
+    readonly underEighteen?: boolean;
+    readonly at?: string | { readonly pathname: string; readonly state: unknown };
+  } = {}) {
+    const rendered = await renderAtRoute(
+      <UnderEighteenProvider underEighteen={underEighteen}>
+        <CatalogScreen />
+      </UnderEighteenProvider>,
+      { api: fakeRoomApi({ searchCatalog }), at },
+    );
+    await waitFor(() => expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('false'));
+    const { t } = rendered;
+    const openFilters = async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: new RegExp(`^${t('catalog.filters.title')}`) }),
+      );
+      return within(await screen.findByRole('dialog', { name: t('catalog.filters.title') }));
+    };
+    return { ...rendered, searchCatalog, openFilters };
+  }
+
+  it('should filter by tone, compromising and several categories as they are chosen', async () => {
+    // Arrange
+    const { t, searchCatalog, openFilters } = await renderCatalog();
+    const sheet = await openFilters();
+    const compromising = within(
+      sheet.getByRole('group', { name: t('catalog.filters.compromising') }),
+    );
+
+    // Act
+    fireEvent.click(sheet.getByRole('radio', { name: t('ambience.spicy.name') }));
+    fireEvent.click(compromising.getByRole('radio', { name: t('catalog.filters.exclude') }));
+    fireEvent.click(sheet.getByRole('button', { name: t('categories.loyalty') }));
+    fireEvent.click(sheet.getByRole('button', { name: t('categories.honesty') }));
+
+    // Assert
+    await waitFor(() =>
+      expect(searchCatalog).toHaveBeenLastCalledWith({
+        language: 'es',
+        order: 'best',
+        content: { age: 'adults-only', compromising: 'no' },
+        categories: ['honesty', 'loyalty'],
+      }),
+    );
+  });
+
+  it('should send the dilemmas the player played only with the filter that leaves them out', async () => {
+    // Arrange
+    rememberPlayed(['test-played']);
+    const { t, searchCatalog, openFilters } = await renderCatalog();
+    const sheet = await openFilters();
+
+    // Act
+    fireEvent.click(sheet.getByRole('switch', { name: t('catalog.filters.unplayed') }));
+
+    // Assert
+    expect(searchCatalog).toHaveBeenNthCalledWith(1, { language: 'es', order: 'best' });
+    await waitFor(() =>
+      expect(searchCatalog).toHaveBeenLastCalledWith({
+        language: 'es',
+        order: 'best',
+        playedDilemmaIds: ['test-played'],
+      }),
+    );
+  });
+
+  it('should not offer the tone to someone under 18', async () => {
+    // Arrange
+    const { t, openFilters } = await renderCatalog({ underEighteen: true });
+
+    // Act
+    const sheet = await openFilters();
+
+    // Assert
+    expect(sheet.queryByRole('group', { name: t('catalog.filters.tone') })).toBeNull();
+    expect(sheet.getByRole('group', { name: t('catalog.filters.compromising') })).toBeDefined();
+  });
+
+  it('should say in the sheet how many dilemmas match, and close it to see them', async () => {
+    // Arrange
+    const { t, openFilters } = await renderCatalog({
+      searchCatalog: async ({ categories }) =>
+        categories ? { dilemmas: [row(1)], total: 1, categories: 1 } : page([row(1)]),
+    });
+    const sheet = await openFilters();
+    expect(
+      sheet.getByRole('button', { name: t('catalog.filters.see', { count: 312 }) }),
+    ).toBeDefined();
+    expect(sheet.queryByRole('button', { name: t('catalog.filters.clear') })).toBeNull();
+
+    // Act
+    fireEvent.click(sheet.getByRole('button', { name: t('categories.honesty') }));
+    fireEvent.click(
+      await sheet.findByRole('button', { name: t('catalog.filters.see', { count: 1 }) }),
+    );
+
+    // Assert
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('should close the menu of the order when the filters open', async () => {
+    // Arrange
+    const { t, openFilters } = await renderCatalog();
+    fireEvent.click(await screen.findByRole('button', { name: t('catalog.order.best') }));
+
+    // Act
+    await openFilters();
+
+    // Assert
+    expect(screen.queryByRole('menu', { hidden: true })).toBeNull();
+  });
+
+  it('should show each filter over the list, and take away the one the player removes', async () => {
+    // Arrange
+    const { t, searchCatalog, openFilters } = await renderCatalog();
+    const sheet = await openFilters();
+    fireEvent.click(sheet.getByRole('radio', { name: t('ambience.classic.name') }));
+    fireEvent.click(sheet.getByRole('button', { name: t('categories.honesty') }));
+    fireEvent.click(sheet.getByRole('button', { name: t('catalog.filters.close') }));
+    const applied = within(
+      await screen.findByRole('group', { name: t('catalog.filters.applied') }),
+    );
+    expect(applied.getAllByRole('button').map((filter) => filter.textContent)).toEqual([
+      t('ambience.classic.name'),
+      t('categories.honesty'),
+    ]);
+
+    // Act
+    fireEvent.click(
+      applied.getByRole('button', {
+        name: t('catalog.filters.remove', { filter: t('ambience.classic.name') }),
+      }),
+    );
+
+    // Assert
+    expect(applied.getAllByRole('button')).toEqual([document.activeElement]);
+    await waitFor(() =>
+      expect(searchCatalog).toHaveBeenLastCalledWith({
+        language: 'es',
+        order: 'best',
+        categories: ['honesty'],
+      }),
+    );
+    expect(
+      screen.getByRole('button', { name: new RegExp(`^${t('catalog.filters.title')}`) })
+        .textContent,
+    ).toBe(`${t('catalog.filters.title')}1`);
+  });
+
+  it('should offer to remove the filters when nothing matches them', async () => {
+    // Arrange
+    const { t, openFilters } = await renderCatalog({
+      searchCatalog: async ({ categories }) =>
+        categories ? { dilemmas: [], total: 0, categories: 0 } : page([row(1)]),
+    });
+    const sheet = await openFilters();
+    fireEvent.click(sheet.getByRole('button', { name: t('categories.honesty') }));
+    fireEvent.click(await sheet.findByRole('button', { name: t('catalog.filters.seeNone') }));
+    await screen.findByText(t('catalog.emptyFilter'));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('catalog.filters.clear') }));
+
+    // Assert
+    expect(await screen.findByText('TestText1')).toBeDefined();
+    expect(screen.queryByRole('group', { name: t('catalog.filters.applied') })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: t('catalog.filters.title') }),
+    );
+  });
+
+  it('should suggest another word, with no filters to remove, when only the text matches nothing', async () => {
+    // Arrange
+    const { t } = await renderCatalog({
+      searchCatalog: async ({ q }) =>
+        q ? { dilemmas: [], total: 0, categories: 0 } : page([row(1)]),
+    });
+
+    // Act
+    fireEvent.change(screen.getByRole('searchbox', { name: t('catalog.search') }), {
+      target: { value: 'zzz' },
+    });
+
+    // Assert
+    expect(await screen.findByText(t('catalog.emptyText'))).toBeDefined();
+    expect(screen.queryByRole('button', { name: t('catalog.filters.clear') })).toBeNull();
+  });
+
+  it('should drop the tone kept in the history for someone under 18', async () => {
+    // Arrange
+    const filters = {
+      tone: 'spicy',
+      compromising: 'any',
+      unplayed: false,
+      categories: ['honesty'],
+    };
+
+    // Act
+    const { searchCatalog } = await renderCatalog({
+      underEighteen: true,
+      at: { pathname: '/', state: { catalog: { order: 'best', text: '', filters } } },
+    });
+
+    // Assert
+    expect(searchCatalog).toHaveBeenCalledWith({
+      language: 'es',
+      order: 'best',
+      categories: ['honesty'],
+    });
+  });
+
+  it('should keep the search in its entry of the history, for coming back from a dilemma', async () => {
+    // Arrange
+    const first = await renderCatalog();
+    const { t } = first;
+    const sheet = await first.openFilters();
+    fireEvent.click(sheet.getByRole('button', { name: t('categories.honesty') }));
+    fireEvent.click(sheet.getByRole('button', { name: t('catalog.filters.close') }));
+    fireEvent.click(await screen.findByRole('button', { name: t('catalog.order.best') }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: t('catalog.order.newest') }));
+    fireEvent.change(screen.getByRole('searchbox', { name: t('catalog.search') }), {
+      target: { value: 'tren' },
+    });
+    await waitFor(() => expect(JSON.stringify(first.locationState())).toContain('tren'));
+    const state = first.locationState();
+    first.unmount();
+
+    // Act
+    const { searchCatalog, navigationType } = await renderCatalog({
+      at: { pathname: '/', state },
+    });
+
+    // Assert
+    expect(navigationType()).toBe('POP');
+    expect(searchCatalog).toHaveBeenCalledTimes(1);
+    expect(searchCatalog).toHaveBeenCalledWith({
+      language: 'es',
+      order: 'newest',
+      q: 'tren',
+      categories: ['honesty'],
+    });
   });
 });
 

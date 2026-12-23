@@ -21,6 +21,7 @@ import {
   MyDataResponseDto,
   RequestToComeBackResponseDto,
   RoomPreviewResponseDto,
+  type SearchCatalogRequestDto,
   SearchDilemmasResponseDto,
   type AnswerSentDilemmaRequestDto,
   type ReportSentDilemmaRequestDto,
@@ -122,8 +123,10 @@ export interface RoomApi {
     prediction: readonly { readonly optionId: string; readonly share: number }[],
     fromCatalog?: boolean,
   ): Promise<WorldResultResponseDto>;
-  /** A page of the public dilemmas of the catalog in a language, with how many match. */
-  exploreCatalog(query: CatalogQuery): Promise<ExploreCatalogResponseDto>;
+  /** How many dilemmas the catalog has in a language, and of how many categories, with its first page. */
+  exploreCatalog(language: string): Promise<ExploreCatalogResponseDto>;
+  /** A page of the dilemmas of the catalog that match the filters, with how many do. */
+  searchCatalog(search: SearchCatalogRequestDto): Promise<ExploreCatalogResponseDto>;
   /** A dilemma of the catalog as its detail shows it, with how it is doing. */
   catalogDilemma(publicId: string): Promise<CatalogDilemmaResponseDto>;
   /** Likes a dilemma of the catalog, or takes the like back. */
@@ -302,15 +305,6 @@ export interface RoomApi {
   /** Drops the changes of a dilemma of the player that wait for the curation team. */
   discardMyDilemmaChanges(dilemmaId: string): Promise<void>;
   deleteMyDilemma(dilemmaId: string): Promise<void>;
-}
-
-/** What the catalog is explored by: a language, the order, a text, categories, and the page. */
-export interface CatalogQuery {
-  readonly language: string;
-  readonly order: 'best' | 'newest';
-  readonly q?: string | undefined;
-  readonly categories?: readonly CategoryDto[] | undefined;
-  readonly after?: string | undefined;
 }
 
 /** The query `for=catalog`, or none. */
@@ -565,13 +559,13 @@ export function httpRoomApi({
     createMyDilemma: (request) => call('POST', '/my-dilemmas', SaveDilemmaResponseDto, request),
     changeMyDilemma: (dilemmaId, request) =>
       call('PUT', `/my-dilemmas/${encodeURIComponent(dilemmaId)}`, SaveDilemmaResponseDto, request),
-    exploreCatalog: ({ language, order, q, categories, after }) => {
-      const query = new URLSearchParams({ language, order });
-      if (q) query.set('q', q);
-      if (categories && categories.length > 0) query.set('categories', categories.join(','));
-      if (after) query.set('after', after);
-      return call('GET', `/catalog?${query.toString()}`, ExploreCatalogResponseDto);
-    },
+    exploreCatalog: (language) =>
+      call(
+        'GET',
+        `/catalog?${new URLSearchParams({ language }).toString()}`,
+        ExploreCatalogResponseDto,
+      ),
+    searchCatalog: (search) => call('POST', '/catalog/search', ExploreCatalogResponseDto, search),
     catalogDilemma: (publicId) =>
       call('GET', `/catalog/${encodeURIComponent(publicId)}`, CatalogDilemmaResponseDto),
     likeFromCatalog: (dilemmaId, liked) =>

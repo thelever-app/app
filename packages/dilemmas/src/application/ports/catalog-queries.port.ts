@@ -1,11 +1,11 @@
 import type { DilemmaStatus } from '../../domain/entities/dilemma.ts';
 import type { Category } from '../../domain/vos/category.vo.ts';
 import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
-import type { DilemmaSummary, PageRequest } from './dilemma-queries.port.ts';
+import type { DilemmaContent, DilemmaSummary, PageRequest } from './dilemma-queries.port.ts';
 
 /**
  * Which public dilemmas of a language the catalog shows, at their current version, compromising
- * ones included, and in which order.
+ * ones included unless `content` says otherwise, and in which order.
  */
 export interface CatalogCriteria {
   readonly status: DilemmaStatus;
@@ -16,6 +16,10 @@ export interface CatalogCriteria {
   readonly text?: string;
   /** Any of them; an empty list finds nothing, and without it every category is searched. */
   readonly categories?: readonly Category[];
+  /** Within the maximum minimum age, which it never widens; without it, any. */
+  readonly content?: DilemmaContent;
+  /** Dilemmas the player played: left out in every language, those their original has or had. */
+  readonly playedIds?: readonly string[];
   /**
    * `best`: by the rating of each dilemma, which counts the likes and the players of it and its
    * translations in every language, the best first; then by its number of the curated catalog, those

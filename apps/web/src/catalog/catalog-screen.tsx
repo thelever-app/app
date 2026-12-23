@@ -1,5 +1,5 @@
-import type { ExploreCatalogResponseDto } from '@thelever-app/protocol';
-import { type ReactNode, useMemo, useState } from 'react';
+import type { ExploreCatalogResponseDto, SearchCatalogRequestDto } from '@thelever-app/protocol';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Bone } from '../components/bone.tsx';
@@ -7,8 +7,8 @@ import { FailedNotice } from '../components/failed-notice.tsx';
 import { Icon } from '../components/icon.tsx';
 import { TrackEndIllustration } from '../components/refusal-screen.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
+import { playedDilemmas } from '../game/played-dilemmas.ts';
 import { deviceLanguage } from '../i18n/i18n.ts';
-import { CATEGORIES, type Category } from '../lobby/categories.ts';
 import { MoreDilemmas } from '../lobby/more-dilemmas.tsx';
 import { type DilemmaSource, useDilemmaSearch } from '../lobby/use-dilemma-search.ts';
 import { myDilemmaPath } from '../my-dilemmas/my-dilemmas.ts';
@@ -17,37 +17,48 @@ import type { RoomApi } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { AdBanner, type CatalogAds } from './ad-banner.tsx';
+import { AppliedFilters } from './applied-filters.tsx';
+import {
+  appliedFilters,
+  type CatalogFilters,
+  filtersToSearch,
+  NO_FILTERS,
+} from './catalog-filters.ts';
+import { CatalogFiltersSheet } from './catalog-filters-sheet.tsx';
 import { CatalogRowsLoading } from './catalog-loading.tsx';
 import { catalogDilemmaPath } from './catalog-paths.ts';
 import { DilemmaMarks } from './dilemma-marks.tsx';
+import { type CatalogOrder, useCatalogView } from './use-catalog-view.ts';
 import styles from './catalog.module.css';
 
 /** A dilemma as a row of the catalog shows it. */
 export type CatalogRow = ExploreCatalogResponseDto['dilemmas'][number];
 
-/** The order of the catalog: the best rated first, or the newest first. */
-export type CatalogOrder = 'best' | 'newest';
-
 const ORDERS: readonly CatalogOrder[] = ['best', 'newest'];
+
+/** The longest text the room server looks for. */
+const MAXIMUM_TYPED = 100;
 
 /** Among the best rated, a banner after every 8 dilemmas, never after the last one. */
 export const DILEMMAS_PER_AD = 8;
 
-/** The catalog in the language of the device, in that order. */
+/** The catalog in the language of the device, in that order and with those filters. */
 function catalogSource(
   api: RoomApi,
-  language: string,
+  language: SearchCatalogRequestDto['language'],
   order: CatalogOrder,
+  filters: CatalogFilters,
 ): DilemmaSource<CatalogRow> {
+  const filtered = filtersToSearch(filters, playedDilemmas);
   return {
-    key: `${language}|${order}`,
-    search: ({ category, q, after }) =>
-      api.exploreCatalog({
+    key: JSON.stringify([language, order, filters]),
+    search: ({ q, after }) =>
+      api.searchCatalog({
         language,
         order,
-        q,
-        categories: category && [category],
-        after,
+        ...filtered,
+        ...(q && { q }),
+        ...(after && { after }),
       }),
   };
 }
@@ -58,22 +69,24 @@ interface CatalogScreenProps {
 }
 
 /**
- * /catalog: the public dilemmas in the language of the device, the best rated first or the newest,
- * searched by text and tags and filtered by category. Each row says what it is, and the player
- * likes it there, or opens its detail; their own ones are marked and open their page. Among the
- * best rated, a banner after every 8 dilemmas.
+ * /catalog: the public dilemmas in the language of the device, the best rated first or the most
+ * recent, searched by text and tags and narrowed by filters, which stay over the list. Each row
+ * says what it is, and the player likes it there, or opens its detail; their own ones are marked
+ * and open their page. Among the best rated, a banner after every 8 dilemmas.
  */
 export function CatalogScreen({ ads }: CatalogScreenProps) {
   const { t, i18n } = useTranslation();
   const goHome = useGoHome();
   const api = useRoomApi();
   const language = deviceLanguage(i18n);
-  const [order, setOrder] = useState<CatalogOrder>('best');
+  const [{ order, text, filters }, changeView] = useCatalogView();
+  const filtersButton = useRef<HTMLButtonElement>(null);
   const [sorting, setSorting] = useState(false);
-  const [category, setCategory] = useState<Category | undefined>(undefined);
-  const [text, setText] = useState('');
-  const source = useMemo(() => catalogSource(api, language, order), [api, language, order]);
-  const search = useDilemmaSearch(source, { category, text });
+  const source = useMemo(
+    () => catalogSource(api, language, order, filters),
+    [api, language, order, filters],
+  );
+  const search = useDilemmaSearch(source, { text });
   // What the player liked or took back here, over what the catalog said.
   const [likes, setLikes] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [failed, setFailed] = useState(false);
@@ -109,23 +122,11 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
             className={styles.searchInput}
             aria-label={t('catalog.search')}
             placeholder={t('catalog.searchPlaceholder')}
+            maxLength={MAXIMUM_TYPED}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => changeView({ text: event.target.value })}
           />
         </label>
-        <div className={styles.chips} role="group" aria-label={t('pickDilemmas.categories')}>
-          {[undefined, ...CATEGORIES].map((id) => (
-            <button
-              key={id ?? 'all'}
-              type="button"
-              aria-pressed={category === id}
-              className={styles.chip}
-              onClick={() => setCategory(id)}
-            >
-              {id ? t(`categories.${id}`) : t('pickDilemmas.all')}
-            </button>
-          ))}
-        </div>
       </header>
       <main className={styles.main} aria-busy={search.status === 'searching'}>
         {search.status === 'failed' && (
@@ -133,46 +134,59 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
             {t('roomErrors.unknown')}
           </p>
         )}
-        {search.status !== 'failed' && (
-          <div className={styles.sortRow}>
-            {search.status === 'found' ? (
-              <span className={styles.caption} data-testid="catalog-count">
-                {search.total !== undefined ? t('catalog.count', { count: search.total }) : ''}
-              </span>
-            ) : (
-              <Bone width="72px" height={12} />
-            )}
-            <button
-              type="button"
-              className={styles.sort}
-              aria-haspopup="menu"
-              aria-expanded={sorting}
-              onClick={() => setSorting(!sorting)}
-            >
-              <Icon name="swapVert" size={18} />
-              {t(`catalog.order.${order}`)}
-            </button>
-            {sorting && (
-              <div role="menu" className={styles.sortMenu}>
-                {ORDERS.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={order === option}
-                    className={styles.sortOption}
-                    onClick={() => {
-                      setOrder(option);
-                      setSorting(false);
-                    }}
-                  >
-                    <Icon name="check" size={20} />
-                    {t(`catalog.order.${option}`)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className={styles.bar}>
+          <CatalogFiltersSheet
+            ref={filtersButton}
+            filters={filters}
+            total={search.status === 'found' ? search.total : undefined}
+            onOpen={() => setSorting(false)}
+            onChange={(changed) => changeView({ filters: changed })}
+          />
+          <button
+            type="button"
+            className={styles.sort}
+            aria-haspopup="menu"
+            aria-expanded={sorting}
+            onClick={() => setSorting(!sorting)}
+          >
+            <Icon name="swapVert" size={18} />
+            {t(`catalog.order.${order}`)}
+          </button>
+          {sorting && (
+            <div role="menu" className={styles.sortMenu}>
+              {ORDERS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={order === option}
+                  className={styles.sortOption}
+                  onClick={() => {
+                    changeView({ order: option });
+                    setSorting(false);
+                  }}
+                >
+                  <Icon name="check" size={20} />
+                  {t(`catalog.order.${option}`)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <AppliedFilters
+          filters={filters}
+          onChange={(changed) => changeView({ filters: changed })}
+          onNoneLeft={() => filtersButton.current?.focus()}
+        />
+        {search.status === 'searching' && (
+          <span className={styles.count}>
+            <Bone width="72px" height={12} />
+          </span>
+        )}
+        {search.status === 'found' && found.length > 0 && (
+          <span className={styles.count} data-testid="catalog-count">
+            {search.total !== undefined && t('catalog.count', { count: search.total })}
+          </span>
         )}
         {search.status === 'searching' && found.length === 0 && <CatalogRowsLoading />}
         {found.length > 0 && (
@@ -209,7 +223,20 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
                 ? t('catalog.emptyTitle', { text: text.trim() })
                 : t('catalog.emptyFilter')}
             </p>
-            <p className={styles.emptyText}>{t('catalog.emptyText')}</p>
+            {appliedFilters(filters).length > 0 ? (
+              <button
+                type="button"
+                className={styles.clear}
+                onClick={() => {
+                  filtersButton.current?.focus();
+                  changeView({ filters: NO_FILTERS });
+                }}
+              >
+                {t('catalog.filters.clear')}
+              </button>
+            ) : (
+              <p className={styles.emptyText}>{t('catalog.emptyText')}</p>
+            )}
           </div>
         )}
         <MoreDilemmas search={search} />

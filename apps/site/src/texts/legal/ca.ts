@@ -1,7 +1,7 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16 de desembre de 2026';
-const COOKIES_UPDATED = '17 de desembre de 2026';
+const COOKIES_UPDATED = '23 de desembre de 2026';
 const PRIVACY_UPDATED = '23 de desembre de 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
@@ -121,7 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Per jugar el dilema del dia, amb el mateix consentiment: el teu vot, el dia i el seu ambient i, si el votes sol, la teva predicció del percentatge del món que votarà cada opció. Un mateix vot val per al resultat del món i per a totes les teves lligues. En una lliga, a més, el seu nom, quins dilemes del dia juga (el Clàssic, el Picant o tots dos) i la zona horària del dispositiu de qui la va crear, que en marca la mitjanit; els sobrenoms i avatars dels membres, quan hi va entrar cadascú i l’últim dia que va respondre; qui la gestiona i qui n’ha tret; el que respon cada membre a cada dilema del dia, també el que prediu després de qui hi entra més tard; i els punts de cada dia, amb el que compten els títols de la setmana: si cada membre va votar amb la minoria o amb la majoria i si va encertar o no cada predicció, sense el vot.',
         '- Per a la classificació mundial del dilema del dia, amb el mateix consentiment: la teva predicció del repartiment del món també quan la fas després de respondre en una lliga, i si ja has vist el resultat mundial d’aquell dia, perquè després ja no la pots fer des d’una lliga; els punts de la teva predicció de cada dia, que es fixen quan aquell dia acaba a tot el món, i la seva suma de cada setmana; i, si els tries, el sobrenom i l’avatar amb què hi surts.',
         '- Per votar sol un dilema de la web, amb el mateix consentiment: el teu vot suma al resultat mundial sense que guardem què vas votar.',
-        '- Per no repetir-te dilemes, amb el mateix consentiment: el teu dispositiu guarda la llista de dilemes que has jugat, sense els teus vots, i l’envia en entrar en una sala, que només la fa servir per preparar les partides i l’esborra amb la sala, o en enviar una partida al grup, que només la fa servir per triar-ne els dilemes i no la guarda.',
+        '- Per no repetir-te dilemes, amb el mateix consentiment: el teu dispositiu guarda la llista de dilemes que has jugat, sense els teus vots, i l’envia en entrar en una sala, que només la fa servir per preparar les partides i l’esborra amb la sala, o en enviar una partida al grup, que només la fa servir per triar-ne els dilemes i no la guarda. També l’envia quan cerques al catàleg amb el filtre «Només els que no has jugat»: només la fem servir per deixar aquests dilemes fora dels resultats i no la guardem.',
         '- Per valorar quins dilemes agraden i perquè ningú no compti dues vegades al resultat mundial, per interès legítim (art. 6.1.f): els teus «Bon dilema», que es guarden a part de la sala, i la marca que ja vas votar sol un dilema, sense el teu vot. No diuen què vas triar ni revelen les teves conviccions, així que no depenen del consentiment del joc i es queden si el retires. T’hi pots oposar escrivint-nos amb el teu codi per a peticions, i els esborrem. Aquesta marca també es guarda quan votes el dilema del dia, sol o en una lliga, amb aquestes mateixes regles.',
         '- Per guardar el teu historial de partides, amb el mateix consentiment: en acabar cada partida en una sala, la data, la variant, la classificació amb el sobrenom, l’avatar i el lloc de cada jugador, els teus vots i, en una sala nominal, quants han triat cada opció, sense el que ha votat cadascun dels altres. Es guarda al teu dispositiu i, si tens compte, també al teu compte, que el conserva encara que s’esborri la sala. En una sala nominal, aquest repartiment queda també a l’historial dels altres jugadors i, en un grup petit o si tots vau votar el mateix, deixa veure què va votar cadascú, com ho vau veure tots a la partida.',
         '- Per reconèixer-te, per les condicions d’ús (art. 6.1.b): un identificador anònim del teu dispositiu i quan vas obrir l’app per última vegada.',
@@ -300,7 +300,7 @@ export const appCookies: OwnPage = {
           [
             'thelever.playedDilemmas',
             'TheLever',
-            'Els dilemes que has jugat, sense els teus vots, per no repetir-te’ls',
+            'Els dilemes que has jugat, sense els teus vots, per no repetir-te’ls i deixar-los fora del catàleg quan ho demanes',
             'Fins que esborris les teves dades o les del navegador, o tanquis la sessió del teu compte',
           ],
           [

@@ -76,6 +76,7 @@ import {
   SentGameDto,
   type CatalogDilemmaResponseDto,
   type ExploreCatalogResponseDto,
+  type SearchCatalogRequestDto,
   type MyDilemmaResponseDto,
   type MyDilemmasResponseDto,
   type PreviewDilemmaResponseDto,
@@ -115,6 +116,9 @@ import type {
   AnswerPlan,
   CardView,
   CatalogEntry,
+  CatalogFilters,
+  CatalogFiltersView,
+  CatalogOnScreen,
   DeviceOptions,
   CreditsView,
   DonationLinks,
@@ -4822,9 +4826,16 @@ export class E2eDriver implements GameDriver {
     return minimum === undefined ? undefined : Number(minimum);
   }
 
-  async playedOnTheirDevice(): Promise<void> {
-    throw new Error(
-      'Putting the game together happens in the application: the scenario must not be @ui',
+  /** As the device keeps them when a game ends; in a room, the device already said them. */
+  async playedOnTheirDevice(player: string, dilemmaIds: readonly string[]): Promise<void> {
+    const known = await this.#withScreen(player);
+    if (known.playerId !== undefined) {
+      throw new Error(
+        'Putting the game together happens in the application: the scenario must not be @ui',
+      );
+    }
+    await screenOf(known).page.evaluate(
+      `localStorage.setItem('${PLAYED_DILEMMAS_KEY}', '${JSON.stringify(dilemmaIds)}')`,
     );
   }
 
@@ -6687,38 +6698,69 @@ export class E2eDriver implements GameDriver {
    */
   async #openCatalog(
     player: string,
-    search: CatalogSearch = {},
-  ): Promise<{
-    readonly page: Page;
-    readonly found: readonly {
-      readonly dilemma: ExploreCatalogResponseDto['dilemmas'][number];
-      readonly row: Locator;
-    }[];
-  }> {
+    { order = 'best', text, filters }: CatalogSearch = {},
+  ): Promise<{ readonly page: Page; readonly found: readonly FoundInTheCatalog[] }> {
     const { page } = screenOf(await this.#withScreen(player));
-    // The home asks for the catalog too: away from it first, not to take its answer for this one.
     await page.goto('about:blank');
-    let answer = this.#catalogAnswer(page, {});
-    await page.goto(`${this.#stack.webUrl}/catalog`);
-    let first = (await (await answer).json()) as ExploreCatalogResponseDto;
-    if (search.text !== undefined) {
-      answer = this.#catalogAnswer(page, { text: search.text });
-      await page.getByRole('searchbox', { name: spanish('catalog.search') }).fill(search.text);
-      first = (await (await answer).json()) as ExploreCatalogResponseDto;
+    await this.#searchCatalog(player, {}, () => page.goto(`${this.#stack.webUrl}/catalog`));
+    if (order === 'newest') {
+      await this.#searchCatalog(player, { order }, async () => {
+        await page
+          .getByRole('button', { name: spanish('catalog.order.best'), exact: true })
+          .click();
+        await page
+          .getByRole('menuitemradio', { name: spanish('catalog.order.newest'), exact: true })
+          .click();
+      });
     }
-    if (search.category !== undefined) {
-      answer = this.#catalogAnswer(page, search);
-      await chooseCategoryChip(page, search.category);
-      first = (await (await answer).json()) as ExploreCatalogResponseDto;
+    if (text !== undefined) {
+      await this.#searchCatalog(player, { order, text }, () =>
+        page.getByRole('searchbox', { name: spanish('catalog.search') }).fill(text),
+      );
     }
+    if (filters) {
+      const sheet = await this.#openCatalogFilters(page);
+      await this.#searchCatalog(
+        player,
+        { order, ...(text !== undefined && { text }), filters },
+        () => chooseCatalogFilters(sheet, filters),
+      );
+      await sheet
+        .getByRole('button', { name: spanish('catalog.filters.close'), exact: true })
+        .click();
+      await sheet.waitFor({ state: 'hidden' });
+    }
+    return { page, found: await this.#catalogRowsOf(player) };
+  }
+
+  /** What the room server last answered the catalog `player` has on screen with. */
+  readonly #catalogAnswers = new Map<string, ExploreCatalogResponseDto>();
+
+  /** Does what makes the catalog search that, and keeps the first page the room server answers. */
+  async #searchCatalog(
+    player: string,
+    search: CatalogSearch,
+    act: () => Promise<unknown>,
+  ): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const answer = this.#catalogAnswer(page, search);
+    await act();
+    this.#catalogAnswers.set(player, (await (await answer).json()) as ExploreCatalogResponseDto);
+  }
+
+  /** The rows on screen, in order, each with what the room server sent it. */
+  async #catalogRowsOf(player: string): Promise<readonly FoundInTheCatalog[]> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const answered = this.#catalogAnswers.get(player);
+    if (!answered) throw new Error(`${player} has not opened the catalog`);
     const rows = page.getByTestId('catalog-dilemma');
-    await waitUntilAsync(async () => (await rows.count()) === first.dilemmas.length);
     await page.getByRole('main').and(page.locator(':not([aria-busy="true"])')).waitFor();
+    await waitUntilAsync(async () => (await rows.count()) === answered.dilemmas.length);
     const found = [];
     for (const row of await rows.all()) {
       const href = (await row.getByRole('link').getAttribute('href')) ?? '';
       const id = decodeURIComponent(href.split('/').at(-1) ?? '');
-      const dilemma = first.dilemmas.find((one) =>
+      const dilemma = answered.dilemmas.find((one) =>
         href.startsWith('/my-dilemmas/') ? one.dilemmaId === id : one.publicId === id,
       );
       if (!dilemma) {
@@ -6726,22 +6768,44 @@ export class E2eDriver implements GameDriver {
       }
       found.push({ dilemma, row });
     }
-    return { page, found };
+    return found;
   }
 
-  /** The next answer of the room server to the first page of the catalog with that search. */
-  #catalogAnswer(page: Page, { text, category }: CatalogSearch): Promise<Response> {
+  /** The next answer of the room server to the first page of the catalog with exactly that search. */
+  #catalogAnswer(
+    page: Page,
+    { order = 'best', text, filters = {} }: CatalogSearch,
+  ): Promise<Response> {
     const realtime = new URL(this.#stack.realtimeUrl).host;
+    const { tone, compromising, unplayed = false, categories = [] } = filters;
+    const expected = {
+      order,
+      q: text,
+      age: tone ? AGE_OF_TONE[tone] : 'any',
+      compromising: compromising ? COMPROMISING_OF_FILTER[compromising] : 'any',
+      unplayed,
+      categories: [...categories].sort(),
+    };
     return page.waitForResponse(
       (response) => {
         const url = new URL(response.url());
+        const request = response.request();
+        if (url.host !== realtime || url.pathname !== '/catalog/search') return false;
+        if (request.method() !== 'POST') return false;
+        const asked = request.postDataJSON() as SearchCatalogRequestDto;
         return (
-          url.host === realtime &&
-          response.request().method() === 'GET' &&
-          url.pathname === '/catalog' &&
-          (url.searchParams.get('q') ?? undefined) === text &&
-          (url.searchParams.get('categories') ?? undefined) === category &&
-          !url.searchParams.has('after')
+          asked.after === undefined &&
+          isDeepStrictEqual(
+            {
+              order: asked.order,
+              q: asked.q,
+              age: asked.content?.age ?? 'any',
+              compromising: asked.content?.compromising ?? 'any',
+              unplayed: asked.playedDilemmaIds !== undefined,
+              categories: [...(asked.categories ?? [])].sort(),
+            },
+            expected,
+          )
         );
       },
       { timeout: SERVER_ANSWER_TIMEOUT_MS },
@@ -6750,21 +6814,105 @@ export class E2eDriver implements GameDriver {
 
   async catalogSeenBy(player: string, search: CatalogSearch = {}): Promise<CatalogRowView[]> {
     const { found } = await this.#openCatalog(player, search);
-    const seen: CatalogRowView[] = [];
-    for (const { dilemma, row } of found) {
-      const marked = await row.getByText(spanish('catalog.own'), { exact: true }).count();
-      const like = row.getByRole('button', { name: spanish('catalog.like'), exact: true });
-      seen.push({
-        dilemmaId: dilemma.dilemmaId,
-        text: dilemma.text,
-        category: dilemma.category,
-        tags: dilemma.tags,
-        minimumAge: dilemma.minimumAge,
-        own: dilemma.own && marked > 0,
-        likeable: (await like.count()) > 0,
-      });
-    }
-    return seen;
+    return Promise.all(found.map(catalogRowView));
+  }
+
+  /** As the screen says it over the list. */
+  async catalogSizeSeenBy(player: string, search: CatalogSearch = {}): Promise<number> {
+    const { page } = await this.#openCatalog(player, search);
+    return numberIn((await page.getByTestId('catalog-count').textContent()) ?? '');
+  }
+
+  async catalogOnScreenOf(player: string): Promise<CatalogOnScreen> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const rows = await Promise.all((await this.#catalogRowsOf(player)).map(catalogRowView));
+    const applied = page
+      .getByRole('group', { name: spanish('catalog.filters.applied'), exact: true })
+      .getByRole('button');
+    const names = await applied.evaluateAll((filters) =>
+      filters.map((filter) => (filter.firstChild as { textContent: string } | null)?.textContent),
+    );
+    const main = page.getByRole('main');
+    return {
+      rows,
+      filters: names.map(
+        (name) => CategoryDto.options.find((id) => spanish(`categories.${id}`) === name) ?? 'other',
+      ),
+      offersToRemoveTheFilters:
+        (await main
+          .getByRole('button', { name: spanish('catalog.filters.clear'), exact: true })
+          .count()) > 0,
+      suggestsAnotherSearch:
+        (await main.getByText(spanish('catalog.emptyText'), { exact: true }).count()) > 0,
+    };
+  }
+
+  async openTheCatalogFilters(player: string, categories?: readonly Category[]): Promise<void> {
+    const { page } = await this.#openCatalog(player);
+    const sheet = await this.#openCatalogFilters(page);
+    if (!categories) return;
+    await this.#searchCatalog(player, { filters: { categories } }, () =>
+      chooseCatalogFilters(sheet, { categories }),
+    );
+  }
+
+  /** The sheet with the filters of the catalog on screen, once it is open. */
+  async #openCatalogFilters(page: Page): Promise<Locator> {
+    await page
+      .getByRole('button', { name: new RegExp(`^${escaped(spanish('catalog.filters.title'))}`) })
+      .click();
+    const sheet = page.getByRole('dialog', { name: spanish('catalog.filters.title'), exact: true });
+    await sheet.waitFor();
+    return sheet;
+  }
+
+  async catalogFiltersSeenBy(player: string): Promise<CatalogFiltersView> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const sheet = page.getByRole('dialog', { name: spanish('catalog.filters.title'), exact: true });
+    const see = sheet.getByRole('button', {
+      name: new RegExp(
+        [templateOf('catalog.filters.see_one'), templateOf('catalog.filters.see_other')]
+          .map(({ source }) => source.replaceAll('?<count>', ''))
+          .join('|'),
+      ),
+    });
+    const tone = sheet.getByRole('group', { name: spanish('catalog.filters.tone'), exact: true });
+    return {
+      offersTheTone: (await tone.count()) > 0,
+      dilemmasToSee: numberIn((await see.textContent()) ?? ''),
+      matching: this.#catalogAnswers.get(player)?.total ?? 0,
+    };
+  }
+
+  async removeTheCatalogFilter(player: string, category: Category): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const { filters } = await this.catalogOnScreenOf(player);
+    const left = filters.filter((id): id is Category => id !== category && id !== 'other');
+    const name = spanish('catalog.filters.remove', { filter: spanish(`categories.${category}`) });
+    await this.#searchCatalog(player, { filters: { categories: left } }, () =>
+      page.getByRole('button', { name, exact: true }).click(),
+    );
+  }
+
+  async removeTheFiltersOfTheEmptyCatalog(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await this.#searchCatalog(player, {}, () =>
+      page
+        .getByRole('main')
+        .getByRole('button', { name: spanish('catalog.filters.clear'), exact: true })
+        .click(),
+    );
+  }
+
+  async openACatalogDilemmaAndGoBack(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const { filters } = await this.catalogOnScreenOf(player);
+    const categories = filters.filter((id) => id !== 'other');
+    await page.getByTestId('catalog-dilemma').first().getByRole('link').click();
+    await page.getByTestId('catalog-detail').waitFor();
+    await this.#searchCatalog(player, { filters: { categories } }, () =>
+      page.getByRole('button', { name: spanish('home.back'), exact: true }).click(),
+    );
   }
 
   /** The public id of the dilemma with that id, which the addresses of the catalog carry. */
@@ -6946,13 +7094,13 @@ export class E2eDriver implements GameDriver {
     return { dilemmaId, text: dilemma.text };
   }
 
-  /** After which dilemma of the first page of the best valued each banner sits. */
+  /** Each banner is on the page as soon as its rows are, whether or not its ad comes. */
   async catalogAdsSeenBy(
     player: string,
+    order: 'best' | 'newest',
   ): Promise<{ readonly rows: number; readonly adsAfter: readonly number[] }> {
-    const { page, found } = await this.#openCatalog(player);
+    const { page, found } = await this.#openCatalog(player, { order });
     const list = page.getByRole('list', { name: spanish('catalog.list'), exact: true });
-    await list.getByTestId('catalog-ad').first().waitFor();
     const adsAfter = await list.evaluate((ul) => {
       const after: number[] = [];
       let rows = 0;
@@ -11201,7 +11349,65 @@ function noFilterSwitchOn(within: Page | Locator, language = 'es'): Locator {
   });
 }
 
-/** The ambience as its tone and the switch «Sin filtros»: the switch first, then the card of the tone. */
+/** What each filter of the catalog asks the room server for. */
+const AGE_OF_TONE = { classic: 'from-16', spicy: 'adults-only' } as const;
+const COMPROMISING_OF_FILTER = { excluded: 'no', only: 'yes' } as const;
+
+/** Sets those filters in the sheet of the catalog, which has none yet. */
+async function chooseCatalogFilters(
+  sheet: Locator,
+  { tone, compromising, unplayed, categories }: CatalogFilters,
+): Promise<void> {
+  const choose = (filter: string, option: string) =>
+    sheet
+      .getByRole('group', { name: spanish(filter), exact: true })
+      .getByText(option, { exact: true })
+      .click();
+  if (tone) await choose('catalog.filters.tone', spanish(`ambience.${tone}.name`));
+  if (compromising) {
+    await choose(
+      'catalog.filters.compromising',
+      spanish(`catalog.filters.${compromising === 'excluded' ? 'exclude' : 'only'}`),
+    );
+  }
+  if (unplayed) {
+    await sheet
+      .getByRole('switch', { name: spanish('catalog.filters.unplayed'), exact: true })
+      .check();
+  }
+  for (const category of categories ?? []) {
+    await sheet
+      .getByRole('button', { name: spanish(`categories.${category}`), exact: true })
+      .click();
+  }
+}
+
+/** A row of the catalog on screen, with what the room server sent it. */
+interface FoundInTheCatalog {
+  readonly dilemma: ExploreCatalogResponseDto['dilemmas'][number];
+  readonly row: Locator;
+}
+
+async function catalogRowView({ dilemma, row }: FoundInTheCatalog): Promise<CatalogRowView> {
+  const marked = await row.getByText(spanish('catalog.own'), { exact: true }).count();
+  const like = row.getByRole('button', { name: spanish('catalog.like'), exact: true });
+  return {
+    dilemmaId: dilemma.dilemmaId,
+    text: dilemma.text,
+    category: dilemma.category,
+    tags: dilemma.tags,
+    minimumAge: dilemma.minimumAge,
+    compromising: dilemma.compromising,
+    own: dilemma.own && marked > 0,
+    likeable: (await like.count()) > 0,
+  };
+}
+
+/** The number a text of the screen says, whatever separates its thousands. */
+function numberIn(text: string): number {
+  return Number(text.replace(/\D/g, ''));
+}
+
 /** The chip of that category in the group of categories of a list. */
 async function chooseCategoryChip(page: Page, category: Category): Promise<void> {
   await page

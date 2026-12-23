@@ -10,6 +10,7 @@ import {
   ExploreCatalogResponseDto,
   LikeFromCatalogRequestDto,
   ReportFromCatalogRequestDto,
+  SearchCatalogRequestDto,
 } from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
 import { identityOf } from '../http/authentication.ts';
@@ -47,6 +48,46 @@ export class ExploreCatalogEndpoint implements HttpEndpoint {
       order: order ?? 'best',
       ...(q !== undefined && { text: q }),
       ...(categories !== undefined && { categories }),
+      size: PAGE_SIZE,
+      ...(after !== undefined && { after }),
+    });
+    res.status(200).json(ExploreCatalogResponseDto.parse(page));
+  }
+}
+
+/**
+ * POST /catalog/search: the dilemmas of the catalog with the filters of the player, without an
+ * account. The seal of whoever asks tells whether they are under 18, who never get a dilemma for
+ * adults, whatever they ask. The dilemmas they say they played are used here, and never kept.
+ */
+export class SearchCatalogEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/catalog/search';
+  readonly authenticated = true;
+  readonly #explore: ExploreCatalogUseCase;
+  readonly #seals: SealProvider;
+
+  constructor(explore: ExploreCatalogUseCase, seals: SealProvider) {
+    this.#explore = explore;
+    this.#seals = seals;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    const { language, order, q, categories, content, playedDilemmaIds, after } = parseBody(
+      SearchCatalogRequestDto,
+      req.body,
+    );
+    const identity = identityOf(res);
+    const { underEighteen } = await this.#seals.sealFor(identity);
+    const page = await this.#explore.execute({
+      identity,
+      language,
+      underEighteen,
+      order,
+      ...(q !== undefined && { text: q }),
+      ...(categories !== undefined && { categories }),
+      ...(content !== undefined && { content }),
+      ...(playedDilemmaIds !== undefined && { playedIds: playedDilemmaIds }),
       size: PAGE_SIZE,
       ...(after !== undefined && { after }),
     });

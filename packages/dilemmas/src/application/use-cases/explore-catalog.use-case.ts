@@ -3,6 +3,7 @@ import { LanguageVO } from '../../domain/vos/language.vo.ts';
 import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
 import type { CatalogQueries } from '../ports/catalog-queries.port.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
+import type { DilemmaContent } from '../ports/dilemma-queries.port.ts';
 import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
 
 export interface ExploreCatalogInput {
@@ -13,14 +14,18 @@ export interface ExploreCatalogInput {
   /** Someone under 18 never sees the dilemmas for adults. */
   readonly underEighteen: boolean;
   /**
-   * The best rated dilemmas of the general catalog, and then by their number; or those in
-   * exploration, the newest first.
+   * How the dilemmas of the general catalog are put in order, the same ones in both: the best rated
+   * first, and then by their number; or the newest first.
    */
   readonly order: 'best' | 'newest';
   /** What the player typed, looked for in the text and the tags as DilemmaCriteria says. */
   readonly text?: string;
   /** Any of them; without it, every category. */
   readonly categories?: readonly Category[];
+  /** Their minimum age and whether they are compromising; without it, any. */
+  readonly content?: DilemmaContent;
+  /** The dilemmas the player played, to leave them out with their translations. */
+  readonly playedIds?: readonly string[];
   /** How many dilemmas the page has at most. */
   readonly size: number;
   /** The `next` of the page before; none for the first page. */
@@ -58,10 +63,10 @@ export interface ExploreCatalogOutput {
 }
 
 /**
- * The catalog a player explores, in pages: the public dilemmas in a language that match what they
- * searched, compromising ones included, the best rated first or the newest first. A dilemma and its
- * translations share the rating, which counts the likes and the players of them all. A `next` that
- * does not come from that search throws InvalidPageError.
+ * The catalog a player explores, in pages: the dilemmas of the general catalog in a language that
+ * match what they searched and the filters they put, the best rated first or the newest first. A
+ * dilemma and its translations share the rating, which counts the likes and the players of them
+ * all. A `next` that does not come from that search throws InvalidPageError.
  */
 export class ExploreCatalogUseCase {
   readonly #catalogQueries: CatalogQueries;
@@ -82,12 +87,14 @@ export class ExploreCatalogUseCase {
     new LanguageVO(input.language);
     const { summaries, total, categories, next } = await this.#catalogQueries.explore(
       {
-        status: input.order === 'best' ? 'in-catalog' : 'in-exploration',
+        status: 'in-catalog',
         language: input.language,
         maximumMinimumAge: input.underEighteen ? 16 : 18,
         order: input.order,
         ...(input.text !== undefined && { text: input.text }),
         ...(input.categories !== undefined && { categories: input.categories }),
+        ...(input.content !== undefined && { content: input.content }),
+        ...(input.playedIds !== undefined && { playedIds: input.playedIds }),
       },
       { size: input.size, ...(input.after !== undefined && { after: input.after }) },
     );

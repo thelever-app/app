@@ -16,8 +16,10 @@ import { type Kysely, type RawBuilder, sql } from 'kysely';
 import type { DilemmasTables } from '../schema.ts';
 import { currentTransaction } from '../transaction.ts';
 import {
+  hasContent,
   matching,
   matchesTyped,
+  notPlayed,
   readingTyped,
   summariesOf,
   summaryOf,
@@ -97,7 +99,15 @@ async function placed(
   end: CatalogPlace | undefined,
   limit: number,
 ): Promise<readonly PlacedRow[]> {
-  const { status, language, maximumMinimumAge, categories, order } = criteria;
+  const {
+    status,
+    language,
+    maximumMinimumAge,
+    categories,
+    content,
+    playedIds = [],
+    order,
+  } = criteria;
   const found = matching(db, {
     status,
     language,
@@ -105,6 +115,8 @@ async function placed(
     includeCompromising: true,
     ...(categories && { categories }),
   })
+    .$if(content !== undefined, (query) => query.where(hasContent(content!)))
+    .$if(playedIds.length > 0, (query) => query.where(notPlayed(playedIds)))
     .$if(typed !== '', (query) => query.where(matchesTyped(typed)))
     .select([
       'dilemmas.id',

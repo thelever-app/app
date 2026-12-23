@@ -1,8 +1,7 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
-import type { Category } from '@thelever-app/game';
-import type { CatalogDilemmaView, CatalogRowView } from '../support/driver.ts';
-import { categoryNamed } from '../support/scenario-words.ts';
+import type { CatalogDilemmaView, CatalogFilters, CatalogRowView } from '../support/driver.ts';
+import { categoryNamed, toneNamed } from '../support/scenario-words.ts';
 import { TEST_DILEMMAS } from '../support/test-catalog.ts';
 import type { GameWorld } from '../support/world.ts';
 import { createsADilemma } from './my-dilemmas.steps.ts';
@@ -12,8 +11,11 @@ interface Explored {
   /** The rows the catalog showed last, in order. */
   rows?: readonly CatalogRowView[];
   /** What the player searched last. */
-  category?: Category;
   text?: string;
+  /** The filters the player set last. */
+  filters?: CatalogFilters;
+  /** The dilemmas the scenario added last, the newest first. */
+  newest?: readonly string[];
   /** The name the dilemma of the scenario has in the curated catalog, if it is one of its own. */
   name?: string;
   /** How many games and answers the scenario gave the dilemma. */
@@ -22,7 +24,7 @@ interface Explored {
   detail?: CatalogDilemmaView;
   /** Whether the app took the vote alone of the player. */
   voted?: boolean;
-  /** How many dilemmas the best valued showed, and after which ones a banner was. */
+  /** How many dilemmas the catalog the player browsed showed, and after which ones a banner was. */
   ads?: { readonly rows: number; readonly adsAfter: readonly number[] };
 }
 
@@ -48,6 +50,16 @@ const BEST_VALUED_PLAYERS = 100;
 
 /** Test data: how many players play the public dilemma of the player, and all of them like it. */
 const OWN_PUBLIC_PLAYERS = 50;
+
+/** Test data: justice has no compromising dilemma for adults. */
+const FILTERS_NO_DILEMMA_MATCHES: CatalogFilters = {
+  tone: 'spicy',
+  compromising: 'only',
+  categories: ['justice'],
+};
+
+/** Test data: a word in no text and no tag. */
+const WORD_OF_NO_DILEMMA = 'TestWordOfNoDilemma';
 
 /** A number of answers, split into two games. */
 export function inTwoGames(answers: number): number[] {
@@ -112,19 +124,207 @@ Then(
   },
 );
 
-When(
-  'the player searches the catalog for the category {string}',
-  async function (this: GameWorld, name: string) {
-    const category = categoryNamed(name);
-    explored(this).category = category;
-    explored(this).rows = await this.driver.catalogSeenBy(this.player, { category });
+// The curation team adds two dilemmas, one after the other: they are the newest of the catalog.
+When('the player switches the catalog to "Most recent"', async function (this: GameWorld) {
+  const older = await aCatalogDilemma(this, 'TestNewDilemma');
+  const newer = await aCatalogDilemma(this, 'TestNewestDilemma');
+  explored(this).newest = [newer, older];
+  explored(this).rows = await this.driver.catalogSeenBy(this.player, { order: 'newest' });
+});
+
+Then(
+  'the player sees the dilemmas of the general catalog from the newest to the oldest',
+  function (this: GameWorld) {
+    const shown = rowsOf(this).map(({ dilemmaId }) => dilemmaId);
+    assert.deepEqual(shown.slice(0, 2), explored(this).newest);
+    assert.ok(shown.length > 2, 'The catalog leaves out the dilemmas it already had');
   },
 );
 
-Then('the player sees the public dilemmas of that category', function (this: GameWorld) {
-  const { category } = explored(this);
-  for (const row of rowsOf(this)) assert.equal(row.category, category, row.dilemmaId);
+Then(
+  'the catalog has as many dilemmas as ordered by their valuation',
+  async function (this: GameWorld) {
+    const newest = await this.driver.catalogSizeSeenBy(this.player, { order: 'newest' });
+    assert.equal(newest, await this.driver.catalogSizeSeenBy(this.player));
+  },
+);
+
+// Filters
+
+async function filterBy(world: GameWorld, filters: CatalogFilters): Promise<void> {
+  explored(world).filters = filters;
+  explored(world).rows = await world.driver.catalogSeenBy(world.player, { filters });
+}
+
+When(
+  'the player filters the catalog by the categories {string} and {string}',
+  async function (this: GameWorld, one: string, other: string) {
+    await filterBy(this, { categories: [categoryNamed(one), categoryNamed(other)] });
+  },
+);
+
+Given(
+  'the player filtered the catalog by the categories {string} and {string}',
+  async function (this: GameWorld, one: string, other: string) {
+    await filterBy(this, { categories: [categoryNamed(one), categoryNamed(other)] });
+  },
+);
+
+Then('the player only sees dilemmas of those categories', function (this: GameWorld) {
+  const shown = new Set(rowsOf(this).map(({ category }) => category));
+  assert.deepEqual([...shown].sort(), [...explored(this).filters!.categories!].sort());
 });
+
+When(
+  'the player filters the catalog by the tone {string}',
+  async function (this: GameWorld, name: string) {
+    await filterBy(this, { tone: toneNamed(name) });
+  },
+);
+
+Then(
+  'the player only sees dilemmas with a minimum age of {int}',
+  function (this: GameWorld, age: number) {
+    for (const row of rowsOf(this)) assert.equal(row.minimumAge, age, row.dilemmaId);
+  },
+);
+
+When(
+  'the player filters the catalog to exclude the compromising dilemmas',
+  async function (this: GameWorld) {
+    await filterBy(this, { compromising: 'excluded' });
+  },
+);
+
+Then('the player sees no compromising dilemma', function (this: GameWorld) {
+  for (const row of rowsOf(this)) assert.equal(row.compromising, false, row.dilemmaId);
+});
+
+When(
+  'the player filters the catalog to only the compromising dilemmas',
+  async function (this: GameWorld) {
+    await filterBy(this, { compromising: 'only' });
+  },
+);
+
+Then('the player only sees compromising dilemmas', function (this: GameWorld) {
+  for (const row of rowsOf(this)) assert.equal(row.compromising, true, row.dilemmaId);
+});
+
+// The one the catalog shows first, so its first page would show it without the filter.
+Given('the player has played a dilemma of the general catalog', async function (this: GameWorld) {
+  const [first] = await this.driver.catalogSeenBy(this.player);
+  assert.ok(first, 'The catalog shows no dilemma');
+  this.dilemmaId = first.dilemmaId;
+  await this.driver.playedOnTheirDevice(this.player, [first.dilemmaId]);
+});
+
+When(
+  'the player filters the catalog to only the dilemmas they have not played',
+  async function (this: GameWorld) {
+    await filterBy(this, { unplayed: true });
+  },
+);
+
+Then('the player does not see that dilemma', function (this: GameWorld) {
+  const shown = rowsOf(this).map(({ dilemmaId }) => dilemmaId);
+  assert.ok(!shown.includes(this.dilemmaId), `The catalog shows ${this.dilemmaId}`);
+});
+
+When(
+  'the player asks the catalog for the tone {string}',
+  async function (this: GameWorld, name: string) {
+    await filterBy(this, { tone: toneNamed(name) });
+  },
+);
+
+Then('the player receives no dilemma for adults', function (this: GameWorld) {
+  assert.deepEqual(explored(this).rows, []);
+});
+
+When('the player opens the filters of the catalog', async function (this: GameWorld) {
+  await this.driver.openTheCatalogFilters(this.player);
+});
+
+Then('the player cannot filter by tone', async function (this: GameWorld) {
+  const { offersTheTone } = await this.driver.catalogFiltersSeenBy(this.player);
+  assert.equal(offersTheTone, false);
+});
+
+When(
+  'the player chooses the category {string} in the filters of the catalog',
+  async function (this: GameWorld, name: string) {
+    await this.driver.openTheCatalogFilters(this.player, [categoryNamed(name)]);
+  },
+);
+
+Then('the filters say how many dilemmas match', async function (this: GameWorld) {
+  const { dilemmasToSee, matching } = await this.driver.catalogFiltersSeenBy(this.player);
+  assert.ok(matching > 0, 'No dilemma matches');
+  assert.equal(dilemmasToSee, matching);
+});
+
+When('the player removes the filter {string}', async function (this: GameWorld, name: string) {
+  await this.driver.removeTheCatalogFilter(this.player, categoryNamed(name));
+});
+
+Then('the only filter of the catalog is {string}', async function (this: GameWorld, name: string) {
+  const { rows, filters } = await this.driver.catalogOnScreenOf(this.player);
+  const category = categoryNamed(name);
+  assert.deepEqual(filters, [category]);
+  assert.ok(rows.length > 0, 'The catalog shows no dilemma');
+  for (const row of rows) assert.equal(row.category, category, row.dilemmaId);
+});
+
+Given('the player filtered the catalog and no dilemma matches', async function (this: GameWorld) {
+  await filterBy(this, FILTERS_NO_DILEMMA_MATCHES);
+  assert.deepEqual(explored(this).rows, []);
+});
+
+When('the player removes the filters from the empty list', async function (this: GameWorld) {
+  await this.driver.removeTheFiltersOfTheEmptyCatalog(this.player);
+});
+
+Then('the player sees the dilemmas of the general catalog again', async function (this: GameWorld) {
+  const { rows, filters } = await this.driver.catalogOnScreenOf(this.player);
+  assert.deepEqual(filters, []);
+  assert.ok(rows.length > 0, 'The catalog shows no dilemma');
+});
+
+When(
+  'the player searches the catalog for a word that no dilemma has',
+  async function (this: GameWorld) {
+    explored(this).rows = await this.driver.catalogSeenBy(this.player, {
+      text: WORD_OF_NO_DILEMMA,
+    });
+    assert.deepEqual(explored(this).rows, []);
+  },
+);
+
+Then('the catalog suggests another word or tag', async function (this: GameWorld) {
+  const { suggestsAnotherSearch } = await this.driver.catalogOnScreenOf(this.player);
+  assert.equal(suggestsAnotherSearch, true);
+});
+
+Then('the catalog offers no filters to remove', async function (this: GameWorld) {
+  const { filters, offersToRemoveTheFilters } = await this.driver.catalogOnScreenOf(this.player);
+  assert.deepEqual(filters, []);
+  assert.equal(offersToRemoveTheFilters, false);
+});
+
+When('the player opens a dilemma of the list and goes back', async function (this: GameWorld) {
+  await this.driver.openACatalogDilemmaAndGoBack(this.player);
+});
+
+Then('the catalog is still filtered by those categories', async function (this: GameWorld) {
+  const { rows, filters } = await this.driver.catalogOnScreenOf(this.player);
+  const { categories } = explored(this).filters!;
+  assert.deepEqual([...filters].sort(), [...categories!].sort());
+  assert.ok(rows.length > 0, 'The catalog shows no dilemma');
+  for (const row of rows) assert.ok(categories!.includes(row.category), row.dilemmaId);
+});
+
+// Searching
 
 When(
   'the player searches the catalog for the tag {string}',
@@ -390,7 +590,7 @@ Then('opening it shows the player how it is doing', async function (this: GameWo
 When(
   'the player browses the best valued dilemmas of the catalog',
   async function (this: GameWorld) {
-    explored(this).ads = await this.driver.catalogAdsSeenBy(this.player);
+    explored(this).ads = await this.driver.catalogAdsSeenBy(this.player, 'best');
   },
 );
 
@@ -400,4 +600,15 @@ Then('a banner ad appears after every 8 dilemmas', function (this: GameWorld) {
   const expected = Array.from({ length: Math.floor((ads.rows - 1) / 8) }, (_, i) => 8 * (i + 1));
   assert.ok(expected.length > 0, `The catalog shows ${ads.rows} dilemmas, too few for a banner`);
   assert.deepEqual(ads.adsAfter.slice(0, expected.length), expected);
+});
+
+When('the player browses the newest dilemmas of the catalog', async function (this: GameWorld) {
+  explored(this).ads = await this.driver.catalogAdsSeenBy(this.player, 'newest');
+});
+
+Then('no ad is shown', function (this: GameWorld) {
+  const { ads } = explored(this);
+  assert.ok(ads, 'The player has not browsed the catalog');
+  assert.ok(ads.rows > 8, `The catalog shows ${ads.rows} dilemmas, too few for a banner`);
+  assert.deepEqual(ads.adsAfter, []);
 });

@@ -10,24 +10,29 @@ import type {
   DilemmaSummary,
   PageRequest,
 } from '../../application/ports/dilemma-queries.port.ts';
+import type { DilemmaRepository } from '../../application/ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../../application/ports/played-dilemmas.port.ts';
 import { Rating } from '../../domain/vos/rating.vo.ts';
+import { hasContent } from './in-memory-dilemma-repository.ts';
 
 /** Every dilemma in memory, in one page. */
 const ALL = { size: Number.MAX_SAFE_INTEGER } as const;
 
 /** The catalog on the dilemmas and the likes and answers kept in memory, in the order of the database. */
 export class InMemoryCatalogQueries implements CatalogQueries {
-  readonly #dilemmas: DilemmaQueries;
+  readonly #dilemmas: DilemmaQueries & Pick<DilemmaRepository, 'findById'>;
   readonly #played: Pick<PlayedDilemmas, 'likesAndAnswersOf'>;
 
-  constructor(dilemmas: DilemmaQueries, played: Pick<PlayedDilemmas, 'likesAndAnswersOf'>) {
+  constructor(
+    dilemmas: DilemmaQueries & Pick<DilemmaRepository, 'findById'>,
+    played: Pick<PlayedDilemmas, 'likesAndAnswersOf'>,
+  ) {
     this.#dilemmas = dilemmas;
     this.#played = played;
   }
 
   async explore(
-    { order, ...criteria }: CatalogCriteria,
+    { order, content, playedIds = [], ...criteria }: CatalogCriteria,
     { after, size }: PageRequest,
   ): Promise<CatalogPage> {
     const end = after === undefined ? undefined : placeOf(after);
@@ -35,8 +40,12 @@ export class InMemoryCatalogQueries implements CatalogQueries {
       { ...criteria, includeCompromising: true },
       ALL,
     );
+    const played = await this.#originalsOf(playedIds);
     const placeIn = order === 'best' ? await this.#bestRated(criteria) : newest;
     const ordered = summaries
+      .filter(
+        (summary) => (!content || hasContent(summary, content)) && !played.has(summary.originalId),
+      )
       .map((summary) => ({ summary, place: placeIn(summary) }))
       .sort((a, b) => compare(a.place, b.place));
     const rest = end ? ordered.filter(({ place }) => compare(place, end) > 0) : ordered;
@@ -50,10 +59,20 @@ export class InMemoryCatalogQueries implements CatalogQueries {
     };
   }
 
+  /** The originals of those dilemmas, whatever their status: themselves if they translate none. */
+  async #originalsOf(ids: readonly string[]): Promise<ReadonlySet<string>> {
+    const found = await Promise.all(ids.map((id) => this.#dilemmas.findById(id)));
+    return new Set(
+      found.flatMap((dilemma) => (dilemma ? [dilemma.translationOf?.dilemmaId ?? dilemma.id] : [])),
+    );
+  }
+
   async #bestRated({
     status,
     maximumMinimumAge,
-  }: Omit<CatalogCriteria, 'order'>): Promise<(summary: DilemmaSummary) => CatalogPlace> {
+  }: Pick<CatalogCriteria, 'status' | 'maximumMinimumAge'>): Promise<
+    (summary: DilemmaSummary) => CatalogPlace
+  > {
     const { summaries: families } = await this.#dilemmas.search(
       { status, maximumMinimumAge, includeCompromising: true },
       ALL,

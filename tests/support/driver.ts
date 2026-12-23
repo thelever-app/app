@@ -324,16 +324,49 @@ export interface CatalogRowView {
   readonly category: Category;
   readonly tags: readonly string[];
   readonly minimumAge: 16 | 18;
+  readonly compromising: boolean;
   /** Marked as their own. */
   readonly own: boolean;
   /** Whether the row offers «Buen dilema». */
   readonly likeable: boolean;
 }
 
-/** What `player` searches in the catalog: in the text and the tags, and in a category. */
+/** What `player` searches in the catalog, in the text and the tags, with which filters and in which order. */
 export interface CatalogSearch {
+  /** `best`, as the catalog opens, unless they switch it. */
+  readonly order?: 'best' | 'newest';
   readonly text?: string;
-  readonly category?: Category;
+  readonly filters?: CatalogFilters;
+}
+
+/** The filters of the catalog `player` sets; a dilemma has to match every one. */
+export interface CatalogFilters {
+  readonly tone?: 'classic' | 'spicy';
+  readonly compromising?: 'excluded' | 'only';
+  /** Only the dilemmas their device does not know they played. */
+  readonly unplayed?: boolean;
+  /** Any of them. */
+  readonly categories?: readonly Category[];
+}
+
+/** The catalog as `player` has it on screen. */
+export interface CatalogOnScreen {
+  readonly rows: readonly CatalogRowView[];
+  /** The filters over the list: each category by its id, any other as `other`. */
+  readonly filters: readonly (Category | 'other')[];
+  /** Whether the empty list offers to remove the filters. */
+  readonly offersToRemoveTheFilters: boolean;
+  /** Whether the empty list suggests another word or tag. */
+  readonly suggestsAnotherSearch: boolean;
+}
+
+/** The filters of the catalog as the sheet `player` opened offers them. */
+export interface CatalogFiltersView {
+  readonly offersTheTone: boolean;
+  /** How many dilemmas the way on says there are to see. */
+  readonly dilemmasToSee: number;
+  /** How many match, as the room server answered. */
+  readonly matching: number;
 }
 
 /** A dilemma of the catalog, as its detail shows it. */
@@ -1000,7 +1033,7 @@ export interface GameDriver {
   gapWarningSeenBy(viewer: string): Promise<number | undefined>;
   /**
    * The device of `player` has played those dilemmas of the catalog. A player already in the room
-   * enters it again, since the device says it on entering. Only in the application.
+   * enters it again, since the device says it on entering: that, only in the application.
    */
   playedOnTheirDevice(player: string, dilemmaIds: readonly string[]): Promise<void>;
   /** The ids of the dilemmas of the catalog that a search of `player` shows first, for what they typed. */
@@ -1484,6 +1517,20 @@ export interface GameDriver {
   likeInTheRevealAfterPlaying(player: string, dilemmaId: string): Promise<void>;
   /** The catalog as `player` opens it from the home, with that search: the rows of its first page, in order. */
   catalogSeenBy(player: string, search?: CatalogSearch): Promise<CatalogRowView[]>;
+  /** How many dilemmas the catalog says it has for that search of `player`, in every page. */
+  catalogSizeSeenBy(player: string, search?: CatalogSearch): Promise<number>;
+  /** The catalog as `player` has it on screen, without opening it again. Only on screen. */
+  catalogOnScreenOf(player: string): Promise<CatalogOnScreen>;
+  /** `player` opens the catalog and its filters, and chooses those categories. Only on screen. */
+  openTheCatalogFilters(player: string, categories?: readonly Category[]): Promise<void>;
+  /** The filters `player` has open. Only on screen. */
+  catalogFiltersSeenBy(player: string): Promise<CatalogFiltersView>;
+  /** `player` takes away the filter of that category from over the list. Only on screen. */
+  removeTheCatalogFilter(player: string, category: Category): Promise<void>;
+  /** `player` removes the filters where the list is empty. Only on screen. */
+  removeTheFiltersOfTheEmptyCatalog(player: string): Promise<void>;
+  /** `player` opens the first dilemma of the list they have on screen and goes back. Only on screen. */
+  openACatalogDilemmaAndGoBack(player: string): Promise<void>;
   /** `player` opens that dilemma in the catalog, from its row. */
   catalogDilemmaSeenBy(player: string, dilemmaId: string): Promise<CatalogDilemmaView>;
   /** `player` opens their own dilemma from its row of the catalog: whether what opens shows how it is doing. */
@@ -1506,9 +1553,10 @@ export interface GameDriver {
   voteAloneFromTheCatalog(player: string, dilemmaId: string): Promise<boolean>;
   /** `player` reports that dilemma from its detail in the catalog as confusing. */
   reportFromTheCatalog(player: string, dilemmaId: string): Promise<ReportedDilemma>;
-  /** The positions in the list of the best valued dilemmas `player` browses where a banner ad is, after every page. Only on screen. */
+  /** After which dilemmas of the first page of the catalog `player` browses, in that order, a banner ad is. Only on screen. */
   catalogAdsSeenBy(
     player: string,
+    order: 'best' | 'newest',
   ): Promise<{ readonly rows: number; readonly adsAfter: readonly number[] }>;
   /** Whether Moderation still has that version of the dilemma for its report. Only in the application. */
   keptForTheReport(dilemmaId: string): Promise<boolean>;
