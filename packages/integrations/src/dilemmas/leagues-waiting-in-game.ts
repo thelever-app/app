@@ -3,7 +3,7 @@ import type { ListYourLeagues } from '@thelever-app/game/published';
 
 /**
  * The leagues of Game that wait for a player: those with a daily dilemma on their day now the
- * player has not answered, the one the player last answered in first.
+ * player has not answered, but those where they rest, the one the player last answered in first.
  */
 export class LeaguesWaitingInGame implements LeaguesWaiting {
   readonly #listYourLeagues: ListYourLeagues;
@@ -14,7 +14,7 @@ export class LeaguesWaitingInGame implements LeaguesWaiting {
 
   async waitingFor(identity: string): Promise<string | undefined> {
     const waiting = (await this.#listYourLeagues.execute({ identity }))
-      .filter(({ today }) => today.some(({ answered }) => !answered))
+      .filter(({ resting, today }) => !resting && today.some(({ answered }) => !answered))
       .sort((a, b) => (b.lastAnsweredOn ?? '').localeCompare(a.lastAnsweredOn ?? ''));
     return waiting[0]?.name;
   }

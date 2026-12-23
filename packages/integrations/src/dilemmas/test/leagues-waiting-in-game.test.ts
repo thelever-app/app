@@ -12,6 +12,7 @@ function league(name: string, answered: boolean, lastAnsweredOn: string | null):
     revealReady: false,
     week: { position: 1, points: 0, closed: false },
     lastAnsweredOn,
+    resting: false,
   };
 }
 
@@ -29,6 +30,15 @@ describe('LeaguesWaitingInGame', () => {
     );
 
     expect(await waiting.waitingFor('TestIdentity')).toBe('TestYesterday');
+  });
+
+  it('should not name a league where the player rests', async () => {
+    const waiting = waitingAmong(
+      { ...league('TestResting', false, '2026-12-14'), resting: true },
+      league('TestLongAgo', false, '2026-12-01'),
+    );
+
+    expect(await waiting.waitingFor('TestIdentity')).toBe('TestLongAgo');
   });
 
   it('should name none where no league waits', async () => {
