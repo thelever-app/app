@@ -25,6 +25,7 @@ import type {
   SettingsView,
   MarkedDilemma,
   MyDilemmaDetailView,
+  PublishOutcome,
   SaveDilemmaOutcome,
   SupportLineView,
   RequestCodeView,
@@ -291,7 +292,9 @@ export class GameWorld extends World {
   /** How many options the form of a dilemma has. */
   optionsInTheForm = 0;
   /** What trying to create a dilemma led to. */
-  creating: 'form' | 'sign-in' | undefined;
+  creating: 'form' | 'sign-in' | 'blocked' | undefined;
+  /** What publishing the dilemma the scenario speaks of came to, once a step published it. */
+  published: PublishOutcome | undefined;
 
   readonly #named = new Map<string, string>();
 

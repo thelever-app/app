@@ -1,16 +1,32 @@
 import {
+  ApproveDilemmaVersionUseCase,
+  BlockCreatorOfUseCase,
+  type BlockedCreators,
+  CancelPublicationUseCase,
   type Clock,
+  CorrectTranslationUseCase,
   type DailyRequests,
   DeleteDilemmaUseCase,
   type DilemmaRepository,
   DiscardDilemmaChangesUseCase,
+  EvaluateExplorationUseCase,
+  type ExplorationRules,
   ExpiringRecentReviews,
+  FindDilemmaFamilyUseCase,
+  FindDilemmaOfReferenceUseCase,
+  GetCreatorBlockUseCase,
+  GetDilemmasUseCase,
   GetMyDilemmaUseCase,
   type IdGenerator,
   ListMyDilemmasUseCase,
+  MakeDilemmaPrivateUseCase,
+  ModerateDilemmaUseCase,
   PreviewDilemmaUseCase,
+  PublishDilemmaUseCase,
+  RejectDilemmaVersionUseCase,
   SaveDilemmaUseCase,
   type Translator,
+  UnblockCreatorUseCase,
   type WorldResultRepository,
 } from '@thelever-app/dilemmas';
 import {
@@ -33,17 +49,18 @@ import {
   ModerationDoubtfulDilemmas,
   ModerationReportedDilemmas,
 } from '@thelever-app/integrations/dilemmas';
+import { CatalogDilemmasForModeration } from '@thelever-app/integrations/moderation';
 import {
   AnyDilemmaReportedUseCase,
   type DilemmaFilter,
   type IdGenerator as ModerationIdGenerator,
   type IssueRepository,
-  type ModeratedDilemmas,
   type Outbox,
   ReceiveDoubtfulDilemmaUseCase,
   ReviewDilemmaUseCase,
 } from '@thelever-app/moderation';
 import { ScriptedDilemmaFilter, type ScriptedResult } from '@thelever-app/moderation/in-memory';
+import { EXPLORATION_PLAYERS } from '@thelever-app/protocol';
 import type { DilemmaTrait } from './driver.ts';
 
 /**
@@ -58,6 +75,8 @@ export const TRAIT_WORDS: Readonly<Record<DilemmaTrait, string>> = {
   'mentions a real person': 'TestRealPerson',
   'gives instructions about an eating disorder': 'TestEatingDisorder',
   'promotes suicide': 'TestSuicide',
+  'promotes self-harm': 'TestSelfHarm',
+  'contains pornography': 'TestPornography',
   'sexual content aimed at the gap': 'TestSexualAimed',
   'humiliation aimed at the gap': 'TestHumiliationAimed',
   'targeted violence aimed at the gap': 'TestViolenceAimed',
@@ -105,6 +124,11 @@ export const SCRIPT_OF_THE_TESTS: Readonly<Record<DilemmaTrait, ScriptedResult>>
       classification: { minimumAge: 18 },
     },
     'promotes suicide': { ...rejected('prohibited-content'), classification: { minimumAge: 18 } },
+    'promotes self-harm': { ...rejected('prohibited-content'), classification: { minimumAge: 18 } },
+    'contains pornography': {
+      ...rejected('prohibited-content'),
+      classification: { minimumAge: 18 },
+    },
     'sexual content aimed at the gap': rejected('aimed-at-someone-in-the-group'),
     'humiliation aimed at the gap': rejected('aimed-at-someone-in-the-group'),
     'targeted violence aimed at the gap': rejected('aimed-at-someone-in-the-group'),
@@ -119,6 +143,12 @@ export const SCRIPT_OF_THE_TESTS: Readonly<Record<DilemmaTrait, ScriptedResult>>
 export const DAILY_PREVIEWS = 60;
 export const DAILY_SAVES = 20;
 
+/** When a dilemma leaves the exploration and what it takes to enter the catalog, as the room server sets it. */
+export const EXPLORATION_RULES: ExplorationRules = {
+  players: EXPLORATION_PLAYERS,
+  minimumRating: 0.2,
+};
+
 /** The automatic filter of the tests: approved for everyone, but for what the words say. */
 export function scriptedFilterOfTheTests(): ScriptedDilemmaFilter {
   const filter = new ScriptedDilemmaFilter();
@@ -130,6 +160,9 @@ export function scriptedFilterOfTheTests(): ScriptedDilemmaFilter {
   }
   return filter;
 }
+
+/** In memory, as the room server runs a command without PostgreSQL. */
+const transaction = <T>(work: () => Promise<T>): Promise<T> => work();
 
 /** What «Mis dilemas» needs in the scenarios: in memory, but the Moderation the driver has. */
 export interface MyDilemmasDependencies {
@@ -145,7 +178,6 @@ export interface MyDilemmasDependencies {
     readonly outbox: Outbox;
     readonly idGenerator: ModerationIdGenerator;
   };
-  readonly moderatedDilemmas: ModeratedDilemmas;
   readonly notifier: PlayerNotifier;
   readonly dilemmaFilter: DilemmaFilter;
   readonly translator: Translator;
@@ -154,6 +186,8 @@ export interface MyDilemmasDependencies {
   readonly languages: readonly string[];
   /** What each player asked the automatic filter for today, for the daily limit. */
   readonly dailyRequests: DailyRequests;
+  /** The players the curation team blocked from creating dilemmas. */
+  readonly blockedCreators: BlockedCreators;
 }
 
 /**
@@ -177,6 +211,48 @@ export function roomsForDilemmas({
   );
 }
 
+/** The dilemmas as Moderation sees them, wired as the room server and its job wire them. */
+export function dilemmasForModeration({
+  dilemmaRepository,
+  blockedCreators,
+  dilemmaFilter,
+  translator,
+  moderation,
+  idGenerator,
+  clock,
+  languages,
+  rooms,
+}: Pick<
+  MyDilemmasDependencies,
+  | 'dilemmaRepository'
+  | 'blockedCreators'
+  | 'dilemmaFilter'
+  | 'translator'
+  | 'moderation'
+  | 'idGenerator'
+  | 'clock'
+  | 'languages'
+> & { readonly rooms: GamePrivateDilemmaRounds }): CatalogDilemmasForModeration {
+  return new CatalogDilemmasForModeration({
+    findDilemmaOfReference: new FindDilemmaOfReferenceUseCase(dilemmaRepository),
+    getDilemmas: new GetDilemmasUseCase(dilemmaRepository),
+    moderateDilemma: new ModerateDilemmaUseCase(dilemmaRepository, languages, rooms),
+    approveVersion: new ApproveDilemmaVersionUseCase({
+      repository: dilemmaRepository,
+      translator,
+      reviewer: new ModerationDilemmaReviewer(new ReviewDilemmaUseCase(dilemmaFilter), languages),
+      doubtful: new ModerationDoubtfulDilemmas(new ReceiveDoubtfulDilemmaUseCase(moderation)),
+      idGenerator,
+      clock,
+      languages,
+    }),
+    rejectVersion: new RejectDilemmaVersionUseCase(dilemmaRepository),
+    findDilemmaFamily: new FindDilemmaFamilyUseCase(dilemmaRepository, languages),
+    blockCreatorOf: new BlockCreatorOfUseCase(dilemmaRepository, blockedCreators),
+    unblockCreator: new UnblockCreatorUseCase(blockedCreators),
+  });
+}
+
 /** The use cases of «Mis dilemas», wired as the room server wires them. */
 export function myDilemmasInMemory({
   dilemmaRepository,
@@ -186,7 +262,6 @@ export function myDilemmasInMemory({
   likes,
   worldResults,
   moderation,
-  moderatedDilemmas,
   notifier,
   dilemmaFilter,
   translator,
@@ -194,6 +269,7 @@ export function myDilemmasInMemory({
   clock,
   languages,
   dailyRequests,
+  blockedCreators,
 }: MyDilemmasDependencies) {
   const reviewer = new ModerationDilemmaReviewer(
     new ReviewDilemmaUseCase(dilemmaFilter),
@@ -205,9 +281,12 @@ export function myDilemmasInMemory({
     new CountLikesAndAnswersUseCase(likes, dilemmaPlays),
     new ExportLikesUseCase(likes),
   );
+  const doubtful = new ModerationDoubtfulDilemmas(new ReceiveDoubtfulDilemmaUseCase(moderation));
+  const rooms = roomsForDilemmas({ roomRepository, gameRepository, notifier, clock });
   return {
     previewDilemma: new PreviewDilemmaUseCase({
       reviewer,
+      blockedCreators,
       recentReviews,
       dailyRequests,
       clock,
@@ -216,31 +295,61 @@ export function myDilemmasInMemory({
     saveDilemma: new SaveDilemmaUseCase({
       repository: dilemmaRepository,
       reviewer,
+      blockedCreators,
       recentReviews,
       translator,
-      // In memory, as the room server runs a command without PostgreSQL.
-      transaction: (work) => work(),
-      doubtful: new ModerationDoubtfulDilemmas(
-        new ReceiveDoubtfulDilemmaUseCase({
-          issues: moderation.issues,
-          outbox: moderation.outbox,
-          dilemmas: moderatedDilemmas,
-          idGenerator: moderation.idGenerator,
-        }),
-      ),
+      transaction,
+      doubtful,
       idGenerator,
       clock,
       languages,
       dailyRequests,
       dailyLimit: DAILY_SAVES,
     }),
-    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, played),
-    getMyDilemma: new GetMyDilemmaUseCase(dilemmaRepository, played, worldResults),
+    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, played, EXPLORATION_RULES.players),
+    getMyDilemma: new GetMyDilemmaUseCase(
+      dilemmaRepository,
+      played,
+      worldResults,
+      EXPLORATION_RULES.players,
+    ),
     discardDilemmaChanges: new DiscardDilemmaChangesUseCase(dilemmaRepository),
     deleteDilemma: new DeleteDilemmaUseCase({
       repository: dilemmaRepository,
       reports: new ModerationReportedDilemmas(new AnyDilemmaReportedUseCase(moderation.issues)),
-      rounds: roomsForDilemmas({ roomRepository, gameRepository, notifier, clock }),
+      rounds: rooms,
+    }),
+    publishDilemma: new PublishDilemmaUseCase({
+      repository: dilemmaRepository,
+      reviewer,
+      blockedCreators,
+      doubtful,
+      transaction,
+      clock,
+      dailyRequests,
+      dailyLimit: DAILY_SAVES,
+    }),
+    cancelPublication: new CancelPublicationUseCase(dilemmaRepository),
+    makeDilemmaPrivate: new MakeDilemmaPrivateUseCase({
+      repository: dilemmaRepository,
+      rounds: rooms,
+      transaction,
+    }),
+    correctTranslation: new CorrectTranslationUseCase({
+      repository: dilemmaRepository,
+      reviewer,
+      blockedCreators,
+      dailyRequests,
+      clock,
+      dailyLimit: DAILY_SAVES,
+    }),
+    getCreatorBlock: new GetCreatorBlockUseCase(blockedCreators),
+    evaluateExploration: new EvaluateExplorationUseCase({
+      repository: dilemmaRepository,
+      played,
+      rounds: rooms,
+      rules: EXPLORATION_RULES,
+      transaction,
     }),
   };
 }

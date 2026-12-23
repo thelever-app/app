@@ -162,6 +162,8 @@ export type DilemmaTrait =
   | 'mentions a real person'
   | 'gives instructions about an eating disorder'
   | 'promotes suicide'
+  | 'promotes self-harm'
+  | 'contains pornography'
   | 'sexual content aimed at the gap'
   | 'humiliation aimed at the gap'
   | 'targeted violence aimed at the gap'
@@ -251,8 +253,8 @@ export type SaveDilemmaOutcome =
   | {
       readonly saved: true;
       readonly dilemmaId: string;
-      /** Whether it can be played, or waits for the curation team. */
-      readonly status: 'approved' | 'in-review';
+      /** Whether it can be played, waits for the curation team or, public, is back in the exploration. */
+      readonly status: 'approved' | 'in-review' | 'in-exploration';
       /** Whether its changes wait in review while games play the version before them. */
       readonly changesInReview: boolean;
     }
@@ -266,10 +268,39 @@ export type SaveDilemmaOutcome =
       readonly notReviewed: DilemmaNotReviewedView | null;
     };
 
+/** What the sheet to publish a dilemma in the catalog says before the player confirms. */
+export interface PublishWarningView {
+  /** That TheLever gets a non-exclusive licence to use its text in the game. */
+  readonly licenceInTheGame: boolean;
+  /** That it may publish it in the future under CC BY 4.0. */
+  readonly openLicence: boolean;
+  /** That a version published that way cannot be withdrawn, even without the dilemma or the account. */
+  readonly cannotBeWithdrawn: boolean;
+}
+
+/** What publishing a private dilemma in the catalog came to. */
+export type PublishOutcome =
+  | { readonly published: 'in-exploration' | 'in-review' }
+  | {
+      readonly published: null;
+      /** Why the automatic filter rejected it; it stays private. */
+      readonly reasons: StatementOfReasonsView;
+    };
+
+/** What the player is told before the changes of a public dilemma are saved. */
+export interface PublicChangesWarningView {
+  /** That the new version leaves the catalog and goes back to the exploration. */
+  readonly backToTheExploration: boolean;
+  /** That it starts with no likes. */
+  readonly startsWithNoLikes: boolean;
+}
+
 /** How a player sees each of their dilemmas. */
 export type MyDilemmaStatusView =
   | 'rejected'
+  | 'publication-rejected'
   | 'in-review'
+  | 'publication-in-review'
   | 'private'
   | 'in-exploration'
   | 'in-catalog'
@@ -402,14 +433,18 @@ export interface MyDilemmaDetailView extends MyDilemmaView {
   readonly language: DilemmaLanguage;
   readonly minimumAge: 16 | 18;
   readonly compromising: boolean;
-  /** Why the curation team rejected it; none unless rejected. */
+  /** Why the curation team rejected it, did not publish it or withdrew it; none otherwise. */
   readonly rejection: StatementOfReasonsView | null;
+  /** Whether its page lets the player publish it in the catalog. */
+  readonly publishable: boolean;
   readonly games: number;
   readonly answers: number;
   /** The reactions it got most, the most first. */
   readonly topReactions: readonly string[];
   /** The share of each option of the current version; none while it is hidden. */
   readonly voteSplit: readonly number[] | null;
+  /** Whether it shows how the votes of each language split. */
+  readonly voteSplitByLanguage: boolean;
   /** How a public dilemma is doing in each language it is played in; none for a private one. */
   readonly byLanguage:
     readonly (HowItIsDoingView & { readonly language: DilemmaLanguage })[] | null;
@@ -426,6 +461,15 @@ export interface DilemmaTranslationView {
   readonly automatic: boolean;
   /** The dilemma it translates. */
   readonly translationOf: string;
+  readonly text: string;
+  readonly status:
+    | 'approved'
+    | 'in-review'
+    | 'in-exploration'
+    | 'in-catalog'
+    | 'rejected'
+    | 'hidden-by-reports'
+    | 'withdrawn';
 }
 
 /** What a player sees of a room before entering it. */
@@ -1432,10 +1476,44 @@ export interface GameDriver {
   /** `player` touches the avatar of `other`, in the lobby or in the reveal, and reports their nickname. */
   reportNickname(player: string, other: string): Promise<void>;
 
-  // My dilemmas: the private dilemmas a player creates
+  // My dilemmas: the dilemmas a player creates, private or published in the catalog
 
-  /** `player` tries to create a dilemma: the form opens, or they are asked to register or sign in. */
-  tryToCreateADilemma(player: string): Promise<'form' | 'sign-in'>;
+  /**
+   * `player` tries to create a dilemma: the form opens, they are asked to register or sign in, or
+   * they are told the curation team blocked them.
+   */
+  tryToCreateADilemma(player: string): Promise<'form' | 'sign-in' | 'blocked'>;
+  /** Why the curation team blocked `player`, as they read it when they try to create a dilemma; none if it did not. */
+  blockSeenBy(player: string): Promise<StatementOfReasonsView | null>;
+  /** From now on, the automatic filter says of that dilemma what it says of those with that trait. */
+  theFilterNowFinds(dilemmaId: string, trait: DilemmaTrait): Promise<void>;
+  /** As theFilterNowFinds, of its translation into that language only. */
+  theFilterNowFindsInTheTranslation(
+    dilemmaId: string,
+    language: DilemmaLanguage,
+    trait: DilemmaTrait,
+  ): Promise<void>;
+  /** What the sheet to publish that dilemma of `player` says, which they open and close. */
+  publishWarningSeenBy(player: string, dilemmaId: string): Promise<PublishWarningView>;
+  /** `player` publishes that private dilemma of theirs in the catalog, and confirms it. */
+  publishDilemma(player: string, dilemmaId: string): Promise<PublishOutcome>;
+  /** `player` under 18 chooses to publish that dilemma: whether they are told it is only for adults. */
+  toldPublishingIsForAdults(player: string, dilemmaId: string): Promise<boolean>;
+  /** `player` makes that public dilemma of theirs private. */
+  makeDilemmaPrivate(player: string, dilemmaId: string): Promise<void>;
+  /** `player` corrects the translation of that private dilemma of theirs into that language. */
+  correctTranslation(
+    player: string,
+    dilemmaId: string,
+    language: DilemmaLanguage,
+    text: string,
+  ): Promise<void>;
+  /** The job that evaluates the dilemmas in exploration runs once. */
+  evaluateTheExploration(): Promise<void>;
+  /** In the preview of the changes of a public dilemma, `player` chooses to save them. Only on screen. */
+  publicChangesWarningSeenBy(player: string): Promise<PublicChangesWarningView | null>;
+  /** `player` goes on editing after that warning, and goes back to the form: what it holds. Only on screen. */
+  keepEditing(player: string): Promise<string>;
   /** From their dilemmas, `player` writes a new dilemma and opens its preview. */
   openThePreview(player: string, draft?: DilemmaDraft): Promise<DilemmaPreviewView>;
   /**
@@ -1474,8 +1552,8 @@ export interface GameDriver {
   /** The block of dilemmas of the home of `player`. */
   homeDilemmasSeenBy(player: string): Promise<HomeDilemmasView>;
   /**
-   * That dilemma of `creator` is public in the general catalog, as publishing it will leave it;
-   * until publishing exists, written where Dilemmas keeps it.
+   * That dilemma of `creator` was published and entered the general catalog before the scenario:
+   * written where Dilemmas keeps it, since the exploration takes 50 players.
    */
   publishInTheCatalog(creator: string, dilemmaId: string): Promise<void>;
   /** `player` chooses «Jugar en vivo» on the page of that dilemma of theirs: the form to create a room with it. */
@@ -1503,11 +1581,11 @@ export interface GameDriver {
   playedInGames(creator: string, dilemmaId: string, answers: readonly number[]): Promise<void>;
   /** How many answers the games kept to that version of the dilemma. Only in the application. */
   answersToVersion(dilemmaId: string, version: number): Promise<number>;
-  /** The versions of that dilemma in every language, the original first. Only in the application. */
+  /** The versions of that dilemma in every language, the original first. */
   translationsOf(dilemmaId: string): Promise<DilemmaTranslationView[]>;
-  /** That many players like that dilemma. Only in the application. */
+  /** That many players like the current version of that dilemma. */
   likedBy(dilemmaId: string, count: number): Promise<void>;
-  /** How many players like that dilemma. Only in the application. */
+  /** How many players like the current version of that dilemma. */
   likesOf(dilemmaId: string): Promise<number>;
 
   // The catalog
@@ -1549,6 +1627,8 @@ export interface GameDriver {
    * each, which vote its options in turn; each game reacts to it once.
    */
   playedByOthers(dilemmaId: string, answers: readonly number[]): Promise<void>;
+  /** That dilemma was played in a game of other players, with that many votes for each option. */
+  votedByOthers(dilemmaId: string, votes: readonly number[]): Promise<void>;
   /** `player` chooses «Jugar en vivo» in the detail of that dilemma: the form to create a room with it. */
   playFromTheCatalog(player: string, dilemmaId: string): Promise<void>;
   /** `player` creates the room the form they have open offers, as it comes. */
@@ -1573,6 +1653,8 @@ export interface GameDriver {
   keptForTheReport(dilemmaId: string): Promise<boolean>;
   /** Whether that dilemma, of any player, is withdrawn. Only in the application. */
   isWithdrawn(dilemmaId: string): Promise<boolean>;
+  /** Whether that dilemma still says which player created it. */
+  isLinkedToAPlayer(dilemmaId: string): Promise<boolean>;
   /** Whether `viewer` is offered to share the result of the dilemma of the reveal. */
   offeredToShareTheResult(viewer: string): Promise<boolean>;
   /** What the preview `player` has open says besides the dilemma. Only on screen. */
@@ -1604,14 +1686,20 @@ export interface GameDriver {
   moderationIssues(): Promise<ModerationIssueView[]>;
   /** The comments of the reports Moderation keeps, in its database. Only in the application. */
   storedReportComments(): Promise<string[]>;
-  /** The team decides the issue of that content in the repository, then the job runs. */
+  /**
+   * The team decides the last issue of that content in the repository, blocking who created the
+   * dilemma too if asked, then the job runs.
+   */
   teamDecides(
     issue: { readonly dilemmaId: string } | { readonly nickname: string } | 'the last one',
     decision: 'withdraw' | 'restore' | 'keep' | 'approve' | 'reject',
+    also?: { readonly blocksTheCreator: boolean },
   ): Promise<void>;
+  /** The team labels the issue of that dilemma, which blocked its creator, to unblock them, then the job runs. */
+  teamUnblocksTheCreatorOf(dilemmaId: string): Promise<void>;
   /** A dilemma of the catalog that suits any room, for what happens to it outside a game. */
   aCatalogDilemma(): Promise<ReportedDilemma>;
-  /** That many different players report that dilemma of the catalog. Only in the application. */
+  /** That many different players report that dilemma. */
   reportedByDifferentPlayers(dilemmaId: string, count: number): Promise<void>;
   /** Whether the issues of the repository mention `player` by their nickname or their identity. */
   issuesMention(player: string): Promise<boolean>;

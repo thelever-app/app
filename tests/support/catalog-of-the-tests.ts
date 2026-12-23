@@ -57,7 +57,7 @@ export class CatalogOfTheTests implements DilemmaCatalog {
     );
   }
 
-  /** Only public dilemmas are drawn, and the scenarios create none. */
+  /** Those of the tests: the games of a scenario never draw what its players publish. */
   async findCandidates(criteria: CandidateSearch): Promise<readonly CandidateDilemma[]> {
     return this.#tests.findCandidates(criteria);
   }
@@ -67,7 +67,7 @@ export class CatalogOfTheTests implements DilemmaCatalog {
    * search by id asks for that a scenario added to the curated catalog, which Dilemmas keeps.
    */
   async search(criteria: DilemmaSearch, page: SearchPage): Promise<CatalogPage> {
-    if (criteria.status === 'private') return this.#created.search(criteria, page);
+    if (criteria.status === 'own') return this.#created.search(criteria, page);
     const { dilemmaIds } = criteria;
     const created = dilemmaIds?.filter((dilemmaId) => !this.#isOfTheTests(dilemmaId)) ?? [];
     if (!dilemmaIds || created.length === 0) return this.#tests.search(criteria, page);
@@ -81,7 +81,7 @@ export class CatalogOfTheTests implements DilemmaCatalog {
     return { dilemmas: found };
   }
 
-  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<boolean> {
+  async likeableFromCatalog(dilemmaId: string, identity: string): Promise<number | null> {
     return this.#isOfTheTests(dilemmaId)
       ? this.#tests.likeableFromCatalog(dilemmaId, identity)
       : this.#created.likeableFromCatalog(dilemmaId, identity);
