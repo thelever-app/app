@@ -1,7 +1,9 @@
 import type {
   CloseNowUseCase,
   LetGoOfNicknameUseCase,
-  TakeOutUseCase,
+  StopWaitingUseCase,
+  WaitAgainUseCase,
+  DeleteSentGameUseCase,
   ListYourSentGamesUseCase,
   PlayAgainUseCase,
   SitOutUseCase,
@@ -56,7 +58,9 @@ export interface SentGameUseCases {
   readonly letGoOfNickname: LetGoOfNicknameUseCase;
   readonly sitOut: SitOutUseCase;
   readonly playAgain: PlayAgainUseCase;
-  readonly takeOut: TakeOutUseCase;
+  readonly stopWaiting: StopWaitingUseCase;
+  readonly waitAgain: WaitAgainUseCase;
+  readonly deleteSentGame: DeleteSentGameUseCase;
   readonly closeNow: CloseNowUseCase;
 }
 
@@ -377,28 +381,79 @@ export class PlayAgainEndpoint implements HttpEndpoint {
   }
 }
 
-/** POST /sent-games/:sentGameId/members/:memberId/take-out: the sender takes out a member still missing. */
-export class TakeOutEndpoint implements HttpEndpoint {
+/** POST /sent-games/:sentGameId/members/:memberId/stop-waiting: the sender stops waiting for a member still missing. */
+export class StopWaitingEndpoint implements HttpEndpoint {
   readonly method = 'post';
-  readonly path = '/sent-games/:sentGameId/members/:memberId/take-out';
+  readonly path = '/sent-games/:sentGameId/members/:memberId/stop-waiting';
   readonly authenticated = true;
-  readonly #takeOut: TakeOutUseCase;
+  readonly #stopWaiting: StopWaitingUseCase;
   readonly #runCommand: RunCommand;
 
-  constructor(takeOut: TakeOutUseCase, runCommand: RunCommand) {
-    this.#takeOut = takeOut;
+  constructor(stopWaiting: StopWaitingUseCase, runCommand: RunCommand) {
+    this.#stopWaiting = stopWaiting;
     this.#runCommand = runCommand;
   }
 
   async handle(req: Request, res: Response): Promise<void> {
     await this.#runCommand(() =>
-      this.#takeOut.execute({
+      this.#stopWaiting.execute({
         identity: identityOf(res),
         sentGameId: String(req.params.sentGameId),
         memberId: String(req.params.memberId),
       }),
     );
-    instruments().sentGames.add(1, { fact: 'taken-out' });
+    instruments().sentGames.add(1, { fact: 'stopped-waiting' });
+    res.status(204).end();
+  }
+}
+
+/** POST /sent-games/:sentGameId/members/:memberId/wait-again: the sender waits for that member again. */
+export class WaitAgainEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/sent-games/:sentGameId/members/:memberId/wait-again';
+  readonly authenticated = true;
+  readonly #waitAgain: WaitAgainUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(waitAgain: WaitAgainUseCase, runCommand: RunCommand) {
+    this.#waitAgain = waitAgain;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#waitAgain.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+        memberId: String(req.params.memberId),
+      }),
+    );
+    instruments().sentGames.add(1, { fact: 'waited-again' });
+    res.status(204).end();
+  }
+}
+
+/** DELETE /sent-games/:sentGameId: the sender deletes the game while nobody else has answered. */
+export class DeleteSentGameEndpoint implements HttpEndpoint {
+  readonly method = 'delete';
+  readonly path = '/sent-games/:sentGameId';
+  readonly authenticated = true;
+  readonly #deleteSentGame: DeleteSentGameUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(deleteSentGame: DeleteSentGameUseCase, runCommand: RunCommand) {
+    this.#deleteSentGame = deleteSentGame;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#deleteSentGame.execute({
+        identity: identityOf(res),
+        sentGameId: String(req.params.sentGameId),
+      }),
+    );
+    instruments().sentGames.add(1, { fact: 'deleted' });
     res.status(204).end();
   }
 }

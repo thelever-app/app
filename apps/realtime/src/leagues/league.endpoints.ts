@@ -7,6 +7,7 @@ import type {
   ChangeLeagueProfileUseCase,
   JoinLeagueUseCase,
   LeaveLeagueUseCase,
+  RestInLeagueUseCase,
   ListYourLeaguesUseCase,
   PredictLeagueDayUseCase,
   RecordLeagueReminderUseCase,
@@ -45,6 +46,7 @@ export interface LeagueUseCases {
   readonly getLeaguePreview: GetLeaguePreviewUseCase;
   readonly answerLeagueDay: AnswerLeagueDayUseCase;
   readonly predictLeagueDay: PredictLeagueDayUseCase;
+  readonly restInLeague: RestInLeagueUseCase;
   readonly leaveLeague: LeaveLeagueUseCase;
   readonly changeLeagueProfile: ChangeLeagueProfileUseCase;
   readonly takeOutOfLeague: TakeOutOfLeagueUseCase;
@@ -100,7 +102,7 @@ export class ListYourLeaguesEndpoint implements HttpEndpoint {
     res.status(200).json(
       YourLeaguesResponseDto.parse({
         leagues: leagues.map(
-          ({ leagueId, name, dailyDilemmas, today, endsAt, revealReady, week }) => ({
+          ({ leagueId, name, dailyDilemmas, today, endsAt, revealReady, week, resting }) => ({
             leagueId,
             name,
             dailyDilemmas,
@@ -108,6 +110,7 @@ export class ListYourLeaguesEndpoint implements HttpEndpoint {
             endsAt: endsAt?.toISOString() ?? null,
             revealReady,
             week,
+            resting,
           }),
         ),
       }),
@@ -259,6 +262,30 @@ export class PredictLeagueDayEndpoint implements HttpEndpoint {
         leagueId: String(req.params.leagueId),
         identity: identityOf(res),
         ...body,
+      }),
+    );
+    res.status(204).end();
+  }
+}
+
+/** POST /leagues/:leagueId/rest: whoever calls rests in the league until they answer. */
+export class RestInLeagueEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/leagues/:leagueId/rest';
+  readonly authenticated = true;
+  readonly #restInLeague: RestInLeagueUseCase;
+  readonly #runCommand: RunCommand;
+
+  constructor(restInLeague: RestInLeagueUseCase, runCommand: RunCommand) {
+    this.#restInLeague = restInLeague;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(req: Request, res: Response): Promise<void> {
+    await this.#runCommand(() =>
+      this.#restInLeague.execute({
+        leagueId: String(req.params.leagueId),
+        identity: identityOf(res),
       }),
     );
     res.status(204).end();
