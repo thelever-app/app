@@ -22,6 +22,7 @@ import {
   PostgresOutbox,
   PostgresFirstAccessRepository,
   PostgresDilemmaLikes,
+  PostgresCatalogQueries,
   PostgresDilemmaQueries,
   PostgresDilemmaRepository,
   PostgresDilemmaPlays,
@@ -45,6 +46,7 @@ import type {
   DailyReminderRepository,
   DailyRequests,
   DailyVoteRepository,
+  CatalogQueries,
   DilemmaQueries,
   DilemmaRepository,
   WorldNicknameRepository,
@@ -57,6 +59,7 @@ import {
   InMemoryDailyReminderRepository,
   InMemoryDailyRequests,
   InMemoryDailyVoteRepository,
+  InMemoryCatalogQueries,
   InMemoryDilemmaRepository,
   InMemoryWorldNicknameRepository,
   InMemoryWorldPointsRepository,
@@ -102,6 +105,7 @@ import {
   InMemoryOutbox,
 } from '@thelever-app/moderation/in-memory';
 import type { RunCommand } from '../rooms/run-command.ts';
+import { playedDilemmas } from './my-dilemmas.ts';
 import type { SocketNotifier } from '../rooms/sockets/socket-notifier.ts';
 
 /** Where rooms, games and dilemmas live. */
@@ -126,6 +130,8 @@ export interface SharedStorage {
 export interface StorageAdapters {
   readonly dilemmaRepository: DilemmaRepository;
   readonly dilemmaQueries: DilemmaQueries;
+  /** The catalog a player explores, in order and by pages. */
+  readonly catalogQueries: CatalogQueries;
   readonly worldResults: WorldResultRepository;
   readonly roomRepository: RoomRepository;
   readonly gameRepository: GameRepository;
@@ -189,9 +195,14 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     const worldPoints = new InMemoryWorldPointsRepository();
     const dilemmaPlays = new InMemoryDilemmaPlays();
     const gameRepository = new InMemoryGameRepository(dilemmaPlays);
+    const likes = new InMemoryDilemmaLikes();
     return {
       dilemmaRepository,
       dilemmaQueries: dilemmaRepository,
+      catalogQueries: new InMemoryCatalogQueries(
+        dilemmaRepository,
+        playedDilemmas({ dilemmaPlays, likes }),
+      ),
       worldResults: new InMemoryWorldResultRepository(
         async (id) => (await dilemmaRepository.findById(id))?.version,
       ),
@@ -208,7 +219,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       worldPoints,
       worldRanking: worldPoints,
       worldNicknames: new InMemoryWorldNicknameRepository(),
-      likes: new InMemoryDilemmaLikes(),
+      likes,
       firstAccesses: new InMemoryFirstAccessRepository(),
       acceptances: new InMemoryAcceptanceRepository(),
       analyticsObjections: new InMemoryAnalyticsObjectionRepository(),
@@ -229,6 +240,7 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
   return {
     dilemmaRepository: new PostgresDilemmaRepository(db),
     dilemmaQueries: new PostgresDilemmaQueries(db),
+    catalogQueries: new PostgresCatalogQueries(db),
     worldResults: new PostgresWorldResultRepository(db),
     roomRepository: new PostgresRoomRepository(db, instanceId),
     gameRepository: new PostgresGameRepository(db),
