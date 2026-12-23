@@ -76,7 +76,11 @@ export type AnalyticsFact =
    */
   | { readonly kind: 'feedback-offered'; readonly moment: 'game-end' | 'daily-result' }
   /** It was offered to install TheLever at the end of a game in a room; it installed it from there. */
-  | { readonly kind: 'install-offered' | 'install-accepted'; readonly moment: 'game-end' };
+  | { readonly kind: 'install-offered' | 'install-accepted'; readonly moment: 'game-end' }
+  /** It voted a daily dilemma alone, of that ambience; the vote given in a league is `league-answered`. */
+  | { readonly kind: 'daily-voted-alone'; readonly ambience: 'classic' | 'spicy' }
+  /** It opened the catalog; it voted one of its dilemmas alone. */
+  | { readonly kind: 'catalog-opened' | 'catalog-voted-alone' };
 
 export type AnalyticsEventKind = AnalyticsFact['kind'];
 

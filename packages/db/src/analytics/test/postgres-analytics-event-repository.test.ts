@@ -108,3 +108,24 @@ describe('PostgresAnalyticsEventRepository with the install offer', () => {
     expect(await repository.ofIdentity('identity-1')).toEqual([offered, accepted]);
   });
 });
+
+describe('PostgresAnalyticsEventRepository with the votes alone and the catalog', () => {
+  it('should keep that the player voted alone and opened the catalog', async () => {
+    // Arrange
+    await emptyTables(database.db());
+    const repository = new PostgresAnalyticsEventRepository(database.db());
+    const facts: AnalyticsEvent['fact'][] = [
+      { kind: 'daily-voted-alone', ambience: 'spicy' },
+      { kind: 'catalog-opened' },
+      { kind: 'catalog-voted-alone' },
+    ];
+
+    // Act
+    for (const [index, fact] of facts.entries()) {
+      await repository.record({ ...eventOf(`event-${index}`), fact });
+    }
+
+    // Assert
+    expect((await repository.ofIdentity('identity-1')).map(({ fact }) => fact)).toEqual(facts);
+  });
+});
