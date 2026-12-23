@@ -1,0 +1,127 @@
+/* The filters of the catalog: the button that opens their sheet, the sheet, and those set over the list. */
+
+.open {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.open[data-applied] {
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+
+/* How many are set. */
+.count {
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Those set, over the list, each with its X. */
+.applied {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.appliedFilter {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 24px between the filters, so each one reads on its own. */
+.content {
+  gap: var(--space-6);
+  padding-bottom: var(--space-3);
+}
+
+.group {
+  composes: group from '../lobby/room-settings-sheet.module.css';
+}
+
+.legend {
+  composes: legend from '../lobby/room-settings-sheet.module.css';
+}
+
+.segmented {
+  composes: segmented from '../lobby/room-settings-sheet.module.css';
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.segment {
+  composes: segment from '../lobby/room-settings-sheet.module.css';
+}
+
+.switch {
+  composes: switch from '../lobby/room-settings-sheet.module.css';
+}
+
+.switchLabel {
+  composes: switchLabel from '../lobby/room-settings-sheet.module.css';
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 6px;
+}
+
+.category {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.category[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: none;
+}
+
+.footer {
+  flex-direction: row;
+}
+
+.footer > * {
+  flex: 1 1 0;
+}

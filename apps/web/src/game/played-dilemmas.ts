@@ -10,7 +10,8 @@ const deviceStorage: DeviceStorage = () => localStorage;
 
 /**
  * The dilemmas the player of this device played, the latest last, which it sends on entering a
- * room so the games there put first what nobody played; none if the browser keeps nothing.
+ * room so the games there put first what nobody played, and on asking the catalog for those they
+ * have not played; none if the browser keeps nothing.
  */
 export function playedDilemmas(storage: DeviceStorage = deviceStorage): string[] {
   try {

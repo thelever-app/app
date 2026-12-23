@@ -21,7 +21,7 @@ function useCatalogSize(): { readonly total: number; readonly categories: number
   const [size, setSize] = useState<{ readonly total: number; readonly categories: number }>();
   useEffect(() => {
     let current = true;
-    api.exploreCatalog({ language, order: 'best' }).then(
+    api.exploreCatalog(language).then(
       ({ total, categories }) => current && setSize({ total, categories }),
       () => undefined,
     );

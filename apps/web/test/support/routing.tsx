@@ -49,6 +49,7 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     voteAlone: unexpected('voteAlone'),
     worldResult: unexpected('worldResult'),
     exploreCatalog: unexpected('exploreCatalog'),
+    searchCatalog: unexpected('searchCatalog'),
     catalogDilemma: unexpected('catalogDilemma'),
     likeFromCatalog: unexpected('likeFromCatalog'),
     reportFromCatalog: unexpected('reportFromCatalog'),
