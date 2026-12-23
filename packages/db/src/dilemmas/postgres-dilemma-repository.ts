@@ -183,6 +183,8 @@ export class PostgresDilemmaRepository implements DilemmaRepository {
       .where('dilemmas.translation_of', '=', original.dilemmaId)
       .where('dilemmas.language', '=', language)
       .where('dilemma_versions.translation_of_version', '=', original.version)
+      .orderBy('dilemma_versions.number', 'desc')
+      .limit(1)
       .executeTakeFirst();
     return row && dilemmaOf(row);
   }

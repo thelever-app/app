@@ -118,12 +118,13 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
   async findTranslation(original: TranslationOf, language: string): Promise<Dilemma | undefined> {
     for (const [id, { dilemma, versions }] of this.#dilemmas) {
       if (dilemma.language !== language) continue;
-      for (const version of versions.values()) {
-        const of = version.translationOf;
-        if (of?.dilemmaId === original.dilemmaId && of.version === original.version) {
-          return this.findVersion(id, version.number);
-        }
-      }
+      const numbers = [...versions.values()]
+        .filter(
+          ({ translationOf: of }) =>
+            of?.dilemmaId === original.dilemmaId && of.version === original.version,
+        )
+        .map(({ number }) => number);
+      if (numbers.length > 0) return this.findVersion(id, Math.max(...numbers));
     }
     return undefined;
   }

@@ -14,7 +14,10 @@ export interface DilemmaRepository {
   findByPublicId(publicId: string): Promise<Dilemma | undefined>;
   /** The dilemma as it was at that version, to read what was played; never to revise it. */
   findVersion(id: string, version: number): Promise<Dilemma | undefined>;
-  /** The translation of that version of an original into that language, at the version that translates it. */
+  /**
+   * The translation of that version of an original into that language, at the last version that
+   * translates it: one put right translates the same version again.
+   */
   findTranslation(original: TranslationOf, language: string): Promise<Dilemma | undefined>;
   /** Every translation of an original, at its current version. */
   findTranslationsOf(originalId: string): Promise<Dilemma[]>;

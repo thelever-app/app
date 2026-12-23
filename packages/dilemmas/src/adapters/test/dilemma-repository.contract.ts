@@ -669,6 +669,28 @@ export function describeDilemmaRepositoryContract(
         expect(second?.text).toBe('TestRetranslatedText');
       });
 
+      it('should find the last version of the translation when several translate that version', async () => {
+        // Arrange
+        const repository = await create();
+        await repository.save(dilemma());
+        await repository.save(translation());
+        const { version, ...rest } = translation().toSnapshot();
+        const corrected = Dilemma.restore({
+          ...rest,
+          version: { ...version, number: 2, text: 'TestCorrectedText', translation: 'reviewed' },
+        });
+        await repository.save(corrected);
+
+        // Act
+        const found = await repository.findTranslation(
+          { dilemmaId: 'TestDilemmaId', version: 1 },
+          'en',
+        );
+
+        // Assert
+        expect(found?.toSnapshot()).toEqual(corrected.toSnapshot());
+      });
+
       it('should return undefined if there is no translation into that language or of that version', async () => {
         // Arrange
         const repository = await create();
