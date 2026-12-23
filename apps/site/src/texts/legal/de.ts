@@ -1,7 +1,7 @@
 import type { OwnPage } from '../site-texts.ts';
 
 const UPDATED = '16. Dezember 2026';
-const COOKIES_UPDATED = '17. Dezember 2026';
+const COOKIES_UPDATED = '23. Dezember 2026';
 const PRIVACY_UPDATED = '23. Dezember 2026';
 
 /** The terms of use of the app, version 3, which the first access asks to accept. */
@@ -121,7 +121,7 @@ export const appPrivacy: OwnPage = {
         '- Um das Dilemma des Tages zu spielen, mit derselben Einwilligung: deine Stimme, der Tag und seine Stimmung und, wenn du allein abstimmst, deine Vorhersage, welcher Anteil der Welt für jede Option stimmt. Eine Stimme gilt für das Ergebnis der Welt und für alle deine Ligen. In einer Liga außerdem ihr Name, welche Dilemmas des Tages sie spielt (Klassisch, Pikant oder beide) und die Zeitzone des Geräts der Person, die sie erstellt hat, die ihre Mitternacht festlegt; die Spitznamen und Avatare ihrer Mitglieder, wann jedes beigetreten ist und an welchem Tag es zuletzt geantwortet hat; wer sie verwaltet und wen diese Person herausgenommen hat; was jedes Mitglied in jedem Dilemma des Tages antwortet, auch was es später über Personen vorhersagt, die danach beitreten; und die Punkte jedes Tages, mit dem, was die Titel der Woche zählen: ob jedes Mitglied mit der Minderheit oder mit der Mehrheit gestimmt hat und ob jede Vorhersage richtig war oder nicht, ohne die Stimme.',
         '- Für die Weltrangliste des Dilemmas des Tages, mit derselben Einwilligung: deine Vorhersage der Weltverteilung auch dann, wenn du sie nach deiner Antwort in einer Liga abgibst, und ob du das Weltergebnis dieses Tages schon gesehen hast, weil du sie danach nicht mehr aus einer Liga abgeben kannst; die Punkte deiner Vorhersage für jeden Tag, die feststehen, wenn dieser Tag überall auf der Welt geendet hat, und ihre Summe für jede Woche; und, wenn du sie wählst, der Spitzname und der Avatar, mit denen du darin erscheinst.',
         '- Um ein Dilemma der Website allein abzustimmen, mit derselben Einwilligung: Deine Stimme zählt zum weltweiten Ergebnis, ohne dass wir speichern, was du gewählt hast.',
-        '- Damit sich Dilemmas nicht wiederholen, mit derselben Einwilligung: Dein Gerät speichert die Liste der Dilemmas, die du gespielt hast, ohne deine Stimmen, und schickt sie, wenn du einen Raum betrittst; der Raum nutzt sie nur, um die Spiele zusammenzustellen, und löscht sie mit sich. Ebenso schickt dein Gerät sie, wenn du ein Spiel an die Gruppe sendest; das Spiel nutzt sie nur, um seine Dilemmas auszuwählen, und speichert sie nicht.',
+        '- Damit sich Dilemmas nicht wiederholen, mit derselben Einwilligung: Dein Gerät speichert die Liste der Dilemmas, die du gespielt hast, ohne deine Stimmen, und schickt sie, wenn du einen Raum betrittst; der Raum nutzt sie nur, um die Spiele zusammenzustellen, und löscht sie mit sich. Ebenso schickt dein Gerät sie, wenn du ein Spiel an die Gruppe sendest; das Spiel nutzt sie nur, um seine Dilemmas auszuwählen, und speichert sie nicht. Dein Gerät schickt sie auch, wenn du den Katalog mit dem Filter „Nur die, die du noch nicht gespielt hast“ durchsuchst; wir nutzen sie nur, um diese Dilemmas in den Ergebnissen auszublenden, und speichern sie nicht.',
         '- Um zu bewerten, welche Dilemmas gefallen, und damit niemand im weltweiten Ergebnis doppelt zählt, aufgrund berechtigten Interesses (Art. 6 Abs. 1 lit. f): deine „Gutes Dilemma“, die getrennt vom Raum gespeichert werden, und der Vermerk, dass du ein Dilemma schon allein abgestimmt hast, ohne deine Stimme. Sie sagen nicht, was du gewählt hast, und verraten nicht deine Überzeugungen, hängen deshalb nicht von der Einwilligung zum Spiel ab und bleiben, wenn du sie widerrufst. Du kannst widersprechen, indem du uns mit deinem Code für Anfragen schreibst, und wir löschen sie. Diese Markierung wird auch gespeichert, wenn du über das Dilemma des Tages abstimmst, allein oder in einer Liga, nach denselben Regeln.',
         '- Um den Verlauf deiner Spiele zu speichern, mit derselben Einwilligung: am Ende jedes Spiels in einem Raum das Datum, die Variante, die Wertung mit dem Spitznamen, dem Avatar und dem Platz jeder spielenden Person, deine Stimmen und, in einem namentlichen Raum, wie viele jede Option gewählt haben, ohne das, was jede der anderen Personen gewählt hat. Er wird auf deinem Gerät gespeichert und, wenn du ein Konto hast, auch in deinem Konto, das ihn behält, auch wenn der Raum gelöscht wird. In einem namentlichen Raum bleibt diese Verteilung auch im Verlauf der anderen Spielenden, und in einer kleinen Gruppe oder wenn ihr alle gleich abgestimmt habt, lässt sie erkennen, was jede Person gewählt hat, so wie ihr es alle im Spiel gesehen habt.',
         '- Um dich wiederzuerkennen, aufgrund der Nutzungsbedingungen (Art. 6 Abs. 1 lit. b): eine anonyme Kennung deines Geräts und wann du die App zuletzt geöffnet hast.',
@@ -300,7 +300,7 @@ export const appCookies: OwnPage = {
           [
             'thelever.playedDilemmas',
             'TheLever',
-            'Die Dilemmas, die du gespielt hast, ohne deine Stimmen, damit sie sich nicht wiederholen',
+            'Die Dilemmas, die du gespielt hast, ohne deine Stimmen, damit sie sich nicht wiederholen und auf Wunsch im Katalog ausgeblendet werden',
             'Bis du deine Daten oder die des Browsers löschst oder dich von deinem Konto abmeldest',
           ],
           [
