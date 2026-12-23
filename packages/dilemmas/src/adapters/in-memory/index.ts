@@ -4,6 +4,7 @@
  * In-memory adapters of the Dilemmas ports, for acceptance tests and the simulated room. Never for production.
  */
 export { InMemoryDilemmaRepository } from './in-memory-dilemma-repository.ts';
+export { InMemoryCatalogQueries } from './in-memory-catalog-queries.ts';
 export { SequentialIdGenerator } from './sequential-id-generator.ts';
 export { InMemoryCuratedCatalog } from './in-memory-curated-catalog.ts';
 export { LanguageTagTranslator } from './language-tag-translator.ts';

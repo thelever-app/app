@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryCatalogQueries } from '../../../adapters/in-memory/in-memory-catalog-queries.ts';
 import { InMemoryDilemmaRepository } from '../../../adapters/in-memory/in-memory-dilemma-repository.ts';
 import { InMemoryWorldResultRepository } from '../../../adapters/in-memory/in-memory-world-result-repository.ts';
 import { Dilemma, type DilemmaStatus } from '../../../domain/entities/dilemma.ts';
@@ -103,7 +104,11 @@ async function setUp(...dilemmas: Dilemma[]) {
     played,
     worldResults,
     likeable: new LikeableFromCatalogUseCase(repository),
-    explore: new ExploreCatalogUseCase(repository, repository, played),
+    explore: new ExploreCatalogUseCase(
+      new InMemoryCatalogQueries(repository, played),
+      repository,
+      played,
+    ),
     getCatalogDilemma: new GetCatalogDilemmaUseCase(repository, played, worldResults),
     voteAlone: new VoteAloneUseCase(repository, worldResults),
     preview: new GetDilemmaPreviewUseCase(repository),
