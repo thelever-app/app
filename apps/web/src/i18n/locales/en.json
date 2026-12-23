@@ -366,7 +366,7 @@
   "home": {
     "back": "Back",
     "playLive": "Play live",
-    "playLiveHint": "At the same time, in person or remotely, each on their own phone",
+    "playLiveHint": "At the same time, in person or remotely, each on their own device",
     "sendToGroup": "Send to the group",
     "sendToGroupHint": "By chat, each person answers when they can",
     "yourGames": {
@@ -913,7 +913,7 @@
         },
         "deleted": {
           "title": "They are deleted within 24 hours",
-          "text": "of the room, the game or the day of the league closing, and your vote on the daily dilemma, of that day ending everywhere in the world. Only the points of your league are kept, until the next week closes, your points in the world ranking, for 8 weeks, and your history, on your phone and, if you have an account, also in your account, until you delete it. In a named room, the split also stays in the history of the others."
+          "text": "of the room, the game or the day of the league closing, and your vote on the daily dilemma, of that day ending everywhere in the world. Only the points of your league are kept, until the next week closes, your points in the world ranking, for 8 weeks, and your history, on your device and, if you have an account, also in your account, until you delete it. In a named room, the split also stays in the history of the others."
         },
         "decide": {
           "title": "You decide.",
@@ -1055,8 +1055,8 @@
     "account": "Account",
     "connected": "Account connected",
     "myGames": "My games",
-    "gamesHere_one": "{{count}} game on this phone",
-    "gamesHere_other": "{{count, number}} games on this phone",
+    "gamesHere_one": "{{count}} game on this device",
+    "gamesHere_other": "{{count, number}} games on this device",
     "games_one": "{{count}} game",
     "games_other": "{{count, number}} games",
     "feedback": "Give us your feedback",
@@ -1228,7 +1228,7 @@
     "consent": "We only keep a minimal record of your consent, because the law requires it.",
     "public": "Your public dilemmas stay in the catalogue, but no longer linked to you.",
     "history": "In the history of those who played with you, your nickname becomes \"Player\".",
-    "device": "This phone starts again from scratch, like the first day.",
+    "device": "This device starts again from scratch, like the first day.",
     "undo": "This can't be undone.",
     "confirm": "Yes, delete my data",
     "cancel": "Cancel",
@@ -1236,7 +1236,7 @@
   },
   "dataDeleted": {
     "title": "We've received your request",
-    "text": "This phone no longer keeps anything of yours, and within a month at most we'll have deleted your data from our servers. Backups take a little longer to renew and aren't used in the meantime. If you play again, you'll start from scratch.",
+    "text": "This device no longer keeps anything of yours, and within a month at most we'll have deleted your data from our servers. Backups take a little longer to renew and aren't used in the meantime. If you play again, you'll start from scratch.",
     "home": "Back to the start"
   },
   "badges": {
@@ -1252,7 +1252,7 @@
       "deletion": "The result is deleted {{when}}.",
       "live": {
         "title": "When you’re together, play live",
-        "text": "Everyone at once, each on their phone. Each dilemma is revealed to everyone at once and talked over on the spot. It starts from the home."
+        "text": "Everyone at once, each on their device. Each dilemma is revealed to everyone at once and talked over on the spot. It starts from the home."
       }
     },
     "loading": "Opening the game…",
@@ -1412,7 +1412,7 @@
       },
       "taken": {
         "title": "Everyone has already chosen",
-        "text": "If you chose your nickname on another phone or browser, open it there."
+        "text": "If you chose your nickname on another device or browser, open it there."
       },
       "adults": {
         "title": "This game has 18+ dilemmas",
@@ -1729,7 +1729,7 @@
     },
     "check": {
       "title": "Check your email",
-      "text": "We sent a link to <strong>{{email}}</strong>. Open it on this phone to sign in.",
+      "text": "We sent a link to <strong>{{email}}</strong>. Open it on this device to sign in.",
       "change": "Not this one? Change it",
       "spam": "If it doesn't arrive in a couple of minutes, look in your spam or promotions folder.",
       "resendIn": "Resend in {{time}}",
@@ -1759,7 +1759,7 @@
   },
   "history": {
     "title": "History",
-    "onlyHere": "Your games are only on this phone.",
+    "onlyHere": "Your games are only on this device.",
     "empty": {
       "title": "You haven't played any game yet",
       "text": "When you play, here you will see your votes, how the ranking ended and, in named rooms, how the group split."

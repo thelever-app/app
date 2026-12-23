@@ -366,7 +366,7 @@
   "home": {
     "back": "Zurück",
     "playLive": "Live spielen",
-    "playLiveHint": "Gleichzeitig, vor Ort oder aus der Ferne, jede Person am eigenen Handy",
+    "playLiveHint": "Gleichzeitig, vor Ort oder aus der Ferne, jede Person am eigenen Gerät",
     "sendToGroup": "An die Gruppe senden",
     "sendToGroupHint": "Per Chat, jede Person antwortet, wann sie kann",
     "yourGames": {
@@ -913,7 +913,7 @@
         },
         "deleted": {
           "title": "Sie werden innerhalb von 24 Stunden gelöscht",
-          "text": "nachdem der Raum, das Spiel oder der Tag der Liga geschlossen wurde, und deine Stimme zum Dilemma des Tages, nachdem dieser Tag überall auf der Welt geendet hat. Nur die Punkte deiner Liga bleiben, bis die folgende Woche abgeschlossen ist, deine Punkte in der Weltrangliste 8 Wochen lang und dein Verlauf, auf deinem Handy und, wenn du ein Konto hast, auch in deinem Konto, bis du ihn löschst. In einem namentlichen Raum bleibt die Verteilung auch im Verlauf der anderen."
+          "text": "nachdem der Raum, das Spiel oder der Tag der Liga geschlossen wurde, und deine Stimme zum Dilemma des Tages, nachdem dieser Tag überall auf der Welt geendet hat. Nur die Punkte deiner Liga bleiben, bis die folgende Woche abgeschlossen ist, deine Punkte in der Weltrangliste 8 Wochen lang und dein Verlauf, auf deinem Gerät und, wenn du ein Konto hast, auch in deinem Konto, bis du ihn löschst. In einem namentlichen Raum bleibt die Verteilung auch im Verlauf der anderen."
         },
         "decide": {
           "title": "Du entscheidest.",
@@ -1055,8 +1055,8 @@
     "account": "Konto",
     "connected": "Konto verbunden",
     "myGames": "Meine Spiele",
-    "gamesHere_one": "{{count}} Spiel auf diesem Handy",
-    "gamesHere_other": "{{count, number}} Spiele auf diesem Handy",
+    "gamesHere_one": "{{count}} Spiel auf diesem Gerät",
+    "gamesHere_other": "{{count, number}} Spiele auf diesem Gerät",
     "games_one": "{{count}} Spiel",
     "games_other": "{{count, number}} Spiele",
     "feedback": "Sag uns deine Meinung",
@@ -1228,7 +1228,7 @@
     "consent": "Wir behalten nur einen minimalen Nachweis deiner Einwilligung, weil das Gesetz es verlangt.",
     "public": "Deine öffentlichen Dilemmas bleiben im Katalog, aber nicht mehr mit dir verknüpft.",
     "history": "Im Verlauf derer, die mit dir gespielt haben, wird dein Spitzname zu „Spieler“.",
-    "device": "Dieses Handy fängt wieder bei null an, wie am ersten Tag.",
+    "device": "Dieses Gerät fängt wieder bei null an, wie am ersten Tag.",
     "undo": "Das lässt sich nicht rückgängig machen.",
     "confirm": "Ja, meine Daten löschen",
     "cancel": "Abbrechen",
@@ -1236,7 +1236,7 @@
   },
   "dataDeleted": {
     "title": "Wir haben deine Anfrage erhalten",
-    "text": "Dieses Handy speichert nichts mehr von dir, und innerhalb von höchstens einem Monat haben wir deine Daten von unseren Servern gelöscht. Sicherungskopien brauchen etwas länger, bis sie erneuert sind, und werden in der Zwischenzeit nicht verwendet. Wenn du wieder spielst, fängst du bei null an.",
+    "text": "Dieses Gerät speichert nichts mehr von dir, und innerhalb von höchstens einem Monat haben wir deine Daten von unseren Servern gelöscht. Sicherungskopien brauchen etwas länger, bis sie erneuert sind, und werden in der Zwischenzeit nicht verwendet. Wenn du wieder spielst, fängst du bei null an.",
     "home": "Zurück zum Anfang"
   },
   "badges": {
@@ -1252,7 +1252,7 @@
       "deletion": "Das Ergebnis wird {{when}} gelöscht.",
       "live": {
         "title": "Wenn ihr zusammen seid, spielt live",
-        "text": "Alle gleichzeitig, jede Person am eigenen Handy. Jedes Dilemma wird für alle gleichzeitig aufgedeckt und direkt besprochen. Es beginnt auf der Startseite."
+        "text": "Alle gleichzeitig, jede Person am eigenen Gerät. Jedes Dilemma wird für alle gleichzeitig aufgedeckt und direkt besprochen. Es beginnt auf der Startseite."
       }
     },
     "loading": "Das Spiel wird geöffnet …",
@@ -1412,7 +1412,7 @@
       },
       "taken": {
         "title": "Alle haben schon gewählt",
-        "text": "Wenn du deinen Spitznamen auf einem anderen Handy oder Browser gewählt hast, öffne es dort."
+        "text": "Wenn du deinen Spitznamen auf einem anderen Gerät oder Browser gewählt hast, öffne es dort."
       },
       "adults": {
         "title": "Dieses Spiel hat Dilemmas ab 18",
@@ -1729,7 +1729,7 @@
     },
     "check": {
       "title": "Schau in dein Postfach",
-      "text": "Wir haben einen Link an <strong>{{email}}</strong> gesendet. Öffne ihn auf diesem Handy, um dich anzumelden.",
+      "text": "Wir haben einen Link an <strong>{{email}}</strong> gesendet. Öffne ihn auf diesem Gerät, um dich anzumelden.",
       "change": "Nicht diese? Ändern",
       "spam": "Wenn er in ein paar Minuten nicht ankommt, schau im Spam- oder Werbeordner nach.",
       "resendIn": "Erneut senden in {{time}}",
@@ -1759,7 +1759,7 @@
   },
   "history": {
     "title": "Verlauf",
-    "onlyHere": "Deine Spiele sind nur auf diesem Handy.",
+    "onlyHere": "Deine Spiele sind nur auf diesem Gerät.",
     "empty": {
       "title": "Du hast noch kein Spiel gespielt",
       "text": "Wenn du spielst, siehst du hier deine Stimmen, wie die Rangliste ausging und, in namentlichen Räumen, wie sich die Gruppe aufgeteilt hat."

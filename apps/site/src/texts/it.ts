@@ -86,7 +86,7 @@ export const it: SiteTexts = {
       'Dilemmi morali da giocare con la tua gente: ognuno vota in segreto, prevede cosa voteranno gli altri e poi scoprite insieme chi pensa cosa.',
     heading: 'Dilemmi morali da giocare con la tua gente',
     intro:
-      'Ognuno vota in segreto dal proprio telefono, prevede cosa voteranno gli altri e poi scoprite insieme chi pensa cosa. Gratis, senza installare nulla.',
+      'Ognuno vota in segreto dal proprio dispositivo, prevede cosa voteranno gli altri e poi scoprite insieme chi pensa cosa. Gratis, senza installare nulla.',
     play: 'Gioca ora',
     scene: 'La Palanca che saluta accanto a uno scambio ferroviario',
     howToPlay: 'Come si gioca',
@@ -217,7 +217,7 @@ export const it: SiteTexts = {
         {
           heading: 'Cosa serve',
           paragraphs: [
-            'Un telefono a testa e nient’altro. TheLever funziona nel browser, quindi non c’è niente da installare né account da creare. Basta che qualcuno crei la stanza e condivida il link o il codice.',
+            'Un dispositivo a testa e nient’altro. TheLever funziona nel browser, quindi non c’è niente da installare né account da creare. Basta che qualcuno crei la stanza e condivida il link o il codice.',
             'Si può giocare da due a cinquanta persone. In quattro o cinque il dibattito è più intimo, e con un gruppo grande il risultato di ogni turno sorprende di più.',
           ],
         },
@@ -225,7 +225,7 @@ export const it: SiteTexts = {
           heading: 'Com’è una partita',
           paragraphs: [
             '- Chi crea la stanza sceglie l’atmosfera e il numero di turni, da uno a dodici. Di default sono otto.',
-            '- A ogni turno compare lo stesso dilemma su tutti i telefoni. Ognuno vota in segreto.',
+            '- A ogni turno compare lo stesso dilemma su tutti i dispositivi. Ognuno vota in segreto.',
             '- Oltre a votare, ognuno prevede cosa ha votato il resto del gruppo.',
             '- Quando tutti hanno votato, arriva il Risultato. Si vede cosa ha scelto il gruppo e chi ha indovinato le proprie previsioni, e comincia il dibattito.',
             '- Alla fine della partita, ognuno riceve un titolo in base a come ha votato e a come ha previsto gli altri.',

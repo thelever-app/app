@@ -93,7 +93,7 @@ export const ca: SiteTexts = {
       'Dilemes morals per jugar amb la teva gent: cadascú vota en privat, prediu què votaran els altres i després descobriu junts qui pensa què.',
     heading: 'Dilemes morals per jugar amb la teva gent',
     intro:
-      'Cadascú vota en privat des del mòbil, prediu què votaran els altres i després descobriu junts qui pensa què. Gratis, sense instal·lar res.',
+      'Cadascú vota en privat des del dispositiu, prediu què votaran els altres i després descobriu junts qui pensa què. Gratis, sense instal·lar res.',
     play: 'Jugar ara',
     scene: 'La Palanca, saludant al costat d’un canvi d’agulles',
     howToPlay: 'Com es juga',
@@ -221,7 +221,7 @@ export const ca: SiteTexts = {
         {
           heading: 'Què cal',
           paragraphs: [
-            'Un mòbil per persona i res més. TheLever funciona al navegador, així que no cal instal·lar res ni crear cap compte. Només cal que algú creï la sala i comparteixi l’enllaç o el codi.',
+            'Un dispositiu per persona i res més. TheLever funciona al navegador, així que no cal instal·lar res ni crear cap compte. Només cal que algú creï la sala i comparteixi l’enllaç o el codi.',
             'Es pot jugar des de dues persones fins a cinquanta. Amb quatre o cinc el debat és més íntim, i amb un grup gran el resultat de cada ronda sorprèn més.',
           ],
         },
@@ -229,7 +229,7 @@ export const ca: SiteTexts = {
           heading: 'Com és una partida',
           paragraphs: [
             '- Qui crea la sala tria l’ambient i el nombre de rondes, d’una a dotze. Per defecte en són vuit.',
-            '- A cada ronda apareix el mateix dilema a tots els mòbils. Cadascú vota en privat.',
+            '- A cada ronda apareix el mateix dilema a tots els dispositius. Cadascú vota en privat.',
             '- A més de votar, cadascú prediu què ha votat la resta del grup.',
             '- Quan tothom ha votat, arriba la revelació. Es veu què ha triat el grup i qui ha encertat les seves prediccions, i comença el debat.',
             '- Al final de la partida, cada jugador rep un títol segons com ha votat i com ha predit els altres.',

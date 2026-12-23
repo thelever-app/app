@@ -390,7 +390,7 @@
   "home": {
     "back": "Volver",
     "playLive": "Jugar en vivo",
-    "playLiveHint": "A la vez, en persona o en remoto, cada uno con su móvil",
+    "playLiveHint": "A la vez, en persona o en remoto, cada uno con su dispositivo",
     "sendToGroup": "Enviar al grupo",
     "sendToGroupHint": "Por chat, cada persona responde cuando puede",
     "yourGames": {
@@ -951,7 +951,7 @@
         },
         "deleted": {
           "title": "Se borran en 24 horas",
-          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, tus puntos de la clasificación mundial, 8 semanas, y tu historial, en tu móvil y, si tienes cuenta, también en ella, hasta que lo borres. En una sala nominal, el reparto queda también en el historial de los demás."
+          "text": "desde que se cierra la sala, la partida o el día de la liga, y tu voto del dilema del día, desde que ese día termina en todo el mundo. Solo quedan los puntos de tu liga, hasta que se cierra la semana siguiente, tus puntos de la clasificación mundial, 8 semanas, y tu historial, en tu dispositivo y, si tienes cuenta, también en ella, hasta que lo borres. En una sala nominal, el reparto queda también en el historial de los demás."
         },
         "decide": {
           "title": "Tú decides.",
@@ -1093,9 +1093,9 @@
     "account": "Cuenta",
     "connected": "Cuenta conectada",
     "myGames": "Mis partidas",
-    "gamesHere_one": "{{count}} partida en este móvil",
-    "gamesHere_other": "{{count, number}} partidas en este móvil",
-    "gamesHere_many": "{{count, number}} partidas en este móvil",
+    "gamesHere_one": "{{count}} partida en este dispositivo",
+    "gamesHere_other": "{{count, number}} partidas en este dispositivo",
+    "gamesHere_many": "{{count, number}} partidas en este dispositivo",
     "games_one": "{{count}} partida",
     "games_other": "{{count, number}} partidas",
     "games_many": "{{count, number}} partidas",
@@ -1268,7 +1268,7 @@
     "consent": "Solo conservamos un registro mínimo de tu consentimiento, porque lo exige la ley.",
     "public": "Tus dilemas públicos siguen en el catálogo, pero ya sin vincularlos a ti.",
     "history": "En el historial de quienes jugaron contigo, tu apodo pasa a ser «Jugador».",
-    "device": "Este móvil vuelve a empezar desde cero, como el primer día.",
+    "device": "Este dispositivo vuelve a empezar desde cero, como el primer día.",
     "undo": "No se puede deshacer.",
     "confirm": "Sí, borrar mis datos",
     "cancel": "Cancelar",
@@ -1276,7 +1276,7 @@
   },
   "dataDeleted": {
     "title": "Hemos recibido tu petición",
-    "text": "Este móvil ya no guarda nada tuyo y en un mes como máximo habremos borrado tus datos de nuestros servidores. Las copias de seguridad tardan algo más en renovarse y mientras tanto no se usan. Si vuelves a jugar, empezarás desde cero.",
+    "text": "Este dispositivo ya no guarda nada tuyo y en un mes como máximo habremos borrado tus datos de nuestros servidores. Las copias de seguridad tardan algo más en renovarse y mientras tanto no se usan. Si vuelves a jugar, empezarás desde cero.",
     "home": "Volver al inicio"
   },
   "badges": {
@@ -1292,7 +1292,7 @@
       "deletion": "El resultado se borra {{when}}.",
       "live": {
         "title": "Cuando estéis juntos, jugad en vivo",
-        "text": "Todos a la vez, cada uno con su móvil. Cada dilema se descubre a la vez y se discute en el momento. Se empieza desde el inicio."
+        "text": "Todos a la vez, cada uno con su dispositivo. Cada dilema se descubre a la vez y se discute en el momento. Se empieza desde el inicio."
       }
     },
     "loading": "Abriendo la partida…",
@@ -1457,7 +1457,7 @@
       },
       "taken": {
         "title": "Ya han elegido todos",
-        "text": "Si elegiste tu apodo en otro móvil o navegador, ábrelo allí."
+        "text": "Si elegiste tu apodo en otro dispositivo o navegador, ábrelo allí."
       },
       "adults": {
         "title": "Esta partida tiene dilemas +18",
@@ -1796,7 +1796,7 @@
     },
     "check": {
       "title": "Revisa tu correo",
-      "text": "Te hemos enviado un enlace a <strong>{{email}}</strong>. Ábrelo en este móvil para entrar.",
+      "text": "Te hemos enviado un enlace a <strong>{{email}}</strong>. Ábrelo en este dispositivo para entrar.",
       "change": "¿No es este? Cámbialo",
       "spam": "Si no aparece en un par de minutos, mira en la carpeta de spam o de promociones.",
       "resendIn": "Reenviar en {{time}}",
@@ -1826,7 +1826,7 @@
   },
   "history": {
     "title": "Historial",
-    "onlyHere": "Tus partidas solo están en este móvil.",
+    "onlyHere": "Tus partidas solo están en este dispositivo.",
     "empty": {
       "title": "Aún no has jugado ninguna partida",
       "text": "Cuando juegues, aquí verás tus votos, cómo quedó la clasificación y, en salas nominales, cómo se repartió el grupo."

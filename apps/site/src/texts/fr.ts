@@ -93,7 +93,7 @@ export const fr: SiteTexts = {
       'Des dilemmes moraux à jouer avec tes proches : chacun vote en secret, prédit ce que voteront les autres, puis vous découvrez ensemble qui pense quoi.',
     heading: 'Des dilemmes moraux à jouer avec tes proches',
     intro:
-      'Chacun vote en secret depuis son téléphone, prédit ce que voteront les autres, puis vous découvrez ensemble qui pense quoi. Gratuit, rien à installer.',
+      'Chacun vote en secret depuis son appareil, prédit ce que voteront les autres, puis vous découvrez ensemble qui pense quoi. Gratuit, rien à installer.',
     play: 'Jouer maintenant',
     scene: 'La Palanca, qui fait signe à côté d’un aiguillage',
     howToPlay: 'Comment jouer',
@@ -221,7 +221,7 @@ export const fr: SiteTexts = {
         {
           heading: 'Ce qu’il te faut',
           paragraphs: [
-            'Un téléphone par personne, rien de plus. TheLever fonctionne dans le navigateur, donc il n’y a rien à installer ni aucun compte à créer. Il suffit que quelqu’un crée la salle et partage le lien ou le code.',
+            'Un appareil par personne, rien de plus. TheLever fonctionne dans le navigateur, donc il n’y a rien à installer ni aucun compte à créer. Il suffit que quelqu’un crée la salle et partage le lien ou le code.',
             'On peut jouer de deux à cinquante personnes. À quatre ou cinq, le débat est plus intime, et dans un grand groupe le résultat de chaque manche surprend davantage.',
           ],
         },
@@ -229,7 +229,7 @@ export const fr: SiteTexts = {
           heading: 'Comment se déroule une partie',
           paragraphs: [
             '- La personne qui crée la salle choisit l’ambiance et le nombre de manches, d’une à douze. Par défaut, il y en a huit.',
-            '- À chaque manche, le même dilemme apparaît sur tous les téléphones. Chacun vote en secret.',
+            '- À chaque manche, le même dilemme apparaît sur tous les appareils. Chacun vote en secret.',
             '- En plus de voter, chacun prédit ce qu’a voté le reste du groupe.',
             '- Quand tout le monde a voté, place à la Révélation. On voit ce qu’a choisi le groupe et qui a vu juste dans ses prédictions, et le débat commence.',
             '- À la fin de la partie, chaque personne reçoit un titre selon sa façon de voter et de prédire les autres.',

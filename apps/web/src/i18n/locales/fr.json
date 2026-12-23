@@ -390,7 +390,7 @@
   "home": {
     "back": "Retour",
     "playLive": "Jouer en direct",
-    "playLiveHint": "En même temps, en personne ou à distance, chacun sur son téléphone",
+    "playLiveHint": "En même temps, en personne ou à distance, chacun sur son appareil",
     "sendToGroup": "Envoyer au groupe",
     "sendToGroupHint": "Par message, chaque personne répond quand elle peut",
     "yourGames": {
@@ -951,7 +951,7 @@
         },
         "deleted": {
           "title": "Ils sont supprimés dans les 24 heures",
-          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, tes points du classement mondial, 8 semaines, et ton historique, sur ton téléphone et, si tu as un compte, aussi dans ton compte, jusqu’à ce que tu le supprimes. Dans une salle nominative, la répartition reste aussi dans l’historique des autres."
+          "text": "après la fermeture de la salle, de la partie ou du jour de la ligue, et ton vote au dilemme du jour, après la fin de ce jour partout dans le monde. Seuls restent les points de ta ligue, jusqu’à la clôture de la semaine suivante, tes points du classement mondial, 8 semaines, et ton historique, sur ton appareil et, si tu as un compte, aussi dans ton compte, jusqu’à ce que tu le supprimes. Dans une salle nominative, la répartition reste aussi dans l’historique des autres."
         },
         "decide": {
           "title": "C’est toi qui décides.",
@@ -1093,9 +1093,9 @@
     "account": "Compte",
     "connected": "Compte connecté",
     "myGames": "Mes parties",
-    "gamesHere_one": "{{count}} partie sur ce téléphone",
-    "gamesHere_other": "{{count, number}} parties sur ce téléphone",
-    "gamesHere_many": "{{count, number}} parties sur ce téléphone",
+    "gamesHere_one": "{{count}} partie sur cet appareil",
+    "gamesHere_other": "{{count, number}} parties sur cet appareil",
+    "gamesHere_many": "{{count, number}} parties sur cet appareil",
     "games_one": "{{count}} partie",
     "games_other": "{{count, number}} parties",
     "games_many": "{{count, number}} parties",
@@ -1268,7 +1268,7 @@
     "consent": "Nous ne gardons qu’une trace minimale de ton consentement, parce que la loi l’exige.",
     "public": "Tes dilemmes publics restent dans le catalogue, mais sans lien avec toi.",
     "history": "Dans l’historique de celles et ceux qui ont joué avec toi, ton pseudo devient « Joueur ».",
-    "device": "Ce téléphone repart de zéro, comme le premier jour.",
+    "device": "Cet appareil repart de zéro, comme le premier jour.",
     "undo": "C’est irréversible.",
     "confirm": "Oui, supprimer mes données",
     "cancel": "Annuler",
@@ -1276,7 +1276,7 @@
   },
   "dataDeleted": {
     "title": "Nous avons reçu ta demande",
-    "text": "Ce téléphone ne garde plus rien de toi et, en un mois maximum, nous aurons supprimé tes données de nos serveurs. Les sauvegardes mettent un peu plus de temps à se renouveler et ne sont pas utilisées entre-temps. Si tu rejoues, tu repartiras de zéro.",
+    "text": "Cet appareil ne garde plus rien de toi et, en un mois maximum, nous aurons supprimé tes données de nos serveurs. Les sauvegardes mettent un peu plus de temps à se renouveler et ne sont pas utilisées entre-temps. Si tu rejoues, tu repartiras de zéro.",
     "home": "Retour à l’accueil"
   },
   "badges": {
@@ -1292,7 +1292,7 @@
       "deletion": "Le résultat est supprimé {{when}}.",
       "live": {
         "title": "Quand vous êtes ensemble, jouez en direct",
-        "text": "Tous en même temps, chacun sur son téléphone. Chaque dilemme se dévoile pour tout le monde en même temps et se discute sur le moment. Ça commence depuis l’accueil."
+        "text": "Tous en même temps, chacun sur son appareil. Chaque dilemme se dévoile pour tout le monde en même temps et se discute sur le moment. Ça commence depuis l’accueil."
       }
     },
     "loading": "Ouverture de la partie…",
@@ -1457,7 +1457,7 @@
       },
       "taken": {
         "title": "Tout le monde a déjà choisi",
-        "text": "Si tu as choisi ton pseudo sur un autre téléphone ou navigateur, ouvre-le là-bas."
+        "text": "Si tu as choisi ton pseudo sur un autre appareil ou navigateur, ouvre-le là-bas."
       },
       "adults": {
         "title": "Cette partie contient des dilemmes 18+",
@@ -1796,7 +1796,7 @@
     },
     "check": {
       "title": "Vérifie ta boîte mail",
-      "text": "Nous avons envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur ce téléphone pour te connecter.",
+      "text": "Nous avons envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur cet appareil pour te connecter.",
       "change": "Ce n'est pas le bon ? Change-le",
       "spam": "S'il n'arrive pas d'ici deux minutes, regarde dans le dossier spam ou promotions.",
       "resendIn": "Renvoyer dans {{time}}",
@@ -1826,7 +1826,7 @@
   },
   "history": {
     "title": "Historique",
-    "onlyHere": "Tes parties sont seulement sur ce téléphone.",
+    "onlyHere": "Tes parties sont seulement sur cet appareil.",
     "empty": {
       "title": "Tu n'as encore joué aucune partie",
       "text": "Quand tu joueras, tu verras ici tes votes, le classement final et, dans les salles nominatives, comment le groupe s'est réparti."
