@@ -1925,10 +1925,16 @@
       "changesInReview": "Canvis en revisió",
       "in-catalog": "Al catàleg",
       "in-exploration": "En exploració",
-      "out-of-exploration": "Fora del catàleg"
+      "out-of-exploration": "Fora del catàleg",
+      "publication-rejected": "Rebutjat",
+      "publication-in-review": "En revisió"
     },
     "rejectedText": "L’equip l’ha rebutjat. Obre’l per veure el motiu complet i com reclamar.",
     "inReviewText": "El filtre automàtic té dubtes i l’equip el revisa. Fins aleshores no es pot posar en una ronda. T’escriurem quan ho decideixin.",
+    "publicationRejectedText": "L’equip no l’ha publicat. Obre’l per veure el motiu complet i com reclamar.",
+    "publicationInReviewText": "El revisa una persona de l’equip abans de publicar-lo. Mentrestant, el pots continuar jugant.",
+    "outOfExplorationText": "No ha agradat prou. Si l’edites, el pots tornar a publicar.",
+    "explored": "{{players}} de {{needed}} persones",
     "from16": "Des de 16",
     "adultsOnly": "+18",
     "compromising": "Compromès",
@@ -1956,8 +1962,31 @@
       "failed": "No s’ha pogut fer. Torna-ho a provar.",
       "inPlay": "Ara s’està jugant en una sala oberta. El podràs esborrar quan aquesta sala es tanqui.",
       "in-catalog": "Al catàleg general. La comunitat l’ha valorat bé i surt a Més ben valorats.",
-      "in-exploration": "A Nous del catàleg, rebent les primeres partides.",
-      "language": "Idioma"
+      "in-exploration": "Surt en algunes partides per saber si agrada.",
+      "language": "Idioma",
+      "publicationInReviewTitle": "Publicació en revisió.",
+      "publicationInReviewText": "El revisa una persona de l’equip abans de publicar-lo. T’escriurem quan ho decideixi. Mentrestant, el pots continuar jugant.",
+      "cancelPublication": "Cancel·lar la publicació",
+      "notLikedTitle": "No ha entrat al catàleg.",
+      "notLikedText": "L’han jugat {{players}} persones i no ha agradat prou. Torna a ser privat. Si l’edites, el pots tornar a publicar.",
+      "notPublishedTitle": "L’equip no l’ha publicat.",
+      "notPublishedText": "Continua sent privat. Si l’edites, el pots tornar a publicar.",
+      "explored": "L’han jugat {{players}} de {{needed}} persones",
+      "exploredHint": "Amb {{needed}} es decideix si ha agradat prou per entrar al catàleg.",
+      "translationInReview": "La traducció en {{language}} està en revisió. Sortirà en aquest idioma quan l’equip l’aprovi.",
+      "translationRejected": "L’equip no ha aprovat la traducció en {{language}}. En aquest idioma es veu l’original.",
+      "splitNote": "El repartiment només canvia cada {{step}} respostes noves. Només el veus tu.",
+      "editCancelsHint": "En guardar, es cancel·la la publicació",
+      "editPublicHint": "En guardar, torna a exploració sense likes",
+      "translations": "Traduccions",
+      "translationsAutomatic": "Automàtiques, en {{total}} idiomes",
+      "translationsReviewed": "{{reviewed}} de {{total}} revisades",
+      "publish": "Publicar al catàleg",
+      "publishHint": "Hi jugarà gent de tot el món",
+      "makePrivate": "Fer-lo privat",
+      "makePrivateHint": "Surt del catàleg i conserva els likes",
+      "makePrivateExploringHint": "Deixa de sortir en partides noves i conserva els likes",
+      "deletePublicText": "Surt del catàleg i desapareix dels teus dilemes. Les partides ja jugades no canvien."
     },
     "editor": {
       "newTitle": "Dilema nou",
@@ -1997,7 +2026,9 @@
       "discardTitle": "Vols descartar els canvis?",
       "discardText": "El que has canviat no es guardarà.",
       "discardConfirm": "Descartar",
-      "discardCancel": "Continuar editant"
+      "discardCancel": "Continuar editant",
+      "publicTitle": "Vols guardar els canvis?",
+      "publicText": "Com que és públic, la versió nova surt del catàleg, torna a exploració i comença sense likes. Les partides ja jugades no canvien."
     },
     "preview": {
       "title": "Previsualització",
@@ -2044,7 +2075,9 @@
         "aimed-at-someone-in-the-group": "Ataca o exposa algú del grup.",
         "identifiable-real-person": "Parla d’una persona real que es pot reconèixer.",
         "other": "Incompleix les condicions d’ús."
-      }
+      },
+      "notPublishedTitle": "Per què no s’ha publicat",
+      "translationTitle": "Per què no s’ha guardat la traducció"
     },
     "tabs": "Quins dilemes",
     "tab": {
@@ -2053,12 +2086,58 @@
     },
     "hint": {
       "private": "Només tu els pots posar en una ronda.",
-      "public": "Són al catàleg i qualsevol hi pot jugar."
+      "public": "Qualsevol hi pot jugar."
     },
     "noMatch": "Cap dilema amb aquest filtre.",
     "likes_one": "{{count}} like",
     "likes_many": "{{count, number}} likes",
-    "likes_other": "{{count, number}} likes"
+    "likes_other": "{{count, number}} likes",
+    "publish": {
+      "title": "Vols publicar-lo al catàleg?",
+      "world": "Hi jugarà gent de tot el món, en {{languages}} idiomes i sense el teu nom.",
+      "gap": "Fa servir «{{someone}}», així que abans el revisa una persona de l’equip. Sol trigar uns quants dies.",
+      "licence": "Ens dones permís per fer servir el text al joc i per publicar-lo en el futur amb llicència CC BY 4.0, juntament amb resultats oberts.",
+      "kept": "Si s’arriba a publicar així, t’avisarem, i aquella versió ja no es podrà retirar encara que esborris el dilema o el compte.",
+      "readLicence": "Llegir la llicència a les condicions d’ús",
+      "confirm": "Publicar",
+      "publishing": "Publicant…",
+      "cancel": "Cancel·lar",
+      "unavailable": "Ara no es pot revisar el dilema. Prova-ho més tard.",
+      "adultsOnly": "Pots publicar dilemes a partir dels 18 anys, perquè el text se cedeix amb una llicència oberta. Mentrestant, pots jugar-lo i enviar-lo al teu grup."
+    },
+    "published": {
+      "exploringTitle": "Publicat!",
+      "exploringText": "Comença a sortir en algunes partides. Quan l’hagin jugat {{players}} persones, entrarà al catàleg si ha agradat.",
+      "reviewTitle": "El revisarà l’equip",
+      "reviewText": "Una persona el mirarà abans de publicar-lo. Sol trigar uns quants dies i t’escriurem quan ho decideixi. Mentrestant, el pots continuar jugant amb el teu grup.",
+      "rejectedBadge": "No publicat",
+      "rejectedTitle": "No s’ha pogut publicar",
+      "rejectedText": "Continua sent privat. El pots editar i tornar-ho a provar.",
+      "see": "Veure el teu dilema",
+      "exploringImage": "La Palanca, celebrant-ho, al costat d’un senyal obert",
+      "reviewImage": "La Palanca, esperant en una andana",
+      "rejectedImage": "La Palanca, dubtant, al costat d’un final de via"
+    },
+    "translations": {
+      "title": "Traduccions",
+      "hint": "Les ha fetes una IA. Abans de publicar, revisa les dels idiomes que coneguis.",
+      "automatic": "Automàtica",
+      "reviewed": "Revisada",
+      "translationTo": "Traducció en {{language}}",
+      "original": "Original en {{language}}",
+      "save": "Guardar com a revisada",
+      "checking": "Revisant la traducció…",
+      "rejected": "No s’ha pogut guardar la traducció.",
+      "changes": "Amb aquests canvis ja no coincideix amb l’original, perquè és més compromesa, és només per a adults o no fa servir igual «{{someone}}». Ajusta-la a l’original.",
+      "failed": "No s’ha pogut guardar la traducció. Torna-ho a provar.",
+      "unavailable": "Ara no es poden revisar traduccions. El que has escrit es queda aquí. Prova-ho més tard."
+    },
+    "blocked": {
+      "title": "No pots crear dilemes",
+      "text": "Tampoc editar-los ni publicar-los. Pots continuar jugant, i els teus dilemes públics continuen al catàleg.",
+      "home": "Tornar a l’inici",
+      "image": "La Palanca, dubtant, al costat d’un pas a nivell tancat"
+    }
   },
   "feedback": {
     "title": "Què et sembla TheLever fins ara?",

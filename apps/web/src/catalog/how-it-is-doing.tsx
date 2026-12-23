@@ -12,6 +12,10 @@ interface HowItIsDoingProps {
   readonly topReactions: readonly { readonly reaction: string }[];
   /** Beside the title: the language the figures are of, where the creator chooses it. */
   readonly aside?: ReactNode | undefined;
+  /** Above the figures: how far its exploration is. */
+  readonly progress?: ReactNode;
+  /** In place of the figures and the reactions, when that language has none to show and why. */
+  readonly insteadOfFigures?: ReactNode;
   /** Below the reactions: how its votes split. */
   readonly children?: ReactNode;
   /** At the end: what the figures add up. */
@@ -26,6 +30,8 @@ export function HowItIsDoing({
   likes,
   topReactions,
   aside,
+  progress,
+  insteadOfFigures,
   children,
   note,
 }: HowItIsDoingProps) {
@@ -46,15 +52,18 @@ export function HowItIsDoing({
         </h2>
         {aside}
       </div>
-      <dl className={styles.figures} data-count={figures.length}>
-        {figures.map(({ count, label }) => (
-          <div key={label} className={styles.figure}>
-            <dt>{label}</dt>
-            <dd>{number.format(count)}</dd>
-          </div>
-        ))}
-      </dl>
-      {topReactions.length > 0 && (
+      {progress}
+      {insteadOfFigures ?? (
+        <dl className={styles.figures} data-count={figures.length}>
+          {figures.map(({ count, label }) => (
+            <div key={label} className={styles.figure}>
+              <dt>{label}</dt>
+              <dd>{number.format(count)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {!insteadOfFigures && topReactions.length > 0 && (
         <p className={styles.reactions}>
           <span className={styles.reactionsLabel}>{t('catalog.reactions')}</span>
           <span className={styles.emojis}>

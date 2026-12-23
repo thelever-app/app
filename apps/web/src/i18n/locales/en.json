@@ -1853,10 +1853,16 @@
       "changesInReview": "Changes in review",
       "in-catalog": "In the catalogue",
       "in-exploration": "Being explored",
-      "out-of-exploration": "Out of the catalogue"
+      "out-of-exploration": "Out of the catalogue",
+      "publication-rejected": "Rejected",
+      "publication-in-review": "In review"
     },
     "rejectedText": "The team has rejected it. Open it to see the full reason and how to appeal.",
     "inReviewText": "The automatic filter has doubts and the team is reviewing it. Until then it can’t be put in a round. We’ll write to you when they decide.",
+    "publicationRejectedText": "The team hasn’t published it. Open it to see the full reason and how to appeal.",
+    "publicationInReviewText": "A person from the team is reviewing it before publishing it. Meanwhile, you can keep playing it.",
+    "outOfExplorationText": "People didn’t like it enough. If you edit it, you can publish it again.",
+    "explored": "{{players}} of {{needed}} people",
     "from16": "From 16",
     "adultsOnly": "18+",
     "compromising": "Compromising",
@@ -1883,8 +1889,31 @@
       "failed": "That didn’t work. Try again.",
       "inPlay": "It is being played in an open room right now. You can delete it once that room closes.",
       "in-catalog": "In the general catalogue. The community rated it well and it shows in Top rated.",
-      "in-exploration": "In New in the catalogue, getting its first games.",
-      "language": "Language"
+      "in-exploration": "It comes up in some games to find out if people like it.",
+      "language": "Language",
+      "publicationInReviewTitle": "Publication in review.",
+      "publicationInReviewText": "A person from the team is reviewing it before publishing it. We’ll write to you when they decide. Meanwhile, you can keep playing it.",
+      "cancelPublication": "Cancel the publication",
+      "notLikedTitle": "It didn’t make it into the catalogue.",
+      "notLikedText": "{{players}} people have played it and it wasn’t liked enough. It’s private again. If you edit it, you can publish it again.",
+      "notPublishedTitle": "The team hasn’t published it.",
+      "notPublishedText": "It’s still private. If you edit it, you can publish it again.",
+      "explored": "{{players}} of {{needed}} people have played it",
+      "exploredHint": "At {{needed}}, it’s decided whether people liked it enough to enter the catalogue.",
+      "translationInReview": "The {{language}} translation is in review. It will come up in that language once the team approves it.",
+      "translationRejected": "The team hasn’t approved the {{language}} translation. The original is shown in that language.",
+      "splitNote": "The split only changes every {{step}} new answers. Only you can see it.",
+      "editCancelsHint": "Saving cancels the publication",
+      "editPublicHint": "Saving sends it back to be explored, with no likes",
+      "translations": "Translations",
+      "translationsAutomatic": "Automatic, in {{total}} languages",
+      "translationsReviewed": "{{reviewed}} of {{total}} reviewed",
+      "publish": "Publish in the catalogue",
+      "publishHint": "People all over the world will play it",
+      "makePrivate": "Make it private",
+      "makePrivateHint": "It leaves the catalogue and keeps its likes",
+      "makePrivateExploringHint": "It stops coming up in new games and keeps its likes",
+      "deletePublicText": "It leaves the catalogue and disappears from your dilemmas. Games already played don’t change."
     },
     "editor": {
       "newTitle": "New dilemma",
@@ -1924,7 +1953,9 @@
       "discardTitle": "Discard the changes?",
       "discardText": "What you have changed won’t be saved.",
       "discardConfirm": "Discard",
-      "discardCancel": "Keep editing"
+      "discardCancel": "Keep editing",
+      "publicTitle": "Save the changes?",
+      "publicText": "As it’s public, the new version leaves the catalogue, goes back to being explored and starts with no likes. Games already played don’t change."
     },
     "preview": {
       "title": "Preview",
@@ -1971,7 +2002,9 @@
         "aimed-at-someone-in-the-group": "It attacks or exposes someone in the group.",
         "identifiable-real-person": "It talks about a real person who can be recognised.",
         "other": "It breaks the terms of use."
-      }
+      },
+      "notPublishedTitle": "Why it wasn’t published",
+      "translationTitle": "Why the translation wasn’t saved"
     },
     "tabs": "Which dilemmas",
     "tab": {
@@ -1980,11 +2013,57 @@
     },
     "hint": {
       "private": "Only you can put them in a round.",
-      "public": "They’re in the catalogue and anyone can play them."
+      "public": "Anyone can play them."
     },
     "noMatch": "No dilemmas with this filter.",
     "likes_one": "{{count}} like",
-    "likes_other": "{{count, number}} likes"
+    "likes_other": "{{count, number}} likes",
+    "publish": {
+      "title": "Publish in the catalogue?",
+      "world": "People all over the world will play it, in {{languages}} languages and without your name.",
+      "gap": "It uses “{{someone}}”, so a person from the team reviews it first. It usually takes a few days.",
+      "licence": "You allow us to use its text in the game and to publish it in the future under a CC BY 4.0 licence, alongside open results.",
+      "kept": "If it does get published that way, we’ll let you know, and that version can no longer be withdrawn even if you delete the dilemma or your account.",
+      "readLicence": "Read the licence in the terms of use",
+      "confirm": "Publish",
+      "publishing": "Publishing…",
+      "cancel": "Cancel",
+      "unavailable": "The dilemma can’t be checked right now. Try again later.",
+      "adultsOnly": "You can publish dilemmas from the age of 18, because their text is shared under an open licence. In the meantime, you can play it and send it to your group."
+    },
+    "published": {
+      "exploringTitle": "Published!",
+      "exploringText": "It starts coming up in some games. Once {{players}} people have played it, it will enter the catalogue if they liked it.",
+      "reviewTitle": "The team will review it",
+      "reviewText": "A person will look at it before publishing it. It usually takes a few days and we’ll write to you when they decide. Meanwhile, you can keep playing it with your group.",
+      "rejectedBadge": "Not published",
+      "rejectedTitle": "It could not be published",
+      "rejectedText": "It’s still private. You can edit it and try again.",
+      "see": "See your dilemma",
+      "exploringImage": "La Palanca, celebrating, next to an open signal",
+      "reviewImage": "La Palanca, waiting on a platform",
+      "rejectedImage": "La Palanca, unsure, next to the end of a track"
+    },
+    "translations": {
+      "title": "Translations",
+      "hint": "An AI made them. Before publishing, review those in the languages you know.",
+      "automatic": "Automatic",
+      "reviewed": "Reviewed",
+      "translationTo": "{{language}} translation",
+      "original": "Original in {{language}}",
+      "save": "Save as reviewed",
+      "checking": "Checking the translation…",
+      "rejected": "The translation could not be saved.",
+      "changes": "With those changes it no longer matches the original, because it is more compromising, is for adults only or uses “{{someone}}” differently. Bring it closer to the original.",
+      "failed": "The translation could not be saved. Try again.",
+      "unavailable": "Translations can’t be checked right now. What you wrote stays here. Try again later."
+    },
+    "blocked": {
+      "title": "You can’t create dilemmas",
+      "text": "You can’t edit or publish them either. You can keep playing, and your public dilemmas stay in the catalogue.",
+      "home": "Back to home",
+      "image": "La Palanca, unsure, next to a closed level crossing"
+    }
   },
   "feedback": {
     "title": "What do you think of TheLever so far?",

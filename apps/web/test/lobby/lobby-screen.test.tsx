@@ -924,36 +924,41 @@ describe('LobbyScreen', () => {
     it('should open on the dilemmas of a player who has some, those in review not to be put', async () => {
       // Arrange
       const searchDilemmas = vi.fn(async () => ({ dilemmas: [FOUND[0]!] }));
-      const myDilemmas = vi.fn(async () => [
-        {
-          dilemmaId: 'test-dilemma-1',
-          language: 'es' as const,
-          text: 'TestText1',
-          status: 'private' as const,
-          changesInReview: false,
-          category: 'honesty' as const,
-          minimumAge: 16 as const,
-          compromising: false,
-          hasGap: false,
-          visibility: 'private' as const,
-          tags: [],
-          figures: null,
-        },
-        {
-          dilemmaId: 'test-waiting',
-          language: 'es' as const,
-          text: 'TestWaiting',
-          status: 'in-review' as const,
-          changesInReview: false,
-          category: 'loyalty' as const,
-          minimumAge: 16 as const,
-          compromising: false,
-          hasGap: false,
-          visibility: 'private' as const,
-          tags: [],
-          figures: null,
-        },
-      ]);
+      const myDilemmas = vi.fn(async () => ({
+        blocked: null,
+        dilemmas: [
+          {
+            dilemmaId: 'test-dilemma-1',
+            language: 'es' as const,
+            text: 'TestText1',
+            status: 'private' as const,
+            changesInReview: false,
+            category: 'honesty' as const,
+            minimumAge: 16 as const,
+            compromising: false,
+            hasGap: false,
+            visibility: 'private' as const,
+            tags: [],
+            figures: null,
+            exploration: null,
+          },
+          {
+            dilemmaId: 'test-waiting',
+            language: 'es' as const,
+            text: 'TestWaiting',
+            status: 'in-review' as const,
+            changesInReview: false,
+            category: 'loyalty' as const,
+            minimumAge: 16 as const,
+            compromising: false,
+            hasGap: false,
+            visibility: 'private' as const,
+            tags: [],
+            figures: null,
+            exploration: null,
+          },
+        ],
+      }));
       const { t } = await renderLobby(
         aRoom({ ...AS_LUIS, rounds: TO_CHOOSE }),
         fakeRoomApi({ searchDilemmas, myDilemmas }),

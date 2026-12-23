@@ -12,11 +12,20 @@ export interface Reason {
   readonly section: string;
 }
 
+/** The name of the sheet, by what was turned down. */
+const TITLES = {
+  saving: 'myDilemmas.reasons.title',
+  rejecting: 'myDilemmas.reasons.rejectedTitle',
+  publishing: 'myDilemmas.reasons.notPublishedTitle',
+  translation: 'myDilemmas.reasons.translationTitle',
+  withdrawing: 'myDilemmas.reasons.withdrawnTitle',
+} as const;
+
 interface ReasonsSheetProps {
   /** Why it was not saved, by the filter; or why it was rejected, by the team. */
   readonly decidedBy: 'filter' | 'team';
-  /** Whether the team withdrew it after reports, rather than rejecting it. */
-  readonly withdrawn?: boolean;
+  /** What was turned down, which names the sheet: the dilemma itself, unless it says otherwise. */
+  readonly of?: 'saving' | 'publishing' | 'translation' | 'withdrawing' | undefined;
   readonly reasons: readonly Reason[];
   readonly onClose: () => void;
 }
@@ -25,12 +34,7 @@ interface ReasonsSheetProps {
  * The statement of reasons of a dilemma the filter or the team turned down: the reason, the facts
  * it rests on, the rule applied, who decided it and how to appeal.
  */
-export function ReasonsSheet({
-  decidedBy,
-  withdrawn = false,
-  reasons,
-  onClose,
-}: ReasonsSheetProps) {
+export function ReasonsSheet({ decidedBy, of, reasons, onClose }: ReasonsSheetProps) {
   const { t } = useTranslation();
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -39,38 +43,9 @@ export function ReasonsSheet({
         <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
           <div aria-hidden="true" className={styles.handle} />
           <Dialog.Title className={styles.title}>
-            {decidedBy === 'filter'
-              ? t('myDilemmas.reasons.title')
-              : withdrawn
-                ? t('myDilemmas.reasons.withdrawnTitle')
-                : t('myDilemmas.reasons.rejectedTitle')}
+            {t(TITLES[of ?? (decidedBy === 'filter' ? 'saving' : 'rejecting')])}
           </Dialog.Title>
-          {reasons.map((reason, index) => (
-            <dl key={index} className={styles.reasons}>
-              {reason.rule && (
-                <div>
-                  <dt>{t('moderationNotice.reasonLabel')}</dt>
-                  <dd>{t(`myDilemmas.reasons.rules.${reason.rule}`)}</dd>
-                </div>
-              )}
-              <div>
-                <dt>{t('moderationNotice.factsLabel')}</dt>
-                <dd>{reason.facts}</dd>
-              </div>
-              <div>
-                <dt>{t('moderationNotice.ruleLabel')}</dt>
-                <dd>{t('moderationNotice.ruleValue', { rule: reason.section })}</dd>
-              </div>
-              <div>
-                <dt>{t('moderationNotice.whoLabel')}</dt>
-                <dd>
-                  {decidedBy === 'filter'
-                    ? t('myDilemmas.reasons.whoAutomatic')
-                    : t('myDilemmas.reasons.whoTeam')}
-                </dd>
-              </div>
-            </dl>
-          ))}
+          <ReasonList decidedBy={decidedBy} reasons={reasons} className={styles.reasons} />
           <p className={styles.appeal}>{t('moderationNotice.appeal')}</p>
           <button type="button" className={styles.understood} onClick={onClose}>
             {t('moderationNotice.understood')}
@@ -79,6 +54,44 @@ export function ReasonsSheet({
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+interface ReasonListProps {
+  readonly decidedBy: 'filter' | 'team';
+  readonly reasons: readonly Reason[];
+  /** How each reason looks: in the sheet, or in a card of a screen. */
+  readonly className: string | undefined;
+}
+
+/** Each reason with the facts it rests on, the rule applied and who decided it. */
+export function ReasonList({ decidedBy, reasons, className }: ReasonListProps) {
+  const { t } = useTranslation();
+  return reasons.map((reason, index) => (
+    <dl key={index} className={className}>
+      {reason.rule && (
+        <div>
+          <dt>{t('moderationNotice.reasonLabel')}</dt>
+          <dd>{t(`myDilemmas.reasons.rules.${reason.rule}`)}</dd>
+        </div>
+      )}
+      <div>
+        <dt>{t('moderationNotice.factsLabel')}</dt>
+        <dd>{reason.facts}</dd>
+      </div>
+      <div>
+        <dt>{t('moderationNotice.ruleLabel')}</dt>
+        <dd>{t('moderationNotice.ruleValue', { rule: reason.section })}</dd>
+      </div>
+      <div>
+        <dt>{t('moderationNotice.whoLabel')}</dt>
+        <dd>
+          {decidedBy === 'filter'
+            ? t('myDilemmas.reasons.whoAutomatic')
+            : t('myDilemmas.reasons.whoTeam')}
+        </dd>
+      </div>
+    </dl>
+  ));
 }
 
 /** The reasons of the filter, as the sheet shows them. */

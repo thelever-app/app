@@ -857,3 +857,176 @@ fieldset.field > legend {
   line-height: 18px;
   color: var(--color-ink-muted);
 }
+
+/* How far the exploration of a public dilemma is. */
+.exploration {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* The languages of the translations, each a card with whether the player reviewed it. */
+.languages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.language {
+  box-sizing: border-box;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.languageName {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+/* A sheet that asks: what it means and the two answers. */
+.ask {
+  composes: sheet roomy from '../lobby/sheet.module.css';
+  gap: 14px;
+}
+
+.askConfirm {
+  composes: primary from '../lobby/sheet.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.askText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.askFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.askFact {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.askFact > [aria-hidden='true'] {
+  flex: none;
+}
+
+.askLink {
+  align-self: flex-start;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-underline-offset: 3px;
+}
+
+/* What came of something, in the middle of the screen; from the top when it does not fit. */
+.outcome {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+}
+
+.outcomeImage {
+  align-self: stretch;
+  width: calc(100% + 2 * var(--space-6));
+  max-width: none;
+  height: auto;
+  margin-inline: calc(-1 * var(--space-6));
+}
+
+.outcomeBadge {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-primary);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.outcomeTitle {
+  composes: title from '../styles/typography.module.css';
+  margin: 0;
+}
+
+.outcomeText {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-ink-muted);
+}
+
+/* Why it was decided, in a card. */
+.outcomeReasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.outcomeReasons > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.outcomeReasons dt {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.outcomeReasons dd {
+  margin: 0;
+}
+
+.outcomeAppeal {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}

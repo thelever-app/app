@@ -4,6 +4,7 @@ import {
   type MyDilemmasResponseDto,
   type SaveDilemmaResponseDto,
 } from '@thelever-app/protocol';
+import { RoomApiError } from '../room/room-api.ts';
 
 /** «Mis dilemas»: the dilemmas the player created, each of them, a new one and editing one. */
 export const MY_DILEMMAS_PATH = '/my-dilemmas';
@@ -23,15 +24,46 @@ export function editDilemmaPath(dilemmaId: string): string {
   return `${myDilemmaPath(dilemmaId)}/edit`;
 }
 
+/** The languages the app translated a dilemma of the player into. */
+export function translationsPath(dilemmaId: string): string {
+  return `${myDilemmaPath(dilemmaId)}/translations`;
+}
+
+/** One of those translations, for the player to review. */
+export function translationPath(dilemmaId: string, language: string): string {
+  return `${translationsPath(dilemmaId)}/${encodeURIComponent(language)}`;
+}
+
 /** A dilemma of the player, as «Mis dilemas» lists it. */
 export type MyDilemmaSummary = MyDilemmasResponseDto['dilemmas'][number];
 
 /** What saving a dilemma answers when the filter lets it through. */
 export type SavedDilemma = Extract<SaveDilemmaResponseDto, { result: 'saved' }>;
 
-/** Whether the dilemma needs the player: rejected by the team, it can no longer be played. */
+/** Why the curation team blocked the player from creating dilemmas. */
+export type CreatorBlock = NonNullable<MyDilemmasResponseDto['blocked']>;
+
+/**
+ * Why the room server did not review or save something of a dilemma: the daily limit of the player,
+ * the automatic filter unavailable, or anything else.
+ */
+export type Failure = 'daily-limit' | 'unavailable' | 'failed';
+
+export function failureOf(error: unknown): Failure {
+  if (!(error instanceof RoomApiError)) return 'failed';
+  if (error.code === 'daily-limit') return 'daily-limit';
+  if (error.code === 'review-unavailable') return 'unavailable';
+  return 'failed';
+}
+
+/** Whether the room server refused it because the curation team blocked the player. */
+export function isCreatorBlocked(error: unknown): boolean {
+  return error instanceof RoomApiError && error.code === 'creator-blocked';
+}
+
+/** Whether the dilemma needs the player: the team rejected it, or did not publish it. */
 export function needsChanges(dilemma: Pick<MyDilemmaSummary, 'status'>): boolean {
-  return dilemma.status === 'rejected';
+  return dilemma.status === 'rejected' || dilemma.status === 'publication-rejected';
 }
 
 /**
