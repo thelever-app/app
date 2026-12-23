@@ -8,7 +8,7 @@ export interface SentGameRepository {
   save(game: SentGame): Promise<void>;
   /** The sent game, locked for the command in progress, as two devices may change it at once. */
   findById(id: string): Promise<SentGame | undefined>;
-  /** The sent games where a member was claimed with that identity. */
+  /** The sent games where a member was claimed with that identity, or a nickname is kept for it. */
   findIdsWith(identity: string): Promise<readonly string[]>;
   /** The sent games not yet recorded as closed whose deadline ended by then. */
   findIdsDueToClose(at: Date): Promise<readonly string[]>;

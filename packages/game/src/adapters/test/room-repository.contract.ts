@@ -130,6 +130,35 @@ export function describeRoomRepositoryContract(
         expect(found?.settings.compromisingDilemmas).toBe(true);
       });
 
+      it('should keep who played before and the game for tomorrow', async () => {
+        // Arrange
+        const repository = await create();
+        const saved = room();
+        join(saved, 'Luis');
+        join(saved, 'Eva');
+        saved.startGame('TestAnaId', 'TestGameId');
+        saved.leave('TestEvaId', ['TestAnaId', 'TestLuisId', 'TestEvaId'], NOW);
+        saved.startRematch('TestAnaId', {
+          dilemmaIds: ['TestDilemma1'],
+          playerIds: ['TestAnaId', 'TestLuisId', 'TestEvaId'],
+        });
+        saved.sendGameForTomorrow('TestLuisId', 'TestSentGameId', ['TestDilemma2']);
+        await repository.save(saved);
+        await repository.save(saved);
+
+        // Act
+        const found = await repository.findById('TestRoomId');
+
+        // Assert
+        expect(comparable(found?.toSnapshot())).toEqual(comparable(saved.toSnapshot()));
+        expect(found?.gameForTomorrowId).toBe('TestSentGameId');
+        expect(found?.groupForTomorrow('TestAnaId').map(({ nickname }) => nickname)).toEqual([
+          'Ana',
+          'Luis',
+          'Eva',
+        ]);
+      });
+
       it('should return undefined if the room does not exist', async () => {
         // Arrange
         const repository = await create();
@@ -215,6 +244,27 @@ export function describeRoomRepositoryContract(
     });
 
     describe('findIdsTiedTo', () => {
+      it('should give the rooms someone played in before leaving', async () => {
+        // Arrange
+        const repository = await create();
+        const saved = room();
+        join(saved, 'Luis');
+        join(saved, 'Eva');
+        saved.startGame('TestAnaId', 'TestGameId');
+        saved.leave('TestEvaId', ['TestAnaId', 'TestLuisId', 'TestEvaId'], NOW);
+        saved.startRematch('TestAnaId', {
+          dilemmaIds: [],
+          playerIds: ['TestAnaId', 'TestLuisId', 'TestEvaId'],
+        });
+        await repository.save(saved);
+
+        // Act
+        const found = await repository.findIdsTiedTo('TestEvaIdentity');
+
+        // Assert
+        expect(found).toEqual(['TestRoomId']);
+      });
+
       it('should give the rooms where a player has that identity and those that expelled it', async () => {
         // Arrange
         const repository = await create();

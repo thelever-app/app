@@ -51,6 +51,7 @@ export class AnalyticsUsage implements Usage {
             deadlineHours: fact.deadlineHours,
             fromAnother: fact.fromAnother,
             fromDilemma: fact.fromDilemma,
+            fromRoom: fact.fromRoom,
           },
         });
         return;

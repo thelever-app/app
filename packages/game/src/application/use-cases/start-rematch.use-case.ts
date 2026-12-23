@@ -47,10 +47,10 @@ export class StartRematchUseCase {
     if (game.stage.kind !== 'ended') throw new GameNotEndedError(game.id);
     const leaving = room.players.filter(({ id, forgotten }) => room.hasLeft(id) && !forgotten);
 
-    room.startRematch(
-      playerId,
-      game.dilemmas.map(({ dilemmaId }) => dilemmaId),
-    );
+    room.startRematch(playerId, {
+      dilemmaIds: game.dilemmas.map(({ dilemmaId }) => dilemmaId),
+      playerIds: game.playerIds,
+    });
     await this.#history?.recordPlayers(
       leaving.map(({ identity, id }) => ({ identity, playerId: id })),
     );

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { isAnonymous } from '../components/players.ts';
 import type { Shared } from '../game/game-menu.tsx';
 import { ResultsScreenShown, ResultsStep } from '../phases/results-phase.tsx';
-import { EndScreen } from '../results/end-screen.tsx';
 import type { PlayedDilemma } from '../results/send-dilemma-sheet.tsx';
 import { RankingScreen } from '../results/ranking-screen.tsx';
 import { ResultsHeader } from '../results/results-header.tsx';
@@ -14,6 +13,7 @@ import styles from '../results/results.module.css';
 import { REVEAL_INTRO_MS, RevealIntro } from '../reveal/reveal-intro.tsx';
 import { RevealScreen } from '../reveal/reveal-screen.tsx';
 import { rememberResultSeen, resultSeen } from './result-seen.ts';
+import { SentEndScreen } from './sent-end-screen.tsx';
 import { type ReviewPlace, ReviewStrip } from './review-strip.tsx';
 import { type ClaimedSentGame, sentPlayOf, sentRevealOf } from './sent-game-view.ts';
 
@@ -136,9 +136,9 @@ export function SentGameResult({
   const ranking = screens.length - 1;
   if (stage.kind === 'end') {
     return (
-      <EndScreen
+      <SentEndScreen
         game={play}
-        onLeave={onHome}
+        onHome={onHome}
         onSendAnother={onSendAnother}
         onSendDilemma={onSendDilemma}
         deletion={deletion}

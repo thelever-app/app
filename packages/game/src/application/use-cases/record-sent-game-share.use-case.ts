@@ -1,16 +1,23 @@
+import { NotAMemberError } from '../../domain/errors/not-a-member.error.ts';
 import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
 import type { Usage } from '../ports/usage.port.ts';
-import { findSentGameOf } from './find-sent-game.ts';
+import { findSentGame } from './find-sent-game.ts';
 import { recordUsage } from './record-usage.ts';
 
 export interface RecordSentGameShareInput {
   readonly identity: string;
   readonly sentGameId: string;
-  /** Who is missing, from «Recordar al grupo»; or that the result is ready, from «Avisar al grupo». */
-  readonly what: 'reminder' | 'result';
+  /**
+   * The link of the game for tomorrow, from the end of the game of a room; who is missing, from
+   * «Recordar al grupo»; or that the result is ready, from «Avisar al grupo».
+   */
+  readonly what: 'invitation' | 'reminder' | 'result';
 }
 
-/** A member shared a reminder or the result with the group: only the product analytics keep it. */
+/**
+ * A member, or who has a nickname kept for them, shared the link, a reminder or the result with the
+ * group: only the product analytics keep it.
+ */
 export class RecordSentGameShareUseCase {
   readonly #repository: SentGameRepository;
   readonly #usage: Usage;
@@ -21,7 +28,10 @@ export class RecordSentGameShareUseCase {
   }
 
   async execute({ identity, sentGameId, what }: RecordSentGameShareInput): Promise<void> {
-    await findSentGameOf(this.#repository, sentGameId, identity);
+    const game = await findSentGame(this.#repository, sentGameId);
+    if (!game.memberOf(identity) && !game.memberKeptFor(identity)) {
+      throw new NotAMemberError(sentGameId);
+    }
     await recordUsage(this.#usage, { kind: 'sent-game-shared', identity, sentGameId, what });
   }
 }

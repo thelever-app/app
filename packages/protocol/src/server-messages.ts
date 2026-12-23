@@ -163,6 +163,28 @@ export const GameStateDto = z.strictObject({
    * while the rounds go on, and for who did not play it.
    */
   history: HistoryEntryDto.nullable(),
+  /**
+   * Once the game has ended, the game to go on tomorrow: who it is for if the player who receives
+   * it sends it, them first, how many players it lacks to be sent, and the one already sent, if
+   * any. Null until then.
+   */
+  gameForTomorrow: z
+    .strictObject({
+      members: z.array(z.strictObject({ nickname: z.string().min(1), avatar: AvatarDto })),
+      missingMembers: z.number().int().nonnegative(),
+      adultsOnly: z.boolean(),
+      sent: z
+        .strictObject({
+          sentGameId: z.string().min(1),
+          senderNickname: z.string().min(1),
+          sentByYou: z.boolean(),
+          /** Whether the player who receives it is one of its members. */
+          inGame: z.boolean(),
+          deadlineAt: z.iso.datetime(),
+        })
+        .nullable(),
+    })
+    .nullable(),
   /** Whether the player who receives it plays the game: who joined the room once it had ended does not. */
   inGame: z.boolean(),
   /** Who may reveal the dilemma of the round early now. */

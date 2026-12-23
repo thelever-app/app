@@ -28,8 +28,9 @@ export type AnalyticsFact =
     }
   /**
    * It sent a game to its group, with that many members and that deadline; another, or not; with
-   * the dilemma of a result (the daily dilemma, a room or a sent game), or not. Events from before
-   * it was recorded have no `fromDilemma`.
+   * the dilemma of a result (the daily dilemma, a room or a sent game), or not; from the end of the
+   * game of a room, to go on tomorrow, or not. Events from before they were recorded have no
+   * `fromDilemma` or no `fromRoom`.
    */
   | {
       readonly kind: 'sent-game-sent';
@@ -38,6 +39,7 @@ export type AnalyticsFact =
       readonly deadlineHours: number;
       readonly fromAnother: boolean;
       readonly fromDilemma?: 'daily' | 'room' | 'sent-game' | 'catalog' | 'my-dilemmas' | null;
+      readonly fromRoom?: boolean;
     }
   /** It claimed a nickname of a sent game; it finished its dilemmas. */
   | { readonly kind: 'sent-game-claimed' | 'sent-game-finished'; readonly sentGameId: string }
@@ -62,11 +64,11 @@ export type AnalyticsFact =
   | { readonly kind: 'league-answered'; readonly leagueId: string; readonly playing: number }
   /** It told its league who is missing today. */
   | { readonly kind: 'league-reminded'; readonly leagueId: string }
-  /** It reminded the group who is missing, or told it the result is ready. */
+  /** It shared with the group the link of the game, who is missing, or that the result is ready. */
   | {
       readonly kind: 'sent-game-shared';
       readonly sentGameId: string;
-      readonly what: 'reminder' | 'result';
+      readonly what: 'invitation' | 'reminder' | 'result';
     }
   /**
    * It was asked for its feedback at the end of a game, live or sent, or at the result of the daily

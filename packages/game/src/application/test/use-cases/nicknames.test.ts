@@ -2,6 +2,7 @@ import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryNicknameReports } from '../../../adapters/in-memory/in-memory-nickname-reports.ts';
 import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-player-notifier.ts';
+import { InMemorySentGameRepository } from '../../../adapters/in-memory/in-memory-sent-game-repository.ts';
 import { PlayerNotInRoomError } from '../../../domain/errors/player-not-in-room.error.ts';
 import { LobbyChangedEvent } from '../../../domain/events/lobby-changed.event.ts';
 import { InvalidReportReasonError } from '../../errors/invalid-report-reason.error.ts';
@@ -20,7 +21,11 @@ async function arrange() {
     notifier,
     reports,
     reportNickname: new ReportNicknameUseCase({ ...lobby, reports }),
-    withdrawNickname: new WithdrawNicknameUseCase(lobby.roomRepository, notifier),
+    withdrawNickname: new WithdrawNicknameUseCase(
+      lobby.roomRepository,
+      new InMemorySentGameRepository(),
+      notifier,
+    ),
   };
 }
 

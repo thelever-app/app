@@ -350,6 +350,7 @@ describe('ResultsPhase', () => {
       const { t } = await renderPhase(game);
 
       // Act
+      fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
       fireEvent.click(screen.getByRole('button', { name: t('end.sendDilemma.button') }));
 
       // Assert
@@ -373,6 +374,7 @@ describe('ResultsPhase', () => {
       const { t } = await renderPhase(game);
 
       // Act
+      fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
       fireEvent.click(screen.getByRole('button', { name: t('end.sendDilemma.button') }));
 
       // Assert
@@ -387,6 +389,7 @@ describe('ResultsPhase', () => {
     it('should let the player leave the room to send a dilemma they played to another group, in the ambience of the room', async () => {
       // Arrange
       const { connection, t } = await renderPhase({ ...atStage('ended'), ambience: 'spicy' });
+      fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
       fireEvent.click(screen.getByRole('button', { name: t('end.sendDilemma.button') }));
       const sheet = screen.getByRole('dialog', { name: t('end.sendDilemma.title') });
       const offered = within(sheet)
@@ -443,28 +446,8 @@ describe('ResultsPhase', () => {
       const { t } = await renderPhase(atStage('ended'));
 
       // Assert
-      expect(screen.getByRole('heading', { name: t('end.title') })).toBeDefined();
       expect(
-        screen.getByText(t('end.place', { position: 3, players: 3, count: 180 })),
-      ).toBeDefined();
-    });
-
-    it('should tell El Mentalista their place, with the badge', async () => {
-      // Arrange
-      const ranking = [
-        { playerId: 'test-ana-id', points: 300, position: 1, mentalist: true },
-        { playerId: 'test-luis-id', points: 100, position: 2, mentalist: false },
-      ];
-
-      // Act
-      const { t } = await renderPhase(atStage('ended', ranking));
-
-      // Assert
-      expect(
-        screen.getByText(t('end.place', { position: 1, players: 2, count: 300 })),
-      ).toBeDefined();
-      expect(
-        within(screen.getByTestId('end-my-titles')).getByText(t('ranking.mentalist')),
+        screen.getByRole('heading', { name: t('end.position', { position: 3 }) }),
       ).toBeDefined();
     });
 
@@ -498,16 +481,6 @@ describe('ResultsPhase', () => {
       ]);
       expect(titles[0]?.textContent).toContain('Luis');
       expect(titles[1]?.textContent).toContain('Marta');
-    });
-
-    it('should show who is still in the room and who has left', async () => {
-      // Act
-      const { t } = await renderPhase(atStage('ended'));
-
-      // Assert
-      const room = screen.getByRole('region', { name: t('end.inRoom', { count: 3 }) });
-      expect(within(room).getAllByRole('listitem')).toHaveLength(3);
-      expect(within(room).getByText(t('end.gone', { count: 1, names: 'Pablo' }))).toBeDefined();
     });
 
     it('should keep on the device the dilemmas the player played', async () => {

@@ -78,6 +78,7 @@ import {
   SearchDilemmasUseCase,
   StartGameUseCase,
   SendGameUseCase,
+  GoOnTomorrowUseCase,
   GetSentGameUseCase,
   ClaimNicknameUseCase,
   AnswerSentDilemmaUseCase,
@@ -150,6 +151,8 @@ export interface GameQueriesDependencies {
   readonly catalog: DilemmaCatalog;
   /** The likes, which the reveal tells each player of. */
   readonly likes: DilemmaLikes;
+  /** The sent games: the end of a game shows the one the group goes on with tomorrow. */
+  readonly sentGameRepository: SentGameRepository;
   /** The preview suggests an avatar at random. */
   readonly randomness: Randomness;
   /** The preview shows only an open room. */
@@ -167,6 +170,7 @@ export interface GameQueries {
 export function gameQueries({
   roomRepository,
   gameRepository,
+  sentGameRepository,
   catalog,
   likes,
   randomness,
@@ -174,7 +178,13 @@ export function gameQueries({
 }: GameQueriesDependencies): GameQueries {
   return {
     getRoomState: new GetRoomStateUseCase(roomRepository, catalog),
-    getGameState: new GetGameStateUseCase(roomRepository, gameRepository, catalog, likes),
+    getGameState: new GetGameStateUseCase(
+      roomRepository,
+      gameRepository,
+      catalog,
+      likes,
+      sentGameRepository,
+    ),
     getRoomPreview: new GetRoomPreviewUseCase(roomRepository, randomness, clock),
     searchDilemmas: new SearchDilemmasUseCase(roomRepository, catalog),
   };
@@ -188,6 +198,8 @@ export interface GameCommandsDependencies extends GameQueriesDependencies {
   /** Where the facts of use go, for the product analytics. */
   readonly usage: Usage;
   readonly idGenerator: IdGenerator;
+  /** The id of the game for tomorrow is the only key to it. */
+  readonly linkIdGenerator: LinkIdGenerator;
   /** The seal of each player, from their first access: whether they are under 18 and their consent. */
   readonly sealProvider: SealProvider;
   /** How Moderation receives the reports the players make. */
@@ -229,15 +241,18 @@ export interface GameCommands extends LobbyUseCases, RoundUseCases {
   readonly reportDilemma: ReportDilemmaUseCase;
   readonly reportNickname: ReportNicknameUseCase;
   readonly skipDilemma: SkipDilemmaUseCase;
+  readonly goOnTomorrow: GoOnTomorrowUseCase;
 }
 
 export function gameCommands({
   roomRepository,
   gameRepository,
+  sentGameRepository,
   catalog,
   likes,
   notifier,
   idGenerator,
+  linkIdGenerator,
   randomness,
   clock,
   sealProvider,
@@ -246,6 +261,22 @@ export function gameCommands({
   history,
 }: GameCommandsDependencies): GameCommands {
   return {
+    goOnTomorrow: new GoOnTomorrowUseCase(
+      {
+        roomRepository,
+        gameRepository,
+        sentGameRepository,
+        dilemmaCatalog: catalog,
+        notifier,
+        idGenerator,
+        linkIdGenerator,
+        randomness,
+        clock,
+        usage,
+      },
+      EXPLORATION_SLOTS,
+      CANDIDATES_PER_ROUND,
+    ),
     createRoom: new CreateRoomUseCase(
       roomRepository,
       catalog,

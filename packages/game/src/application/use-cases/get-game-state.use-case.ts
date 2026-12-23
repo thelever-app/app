@@ -18,6 +18,8 @@ import { PlayerNotInGameError } from '../../domain/errors/player-not-in-game.err
 import type { DilemmaCatalog, DilemmaContent } from '../ports/dilemma-catalog.port.ts';
 import type { DilemmaLikes } from '../ports/dilemma-likes.port.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
+import type { SentGame } from '../../domain/entities/sent-game.ts';
+import type { SentGameRepository } from '../ports/sent-game-repository.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
 import type { Room } from '../../domain/entities/room.ts';
 import { historyEntryOf, type HistoryEntry } from '../history-entry.ts';
@@ -139,6 +141,33 @@ export interface GetGameStateOutput {
   readonly didNotVote: readonly { readonly dilemmaId: string; readonly reason: DidNotVoteReason }[];
   /** The entry of the history of the player once the rounds are over, which the device keeps. */
   readonly history: HistoryEntry | null;
+  /** Once the game has ended, the game to go on tomorrow; null before. */
+  readonly gameForTomorrow: GameForTomorrow | null;
+}
+
+/** What the end of the game says of the game for tomorrow (glossary, «Seguir mañana»). */
+export interface GameForTomorrow {
+  /**
+   * Who plays the one already sent or, until then, who it is for if the player sends it, them
+   * first: also who left. Never who is behind each one.
+   */
+  readonly members: readonly {
+    readonly nickname: string;
+    readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
+  }[];
+  /** How many more members it needs to be sent. */
+  readonly missingMembers: number;
+  /** Whether it is only for adults, which its message to the group says. */
+  readonly adultsOnly: boolean;
+  /** The one already sent, while it is kept: there is one per room. */
+  readonly sent: {
+    readonly sentGameId: string;
+    readonly senderNickname: string;
+    readonly sentByYou: boolean;
+    /** Whether the player is one of its members: who joined the room after it was sent is not. */
+    readonly inGame: boolean;
+    readonly deadlineAt: Date;
+  } | null;
 }
 
 /**
@@ -151,13 +180,16 @@ export class GetGameStateUseCase {
   readonly #gameRepository: GameRepository;
   readonly #dilemmaCatalog: DilemmaCatalog;
   readonly #likes: DilemmaLikes;
+  readonly #sentGameRepository: SentGameRepository;
 
   constructor(
     roomRepository: RoomRepository,
     gameRepository: GameRepository,
     dilemmaCatalog: DilemmaCatalog,
     likes: DilemmaLikes,
+    sentGameRepository: SentGameRepository,
   ) {
+    this.#sentGameRepository = sentGameRepository;
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#dilemmaCatalog = dilemmaCatalog;
@@ -214,6 +246,10 @@ export class GetGameStateUseCase {
     const results =
       game.stage.kind === 'rounds' || game.stage.kind === 'stopped' ? null : game.results();
     const ranking = game.ranking();
+    const sentForTomorrow =
+      game.stage.kind === 'ended' && room.gameForTomorrowId !== null
+        ? await this.#sentGameRepository.findById(room.gameForTomorrowId)
+        : undefined;
     const views = await Promise.all(
       allowed.map(
         async ({ playerId, language }) =>
@@ -223,6 +259,7 @@ export class GetGameStateUseCase {
               contents: contentsByLanguage.get(language)!,
               results,
               ranking,
+              sentForTomorrow,
             }),
           ] as const,
       ),
@@ -240,6 +277,7 @@ export class GetGameStateUseCase {
       readonly contents: readonly DilemmaContent[];
       readonly results: ReturnType<Game['results']> | null;
       readonly ranking: readonly RankedPlayer[] | null;
+      readonly sentForTomorrow: SentGame | undefined;
     },
   ): Promise<GetGameStateOutput> {
     const inGame = game.playerIds.includes(playerId);
@@ -330,6 +368,10 @@ export class GetGameStateUseCase {
         game.stage.kind === 'results' || game.stage.kind === 'ended'
           ? historyEntryOf(game, room, shared.contents, shared.ranking, playerId)
           : null,
+      gameForTomorrow:
+        game.stage.kind === 'ended'
+          ? gameForTomorrowOf(room, playerId, identity, shared.sentForTomorrow)
+          : null,
     };
   }
 
@@ -353,6 +395,35 @@ export class GetGameStateUseCase {
       youLiked: await this.#likes.hasLiked(identity, reveal.dilemmaId),
     };
   }
+}
+
+/** Who the game for tomorrow is for if the player sends it, and the one already sent, if any. */
+function gameForTomorrowOf(
+  room: Room,
+  playerId: string,
+  identity: string,
+  sent: SentGame | undefined,
+): GameForTomorrow {
+  const group = sent?.members ?? room.groupForTomorrow(playerId);
+  const sender = sent?.members.find(({ id }) => id === sent.senderId);
+  return {
+    members: group.map(({ nickname, avatar }) => ({
+      nickname,
+      avatar: { face: avatar.face, hair: avatar.hair, color: avatar.color },
+    })),
+    missingMembers: sent ? 0 : Math.max(0, room.minimumPlayers - group.length),
+    adultsOnly: (sent?.settings.play ?? room.settings).adultsOnly,
+    sent:
+      sent && sender
+        ? {
+            sentGameId: sent.id,
+            senderNickname: sender.nickname,
+            sentByYou: sender.identity === identity,
+            inGame: (sent.memberOf(identity) ?? sent.memberKeptFor(identity)) !== null,
+            deadlineAt: sent.deadlineAt,
+          }
+        : null,
+  };
 }
 
 /** The results the player sees once the rounds are over, from those of the game; null while they go on. */

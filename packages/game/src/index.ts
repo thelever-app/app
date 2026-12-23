@@ -128,6 +128,7 @@ export { DilemmaRevealedEvent } from './domain/events/dilemma-revealed.event.ts'
 export { RoundStartedEvent } from './domain/events/round-started.event.ts';
 export { ReadyToMoveOnChangedEvent } from './domain/events/ready-to-move-on-changed.event.ts';
 export { AnsweredCountChangedEvent } from './domain/events/answered-count-changed.event.ts';
+export { GameForTomorrowSentEvent } from './domain/events/game-for-tomorrow-sent.event.ts';
 export { HostChangedEvent } from './domain/events/host-changed.event.ts';
 export { PlayerLeftEvent } from './domain/events/player-left.event.ts';
 export { PlayerJoinedLateEvent } from './domain/events/player-joined-late.event.ts';
@@ -356,6 +357,7 @@ export {
   type GetGameStateInput,
   type GetGameStateForEachInput,
   type GetGameStateOutput,
+  type GameForTomorrow,
 } from './application/use-cases/get-game-state.use-case.ts';
 export {
   RevealEarlyUseCase,
@@ -441,6 +443,11 @@ export {
   type SentGameSettingsInput,
   type SentRoundChange,
 } from './application/use-cases/send-game.use-case.ts';
+export {
+  GoOnTomorrowUseCase,
+  type GoOnTomorrowInput,
+  type GoOnTomorrowOutput,
+} from './application/use-cases/go-on-tomorrow.use-case.ts';
 export {
   GetSentGameUseCase,
   type GetSentGameInput,

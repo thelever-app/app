@@ -56,6 +56,7 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     searchDilemmas: unexpected('searchDilemmas'),
     searchDilemmasToSend: unexpected('searchDilemmasToSend'),
     sendGame: unexpected('sendGame'),
+    goOnTomorrow: unexpected('goOnTomorrow'),
     previewSentGame: unexpected('previewSentGame'),
     // No daily dilemma nor league on the home, unless the test says otherwise.
     dailyDilemmas: vi.fn(async () => []),

@@ -10,6 +10,7 @@ import { FixedRandomness } from '../support/fixed-randomness.ts';
 
 const NOW = new Date('2026-11-18T10:00:00Z');
 const PLAYED = ['TestDilemma1', 'TestDilemma2'];
+const GAME = { dilemmaIds: PLAYED, playerIds: ['Ana', 'Luis', 'Marta', 'Pepe'] };
 
 function lobbyDilemma(dilemmaId: string): LobbyDilemma {
   return {
@@ -69,7 +70,7 @@ describe('Room, rematch', () => {
     const settings = room.settings.toSnapshot();
 
     // Act
-    room.startRematch('Ana', PLAYED);
+    room.startRematch('Ana', GAME);
 
     // Assert
     expect(room.isInLobby).toBe(true);
@@ -87,7 +88,7 @@ describe('Room, rematch', () => {
     room.leave('Marta', ['Ana', 'Luis', 'Marta'], NOW);
 
     // Act
-    room.startRematch('Ana', PLAYED);
+    room.startRematch('Ana', GAME);
 
     // Assert
     expect(room.players.map(({ id }) => id)).toEqual(['Ana', 'Luis']);
@@ -110,7 +111,7 @@ describe('Room, rematch', () => {
     });
 
     // Act
-    room.startRematch('Ana', PLAYED);
+    room.startRematch('Ana', GAME);
     join(room, 'Pedro');
 
     // Assert
@@ -130,7 +131,7 @@ describe('Room, rematch', () => {
     });
 
     // Act
-    room.startRematch('Ana', PLAYED);
+    room.startRematch('Ana', GAME);
 
     // Assert
     expect(room.settings.rounds.map(({ id, origin }) => ({ id, origin }))).toEqual([
@@ -144,7 +145,7 @@ describe('Room, rematch', () => {
   it('should remember every dilemma played in the room and let no round take one again', () => {
     // Arrange
     const room = roomAfterAGame();
-    room.startRematch('Ana', PLAYED);
+    room.startRematch('Ana', GAME);
     room.changeRounds('Luis', [
       { origin: 'new' },
       { origin: 'specific' },
@@ -169,9 +170,9 @@ describe('Room, rematch', () => {
     const room = roomAfterAGame();
 
     // Act
-    const started = room.startRematch('Luis', PLAYED);
+    const started = room.startRematch('Luis', GAME);
     room.pullEvents();
-    const again = room.startRematch('Marta', PLAYED);
+    const again = room.startRematch('Marta', GAME);
 
     // Assert
     expect(started).toBe(true);
@@ -187,7 +188,7 @@ describe('Room, rematch', () => {
     room.connect('Luis', 'TestLuisConnection', NOW);
 
     // Act
-    room.startRematch('Marta', PLAYED);
+    room.startRematch('Marta', GAME);
 
     // Assert
     expect(room.host.id).toBe('Luis');
@@ -204,7 +205,7 @@ describe('Room, rematch', () => {
     for (const leaver of players) room.leave(leaver, players, NOW);
 
     // Act
-    room.startRematch('Pepe', PLAYED);
+    room.startRematch('Pepe', GAME);
 
     // Assert
     expect(room.host.id).toBe('Pepe');
@@ -216,7 +217,7 @@ describe('Room, rematch', () => {
     // Arrange
     const room = roomAfterAGame();
     room.connect('Luis', 'TestLuisConnection', NOW);
-    room.startRematch('Luis', PLAYED);
+    room.startRematch('Luis', GAME);
 
     // Act
     room.connect('Ana', 'TestAnaConnection', NOW);
@@ -229,7 +230,7 @@ describe('Room, rematch', () => {
     // Arrange
     const room = roomAfterAGame();
     room.connect('Luis', 'TestLuisConnection', NOW);
-    room.startRematch('Luis', PLAYED);
+    room.startRematch('Luis', GAME);
 
     // Act
     const restored = Room.restore(room.toSnapshot());
@@ -242,7 +243,7 @@ describe('Room, rematch', () => {
   it('should keep what was played when restored', () => {
     // Arrange
     const room = roomAfterAGame();
-    room.startRematch('Ana', PLAYED);
+    room.startRematch('Ana', GAME);
 
     // Act
     const restored = Room.restore(room.toSnapshot());

@@ -8,6 +8,7 @@ import {
   type DomainEvent,
   type GameStage,
   GameStageChangedEvent,
+  GameForTomorrowSentEvent,
   HostChangedEvent,
   type LobbyChange,
   LobbyChangedEvent,
@@ -143,6 +144,8 @@ function decisionPhaseEventOf(event: Record<string, unknown>): DomainEvent {
       );
     case 'RequestsToComeBackChanged':
       return new RequestsToComeBackChangedEvent(String(event.roomId), Number(event.roomVersion));
+    case 'GameForTomorrowSent':
+      return new GameForTomorrowSentEvent(String(event.roomId), Number(event.roomVersion));
     case 'PlayerJoinedLate':
       return new PlayerJoinedLateEvent(
         String(event.gameId),

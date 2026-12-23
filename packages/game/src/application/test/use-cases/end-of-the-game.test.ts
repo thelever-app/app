@@ -1,5 +1,6 @@
 import { InMemoryHistoryRepository } from '../../../adapters/in-memory/in-memory-history-repository.ts';
 import { SequentialRandomness } from '../../../adapters/in-memory/sequential-randomness.ts';
+import { InMemorySentGameRepository } from '../../../adapters/in-memory/in-memory-sent-game-repository.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { describe, expect, it } from 'vitest';
 import { AnswerDilemmaUseCase } from '../../use-cases/answer-dilemma.use-case.ts';
@@ -97,7 +98,13 @@ async function arrange() {
     unlikeDilemma: new UnlikeDilemmaUseCase({ ...ports, likes }),
     startRematch: new StartRematchUseCase(roomRepository, gameRepository, notifier),
     restartGame: new RestartGameUseCase(roomRepository, gameRepository, notifier),
-    getGameState: new GetGameStateUseCase(roomRepository, gameRepository, catalog, likes),
+    getGameState: new GetGameStateUseCase(
+      roomRepository,
+      gameRepository,
+      catalog,
+      likes,
+      new InMemorySentGameRepository(),
+    ),
     getRoomState: new GetRoomStateUseCase(roomRepository, catalog),
     disconnectPlayer: new DisconnectPlayerUseCase(
       roomRepository,

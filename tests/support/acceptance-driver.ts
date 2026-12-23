@@ -45,6 +45,7 @@ import {
   LikeDilemmaUseCase,
   UnlikeDilemmaUseCase,
   StartRematchUseCase,
+  GoOnTomorrowUseCase,
   RestartGameUseCase,
   RevealEarlyUseCase,
   RunOutRoundUseCase,
@@ -374,6 +375,10 @@ import type {
   SentFeedbackView,
   GameSettingsView,
   HistoryGameView,
+  GameForTomorrowView,
+  PlayerAtTheEndView,
+  SentGameKept,
+  SentGamesCounted,
   AppPlace,
   EmailUseView,
   SignInOutcomeView,
@@ -1020,6 +1025,7 @@ export class AcceptanceDriver implements GameDriver {
       findDilemmaFamily: new FindDilemmaFamilyUseCase(this.#dilemmaRepository, APP_LANGUAGES),
     }),
   );
+  readonly #sentGames = new InMemorySentGameRepository(this.#dilemmaPlays);
   /** Kept with its concrete type to read the comments Moderation keeps. */
   readonly #moderationIssues = new InMemoryIssueRepository();
   /** The world ranking of the daily dilemma, which Moderation and the data of a player reach too. */
@@ -1034,7 +1040,11 @@ export class AcceptanceDriver implements GameDriver {
     dilemmas: this.#moderationCatalog,
     nicknames: new RoomNicknamesForModeration({
       findNicknameOfReference: new FindNicknameOfReferenceUseCase(this.#roomRepository),
-      withdrawNickname: new WithdrawNicknameUseCase(this.#roomRepository, this.#notifier),
+      withdrawNickname: new WithdrawNicknameUseCase(
+        this.#roomRepository,
+        this.#sentGames,
+        this.#notifier,
+      ),
       withdrawWorldNickname: new WithdrawWorldNicknameUseCase(this.#worldNicknames),
     }),
     clock: this.#clock,
@@ -1225,8 +1235,7 @@ export class AcceptanceDriver implements GameDriver {
   #visitorVote: string | undefined;
   #worldResultSeen: GetWorldResultOutput | undefined;
   #visitorRoomId: string | undefined;
-  /** The sent games, and what the steps to send and the link of each device hold. */
-  readonly #sentGames = new InMemorySentGameRepository(this.#dilemmaPlays);
+  /** What the steps to send and the link of each device hold. */
   readonly #sendScreens = new Map<string, SendScreen>();
   readonly #sentGameScreens = new Map<string, SentGameScreen>();
   /** The sent game of the scenario, and the last one any device sent. */
@@ -1311,6 +1320,7 @@ export class AcceptanceDriver implements GameDriver {
   readonly #likeDilemma: LikeDilemmaUseCase;
   readonly #unlikeDilemma: UnlikeDilemmaUseCase;
   readonly #startRematch: StartRematchUseCase;
+  readonly #goOnTomorrow: GoOnTomorrowUseCase;
   readonly #restartGame: RestartGameUseCase;
   readonly #leaveRoom: LeaveRoomUseCase;
   readonly #reportDilemma: ReportDilemmaUseCase;
@@ -1412,7 +1422,29 @@ export class AcceptanceDriver implements GameDriver {
       dilemmaCatalog: this.#catalog,
       clock,
     });
-    this.#getGameState = new GetGameStateUseCase(rooms, this.#gameRepository, catalog, this.#likes);
+    this.#getGameState = new GetGameStateUseCase(
+      rooms,
+      this.#gameRepository,
+      catalog,
+      this.#likes,
+      this.#sentGames,
+    );
+    this.#goOnTomorrow = new GoOnTomorrowUseCase(
+      {
+        roomRepository: rooms,
+        gameRepository: games,
+        sentGameRepository: this.#sentGames,
+        dilemmaCatalog: catalog,
+        notifier,
+        idGenerator: new SequentialIdGenerator(),
+        linkIdGenerator: new SequentialLinkIdGenerator(),
+        randomness,
+        clock,
+        usage: this.#usage,
+      },
+      EXPLORATION_SLOTS,
+      CANDIDATES_PER_ROUND,
+    );
     this.#react = new ReactUseCase({
       roomRepository: rooms,
       gameRepository: games,
@@ -2947,6 +2979,84 @@ export class AcceptanceDriver implements GameDriver {
     for (const player of players) await this.startRematch(player);
   }
 
+  /** The device sends it and opens the share sheet, which tells the application it was shared. */
+  async goOnTomorrow(player: string): Promise<void> {
+    const { sentGameId, deadlineAt } = await this.#goOnTomorrow.execute({
+      roomId: this.#currentRoomId(),
+      identity: this.#playerCalled(player).identity,
+      deadlineText: 'mañana a las 16:00',
+    });
+    this.#sendScreens.set(player, {
+      ...newSendScreen(player),
+      step: 'sent',
+      sent: { sentGameId, deadlineAt, shared: true },
+    });
+    this.#sentGameId = sentGameId;
+    await this.#sent(sentGameId);
+    await this.#shareTheInvitation(player, sentGameId);
+  }
+
+  /** The room server takes the commands of a room one after another, so they arrive in some order. */
+  async goOnTomorrowTogether(players: readonly string[]): Promise<void> {
+    for (const player of players) await this.goOnTomorrow(player);
+  }
+
+  async gameForTomorrowSeenBy(viewer: string): Promise<GameForTomorrowView | undefined> {
+    const sent = (await this.#gameStateOf(viewer)).gameForTomorrow?.sent;
+    return sent ? { sender: sent.senderNickname, sentByThem: sent.sentByYou } : undefined;
+  }
+
+  async shareTheGameForTomorrow(player: string): Promise<boolean> {
+    const sent = (await this.#gameStateOf(player)).gameForTomorrow?.sent;
+    if (sent?.sentGameId !== this.#scenarioSentGameId()) return false;
+    await this.#shareTheInvitation(player, sent.sentGameId);
+    return (await this.#getSentGamePreview.execute(sent.sentGameId)) !== null;
+  }
+
+  async #shareTheInvitation(player: string, sentGameId: string): Promise<void> {
+    await this.#recordSentGameShare.execute({
+      identity: this.#playerCalled(player).identity,
+      sentGameId,
+      what: 'invitation',
+    });
+  }
+
+  async playersAtTheEndSeenBy(viewer: string): Promise<readonly PlayerAtTheEndView[]> {
+    const { players } = await this.#gameStateOf(viewer);
+    return players.map(({ nickname, avatar, left }) => ({
+      nickname,
+      avatar: avatarText(avatar),
+      left,
+    }));
+  }
+
+  async lastSentGame(): Promise<SentGameKept> {
+    const { settings, dilemmas } = await this.#sentGameKept(this.#lastSentGameId);
+    return {
+      ambience: settings.ambience,
+      origins: settings.play.rounds.map(({ origin }) => origin),
+      dilemmas: dilemmas.map(({ dilemmaId }) => dilemmaId),
+      deadlineHours: settings.deadlineHours,
+    };
+  }
+
+  async nicknameKeptFor(user: string): Promise<string | undefined> {
+    const game = await this.#sentGameKept(this.#scenarioSentGameId());
+    return game.memberKeptFor(this.#playerCalled(user).identity)?.nickname;
+  }
+
+  async sentGamesCountedOf(user: string): Promise<SentGamesCounted> {
+    const events = await this.#analyticsEvents.ofIdentity(this.#playerCalled(user).identity);
+    return {
+      fromRoom: events.flatMap(({ fact }) =>
+        fact.kind === 'sent-game-sent' ? [fact.fromRoom === true] : [],
+      ),
+      invitationsShared: events.filter(
+        ({ fact }) => fact.kind === 'sent-game-shared' && fact.what === 'invitation',
+      ).length,
+    };
+  }
+
   /** «Volver al inicio» leaves the room, as leaving it from the menu does. */
   async goHomeFromTheEnd(player: string): Promise<void> {
     await this.leave(player);
@@ -3145,13 +3255,9 @@ export class AcceptanceDriver implements GameDriver {
 
   async endOfTheGameSeenBy(viewer: string) {
     const state = await this.#gameStateOf(viewer);
-    const { stage, players, results } = state;
+    const { stage, results } = state;
     if (stage.kind !== 'ended') return undefined;
     return {
-      stillInTheRoom: players
-        .filter(({ left }) => !left)
-        .map(({ playerId }) => this.#nameOf(playerId)),
-      gone: players.filter(({ left }) => left).map(({ playerId }) => this.#nameOf(playerId)),
       ranking: this.#rankingIn(state) ?? [],
       titles: (results?.titles ?? []).map(({ title, winners }) => ({
         title: TITLE_NAMES[title],
@@ -7082,6 +7188,10 @@ export class AcceptanceDriver implements GameDriver {
       closedIt: false,
       reminded: false,
     });
+    // The nickname kept for the device is claimed as it opens the link, as the web does.
+    const view = await this.#sentGameViewOf(user).catch(refusedOrThrow);
+    const kept = view?.members.find(({ memberId }) => memberId === view.keptForYou);
+    if (kept) await this.#claim(user, kept.nickname);
   }
 
   /** The device claims the member with that nickname; another device may have just claimed it. */

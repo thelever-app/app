@@ -19,6 +19,7 @@ import {
   PostgresOutbox,
   PostgresPlayerNotifier,
   PostgresRoomRepository,
+  PostgresSentGameRepository,
   PostgresWorldNicknameRepository,
   PostgresWorldResultRepository,
 } from '@thelever-app/db';
@@ -122,6 +123,10 @@ import type {
   LegalDocument,
   DistributionPredictionView,
   EndOfTheGameView,
+  GameForTomorrowView,
+  PlayerAtTheEndView,
+  SentGameKept,
+  SentGamesCounted,
   PredictedShareView,
   RankedView,
   GameDriver,
@@ -491,7 +496,11 @@ const SCREEN = {
   shareCard: spanish('end.shareCard'),
   shareGroupCard: spanish('end.shareGroupCard'),
   cardShare: spanish('card.share'),
-  endTitle: spanish('end.title'),
+  /** The end of a game: the place of who played it in a room, or how the end of the others is called. */
+  endTitle: new RegExp(
+    `${spanishPattern('end.position').source}|^${escaped(spanish('end.title'))}$`,
+  ),
+  goOnTomorrow: spanish('end.goOnTomorrow.title'),
 } as const;
 
 /**
@@ -886,6 +895,8 @@ export class E2eDriver implements GameDriver {
     // What a scenario reported, and the dilemmas the team hid or withdrew, leave the database of
     // the worker, so the issues and the games of the scenarios after it start from nothing.
     if (this.#moderated) await this.#withDatabase(clearModeration);
+    // Nor its likes: a room after it may play the same dilemma, and count them as its own.
+    await this.#withDatabase((db) => db.deleteFrom('dilemma_likes').execute());
   }
 
   // The first access
@@ -1234,13 +1245,18 @@ export class E2eDriver implements GameDriver {
 
   async supportLineSeenBy(viewer: string): Promise<SupportLineView | undefined> {
     const { page } = screenOf(this.#playerCalled(viewer));
-    const end = page.getByRole('main', { name: SCREEN_TEXT('end.title') });
+    const end = page.getByRole('main', { name: SCREEN.endTitle });
     await end.waitFor();
     const line = end.getByRole('link').filter({ hasText: SCREEN_TEXT('donations.line') });
     if (!(await steady(async () => (await line.count()) > 0))) return undefined;
+    // The screen scrolls and its actions stay at the foot: the line is looked at where it is read.
+    await line.scrollIntoViewIfNeeded();
     const box = await line.boundingBox();
     if (!box) throw new Error(`The line to support TheLever of ${viewer} is not on the screen`);
-    const actions = await end.getByRole('button').all();
+    const actions = [
+      ...(await end.getByRole('button').all()),
+      ...(await page.locator('footer').getByRole('button').all()),
+    ];
     const boxes = await Promise.all(actions.map((action) => action.boundingBox()));
     return {
       takesToTheDonationPage: (await line.getAttribute('href')) === DONATION_URL,
@@ -3527,8 +3543,18 @@ export class E2eDriver implements GameDriver {
   /** «Ver títulos y clasificación», from the end: the device goes back to the ranking. */
   async reviewTheResults(user: string): Promise<void> {
     const { page } = screenOf(this.#playerCalled(user));
-    await page.getByRole('button', { name: SCREEN.review }).click();
+    await this.#chooseAtTheEnd(page, SCREEN.review);
     await page.getByRole('navigation', { name: SCREEN.resultsStrip }).waitFor();
+  }
+
+  /** What the end offers besides what comes next: in the menu of a room, on the screen of a sent game. */
+  async #chooseAtTheEnd(page: Page, name: string): Promise<void> {
+    await page.getByRole('heading', { name: SCREEN.endTitle }).waitFor();
+    const onScreen = page.getByRole('button', { name });
+    if ((await onScreen.count()) === 0) {
+      await page.getByRole('button', { name: SCREEN.moreOptions }).click();
+    }
+    await onScreen.click();
   }
 
   /** Until the group moved on from where `from` saw it, or `player` is ready to move on from there. */
@@ -3601,6 +3627,114 @@ export class E2eDriver implements GameDriver {
         player.screen?.link && player.playerId !== undefined && inTheRoom.includes(player.playerId),
     );
     await untilTheLobbyShows(staying, 'everyone still in the room gets the lobby of the rematch');
+  }
+
+  /** «Seguir mañana», «Enviar al grupo» on its sheet, and the group hears that it has been sent. */
+  async goOnTomorrow(player: string): Promise<void> {
+    const sender = this.#playerCalled(player);
+    await this.#withTheShareSheet(sender);
+    const screen = screenOf(sender);
+    const before = screen.shares.length;
+    const sheet = await this.#openGoOnTomorrow(player);
+    await sheet.getByRole('button', { name: spanish('end.goOnTomorrow.send') }).click();
+    await waitUntil(() => screen.shares[before], `${player} shares the game for tomorrow`);
+    this.#sharedOnSending.set(player, before);
+    const sentGameId = await waitUntil(
+      () => lastGameOf(sender)?.gameForTomorrow?.sent?.sentGameId,
+      `${player} has sent the game for tomorrow`,
+    );
+    this.#sentGameId = sentGameId;
+    this.#lastSentGameId = sentGameId;
+    await this.#closeGoOnTomorrow(sheet);
+  }
+
+  async goOnTomorrowTogether(players: readonly string[]): Promise<void> {
+    await Promise.all(players.map((player) => this.goOnTomorrow(player)));
+  }
+
+  async #openGoOnTomorrow(player: string): Promise<Locator> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await page.locator('footer').getByRole('button', { name: SCREEN.goOnTomorrow }).click();
+    const sheet = page.getByRole('dialog', { name: SCREEN.goOnTomorrow });
+    await sheet.waitFor();
+    return sheet;
+  }
+
+  async #closeGoOnTomorrow(sheet: Locator): Promise<void> {
+    await sheet.getByRole('button', { name: spanish('end.goOnTomorrow.close') }).click();
+    await sheet.waitFor({ state: 'hidden' });
+  }
+
+  /** What the sheet says once the room server tells the device that it has been sent. */
+  async gameForTomorrowSeenBy(viewer: string): Promise<GameForTomorrowView | undefined> {
+    const sheet = await this.#openGoOnTomorrow(viewer);
+    const byThem = sheet.getByText(templateOf('end.goOnTomorrow.sentByYou'));
+    const byOther = sheet.getByText(templateOf('end.goOnTomorrow.sentByOther'));
+    const shown = await steady(async () => ({
+      byThem: await byThem.isVisible(),
+      byOther: (await byOther.isVisible()) ? await byOther.textContent() : null,
+    }));
+    await this.#closeGoOnTomorrow(sheet);
+    if (shown.byThem) return { sender: viewer, sentByThem: true };
+    const sender = templateOf('end.goOnTomorrow.sentByOther').exec(shown.byOther ?? '')?.groups
+      ?.sender;
+    return sender === undefined ? undefined : { sender, sentByThem: false };
+  }
+
+  async shareTheGameForTomorrow(player: string): Promise<boolean> {
+    const sharing = this.#playerCalled(player);
+    await this.#withTheShareSheet(sharing);
+    const screen = screenOf(sharing);
+    const before = screen.shares.length;
+    const sheet = await this.#openGoOnTomorrow(player);
+    await sheet.getByRole('button', { name: SCREEN.share }).click();
+    const shared = await waitUntil(() => screen.shares[before], `${player} shares the link`);
+    await this.#closeGoOnTomorrow(sheet);
+    return this.#leadsToTheSentGame(shared.url, this.#scenarioSentGameId());
+  }
+
+  /** As the room server last sent them to the device. */
+  async playersAtTheEndSeenBy(viewer: string): Promise<readonly PlayerAtTheEndView[]> {
+    return this.#gameOf(viewer).players.map(({ nickname, avatar, left }) => ({
+      nickname,
+      avatar: `${avatar.face}/${avatar.hair}/${avatar.color}`,
+      left,
+    }));
+  }
+
+  /** As the database of the run keeps it. */
+  async lastSentGame(): Promise<SentGameKept> {
+    const sentGameId = this.#lastSentGameId;
+    if (!sentGameId) throw new Error('No game has been sent');
+    return this.#withDatabase(async (db) => {
+      const game = await db
+        .selectFrom('sent_games')
+        .select(['ambience', 'rounds', 'deadline_hours'])
+        .where('id', '=', sentGameId)
+        .executeTakeFirstOrThrow();
+      const dilemmas = await db
+        .selectFrom('sent_game_dilemmas')
+        .select('dilemma_id')
+        .where('sent_game_id', '=', sentGameId)
+        .orderBy('position')
+        .execute();
+      return {
+        ambience: game.ambience,
+        origins: game.rounds.map(({ origin }) => origin),
+        dilemmas: dilemmas.map(({ dilemma_id }) => dilemma_id),
+        deadlineHours: game.deadline_hours,
+      };
+    });
+  }
+
+  nicknameKeptFor(): Promise<string | undefined> {
+    throw new Error(
+      'Only the application keeps a nickname for a device: the scenario must not be @ui',
+    );
+  }
+
+  sentGamesCountedOf(): Promise<SentGamesCounted> {
+    throw new Error('Only the application counts what is sent: the scenario must not be @ui');
   }
 
   /** «Volver al inicio» at the foot of the end of the game, and the others hear that they left. */
@@ -4051,10 +4185,6 @@ export class E2eDriver implements GameDriver {
     if (game?.stage.kind !== 'ended') return undefined;
     const { page } = screenOf(watcher);
     await page.getByRole('heading', { name: SCREEN.endTitle }).waitFor();
-    const staying = game.players.filter(({ left }) => !left);
-    await page
-      .getByRole('heading', { name: spanish('end.inRoom', { count: staying.length }) })
-      .waitFor();
     const titles = page.getByRole('list', { name: SCREEN.endTitles });
     // Read in both rooms, so an anonymous one that showed titles would be caught.
     const shown = await titles.getByRole('listitem').evaluateAll((items) =>
@@ -4064,8 +4194,6 @@ export class E2eDriver implements GameDriver {
       })),
     );
     return {
-      stillInTheRoom: staying.map(({ playerId }) => this.#nameOf(playerId)),
-      gone: game.players.filter(({ left }) => left).map(({ playerId }) => this.#nameOf(playerId)),
       ranking: await this.#rankingOnScreen(watcher, game),
       titles: shown.map(({ title, winners }) => ({ title, winners: [this.#namesIn(winners)] })),
     };
@@ -5633,6 +5761,7 @@ export class E2eDriver implements GameDriver {
           ),
           withdrawNickname: new WithdrawNicknameUseCase(
             new PostgresRoomRepository(db, 'sync-moderation'),
+            new PostgresSentGameRepository(db),
             new PostgresPlayerNotifier(db),
           ),
           withdrawWorldNickname: new WithdrawWorldNicknameUseCase(
@@ -9548,7 +9677,7 @@ export class E2eDriver implements GameDriver {
 
   /** «Enviar un dilema a otro grupo» at the end, and the dilemma in that position of the sheet. */
   async #sendFromTheEnd(user: string, page: Page, position: number): Promise<string> {
-    await page.getByRole('button', { name: spanish('end.sendDilemma.button') }).click();
+    await this.#chooseAtTheEnd(page, spanish('end.sendDilemma.button'));
     const sheet = page.getByRole('dialog', { name: spanish('end.sendDilemma.title') });
     const row = sheet
       .getByRole('listitem')

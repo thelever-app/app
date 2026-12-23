@@ -24,12 +24,14 @@ import { RoundNotFoundError } from '../errors/round-not-found.error.ts';
 import { RoundTakenError } from '../errors/round-taken.error.ts';
 import { ConnectionChangedEvent } from '../events/connection-changed.event.ts';
 import type { DomainEvent } from '../events/domain-event.ts';
+import { GameForTomorrowSentEvent } from '../events/game-for-tomorrow-sent.event.ts';
 import { HostChangedEvent } from '../events/host-changed.event.ts';
 import { PlayerLeftEvent } from '../events/player-left.event.ts';
 import { LobbyChangedEvent, type LobbyChange } from '../events/lobby-changed.event.ts';
 import type { IdGenerator } from '../ports/id-generator.port.ts';
 import type { Randomness } from '../ports/randomness.port.ts';
 import { pickOne } from '../services/random-choice.ts';
+import { tellApart } from '../services/tell-apart.ts';
 import { AMBIENCES, type Ambience, keptForANewRoom, settingsOf } from '../vos/ambience.vo.ts';
 import { AvatarVO } from '@thelever-app/avatar';
 import { IdVO } from '../vos/id.vo.ts';
@@ -125,12 +127,40 @@ export interface RoomSnapshot {
   readonly absentHostId: string | null;
   /** Who left the game in progress on purpose. */
   readonly leftPlayerIds: readonly string[];
-  /** The dilemmas of every game the room played before the one in progress or getting ready. */
+  /**
+   * The dilemmas of every game the room played before the one in progress or getting ready, and
+   * those of its game for tomorrow.
+   */
   readonly playedDilemmaIds: readonly string[];
+  /** Who has played a game of the room before the one in progress or getting ready. */
+  readonly pastPlayers: readonly PastPlayerSnapshot[];
+  /** The sent game a player sent the group to go on tomorrow, if any. */
+  readonly gameForTomorrowId: string | null;
   /** When the latest of its connections closed; until any closes, when it was created. */
   readonly lastConnectedAt: Date;
   /** When every player had left; the room closes too after a while with nobody connected. */
   readonly closedAt: Date | null;
+}
+
+/** Who played a game of the room, as they were in it, whether they are still there or not. */
+export interface PastPlayerSnapshot {
+  readonly identity: string;
+  readonly nickname: string;
+  readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
+  readonly underEighteen: boolean;
+}
+
+/** A member of the game for tomorrow: a player of the room, with a nickname nobody else has. */
+export interface MemberForTomorrow {
+  readonly identity: string;
+  readonly nickname: string;
+  readonly avatar: AvatarVO;
+}
+
+interface PastPlayer {
+  nickname: string;
+  readonly avatar: AvatarVO;
+  readonly underEighteen: boolean;
 }
 
 /** How long a request to come back lasts without its player asking about it. */
@@ -205,6 +235,9 @@ export class Room {
   #currentGameId: IdVO | null = null;
   readonly #leftPlayerIds = new Set<string>();
   readonly #playedDilemmaIds = new Set<string>();
+  /** By identity, in the order they were first in a game that ended or stopped. */
+  readonly #pastPlayers = new Map<string, PastPlayer>();
+  #gameForTomorrowId: IdVO | null = null;
   #lastConnectedAt: Date;
   #closedAt: Date | null = null;
   #events: DomainEvent[] = [];
@@ -299,7 +332,10 @@ export class Room {
     return this.#currentGameId?.value ?? null;
   }
 
-  /** The dilemmas of the games the room played before, which no other game of the room repeats. */
+  /**
+   * The dilemmas of the games the room played before, and of its game for tomorrow, which no other
+   * game of the room repeats.
+   */
   get playedDilemmaIds(): readonly string[] {
     return [...this.#playedDilemmaIds];
   }
@@ -406,6 +442,25 @@ export class Room {
    * did.
    */
   withdrawNickname(identity: string, nickname: string): boolean {
+    const past = this.#withdrawFromPastPlayers(identity, nickname);
+    return this.#withdrawFromTheRoom(identity, nickname) || past;
+  }
+
+  /** Who played and left would go by it in the game for tomorrow. */
+  #withdrawFromPastPlayers(identity: string, nickname: string): boolean {
+    const past = this.#pastPlayers.get(identity);
+    if (!past || !new NicknameVO(past.nickname).sameAs(new NicknameVO(nickname))) return false;
+    // Numbered after who is in the room, each of those gone with a number of their own.
+    const gone = [...this.#pastPlayers.keys()].filter(
+      (id) => id === identity || !this.playerWith(id),
+    );
+    const number = this.#players.length + gone.indexOf(identity) + 1;
+    past.nickname = genericNickname(this.#settings.dilemmaLanguage, number);
+    this.#version += 1;
+    return true;
+  }
+
+  #withdrawFromTheRoom(identity: string, nickname: string): boolean {
     const expelled = this.#expelled.get(identity);
     if (expelled && new NicknameVO(expelled.nickname).sameAs(new NicknameVO(nickname))) {
       expelled.nickname = genericNickname(this.#settings.dilemmaLanguage, this.#players.length + 1);
@@ -429,6 +484,11 @@ export class Room {
   relink(from: string, into: string): boolean {
     if (this.playerWith(into) || this.#expelled.has(into)) return false;
     const player = this.playerWith(from);
+    const past = this.#pastPlayers.get(from);
+    if (past) {
+      this.#pastPlayers.delete(from);
+      if (!this.#pastPlayers.has(into)) this.#pastPlayers.set(into, past);
+    }
     if (player) {
       player.relink(into);
     } else if (this.#expelled.has(from)) {
@@ -437,7 +497,7 @@ export class Room {
       for (const [identity, entry] of expelled) {
         this.#expelled.set(identity === from ? into : identity, entry);
       }
-    } else {
+    } else if (!past) {
       return false;
     }
     this.#version += 1;
@@ -447,14 +507,15 @@ export class Room {
   /**
    * Whoever is behind the player of that identity withdrew the game consent or deleted their data,
    * once they left the room: in it they stay, for the others, under the generic nickname of the
-   * room and tied to nobody, and the room forgets it expelled them.
+   * room and tied to nobody, and the room forgets it expelled them and that they played before.
    */
   forget(identity: string): void {
+    const wasPast = this.#pastPlayers.delete(identity);
     const wasExpelled = this.#expelled.delete(identity);
     const index = this.#players.findIndex((player) => player.identity === identity);
     const player = this.#players[index];
     if (!player) {
-      if (wasExpelled) this.#version += 1;
+      if (wasExpelled || wasPast) this.#version += 1;
       return;
     }
     this.#renameGeneric(index);
@@ -652,6 +713,7 @@ export class Room {
 
     this.#players.splice(this.#players.indexOf(player), 1);
     this.#connections.delete(playerId);
+    this.#pastPlayers.delete(player.identity);
     this.#chosenDilemmas = this.#chosenDilemmas.map((chosen) =>
       chosen.playerId === playerId ? { ...chosen, playerId: null } : chosen,
     );
@@ -835,14 +897,24 @@ export class Room {
    * dilemmas of the games it played again. A host still away hands the role over to the connected
    * player who has been in the room longest, and gets it back on connecting again; a host who left,
    * with nobody of the game to take the role on, gives it for good to who has been in the room
-   * longest of those who stay. Once in the lobby it does nothing, so two who start it at once start one. Whether the game has ended is up
-   * to the caller, which knows it. Whether it started it.
+   * longest of those who stay. Once in the lobby it does nothing, so two who start it at once start
+   * one. Whether the game has ended, who played it and which dilemmas is up to the caller, which
+   * knows it. Whether it started it.
    */
-  startRematch(playerId: string, playedDilemmaIds: readonly string[]): boolean {
+  startRematch(
+    playerId: string,
+    game: { readonly dilemmaIds: readonly string[]; readonly playerIds: readonly string[] },
+  ): boolean {
     this.#player(playerId);
     if (this.isInLobby) return false;
 
-    for (const dilemmaId of playedDilemmaIds) this.#playedDilemmaIds.add(dilemmaId);
+    for (const dilemmaId of game.dilemmaIds) this.#playedDilemmaIds.add(dilemmaId);
+    for (const player of this.#players) {
+      // Who joined once the game had ended has not played: gone from the lobby, nothing is kept.
+      if (player.forgotten || !game.playerIds.includes(player.id)) continue;
+      const { identity, nickname, avatar, underEighteen } = player;
+      this.#pastPlayers.set(identity, { nickname, avatar, underEighteen });
+    }
     if (this.#leftPlayerIds.has(this.#hostId)) {
       const staying = this.#players.find(({ id }) => !this.#leftPlayerIds.has(id));
       if (staying) this.#changeHost(staying.id);
@@ -862,6 +934,53 @@ export class Room {
       if (this.#handOverHost()) this.#absentHostId ??= absentHostId;
     }
     return true;
+  }
+
+  /**
+   * Who the game for tomorrow is for if that player sends it (glossary, «Seguir mañana»), them
+   * first: everyone in the room and everyone who has played in it, also who left, as they are or
+   * were there. Not who was expelled nor who deleted their data; nor, once the room is for adults,
+   * who left under 18. Two with the same nickname are told apart by a number.
+   */
+  groupForTomorrow(playerId: string): readonly MemberForTomorrow[] {
+    const sender = this.#player(playerId);
+    const here = this.#players.filter((player) => player !== sender && !player.forgotten);
+    const identities = new Set(this.#players.map(({ identity }) => identity));
+    const gone = [...this.#pastPlayers].filter(([identity]) => !identities.has(identity));
+    const group = [
+      ...[sender, ...here].map(({ identity, nickname, avatar, underEighteen }) => ({
+        identity,
+        nickname,
+        avatar,
+        underEighteen,
+      })),
+      ...gone.map(([identity, player]) => ({ identity, ...player })),
+    ]
+      .filter(({ underEighteen }) => !(underEighteen && this.#settings.adultsOnly))
+      .slice(0, MAXIMUM_PLAYERS);
+    const nicknames = tellApart(group.map(({ nickname }) => nickname));
+    return group.map(({ identity, avatar }, index) => ({
+      identity,
+      nickname: nicknames[index] as string,
+      avatar,
+    }));
+  }
+
+  /** The sent game a player sent the group to go on tomorrow; null until one does. */
+  get gameForTomorrowId(): string | null {
+    return this.#gameForTomorrowId?.value ?? null;
+  }
+
+  /**
+   * A player still in the room sent the group the game for tomorrow, whose dilemmas no game of the
+   * room plays. That the game of the room has ended is up to the caller, which knows it.
+   */
+  sendGameForTomorrow(playerId: string, sentGameId: string, dilemmaIds: readonly string[]): void {
+    if (this.hasLeft(playerId)) throw new PlayerNotInRoomError(playerId);
+    this.#gameForTomorrowId = new IdVO(sentGameId);
+    for (const dilemmaId of dilemmaIds) this.#playedDilemmaIds.add(dilemmaId);
+    this.#version += 1;
+    this.#events.push(new GameForTomorrowSentEvent(this.id, this.#version));
   }
 
   /**
@@ -910,7 +1029,8 @@ export class Room {
   }
 
   /**
-   * From the lobby, who leaves is out of the room, with nothing kept of them, and may join again;
+   * From the lobby, who leaves is out of the room, with nothing kept of them but that they played
+   * in it before, if they did, and may join again;
    * the dilemma they chose stays without a chooser. If they were the host, the role passes to who
    * has been in the room longest; the last one to leave closes the room.
    */
@@ -1004,6 +1124,15 @@ export class Room {
       absentHostId: this.#absentHostId,
       leftPlayerIds: [...this.#leftPlayerIds],
       playedDilemmaIds: this.playedDilemmaIds,
+      pastPlayers: [...this.#pastPlayers].map(
+        ([identity, { nickname, avatar, underEighteen }]) => ({
+          identity,
+          nickname,
+          avatar: { face: avatar.face, hair: avatar.hair, color: avatar.color },
+          underEighteen,
+        }),
+      ),
+      gameForTomorrowId: this.gameForTomorrowId,
       lastConnectedAt: new Date(this.#lastConnectedAt),
       closedAt: this.#closedAt && new Date(this.#closedAt),
     };
@@ -1036,6 +1165,15 @@ export class Room {
     room.#absentHostId = snapshot.absentHostId;
     for (const playerId of snapshot.leftPlayerIds) room.#leftPlayerIds.add(playerId);
     for (const dilemmaId of snapshot.playedDilemmaIds) room.#playedDilemmaIds.add(dilemmaId);
+    for (const { identity, nickname, avatar, underEighteen } of snapshot.pastPlayers) {
+      room.#pastPlayers.set(identity, {
+        nickname,
+        avatar: new AvatarVO(avatar.face, avatar.hair, avatar.color),
+        underEighteen,
+      });
+    }
+    room.#gameForTomorrowId =
+      snapshot.gameForTomorrowId === null ? null : new IdVO(snapshot.gameForTomorrowId);
     room.#closedAt = snapshot.closedAt && new Date(snapshot.closedAt);
     return room;
   }

@@ -24,6 +24,8 @@ import {
   CreateRoomUseCase,
   ExpelPlayerUseCase,
   GetGameStateUseCase,
+  GoOnTomorrowUseCase,
+  GameForTomorrowSentEvent,
   GetRoomStateUseCase,
   HostChangedEvent,
   JoinRoomUseCase,
@@ -69,6 +71,7 @@ import {
   InMemoryNicknameReports,
   InMemoryGameRepository,
   InMemoryRoomRepository,
+  InMemorySentGameRepository,
   InMemorySealProvider,
   SequentialIdGenerator,
 } from '@thelever-app/game/in-memory';
@@ -77,6 +80,7 @@ import {
   type ChangeRoundsDto,
   type ChangeSettingsDto,
   ClientMessageDto,
+  GoOnTomorrowResponseDto,
   ServerMessageDto,
   SearchDilemmasResponseDto,
 } from '@thelever-app/protocol';
@@ -135,6 +139,7 @@ const SENT_AS_STATE = [
   ReadyToMoveOnChangedEvent,
   DilemmaLikedEvent,
   DilemmaUnlikedEvent,
+  GameForTomorrowSentEvent,
 ] as const;
 
 /** Who uses the screen in the simulation. */
@@ -204,6 +209,7 @@ export class SimulatedRoomConnection implements RoomConnection {
   readonly #repositories = {
     rooms: new InMemoryRoomRepository(),
     games: new InMemoryGameRepository(),
+    sentGames: new InMemorySentGameRepository(),
     dilemmas: new InMemoryDilemmaRepository(),
   };
   readonly #idGenerator = new SequentialIdGenerator();
@@ -224,7 +230,7 @@ export class SimulatedRoomConnection implements RoomConnection {
 
   private constructor(options: SimulatedRoomOptions) {
     this.#options = options;
-    const { rooms, games } = this.#repositories;
+    const { rooms, games, sentGames } = this.#repositories;
     const catalog = this.#catalog;
     const notifier = this.#notifier;
     const idGenerator = this.#idGenerator;
@@ -255,7 +261,23 @@ export class SimulatedRoomConnection implements RoomConnection {
       ),
       connectPlayer: new ConnectPlayerUseCase(rooms, notifier, idGenerator, clock),
       getRoomState: new GetRoomStateUseCase(rooms, catalog),
-      getGameState: new GetGameStateUseCase(rooms, games, catalog, likes),
+      getGameState: new GetGameStateUseCase(rooms, games, catalog, likes, sentGames),
+      goOnTomorrow: new GoOnTomorrowUseCase(
+        {
+          roomRepository: rooms,
+          gameRepository: games,
+          sentGameRepository: sentGames,
+          dilemmaCatalog: catalog,
+          notifier,
+          idGenerator,
+          linkIdGenerator: idGenerator,
+          randomness: MATH_RANDOMNESS,
+          clock,
+          usage: new InMemoryUsage(),
+        },
+        EXPLORATION_SLOTS,
+        CANDIDATES_PER_ROUND,
+      ),
       searchDilemmas: new SearchDilemmasUseCase(rooms, catalog),
       changeProfile: new ChangeProfileUseCase(rooms, notifier),
       changeSettings: new ChangeRoomSettingsUseCase(rooms, notifier),
@@ -387,6 +409,16 @@ export class SimulatedRoomConnection implements RoomConnection {
   close(): void {
     this.#timers.forEach(clearTimeout);
     this.#listeners.clear();
+  }
+
+  /** Sends the group the game to go on tomorrow; its link opens nothing, as there is no room server. */
+  async goOnTomorrow(deadlineText: string): Promise<GoOnTomorrowResponseDto> {
+    const { deadlineAt, ...sent } = await this.#useCases.goOnTomorrow.execute({
+      roomId: this.#roomId,
+      identity: SELF_IDENTITY,
+      deadlineText,
+    });
+    return GoOnTomorrowResponseDto.parse({ ...sent, deadlineAt: deadlineAt.toISOString() });
   }
 
   /** A page of the dilemmas of the catalog that suit the room, as the room server answers the search. */
@@ -681,6 +713,13 @@ export class SimulatedRoomConnection implements RoomConnection {
         history: game.history && {
           ...game.history,
           playedAt: game.history.playedAt.toISOString(),
+        },
+        gameForTomorrow: game.gameForTomorrow && {
+          ...game.gameForTomorrow,
+          sent: game.gameForTomorrow.sent && {
+            ...game.gameForTomorrow.sent,
+            deadlineAt: game.gameForTomorrow.sent.deadlineAt.toISOString(),
+          },
         },
         serverTime: BROWSER_CLOCK.now().toISOString(),
       };

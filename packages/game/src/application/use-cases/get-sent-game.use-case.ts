@@ -65,6 +65,11 @@ export interface GetSentGameOutput {
      */
     readonly dilemmasLeft: number | null;
   }[];
+  /**
+   * The free member whose nickname is kept for the device, which claims it without asking who it is;
+   * null for none.
+   */
+  readonly keptForYou: string | null;
   /** The member the device claimed; null until it claims one, and then it sees nothing else. */
   readonly you: {
     readonly memberId: string;
@@ -177,6 +182,7 @@ export class GetSentGameUseCase {
         finished: !missing.has(id),
         dilemmasLeft: member?.id === game.senderId ? game.dilemmasLeftOf(id) : null,
       })),
+      keptForYou: game.memberKeptFor(identity)?.id ?? null,
       you: member && (await this.#yourPart(game, member.id, language)),
       result: member && closed ? await this.#resultFor(game, member.id, identity, now) : null,
     };

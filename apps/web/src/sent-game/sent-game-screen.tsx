@@ -1,5 +1,5 @@
 import type { AvatarDto, ReportReasonDto, SentGameDto } from '@thelever-app/protocol';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { SelfPlayerIdProvider } from '../components/self-player.tsx';
@@ -47,7 +47,8 @@ type Load =
 
 /**
  * /sent/:sentGameId: the link of a sent game, the only key to it. The device chooses its nickname
- * once, answers each dilemma at its own pace, waits for the others, and sees the result once the
+ * once, or goes straight in with the one kept for it if it played in the room the game comes from,
+ * answers each dilemma at its own pace, waits for the others, and sees the result once the
  * game closes. It asks for the game again when it comes back to the screen, and every half minute.
  */
 export function SentGameScreen() {
@@ -71,17 +72,34 @@ export function SentGameScreen() {
   const [managing, setManaging] = useState(false);
   const [confirming, setConfirming] = useState<Managing>();
 
+  // Tried once for each game: if the nickname kept for the device could not be claimed, the player
+  // chooses. Whoever refreshes meanwhile waits for it.
+  const claimingKept = useRef<{ readonly sentGameId: string; readonly done: Promise<void> }>(null);
+  // The game, once the device has claimed the nickname kept for it, which it played with in a room.
+  const openGame = useCallback(async (): Promise<SentGameDto> => {
+    const opened = await api.sentGame(sentGameId, language);
+    const kept = opened.members.find(({ memberId }) => memberId === opened.keptForYou);
+    if (!kept) return opened;
+    if (claimingKept.current?.sentGameId !== sentGameId) {
+      claimingKept.current = {
+        sentGameId,
+        done: api.claimNickname(sentGameId, kept.memberId, kept.avatar).catch(() => undefined),
+      };
+    }
+    await claimingKept.current.done;
+    return api.sentGame(sentGameId, language);
+  }, [api, sentGameId, language]);
   // What the server says of the game now, as the screen shows it; nothing while it asks the access code.
   const fetchLoad = useCallback(
     (): Promise<Load | undefined> =>
-      withAccess(() => api.sentGame(sentGameId, language)).then(
+      withAccess(openGame).then(
         (game) => game && { status: 'loaded', game, now: serverClock(game.serverTime) },
         (failure: unknown) => ({
           status: 'failed',
           code: failure instanceof RoomApiError ? failure.code : undefined,
         }),
       ),
-    [api, sentGameId, language, withAccess],
+    [openGame, withAccess],
   );
   const refresh = useCallback(
     () =>

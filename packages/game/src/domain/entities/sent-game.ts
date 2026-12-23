@@ -48,6 +48,7 @@ import { AnswerVO, type AnswerProps, type Seal } from '../vos/answer.vo.ts';
 import { AvatarVO } from '@thelever-app/avatar';
 import { DilemmaVO } from '../vos/dilemma.vo.ts';
 import { IdVO } from '../vos/id.vo.ts';
+import { goesBy } from '../services/tell-apart.ts';
 import { genericNickname, NicknameVO } from '../vos/nickname.vo.ts';
 import {
   PlaySettingsVO,
@@ -148,6 +149,8 @@ export interface SentGameSnapshot {
     readonly sittingOut: boolean;
     /** Whether the sender took the member out, who sits out for good. */
     readonly takenOut: boolean;
+    /** Whose device the nickname is kept for, while nobody claims it; null for none. */
+    readonly keptFor: string | null;
     /** The avatar the device chose on claiming the nickname, over the one it was sent with. */
     readonly chosenAvatar: {
       readonly face: string;
@@ -165,6 +168,8 @@ interface MemberState {
   /** The one the device chose on claiming the nickname, which it shows instead; none until then. */
   chosenAvatar: AvatarVO | null;
   identity: IdVO | null;
+  /** Who the nickname is kept for until someone claims it (glossary, «Apodo reservado»). */
+  keptFor: IdVO | null;
   readonly optionOrders: Map<string, readonly string[]>;
   readonly answers: Map<string, AnswerVO>;
   readonly reports: Map<string, boolean>;
@@ -172,6 +177,15 @@ interface MemberState {
   sittingOut: boolean;
   /** Taken out by the sender: they sit out and cannot play again. */
   takenOut: boolean;
+}
+
+/** A member as the game is sent: claimed, kept for a device, or free. */
+interface NewMember {
+  readonly id: string;
+  readonly nickname: NicknameVO;
+  readonly avatar: AvatarVO;
+  readonly identity: string | null;
+  readonly keptFor: string | null;
 }
 
 /**
@@ -261,26 +275,102 @@ export class SentGame {
     },
     randomness: Randomness,
   ): SentGame {
-    const game = new SentGame(id, memberIds[0] as string, settings, dilemmas, at);
     const nicknames = SentGame.ensureCanBeSent({ sender, memberNicknames, settings });
-
     const worn: AvatarVO[] = [sender.avatar];
-    nicknames.forEach((nickname, index) => {
-      const avatar =
-        index === 0
-          ? sender.avatar
-          : pickOne(
-              AvatarVO.all().filter((candidate) => !worn.some((taken) => taken.equals(candidate))),
-              randomness,
-            );
-      if (index > 0) worn.push(avatar);
+    const members = nicknames.map((nickname, index): NewMember => {
       const memberId = memberIds[index] as string;
+      if (index === 0) {
+        const { avatar, identity } = sender;
+        return { id: memberId, nickname, avatar, identity, keptFor: null };
+      }
+      const avatar = pickOne(
+        AvatarVO.all().filter((candidate) => !worn.some((taken) => taken.equals(candidate))),
+        randomness,
+      );
+      worn.push(avatar);
+      return { id: memberId, nickname, avatar, identity: null, keptFor: null };
+    });
+    return SentGame.#deal({ id, members, settings, dilemmas, at }, randomness);
+  }
+
+  /**
+   * A player sends the game to those who played with them in a room, the sender first and claimed by
+   * their own device: each member with the nickname and the avatar they had there, and their nickname
+   * kept for the device they played with, which goes straight in. Nobody under 18 is among them in a
+   * game for adults, which is up to the room.
+   */
+  static sendToRoom(
+    {
+      id,
+      members,
+      settings,
+      dilemmas,
+      at,
+    }: {
+      readonly id: string;
+      /** The sender first, without two with the same nickname. */
+      readonly members: readonly {
+        readonly id: string;
+        readonly identity: string;
+        readonly nickname: string;
+        readonly avatar: AvatarVO;
+      }[];
+      readonly settings: SentGameSettings;
+      readonly dilemmas: readonly GameDilemma[];
+      readonly at: Date;
+    },
+    randomness: Randomness,
+  ): SentGame {
+    const [sender, ...others] = members.map(({ nickname }) => nickname);
+    const nicknames = SentGame.ensureCanBeSent({
+      sender: { nickname: sender ?? '', underEighteen: false },
+      memberNicknames: others,
+      settings,
+    });
+    return SentGame.#deal(
+      {
+        id,
+        members: members.map((member, index) => ({
+          id: member.id,
+          nickname: nicknames[index] as NicknameVO,
+          avatar: member.avatar,
+          identity: index === 0 ? member.identity : null,
+          keptFor: index === 0 ? null : member.identity,
+        })),
+        settings,
+        dilemmas,
+        at,
+      },
+      randomness,
+    );
+  }
+
+  /** Deals each member the options of each dilemma, and each dilemma with the gap its person. */
+  static #deal(
+    {
+      id,
+      members,
+      settings,
+      dilemmas,
+      at,
+    }: {
+      readonly id: string;
+      readonly members: readonly NewMember[];
+      readonly settings: SentGameSettings;
+      readonly dilemmas: readonly GameDilemma[];
+      readonly at: Date;
+    },
+    randomness: Randomness,
+  ): SentGame {
+    const game = new SentGame(id, (members[0] as NewMember).id, settings, dilemmas, at);
+    for (const { id: memberId, nickname, avatar, identity, keptFor } of members) {
       game.#members.set(memberId, {
         id: new IdVO(memberId).value,
         nickname,
         avatar,
         chosenAvatar: null,
-        identity: index === 0 ? new IdVO(sender.identity) : null,
+        identity: identity === null ? null : new IdVO(identity),
+        keptFor: keptFor === null ? null : new IdVO(keptFor),
         optionOrders: new Map(
           game.#dilemmas.map((dilemma) => [dilemma.dilemmaId, optionOrderFor(dilemma, randomness)]),
         ),
@@ -290,7 +380,7 @@ export class SentGame {
         sittingOut: false,
         takenOut: false,
       });
-    });
+    }
     game.#peopleInTheGap = peopleInTheGap(
       game.#dilemmas.filter(({ hasGap }) => hasGap).map(({ dilemmaId }) => dilemmaId),
       [...game.#members.keys()],
@@ -453,9 +543,19 @@ export class SentGame {
   }
 
   /**
-   * The device claims a free nickname, and that member is theirs from then on (glossary, «Elegir tu
-   * apodo»), with the avatar it chose or the one the member had; also once it has closed, to see its
-   * result. Nobody under 18 claims one in a game with dilemmas for adults.
+   * The member whose nickname is kept for the device, while nobody claimed it and the device claimed
+   * none (glossary, «Apodo reservado»); null for none.
+   */
+  memberKeptFor(identity: string): SentGameMember | null {
+    const member = this.#keptFor(identity);
+    return member && !this.memberOf(identity) ? this.#memberOf(member) : null;
+  }
+
+  /**
+   * The device claims a free nickname, also one kept for another device, and that member is theirs
+   * from then on (glossary, «Elegir tu apodo»), with the avatar it chose or the one the member had;
+   * also once it has closed, to see its result. Nobody under 18 claims one in a game with dilemmas
+   * for adults.
    */
   claim(memberId: string, identity: string, underEighteen: boolean, avatar?: AvatarVO): void {
     if (this.#settings.play.adultsOnly && underEighteen) throw new AdultsOnlySentGameError(this.id);
@@ -463,6 +563,8 @@ export class SentGame {
     const member = this.#stateOf(memberId);
     if (member.identity !== null) throw new MemberClaimedError(memberId);
     member.identity = new IdVO(identity);
+    member.keptFor = null;
+    this.#keepNothingFor(identity);
     if (avatar) member.chosenAvatar = avatar;
     this.#version += 1;
   }
@@ -824,30 +926,53 @@ export class SentGame {
   }
 
   /**
-   * A device signs in to an account: the member it claimed is of the account. Where the account
-   * already claimed one, nothing changes and it answers false: the account wins, and the device
-   * leaves as whoever deletes their data.
+   * A device signs in to an account: the member it claimed, or whose nickname is kept for it, is of
+   * the account. Where the account already claimed one, or has one kept and the device claimed none,
+   * nothing changes and it answers false: the account wins, and the device leaves as whoever deletes
+   * their data.
    */
   relink(from: string, into: string): boolean {
-    const member = [...this.#members.values()].find(
-      (candidate) => candidate.identity?.value === from,
-    );
-    if (!member || this.memberOf(into)) return false;
-    member.identity = new IdVO(into);
+    if (this.memberOf(into)) return false;
+    const claimed = [...this.#members.values()].find(({ identity }) => identity?.value === from);
+    const kept = this.#keptFor(from);
+    if (claimed) {
+      claimed.identity = new IdVO(into);
+      this.#keepNothingFor(into);
+    } else if (kept && !this.#keptFor(into)) {
+      kept.keptFor = new IdVO(into);
+    } else {
+      return false;
+    }
     this.#version += 1;
     return true;
   }
 
   /**
-   * Whoever is behind the device withdrew the game consent or deleted their data: the member is free
-   * again, as «Jugador N» like a forgotten player of a room, without their answers, nor what the
-   * others predicted about them.
+   * The team withdrew the nickname of whoever is behind the device: the member they claimed, or kept
+   * for them, takes the generic one if they go by it here, also with the number that tells them
+   * apart. Whether it did.
+   */
+  withdrawNickname(identity: string, nickname: string): boolean {
+    const member =
+      [...this.#members.values()].find((candidate) => candidate.identity?.value === identity) ??
+      this.#keptFor(identity);
+    if (!member || !goesBy(member.nickname, new NicknameVO(nickname))) return false;
+    member.nickname = this.#genericNicknameFor(member);
+    this.#version += 1;
+    return true;
+  }
+
+  /**
+   * Whoever is behind the device withdrew the game consent or deleted their data: the member, claimed
+   * or kept for them, is free again, as «Jugador N» like a forgotten player of a room, without their
+   * answers, nor what the others predicted about them.
    */
   forget(identity: string): void {
-    const member = [...this.#members.values()].find(
-      (candidate) => candidate.identity?.value === identity,
-    );
+    const member =
+      [...this.#members.values()].find((candidate) => candidate.identity?.value === identity) ??
+      this.#keptFor(identity);
     if (!member) return;
+    this.#keepNothingFor(identity);
     member.identity = null;
     member.nickname = this.#genericNicknameFor(member);
     member.answers.clear();
@@ -892,6 +1017,7 @@ export class SentGame {
         avatar: { face: member.avatar.face, hair: member.avatar.hair, color: member.avatar.color },
         sittingOut: member.sittingOut,
         takenOut: member.takenOut,
+        keptFor: member.keptFor?.value ?? null,
         chosenAvatar: member.chosenAvatar && {
           face: member.chosenAvatar.face,
           hair: member.chosenAvatar.hair,
@@ -928,6 +1054,7 @@ export class SentGame {
             member.chosenAvatar.color,
           ),
         identity: member.identity === null ? null : new IdVO(member.identity),
+        keptFor: member.keptFor === null ? null : new IdVO(member.keptFor),
         optionOrders: new Map(
           member.optionOrders.map(({ dilemmaId, optionOrder }) => [dilemmaId, [...optionOrder]]),
         ),
@@ -950,6 +1077,16 @@ export class SentGame {
       avatar: shownAvatar(member),
       identity: member.identity?.value ?? null,
     };
+  }
+
+  /** The free member whose nickname is kept for that device. */
+  #keptFor(identity: string): MemberState | undefined {
+    return [...this.#members.values()].find(({ keptFor }) => keptFor?.value === identity);
+  }
+
+  #keepNothingFor(identity: string): void {
+    const member = this.#keptFor(identity);
+    if (member) member.keptFor = null;
   }
 
   #ensureSender(memberId: string): void {

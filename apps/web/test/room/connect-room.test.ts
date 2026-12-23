@@ -37,6 +37,7 @@ function unusedApi(): RoomApi {
     discardMyDilemmaChanges: vi.fn(),
     deleteMyDilemma: vi.fn(),
     sendGame: vi.fn(),
+    goOnTomorrow: vi.fn(),
     previewSentGame: vi.fn(),
     yourSentGames: vi.fn(),
     sentGame: vi.fn(),

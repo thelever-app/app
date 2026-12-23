@@ -559,9 +559,6 @@ export interface RankedView {
 
 /** What a player sees at the end of the game. */
 export interface EndOfTheGameView {
-  /** By their nicknames. */
-  readonly stillInTheRoom: readonly string[];
-  readonly gone: readonly string[];
   /** The ranking of the game, as at the end of its results. */
   readonly ranking: readonly RankedView[];
   /** Every title of the game with who won it. */
@@ -1333,6 +1330,25 @@ export interface GameDriver {
   startRematch(player: string): Promise<void>;
   /** The players start the rematch from the end of the game at the same time. */
   startRematchTogether(players: readonly string[]): Promise<void>;
+  /**
+   * From the end of the game, `player` goes on tomorrow: they send the group the game, and share its
+   * link on the sheet that opens. It is then the sent game of the scenario.
+   */
+  goOnTomorrow(player: string): Promise<void>;
+  /** The players go on tomorrow at the same time, and each one shares the link they get. */
+  goOnTomorrowTogether(players: readonly string[]): Promise<void>;
+  /** The game for tomorrow, as the end of the game shows `viewer` it has been sent; none if not. */
+  gameForTomorrowSeenBy(viewer: string): Promise<GameForTomorrowView | undefined>;
+  /** `player` shares the link of the game for tomorrow, already sent: whether it leads to it. */
+  shareTheGameForTomorrow(player: string): Promise<boolean>;
+  /** The players of the game that ended, as the device of `viewer` has them. */
+  playersAtTheEndSeenBy(viewer: string): Promise<readonly PlayerAtTheEndView[]>;
+  /** The last game sent, as kept. */
+  lastSentGame(): Promise<SentGameKept>;
+  /** The nickname the sent game of the scenario keeps for the device of `user`; none if none. */
+  nicknameKeptFor(user: string): Promise<string | undefined>;
+  /** What the product analytics counted of the games `user` sent and of the links they shared. */
+  sentGamesCountedOf(user: string): Promise<SentGamesCounted>;
   /** From the end of the game, `player` goes back to the start, out of the room. */
   goHomeFromTheEnd(player: string): Promise<void>;
   /** Whether `user` is on the home screen, out of any room. */
@@ -2609,6 +2625,36 @@ export interface SentGameReminderView {
   readonly missing: readonly string[];
   readonly saysWhenItCloses: boolean;
   readonly leadsToTheSentGame: boolean;
+}
+
+/** A player of a game that has ended, and whether they have left the room. */
+export interface PlayerAtTheEndView extends PlayerView {
+  readonly left: boolean;
+}
+
+/** The game for tomorrow of a room, as the end of its game shows it once sent. */
+export interface GameForTomorrowView {
+  readonly sender: string;
+  /** Whether it says it was the player themselves who sent it. */
+  readonly sentByThem: boolean;
+}
+
+/** A sent game as kept: what it plays and until when. */
+export interface SentGameKept {
+  readonly ambience: Ambience | 'custom';
+  /** Where the dilemma of each round comes from, in order. */
+  readonly origins: readonly DilemmaOrigin[];
+  /** The ids of its dilemmas, in order. */
+  readonly dilemmas: readonly string[];
+  readonly deadlineHours: number;
+}
+
+/** What the product analytics counted of the sent games of a device. */
+export interface SentGamesCounted {
+  /** Of each game it sent, whether it comes from a room. */
+  readonly fromRoom: readonly boolean[];
+  /** How many times it shared the link of a game with its message. */
+  readonly invitationsShared: number;
 }
 
 /** A member of a sent game as kept. */

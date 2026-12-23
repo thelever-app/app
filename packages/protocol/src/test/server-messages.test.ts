@@ -30,6 +30,7 @@ const gameState = {
   ranking: null,
   results: null,
   history: null,
+  gameForTomorrow: null,
   inGame: true,
   hostId: 'player-1',
   serverTime: '2026-11-09T10:01:12.345Z',

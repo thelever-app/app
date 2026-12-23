@@ -54,7 +54,7 @@ export class PostgresSentGameRepository implements SentGameRepository {
       .selectFrom('sent_game_members')
       .select('sent_game_id')
       .distinct()
-      .where('identity', '=', identity)
+      .where((eb) => eb.or([eb('identity', '=', identity), eb('kept_for', '=', identity)]))
       .orderBy('sent_game_id')
       .execute();
     return rows.map(({ sent_game_id }) => sent_game_id);
@@ -159,6 +159,7 @@ async function save(db: Transaction<GameTables>, snapshot: SentGameSnapshot): Pr
         identity: member.identity,
         sitting_out: member.sittingOut,
         taken_out: member.takenOut,
+        kept_for: member.keptFor,
         chosen_avatar_face: member.chosenAvatar?.face ?? null,
         chosen_avatar_hair: member.chosenAvatar?.hair ?? null,
         chosen_avatar_color: member.chosenAvatar?.color ?? null,
@@ -303,6 +304,7 @@ function snapshotOf(row: SentGameRow): SentGameSnapshot {
         skipped: own.filter(({ skipped }) => skipped).map(({ dilemma_id }) => dilemma_id),
         sittingOut: member.sitting_out,
         takenOut: member.taken_out,
+        keptFor: member.kept_for,
         chosenAvatar:
           member.chosen_avatar_face === null ||
           member.chosen_avatar_hair === null ||

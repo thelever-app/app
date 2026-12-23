@@ -1,6 +1,9 @@
 import { NicknameMissingError } from '../errors/nickname-missing.error.ts';
 import type { DilemmaLanguage } from './room-settings.vo.ts';
 
+/** The longest nickname a player writes. */
+export const MAXIMUM_NICKNAME_LENGTH = 20;
+
 /** «Player», in the language of the room, for a nickname the team withdrew. */
 const GENERIC_NICKNAMES: Readonly<Record<DilemmaLanguage, string>> = {
   es: 'Jugador',

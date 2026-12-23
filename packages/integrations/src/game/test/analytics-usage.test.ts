@@ -60,6 +60,7 @@ describe('AnalyticsUsage with the sent games', () => {
       deadlineHours: 24,
       fromAnother: true,
       fromDilemma: null,
+      fromRoom: true,
     });
     await usage.record({ kind: 'sent-game-claimed', identity: 'luis', sentGameId: 'sent-1' });
     await usage.record({ kind: 'sent-game-finished', identity: 'luis', sentGameId: 'sent-1' });
@@ -90,9 +91,14 @@ describe('AnalyticsUsage with the sent games', () => {
       deadlineHours: 72,
       fromAnother: false,
       fromDilemma: 'room',
+      fromRoom: false,
     });
 
-    expect(recorded[0]?.fact).toMatchObject({ fromAnother: false, fromDilemma: 'room' });
+    expect(recorded[0]?.fact).toMatchObject({
+      fromAnother: false,
+      fromDilemma: 'room',
+      fromRoom: false,
+    });
   });
 
   it('keeps the digest of the id of the link, which ties the events together but never opens the game', async () => {

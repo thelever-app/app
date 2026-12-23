@@ -276,6 +276,31 @@ describe('the rounds over the room sockets', () => {
     expect(ended.stage).toEqual({ kind: 'ended', movedOnBy: states[1]!.playerId, step: null });
   });
 
+  it('should send the group one game for tomorrow, whoever asks for it, and show it to everyone', async () => {
+    // Arrange
+    server = await startRoomServer();
+    const { roomId, ana, luis, marta } = await anonymousGame(server);
+    const goOnTomorrow = (identity: string) =>
+      post(`${server!.http}/rooms/${roomId}/game-for-tomorrow`, identity, {
+        deadlineText: 'mañana a las 23:40',
+      });
+    luis.send({ type: 'reveal-early' });
+    await Promise.all([ana, luis, marta].map((client) => client.next('game-state')));
+    luis.send({ type: 'move-on', fromPosition: 0 });
+    luis.send({ type: 'move-on', fromPosition: 1 });
+    const ended = await stateWhere(ana, (state) => state.stage.kind === 'ended');
+
+    // Act
+    const [first, second] = await Promise.all([goOnTomorrow('luis'), goOnTomorrow('marta')]);
+
+    // Assert
+    expect(ended.gameForTomorrow).toMatchObject({ missingMembers: 0, sent: null });
+    expect(first?.sentGameId).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(second).toEqual(first);
+    const told = await stateWhere(ana, (state) => state.gameForTomorrow?.sent != null);
+    expect(told.gameForTomorrow?.sent).toEqual({ ...first, sentByYou: false, inGame: true });
+  });
+
   it('should send each player, once the rounds are over, the game as their history keeps it', async () => {
     // Arrange
     server = await startRoomServer();

@@ -106,6 +106,13 @@ export class StateSender {
           ...game.history,
           playedAt: game.history.playedAt.toISOString(),
         },
+        gameForTomorrow: game.gameForTomorrow && {
+          ...game.gameForTomorrow,
+          sent: game.gameForTomorrow.sent && {
+            ...game.gameForTomorrow.sent,
+            deadlineAt: game.gameForTomorrow.sent.deadlineAt.toISOString(),
+          },
+        },
         serverTime: now,
       });
       return 'sent';

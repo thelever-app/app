@@ -33,6 +33,7 @@ const GAME_STATE: GameStateDto = {
   readyToMoveOn: [],
   results: null,
   history: null,
+  gameForTomorrow: null,
   inGame: true,
   ranking: null,
   hostId: 'TestAnaId',

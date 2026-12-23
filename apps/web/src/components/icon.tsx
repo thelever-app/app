@@ -86,6 +86,7 @@ import warning from '@material-symbols/svg-500/rounded/warning-fill.svg?url';
 import ad from '@material-symbols/svg-500/rounded/ad-fill.svg?url';
 import autoDelete from '@material-symbols/svg-500/rounded/auto_delete-fill.svg?url';
 import cookie from '@material-symbols/svg-500/rounded/cookie-fill.svg?url';
+import eventUpcoming from '@material-symbols/svg-500/rounded/event_upcoming-fill.svg?url';
 import mobileArrowDown from '@material-symbols/svg-500/rounded/mobile_arrow_down.svg?url';
 import mobileArrowUpRight from '@material-symbols/svg-500/rounded/mobile_arrow_up_right-fill.svg?url';
 import notifications from '@material-symbols/svg-500/rounded/notifications-fill.svg?url';
@@ -175,6 +176,7 @@ const ICONS = {
   ad,
   autoDelete,
   cookie,
+  eventUpcoming,
   mobileArrowDown,
   publicOff,
   science,

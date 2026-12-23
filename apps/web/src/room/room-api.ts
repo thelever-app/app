@@ -26,6 +26,7 @@ import {
   type ReportSentDilemmaRequestDto,
   type SendGameRequestDto,
   type SendSignInLinkRequestDto,
+  GoOnTomorrowResponseDto,
   SendGameResponseDto,
   SentGameDto,
   YourSentGamesResponseDto,
@@ -221,6 +222,11 @@ export interface RoomApi {
   }): Promise<SearchDilemmasResponseDto>;
   /** Sends a game to the group: its link is the only key to it. */
   sendGame(request: SendGameRequestDto): Promise<SendGameResponseDto>;
+  /**
+   * Once the game of the room has ended, sends the group a game to go on tomorrow, with how this
+   * device says when it closes; or gets the one another player sent first.
+   */
+  goOnTomorrow(roomId: string, deadlineText: string): Promise<GoOnTomorrowResponseDto>;
   /** Who sent a game, for the welcome of a device that opens its link before its first access. */
   previewSentGame(sentGameId: string): Promise<SentGamePreviewResponseDto>;
   /** The sent games where this device claimed a member, as the home lists them. */
@@ -250,7 +256,7 @@ export interface RoomApi {
   skipSentDilemma(sentGameId: string, dilemmaId: string): Promise<void>;
   /** «Buen dilema» on the reveal at that position, or takes it back. */
   likeSentDilemma(sentGameId: string, position: number, liked: boolean): Promise<void>;
-  /** The member shared a reminder, or that the result is ready. */
+  /** The member shared its link, a reminder, or that the result is ready. */
   shareSentGame(sentGameId: string, what: ShareSentGameRequestDto['what']): Promise<void>;
   /** Anyone sends the web form of illegal content, without the first access. */
   sendIllegalContentNotice(notice: IllegalContentNoticeRequestDto): Promise<void>;
@@ -475,6 +481,13 @@ export function httpRoomApi({
       return call('GET', `/dilemmas-to-send?${query.toString()}`, SearchDilemmasResponseDto);
     },
     sendGame: (request) => call('POST', '/sent-games', SendGameResponseDto, request),
+    goOnTomorrow: (roomId, deadlineText) =>
+      call(
+        'POST',
+        `/rooms/${encodeURIComponent(roomId)}/game-for-tomorrow`,
+        GoOnTomorrowResponseDto,
+        { deadlineText },
+      ),
     previewSentGame: (sentGameId) =>
       call(
         'GET',

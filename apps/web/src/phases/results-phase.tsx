@@ -4,7 +4,7 @@ import { FooterBack } from '../components/footer-back.tsx';
 import { GroupProgressSheet } from '../components/group-progress-sheet.tsx';
 import { MoveOnButton } from '../components/move-on-button.tsx';
 import { isAnonymous } from '../components/players.ts';
-import { EndScreen } from '../results/end-screen.tsx';
+import { RoomEndScreen } from '../results/room-end-screen.tsx';
 import { KnowsScreen } from '../results/knows-screen.tsx';
 import { RankingScreen } from '../results/ranking-screen.tsx';
 import { ResultsHeader } from '../results/results-header.tsx';
@@ -18,7 +18,7 @@ import type { PlayState } from '../game/play-state.ts';
 import styles from '../results/results.module.css';
 import { useGame } from '../room/room-provider.tsx';
 import { useGoHome } from '../navigation/app-history.ts';
-import { useNavigate } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import type { SendDilemma } from '../sent-game/send-screen.tsx';
 
@@ -35,6 +35,7 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   const { t } = useTranslation();
   const goHome = useGoHome();
   const navigate = useNavigate();
+  const { roomId = '' } = useParams();
   const { game, send } = useGame();
   const [isGroupOpen, setIsGroupOpen] = useState(false);
   const step = game.stage.step ?? 0;
@@ -68,7 +69,8 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   };
   if (game.stage.kind === 'ended' && !reviewing) {
     return (
-      <EndScreen
+      <RoomEndScreen
+        roomId={roomId}
         game={game}
         onLeave={leave}
         onRematch={() => send({ type: 'start-rematch' })}
