@@ -139,6 +139,7 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
             ref={filtersButton}
             filters={filters}
             total={search.status === 'found' ? search.total : undefined}
+            onOpen={() => setSorting(false)}
             onChange={(changed) => changeView({ filters: changed })}
           />
           <button

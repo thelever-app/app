@@ -396,6 +396,18 @@ describe('CatalogScreen filters', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('should close the menu of the order when the filters open', async () => {
+    // Arrange
+    const { t, openFilters } = await renderCatalog();
+    fireEvent.click(await screen.findByRole('button', { name: t('catalog.order.best') }));
+
+    // Act
+    await openFilters();
+
+    // Assert
+    expect(screen.queryByRole('menu', { hidden: true })).toBeNull();
+  });
+
   it('should show each filter over the list, and take away the one the player removes', async () => {
     // Arrange
     const { t, searchCatalog, openFilters } = await renderCatalog();

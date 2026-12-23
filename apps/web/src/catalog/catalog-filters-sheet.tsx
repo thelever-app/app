@@ -21,6 +21,7 @@ interface CatalogFiltersSheetProps {
   readonly filters: CatalogFilters;
   /** How many dilemmas match them; none while it is being searched. */
   readonly total: number | undefined;
+  readonly onOpen: () => void;
   readonly onChange: (filters: CatalogFilters) => void;
 }
 
@@ -28,7 +29,13 @@ interface CatalogFiltersSheetProps {
  * «Filtros», with how many are set, and the sheet it opens. Each filter searches as it is chosen,
  * so the way on says how many dilemmas there are to see. Whoever is under 18 has no tone to choose.
  */
-export function CatalogFiltersSheet({ ref, filters, total, onChange }: CatalogFiltersSheetProps) {
+export function CatalogFiltersSheet({
+  ref,
+  filters,
+  total,
+  onOpen,
+  onChange,
+}: CatalogFiltersSheetProps) {
   const { t } = useTranslation();
   const underEighteen = useUnderEighteen();
   const unplayedId = useId();
@@ -36,7 +43,7 @@ export function CatalogFiltersSheet({ ref, filters, total, onChange }: CatalogFi
   const count = appliedFilters(filters).length;
 
   return (
-    <Dialog.Root>
+    <Dialog.Root onOpenChange={(open) => open && onOpen()}>
       <Dialog.Trigger ref={ref} className={styles.open} data-applied={count > 0 || undefined}>
         <Icon name="tune" size={20} />
         {t('catalog.filters.title')}
