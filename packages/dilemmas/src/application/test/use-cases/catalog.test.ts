@@ -192,19 +192,64 @@ describe('ExploreCatalogUseCase', () => {
     expect(page.categories).toBe(2);
   });
 
-  it('should give the dilemmas in exploration, the newest first', async () => {
+  it('should give the same dilemmas in the newest, the last created first', async () => {
+    // Arrange
+    const { explore, played } = await setUp(
+      dilemma('dlm-1'),
+      dilemma('dlm-2'),
+      dilemma('dlm-3'),
+      dilemma('dlm-4', { status: 'in-exploration' }),
+    );
+    played.likesAndAnswers.set('dlm-1', { gameLikes: 10, catalogLikes: 0, answers: 10 });
+
+    // Act
+    const best = await explore.execute({ ...IN_SPANISH, order: 'best' });
+    const newest = await explore.execute({ ...IN_SPANISH, order: 'newest' });
+
+    // Assert
+    expect(best.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['dlm-1', 'dlm-2', 'dlm-3']);
+    expect(newest.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['dlm-3', 'dlm-2', 'dlm-1']);
+    expect(newest.total).toBe(best.total);
+  });
+
+  it('should give only the dilemmas of the filters the player put', async () => {
     // Arrange
     const { explore } = await setUp(
-      dilemma('TestOlder', { status: 'in-exploration' }),
-      dilemma('TestNewer', { status: 'in-exploration' }),
-      dilemma('TestInCatalog'),
+      dilemma('dlm-1', { category: 'loyalty' }),
+      dilemma('dlm-2', { category: 'justice', minimumAge: 18 }),
+      dilemma('dlm-3', { category: 'loyalty', minimumAge: 18, compromising: true }),
+      dilemma('dlm-4', { category: 'loyalty', minimumAge: 18 }),
+      dilemma('dlm-5', { minimumAge: 18 }),
     );
 
     // Act
-    const { dilemmas } = await explore.execute({ ...IN_SPANISH, order: 'newest' });
+    const page = await explore.execute({
+      ...IN_SPANISH,
+      order: 'best',
+      categories: ['loyalty', 'justice'],
+      content: { age: 'adults-only', compromising: 'no' },
+      playedIds: ['dlm-4'],
+    });
 
     // Assert
-    expect(dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['TestNewer', 'TestOlder']);
+    expect(page.dilemmas.map(({ dilemmaId }) => dilemmaId)).toEqual(['dlm-2']);
+    expect(page.total).toBe(1);
+  });
+
+  it('should give no dilemma for adults to someone under 18, even if they ask only for those', async () => {
+    // Arrange
+    const { explore } = await setUp(dilemma('dlm-1'), dilemma('dlm-2', { minimumAge: 18 }));
+
+    // Act
+    const page = await explore.execute({
+      ...IN_SPANISH,
+      underEighteen: true,
+      order: 'newest',
+      content: { age: 'adults-only', compromising: 'any' },
+    });
+
+    // Assert
+    expect(page).toEqual({ dilemmas: [], total: 0, categories: 0 });
   });
 
   it('should give what a row shows of each dilemma, compromising ones included, with its marks for the player', async () => {
@@ -344,13 +389,13 @@ describe('ExploreCatalogUseCase', () => {
   it('should go on in the newest from where the page before ended', async () => {
     // Arrange
     const { explore, repository } = await setUp(
-      dilemma('dlm-1', { status: 'in-exploration' }),
-      dilemma('dlm-2', { status: 'in-exploration' }),
-      dilemma('dlm-3', { status: 'in-exploration' }),
+      dilemma('dlm-1'),
+      dilemma('dlm-2'),
+      dilemma('dlm-3'),
     );
     const first = await explore.execute({ ...IN_SPANISH, order: 'newest', size: 2 });
     const [, last] = first.dilemmas;
-    await repository.save(dilemma(last!.dilemmaId, { status: 'in-catalog' }));
+    await repository.save(dilemma(last!.dilemmaId, { status: 'withdrawn' }));
 
     // Act
     const second = await explore.execute({

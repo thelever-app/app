@@ -59,7 +59,7 @@ const BEST: CatalogCriteria = {
   maximumMinimumAge: 18,
   order: 'best',
 };
-const NEWEST: CatalogCriteria = { ...BEST, status: 'in-exploration', order: 'newest' };
+const NEWEST: CatalogCriteria = { ...BEST, order: 'newest' };
 const ALL = { size: 100 };
 
 /** What the catalog reads, and how a test gives a dilemma its likes and answers, once each. */
@@ -176,9 +176,9 @@ export function describeCatalogQueriesContract(
     it('should give the last created first in the newest', async () => {
       // Arrange
       const { queries } = await saved(
-        dilemma('dlm-1', { status: 'in-exploration' }),
-        dilemma('dlm-2', { status: 'in-exploration' }),
-        dilemma('dlm-3'),
+        dilemma('dlm-1'),
+        dilemma('dlm-2'),
+        dilemma('dlm-3', { status: 'in-exploration' }),
       );
 
       // Act & Assert
@@ -244,6 +244,102 @@ export function describeCatalogQueriesContract(
       expect(await idsOf(queries, { ...BEST, categories: [] })).toEqual([]);
     });
 
+    it('should give only those from 16 or only those for adults, as asked', async () => {
+      // Arrange
+      const { queries } = await saved(
+        dilemma('dlm-1'),
+        dilemma('dlm-2', { minimumAge: 18 }),
+        dilemma('dlm-3', { minimumAge: 18, compromising: true }),
+      );
+      const ofAge = (age: 'any' | 'from-16' | 'adults-only'): CatalogCriteria => ({
+        ...BEST,
+        content: { age, compromising: 'any' },
+      });
+
+      // Act & Assert
+      expect(await idsOf(queries, ofAge('any'))).toEqual(['dlm-1', 'dlm-2', 'dlm-3']);
+      expect(await idsOf(queries, ofAge('from-16'))).toEqual(['dlm-1']);
+      expect(await idsOf(queries, ofAge('adults-only'))).toEqual(['dlm-2', 'dlm-3']);
+      expect(await idsOf(queries, { ...ofAge('adults-only'), maximumMinimumAge: 16 })).toEqual([]);
+    });
+
+    it('should leave out the compromising ones or give only them, as their original is now', async () => {
+      // Arrange
+      const { queries } = await saved(
+        dilemma('dlm-1'),
+        dilemma('dlm-2', { compromising: true }),
+        dilemma('dlm-3', { language: 'en', compromising: true }),
+        dilemma('dlm-3-es', { translationOf: 'dlm-3' }),
+      );
+      const compromising = (asked: 'any' | 'no' | 'yes'): CatalogCriteria => ({
+        ...BEST,
+        content: { age: 'any', compromising: asked },
+      });
+
+      // Act & Assert
+      expect(await idsOf(queries, compromising('any'))).toEqual(['dlm-1', 'dlm-2', 'dlm-3-es']);
+      expect(await idsOf(queries, compromising('no'))).toEqual(['dlm-1']);
+      expect(await idsOf(queries, compromising('yes'))).toEqual(['dlm-2', 'dlm-3-es']);
+    });
+
+    it('should leave out those played, in any of their languages and whatever became of them', async () => {
+      // Arrange
+      const { queries } = await saved(
+        dilemma('dlm-1'),
+        dilemma('dlm-2'),
+        dilemma('dlm-3'),
+        dilemma('dlm-3-en', { language: 'en', translationOf: 'dlm-3', status: 'withdrawn' }),
+        dilemma('dlm-4', { language: 'en' }),
+        dilemma('dlm-4-es', { translationOf: 'dlm-4' }),
+        dilemma('dlm-4-fr', { language: 'fr', translationOf: 'dlm-4' }),
+      );
+      const unplayed = (...playedIds: string[]): CatalogCriteria => ({ ...BEST, playedIds });
+
+      // Act & Assert
+      expect(await idsOf(queries, unplayed())).toEqual(['dlm-1', 'dlm-2', 'dlm-3', 'dlm-4-es']);
+      expect(await idsOf(queries, unplayed('dlm-1', 'TestUnknown'))).toEqual([
+        'dlm-2',
+        'dlm-3',
+        'dlm-4-es',
+      ]);
+      expect(await idsOf(queries, unplayed('dlm-3-en', 'dlm-4-fr'))).toEqual(['dlm-1', 'dlm-2']);
+      expect(await idsOf(queries, { ...unplayed('dlm-4-es'), language: 'en' })).toEqual([]);
+    });
+
+    it('should count only those that match every filter, and page them in both orders', async () => {
+      // Arrange
+      const { queries } = await saved(
+        dilemma('dlm-1', { category: 'loyalty' }),
+        dilemma('dlm-2', { category: 'justice' }),
+        dilemma('dlm-3', { category: 'loyalty', compromising: true }),
+        dilemma('dlm-4', { category: 'loyalty', minimumAge: 18 }),
+        dilemma('dlm-5', { category: 'loyalty' }),
+        dilemma('dlm-6'),
+      );
+      const filtered = {
+        categories: ['loyalty', 'justice'],
+        content: { age: 'from-16', compromising: 'no' },
+        playedIds: ['dlm-5'],
+      } as const;
+
+      for (const [order, ids] of [
+        [BEST, ['dlm-1', 'dlm-2']],
+        [NEWEST, ['dlm-2', 'dlm-1']],
+      ] as const) {
+        // Act
+        const first = await queries.explore({ ...order, ...filtered }, { size: 1 });
+        const second = await queries.explore(
+          { ...order, ...filtered },
+          { size: 1, after: first.next! },
+        );
+
+        // Assert
+        expect([...first.summaries, ...second.summaries].map(({ id }) => id)).toEqual(ids);
+        expect(first).toMatchObject({ total: 2, categories: 2 });
+        expect(second.next).toBeUndefined();
+      }
+    });
+
     it('should say in every page how many match and of how many categories, even in an empty one', async () => {
       // Arrange
       const { queries, repository } = await saved(
@@ -307,11 +403,7 @@ export function describeCatalogQueriesContract(
 
     it('should go on in the newest after a place without a number', async () => {
       // Arrange
-      const { queries } = await saved(
-        dilemma('dlm-1', { status: 'in-exploration' }),
-        dilemma('dlm-2', { status: 'in-exploration' }),
-        dilemma('dlm-3', { status: 'in-exploration' }),
-      );
+      const { queries } = await saved(dilemma('dlm-1'), dilemma('dlm-2'), dilemma('dlm-3'));
       const { summaries } = await queries.explore(NEWEST, { size: 1 });
       const [last] = summaries;
 

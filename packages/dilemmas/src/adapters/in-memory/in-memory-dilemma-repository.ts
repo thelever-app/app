@@ -2,6 +2,7 @@ import { InvalidPageError } from '../../application/errors/invalid-page.error.ts
 import type {
   CandidateCriteria,
   DilemmaCandidate,
+  DilemmaContent,
   DilemmaCriteria,
   DilemmaPage,
   DilemmaQueries,
@@ -161,10 +162,8 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
 
   async candidatesOf(criteria: CandidateCriteria): Promise<DilemmaCandidate[]> {
     const drawable = (await this.#matching(criteria))
-      .filter(
-        ({ compromising }) =>
-          criteria.content.compromising === 'any' ||
-          compromising === (criteria.content.compromising === 'yes'),
+      .filter(({ dilemma, compromising }) =>
+        hasContent({ minimumAge: dilemma.minimumAge, compromising }, criteria.content),
       )
       .map(({ dilemma }) => ({
         id: dilemma.id,
@@ -174,11 +173,7 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
         hasGap: hasGapIn(dilemma),
       }))
       .filter(
-        ({ id, hasGap, minimumAge }) =>
-          (criteria.includeGap || !hasGap) &&
-          (criteria.content.age === 'any' ||
-            minimumAge === (criteria.content.age === 'adults-only' ? 18 : 16)) &&
-          !criteria.excludedIds.includes(id),
+        ({ id, hasGap }) => (criteria.includeGap || !hasGap) && !criteria.excludedIds.includes(id),
       );
     const playedBy = new Map(
       criteria.playedBy.map(({ dilemmaId, players }) => [dilemmaId, players]),
@@ -252,6 +247,17 @@ export class InMemoryDilemmaRepository implements DilemmaRepository, DilemmaQuer
     ranked.sort((a, b) => byRank(a.rank, b.rank));
     return ranked;
   }
+}
+
+/** Whether a dilemma, compromising or not now, is of the content asked. */
+export function hasContent(
+  { minimumAge, compromising }: Pick<DilemmaSummary, 'minimumAge' | 'compromising'>,
+  content: DilemmaContent,
+): boolean {
+  return (
+    (content.age === 'any' || minimumAge === (content.age === 'adults-only' ? 18 : 16)) &&
+    (content.compromising === 'any' || compromising === (content.compromising === 'yes'))
+  );
 }
 
 interface Rank {
