@@ -8,7 +8,12 @@ import sheet from '../components/sheet.module.css';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { codeOf } from '../screens/room-error.ts';
 import { sentGameLink } from '../sent-game/sent-game-paths.ts';
-import { deadlineTextOf, inviteOf, shareWithLink } from '../sent-game/share-sent-game.ts';
+import {
+  deadlineTextOf,
+  inviteOf,
+  shareWithLink,
+  wasShared,
+} from '../sent-game/share-sent-game.ts';
 import { whenOf, whenPartsOf } from '../sent-game/when.ts';
 import styles from './go-on-tomorrow-sheet.module.css';
 
@@ -80,7 +85,7 @@ function GoOnTomorrow({ roomId, tomorrow }: Pick<GoOnTomorrowSheetProps, 'roomId
       sentGameLink(game.sentGameId),
     );
     if (shared === 'copied') setCopied(true);
-    if (shared === 'dismissed' || shared === 'refused') return;
+    if (!wasShared(shared)) return;
     // Only the analytics count it: nothing on the screen waits for it.
     void api.shareSentGame(game.sentGameId, 'invitation').catch(() => undefined);
   };

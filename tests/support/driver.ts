@@ -1,3 +1,4 @@
+import type { AnalyticsFact } from '@thelever-app/analytics/published';
 import type { MinimumAge } from '@thelever-app/dilemmas';
 import type {
   Ambience,
@@ -316,6 +317,9 @@ export interface HomeDilemmasView {
   /** Whether it shows the row to create a dilemma. */
   readonly create: boolean;
 }
+
+/** The kinds of facts the product analytics keeps. */
+export type AnalyticsEventKind = AnalyticsFact['kind'];
 
 /** A dilemma of the catalog, as a row of the catalog shows it and the room server sent it. */
 export interface CatalogRowView {
@@ -1393,6 +1397,11 @@ export interface GameDriver {
   installFromTheEndOfTheGame(user: string): Promise<void>;
   /** What the product analytics counted of the offer to install TheLever to `user`, in order. */
   installOffersCountedOf(user: string): Promise<readonly ('offered' | 'accepted')[]>;
+  /** The facts of those kinds the product analytics keeps of `user`, whole, in the order they happened. */
+  factsCountedOf(
+    user: string,
+    kinds: readonly AnalyticsEventKind[],
+  ): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** `host` restarts the game in progress from the menu of the game, and confirms it. */
   restartGame(host: string): Promise<void>;
   /** Whether `player` is offered to restart the game in progress. */
@@ -1551,6 +1560,8 @@ export interface GameDriver {
    * predicting that half the world voted the same: whether the app took the vote.
    */
   voteAloneFromTheCatalog(player: string, dilemmaId: string): Promise<boolean>;
+  /** `player` opens the catalog, a dilemma of its list, and goes back to the list. Only on screen. */
+  comeBackToTheCatalogFromADilemma(player: string): Promise<void>;
   /** `player` reports that dilemma from its detail in the catalog as confusing. */
   reportFromTheCatalog(player: string, dilemmaId: string): Promise<ReportedDilemma>;
   /** After which dilemmas of the first page of the catalog `player` browses, in that order, a banner ad is. Only on screen. */

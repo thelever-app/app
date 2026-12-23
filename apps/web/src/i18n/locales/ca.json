@@ -1248,7 +1248,7 @@
     "game": "Permís del joc",
     "gameOn": "Necessari per jugar. Els teus vots es veuen en la revelació i es guarden fins a 24 h, excepte el teu historial.",
     "analytics": "Anàlisi d’ús",
-    "analyticsOn": "Comptem partides i visites, mai els teus vots.",
+    "analyticsOn": "Mesurem com fas servir l’app, però no què votes.",
     "analyticsOff": "T’hi has oposat, així que no comptem res teu.",
     "cookies": "Galetes i anuncis",
     "cookiesText": "Quines galetes permets i si els anuncis es personalitzen.",

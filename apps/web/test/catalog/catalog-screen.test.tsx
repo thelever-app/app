@@ -68,6 +68,20 @@ const DETAIL: CatalogDilemmaResponseDto = {
 const ADS = { client: 'ca-pub-123', slot: '456' };
 
 describe('CatalogScreen', () => {
+  it('should tell the room server that the player opened the catalog', async () => {
+    // Arrange
+    const catalogOpened = vi.fn(async () => {});
+
+    // Act
+    await renderAtRoute(<CatalogScreen />, {
+      api: fakeRoomApi({ catalogOpened, searchCatalog: vi.fn(async () => page([row(1)])) }),
+    });
+
+    // Assert
+    expect(await screen.findByText('TestText1')).toBeDefined();
+    expect(catalogOpened).toHaveBeenCalledOnce();
+  });
+
   it('should show the shape of the rows while the first page comes', async () => {
     // Act
     await renderAtRoute(<CatalogScreen />, {

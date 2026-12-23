@@ -28,7 +28,7 @@ import { SentGameResult } from './sent-game-result.tsx';
 import { CloseNowDialog, ManageSheet, TakeOutDialog } from './manage-sheet.tsx';
 import { closingOf, eyebrowOf, SentStatusHeader } from './sent-status.tsx';
 import { type ClaimedSentGame, isClaimed } from './sent-game-view.ts';
-import { shareWithLink } from './share-sent-game.ts';
+import { shareWithLink, wasShared } from './share-sent-game.ts';
 import { serverClock, whenOf } from './when.ts';
 import { useGoHome } from '../navigation/app-history.ts';
 
@@ -177,7 +177,9 @@ export function SentGameScreen() {
   const you = game.members.find(({ memberId }) => memberId === game.you.memberId)!;
   const share = (text: string, what?: 'reminder' | 'result') =>
     shareWithLink(text, link).then((shared) => {
-      if (what) void api.shareSentGame(sentGameId, what).catch(() => undefined);
+      if (what && wasShared(shared)) {
+        void api.shareSentGame(sentGameId, what).catch(() => undefined);
+      }
       return shared;
     });
   const shareLink = () => share(t('sentGame.share.result', { sender: game.sender.nickname }));

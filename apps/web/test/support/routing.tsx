@@ -74,6 +74,7 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     dailyReminderOpened: unexpected('dailyReminderOpened'),
     giveFeedback: unexpected('giveFeedback'),
     feedbackOffered: unexpected('feedbackOffered'),
+    catalogOpened: async () => {},
     installOffered: unexpected('installOffered'),
     installAccepted: unexpected('installAccepted'),
     foundLeague: unexpected('foundLeague'),

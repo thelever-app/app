@@ -1248,7 +1248,7 @@
     "game": "Autorisation du jeu",
     "gameOn": "Nécessaire pour jouer. Tes votes s’affichent lors de la révélation et sont gardés jusqu’à 24 h, sauf ton historique.",
     "analytics": "Analyse d’utilisation",
-    "analyticsOn": "Nous comptons les parties et les visites, jamais tes votes.",
+    "analyticsOn": "Nous mesurons comment tu utilises l’app, mais pas ce que tu votes.",
     "analyticsOff": "Tu t’y es opposé·e, donc nous ne comptons rien de toi.",
     "cookies": "Cookies et publicités",
     "cookiesText": "Les cookies que tu autorises et si les publicités sont personnalisées.",

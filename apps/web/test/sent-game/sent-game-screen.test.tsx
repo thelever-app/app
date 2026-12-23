@@ -1,5 +1,5 @@
 import type { SentGameDto } from '@thelever-app/protocol';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoomApiError } from '../../src/room/room-api.ts';
 import { SentGameScreen } from '../../src/sent-game/sent-game-screen.tsx';
@@ -672,6 +672,32 @@ describe('SentGameScreen', () => {
       /^Faltan Ana y Marta por votar la partida de Ana\. Cierra .+\n.+\/sent\/test-sent-game-id$/,
     );
     expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeDefined();
+  });
+
+  it('should not count the reminder when the member closes the share sheet', async () => {
+    // Arrange
+    const share = vi.fn(() => Promise.reject(new DOMException('Share canceled', 'AbortError')));
+    vi.stubGlobal('navigator', { ...navigator, share });
+    const shareSentGame = vi.fn(async () => {});
+    const luis = asLuis();
+    const finished: SentGameDto = {
+      ...luis,
+      members: luis.members.map((member) =>
+        member.memberId === 'test-luis' ? { ...member, finished: true } : member,
+      ),
+      you: { ...luis.you!, nextPosition: null },
+    };
+    const { rendered } = openLink([finished], { shareSentGame });
+    await rendered;
+    await screen.findByRole('heading', { name: 'Has terminado' });
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Recordar al grupo' }));
+
+    // Assert
+    await waitFor(() => expect(share).toHaveBeenCalledOnce());
+    await act(async () => {});
+    expect(shareSentGame).not.toHaveBeenCalled();
   });
 
   it('should tell whoever closed the game to tell the group before seeing the result', async () => {

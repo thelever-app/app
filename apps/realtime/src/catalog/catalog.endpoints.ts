@@ -1,3 +1,4 @@
+import type { RecordAnalyticsEvent } from '@thelever-app/analytics/published';
 import type { ExploreCatalogUseCase, GetCatalogDilemmaUseCase } from '@thelever-app/dilemmas';
 import type {
   LikeFromCatalogUseCase,
@@ -92,6 +93,33 @@ export class SearchCatalogEndpoint implements HttpEndpoint {
       ...(after !== undefined && { after }),
     });
     res.status(200).json(ExploreCatalogResponseDto.parse(page));
+  }
+}
+
+/**
+ * POST /catalog/opened: the player opened the catalog, which product analytics counts, unless they
+ * object to it. The device says it, once each time: every page, search and order asks for the
+ * catalog again, and the home asks for it too.
+ */
+export class CatalogOpenedEndpoint implements HttpEndpoint {
+  readonly method = 'post';
+  readonly path = '/catalog/opened';
+  readonly authenticated = true;
+  readonly perIdentityPerMinute = 10;
+  readonly #recordAnalyticsEvent: RecordAnalyticsEvent;
+  readonly #runCommand: RunCommand;
+
+  constructor(recordAnalyticsEvent: RecordAnalyticsEvent, runCommand: RunCommand) {
+    this.#recordAnalyticsEvent = recordAnalyticsEvent;
+    this.#runCommand = runCommand;
+  }
+
+  async handle(_req: Request, res: Response): Promise<void> {
+    const identity = identityOf(res);
+    await this.#runCommand(() =>
+      this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'catalog-opened' } }),
+    );
+    res.status(204).end();
   }
 }
 

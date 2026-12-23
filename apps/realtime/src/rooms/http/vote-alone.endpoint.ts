@@ -1,15 +1,19 @@
+import type { RecordAnalyticsEvent } from '@thelever-app/analytics/published';
 import type { VoteAloneUseCase } from '@thelever-app/dilemmas';
 import type { SealProvider } from '@thelever-app/game';
 import { VoteAloneQueryDto, VoteAloneRequestDto } from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
+import { recordFact } from '../../analytics/record-fact.ts';
 import { identityOf } from '../../http/authentication.ts';
 import type { HttpEndpoint } from '../../http/http-endpoint.ts';
 import { parseBody } from '../../http/parse-body.ts';
+import type { RunCommand } from '../run-command.ts';
 
 /**
  * POST /dilemmas/:publicId/vote: the caller votes alone the dilemma a link of the public web led
  * to, for its world result: once per version, already-voted the second time. With `for=catalog`,
- * one the catalog shows, as its preview: the seal tells whether the caller is under 18.
+ * one the catalog shows, as its preview: the seal tells whether the caller is under 18, and the
+ * product analytics counts that they voted alone in the catalog.
  */
 export class VoteAloneEndpoint implements HttpEndpoint {
   readonly method = 'post';
@@ -17,10 +21,19 @@ export class VoteAloneEndpoint implements HttpEndpoint {
   readonly authenticated = true;
   readonly #voteAlone: VoteAloneUseCase;
   readonly #sealProvider: SealProvider;
+  readonly #recordAnalyticsEvent: RecordAnalyticsEvent;
+  readonly #runCommand: RunCommand;
 
-  constructor(voteAlone: VoteAloneUseCase, sealProvider: SealProvider) {
+  constructor(
+    voteAlone: VoteAloneUseCase,
+    sealProvider: SealProvider,
+    recordAnalyticsEvent: RecordAnalyticsEvent,
+    runCommand: RunCommand,
+  ) {
     this.#voteAlone = voteAlone;
     this.#sealProvider = sealProvider;
+    this.#recordAnalyticsEvent = recordAnalyticsEvent;
+    this.#runCommand = runCommand;
   }
 
   async handle(req: Request, res: Response): Promise<void> {
@@ -35,6 +48,12 @@ export class VoteAloneEndpoint implements HttpEndpoint {
         fromCatalog: { underEighteen: (await this.#sealProvider.sealFor(identity)).underEighteen },
       }),
     });
+    if (fromCatalog) {
+      await recordFact(this.#recordAnalyticsEvent, this.#runCommand, {
+        identity,
+        fact: { kind: 'catalog-voted-alone' },
+      });
+    }
     res.status(204).end();
   }
 }

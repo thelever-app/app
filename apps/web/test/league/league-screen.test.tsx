@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { NICKNAME_MAX_LENGTH } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
@@ -492,6 +492,28 @@ describe('LeagueScreen, for a member', () => {
       ),
     );
     await waitFor(() => expect(remindLeague).toHaveBeenCalledWith('league-1'));
+  });
+
+  it('should not count telling the league when the member closes the share sheet', async () => {
+    // Arrange
+    const share = vi.fn(() => Promise.reject(new DOMException('Share canceled', 'AbortError')));
+    vi.stubGlobal('navigator', { ...navigator, share });
+    const remindLeague = vi.fn(async () => {});
+    await renderLeague(
+      fakeRoomApi({
+        remindLeague,
+        ...asMember({ today: [answeredToday({ answered: ['luis'], missing: ['ana', 'marta'] })] }),
+      }),
+      '/league/league-1?dilemma=classic',
+    );
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: 'Avisar a la liga' }));
+
+    // Assert
+    await waitFor(() => expect(share).toHaveBeenCalledOnce());
+    await act(async () => {});
+    expect(remindLeague).not.toHaveBeenCalled();
   });
 
   it('should show on its home the reveal in progress of a dilemma answered, with who is missing', async () => {

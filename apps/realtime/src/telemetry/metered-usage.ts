@@ -27,7 +27,11 @@ export class MeteredUsage implements Usage {
 function sentGameAttributesOf(fact: UsageFact): Attributes | undefined {
   switch (fact.kind) {
     case 'sent-game-sent':
-      return { fact: 'sent', 'deadline.hours': String(fact.deadlineHours) };
+      return {
+        fact: 'sent',
+        'deadline.hours': String(fact.deadlineHours),
+        'sent.from': fact.fromRoom ? 'room' : fact.fromDilemma ? 'dilemma' : 'other',
+      };
     case 'sent-game-claimed':
       return { fact: 'claimed' };
     case 'sent-game-finished':

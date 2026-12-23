@@ -30,7 +30,7 @@ import { type RoomApi, RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { DilemmaScreen } from '../screens/dilemma-screen.tsx';
 import screen from '../screens/screen.module.css';
-import { shareWithLink } from '../sent-game/share-sent-game.ts';
+import { shareWithLink, wasShared } from '../sent-game/share-sent-game.ts';
 import { JoinLeague, type LeagueRefusal, LeagueRefused } from './join-league.tsx';
 import { type LeagueDestination, LeagueHome } from './league-home.tsx';
 import { LeagueMenu, MembersSheet } from './league-menu.tsx';
@@ -317,7 +317,7 @@ function MemberLeague({
       }),
       link,
     );
-    if (shared !== 'refused') void api.remindLeague(league.leagueId).catch(() => undefined);
+    if (wasShared(shared)) void api.remindLeague(league.leagueId).catch(() => undefined);
     return shared;
   };
   const shareLink = (): Promise<Shared> =>

@@ -279,7 +279,7 @@
           "title": "Sent games",
           "text": {
             "format": "MARKDOWN",
-            "content": "From the metric `thelever.sent_games`, the facts of the games sent to a group, never with an id nor an identity: *sent*, with the deadline chosen; *claimed*, a member who chose their nickname on a device (the sender's is not counted: it is chosen on sending; one let go of counts too); *finished*, a member who answered every dilemma; *closed*, because everyone finished, the deadline ended or the sender closed it; *shared*, a reminder to the group or that the result is out; and who *let go* of a nickname that was not theirs, *sat out*, *played again* after sitting out, or was *taken out* by the sender. *On the home* counts, from `thelever.sent_games.listed`, each sent game the home lists each time it asks for them, by where the member stands: the same game counts again on each visit to the home. The funnel per game, with its threshold, is in `ops/analytics/sent-games-funnel.sql`."
+            "content": "From the metric `thelever.sent_games`, the facts of the games sent to a group, never with an id nor an identity: *sent*, with the deadline chosen and where it comes from (*room*, the end of a game in a room, to go on tomorrow; *dilemma*, one chosen from a result, the catalog or the player's own; *other*), told only since the end of December 2026; *claimed*, a member who chose their nickname on a device (the sender's is not counted: it is chosen on sending; one let go of counts too); *finished*, a member who answered every dilemma; *closed*, because everyone finished, the deadline ended or the sender closed it; *shared*, its link from the end of a game in a room, a reminder to the group or that the result is out, since the end of December 2026 only when the player really shares or copies it (before, closing the menu to share counted too); and who *let go* of a nickname that was not theirs, *sat out*, *played again* after sitting out, or was *taken out* by the sender. *On the home* counts, from `thelever.sent_games.listed`, each sent game the home lists each time it asks for them, by where the member stands: the same game counts again on each visit to the home. The funnel per game, with its threshold, is in `ops/analytics/sent-games-funnel.sql`, and that of the games sent for tomorrow from a room, in `ops/analytics/go-on-tomorrow-funnel.sql`."
           }
         }
       },
@@ -405,7 +405,7 @@
         "width": 24,
         "height": 16,
         "widget": {
-          "title": "Shared from a sent game: reminders and results",
+          "title": "Shared from a sent game: its link, reminders and results",
           "xyChart": {
             "dataSets": [
               {
@@ -463,18 +463,38 @@
         "xPos": 0,
         "yPos": 162,
         "width": 48,
-        "height": 8,
+        "height": 16,
         "widget": {
-          "title": "Daily dilemma and leagues",
-          "text": {
-            "format": "MARKDOWN",
-            "content": "From the metric `thelever.daily_votes`, each vote of the day given alone and kept, never with an id nor an identity, by its ambience (*classic* or *spicy*): a vote rejected, the second of the day for instance, is not counted. A vote given in a league is not in this metric. From `thelever.leagues`, the facts of the leagues: *founded*, with the daily dilemmas it plays; *joined*, a member who joined or was brought back; *left*, by the member or because the founder took them out; *answered*, a member who answered the day of a league, once per league they answer in: whoever had already voted that day, alone or in another league, answers with that vote, so the answers are not votes of the day and must not be added to them; and *reminded*, a member who told the league who is missing. The funnel per league is in `ops/analytics/leagues-funnel.sql`."
+          "title": "Sent games, by where they come from",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "3600s",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (\"sent.from\") (increase({\"thelever.sent_games\", fact=\"sent\"}[${__interval}]))"
+                }
+              }
+            ]
           }
         }
       },
       {
         "xPos": 0,
-        "yPos": 170,
+        "yPos": 178,
+        "width": 48,
+        "height": 8,
+        "widget": {
+          "title": "Daily dilemma and leagues",
+          "text": {
+            "format": "MARKDOWN",
+            "content": "From the metric `thelever.daily_votes`, each vote of the day given alone and kept, never with an id nor an identity, by its ambience (*classic* or *spicy*): a vote rejected, the second of the day for instance, is not counted. A vote given in a league is not in this metric. From `thelever.leagues`, the facts of the leagues: *founded*, with the daily dilemmas it plays; *joined*, a member who joined or was brought back; *left*, by the member or because the founder took them out; *answered*, a member who answered the day of a league, once per league they answer in: whoever had already voted that day, alone or in another league, answers with that vote, so the answers are not votes of the day and must not be added to them; and *reminded*, a member who told the league who is missing, since the end of December 2026 only when they really share or copy it (before, closing the menu to share counted too). The funnel per league is in `ops/analytics/leagues-funnel.sql`."
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 186,
         "width": 12,
         "height": 8,
         "widget": {
@@ -488,7 +508,7 @@
       },
       {
         "xPos": 12,
-        "yPos": 170,
+        "yPos": 186,
         "width": 12,
         "height": 8,
         "widget": {
@@ -502,7 +522,7 @@
       },
       {
         "xPos": 24,
-        "yPos": 170,
+        "yPos": 186,
         "width": 12,
         "height": 8,
         "widget": {
@@ -516,7 +536,7 @@
       },
       {
         "xPos": 36,
-        "yPos": 170,
+        "yPos": 186,
         "width": 12,
         "height": 8,
         "widget": {
@@ -530,7 +550,7 @@
       },
       {
         "xPos": 0,
-        "yPos": 178,
+        "yPos": 194,
         "width": 24,
         "height": 16,
         "widget": {
@@ -550,7 +570,7 @@
       },
       {
         "xPos": 24,
-        "yPos": 178,
+        "yPos": 194,
         "width": 24,
         "height": 16,
         "widget": {
@@ -570,7 +590,7 @@
       },
       {
         "xPos": 0,
-        "yPos": 194,
+        "yPos": 210,
         "width": 24,
         "height": 16,
         "widget": {
@@ -590,7 +610,7 @@
       },
       {
         "xPos": 24,
-        "yPos": 194,
+        "yPos": 210,
         "width": 24,
         "height": 16,
         "widget": {

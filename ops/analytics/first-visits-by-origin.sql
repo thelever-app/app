@@ -1,13 +1,15 @@
--- Where the first visits came from: the posters of the bars, each creator, or none, and
--- how many of those visitors went on to play: created a room, or joined one. Counted over the
--- first visits of the last 30 days. Run it in DBeaver, read only.
+-- Where the first visits came from: the posters of the bars, each creator, the invitation to a room
+-- (ref room) or to a sent game (ref sent-game), or none, and how many of those visitors went on to
+-- play: in a room, a sent game, a league, or alone, the daily dilemma or one of the catalog.
+-- The invitations to a room say so, and the votes alone count, only since the end of December 2026.
+-- Counted over the first visits of the last 30 days. Run it in DBeaver, read only.
 with visits as (
   select
     identity,
-    occurred_at,
     coalesce(fact->'origin'->>'source', '(none)') as source,
     coalesce(fact->'origin'->>'campaign', '(none)') as campaign,
-    coalesce(fact->'origin'->>'content', '(none)') as content
+    coalesce(fact->'origin'->>'content', '(none)') as content,
+    coalesce(fact->'origin'->>'ref', '(none)') as ref
   from analytics_events
   where kind = 'first-visit' and occurred_at >= now() - interval '30 days'
 )
@@ -15,13 +17,19 @@ select
   source,
   campaign,
   content,
+  ref,
   count(*) as first_visits,
   count(*) filter (
     where exists (
       select 1 from analytics_events played
-      where played.identity = visits.identity and played.kind in ('room-created', 'room-joined')
+      where played.identity = visits.identity
+        and played.kind in (
+          'room-created', 'room-joined', 'sent-game-sent', 'sent-game-claimed',
+          'sent-game-finished', 'sent-game-shared', 'league-founded', 'league-joined',
+          'league-answered', 'league-reminded', 'daily-voted-alone', 'catalog-voted-alone'
+        )
     )
   ) as went_on_to_play
 from visits
-group by source, campaign, content
+group by source, campaign, content, ref
 order by first_visits desc;

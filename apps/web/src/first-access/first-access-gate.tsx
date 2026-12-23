@@ -38,7 +38,7 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
   const { pathname, search } = useLocation();
   const { identity, session } = useAccount();
   // Where the visit came from is in the address the app opened with, not in the ones after it.
-  const [openedWith] = useState(() => withSentGameRef(pathname, search));
+  const [openedWith] = useState(() => withInvitationRef(pathname, search));
   const [status, setStatus] = useState<FirstAccessResponseDto>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -157,13 +157,21 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
   }
 }
 
+/** What each link a group invites with leads to, and what its first visits say they come from. */
+const INVITATION_REFS = [
+  ['/sent/:sentGameId', 'sent-game'],
+  ['/join/:code', 'room'],
+] as const;
+
 /**
- * The query the visit is recorded with: a link to a sent game says nothing of where it came from,
- * so its first visit is marked as coming from a sent game, unless the link says otherwise.
+ * The query the visit is recorded with: a link to a sent game, or the link or the QR of a room, says
+ * nothing of where it came from, so its first visit is marked as coming from a sent game or from a
+ * room, unless the link says otherwise.
  */
-export function withSentGameRef(pathname: string, search: string): string {
-  if (matchPath('/sent/:sentGameId', pathname) === null) return search;
+export function withInvitationRef(pathname: string, search: string): string {
+  const [, ref] = INVITATION_REFS.find(([path]) => matchPath(path, pathname) !== null) ?? [];
+  if (ref === undefined) return search;
   const query = new URLSearchParams(search);
-  if (!query.has('ref')) query.set('ref', 'sent-game');
+  if (!query.has('ref')) query.set('ref', ref);
   return `?${query.toString()}`;
 }

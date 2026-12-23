@@ -107,6 +107,7 @@ import type {
   WebSocketRoute,
 } from 'playwright';
 import type {
+  AnalyticsEventKind,
   DailyVoteFromTheWidgetView,
   WidgetEmbedding,
   WidgetLayoutView,
@@ -1409,6 +1410,33 @@ export class E2eDriver implements GameDriver {
       .getByRole('complementary', { name: SCREEN_TEXT('installOffer.title') })
       .getByRole('button', { name: SCREEN_TEXT('installOffer.install') })
       .click();
+  }
+
+  /** As the database of the run keeps them; the device may tell the room server without waiting. */
+  async factsCountedOf(
+    user: string,
+    kinds: readonly AnalyticsEventKind[],
+  ): Promise<readonly Readonly<Record<string, unknown>>[]> {
+    const identity = await this.#identityOfDevice(user);
+    const read = async () => {
+      const events = await this.#withDatabase((db) =>
+        db
+          .selectFrom('analytics_events')
+          .select('fact')
+          .where('identity', '=', identity)
+          .where('kind', 'in', [...kinds])
+          .orderBy('occurred_at')
+          .execute(),
+      );
+      return events.map(({ fact }) => ({ ...fact }));
+    };
+    const deadline = Date.now() + FEEDBACK_OFFER_ARRIVES_MS;
+    let counted = await read();
+    while (counted.length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      counted = await read();
+    }
+    return counted;
   }
 
   /** As the database of the run keeps them; the device tells the room server without waiting. */
@@ -7080,6 +7108,24 @@ export class E2eDriver implements GameDriver {
         return true;
       })
       .catch(() => false);
+  }
+
+  /** The first dilemma of the list that is not theirs, and back with the arrow of its detail. */
+  async comeBackToTheCatalogFromADilemma(player: string): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(player));
+    const told: Promise<Response | null>[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/catalog/opened') told.push(request.response());
+    });
+    const { found } = await this.#openCatalog(player);
+    const other = found.find(({ dilemma }) => !dilemma.own);
+    if (!other) throw new Error('The catalog shows no dilemma of someone else');
+    await other.row.getByRole('link').click();
+    await page.getByTestId('catalog-detail').waitFor();
+    await page.getByRole('button', { name: spanish('home.back'), exact: true }).click();
+    await page.getByTestId('catalog-dilemma').first().waitFor();
+    // Whatever the list tells as it shows again is kept before the scenario looks.
+    await Promise.all(told);
   }
 
   /** The flag of the detail, «Confuso» and «Enviar reporte», once the room server keeps it. */

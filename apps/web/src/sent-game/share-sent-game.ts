@@ -53,3 +53,8 @@ export async function shareWithLink(text: string, url: string): Promise<Shared> 
     return 'refused';
   }
 }
+
+/** Whether the link went out, shared or copied: only then does the product analytics count it. */
+export function wasShared(shared: Shared): boolean {
+  return shared === 'shared' || shared === 'copied';
+}
