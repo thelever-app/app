@@ -344,6 +344,8 @@ import type {
   CardView,
   CatalogDilemmaView,
   CatalogEntry,
+  CatalogFiltersView,
+  CatalogOnScreen,
   CatalogRowView,
   CatalogSearch,
   HomeDilemmasView,
@@ -770,6 +772,9 @@ const SOMEONE_MORE = 'Someone more';
 
 /** How many dilemmas the first page of the catalog brings, as the room server asks for them. */
 const CATALOG_PAGE_SIZE = 20;
+/** What each filter of the catalog asks the room server for. */
+const AGE_OF_TONE = { classic: 'from-16', spicy: 'adults-only' } as const;
+const COMPROMISING_OF_FILTER = { excluded: 'no', only: 'yes' } as const;
 
 /** Where the detail of a dilemma of the catalog links to: the web form of illegal content. */
 const ILLEGAL_CONTENT_FORM = '/denunciar';
@@ -4858,26 +4863,67 @@ export class AcceptanceDriver implements GameDriver {
 
   /** The first page of what the room server answers the catalog with, in Spanish. */
   async catalogSeenBy(player: string, search: CatalogSearch = {}): Promise<CatalogRowView[]> {
-    const { identity } = this.#playerCalled(player);
-    const { dilemmas } = await this.#exploreCatalog.execute({
-      identity,
-      language: 'es',
-      underEighteen: await this.#isUnderEighteen(identity),
-      order: 'best',
-      ...(search.text !== undefined && { text: search.text }),
-      ...(search.category !== undefined && { categories: [search.category] }),
-      size: CATALOG_PAGE_SIZE,
-    });
+    const { dilemmas } = await this.#explore(player, search);
     return dilemmas.map((row) => ({
       dilemmaId: row.dilemmaId,
       text: row.text,
       category: row.category,
       tags: row.tags,
       minimumAge: row.minimumAge,
+      compromising: row.compromising,
       own: row.own,
       // As the screen offers it: «Buen dilema» on every dilemma but those of the player.
       likeable: !row.own,
     }));
+  }
+
+  async catalogSizeSeenBy(player: string, search: CatalogSearch = {}): Promise<number> {
+    return (await this.#explore(player, search)).total;
+  }
+
+  async #explore(player: string, { order = 'best', text, filters = {} }: CatalogSearch) {
+    const { identity, played } = this.#playerCalled(player);
+    const { tone, compromising, unplayed, categories } = filters;
+    return this.#exploreCatalog.execute({
+      identity,
+      language: 'es',
+      underEighteen: await this.#isUnderEighteen(identity),
+      order,
+      ...(text !== undefined && { text }),
+      ...(categories && { categories }),
+      ...((tone ?? compromising) && {
+        content: {
+          age: tone ? AGE_OF_TONE[tone] : 'any',
+          compromising: compromising ? COMPROMISING_OF_FILTER[compromising] : 'any',
+        },
+      }),
+      ...(unplayed && { playedIds: played ?? [] }),
+      size: CATALOG_PAGE_SIZE,
+    });
+  }
+
+  catalogOnScreenOf(): Promise<CatalogOnScreen> {
+    throw new Error('Only the device keeps what it shows: the scenario must be @screen');
+  }
+
+  openTheCatalogFilters(): Promise<void> {
+    throw new Error('Only the device opens the filters: the scenario must be @screen');
+  }
+
+  catalogFiltersSeenBy(): Promise<CatalogFiltersView> {
+    throw new Error('Only the device opens the filters: the scenario must be @screen');
+  }
+
+  removeTheCatalogFilter(): Promise<void> {
+    throw new Error('Only the device keeps the filters: the scenario must be @screen');
+  }
+
+  removeTheFiltersOfTheEmptyCatalog(): Promise<void> {
+    throw new Error('Only the device keeps the filters: the scenario must be @screen');
+  }
+
+  openACatalogDilemmaAndGoBack(): Promise<void> {
+    throw new Error('Only the device goes back: the scenario must be @screen');
   }
 
   async catalogDilemmaSeenBy(player: string, dilemmaId: string): Promise<CatalogDilemmaView> {

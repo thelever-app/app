@@ -11,15 +11,86 @@ Feature: Explore the catalog
     When the player opens the catalog
     Then the player sees the dilemmas of the general catalog ordered by their valuation
 
-  @ui @todo
+  @ui
   Scenario: The player sees the newest dilemmas
-    When the player switches the catalog to "New"
-    Then the player sees the dilemmas in exploration from the newest to the oldest
+    When the player switches the catalog to "Most recent"
+    Then the player sees the dilemmas of the general catalog from the newest to the oldest
+    And the catalog has as many dilemmas as ordered by their valuation
 
   @ui
-  Scenario: The player searches by category
-    When the player searches the catalog for the category "Life and death"
-    Then the player sees the public dilemmas of that category
+  Scenario: The player filters the catalog by several categories
+    When the player filters the catalog by the categories "Honesty" and "Loyalty"
+    Then the player only sees dilemmas of those categories
+
+  @ui
+  Scenario Outline: The player filters the catalog by tone
+    Given a player who declared an age of 18
+    When the player filters the catalog by the tone "<tone>"
+    Then the player only sees dilemmas with a minimum age of <minimum age>
+
+    Examples:
+      | tone    | minimum age |
+      | Classic | 16          |
+      | Spicy   | 18          |
+
+  @ui
+  Scenario: The player leaves the compromising dilemmas out of the catalog
+    Given a compromising dilemma in the general catalog
+    When the player filters the catalog to exclude the compromising dilemmas
+    Then the player sees no compromising dilemma
+
+  @ui
+  Scenario: The player only sees the compromising dilemmas of the catalog
+    Given a compromising dilemma in the general catalog
+    When the player filters the catalog to only the compromising dilemmas
+    Then the player only sees compromising dilemmas
+
+  @ui
+  Scenario: The player only sees the dilemmas they have not played
+    Given the player has played a dilemma of the general catalog
+    When the player filters the catalog to only the dilemmas they have not played
+    Then the player does not see that dilemma
+
+  Scenario: A player under 18 never receives the dilemmas for adults
+    Given a player who declared an age of 16
+    And a dilemma for adults in the general catalog
+    When the player asks the catalog for the tone "Spicy"
+    Then the player receives no dilemma for adults
+
+  @ui @screen
+  Scenario: A player under 18 cannot filter the catalog by tone
+    Given a player who declared an age of 16
+    When the player opens the filters of the catalog
+    Then the player cannot filter by tone
+
+  @ui @screen
+  Scenario: The filters say how many dilemmas the player will see
+    When the player chooses the category "Honesty" in the filters of the catalog
+    Then the filters say how many dilemmas match
+
+  @ui @screen
+  Scenario: The player removes one of the filters of the catalog
+    Given the player filtered the catalog by the categories "Honesty" and "Loyalty"
+    When the player removes the filter "Loyalty"
+    Then the only filter of the catalog is "Honesty"
+
+  @ui @screen
+  Scenario: The player removes the filters when no dilemma matches
+    Given the player filtered the catalog and no dilemma matches
+    When the player removes the filters from the empty list
+    Then the player sees the dilemmas of the general catalog again
+
+  @ui @screen
+  Scenario: Without filters, an empty search offers no filters to remove
+    When the player searches the catalog for a word that no dilemma has
+    Then the catalog suggests another word or tag
+    And the catalog offers no filters to remove
+
+  @ui @screen
+  Scenario: The catalog keeps its filters when the player comes back from a dilemma
+    Given the player filtered the catalog by the categories "Honesty" and "Loyalty"
+    When the player opens a dilemma of the list and goes back
+    Then the catalog is still filtered by those categories
 
   @ui
   Scenario: The player searches by tag
@@ -113,7 +184,7 @@ Feature: Explore the catalog
     When the player browses the best valued dilemmas of the catalog
     Then a banner ad appears after every 8 dilemmas
 
-  @ui @screen @todo
+  @ui @screen
   Scenario: The newest dilemmas show no ad
     When the player browses the newest dilemmas of the catalog
     Then no ad is shown
