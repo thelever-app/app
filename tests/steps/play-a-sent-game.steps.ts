@@ -123,6 +123,12 @@ Then(
 Given(
   /^the player claimed "([^"]*)"(?: on this device)?$/,
   async function (this: GameWorld, member: string) {
+    // Another member already plays on that device: the player is someone else, on another one.
+    if (
+      [...this.memberDevices].some(([other, device]) => other !== member && device === this.player)
+    ) {
+      this.player = SOMEONE.anotherPlayer;
+    }
     this.memberDevices.set(member, this.player);
     await this.claimed(member);
   },
@@ -283,6 +289,17 @@ Then(
   '{string} sees that {string} and {string} are missing',
   async function (this: GameWorld, member: string, first: string, second: string) {
     assert.deepEqual(await this.driver.missingSeenBy(this.deviceOf(member)), [first, second]);
+  },
+);
+
+Then(
+  '{string} sees that {string}, {string} and {string} are missing',
+  async function (this: GameWorld, member: string, first: string, second: string, third: string) {
+    assert.deepEqual(await this.driver.missingSeenBy(this.deviceOf(member)), [
+      first,
+      second,
+      third,
+    ]);
   },
 );
 
@@ -561,32 +578,87 @@ When('{string} plays again', async function (this: GameWorld, member: string) {
   await this.driver.playAgain(this.deviceOf(member));
 });
 
+Then(
+  '{string} sees that {string} has voted',
+  async function (this: GameWorld, member: string, other: string) {
+    this.member = member;
+    assert.deepEqual(await this.driver.votedSeenBy(this.deviceOf(member)), [other]);
+  },
+);
+
+Then('sees that {string} does not play', async function (this: GameWorld, other: string) {
+  assert.ok(this.member, 'no step said who looks');
+  assert.deepEqual(await this.driver.notPlayingSeenBy(this.deviceOf(this.member)), [other]);
+});
+
+When(
+  'the player says that they are {string} and will not play',
+  async function (this: GameWorld, member: string) {
+    this.memberDevices.set(member, this.player);
+    await this.driver.sitOutAs(this.player, member);
+  },
+);
+
+Then('the player is told that they do not play the game', async function (this: GameWorld) {
+  assert.equal(await this.driver.toldTheyDoNotPlay(this.player), true);
+});
+
+Then('the group no longer waits for {string}', async function (this: GameWorld, member: string) {
+  assert.equal(await groupWaitsFor(this, member), false);
+});
+
+Then('the group waits for {string}', async function (this: GameWorld, member: string) {
+  assert.equal(await groupWaitsFor(this, member), true);
+});
+
+/** Whether the sender is told that the group still waits for that member. */
+async function groupWaitsFor(world: GameWorld, member: string): Promise<boolean> {
+  const { sender } = await world.sentGame();
+  return (await world.driver.waitedForInTheSentGame(world.deviceOf(sender))).includes(member);
+}
+
 // The sender manages the game
 
 When(
-  '{string} takes {string} out of the game',
+  /^"([^"]*)" (?:stops|stopped) waiting for "([^"]*)"$/,
   async function (this: GameWorld, sender: string, member: string) {
-    await this.driver.takeOut(this.deviceOf(sender), member);
+    await this.driver.stopWaitingFor(this.deviceOf(sender), member);
   },
 );
 
 Then(
-  '{string} is told that {string} took them out',
-  async function (this: GameWorld, member: string, sender: string) {
-    assert.equal(await this.driver.takenOutBy(this.deviceOf(member)), sender);
+  '{string} is told that the group no longer waits for them',
+  async function (this: GameWorld, member: string) {
+    assert.equal(await this.driver.toldTheGroupNoLongerWaits(this.deviceOf(member)), true);
   },
 );
 
-Then('{string} cannot play again', async function (this: GameWorld, member: string) {
-  assert.equal(await this.driver.canPlayAgain(this.deviceOf(member)), false);
+When(
+  '{string} waits again for {string}',
+  async function (this: GameWorld, sender: string, member: string) {
+    await this.driver.waitAgainFor(this.deviceOf(sender), member);
+  },
+);
+
+When('{string} deletes the game', async function (this: GameWorld, sender: string) {
+  await this.driver.deleteTheSentGame(this.deviceOf(sender));
 });
+
+Then(
+  '{string} can close the game but not delete it',
+  async function (this: GameWorld, sender: string) {
+    const device = this.deviceOf(sender);
+    assert.equal(await this.driver.canCloseTheSentGame(device), true);
+    assert.equal(await this.driver.canDeleteTheSentGame(device), false);
+  },
+);
 
 When('{string} closes the game now', async function (this: GameWorld, sender: string) {
   await this.driver.closeNow(this.deviceOf(sender));
 });
 
 Then(
-  '{string} can neither take anyone out nor close the game',
+  '{string} can neither stop waiting for anyone nor close nor delete the game',
   async function (this: GameWorld, member: string) {
     assert.equal(await this.driver.canManage(this.deviceOf(member)), false);
   },
@@ -701,6 +773,20 @@ When('the player goes to the {word} dilemma', async function (this: GameWorld, o
 When('the player goes on to the next dilemma', async function (this: GameWorld) {
   await this.driver.goOnToTheNextSentReveal(this.player);
 });
+
+When(
+  'the player says from the home that they will not play the game of {string}',
+  async function (this: GameWorld, sender: string) {
+    await this.driver.sitOutFromTheHome(this.player, sender);
+  },
+);
+
+When(
+  'the player removes the game of {string} from the home',
+  async function (this: GameWorld, sender: string) {
+    await this.driver.removeFromTheHome(this.player, sender);
+  },
+);
 
 Then('the home shows no sent game', async function (this: GameWorld) {
   assert.deepEqual(await this.driver.sentGamesOnTheHome(this.player), []);

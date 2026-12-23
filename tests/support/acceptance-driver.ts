@@ -98,9 +98,10 @@ import {
   LetGoOfNicknameUseCase,
   SitOutUseCase,
   PlayAgainUseCase,
-  TakeOutUseCase,
   CloseNowUseCase,
-  TakenOutError,
+  DeleteSentGameUseCase,
+  StopWaitingUseCase,
+  WaitAgainUseCase,
   NotTheSenderError,
   CloseSentGamesUseCase,
   DEADLINES_IN_HOURS,
@@ -118,6 +119,7 @@ import {
   type DeadlineHours,
   type DilemmaOrigin,
   type GetSentGameOutput,
+  type ManageSentGameMemberInput,
   type SendGameInput,
   SentGame,
   SENT_GAME_PREDICTIONS,
@@ -1285,7 +1287,9 @@ export class AcceptanceDriver implements GameDriver {
   readonly #letGoOfNickname = new LetGoOfNicknameUseCase(this.#sentGames, this.#clock);
   readonly #sitOut = new SitOutUseCase(this.#sentGames, this.#clock, this.#usage);
   readonly #playAgain = new PlayAgainUseCase(this.#sentGames, this.#clock);
-  readonly #takeOut = new TakeOutUseCase(this.#sentGames, this.#clock, this.#usage);
+  readonly #stopWaiting = new StopWaitingUseCase(this.#sentGames, this.#clock, this.#usage);
+  readonly #waitAgain = new WaitAgainUseCase(this.#sentGames, this.#clock);
+  readonly #deleteSentGame = new DeleteSentGameUseCase(this.#sentGames, this.#clock);
   readonly #closeNow = new CloseNowUseCase(this.#sentGames, this.#clock, this.#usage);
   readonly #claimNickname = new ClaimNicknameUseCase(
     this.#sentGames,
@@ -7049,15 +7053,67 @@ export class AcceptanceDriver implements GameDriver {
     );
   }
 
-  async takeOut(sender: string, member: string): Promise<void> {
-    const game = await this.#sentGameKept(this.#sentGameScreenOf(sender).sentGameId);
-    const taken = game.members.find(({ nickname }) => nickname === member);
-    if (!taken) throw new Error(`The sent game has no member called ${member}`);
+  async sitOutAs(user: string, nickname: string): Promise<void> {
+    await this.claimNickname(user, nickname);
+    await this.sitOut(user);
+  }
+
+  async sitOutFromTheHome(user: string, sender: string): Promise<void> {
+    const games = await this.#listYourSentGames.execute({
+      identity: this.#playerCalled(user).identity,
+    });
+    const game = games.find((each) => each.sender.nickname === sender);
+    if (!game) throw new Error(`The home of ${user} has no game of ${sender}`);
     await this.#sentGameCommand(() =>
-      this.#takeOut.execute({
+      this.#sitOut.execute({
+        identity: this.#playerCalled(user).identity,
+        sentGameId: game.sentGameId,
+      }),
+    );
+  }
+
+  removeFromTheHome(): Promise<void> {
+    throw new Error('Only the device keeps what it removed: the scenario must be @screen');
+  }
+
+  async toldTheyDoNotPlay(user: string): Promise<boolean> {
+    const { closed, you } = await this.#sentGameViewOf(user);
+    return !closed && you !== null && you.sittingOut && !you.stoppedWaiting;
+  }
+
+  async stopWaitingFor(sender: string, member: string): Promise<void> {
+    const input = await this.#managing(sender, member);
+    await this.#sentGameCommand(() => this.#stopWaiting.execute(input));
+  }
+
+  async waitAgainFor(sender: string, member: string): Promise<void> {
+    const input = await this.#managing(sender, member);
+    await this.#sentGameCommand(() => this.#waitAgain.execute(input));
+  }
+
+  /** What the device of the sender asks for about that member of its sent game. */
+  async #managing(sender: string, nickname: string): Promise<ManageSentGameMemberInput> {
+    const { sentGameId } = this.#sentGameScreenOf(sender);
+    const { members } = await this.#sentGameKept(sentGameId);
+    const member = members.find((each) => each.nickname === nickname);
+    if (!member) throw new Error(`The sent game has no member called ${nickname}`);
+    return { identity: this.#playerCalled(sender).identity, sentGameId, memberId: member.id };
+  }
+
+  waitedForInTheSentGame(user: string): Promise<readonly string[]> {
+    return this.missingSeenBy(user);
+  }
+
+  async toldTheGroupNoLongerWaits(user: string): Promise<boolean> {
+    const { closed, you } = await this.#sentGameViewOf(user);
+    return !closed && you !== null && you.stoppedWaiting;
+  }
+
+  async deleteTheSentGame(sender: string): Promise<void> {
+    await this.#sentGameCommand(() =>
+      this.#deleteSentGame.execute({
         identity: this.#playerCalled(sender).identity,
         sentGameId: this.#sentGameScreenOf(sender).sentGameId,
-        memberId: taken.id,
       }),
     );
   }
@@ -7072,54 +7128,62 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   /**
-   * Only the sender manages it: on a copy of the game, which nothing else reads, the application
-   * lets the device take out another member or close it now, or refuses both to whoever is not the
-   * sender. Refused for any other reason, the device could manage it.
+   * Only the sender manages it: the application lets the device stop waiting for another member,
+   * close it now or delete it, or refuses it all to whoever is not the sender. Refused for any other
+   * reason, the device could manage it.
    */
   async canManage(user: string): Promise<boolean> {
     const { sentGameId } = this.#sentGameScreenOf(user);
-    const { identity } = this.#playerCalled(user);
     const game = await this.#sentGameKept(sentGameId);
-    const own = game.memberOf(identity)?.id;
+    const own = game.memberOf(this.#playerCalled(user).identity)?.id;
     const other = game.members.find(({ id }) => id !== own && id !== game.senderId);
-    const attempts = [
-      (copy: InMemorySentGameRepository) =>
-        new TakeOutUseCase(copy, this.#clock, new InMemoryUsage()).execute({
-          identity,
-          sentGameId,
+    const refusals = [
+      await this.#refusalOnACopy(user, (copy, input) =>
+        new StopWaitingUseCase(copy, this.#clock, new InMemoryUsage()).execute({
+          ...input,
           memberId: other?.id ?? '',
         }),
-      (copy: InMemorySentGameRepository) =>
-        new CloseNowUseCase(copy, this.#clock, new InMemoryUsage()).execute({
-          identity,
-          sentGameId,
-        }),
+      ),
+      await this.#refusalOnACopy(user, (copy, input) =>
+        new CloseNowUseCase(copy, this.#clock, new InMemoryUsage()).execute(input),
+      ),
+      await this.#refusalOnACopy(user, (copy, input) =>
+        new DeleteSentGameUseCase(copy, this.#clock).execute(input),
+      ),
     ];
-    for (const attempt of attempts) {
-      const copy = new InMemorySentGameRepository();
-      await copy.save(game);
-      try {
-        await attempt(copy);
-        return true;
-      } catch (error) {
-        if (!(error instanceof NotTheSenderError)) return true;
-      }
-    }
-    return false;
+    return refusals.some((refusal) => !(refusal instanceof NotTheSenderError));
   }
 
-  async takenOutBy(user: string): Promise<string | undefined> {
-    const view = await this.#sentGameViewOf(user);
-    return view.you?.takenOut ? view.sender.nickname : undefined;
+  async canDeleteTheSentGame(user: string): Promise<boolean> {
+    const refusal = await this.#refusalOnACopy(user, (copy, input) =>
+      new DeleteSentGameUseCase(copy, this.#clock).execute(input),
+    );
+    return refusal === undefined;
   }
 
-  async canPlayAgain(user: string): Promise<boolean> {
+  async canCloseTheSentGame(user: string): Promise<boolean> {
+    const refusal = await this.#refusalOnACopy(user, (copy, input) =>
+      new CloseNowUseCase(copy, this.#clock, new InMemoryUsage()).execute(input),
+    );
+    return refusal === undefined;
+  }
+
+  /** Why the application refuses it to the device, on a copy of the game nothing else reads. */
+  async #refusalOnACopy(
+    user: string,
+    attempt: (
+      copy: InMemorySentGameRepository,
+      input: { readonly identity: string; readonly sentGameId: string },
+    ) => Promise<void>,
+  ): Promise<unknown> {
+    const { sentGameId } = this.#sentGameScreenOf(user);
+    const copy = new InMemorySentGameRepository();
+    await copy.save(await this.#sentGameKept(sentGameId));
     try {
-      await this.playAgain(user);
-      return true;
+      await attempt(copy, { identity: this.#playerCalled(user).identity, sentGameId });
+      return undefined;
     } catch (error) {
-      if (error instanceof TakenOutError) return false;
-      throw error;
+      return error;
     }
   }
 
@@ -7288,6 +7352,18 @@ export class AcceptanceDriver implements GameDriver {
     return view.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname);
   }
 
+  async votedSeenBy(user: string): Promise<readonly string[]> {
+    const { members } = await this.#sentGameViewOf(user);
+    return members
+      .filter(({ finished, sittingOut }) => finished && !sittingOut)
+      .map(({ nickname }) => nickname);
+  }
+
+  async notPlayingSeenBy(user: string): Promise<readonly string[]> {
+    const { members } = await this.#sentGameViewOf(user);
+    return members.filter(({ sittingOut }) => sittingOut).map(({ nickname }) => nickname);
+  }
+
   /** The votes of others in what the application gives the device. */
   /**
    * What the view of `user` holds of the answers of the others: their votes in a result, anything
@@ -7300,13 +7376,21 @@ export class AcceptanceDriver implements GameDriver {
     const votesInTheResult = (view.result?.reveals ?? [])
       .flatMap(({ votes }) => votes)
       .filter(({ playerId, vote }) => playerId !== own && vote !== null).length;
-    const whoTheyAre = new Set(['memberId', 'nickname', 'avatar', 'claimed', 'finished']);
-    // How far each one got goes only to the sender, who manages the game.
+    const whoTheyAre = new Set([
+      'memberId',
+      'nickname',
+      'avatar',
+      'claimed',
+      'finished',
+      'sittingOut',
+    ]);
+    // How far each one got, and whom the sender stopped waiting for, go only to the sender.
+    const onlyToTheSender = new Set(['dilemmasLeft', 'stoppedWaiting']);
     const isSender = own !== undefined && own === view.sender.memberId;
     const moreOfTheMembers = view.members.flatMap((member) =>
       Object.entries(member).filter(
         ([key, value]) =>
-          !whoTheyAre.has(key) && !(key === 'dilemmasLeft' && (value === null || isSender)),
+          !whoTheyAre.has(key) && !(onlyToTheSender.has(key) && (value === null || isSender)),
       ),
     ).length;
     const answeredByThem = view.you ? (view.you.nextPosition ?? view.dilemmaCount) : 0;
@@ -8308,6 +8392,36 @@ export class AcceptanceDriver implements GameDriver {
       this.#daily.leagueAnswerKeptOf as (
         ...each: unknown[]
       ) => ReturnType<GameDriver['leagueAnswerKeptOf']>
+    )(...args);
+  readonly deleteTheLeague: GameDriver['deleteTheLeague'] = (...args) =>
+    (
+      this.#daily.deleteTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['deleteTheLeague']>
+    )(...args);
+  readonly restInTheLeague: GameDriver['restInTheLeague'] = (...args) =>
+    (
+      this.#daily.restInTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['restInTheLeague']>
+    )(...args);
+  readonly restsInTheLeague: GameDriver['restsInTheLeague'] = (...args) =>
+    (
+      this.#daily.restsInTheLeague as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['restsInTheLeague']>
+    )(...args);
+  readonly restingLeaguesOnTheHome: GameDriver['restingLeaguesOnTheHome'] = (...args) =>
+    (
+      this.#daily.restingLeaguesOnTheHome as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['restingLeaguesOnTheHome']>
+    )(...args);
+  readonly leagueWaitingFor: GameDriver['leagueWaitingFor'] = (...args) =>
+    (
+      this.#daily.leagueWaitingFor as (
+        ...each: unknown[]
+      ) => ReturnType<GameDriver['leagueWaitingFor']>
     )(...args);
   readonly takeOutOfTheLeague: GameDriver['takeOutOfTheLeague'] = (...args) =>
     (

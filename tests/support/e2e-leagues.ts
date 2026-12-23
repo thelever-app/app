@@ -904,7 +904,16 @@ export class E2eLeagues {
   }
 
   /** The names of the rows of «Tus ligas» on the home, once it has asked for them. */
-  async leaguesOnTheHome(user: string): Promise<readonly string[]> {
+  leaguesOnTheHome(user: string): Promise<readonly string[]> {
+    return this.#leagueRowsOnTheHome(user);
+  }
+
+  /** Those whose row says the player rests, and asks for nothing. */
+  restingLeaguesOnTheHome(user: string): Promise<readonly string[]> {
+    return this.#leagueRowsOnTheHome(user, '[data-resting="true"][data-asks="false"]');
+  }
+
+  async #leagueRowsOnTheHome(user: string, which = '*'): Promise<readonly string[]> {
     const { page } = await this.#parts.screenOf(user);
     await page.goto(`${this.#parts.stack.webUrl}/app`);
     // The account of the device, if it has one, is read before the leagues are asked for.
@@ -916,6 +925,7 @@ export class E2eLeagues {
     return steady(() =>
       block
         .getByTestId('your-league')
+        .and(page.locator(which))
         .evaluateAll((rows) =>
           rows.map((row) => row.children[1]?.children[0]?.children[0]?.textContent ?? ''),
         ),
@@ -1691,18 +1701,49 @@ export class E2eLeagues {
   }
 
   /** From the menu: «Salir de la liga», and the same on the dialog that asks. */
-  async leaveTheLeague(member: string): Promise<void> {
+  leaveTheLeague(member: string): Promise<void> {
+    return this.#leave(member, 'league.menu.leave', 'league.leave.confirm');
+  }
+
+  /** From the menu, with nobody else in it: «Eliminar la liga», and the same on the dialog. */
+  deleteTheLeague(member: string): Promise<void> {
+    return this.#leave(member, 'league.menu.delete', 'league.menu.delete');
+  }
+
+  async #leave(member: string, item: string, confirm: string): Promise<void> {
     const device = this.#deviceOf(member);
     this.#memberIds.set(member, await this.#memberIdOf(device));
     await this.openTheLeague(member);
     const { page } = await this.#parts.screenOf(device);
-    await this.#fromTheMenu(page, spanish('league.menu.leave'));
+    await this.#fromTheMenu(page, spanish(item));
     await page
       .getByRole('alertdialog')
       .or(page.getByRole('dialog'))
-      .getByRole('button', { name: spanish('league.leave.confirm'), exact: true })
+      .getByRole('button', { name: spanish(confirm), exact: true })
       .click();
     await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
+  }
+
+  /** From the menu: «Descansar», which applies on the tap. */
+  async restInTheLeague(member: string): Promise<void> {
+    await this.openTheLeague(member);
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    await this.#fromTheMenu(page, spanish('league.menu.rest'));
+    await page.getByTestId('league-resting').waitFor();
+  }
+
+  /** On the home of the league, «Estás descansando». */
+  async restsInTheLeague(member: string): Promise<boolean> {
+    await this.openTheLeague(member);
+    const { page } = await this.#parts.screenOf(this.#deviceOf(member));
+    await page.getByTestId('league-home').waitFor();
+    return page.getByTestId('league-resting').isVisible();
+  }
+
+  async leagueWaitingFor(): Promise<string | undefined> {
+    throw new Error(
+      'The league that waits is read in the application: the scenario must not be @ui',
+    );
   }
 
   /** As the database of the run keeps the answers of today. */
@@ -1752,14 +1793,17 @@ export class E2eLeagues {
     await sheet.locator(`[data-member="${member}"]`).waitFor();
   }
 
-  /** What the link of the league tells the member who was taken out. */
+  /** What the link of the league tells the member who was taken out: who can bring them back. */
   async takenOutOfTheLeagueBy(member: string): Promise<string | undefined> {
     const device = this.#deviceOf(member);
     await this.openTheLeagueLink(device);
     const { page } = await this.#parts.screenOf(device);
     if ((await stepOn(page)) !== 'refused') return undefined;
-    const title = await page.getByTestId('league-refused').getByRole('heading').textContent();
-    return templateOf('league.refused.taken-outTitle').exec(title ?? '')?.groups?.founder;
+    const refused = page.getByTestId('league-refused');
+    const title = await refused.getByRole('heading').textContent();
+    if (!templateOf('league.refused.taken-outTitle').test(title ?? '')) return undefined;
+    const said = templateOf('league.refused.taken-outBody');
+    return said.exec((await refused.getByText(said).textContent()) ?? '')?.groups?.founder;
   }
 
   /** Whether «Miembros de la liga» offers «Sacar», to take members out. */

@@ -60,6 +60,7 @@ import {
   NicknameInTheLeagueError,
   PredictLeagueDayUseCase,
   ReportLeagueDilemmaUseCase,
+  RestInLeagueUseCase,
   SweepLeaguesUseCase,
   TakeOutOfLeagueUseCase,
   TakenOutOfTheLeagueError,
@@ -720,14 +721,7 @@ export class AcceptanceLeagues {
       this.#dailyVotes,
       this.#schedule,
       this.#dilemmas,
-      new LeaguesWaitingInGame(
-        new ListYourLeaguesUseCase(
-          this.#leagues,
-          this.#days,
-          this.#dailyDilemmas(),
-          this.#parts.clock,
-        ),
-      ),
+      new LeaguesWaitingInGame(this.#listYourLeagues()),
       this.#notifier,
       this.#parts.clock,
     ).execute();
@@ -1064,12 +1058,9 @@ export class AcceptanceLeagues {
   }
 
   async leaguesOnTheHome(user: string): Promise<readonly string[]> {
-    const yours = await new ListYourLeaguesUseCase(
-      this.#leagues,
-      this.#days,
-      this.#dailyDilemmas(),
-      this.#parts.clock,
-    ).execute({ identity: this.#parts.identityOf(user) });
+    const yours = await this.#listYourLeagues().execute({
+      identity: this.#parts.identityOf(user),
+    });
     return yours.map(({ name }) => name);
   }
 
@@ -1236,9 +1227,7 @@ export class AcceptanceLeagues {
 
   async predictedInTheLeagueBy(member: string): Promise<readonly string[]> {
     const view = await this.#viewOf(member);
-    return view.members
-      .filter(({ memberId, inactive }) => memberId !== view.youId && !inactive)
-      .map(({ nickname }) => nickname);
+    return othersPlaying(view, todayOf(view)).map(({ nickname }) => nickname);
   }
 
   async votesInTheLeague(member: string): Promise<boolean> {
@@ -1257,9 +1246,10 @@ export class AcceptanceLeagues {
       identity: this.#deviceIdentityOf(member),
       ambience: today.ambience,
       optionId: today.yourVoteOfTheDay === null ? today.dilemma.optionIds[1]! : null,
-      votePredictions: view.members
-        .filter(({ memberId, inactive }) => memberId !== view.youId && !inactive)
-        .map(({ memberId }) => ({ playerId: memberId, vote: today.dilemma.optionIds[1]! })),
+      votePredictions: othersPlaying(view, today).map(({ memberId }) => ({
+        playerId: memberId,
+        vote: today.dilemma.optionIds[1]!,
+      })),
     });
     // As the route of the answer does after it, with the clock and the language of the device.
     const device = this.#devices.get(member) ?? member;
@@ -1601,6 +1591,38 @@ export class AcceptanceLeagues {
     });
   }
 
+  /** Leaving it with nobody else in it deletes it. */
+  async deleteTheLeague(member: string): Promise<void> {
+    const { members } = await this.#leagueOfTheScenario();
+    if (members.length > 1) throw new Error(`${member} is not the only one in the league`);
+    await this.leaveTheLeague(member);
+  }
+
+  async restInTheLeague(member: string): Promise<void> {
+    await new RestInLeagueUseCase(this.#leagues).execute({
+      leagueId: this.#scenarioLeague!,
+      identity: this.#deviceIdentityOf(member),
+    });
+  }
+
+  async restsInTheLeague(member: string): Promise<boolean> {
+    const view = await this.#viewOf(member);
+    return view.members.find(({ memberId }) => memberId === view.youId)?.resting ?? false;
+  }
+
+  async restingLeaguesOnTheHome(user: string): Promise<readonly string[]> {
+    const yours = await this.#listYourLeagues().execute({
+      identity: this.#deviceIdentityOf(user),
+    });
+    return yours.filter(({ resting }) => resting).map(({ name }) => name);
+  }
+
+  leagueWaitingFor(user: string): Promise<string | undefined> {
+    return new LeaguesWaitingInGame(this.#listYourLeagues()).waitingFor(
+      this.#deviceIdentityOf(user),
+    );
+  }
+
   async leagueAnswerKeptOf(member: string): Promise<boolean> {
     const memberId = this.#memberIds.get(member);
     const leagueId = this.#scenarioLeague;
@@ -1752,6 +1774,15 @@ export class AcceptanceLeagues {
     );
   }
 
+  #listYourLeagues(): ListYourLeaguesUseCase {
+    return new ListYourLeaguesUseCase(
+      this.#leagues,
+      this.#days,
+      this.#dailyDilemmas(),
+      this.#parts.clock,
+    );
+  }
+
   #leave(): LeaveLeagueUseCase {
     return new LeaveLeagueUseCase(this.#leagues, this.#days, this.#parts.clock, this.#usage);
   }
@@ -1827,6 +1858,14 @@ export class AcceptanceLeagues {
     if (this.#scenarioLeague && ids.includes(this.#scenarioLeague)) return this.#scenarioLeague;
     return ids[0];
   }
+}
+
+/** The others who play a daily dilemma of today, whose vote the member predicts. */
+function othersPlaying(view: LeagueView, today: LeagueTodayView): LeagueView['members'] {
+  return view.members.filter(
+    ({ memberId, inactive, resting }) =>
+      memberId !== view.youId && !inactive && (!resting || today.answered.includes(memberId)),
+  );
 }
 
 /** Today's daily dilemma of that ambience the league plays, the first one unless said. */

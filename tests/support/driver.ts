@@ -2112,16 +2112,32 @@ export interface GameDriver {
   sitOut(user: string): Promise<void>;
   /** `user`, who sat out, plays the sent game again. */
   playAgain(user: string): Promise<void>;
-  /** `sender` takes `member` out of their sent game, from managing it, once confirmed. */
-  takeOut(sender: string, member: string): Promise<void>;
+  /** `user`, asked who they are, says they are that member and will not play, once confirmed. */
+  sitOutAs(user: string, nickname: string): Promise<void>;
+  /** `user` will not play the sent game of `sender`, from its menu on the home, once confirmed. */
+  sitOutFromTheHome(user: string, sender: string): Promise<void>;
+  /** `user` removes the sent game of `sender` from their home, from its menu there. */
+  removeFromTheHome(user: string, sender: string): Promise<void>;
+  /** Whether `user` is told that they do not play the sent game, as they said. */
+  toldTheyDoNotPlay(user: string): Promise<boolean>;
+  /** `sender` stops waiting for `member` in their sent game, from managing it. */
+  stopWaitingFor(sender: string, member: string): Promise<void>;
+  /** `sender` waits again for `member`, whom they had stopped waiting for. */
+  waitAgainFor(sender: string, member: string): Promise<void>;
+  /** The nicknames the group still waits for, as the room server tells `user`. */
+  waitedForInTheSentGame(user: string): Promise<readonly string[]>;
+  /** Whether `user` is told, on opening the link, that the group no longer waits for them. */
+  toldTheGroupNoLongerWaits(user: string): Promise<boolean>;
+  /** `sender` deletes their sent game, from managing it, once confirmed. */
+  deleteTheSentGame(sender: string): Promise<void>;
+  /** Whether `user` may delete the sent game. */
+  canDeleteTheSentGame(user: string): Promise<boolean>;
+  /** Whether `user` may close the sent game now. */
+  canCloseTheSentGame(user: string): Promise<boolean>;
   /** `sender` closes their sent game now, from managing it, once confirmed. */
   closeNow(sender: string): Promise<void>;
-  /** Whether `user` may manage the sent game: take someone out or close it. */
+  /** Whether `user` may manage the sent game: stop waiting for someone, close it or delete it. */
   canManage(user: string): Promise<boolean>;
-  /** Who took `user` out of the sent game, as they are told; none if nobody did. */
-  takenOutBy(user: string): Promise<string | undefined>;
-  /** Whether `user`, who sits out, may play the sent game again. */
-  canPlayAgain(user: string): Promise<boolean>;
   /** `user` goes back to the home from the menu of the sent game. */
   goBackToTheHomeFromTheSentGame(user: string): Promise<void>;
   /** `user` goes back, as the gesture of the phone or the button of the browser does. */
@@ -2179,6 +2195,10 @@ export interface GameDriver {
   finishTheSentGame(user: string): Promise<void>;
   /** Who `user` sees is still missing, by their nicknames. */
   missingSeenBy(user: string): Promise<readonly string[]>;
+  /** Who `user` sees has voted, by their nicknames. */
+  votedSeenBy(user: string): Promise<readonly string[]>;
+  /** Who `user` sees does not play, by their nicknames. */
+  notPlayingSeenBy(user: string): Promise<readonly string[]>;
   /** How many answers of other members `user` gets to see. */
   othersAnswersSeenBy(user: string): Promise<number>;
   /** `user` chooses to remind the group. */
@@ -2505,7 +2525,17 @@ export interface GameDriver {
   takeOutOfTheLeague(founder: string, member: string): Promise<void>;
   /** `founder` brings `member` back. */
   bringBackToTheLeague(founder: string, member: string): Promise<void>;
-  /** Who took `member` out, as they are told. */
+  /** `member` rests in the league, from its menu. */
+  restInTheLeague(member: string): Promise<void>;
+  /** Whether `member` rests in the league. */
+  restsInTheLeague(member: string): Promise<boolean>;
+  /** The leagues the home of `user` shows they rest in, without asking them to answer. */
+  restingLeaguesOnTheHome(user: string): Promise<readonly string[]>;
+  /** The league that waits for `user` today, as the daily reminder would name it; none if none does. */
+  leagueWaitingFor(user: string): Promise<string | undefined>;
+  /** `member`, the only one left, deletes the league, once confirmed. */
+  deleteTheLeague(member: string): Promise<void>;
+  /** Who can bring `member`, taken out, back, as they are told; none if nobody took them out. */
   takenOutOfTheLeagueBy(member: string): Promise<string | undefined>;
   /** Whether `member` may take members out. */
   canManageTheLeague(member: string): Promise<boolean>;
