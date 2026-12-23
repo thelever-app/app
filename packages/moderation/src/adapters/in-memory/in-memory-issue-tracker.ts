@@ -42,9 +42,12 @@ export class InMemoryIssueTracker implements IssueTracker {
   }
 
   /** The team labels the issue, writes the comment and closes it, as on GitHub. */
-  decide(number: number, { label, comment }: { label: string; comment?: string }): void {
+  decide(
+    number: number,
+    { label, comment }: { label: string | readonly string[]; comment?: string },
+  ): void {
     const issue = this.#issue(number);
-    issue.labels.push(label);
+    issue.labels.push(...[label].flat());
     if (comment !== undefined) issue.comments.push(comment);
     issue.closed = true;
   }

@@ -1,13 +1,16 @@
 import { InvalidEntryError } from '../errors/invalid-entry.error.ts';
 import type { FilterReason } from '../vos/filter-verdict.vo.ts';
 import { isLanguage, type Language } from '../vos/language.vo.ts';
+import type { ReviewPurpose } from '../vos/review-purpose.vo.ts';
 
 export interface FilterFlagSnapshot {
   readonly id: string;
   readonly dilemmaId: string;
   /** The version the filter found doubtful: a later edit is another version. */
   readonly version: number;
-  /** Why the filter did not approve it. */
+  /** What it waits for a person for. */
+  readonly purpose: ReviewPurpose;
+  /** Why the filter did not approve it; none in one it approved that a person always reviews. */
   readonly reasons: readonly FilterReason[];
   /** The language its creator wrote it in, which the email of the decision is written in. */
   readonly language: Language;
@@ -20,8 +23,9 @@ export interface FilterFlagSnapshot {
 }
 
 /**
- * A private dilemma of a player the automatic filter found doubtful: it waits for a person of the
- * curation team to approve it or reject it.
+ * A version of a dilemma of a player that waits for a person of the curation team to approve it or
+ * reject it: the automatic filter found it doubtful, or it is about someone in the group and its
+ * creator wants it in the catalog.
  */
 export class FilterFlag {
   readonly #snapshot: FilterFlagSnapshot;
@@ -49,6 +53,10 @@ export class FilterFlag {
 
   get version(): number {
     return this.#snapshot.version;
+  }
+
+  get purpose(): ReviewPurpose {
+    return this.#snapshot.purpose;
   }
 
   get identity(): string | null {

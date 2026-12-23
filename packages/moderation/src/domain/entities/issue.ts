@@ -18,8 +18,8 @@ import { NicknameReport, type NicknameReportSnapshot } from './nickname-report.t
 export const REPORT_THRESHOLD = 3;
 
 /**
- * What reaches an issue: a report of a player, a notice of anyone, or the automatic filter finding
- * a private dilemma doubtful.
+ * What reaches an issue: a report of a player, a notice of anyone, or a version of a dilemma of a
+ * player that waits for a person.
  */
 export type Entry = DilemmaReport | NicknameReport | IllegalContentNotice | FilterFlag;
 
@@ -32,6 +32,8 @@ export interface IssueSnapshot {
   /** Whether the reports hid the dilemma from new games until the team decides. */
   readonly hidden: boolean;
   readonly decision: Decision | null;
+  /** The creator the team blocked with the decision, until it unblocks them. */
+  readonly blockedCreator: string | null;
   readonly dilemmaReports: readonly DilemmaReportSnapshot[];
   readonly nicknameReports: readonly NicknameReportSnapshot[];
   readonly notices: readonly IllegalContentNoticeSnapshot[];
@@ -50,6 +52,7 @@ export class Issue {
   #number: number | null;
   #hidden: boolean;
   #decision: Decision | null;
+  #blockedCreator: string | null;
   readonly #dilemmaReports: DilemmaReport[];
   readonly #nicknameReports: NicknameReport[];
   readonly #notices: IllegalContentNotice[];
@@ -63,6 +66,7 @@ export class Issue {
     this.#number = snapshot.number;
     this.#hidden = snapshot.hidden;
     this.#decision = snapshot.decision;
+    this.#blockedCreator = snapshot.blockedCreator;
     this.#dilemmaReports = snapshot.dilemmaReports.map((report) =>
       DilemmaReport.fromSnapshot(report),
     );
@@ -82,6 +86,7 @@ export class Issue {
       openedAt: at,
       hidden: false,
       decision: null,
+      blockedCreator: null,
       dilemmaReports: [],
       nicknameReports: [],
       notices: [],
@@ -115,6 +120,10 @@ export class Issue {
     return this.#decision;
   }
 
+  get blockedCreator(): string | null {
+    return this.#blockedCreator;
+  }
+
   /**
    * A later report or notice of the same content; enough reports hide a dilemma. A player reports a
    * nickname once: another report of theirs adds nothing.
@@ -139,22 +148,32 @@ export class Issue {
 
   /**
    * The team decides. The creator of a doubtful dilemma hears of it only if the version was still
-   * waiting for it: not once they discarded it, edited it again or deleted the dilemma.
+   * waiting for it: not once they discarded it, edited it again or deleted the dilemma. One that
+   * waited twice for the same version, as its creator cancelled the publication and asked for it
+   * again, hears once. With the decision, the team may block that creator.
    */
   decide(
     decision: Decision,
-    { stillWaiting = true }: { readonly stillWaiting?: boolean } = {},
+    {
+      stillWaiting = true,
+      blockedCreator = null,
+    }: { readonly stillWaiting?: boolean; readonly blockedCreator?: string | null } = {},
   ): void {
     if (this.#decision) throw new IssueAlreadyDecidedError(this.#id);
     this.#decision = decision;
+    this.#blockedCreator = blockedCreator;
     for (const notice of this.#notices) {
       if (notice.email !== null) this.#events.push({ type: 'decided', entryId: notice.id });
     }
-    for (const flag of this.#filterFlags) {
-      if (stillWaiting && flag.identity !== null) {
-        this.#events.push({ type: 'decided', entryId: flag.id });
-      }
+    const last = this.#filterFlags.at(-1);
+    if (stillWaiting && last && last.identity !== null) {
+      this.#events.push({ type: 'decided', entryId: last.id });
     }
+  }
+
+  /** The team lets the creator it blocked with this decision create again. */
+  unblockCreator(): void {
+    this.#blockedCreator = null;
   }
 
   /**
@@ -171,9 +190,13 @@ export class Issue {
     ];
   }
 
-  /** Whether anything of the identity is in the issue: a report, a notice or its nickname. */
+  /**
+   * Whether anything of the identity is in the issue: a report, a notice, its nickname, a dilemma of
+   * theirs in review or that the team blocked them.
+   */
   involves(identity: string): boolean {
     return (
+      this.#blockedCreator === identity ||
       (this.#content.kind === 'nickname' && this.#content.owner === identity) ||
       [
         ...this.#dilemmaReports,
@@ -215,6 +238,7 @@ export class Issue {
     if (this.#content.kind === 'nickname' && this.#content.owner === identity) {
       this.#content = { ...this.#content, owner: null };
     }
+    if (this.#blockedCreator === identity) this.#blockedCreator = null;
     this.#dilemmaReports.splice(
       0,
       this.#dilemmaReports.length,
@@ -260,6 +284,7 @@ export class Issue {
       openedAt: this.#openedAt,
       hidden: this.#hidden,
       decision: this.#decision,
+      blockedCreator: this.#blockedCreator,
       dilemmaReports: this.#dilemmaReports.map((report) => report.toSnapshot()),
       nicknameReports: this.#nicknameReports.map((report) => report.toSnapshot()),
       notices: this.#notices.map((notice) => notice.toSnapshot()),

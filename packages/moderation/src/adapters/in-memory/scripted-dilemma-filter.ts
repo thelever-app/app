@@ -55,8 +55,10 @@ export class ScriptedDilemmaFilter implements DilemmaFilter {
     this.#next.push(withDefaults(result));
   }
 
-  /** What it says of every dilemma whose text or options have that word. */
+  /** From now on, what it says of every dilemma whose text or options have that word. */
   when(word: string, result: ScriptedResult): void {
+    // The last one scripted wins when a dilemma has several of the words.
+    this.#byWord.delete(word);
     this.#byWord.set(word, withDefaults(result));
   }
 
@@ -66,7 +68,7 @@ export class ScriptedDilemmaFilter implements DilemmaFilter {
     const content = [dilemma.text, ...dilemma.options].join('\n');
     const { spelling, ...scripted }: Scripted =
       this.#next.shift() ??
-      [...this.#byWord].find(([word]) => content.includes(word))?.[1] ??
+      [...this.#byWord].findLast(([word]) => content.includes(word))?.[1] ??
       APPROVED_FOR_EVERYONE;
     const correct = (part: string) =>
       spelling ? part.replaceAll(spelling.from, spelling.to) : part;

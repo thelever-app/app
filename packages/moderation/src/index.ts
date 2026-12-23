@@ -33,6 +33,7 @@ export {
   type ModerationNoticeSnapshot,
   type NoticeSubject,
 } from './domain/entities/moderation-notice.ts';
+export { REVIEW_PURPOSES, type ReviewPurpose } from './domain/vos/review-purpose.vo.ts';
 export type { IssueEvent } from './domain/events/issue-event.ts';
 export type { Decision, Outcome } from './domain/vos/decision.vo.ts';
 export type { IssueContent } from './domain/vos/issue-content.vo.ts';
@@ -109,10 +110,16 @@ export {
   SendIssueEventUseCase,
 } from './application/use-cases/send-issue-event.use-case.ts';
 export {
+  BLOCK_LABEL,
   DECISION_LABELS,
   ReadDecisionUseCase,
 } from './application/use-cases/read-decision.use-case.ts';
 export { GetUndecidedIssuesUseCase } from './application/use-cases/get-undecided-issues.use-case.ts';
+export { GetBlockingIssuesUseCase } from './application/use-cases/get-blocking-issues.use-case.ts';
+export {
+  ReadUnblockUseCase,
+  UNBLOCK_LABEL,
+} from './application/use-cases/read-unblock.use-case.ts';
 export { GetModerationNoticesUseCase } from './application/use-cases/get-moderation-notices.use-case.ts';
 export { SeeModerationNoticeUseCase } from './application/use-cases/see-moderation-notice.use-case.ts';
 export {

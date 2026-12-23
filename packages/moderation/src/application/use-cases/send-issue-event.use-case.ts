@@ -110,7 +110,7 @@ export class SendIssueEventUseCase {
         const entry = entryOf(issue, event.entryId);
         issue.numbered(
           await this.#tracker.open({
-            title: issueTitle(content, text),
+            title: issueTitle(content, text, entry),
             body: issueBody(issue.id, content, text, entry),
           }),
         );
@@ -141,11 +141,22 @@ export class SendIssueEventUseCase {
         if (!decision) throw new Error(`issue ${issue.id} is not decided`);
         const entry = entryOf(issue, event.entryId);
         if (entry instanceof FilterFlag) {
-          const { identity, language, flaggedAt } = entry.toSnapshot();
+          const { identity, language, flaggedAt, purpose } = entry.toSnapshot();
+          // One that is published says nothing new: its creator already published the dilemma.
+          if (purpose === 'translation' && decision.outcome === 'kept') break;
           // Whoever deleted their data, or has no account with an email, is told in the app.
           const email = identity === null ? null : await this.#accounts.emailOf(identity);
           if (email !== null) {
-            await this.#mailer.send(reviewDecisionEmail(email, language, flaggedAt, decision));
+            await this.#mailer.send(
+              reviewDecisionEmail({
+                to: email,
+                language,
+                purpose,
+                flaggedAt,
+                decision,
+                blocked: issue.blockedCreator !== null,
+              }),
+            );
           }
           break;
         }
