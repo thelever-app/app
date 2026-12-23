@@ -12,7 +12,8 @@ type Today = YourLeague['today'][number];
 /**
  * A league of the device, in one row: at one of its daily dilemmas, as on the result of that
  * dilemma, where it opens at that dilemma, or for its whole day, as on the home, where a league
- * that plays both says what is missing in either and it opens at its home.
+ * that plays both says what is missing in either and it opens at its home. While the device rests
+ * in it, the row says so and asks for nothing.
  */
 export function YourLeagueRow({
   league,
@@ -42,8 +43,10 @@ export function YourLeagueRow({
   const playsLine = t(
     `daily.leagues.plays.${league.dailyDilemmas.length > 1 ? 'both' : league.dailyDilemmas[0]!}`,
   );
-  const state = stateOf(today, toAnswer, toPredict, complete);
+  const { resting } = league;
+  const state = resting ? 'resting' : stateOf(today, toAnswer, toPredict, complete);
   const line = {
+    resting: t('daily.leagues.resting'),
     toPredict: t('daily.leagues.joined', { names, count: toPredict.length }),
     complete: t(league.week.closed ? 'daily.leagues.lastWeek' : 'daily.leagues.week', {
       position: league.week.position,
@@ -63,8 +66,9 @@ export function YourLeagueRow({
       data-ambience={opens}
       data-plays={league.dailyDilemmas.join(' ')}
       data-to-answer={toAnswer.map(({ ambience }) => ambience).join(' ')}
-      data-your-turn={toAnswer.length > 0}
-      data-asks={toAnswer.length > 0 || toPredict.length > 0}
+      data-your-turn={!resting && toAnswer.length > 0}
+      data-asks={!resting && (toAnswer.length > 0 || toPredict.length > 0)}
+      data-resting={resting}
     >
       <span aria-hidden="true" className={rows.picture}>
         <Icon name="trophy" size={22} />
@@ -72,7 +76,7 @@ export function YourLeagueRow({
       <span className={rows.text}>
         <span className={rows.top}>
           <span className={rows.title}>{league.name}</span>
-          {toAnswer.length > 0 ? (
+          {resting ? undefined : toAnswer.length > 0 ? (
             <span className={rows.badge}>{t('daily.leagues.yourTurn')}</span>
           ) : toPredict.length > 0 ? (
             <span className={rows.badge}>{t('daily.leagues.toPredict', { names })}</span>

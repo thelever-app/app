@@ -25,7 +25,7 @@ import {
 } from './sent-game-play.tsx';
 import { SEND_PATH, sentGameLink } from './sent-game-paths.ts';
 import { SentGameResult } from './sent-game-result.tsx';
-import { CloseNowDialog, ManageSheet, TakeOutDialog } from './manage-sheet.tsx';
+import { SentGameManagement } from './sent-game-management.tsx';
 import { closingOf, eyebrowOf, SentStatusHeader } from './sent-status.tsx';
 import { type ClaimedSentGame, isClaimed } from './sent-game-view.ts';
 import { shareWithLink, wasShared } from './share-sent-game.ts';
@@ -34,11 +34,6 @@ import { useGoHome } from '../navigation/app-history.ts';
 
 /** How often the screen asks again while it waits for the others. */
 const REFRESH_MS = 30_000;
-
-/** What the sender is about to confirm from «Gestionar la partida». */
-type Managing =
-  | { readonly kind: 'take-out'; readonly member: SentGameDto['members'][number] }
-  | { readonly kind: 'close-now' };
 
 type Load =
   | { readonly status: 'loading' }
@@ -68,9 +63,8 @@ export function SentGameScreen() {
   const [failedAnswer, setFailedAnswer] = useState(0);
   // What the server did not take, said over the screen until the member closes it.
   const [failed, setFailed] = useState<'answer' | 'action' | undefined>(undefined);
-  // The sender manages the game: the sheet, and then what they confirm on it.
+  // The sender manages the game, from the menu.
   const [managing, setManaging] = useState(false);
-  const [confirming, setConfirming] = useState<Managing>();
 
   // Tried once for each game: if the nickname kept for the device could not be claimed, the player
   // chooses. Whoever refreshes meanwhile waits for it.
@@ -150,6 +144,22 @@ export function SentGameScreen() {
   const { game, now } = load;
   const when = (at: string | null) => (at ? whenOf(new Date(at), now(), t, i18n.language) : '');
 
+  const failing = () => setFailed('action');
+  const afterClosing = (after: SentGameDto | undefined) => {
+    if (after?.closed) setClosedIt(true);
+  };
+  // Whether the device is now that member: someone else may have chosen them at the same moment.
+  const claim = async (memberId: string, avatar: AvatarDto): Promise<boolean> => {
+    try {
+      await withAccess(() => api.claimNickname(sentGameId, memberId, avatar));
+      setClaimedMeanwhile(false);
+      return true;
+    } catch (failure) {
+      setClaimedMeanwhile(failure instanceof RoomApiError && failure.code === 'member-claimed');
+      return false;
+    }
+  };
+
   if (!isClaimed(game)) {
     if (game.members.every(({ claimed }) => claimed)) {
       return <SentGameRefusal reason="taken" onHome={home} />;
@@ -160,15 +170,12 @@ export function SentGameScreen() {
         claimedMeanwhile={claimedMeanwhile}
         onHome={home}
         onClaim={async (memberId, avatar) => {
-          try {
-            await withAccess(() => api.claimNickname(sentGameId, memberId, avatar));
-            setClaimedMeanwhile(false);
-          } catch (failure) {
-            setClaimedMeanwhile(
-              failure instanceof RoomApiError && failure.code === 'member-claimed',
-            );
-          }
+          await claim(memberId, avatar);
           await refresh();
+        }}
+        onSitOut={async (memberId, avatar) => {
+          if (await claim(memberId, avatar)) await api.sitOut(sentGameId).catch(failing);
+          afterClosing(await refresh());
         }}
       />
     );
@@ -197,7 +204,6 @@ export function SentGameScreen() {
       'reminder',
     );
   };
-  const failing = () => setFailed('action');
   // The screen thanks once it is sent; a failure is said here instead.
   const report = (dilemmaId: string, reason: ReportReasonDto, comment: string) =>
     api
@@ -231,20 +237,6 @@ export function SentGameScreen() {
       menu={<GameMenu onShareLink={shareLink} onManage={manage} onHome={home} />}
     />
   );
-  const afterClosing = (after: SentGameDto | undefined) => {
-    if (after?.closed) setClosedIt(true);
-  };
-  const confirm = (confirmed: Managing) => {
-    if (confirmed.kind === 'take-out') {
-      void api
-        .takeOut(sentGameId, confirmed.member.memberId)
-        .catch(failing)
-        .then(refresh)
-        .then(afterClosing);
-    } else if (confirmed.kind === 'close-now') {
-      void api.closeNow(sentGameId).catch(failing).then(refresh).then(afterClosing);
-    }
-  };
 
   let content;
   if (game.closed && closedIt) {
@@ -291,12 +283,14 @@ export function SentGameScreen() {
         <SittingOutScreen
           header={statusHeader}
           game={game}
-          text={t(game.you.takenOut ? 'sentGame.takenOut.text' : 'sentGame.sittingOut.text', {
-            when: when(game.deadlineAt),
-          })}
+          text={t(
+            game.you.stoppedWaiting ? 'sentGame.notWaited.text' : 'sentGame.sittingOut.text',
+            {
+              when: when(game.deadlineAt),
+            },
+          )}
           onRemind={invite}
           onPlayAgain={() => void api.playAgain(sentGameId).catch(failing).then(refresh)}
-          onHome={home}
         />
       );
     } else if (position === null || position === undefined) {
@@ -366,32 +360,14 @@ export function SentGameScreen() {
       {content}
       {failed === 'answer' && <AnswerNotSaved onDismiss={() => setFailed(undefined)} />}
       {failed === 'action' && <FailedNotice onDismiss={() => setFailed(undefined)} />}
-      {managing && (
-        <ManageSheet
+      {managing && !game.closed && (
+        <SentGameManagement
           game={game}
-          onTakeOut={(member) => {
-            setManaging(false);
-            setConfirming({ kind: 'take-out', member });
-          }}
-          onCloseNow={() => {
-            setManaging(false);
-            setConfirming({ kind: 'close-now' });
-          }}
+          onRefresh={refresh}
+          onClosed={() => setClosedIt(true)}
+          onDeleted={home}
+          onFailed={failing}
           onClose={() => setManaging(false)}
-        />
-      )}
-      {confirming?.kind === 'take-out' && (
-        <TakeOutDialog
-          member={confirming.member}
-          onConfirm={() => confirm(confirming)}
-          onClose={() => setConfirming(undefined)}
-        />
-      )}
-      {confirming?.kind === 'close-now' && (
-        <CloseNowDialog
-          game={game}
-          onConfirm={() => confirm(confirming)}
-          onClose={() => setConfirming(undefined)}
         />
       )}
     </SelfPlayerIdProvider>

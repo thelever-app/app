@@ -19,6 +19,7 @@ function yourLeague(overrides: Partial<YourLeague> = {}): YourLeague {
     endsAt: null,
     revealReady: false,
     week: { position: 1, points: 0, closed: false },
+    resting: false,
     ...overrides,
   };
 }

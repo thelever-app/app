@@ -20,6 +20,22 @@ const READING: LeagueRevealDto['reading'] = {
 
 const DILEMMA = { dilemmaId: 'daily-classic-2026-12-03', version: 1, optionIds: ['lie', 'truth'] };
 
+export function member(
+  memberId: string,
+  nickname: string,
+  overrides: Partial<LeagueDto['members'][number]> = {},
+): LeagueDto['members'][number] {
+  return {
+    memberId,
+    nickname,
+    avatar: AVATAR,
+    inactive: false,
+    lastAnsweredOn: null,
+    resting: false,
+    ...overrides,
+  };
+}
+
 /** Ana founded «Los del insti» with Luis and Marta; the device is Luis. */
 export function league(overrides: Partial<LeagueDto> = {}): LeagueDto {
   return {
@@ -29,17 +45,7 @@ export function league(overrides: Partial<LeagueDto> = {}): LeagueDto {
     timeZone: 'Europe/Madrid',
     founderId: 'ana',
     youId: 'luis',
-    members: [
-      { memberId: 'ana', nickname: 'Ana', avatar: AVATAR, inactive: false, lastAnsweredOn: null },
-      { memberId: 'luis', nickname: 'Luis', avatar: AVATAR, inactive: false, lastAnsweredOn: null },
-      {
-        memberId: 'marta',
-        nickname: 'Marta',
-        avatar: AVATAR,
-        inactive: false,
-        lastAnsweredOn: null,
-      },
-    ],
+    members: [member('ana', 'Ana'), member('luis', 'Luis'), member('marta', 'Marta')],
     takenOut: [],
     today: [today()],
     previous: [],

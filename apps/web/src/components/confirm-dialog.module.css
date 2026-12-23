@@ -43,7 +43,13 @@
   margin: 0;
 }
 
-/* The two answers together, a little apart from the text. */
+.paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The answers together, a little apart from the text. */
 .actions {
   display: flex;
   flex-direction: column;
@@ -51,10 +57,23 @@
   margin-top: var(--space-1);
 }
 
-.confirm {
+.main {
   composes: primary from '../styles/buttons.module.css';
 }
 
-.cancel {
+.other {
   composes: secondary from '../styles/buttons.module.css';
+}
+
+/* Below two buttons, only its text. */
+.last {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line-height);
+  font-weight: 500;
+  cursor: pointer;
 }

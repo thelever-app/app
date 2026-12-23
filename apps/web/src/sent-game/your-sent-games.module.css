@@ -4,3 +4,49 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* A row with its menu beside what opens it; the one that asks the player stands out, as the others. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.row[data-asks='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.link {
+  /* A long press on the avatar of a row enlarges it: iOS shows no preview of the link over it. */
+  -webkit-touch-callout: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-2) var(--space-2);
+  border-radius: 14px;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.options {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}

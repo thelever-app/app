@@ -389,7 +389,10 @@
       "left_one": "{{count}} of {{total}} dilemmas left · closes {{when}}",
       "left_other": "{{count}} of {{total}} dilemmas left · closes {{when}}",
       "finished": "{{finished}} of {{total}} of you voted",
-      "waiting": "Waiting for {{names}} · closes {{when}}"
+      "waiting": "Waiting for {{names}} · closes {{when}}",
+      "options": "Options for “{{name}}”",
+      "remove": "Remove from the home",
+      "removeSubtitle": "You can still open it from its link"
     },
     "withYourGroup": "With your group",
     "myDilemmas": "My dilemmas",
@@ -1349,7 +1352,9 @@
       "voted": "voted",
       "summary_one": "{{ambience}} · {{count}} dilemma",
       "summary_other": "{{ambience}} · {{count, number}} dilemmas",
-      "vote": "Vote now"
+      "vote": "Vote now",
+      "out_one": "Not playing · {{count}}",
+      "out_other": "Not playing · {{count, number}}"
     },
     "status": {
       "closes": "Closes {{when}}"
@@ -1417,7 +1422,7 @@
     "errors": {
       "gone": {
         "title": "This game is no longer here",
-        "text": "Results are deleted 24 hours after closing."
+        "text": "Whoever sent it has deleted it, or 24 hours have passed since it closed."
       },
       "taken": {
         "title": "Everyone has already chosen",
@@ -1438,16 +1443,15 @@
       "close": "Close",
       "progress": "{{done}} of {{total}} done",
       "notOpened": "Hasn’t opened the link",
-      "takeOut": "Take out",
-      "takeOutLabel": "Take out {{nickname}}",
       "closeNow": "Close now and see the result",
-      "closeNowNote": "What is missing will count as «didn’t vote»."
-    },
-    "takeOut": {
-      "title": "Take {{nickname}} out of the game?",
-      "text": "The group will stop waiting for them and what they didn’t answer will count as «didn’t vote». They won’t be able to play this game again.",
-      "confirm": "Take out {{nickname}}",
-      "cancel": "Cancel"
+      "closeNowNote": "What is missing will count as «didn’t vote».",
+      "stopWaiting": "Stop waiting",
+      "stopWaitingLabel": "Stop waiting for {{nickname}}",
+      "canPlayAgain": "Can play again",
+      "waitAgain": "Wait again",
+      "waitAgainLabel": "Wait again for {{nickname}}",
+      "deleteNote": "Nobody else has answered yet.",
+      "delete": "Delete the game"
     },
     "closeNow": {
       "title": "Close the game now?",
@@ -1455,15 +1459,23 @@
       "confirm": "Close and see the result",
       "cancel": "Keep waiting"
     },
-    "takenOut": {
-      "title": "{{sender}} took you out of the game",
-      "text": "You’ll see the result when the others finish or {{when}}, at the same link."
-    },
     "review": {
       "label": "Dilemmas of the game",
       "dilemma": "Dilemma {{position, number}}",
       "results": "Titles and ranking",
       "end": "End of the game"
+    },
+    "stopWaiting": {
+      "title": "Stop waiting for {{nickname}}?",
+      "text": "Only {{nickname}} is missing, so the game will close and the result will come out. What they haven’t answered will count as «didn’t vote»."
+    },
+    "delete": {
+      "title": "Delete the game?",
+      "text": "Nobody else has answered yet. The game will disappear for the whole group and the link will stop working."
+    },
+    "notWaited": {
+      "title": "The group is no longer waiting for you",
+      "text": "You can play again until the result comes out, when the others finish or {{when}}."
     }
   },
   "daily": {
@@ -1490,7 +1502,8 @@
         "classic": "the Classic still to answer",
         "spicy": "the Spicy still to answer"
       },
-      "revealing": "reveal in progress"
+      "revealing": "reveal in progress",
+      "resting": "you are taking a break"
     },
     "loading": "Loading…",
     "none": "There is no daily dilemma today.",
@@ -1558,13 +1571,13 @@
     },
     "refused": {
       "goneTitle": "This league is no longer here",
-      "goneBody": "A league is deleted after 30 days without anyone answering.",
+      "goneBody": "It has been deleted, or 30 days have passed without anyone answering.",
       "fullTitle": "This league is full",
       "fullBody": "It already has 50 members, the most it takes.",
       "adultsTitle": "This league has 18+ dilemmas",
       "adultsBody": "Only people 18 or over can join.",
-      "taken-outTitle": "{{founder}} took you out of “{{name}}”",
-      "taken-outBody": "You cannot join again from the link."
+      "taken-outTitle": "You are no longer in “{{name}}”",
+      "taken-outBody": "{{founder}} manages the league and can bring you back. Meanwhile, the link doesn’t let you in."
     },
     "menu": {
       "title": "Menu of “{{name}}”",
@@ -1572,7 +1585,11 @@
       "tellSubtitle": "Whoever has not answered today",
       "reportSubtitle": "Nobody in the league will know",
       "leave": "Leave the league",
-      "leaveSubtitle": "Today’s answer is deleted"
+      "leaveSubtitle": "You lose your points",
+      "rest": "Take a break",
+      "restSubtitle": "The league will stop waiting for you and you keep your points",
+      "delete": "Delete the league",
+      "deleteSubtitle": "You are the only one left"
     },
     "members": {
       "title": "Members of the league",
@@ -1589,7 +1606,8 @@
       "bringBack": "Bring back",
       "bringBackLabel": "Bring {{nickname}} back",
       "onlyYou": "Only whoever manages the league sees this.",
-      "close": "Close"
+      "close": "Close",
+      "resting": "Taking a break"
     },
     "takeOut": {
       "title": "Take {{nickname}} out of the league?",
@@ -1599,10 +1617,11 @@
     },
     "leave": {
       "title": "Leave “{{name}}”?",
-      "body": "Your answer of today is deleted and you leave the ranking of the week.",
+      "body": "You lose your points and today’s answer. You can come back with the link of the league, starting from 0.",
       "successor": "{{nickname}} will manage the league.",
       "confirm": "Leave the league",
-      "cancel": "Stay in the league"
+      "cancel": "Stay in the league",
+      "rest": "If you take a break, the league stops waiting for you and you keep your points."
     },
     "play": {
       "label": "{{name}} · Daily dilemma",
@@ -1709,7 +1728,15 @@
       "mentalistPoints_other": "{{count, number}} points · {{dates}}",
       "finalRanking": "See the final ranking"
     },
-    "back": "Back to the league"
+    "back": "Back to the league",
+    "resting": {
+      "title": "You are taking a break",
+      "text": "The league isn’t waiting for you and you keep your points. You are back once you answer a dilemma."
+    },
+    "delete": {
+      "title": "Delete “{{name}}”?",
+      "body": "You are the only one left. The ranking will be deleted and the link will stop working."
+    }
   },
   "world": {
     "question": "How do you think the world will split?",

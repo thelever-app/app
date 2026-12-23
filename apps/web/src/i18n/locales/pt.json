@@ -414,7 +414,10 @@
       "left_other": "Faltam-te {{count}} de {{total}} dilemas · fecha {{when}}",
       "left_many": "Faltam-te {{count}} de {{total}} dilemas · fecha {{when}}",
       "finished": "Votaram {{finished}} de {{total}}",
-      "waiting": "À espera de {{names}} · fecha {{when}}"
+      "waiting": "À espera de {{names}} · fecha {{when}}",
+      "options": "Opções de «{{name}}»",
+      "remove": "Tirar do início",
+      "removeSubtitle": "Podes abri-lo a partir do link"
     },
     "withYourGroup": "Com o teu grupo",
     "myDilemmas": "Os meus dilemas",
@@ -1393,7 +1396,10 @@
       "summary_one": "{{ambience}} · {{count}} dilema",
       "summary_other": "{{ambience}} · {{count, number}} dilemas",
       "vote": "Votar agora",
-      "summary_many": "{{ambience}} · {{count, number}} dilemas"
+      "summary_many": "{{ambience}} · {{count, number}} dilemas",
+      "out_one": "Não joga · {{count}}",
+      "out_other": "Não jogam · {{count, number}}",
+      "out_many": "Não jogam · {{count, number}}"
     },
     "status": {
       "closes": "Fecha {{when}}"
@@ -1462,7 +1468,7 @@
     "errors": {
       "gone": {
         "title": "Este jogo já não está disponível",
-        "text": "Os resultados são apagados 24 horas depois de fechar."
+        "text": "Quem o enviou eliminou-o, ou já passaram 24 horas desde que fechou."
       },
       "taken": {
         "title": "Já escolheram todos",
@@ -1483,16 +1489,15 @@
       "close": "Fechar",
       "progress": "Vai em {{done}} de {{total}}",
       "notOpened": "Não abriu o link",
-      "takeOut": "Tirar",
-      "takeOutLabel": "Tirar {{nickname}}",
       "closeNow": "Fechar já e ver o resultado",
-      "closeNowNote": "O que faltar conta como «não votou»."
-    },
-    "takeOut": {
-      "title": "Tirar {{nickname}} do jogo?",
-      "text": "O grupo deixa de esperar por essa pessoa e o que não respondeu conta como «não votou». Não poderá voltar a jogar este jogo.",
-      "confirm": "Tirar {{nickname}}",
-      "cancel": "Cancelar"
+      "closeNowNote": "O que faltar conta como «não votou».",
+      "stopWaiting": "Deixar de esperar",
+      "stopWaitingLabel": "Deixar de esperar por {{nickname}}",
+      "canPlayAgain": "Pode voltar a jogar",
+      "waitAgain": "Voltar a esperar",
+      "waitAgainLabel": "Voltar a esperar por {{nickname}}",
+      "deleteNote": "Mais ninguém respondeu ainda.",
+      "delete": "Eliminar o jogo"
     },
     "closeNow": {
       "title": "Fechar o jogo já?",
@@ -1500,15 +1505,23 @@
       "confirm": "Fechar e ver o resultado",
       "cancel": "Continuar à espera"
     },
-    "takenOut": {
-      "title": "{{sender}} tirou-te do jogo",
-      "text": "Vês o resultado quando os outros terminarem ou {{when}}, no mesmo link."
-    },
     "review": {
       "label": "Dilemas do jogo",
       "dilemma": "Dilema {{position, number}}",
       "results": "Títulos e classificação",
       "end": "Fim do jogo"
+    },
+    "stopWaiting": {
+      "title": "Deixar de esperar por {{nickname}}?",
+      "text": "Só falta {{nickname}}, por isso o jogo fecha e sai o resultado. O que não respondeu conta como «não votou»."
+    },
+    "delete": {
+      "title": "Eliminar o jogo?",
+      "text": "Mais ninguém respondeu ainda. O jogo desaparece para todo o grupo e o link deixa de funcionar."
+    },
+    "notWaited": {
+      "title": "O grupo já não espera por ti",
+      "text": "Podes voltar a jogar até sair o resultado, quando os outros terminarem ou {{when}}."
     }
   },
   "daily": {
@@ -1538,7 +1551,8 @@
         "classic": "falta-te o Clássico",
         "spicy": "falta-te o Picante"
       },
-      "revealing": "revelação em curso"
+      "revealing": "revelação em curso",
+      "resting": "estás a descansar"
     },
     "loading": "A carregar…",
     "none": "Hoje não há dilema do dia.",
@@ -1610,13 +1624,13 @@
     },
     "refused": {
       "goneTitle": "Esta liga já não existe",
-      "goneBody": "Uma liga é apagada quando passam 30 dias sem ninguém responder.",
+      "goneBody": "Foi eliminada, ou passaram 30 dias sem ninguém responder.",
       "fullTitle": "Esta liga está completa",
       "fullBody": "Já tem 50 membros, o máximo.",
       "adultsTitle": "Esta liga tem dilemas 18+",
       "adultsBody": "Só podem entrar maiores de 18.",
-      "taken-outTitle": "{{founder}} tirou-te de «{{name}}»",
-      "taken-outBody": "Não podes voltar a entrar pelo link."
+      "taken-outTitle": "Já não estás em «{{name}}»",
+      "taken-outBody": "{{founder}} gere a liga e pode voltar a pôr-te. Entretanto, o link não te deixa entrar."
     },
     "menu": {
       "title": "Menu de «{{name}}»",
@@ -1624,7 +1638,11 @@
       "tellSubtitle": "Quem ainda não respondeu hoje",
       "reportSubtitle": "Ninguém da liga vai saber",
       "leave": "Sair da liga",
-      "leaveSubtitle": "A resposta de hoje é apagada"
+      "leaveSubtitle": "Perdes os teus pontos",
+      "rest": "Descansar",
+      "restSubtitle": "A liga deixa de esperar por ti e manténs os teus pontos",
+      "delete": "Eliminar a liga",
+      "deleteSubtitle": "Só restas tu"
     },
     "members": {
       "title": "Membros da liga",
@@ -1641,7 +1659,8 @@
       "bringBack": "Voltar a pôr",
       "bringBackLabel": "Voltar a pôr {{nickname}}",
       "onlyYou": "Só quem gere a liga vê isto.",
-      "close": "Fechar"
+      "close": "Fechar",
+      "resting": "Descansa"
     },
     "takeOut": {
       "title": "Tirar {{nickname}} da liga?",
@@ -1651,10 +1670,11 @@
     },
     "leave": {
       "title": "Sair de «{{name}}»?",
-      "body": "A tua resposta de hoje é apagada e deixas de estar na classificação da semana.",
+      "body": "Perdes os teus pontos e a resposta de hoje. Podes voltar com o link da liga, a começar do 0.",
       "successor": "{{nickname}} passa a gerir a liga.",
       "confirm": "Sair da liga",
-      "cancel": "Ficar na liga"
+      "cancel": "Ficar na liga",
+      "rest": "Se descansares, a liga deixa de esperar por ti e manténs os teus pontos."
     },
     "play": {
       "label": "{{name}} · Dilema do dia",
@@ -1775,7 +1795,15 @@
       "mentalistPoints_other": "{{count, number}} pontos · {{dates}}",
       "finalRanking": "Ver a classificação final"
     },
-    "back": "Voltar à liga"
+    "back": "Voltar à liga",
+    "resting": {
+      "title": "Estás a descansar",
+      "text": "A liga não espera por ti e manténs os teus pontos. Voltas ao responder a um dilema."
+    },
+    "delete": {
+      "title": "Eliminar «{{name}}»?",
+      "body": "Só restas tu. A classificação é apagada e o link deixa de funcionar."
+    }
   },
   "world": {
     "question": "Como achas que o mundo se vai repartir?",

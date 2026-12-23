@@ -10,7 +10,7 @@ import {
   stepOf,
   toPredictOf,
 } from '../../src/league/league-view.ts';
-import { AVATAR, league, reveal, today } from './league-fixtures.ts';
+import { league, member, reveal, today } from './league-fixtures.ts';
 
 describe('the league on opening it', () => {
   it('should open on its home unless a daily dilemma is chosen', () => {
@@ -133,10 +133,25 @@ describe('the predictions of the day', () => {
     });
 
     // Act
-    const toPredict = toPredictOf(withInactive);
+    const toPredict = toPredictOf(withInactive, today());
 
     // Assert
     expect(toPredict).toEqual(['ana']);
+  });
+
+  it('should leave out who rests, unless they had already answered the dilemma', () => {
+    // Arrange
+    const withResting = league({
+      members: [...league().members, member('pablo', 'Pablo', { resting: true })],
+    });
+
+    // Act
+    const unanswered = toPredictOf(withResting, today());
+    const answered = toPredictOf(withResting, today({ answered: ['pablo'] }));
+
+    // Assert
+    expect(unanswered).toEqual(['ana', 'marta']);
+    expect(answered).toEqual(['ana', 'marta', 'pablo']);
   });
 
   it('should know who has answered today, as a game of one dilemma', () => {
@@ -160,16 +175,7 @@ describe('the predictions of the day', () => {
   it('should be only of who came in after, predicting them later', () => {
     // Arrange
     const withPablo = league({
-      members: [
-        ...league().members,
-        {
-          memberId: 'pablo',
-          nickname: 'Pablo',
-          avatar: AVATAR,
-          inactive: false,
-          lastAnsweredOn: null,
-        },
-      ],
+      members: [...league().members, member('pablo', 'Pablo')],
       today: [today({ answered: ['luis', 'pablo'], toPredict: ['pablo'] })],
     });
     const {
@@ -224,5 +230,18 @@ describe('the reveal of a day', () => {
     // Assert
     expect(missing).toEqual(['marta']);
     expect(sofar).toEqual([]);
+  });
+
+  it('should not say that who rests did not answer', () => {
+    // Arrange
+    const withResting = league({
+      members: [...league().members.slice(0, 2), member('marta', 'Marta', { resting: true })],
+    });
+
+    // Act
+    const missing = didNotAnswerOf(withResting, reveal());
+
+    // Assert
+    expect(missing).toEqual([]);
   });
 });

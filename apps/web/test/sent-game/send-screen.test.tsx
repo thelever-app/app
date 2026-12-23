@@ -177,10 +177,15 @@ describe('SendScreen', () => {
       sentGameId: 'test-sent-game-id',
       deadlineAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     }));
-    const sentGame = vi.fn(async () => aSentGame());
-    const takeOut = vi.fn(async () => {});
-    const closeNow = vi.fn(async () => {});
-    const { location } = await renderSend(fakeRoomApi({ sendGame, sentGame, takeOut, closeNow }));
+    let closed = false;
+    const sentGame = vi.fn(async () => aSentGame({ closed }));
+    const stopWaiting = vi.fn(async () => {});
+    const closeNow = vi.fn(async () => {
+      closed = true;
+    });
+    const { location } = await renderSend(
+      fakeRoomApi({ sendGame, sentGame, stopWaiting, closeNow }),
+    );
     fireEvent.change(screen.getByRole('textbox', { name: 'Tu apodo' }), {
       target: { value: 'Ana' },
     });
@@ -199,15 +204,12 @@ describe('SendScreen', () => {
     };
 
     // Act
-    fireEvent.click(within(await openManaging()).getByRole('button', { name: 'Sacar a Luis' }));
-    const takeOutDialog = await screen.findByRole('dialog', {
-      name: '¿Sacar a Luis de la partida?',
-    });
-    fireEvent.click(within(takeOutDialog).getByRole('button', { name: 'Sacar a Luis' }));
-    await waitFor(() => expect(takeOut).toHaveBeenCalledWith('test-sent-game-id', 'test-luis'));
-    fireEvent.click(
-      within(await openManaging()).getByRole('button', { name: 'Cerrar ya y ver el resultado' }),
-    );
+    const manage = await openManaging();
+    fireEvent.click(within(manage).getByRole('button', { name: 'Dejar de esperar a Luis' }));
+    await waitFor(() => expect(stopWaiting).toHaveBeenCalledWith('test-sent-game-id', 'test-luis'));
+    const close = within(manage).getByRole('button', { name: 'Cerrar ya y ver el resultado' });
+    await waitFor(() => expect(close).toHaveProperty('disabled', false));
+    fireEvent.click(close);
     const closeDialog = await screen.findByRole('dialog', { name: '¿Cerrar la partida ya?' });
     fireEvent.click(within(closeDialog).getByRole('button', { name: 'Cerrar y ver el resultado' }));
 

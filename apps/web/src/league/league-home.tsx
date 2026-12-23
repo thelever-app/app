@@ -31,9 +31,10 @@ interface LeagueHomeProps {
 }
 
 /**
- * The home of the league, where it opens and where every step comes back: its members, each daily
- * dilemma of today with where it stands and what to do with it, the reveals of yesterday, the
- * ranking of the week and, only on Monday, the Mentalist of the week that has just closed.
+ * The home of the league, where it opens and where every step comes back: its members, that the
+ * member rests, while they do, each daily dilemma of today with where it stands and what to do with
+ * it, the reveals of yesterday, the ranking of the week and, only on Monday, the Mentalist of the
+ * week that has just closed.
  */
 export function LeagueHome({
   league,
@@ -79,6 +80,16 @@ export function LeagueHome({
 
         {monday && card && (
           <Mentalist league={league} onShare={() => setSharing(true)} onFinal={onLastWeek} />
+        )}
+
+        {league.members.find(({ memberId }) => memberId === league.youId)?.resting && (
+          <div role="status" className={styles.resting} data-testid="league-resting">
+            <Icon name="bedtimeFilled" size={24} />
+            <span className={styles.restingText}>
+              <span className={styles.restingTitle}>{t('league.resting.title')}</span>
+              <span className={styles.restingLine}>{t('league.resting.text')}</span>
+            </span>
+          </div>
         )}
 
         <section className={styles.section} aria-labelledby="league-home-today">

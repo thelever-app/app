@@ -36,6 +36,7 @@ function yourLeague(
     endsAt: null,
     revealReady: false,
     week: { position: 1, points: 0, closed: false },
+    resting: false,
     ...overrides,
   };
 }
@@ -110,6 +111,22 @@ describe('DailyDilemmas, on the home', () => {
     expect(family!.getAttribute('href')).toBe('/league/league-2');
     expect(family!.dataset.yourTurn).toBe('false');
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');
+  });
+
+  it('should ask for nothing from a league the device rests in, which still opens', async () => {
+    // Act
+    await renderAtRoute(<DailyDilemmas />, {
+      api: fakeRoomApi({
+        dailyDilemmas: async () => [dailyDilemma()],
+        yourLeagues: async () => [yourLeague({ resting: true }, { toPredict: ['Pablo'] })],
+      }),
+    });
+
+    // Assert
+    const row = await screen.findByTestId('your-league');
+    expect(row.textContent).toBe('Los del instiJuega el Clásico · estás descansando');
+    expect(row.dataset).toMatchObject({ asks: 'false', yourTurn: 'false', resting: 'true' });
+    expect(row.getAttribute('href')).toBe('/league/league-1');
   });
 
   it('should say how much of the world voted alike once voted, which opens the result', async () => {

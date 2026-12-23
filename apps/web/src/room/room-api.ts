@@ -187,6 +187,8 @@ export interface RoomApi {
   /** A member who answered a daily dilemma of the day predicts who came in after. */
   predictLeagueDay(leagueId: string, prediction: PredictLeagueDayRequestDto): Promise<void>;
   leaveLeague(leagueId: string): Promise<void>;
+  /** The member rests: the league stops waiting for them until they answer. */
+  restInLeague(leagueId: string): Promise<void>;
   /** The member changes the nickname and the avatar the league sees. */
   changeLeagueProfile(leagueId: string, nickname: string, avatar: AvatarDto): Promise<void>;
   takeOutOfLeague(leagueId: string, memberId: string): Promise<void>;
@@ -248,8 +250,12 @@ export interface RoomApi {
   sitOut(sentGameId: string): Promise<void>;
   /** The member who sat out plays again. */
   playAgain(sentGameId: string): Promise<void>;
-  /** The sender takes out a member still missing. */
-  takeOut(sentGameId: string, memberId: string): Promise<void>;
+  /** The sender stops waiting for a member still missing, who may play again while it is open. */
+  stopWaiting(sentGameId: string, memberId: string): Promise<void>;
+  /** The sender waits again for a member they had stopped waiting for. */
+  waitAgain(sentGameId: string, memberId: string): Promise<void>;
+  /** The sender deletes the game for everyone, while nobody else has answered. */
+  deleteSentGame(sentGameId: string): Promise<void>;
   /** The sender closes the game now, for everyone. */
   closeNow(sentGameId: string): Promise<void>;
   /** The device claims the nickname of a member, for good. */
@@ -525,13 +531,22 @@ export function httpRoomApi({
       call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/sit-out`, NO_CONTENT, {}),
     playAgain: (sentGameId) =>
       call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/play-again`, NO_CONTENT, {}),
-    takeOut: (sentGameId, memberId) =>
+    stopWaiting: (sentGameId, memberId) =>
       call(
         'POST',
-        `/sent-games/${encodeURIComponent(sentGameId)}/members/${encodeURIComponent(memberId)}/take-out`,
+        `/sent-games/${encodeURIComponent(sentGameId)}/members/${encodeURIComponent(memberId)}/stop-waiting`,
         NO_CONTENT,
         {},
       ),
+    waitAgain: (sentGameId, memberId) =>
+      call(
+        'POST',
+        `/sent-games/${encodeURIComponent(sentGameId)}/members/${encodeURIComponent(memberId)}/wait-again`,
+        NO_CONTENT,
+        {},
+      ),
+    deleteSentGame: (sentGameId) =>
+      call('DELETE', `/sent-games/${encodeURIComponent(sentGameId)}`, NO_CONTENT),
     closeNow: (sentGameId) =>
       call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/close`, NO_CONTENT, {}),
     claimNickname: (sentGameId, memberId, avatar) =>
@@ -708,6 +723,8 @@ export function httpRoomApi({
       call('POST', `/leagues/${encodeURIComponent(leagueId)}/reminders`, NO_CONTENT),
     leaveLeague: (leagueId) =>
       call('DELETE', `/leagues/${encodeURIComponent(leagueId)}/members/me`, NO_CONTENT),
+    restInLeague: (leagueId) =>
+      call('POST', `/leagues/${encodeURIComponent(leagueId)}/rest`, NO_CONTENT, {}),
     changeLeagueProfile: (leagueId, nickname, avatar) =>
       call('PATCH', `/leagues/${encodeURIComponent(leagueId)}/members/me`, NO_CONTENT, {
         nickname,

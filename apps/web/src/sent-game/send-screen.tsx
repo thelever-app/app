@@ -59,7 +59,7 @@ import {
   type SendWizard,
   type Sent,
 } from './send-wizard.ts';
-import { CloseNowDialog, ManageSheet, TakeOutDialog } from './manage-sheet.tsx';
+import { SentGameManagement } from './sent-game-management.tsx';
 import { sentGameLink, sentGamePath } from './sent-game-paths.ts';
 import { deadlineTextOf, inviteOf, shareWithLink } from './share-sent-game.ts';
 import {
@@ -725,10 +725,6 @@ function SentScreen({
   const language = deviceLanguage(i18n);
   // From the menu, as on every screen of the game before its result: only the sender manages it.
   const [managing, setManaging] = useState(false);
-  const [confirming, setConfirming] = useState<
-    | { readonly kind: 'take-out'; readonly member: SentGameDto['members'][number] }
-    | { readonly kind: 'close-now' }
-  >();
   const [failed, setFailed] = useState(false);
   const reload = useCallback(
     () =>
@@ -812,47 +808,19 @@ function SentScreen({
     >
       {game && <SentPeople members={game.members} youId={game.sender.memberId} withDone={false} />}
       {failed && <FailedNotice onDismiss={() => setFailed(false)} />}
-      {managing && game && (
-        <ManageSheet
+      {managing && game && !game.closed && (
+        <SentGameManagement
           game={game}
-          onTakeOut={(member) => {
-            setManaging(false);
-            setConfirming({ kind: 'take-out', member });
-          }}
-          onCloseNow={() => {
-            setManaging(false);
-            setConfirming({ kind: 'close-now' });
-          }}
+          onRefresh={() =>
+            reload().then((found) => {
+              if (found) setGame(found);
+              return found;
+            })
+          }
+          onClosed={() => void navigate(sentGamePath(sentGameId))}
+          onDeleted={onHome}
+          onFailed={() => setFailed(true)}
           onClose={() => setManaging(false)}
-        />
-      )}
-      {confirming?.kind === 'take-out' && (
-        <TakeOutDialog
-          member={confirming.member}
-          onConfirm={() => {
-            setConfirming(undefined);
-            void api
-              .takeOut(sentGameId, confirming.member.memberId)
-              .then(reload, () => {
-                setFailed(true);
-                return reload();
-              })
-              .then((found) => found && setGame(found));
-          }}
-          onClose={() => setConfirming(undefined)}
-        />
-      )}
-      {confirming?.kind === 'close-now' && game && (
-        <CloseNowDialog
-          game={game}
-          onConfirm={() => {
-            setConfirming(undefined);
-            void api.closeNow(sentGameId).then(
-              () => navigate(sentGamePath(sentGameId)),
-              () => setFailed(true),
-            );
-          }}
-          onClose={() => setConfirming(undefined)}
         />
       )}
     </StatusScreen>

@@ -414,7 +414,10 @@
       "left_other": "Et falten {{count}} de {{total}} dilemes · tanca {{when}}",
       "left_many": "Et falten {{count}} de {{total}} dilemes · tanca {{when}}",
       "finished": "Heu votat {{finished}} de {{total}}",
-      "waiting": "Esperant {{names}} · tanca {{when}}"
+      "waiting": "Esperant {{names}} · tanca {{when}}",
+      "options": "Opcions de «{{name}}»",
+      "remove": "Treure de l’inici",
+      "removeSubtitle": "La podràs obrir des del seu enllaç"
     },
     "withYourGroup": "Amb el teu grup",
     "myDilemmas": "Els meus dilemes",
@@ -1393,7 +1396,10 @@
       "summary_one": "{{ambience}} · {{count}} dilema",
       "summary_other": "{{ambience}} · {{count, number}} dilemes",
       "vote": "Votar ara",
-      "summary_many": "{{ambience}} · {{count, number}} dilemes"
+      "summary_many": "{{ambience}} · {{count, number}} dilemes",
+      "out_one": "No juga · {{count}}",
+      "out_other": "No juguen · {{count, number}}",
+      "out_many": "No juguen · {{count, number}}"
     },
     "status": {
       "closes": "Tanca {{when}}"
@@ -1462,7 +1468,7 @@
     "errors": {
       "gone": {
         "title": "Aquesta partida ja no hi és",
-        "text": "Els resultats s’esborren 24 hores després de tancar."
+        "text": "Qui la va enviar l’ha eliminada, o ja han passat 24 hores des que es va tancar."
       },
       "taken": {
         "title": "Ja han triat tots",
@@ -1483,16 +1489,15 @@
       "close": "Tancar",
       "progress": "Porta {{done}} de {{total}}",
       "notOpened": "No ha obert l’enllaç",
-      "takeOut": "Treure",
-      "takeOutLabel": "Treure {{nickname}}",
       "closeNow": "Tancar ja i veure el resultat",
-      "closeNowNote": "El que falti comptarà com a «no va votar»."
-    },
-    "takeOut": {
-      "title": "Vols treure {{nickname}} de la partida?",
-      "text": "El grup deixarà d’esperar-lo i el que no va respondre comptarà com a «no va votar». No podrà tornar a jugar aquesta partida.",
-      "confirm": "Treure {{nickname}}",
-      "cancel": "Cancel·lar"
+      "closeNowNote": "El que falti comptarà com a «no va votar».",
+      "stopWaiting": "Deixar d’esperar",
+      "stopWaitingLabel": "Deixar d’esperar {{nickname}}",
+      "canPlayAgain": "Pot tornar a jugar",
+      "waitAgain": "Tornar a esperar",
+      "waitAgainLabel": "Tornar a esperar {{nickname}}",
+      "deleteNote": "Encara no ha respost ningú més.",
+      "delete": "Eliminar la partida"
     },
     "closeNow": {
       "title": "Vols tancar la partida ja?",
@@ -1500,15 +1505,23 @@
       "confirm": "Tancar i veure el resultat",
       "cancel": "Continuar esperant"
     },
-    "takenOut": {
-      "title": "{{sender}} t’ha tret de la partida",
-      "text": "Veuràs el resultat quan acabin els altres o {{when}}, al mateix enllaç."
-    },
     "review": {
       "label": "Dilemes de la partida",
       "dilemma": "Dilema {{position, number}}",
       "results": "Títols i classificació",
       "end": "Final de la partida"
+    },
+    "stopWaiting": {
+      "title": "Vols deixar d’esperar {{nickname}}?",
+      "text": "Només falta {{nickname}}, així que la partida es tancarà i sortirà el resultat. El que no ha respost comptarà com a «no va votar»."
+    },
+    "delete": {
+      "title": "Vols eliminar la partida?",
+      "text": "Encara no ha respost ningú més. La partida desapareixerà per a tot el grup i l’enllaç deixarà de funcionar."
+    },
+    "notWaited": {
+      "title": "El grup ja no t’espera",
+      "text": "Pots tornar a jugar fins que surti el resultat, quan acabin els altres o {{when}}."
     }
   },
   "daily": {
@@ -1538,7 +1551,8 @@
         "classic": "et falta el Clàssic",
         "spicy": "et falta el Picant"
       },
-      "revealing": "revelació en curs"
+      "revealing": "revelació en curs",
+      "resting": "estàs descansant"
     },
     "loading": "Carregant…",
     "none": "Avui no hi ha dilema del dia.",
@@ -1610,13 +1624,13 @@
     },
     "refused": {
       "goneTitle": "Aquesta lliga ja no hi és",
-      "goneBody": "Una lliga s’esborra quan passen 30 dies sense que ningú respongui.",
+      "goneBody": "S’ha eliminat, o han passat 30 dies sense que ningú respongui.",
       "fullTitle": "Aquesta lliga és plena",
       "fullBody": "Ja té 50 membres, el màxim.",
       "adultsTitle": "Aquesta lliga té dilemes +18",
       "adultsBody": "Només hi poden entrar majors de 18.",
-      "taken-outTitle": "{{founder}} t’ha tret de «{{name}}»",
-      "taken-outBody": "No hi pots tornar a entrar per l’enllaç."
+      "taken-outTitle": "Ja no ets a «{{name}}»",
+      "taken-outBody": "{{founder}} gestiona la lliga i pot tornar a ficar-t’hi. Mentrestant, l’enllaç no et deixa entrar."
     },
     "menu": {
       "title": "Menú de «{{name}}»",
@@ -1624,7 +1638,11 @@
       "tellSubtitle": "Qui encara no ha respost avui",
       "reportSubtitle": "Ningú de la lliga no ho sabrà",
       "leave": "Sortir de la lliga",
-      "leaveSubtitle": "La resposta d’avui s’esborra"
+      "leaveSubtitle": "Perds els teus punts",
+      "rest": "Descansar",
+      "restSubtitle": "La lliga deixarà d’esperar-te i conserves els teus punts",
+      "delete": "Eliminar la lliga",
+      "deleteSubtitle": "Només quedes tu"
     },
     "members": {
       "title": "Membres de la lliga",
@@ -1641,7 +1659,8 @@
       "bringBack": "Tornar a ficar",
       "bringBackLabel": "Tornar a ficar {{nickname}}",
       "onlyYou": "Només ho veu qui gestiona la lliga.",
-      "close": "Tancar"
+      "close": "Tancar",
+      "resting": "Descansa"
     },
     "takeOut": {
       "title": "Treure {{nickname}} de la lliga?",
@@ -1651,10 +1670,11 @@
     },
     "leave": {
       "title": "Sortir de «{{name}}»?",
-      "body": "La teva resposta d’avui s’esborra i deixes de sortir a la classificació de la setmana.",
+      "body": "Perds els teus punts i la resposta d’avui. Pots tornar amb l’enllaç de la lliga, començant des de 0.",
       "successor": "{{nickname}} passarà a gestionar la lliga.",
       "confirm": "Sortir de la lliga",
-      "cancel": "Seguir a la lliga"
+      "cancel": "Seguir a la lliga",
+      "rest": "Si descanses, la lliga deixa d’esperar-te i conserves els teus punts."
     },
     "play": {
       "label": "{{name}} · Dilema del dia",
@@ -1775,7 +1795,15 @@
       "mentalistPoints_other": "{{count, number}} punts · {{dates}}",
       "finalRanking": "Veure la classificació final"
     },
-    "back": "Tornar a la lliga"
+    "back": "Tornar a la lliga",
+    "resting": {
+      "title": "Estàs descansant",
+      "text": "La lliga no t’espera i conserves els teus punts. Tornes quan respons un dilema."
+    },
+    "delete": {
+      "title": "Eliminar «{{name}}»?",
+      "body": "Només quedes tu. La classificació s’esborrarà i l’enllaç deixarà de funcionar."
+    }
   },
   "world": {
     "question": "Com creus que es repartirà el món?",

@@ -21,19 +21,23 @@ import styles from './sent-game-screens.module.css';
 /**
  * «¿Quién eres?»: whose game it is, what it plays, and the nicknames the sender wrote; the ones
  * already chosen cannot be chosen again. Whoever chooses one may change the avatar it came with.
- * Choosing one is for good, on this device. Once the game has closed, it says so, and choosing a
- * nickname leads to the result, with no avatar to change.
+ * Choosing one is for good, on this device, and it also takes saying that they will not play. Once
+ * the game has closed, it says so, and choosing a nickname leads to the result, with no avatar to
+ * change.
  */
 export function WhoAreYouScreen({
   game,
   claimedMeanwhile,
   onClaim,
+  onSitOut,
   onHome,
 }: {
   readonly game: SentGameDto;
   /** Someone else chose the nickname at the same moment: the device chooses another. */
   readonly claimedMeanwhile: boolean;
   readonly onClaim: (memberId: string, avatar: AvatarDto) => Promise<void>;
+  /** They are that member, and will not play. */
+  readonly onSitOut: (memberId: string, avatar: AvatarDto) => Promise<void>;
   readonly onHome: () => void;
 }) {
   const { t } = useTranslation();
@@ -42,6 +46,7 @@ export function WhoAreYouScreen({
   const [avatar, setAvatar] = useState<AvatarDto>();
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [sittingOut, setSittingOut] = useState(false);
   const { settings } = game;
   const anonymous = settings.variant === 'anonymous';
   const notes = [
@@ -54,6 +59,15 @@ export function WhoAreYouScreen({
       : []),
   ];
   const available = chosen !== undefined && !claiming;
+  const claim = (onChosen: typeof onClaim) => {
+    if (chosen === undefined || !avatar) return;
+    setClaiming(true);
+    void onChosen(chosen, avatar).finally(() => {
+      setClaiming(false);
+      setChosen(undefined);
+      setAvatar(undefined);
+    });
+  };
   const gameOf = t(game.closed ? 'sentGame.who.gameOfClosed' : 'sentGame.who.gameOf', {
     sender: game.sender.nickname,
   });
@@ -133,21 +147,30 @@ export function WhoAreYouScreen({
           type="button"
           className={styles.primary}
           disabled={!available}
-          onClick={() => {
-            if (chosen === undefined || !avatar) return;
-            setClaiming(true);
-            void onClaim(chosen, avatar).finally(() => {
-              setClaiming(false);
-              setChosen(undefined);
-              setAvatar(undefined);
-            });
-          }}
+          onClick={() => claim(onClaim)}
         >
           {chosen === undefined
             ? t('sentGame.who.missing')
             : t(game.closed ? 'sentGame.who.seeResult' : 'sentGame.who.start')}
         </button>
+        {chosen !== undefined && !game.closed && (
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={!available}
+            onClick={() => setSittingOut(true)}
+          >
+            {t('gameMenu.sitOut')}
+          </button>
+        )}
       </footer>
+      {sittingOut && (
+        <LeaveSheet
+          leaving={{ kind: 'sit-out' }}
+          onConfirm={() => claim(onSitOut)}
+          onClose={() => setSittingOut(false)}
+        />
+      )}
       {pickingAvatar && avatar && (
         <AvatarPickerSheet
           current={avatar}
@@ -307,8 +330,8 @@ export function FinishedScreen({
 
 /**
  * «No juegas esta partida»: who is still missing, a reminder to the group, and playing again; or,
- * for whoever the sender took out, «Ana te ha sacado de la partida», who cannot play again and
- * only goes back to the home.
+ * for whoever the sender stopped waiting for, «El grupo ya no te espera», where playing again is
+ * the only way on.
  */
 export function SittingOutScreen({
   header,
@@ -316,7 +339,6 @@ export function SittingOutScreen({
   text,
   onRemind,
   onPlayAgain,
-  onHome,
 }: {
   readonly header: ReactNode;
   readonly game: ClaimedSentGame;
@@ -324,22 +346,21 @@ export function SittingOutScreen({
   readonly text: string;
   readonly onRemind: () => Promise<Shared>;
   readonly onPlayAgain: () => void;
-  readonly onHome: () => void;
 }) {
   const { t } = useTranslation();
-  const { takenOut } = game.you;
+  const { stoppedWaiting } = game.you;
   return (
     <StatusScreen
       header={header}
-      title={
-        takenOut
-          ? t('sentGame.takenOut.title', { sender: game.sender.nickname })
-          : t('sentGame.sittingOut.title')
-      }
+      title={stoppedWaiting ? t('sentGame.notWaited.title') : t('sentGame.sittingOut.title')}
       text={text}
       footer={
-        takenOut ? (
-          <StatusAction kind="primary" label={t('sentGame.home')} onClick={onHome} />
+        stoppedWaiting ? (
+          <StatusAction
+            kind="primary"
+            label={t('sentGame.sittingOut.playAgain')}
+            onClick={onPlayAgain}
+          />
         ) : (
           <>
             <RemindAction onRemind={onRemind} />
@@ -370,7 +391,7 @@ export function LastScreen({
   readonly onSee: () => void;
 }) {
   const { t } = useTranslation();
-  const everyone = game.members.every(({ finished }) => finished);
+  const everyone = game.members.every(({ finished, sittingOut }) => finished && !sittingOut);
   return (
     <StatusScreen
       header={header}
