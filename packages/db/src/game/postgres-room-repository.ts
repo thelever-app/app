@@ -74,6 +74,7 @@ export class PostgresRoomRepository implements RoomRepository {
           .select('room_id')
           .where('identity', '=', identity),
       )
+      .union(db.selectFrom('room_past_players').select('room_id').where('identity', '=', identity))
       .orderBy('room_id')
       .execute();
     return rows.map(({ room_id }) => room_id);
@@ -217,9 +218,27 @@ export class PostgresRoomRepository implements RoomRepository {
       .execute();
   }
 
-  /** Who was expelled and the rounds: few rows, written again whole. */
+  /** Who was expelled, who played before and the rounds: few rows, written again whole. */
   async #saveLobby(db: Transaction<GameTables>, snapshot: RoomSnapshot): Promise<void> {
-    const { id, expelled, settings, chosenDilemmas } = snapshot;
+    const { id, expelled, pastPlayers, settings, chosenDilemmas } = snapshot;
+    await db.deleteFrom('room_past_players').where('room_id', '=', id).execute();
+    if (pastPlayers.length > 0) {
+      await db
+        .insertInto('room_past_players')
+        .values(
+          pastPlayers.map(({ identity, nickname, avatar, underEighteen }, position) => ({
+            room_id: id,
+            identity,
+            position,
+            nickname,
+            avatar_face: avatar.face,
+            avatar_hair: avatar.hair,
+            avatar_color: avatar.color,
+            under_eighteen: underEighteen,
+          })),
+        )
+        .execute();
+    }
     await db.deleteFrom('room_expelled_identities').where('room_id', '=', id).execute();
     await db.deleteFrom('room_rounds').where('room_id', '=', id).execute();
     if (expelled.length > 0) {
@@ -289,6 +308,7 @@ function roomColumnsOf(snapshot: RoomSnapshot) {
     last_connected_at: snapshot.lastConnectedAt,
     closed_at: snapshot.closedAt,
     played_dilemma_ids: [...snapshot.playedDilemmaIds],
+    game_for_tomorrow_id: snapshot.gameForTomorrowId,
   };
 }
 
@@ -341,6 +361,20 @@ function readRoom(db: Kysely<GameTables>, id: string) {
           .orderBy('room_expelled_identities.position')
           .orderBy('room_expelled_identities.identity'),
       ).as('expelled'),
+      jsonArrayFrom(
+        eb
+          .selectFrom('room_past_players')
+          .select([
+            'room_past_players.identity',
+            'room_past_players.nickname',
+            'room_past_players.avatar_face',
+            'room_past_players.avatar_hair',
+            'room_past_players.avatar_color',
+            'room_past_players.under_eighteen',
+          ])
+          .whereRef('room_past_players.room_id', '=', 'rooms.id')
+          .orderBy('room_past_players.position'),
+      ).as('pastPlayers'),
       jsonArrayFrom(
         eb
           .selectFrom('room_rounds')
@@ -436,6 +470,13 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
     absentHostId: row.absent_host_player_id,
     leftPlayerIds: row.players.filter(({ has_left }) => has_left).map(({ id }) => id),
     playedDilemmaIds: row.played_dilemma_ids,
+    pastPlayers: row.pastPlayers.map((player) => ({
+      identity: player.identity,
+      nickname: player.nickname,
+      avatar: { face: player.avatar_face, hair: player.avatar_hair, color: player.avatar_color },
+      underEighteen: player.under_eighteen,
+    })),
+    gameForTomorrowId: row.game_for_tomorrow_id,
     lastConnectedAt: row.last_connected_at,
     closedAt: row.closed_at,
   };

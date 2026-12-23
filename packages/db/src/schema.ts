@@ -169,6 +169,8 @@ export interface Database {
     closed_at: Date | null;
     /** The dilemmas of the games the room played before, which its rematches do not repeat. */
     played_dilemma_ids: string[];
+    /** The sent game a player sent the group to go on tomorrow, which may be deleted already. */
+    game_for_tomorrow_id: string | null;
   };
   room_players: {
     id: string;
@@ -183,6 +185,17 @@ export interface Database {
     /** The dilemmas the device of the player says they played, which the room puts games together with. */
     played_dilemma_ids: string[];
     /** Whether they were under 18 when they entered the room, by the age they declared. */
+    under_eighteen: boolean;
+  };
+  /** Who played a game of the room before, as they were in it, still there or not. */
+  room_past_players: {
+    room_id: string;
+    identity: string;
+    position: number;
+    nickname: string;
+    avatar_face: string;
+    avatar_hair: string;
+    avatar_color: string;
     under_eighteen: boolean;
   };
   room_expelled_identities: {
@@ -430,6 +443,8 @@ export interface Database {
     sitting_out: boolean;
     /** Whether the sender took the member out, who cannot play again. */
     taken_out: boolean;
+    /** Whose device the nickname is kept for, while nobody claims it. */
+    kept_for: string | null;
     /** The avatar the device chose on claiming the nickname, over the one sent; both or neither. */
     chosen_avatar_face: string | null;
     chosen_avatar_hair: string | null;
@@ -884,6 +899,7 @@ export type GameTables = Pick<
   | 'rooms'
   | 'room_players'
   | 'room_expelled_identities'
+  | 'room_past_players'
   | 'room_rounds'
   | 'instances'
   | 'room_connections'

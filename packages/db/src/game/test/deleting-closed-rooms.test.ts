@@ -1,6 +1,6 @@
 import { Dilemma } from '@thelever-app/dilemmas';
 import { SequentialIdGenerator } from '@thelever-app/dilemmas/in-memory';
-import { DeleteClosedRoomsUseCase, Game, type Player } from '@thelever-app/game';
+import { DeleteClosedRoomsUseCase, Game, type Player, Room } from '@thelever-app/game';
 import { CONTRACT_DILEMMAS } from '@thelever-app/game/contracts';
 import {
   ManualClock,
@@ -30,6 +30,7 @@ const GAME_DATA = [
   'room_players',
   'room_connections',
   'room_expelled_identities',
+  'room_past_players',
   'room_rounds',
   'games',
   'game_dilemmas',
@@ -122,8 +123,8 @@ async function rowsOfEveryTable(): Promise<Record<string, number>> {
 
 /**
  * Ana's room with Luis, after Marta was expelled, with a private dilemma Luis put and one Ana put,
- * and its game started with the vote of each to the first dilemma, revealed, with a reaction and a
- * like: a row in every table of the game data, and a like and what the game played of the private
+ * where Eva played a game before, and its game started with the vote of each to the first dilemma,
+ * revealed, with a reaction and a like: a row in every table of the game data, and a like and what the game played of the private
  * dilemma apart.
  */
 async function playedRoom() {
@@ -156,7 +157,18 @@ async function playedRoom() {
   const [first, second] = dilemmas as [Dilemma, Dilemma];
 
   const ids = new GameIds();
-  const room = roomOf('Ana', ['Luis', 'Marta'], ids);
+  const before = roomOf('Ana', ['Luis', 'Marta'], ids).toSnapshot();
+  const room = Room.restore({
+    ...before,
+    pastPlayers: [
+      {
+        identity: 'identity-of-Eva',
+        nickname: 'Eva',
+        avatar: before.players[0]!.avatar,
+        underEighteen: false,
+      },
+    ],
+  });
   const [ana, luis, marta] = room.players as [Player, Player, Player];
   room.changeRounds(ana.id, [
     { id: 1, origin: 'specific' },

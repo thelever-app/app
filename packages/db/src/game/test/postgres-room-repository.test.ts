@@ -264,7 +264,10 @@ describe('PostgresRoomRepository', () => {
         new Date(),
       );
       await rooms.save(room);
-      room.startRematch(room.host.id, ['TestDilemma']);
+      room.startRematch(room.host.id, {
+        dilemmaIds: ['TestDilemma'],
+        playerIds: room.players.map(({ id }) => id),
+      });
 
       // Act
       await rooms.save(room);

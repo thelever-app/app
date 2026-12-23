@@ -4,6 +4,7 @@ import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import { context, propagation, trace, TraceFlags } from '@opentelemetry/api';
 import {
   ConnectionChangedEvent,
+  GameForTomorrowSentEvent,
   HostChangedEvent,
   LobbyChangedEvent,
   PlayerLeftEvent,
@@ -109,6 +110,7 @@ describe('PostgresPlayerNotifier', () => {
         new HostChangedEvent('TestRoomId', 'TestLuisId', 5),
         new PlayerLeftEvent('TestRoomId', 'TestAnaId', true, 6),
         new RequestsToComeBackChangedEvent('TestRoomId', 7),
+        new GameForTomorrowSentEvent('TestRoomId', 8),
         new PlayerJoinedLateEvent('TestGameId', 'TestPedroId', 11),
         new GameStageChangedEvent('TestGameId', 'results', 'TestSaraId', 12),
         new ReactionsChangedEvent('TestGameId', 2, 13),
