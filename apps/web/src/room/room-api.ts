@@ -127,6 +127,8 @@ export interface RoomApi {
   exploreCatalog(language: string): Promise<ExploreCatalogResponseDto>;
   /** A page of the dilemmas of the catalog that match the filters, with how many do. */
   searchCatalog(search: SearchCatalogRequestDto): Promise<ExploreCatalogResponseDto>;
+  /** The player opened the catalog, which the product analytics counts. */
+  catalogOpened(): Promise<void>;
   /** A dilemma of the catalog as its detail shows it, with how it is doing. */
   catalogDilemma(publicId: string): Promise<CatalogDilemmaResponseDto>;
   /** Likes a dilemma of the catalog, or takes the like back. */
@@ -559,6 +561,7 @@ export function httpRoomApi({
     createMyDilemma: (request) => call('POST', '/my-dilemmas', SaveDilemmaResponseDto, request),
     changeMyDilemma: (dilemmaId, request) =>
       call('PUT', `/my-dilemmas/${encodeURIComponent(dilemmaId)}`, SaveDilemmaResponseDto, request),
+    catalogOpened: () => call('POST', '/catalog/opened', NO_CONTENT),
     exploreCatalog: (language) =>
       call(
         'GET',

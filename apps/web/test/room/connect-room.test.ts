@@ -80,6 +80,7 @@ function unusedApi(): RoomApi {
     dailyReminderOpened: vi.fn(),
     giveFeedback: vi.fn(),
     feedbackOffered: vi.fn(),
+    catalogOpened: vi.fn(),
     installOffered: vi.fn(),
     installAccepted: vi.fn(),
     foundLeague: vi.fn(),

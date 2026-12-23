@@ -1208,7 +1208,7 @@
     "game": "Game permission",
     "gameOn": "Needed to play. Your votes are shown in the reveal and kept up to 24 h, except your history.",
     "analytics": "Usage analytics",
-    "analyticsOn": "We count games and visits, never your votes.",
+    "analyticsOn": "We measure how you use the app, but not what you vote for.",
     "analyticsOff": "You objected, so we count nothing of yours.",
     "cookies": "Cookies and ads",
     "cookiesText": "Which cookies you allow and whether ads are personalised.",

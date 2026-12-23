@@ -28,6 +28,7 @@ import { CatalogFiltersSheet } from './catalog-filters-sheet.tsx';
 import { CatalogRowsLoading } from './catalog-loading.tsx';
 import { catalogDilemmaPath } from './catalog-paths.ts';
 import { DilemmaMarks } from './dilemma-marks.tsx';
+import { useCatalogOpened } from './use-catalog-opened.ts';
 import { type CatalogOrder, useCatalogView } from './use-catalog-view.ts';
 import styles from './catalog.module.css';
 
@@ -78,6 +79,7 @@ export function CatalogScreen({ ads }: CatalogScreenProps) {
   const { t, i18n } = useTranslation();
   const goHome = useGoHome();
   const api = useRoomApi();
+  useCatalogOpened();
   const language = deviceLanguage(i18n);
   const [{ order, text, filters }, changeView] = useCatalogView();
   const filtersButton = useRef<HTMLButtonElement>(null);
