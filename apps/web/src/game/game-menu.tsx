@@ -8,8 +8,11 @@ import { useMuted } from '../sound/sound-context.tsx';
 import styles from './game-menu.module.css';
 import { RestartGameDialog } from './restart-game-dialog.tsx';
 
-/** How a share went: shared with the sheet of the device, copied, or the browser refused to copy. */
-export type Shared = 'shared' | 'copied' | 'refused';
+/**
+ * How a share went: shared with the sheet of the device, or the player closed it; copied, or the
+ * browser refused to copy.
+ */
+export type Shared = 'shared' | 'dismissed' | 'copied' | 'refused';
 
 interface GameMenuProps {
   /** The code of the room, to invite others during the game; a sent game has none. */
@@ -24,6 +27,10 @@ interface GameMenuProps {
   readonly onRestart?: (() => void) | undefined;
   /** Whether the player already reported the dilemma on screen. */
   readonly reported?: boolean;
+  /** At the end of a game: back to the titles and the ranking, screen by screen. */
+  readonly onReview?: (() => void) | undefined;
+  /** At the end of a game: a dilemma the player played, to another group. */
+  readonly onSendDilemma?: (() => void) | undefined;
   /** Where the group is not on screen already. */
   readonly onShowGroup?: (() => void) | undefined;
   /** Where the dilemma on screen can be reported: in the decision of its round and in its reveal. */
@@ -53,6 +60,8 @@ export function GameMenu({
   onRevealEarly,
   onRestart,
   reported,
+  onReview,
+  onSendDilemma,
   onShowGroup,
   onReport,
   onLeave,
@@ -101,6 +110,16 @@ export function GameMenu({
                   title={t('gameMenu.manage')}
                   subtitle={t('gameMenu.manageSubtitle')}
                   onSelect={onManage}
+                />
+              )}
+              {onReview && (
+                <MenuItem icon="leaderboard" title={t('end.review')} onSelect={onReview} />
+              )}
+              {onSendDilemma && (
+                <MenuItem
+                  icon="groupAdd"
+                  title={t('end.sendDilemma.button')}
+                  onSelect={onSendDilemma}
                 />
               )}
               {onShowGroup && (

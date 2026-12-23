@@ -38,7 +38,8 @@ export interface ConnectedRoom {
 
 /**
  * Composition root of the screen's link to a room: the room server for the room in the address,
- * or, in development, the simulated room in the browser, which also answers the searches.
+ * or, in development, the simulated room in the browser, which also answers the searches
+ * and sends the game for tomorrow.
  * Closing the connection stops watching the page, so leaving the room leaves nothing running.
  */
 export async function connectRoom({
@@ -59,7 +60,11 @@ export async function connectRoom({
     const simulated = await SimulatedRoomConnection.open({ ...DEMO_ROOM, language });
     return {
       connection: simulated,
-      api: { ...api, searchDilemmas: (_roomId, criteria) => simulated.searchDilemmas(criteria) },
+      api: {
+        ...api,
+        searchDilemmas: (_roomId, criteria) => simulated.searchDilemmas(criteria),
+        goOnTomorrow: (_roomId, deadlineText) => simulated.goOnTomorrow(deadlineText),
+      },
     };
   }
 

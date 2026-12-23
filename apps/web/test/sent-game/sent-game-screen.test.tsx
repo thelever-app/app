@@ -90,6 +90,41 @@ describe('SentGameScreen', () => {
     });
   });
 
+  it('should go straight in with the nickname kept for the device, without asking who you are', async () => {
+    // Arrange
+    const claimNickname = vi.fn(async () => {});
+    const kept = { ...aSentGame(), keptForYou: 'test-luis' };
+
+    // Act
+    const { rendered } = openLink([kept, asLuis()], { claimNickname });
+    await rendered;
+
+    // Assert
+    await screen.findByText('Dilema 1 de 2');
+    expect(claimNickname).toHaveBeenCalledExactlyOnceWith('test-sent-game-id', 'test-luis', {
+      face: 'face-01',
+      hair: 'hair-01',
+      color: 'turquoise',
+    });
+    expect(screen.queryByRole('radiogroup', { name: '¿Quién eres?' })).toBeNull();
+  });
+
+  it('should ask who you are if the nickname kept for the device could not be claimed', async () => {
+    // Arrange
+    const claimNickname = vi.fn(async () => {
+      throw new RoomApiError('member-claimed');
+    });
+    const kept = { ...aSentGame(), keptForYou: 'test-luis' };
+
+    // Act
+    const { rendered } = openLink([kept, aSentGame()], { claimNickname });
+    await rendered;
+
+    // Assert
+    expect(await screen.findByRole('radiogroup', { name: '¿Quién eres?' })).toBeDefined();
+    expect(claimNickname).toHaveBeenCalledOnce();
+  });
+
   it('should ask for another nickname when someone chose that one at the same moment', async () => {
     // Arrange
     const taken = asLuis();
@@ -676,6 +711,35 @@ describe('SentGameScreen', () => {
     // Assert
     expect(location()).toBe('/send');
     expect(locationState()).toMatchObject({ nickname: 'Luis', members: ['Ana', 'Marta'] });
+  });
+
+  it('should tell the member their place at the end, with every title they won', async () => {
+    // Arrange
+    localStorage.setItem('thelever.sentGameSeen.test-sent-game-id', '1');
+    const closed = closedAsLuis();
+    const { rendered } = openLink([
+      {
+        ...closed,
+        result: {
+          ...closed.result!,
+          titles: [
+            {
+              title: 'verso-suelto',
+              winners: [{ playerIds: ['test-luis'], count: 2, of: 2 }],
+              runnersUp: [],
+            },
+          ],
+        },
+      },
+    ]);
+
+    // Act
+    await rendered;
+    await screen.findByRole('heading', { name: 'Fin de trayecto' });
+
+    // Assert
+    expect(screen.getByTestId('end-place').textContent).toBe('Quedaste 2.º de 3, con 9 puntos.');
+    expect(within(screen.getByTestId('end-my-titles')).getByText('Verso suelto')).toBeDefined();
   });
 
   it('should let the member send one of its dilemmas to another group from the end of the result', async () => {

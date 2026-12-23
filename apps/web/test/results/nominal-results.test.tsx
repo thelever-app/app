@@ -9,6 +9,7 @@ import { RESULTS_INTRO_MS } from '../../src/results/results-intro.tsx';
 import { fakeConnection } from '../support/fake-connection.ts';
 import { goInTheStrip } from '../support/results-strip.ts';
 import { aGame } from '../support/game.ts';
+import { aHistoryEntry } from '../support/history.ts';
 import { providersFor, renderWithProviders } from '../support/render.tsx';
 import { fakeRoomApi } from '../support/routing.tsx';
 
@@ -297,12 +298,13 @@ describe('ResultsPhase, in a nominal room', () => {
   });
 });
 
-describe('EndScreen', () => {
+describe('RoomEndScreen', () => {
   it('should take the player back from the end to the ranking and any title, and back to the end', async () => {
     // Arrange
     const { connection, t } = await renderPhase(atStep(null));
 
     // Act
+    fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
     fireEvent.click(screen.getByRole('button', { name: t('end.review') }));
     const ranking = screen.queryByRole('heading', { name: t('ranking.nominalTitle') });
     goInTheStrip(t, t('results.titles.verso-suelto'));
@@ -313,7 +315,7 @@ describe('EndScreen', () => {
     // Assert
     expect(ranking).not.toBeNull();
     expect(title).not.toBeNull();
-    expect(screen.getByRole('heading', { name: t('end.title') })).toBeDefined();
+    expect(screen.getByRole('heading', { name: t('end.position', { position: 1 }) })).toBeDefined();
     expect(connection.send).not.toHaveBeenCalled();
   });
 
@@ -378,6 +380,34 @@ describe('EndScreen', () => {
     await waitFor(() => expect(installAccepted).toHaveBeenCalledExactlyOnceWith('game-end'));
   });
 
+  it('should show one notice at most: the way to sign in, once the offer to install is closed', async () => {
+    // Arrange
+    keepInstallPrompt(window);
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: vi.fn(() => Promise.resolve()),
+          userChoice: Promise.resolve({ outcome: 'dismissed' as const }),
+        }),
+      );
+    });
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(<ResultsPhase onShowQr={() => {}} />, {
+      connection: fake.connection,
+      api: fakeRoomApi({ installOffered: vi.fn(async () => undefined) }),
+    });
+    act(() => fake.deliver(atStep(null, { history: aHistoryEntry() })));
+    const signIn = () => screen.queryByRole('link', { name: t('account.signIn') });
+    const before = signIn();
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('installOffer.close') }));
+
+    // Assert
+    expect(before).toBeNull();
+    expect(signIn()).not.toBeNull();
+  });
+
   it('should sum up the results: the ranking with its badges and every title with who won it', async () => {
     // Act
     const { t } = await renderPhase(atStep(null));
@@ -404,24 +434,6 @@ describe('EndScreen', () => {
       expect.stringMatching(/Verso suelto.*Marta/),
       expect.stringMatching(/El Mentalista.*Ana \(tú\).*Luis/),
     ]);
-  });
-
-  it('should show every title the player won, not only El Mentalista', async () => {
-    // Act
-    const { t } = await renderPhase(atStep(null));
-
-    // Assert
-    const mine = within(screen.getByTestId('end-my-titles'));
-    expect(mine.getByText(t('results.titles.almas-gemelas'))).toBeDefined();
-    expect(mine.getByText(t('results.titles.el-mentalista'))).toBeDefined();
-  });
-
-  it('should show no list of titles to a player who won none', async () => {
-    // Act
-    await renderPhase(atStep(null, { results: { ...RESULTS, titles: [] } }));
-
-    // Assert
-    expect(screen.queryByTestId('end-my-titles')).toBeNull();
   });
 
   it('should tell apart the pairs that share a title on a tie', async () => {
@@ -455,11 +467,9 @@ describe('EndScreen', () => {
     const { t } = await renderPhase(atStep(null));
 
     // Assert
-    expect(screen.getByTestId('end-place').textContent).toBe(
-      `${t('end.placeNominal', { position: 1, players: 3, count: 120 })} ${t('end.knownBest', {
-        names: 'Luis y Marta',
-        count: 2,
-      })}`,
+    expect(screen.getByRole('heading', { name: t('end.position', { position: 1 }) })).toBeDefined();
+    expect(screen.getByTestId('end-known-best').textContent).toBe(
+      t('end.knownBest', { names: 'Luis y Marta', count: 2 }),
     );
   });
 

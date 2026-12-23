@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next';
 import {
   AMBIENCE_SETTINGS,
   MAXIMUM_MEMBERS,
@@ -62,7 +61,7 @@ import {
 } from './send-wizard.ts';
 import { CloseNowDialog, ManageSheet, TakeOutDialog } from './manage-sheet.tsx';
 import { sentGameLink, sentGamePath } from './sent-game-paths.ts';
-import { shareWithLink } from './share-sent-game.ts';
+import { deadlineTextOf, inviteOf, shareWithLink } from './share-sent-game.ts';
 import {
   closingOf,
   eyebrowOf,
@@ -70,7 +69,7 @@ import {
   SentStatusHeader,
   StatusAction,
 } from './sent-status.tsx';
-import { type WhenParts, whenOf, whenPartsOf } from './when.ts';
+import { whenOf, whenPartsOf } from './when.ts';
 import styles from './send-screen.module.css';
 import { useGoHome } from '../navigation/app-history.ts';
 
@@ -96,15 +95,6 @@ type SentRound = NonNullable<SendGameRequestDto['settings']>['rounds'][number];
 
 const DEADLINES: readonly DeadlineHoursDto[] = [24, 72, 168];
 const HOUR_MS = 60 * 60 * 1000;
-
-/**
- * When a game sent now closes, as the message to the group says it, on the clock of this device:
- * the server, which makes the preview of the link, has no clock of the sender to say it with.
- */
-function deadlineTextOf(deadlineHours: number, t: TFunction, language: string): string {
-  const now = new Date();
-  return whenOf(new Date(now.getTime() + deadlineHours * HOUR_MS), now, t, language);
-}
 const STEPS = ['who', 'ambience', 'settings'] as const;
 
 /** The longest name of a sent game, as the room server takes it. */
@@ -587,9 +577,12 @@ function SettingsStep({
         dilemmaCount: sentRoundsOf(rounds).length,
       });
       const parts = whenPartsOf(new Date(sent.deadlineAt), new Date(), i18n.language);
-      const invite = inviteOf(t, request.nickname, request.name, parts);
       const shared = await shareWithLink(
-        play.adultsOnly ? `${invite} · ${t('sentGame.share.adultsOnly')}` : invite,
+        inviteOf(
+          t,
+          { sender: request.nickname, name: request.name, adultsOnly: play.adultsOnly },
+          parts,
+        ),
         sentGameLink(sent.sentGameId),
       );
       if (shared === 'copied') onCopied();
@@ -758,7 +751,7 @@ function SentScreen({
   const deadline = new Date(deadlineAt);
   const parts = whenPartsOf(deadline, now, i18n.language);
   const name = wizard.name.trim() || undefined;
-  const invite = inviteOf(t, wizard.nickname, name, parts);
+  const invite = inviteOf(t, { sender: wizard.nickname, name }, parts);
   const share = () =>
     shareWithLink(invite, link).then((shared) => {
       if (shared === 'copied') onCopied();
@@ -864,16 +857,4 @@ function SentScreen({
       )}
     </StatusScreen>
   );
-}
-
-/** The message to the group: who sends it, its name if it has one, and when it closes. */
-function inviteOf(
-  t: TFunction,
-  sender: string,
-  name: string | undefined,
-  parts: WhenParts,
-): string {
-  return name
-    ? t(`sentGame.share.inviteNamed_${parts.kind}`, { sender, name, ...parts })
-    : t(`sentGame.share.invite_${parts.kind}`, { sender, ...parts });
 }

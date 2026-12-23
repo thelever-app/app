@@ -36,6 +36,7 @@ export function aSentGame(overrides: Partial<SentGameDto> = {}): SentGameDto {
       member('test-luis', 'Luis'),
       member('test-marta', 'Marta'),
     ],
+    keptForYou: null,
     you: null,
     result: null,
     ...overrides,
