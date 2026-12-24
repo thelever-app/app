@@ -1423,6 +1423,7 @@ export class E2eLeagues {
         day.close(
           new Date(),
           league.members.map(({ id }) => id),
+          league.playingMemberIds(day.day, day.answeredMemberIds),
         );
         await days.save(day);
       }
@@ -1547,6 +1548,7 @@ export class E2eLeagues {
           closedAt,
           points: [...(kept?.points ?? []), { memberId, points }],
           tally: kept?.tally ?? { votes: [], hits: [] },
+          didNotAnswer: [],
           reportedBy: [],
           version: (kept?.version ?? 0) + 1,
         }),
@@ -1616,6 +1618,7 @@ export class E2eLeagues {
               })),
               hits: [],
             },
+            didNotAnswer: [],
             reportedBy: [],
             version: 1,
           }),

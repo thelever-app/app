@@ -99,6 +99,7 @@ import {
   SitOutUseCase,
   PlayAgainUseCase,
   CloseNowUseCase,
+  ClosesTheSentGameError,
   DeleteSentGameUseCase,
   StopWaitingUseCase,
   WaitAgainUseCase,
@@ -7083,7 +7084,15 @@ export class AcceptanceDriver implements GameDriver {
 
   async stopWaitingFor(sender: string, member: string): Promise<void> {
     const input = await this.#managing(sender, member);
-    await this.#sentGameCommand(() => this.#stopWaiting.execute(input));
+    const stop = (closing: boolean) =>
+      this.#sentGameCommand(() => this.#stopWaiting.execute({ ...input, closing }));
+    try {
+      await stop(false);
+    } catch (error) {
+      if (!(error instanceof ClosesTheSentGameError)) throw error;
+      // The device asks the sender to confirm it, and they do.
+      await stop(true);
+    }
   }
 
   async waitAgainFor(sender: string, member: string): Promise<void> {
@@ -7142,6 +7151,7 @@ export class AcceptanceDriver implements GameDriver {
         new StopWaitingUseCase(copy, this.#clock, new InMemoryUsage()).execute({
           ...input,
           memberId: other?.id ?? '',
+          closing: false,
         }),
       ),
       await this.#refusalOnACopy(user, (copy, input) =>

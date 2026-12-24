@@ -10633,6 +10633,7 @@ export class E2eDriver implements GameDriver {
       device,
       'POST',
       `/sent-games/${encodeURIComponent(game.sentGameId)}/members/${encodeURIComponent(about.memberId)}/${action}`,
+      action === 'stop-waiting' ? { closing: false } : undefined,
     );
     return true;
   }

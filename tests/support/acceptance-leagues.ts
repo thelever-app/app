@@ -72,6 +72,8 @@ import {
   type LeagueTodayView,
   type LeagueView,
   type SealProvider,
+  OptionNotInDilemmaError,
+  PlayerNotPredictableError,
 } from '@thelever-app/game';
 import type { InMemoryDilemma } from '@thelever-app/game/in-memory';
 import {
@@ -1227,7 +1229,38 @@ export class AcceptanceLeagues {
 
   async predictedInTheLeagueBy(member: string): Promise<readonly string[]> {
     const view = await this.#viewOf(member);
-    return othersPlaying(view, todayOf(view)).map(({ nickname }) => nickname);
+    return (await this.#othersPlaying(member, view, todayOf(view))).map(({ nickname }) => nickname);
+  }
+
+  /**
+   * The others whose vote the member predicts on a daily dilemma of today. The application says it:
+   * an answer that predicts each one, with a vote that is not of the dilemma, is refused for the
+   * vote if they play and for the player if they do not, and so none is taken.
+   */
+  async #othersPlaying(
+    member: string,
+    view: LeagueView,
+    today: LeagueTodayView,
+  ): Promise<LeagueView['members']> {
+    const playing: LeagueView['members'][number][] = [];
+    for (const other of view.members) {
+      if (other.memberId === view.youId) continue;
+      const refusal = await this.#answer()
+        .execute({
+          leagueId: view.leagueId,
+          identity: this.#deviceIdentityOf(member),
+          ambience: today.ambience,
+          optionId: today.dilemma.optionIds[1]!,
+          votePredictions: [{ playerId: other.memberId, vote: 'TestNoOption' }],
+        })
+        .then(
+          () => undefined,
+          (error: unknown) => error,
+        );
+      if (refusal instanceof OptionNotInDilemmaError) playing.push(other);
+      else if (!(refusal instanceof PlayerNotPredictableError)) throw refusal;
+    }
+    return playing;
   }
 
   async votesInTheLeague(member: string): Promise<boolean> {
@@ -1246,7 +1279,7 @@ export class AcceptanceLeagues {
       identity: this.#deviceIdentityOf(member),
       ambience: today.ambience,
       optionId: today.yourVoteOfTheDay === null ? today.dilemma.optionIds[1]! : null,
-      votePredictions: othersPlaying(view, today).map(({ memberId }) => ({
+      votePredictions: (await this.#othersPlaying(member, view, today)).map(({ memberId }) => ({
         playerId: memberId,
         vote: today.dilemma.optionIds[1]!,
       })),
@@ -1482,6 +1515,7 @@ export class AcceptanceLeagues {
         closedAt: startOfDay(addDays(day, 1), league.timeZone),
         points: [...(kept?.points ?? []), { memberId, points }],
         tally: kept?.tally ?? { votes: [], hits: [] },
+        didNotAnswer: [],
         reportedBy: [],
         version: (kept?.version ?? 0) + 1,
       }),
@@ -1542,6 +1576,7 @@ export class AcceptanceLeagues {
             })),
             hits: [],
           },
+          didNotAnswer: [],
           reportedBy: [],
           version: 1,
         }),
@@ -1858,14 +1893,6 @@ export class AcceptanceLeagues {
     if (this.#scenarioLeague && ids.includes(this.#scenarioLeague)) return this.#scenarioLeague;
     return ids[0];
   }
-}
-
-/** The others who play a daily dilemma of today, whose vote the member predicts. */
-function othersPlaying(view: LeagueView, today: LeagueTodayView): LeagueView['members'] {
-  return view.members.filter(
-    ({ memberId, inactive, resting }) =>
-      memberId !== view.youId && !inactive && (!resting || today.answered.includes(memberId)),
-  );
 }
 
 /** Today's daily dilemma of that ambience the league plays, the first one unless said. */
