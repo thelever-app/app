@@ -253,7 +253,9 @@ describe('HomeScreen', () => {
     expect(insti!.getAttribute('href')).toBe('/league/league-1');
     expect(family!.getAttribute('href')).toBe('/league/league-2');
     expect(family!.textContent).toContain('Predice a Pablo');
-    expect(family!.textContent).toContain('Juega el Clásico y el Picante · Pablo ha entrado');
+    expect(family!.textContent).toContain(
+      'Juega el Clásico y el Picante · Pablo también juega hoy',
+    );
     expect(screen.getByRole('link', { name: t('daily.createLeague') }).getAttribute('href')).toBe(
       '/leagues/new?ambience=spicy',
     );

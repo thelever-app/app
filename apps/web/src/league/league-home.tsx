@@ -309,7 +309,7 @@ function TodayCard({
   );
 }
 
-/** «Pablo ha entrado en la liga», on the daily dilemma whose reveal waits for predicting them. */
+/** «Pablo también juega hoy», on the daily dilemma whose reveal waits for predicting them. */
 function Newcomers({
   members,
   today,

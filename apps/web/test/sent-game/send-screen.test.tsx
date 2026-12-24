@@ -206,7 +206,9 @@ describe('SendScreen', () => {
     // Act
     const manage = await openManaging();
     fireEvent.click(within(manage).getByRole('button', { name: 'Dejar de esperar a Luis' }));
-    await waitFor(() => expect(stopWaiting).toHaveBeenCalledWith('test-sent-game-id', 'test-luis'));
+    await waitFor(() =>
+      expect(stopWaiting).toHaveBeenCalledWith('test-sent-game-id', 'test-luis', false),
+    );
     const close = within(manage).getByRole('button', { name: 'Cerrar ya y ver el resultado' });
     await waitFor(() => expect(close).toHaveProperty('disabled', false));
     fireEvent.click(close);

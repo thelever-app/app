@@ -654,7 +654,7 @@ describe('LeagueScreen, for a member', () => {
     );
     const card = await screen.findByTestId('league-today');
     expect(card.dataset.card).toBe('predict');
-    expect(within(card).getByText('Pablo ha entrado en la liga')).toBeDefined();
+    expect(within(card).getByText('Pablo también juega hoy')).toBeDefined();
 
     // Act
     fireEvent.click(within(card).getByRole('button', { name: 'Predecir a Pablo' }));
@@ -689,7 +689,7 @@ describe('LeagueScreen, for a member', () => {
       ),
       '/league/league-1?dilemma=classic',
     );
-    expect(await screen.findByText('Pablo ha entrado en la liga')).toBeDefined();
+    expect(await screen.findByText('Pablo también juega hoy')).toBeDefined();
     expect(screen.getByTestId('league-locked').dataset.member).toBe('Pablo');
 
     // Act
@@ -1522,7 +1522,7 @@ describe('LeagueScreen, when the league changes while a member answers', () => {
     ).toBeDefined();
     expect(
       screen.getByText(
-        'Pablo ha entrado en la liga después de que respondieras. Predice su voto para sumar puntos cuando responda.',
+        'Respondiste sin predecir a Pablo, que también juega hoy. Predice su voto para sumar puntos cuando responda.',
       ),
     ).toBeDefined();
     predict('Pablo', 'Decir la verdad');

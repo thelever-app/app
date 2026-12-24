@@ -101,6 +101,7 @@ export function reveal(overrides: Partial<LeagueRevealDto> = {}): LeagueRevealDt
       { memberId: 'ana', points: 0 },
       { memberId: 'luis', points: 100 },
     ],
+    didNotAnswer: overrides.final === false ? [] : ['marta'],
     ...overrides,
   };
 }

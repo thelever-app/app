@@ -1,7 +1,7 @@
 import type { SentGameDto } from '@thelever-app/protocol';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RoomApiError } from '../../src/room/room-api.ts';
+import { type RoomApi, RoomApiError } from '../../src/room/room-api.ts';
 import { SentGameScreen } from '../../src/sent-game/sent-game-screen.tsx';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
 import { aSentGame, asLuis, closedAsLuis } from '../support/sent-game.ts';
@@ -599,7 +599,7 @@ describe('SentGameScreen', () => {
 
     // Assert
     expect(out).toContain('Puede volver a jugar');
-    expect(stopWaiting).toHaveBeenCalledExactlyOnceWith('test-sent-game-id', 'test-luis');
+    expect(stopWaiting).toHaveBeenCalledExactlyOnceWith('test-sent-game-id', 'test-luis', false);
     await within(manage).findByRole('button', { name: 'Dejar de esperar a Luis' });
     expect(waitAgain).toHaveBeenCalledExactlyOnceWith('test-sent-game-id', 'test-luis');
   });
@@ -625,7 +625,57 @@ describe('SentGameScreen', () => {
     expect(askedBefore).toBe(0);
     expect(face).not.toBeNull();
     expect(await screen.findByRole('heading', { name: 'Ya está el resultado' })).toBeDefined();
-    expect(stopWaiting).toHaveBeenCalledExactlyOnceWith('test-sent-game-id', 'test-marta');
+    expect(stopWaiting).toHaveBeenCalledExactlyOnceWith('test-sent-game-id', 'test-marta', true);
+  });
+
+  it('should confirm it too when the others finished since the sheet opened', async () => {
+    // Arrange
+    const stopWaiting = vi.fn<RoomApi['stopWaiting']>(async (_game, _member, closing) => {
+      if (!closing) throw new RoomApiError('closes-the-game');
+    });
+    const afterwards = asAna({ 'test-luis': { finished: true, dilemmasLeft: 0 } });
+    const { rendered } = openLink(
+      [asAna(), afterwards, { ...closedAsLuis(), you: afterwards.you }],
+      { stopWaiting },
+    );
+    await rendered;
+    await screen.findByRole('heading', { name: 'Has terminado' });
+
+    // Act
+    fireEvent.click(
+      within(await openManaging()).getByRole('button', { name: 'Dejar de esperar a Marta' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: '¿Dejar de esperar a Marta?' });
+    const failed = screen.queryByRole('alert');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar y ver el resultado' }));
+
+    // Assert
+    expect(failed).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Ya está el resultado' })).toBeDefined();
+    expect(stopWaiting.mock.calls.map(([, , closing]) => closing)).toEqual([false, true]);
+  });
+
+  it.each([
+    ['Dejar de esperar a Luis', {}],
+    ['Volver a esperar a Luis', NOT_WAITED],
+  ])('should close the sheet to say that «%s» was not saved', async (action, luis) => {
+    // Arrange
+    const refused = vi.fn(async () => {
+      throw new RoomApiError(undefined);
+    });
+    const { rendered } = openLink([asAna({ 'test-luis': luis })], {
+      stopWaiting: refused,
+      waitAgain: refused,
+    });
+    await rendered;
+    await screen.findByRole('heading', { name: 'Has terminado' });
+
+    // Act
+    fireEvent.click(within(await openManaging()).getByRole('button', { name: action }));
+
+    // Assert
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.queryByRole('dialog', { name: 'Gestionar la partida' })).toBeNull();
   });
 
   it('should not let the sender wait again for who said they will not play', async () => {

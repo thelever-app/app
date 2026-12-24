@@ -47,7 +47,7 @@ export function YourLeagueRow({
   const state = resting ? 'resting' : stateOf(today, toAnswer, toPredict, complete);
   const line = {
     resting: t('daily.leagues.resting'),
-    toPredict: t('daily.leagues.joined', { names, count: toPredict.length }),
+    toPredict: t('daily.leagues.alsoPlays', { names, count: toPredict.length }),
     complete: t(league.week.closed ? 'daily.leagues.lastWeek' : 'daily.leagues.week', {
       position: league.week.position,
     }),

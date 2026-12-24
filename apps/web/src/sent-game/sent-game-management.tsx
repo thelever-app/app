@@ -1,6 +1,7 @@
 import type { SentGameDto } from '@thelever-app/protocol';
 import { useState } from 'react';
 import { useRoomApi } from '../room/room-api-context.tsx';
+import { RoomApiError } from '../room/room-api.ts';
 import {
   CloseNowDialog,
   DeleteGameDialog,
@@ -30,7 +31,8 @@ interface SentGameManagementProps {
 /**
  * «Gestionar la partida» and what the sender does from it, the same wherever it opens. Stopping
  * waiting for someone, and waiting for them again, happen at once and leave the sheet open; what
- * ends the game for everyone is confirmed first.
+ * ends the game for everyone is confirmed first, also when the server says it would, as the others
+ * may have finished since the sheet opened.
  */
 export function SentGameManagement({
   game,
@@ -45,9 +47,17 @@ export function SentGameManagement({
   const [busy, setBusy] = useState(false);
   const { sentGameId } = game;
 
-  const change = async (asked: () => Promise<void>) => {
+  /** Closes the sheet, as what went wrong is told on the screen behind it. */
+  const fail = () => {
+    onClose();
+    onFailed();
+  };
+  const change = async (
+    asked: () => Promise<void>,
+    onRefused: (failure: unknown) => void = fail,
+  ) => {
     setBusy(true);
-    await asked().catch(onFailed);
+    await asked().catch(onRefused);
     const after = await onRefresh();
     setBusy(false);
     if (after?.closed) {
@@ -55,6 +65,15 @@ export function SentGameManagement({
       onClosed();
     }
   };
+  const stopWaiting = (member: SentGameDto['members'][number]) =>
+    change(
+      () => api.stopWaiting(sentGameId, member.memberId, false),
+      (failure) => {
+        if (failure instanceof RoomApiError && failure.code === 'closes-the-game') {
+          setConfirming({ kind: 'stop-waiting', member });
+        } else fail();
+      },
+    );
   const confirmed = (asked: () => Promise<void>) => {
     onClose();
     void change(asked);
@@ -66,7 +85,7 @@ export function SentGameManagement({
       return (
         <StopWaitingDialog
           member={member}
-          onConfirm={() => confirmed(() => api.stopWaiting(sentGameId, member.memberId))}
+          onConfirm={() => confirmed(() => api.stopWaiting(sentGameId, member.memberId, true))}
           onClose={onClose}
         />
       );
@@ -99,7 +118,7 @@ export function SentGameManagement({
           busy={busy}
           onStopWaiting={(member) => {
             if (isLastMissing(game, member)) setConfirming({ kind: 'stop-waiting', member });
-            else void change(() => api.stopWaiting(sentGameId, member.memberId));
+            else void stopWaiting(member);
           }}
           onWaitAgain={(member) => void change(() => api.waitAgain(sentGameId, member.memberId))}
           onDelete={() => setConfirming({ kind: 'delete' })}

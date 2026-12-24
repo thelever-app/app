@@ -250,8 +250,11 @@ export interface RoomApi {
   sitOut(sentGameId: string): Promise<void>;
   /** The member who sat out plays again. */
   playAgain(sentGameId: string): Promise<void>;
-  /** The sender stops waiting for a member still missing, who may play again while it is open. */
-  stopWaiting(sentGameId: string, memberId: string): Promise<void>;
+  /**
+   * The sender stops waiting for a member still missing, who may play again while it is open. If
+   * nobody else is missing it closes the game, and is refused unless `closing` says they know it.
+   */
+  stopWaiting(sentGameId: string, memberId: string, closing: boolean): Promise<void>;
   /** The sender waits again for a member they had stopped waiting for. */
   waitAgain(sentGameId: string, memberId: string): Promise<void>;
   /** The sender deletes the game for everyone, while nobody else has answered. */
@@ -531,12 +534,12 @@ export function httpRoomApi({
       call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/sit-out`, NO_CONTENT, {}),
     playAgain: (sentGameId) =>
       call('POST', `/sent-games/${encodeURIComponent(sentGameId)}/play-again`, NO_CONTENT, {}),
-    stopWaiting: (sentGameId, memberId) =>
+    stopWaiting: (sentGameId, memberId, closing) =>
       call(
         'POST',
         `/sent-games/${encodeURIComponent(sentGameId)}/members/${encodeURIComponent(memberId)}/stop-waiting`,
         NO_CONTENT,
-        {},
+        { closing },
       ),
     waitAgain: (sentGameId, memberId) =>
       call(

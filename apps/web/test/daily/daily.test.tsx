@@ -107,7 +107,9 @@ describe('DailyDilemmas, on the home', () => {
     expect(league!.dataset.yourTurn).toBe('true');
     expect(league!.getAttribute('href')).toBe('/league/league-1');
     expect(family!.textContent).toContain('Predice a Pablo');
-    expect(family!.textContent).toContain('Juega el Clásico y el Picante · Pablo ha entrado');
+    expect(family!.textContent).toContain(
+      'Juega el Clásico y el Picante · Pablo también juega hoy',
+    );
     expect(family!.getAttribute('href')).toBe('/league/league-2');
     expect(family!.dataset.yourTurn).toBe('false');
     expect(dailyDilemmas).toHaveBeenCalledWith(today(), 'es');

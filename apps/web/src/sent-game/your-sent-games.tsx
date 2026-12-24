@@ -1,6 +1,6 @@
 import type { YourSentGamesResponseDto } from '@thelever-app/protocol';
 import { Dialog } from 'radix-ui';
-import { type ReactNode, useCallback, useEffect, useId, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Avatar } from '../avatar/avatar.tsx';
@@ -25,6 +25,11 @@ type YourSentGame = YourSentGamesResponseDto['sentGames'][number];
 interface Loaded {
   readonly games: readonly YourSentGame[];
   readonly now: () => Date;
+}
+
+/** Once the member has nothing left in it: not the sender who sits out, who still manages it. */
+function canBeRemoved({ state, dilemmasLeft }: YourSentGame): boolean {
+  return state === 'result' || (state === 'waiting' && dilemmasLeft === 0);
 }
 
 /**
@@ -54,6 +59,12 @@ export function YourSentGames() {
   const [failed, setFailed] = useState(false);
   // Those removed on this screen, which leave it at once.
   const [removed, setRemoved] = useState<readonly string[]>([]);
+  // The rows that left with what the player did, and the focus with them: it goes to the title.
+  const [gone, setGone] = useState(0);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (gone > 0) title.current?.focus({ preventScroll: true });
+  }, [gone]);
 
   const read = useCallback(
     () =>
@@ -86,7 +97,9 @@ export function YourSentGames() {
   const sitOut = async (sentGameId: string) => {
     await sitOutOf(api, sentGameId, deviceLanguage(i18n)).catch(() => setFailed(true));
     const next = await read();
-    if (next) setLoaded(next);
+    if (!next) return;
+    setLoaded(next);
+    if (!next.games.some((game) => game.sentGameId === sentGameId)) setGone((count) => count + 1);
   };
 
   const notice = failed && <FailedNotice onDismiss={() => setFailed(false)} />;
@@ -123,7 +136,7 @@ export function YourSentGames() {
 
   return (
     <section aria-labelledby={titleId} className={styles.section}>
-      <h3 id={titleId} className={rows.label}>
+      <h3 id={titleId} ref={title} tabIndex={-1} className={rows.label}>
         {t('home.yourGames.title')}
       </h3>
       <ul className={rows.rows}>
@@ -157,15 +170,18 @@ export function YourSentGames() {
                 </span>
               </span>
             </Link>
-            <SentGameOptions name={nameOf(game)}>
-              {game.state === 'your-turn' ? (
+            {game.state === 'your-turn' && (
+              <SentGameOptions name={nameOf(game)}>
                 <MenuItem
                   icon="doNotDisturbOn"
                   title={t('gameMenu.sitOut')}
                   subtitle={t('gameMenu.sitOutSubtitle')}
                   onSelect={() => setSittingOut(game.sentGameId)}
                 />
-              ) : (
+              </SentGameOptions>
+            )}
+            {canBeRemoved(game) && (
+              <SentGameOptions name={nameOf(game)}>
                 <MenuItem
                   icon="visibilityOff"
                   title={t('home.yourGames.remove')}
@@ -173,10 +189,11 @@ export function YourSentGames() {
                   onSelect={() => {
                     removeFromHome(game.sentGameId);
                     setRemoved((ids) => [...ids, game.sentGameId]);
+                    setGone((count) => count + 1);
                   }}
                 />
-              )}
-            </SentGameOptions>
+              </SentGameOptions>
+            )}
           </li>
         ))}
       </ul>

@@ -202,6 +202,36 @@ describe('YourSentGames', () => {
     },
   );
 
+  it('should offer no menu to the sender who does not play it, who still manages it', async () => {
+    // Act
+    await renderWith([
+      game('test-ana', 'Ana', { state: 'waiting', dilemmasLeft: 3, waitingFor: ['Luis'] }),
+    ]);
+
+    // Assert
+    const section = await screen.findByRole('region', { name: 'Partidas enviadas' });
+    expect(within(section).getByRole('link')).toBeDefined();
+    expect(within(section).queryByRole('button')).toBeNull();
+  });
+
+  it('should leave the focus on the title once a row goes', async () => {
+    // Arrange
+    await renderWith([
+      game('test-ana', 'Ana', {}),
+      game('test-marta', 'Marta', { state: 'result', dilemmasLeft: 0 }),
+    ]);
+    const menu = await openOptions('Partida de Marta');
+
+    // Act
+    fireEvent.click(within(menu).getByRole('button', { name: 'Quitar del inicio' }));
+
+    // Assert
+    const title = screen.getByRole('heading', { name: 'Partidas enviadas' });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(title);
+  });
+
   it('should show nothing without games, or when it cannot ask for them', async () => {
     for (const answer of [[], new Error('offline')]) {
       // Act

@@ -196,18 +196,6 @@ export function guessesOf(league: LeagueDto, reveal: LeagueRevealDto): readonly 
     .sort((a, b) => b.points - a.points || order.indexOf(a.memberId) - order.indexOf(b.memberId));
 }
 
-/**
- * The members still in the league who did not answer the day of the reveal, once it closed; not who
- * is inactive nor who rests, whom nobody waits for.
- */
-export function didNotAnswerOf(league: LeagueDto, reveal: LeagueRevealDto): readonly string[] {
-  if (!reveal.final) return [];
-  const voted = new Set(reveal.votes.map(({ memberId }) => memberId));
-  return league.members
-    .filter(({ memberId, inactive, resting }) => !inactive && !resting && !voted.has(memberId))
-    .map(({ memberId }) => memberId);
-}
-
 /** How many members voted each option of the reveal, in the order of the dilemma. */
 export function votesByOption(
   reveal: LeagueRevealDto,
@@ -273,7 +261,7 @@ export function leagueRevealOf(league: LeagueDto, reveal: LeagueRevealDto): Leag
   // Who left the league still counts, as the points of the day count them, though nobody draws them.
   const { votes } = reveal;
   const voteOf = new Map(votes.map(({ memberId, vote }) => [memberId, vote]));
-  const missing = didNotAnswerOf(league, reveal);
+  const missing = reveal.didNotAnswer;
   const yours = reveal.points.find(({ memberId }) => memberId === league.youId);
   return {
     position: 0,

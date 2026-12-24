@@ -36,6 +36,11 @@
   text-decoration: none;
 }
 
+/* Without a menu, the text keeps its distance from the edge. */
+.link:last-child {
+  padding-right: var(--space-2);
+}
+
 .options {
   flex: none;
   width: 44px;
