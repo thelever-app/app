@@ -286,7 +286,8 @@ Given('a player with an account who sent a game to the group', async function (t
   await this.driver.finishFirstAccess(this.player);
   await registers(this, this.player);
   this.setUpSentGame({ sender: this.player, members: ['Ana', 'Marta'] });
-  await this.sentGame();
+  // Once another member has answered, the sender closes the game instead of deleting it.
+  await this.driver.answerSentDilemmas(await this.claimed('Ana'), 1);
 });
 
 Then('the player sees the sent game on the home of that device', async function (this: GameWorld) {
