@@ -135,7 +135,7 @@ describe('the day of a league', () => {
       answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
       answer(day, 'marta', 'a', { ana: 'a', luis: 'a' });
 
-      day.close(EVENING, PLAYING);
+      day.close(EVENING, PLAYING, PLAYING);
 
       // Two of three voted a and one b: right about a voter of a is 40, about the one of b, 70.
       expect(day.points).toEqual(
@@ -151,9 +151,24 @@ describe('the day of a league', () => {
       const day = opened();
       answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
 
-      day.close(MIDNIGHT, PLAYING);
+      day.close(MIDNIGHT, PLAYING, PLAYING);
 
       expect(day.points).toEqual(new Map([['ana', 0]]));
+    });
+
+    it('keeps who played and did not answer, until its answers are forgotten', () => {
+      const day = opened();
+      answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
+
+      day.close(MIDNIGHT, [...PLAYING, 'pablo'], PLAYING);
+      const shown = day.revealFor('ana')?.didNotAnswer;
+      day.forgetMember('marta');
+      const withoutMarta = day.toSnapshot().didNotAnswer;
+      day.forgetAnswers();
+
+      expect(shown).toEqual(['luis', 'marta']);
+      expect(withoutMarta).toEqual(['luis']);
+      expect(day.toSnapshot().didNotAnswer).toEqual([]);
     });
 
     it('keeps what the titles of the week count, never a vote', () => {
@@ -162,7 +177,7 @@ describe('the day of a league', () => {
       answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
       answer(day, 'marta', 'a', { ana: 'a', luis: 'a' });
 
-      day.close(EVENING, PLAYING);
+      day.close(EVENING, PLAYING, PLAYING);
 
       expect(day.tally).toEqual({
         votes: [
@@ -186,7 +201,7 @@ describe('the day of a league', () => {
       answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
       answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
 
-      day.close(MIDNIGHT, ['ana', 'marta']);
+      day.close(MIDNIGHT, ['ana', 'marta'], ['ana', 'marta']);
 
       expect(day.tally).toEqual({
         votes: [{ memberId: 'ana', minority: false, majority: false }],
@@ -198,7 +213,7 @@ describe('the day of a league', () => {
       const day = opened();
       answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
 
-      day.close(MIDNIGHT, PLAYING);
+      day.close(MIDNIGHT, PLAYING, PLAYING);
 
       expect(day.tally?.votes).toEqual([{ memberId: 'ana', minority: false, majority: false }]);
     });
@@ -212,7 +227,7 @@ describe('the day of a league', () => {
       answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
       answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
 
-      day.close(MIDNIGHT, ['ana', 'marta']);
+      day.close(MIDNIGHT, ['ana', 'marta'], ['ana', 'marta']);
 
       expect(day.points).toEqual(new Map([['ana', 0]]));
       expect(day.answeredMemberIds).toEqual(['ana', 'luis']);
@@ -313,6 +328,7 @@ describe('the day of a league', () => {
           { memberId: 'ana', points: 55 },
           { memberId: 'luis', points: 55 },
         ],
+        didNotAnswer: [],
       });
     });
 
@@ -331,7 +347,7 @@ describe('the day of a league', () => {
 
     it('shows everything with the final points once it closes, also to who did not answer', () => {
       const day = played();
-      day.close(MIDNIGHT, WITH_PABLO);
+      day.close(MIDNIGHT, WITH_PABLO, WITH_PABLO);
 
       const reveal = day.revealFor('marta');
 
@@ -357,7 +373,7 @@ describe('the day of a league', () => {
   it('forgets its answers and keeps its points', () => {
     const day = opened();
     answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
-    day.close(MIDNIGHT, PLAYING);
+    day.close(MIDNIGHT, PLAYING, PLAYING);
 
     day.forgetAnswers();
 
@@ -370,7 +386,7 @@ describe('the day of a league', () => {
     const day = opened();
     answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
     answer(day, 'luis', 'a', { ana: 'b', marta: 'b' });
-    day.close(MIDNIGHT, PLAYING);
+    day.close(MIDNIGHT, PLAYING, PLAYING);
 
     day.forgetMember('luis');
 
@@ -383,7 +399,7 @@ describe('the day of a league', () => {
   it('keeps everything through its snapshot', () => {
     const day = opened();
     answer(day, 'ana', 'b', { luis: 'a', marta: 'a' });
-    day.close(MIDNIGHT, PLAYING);
+    day.close(MIDNIGHT, PLAYING, PLAYING);
 
     expect(LeagueDay.fromSnapshot(day.toSnapshot()).toSnapshot()).toEqual(day.toSnapshot());
   });

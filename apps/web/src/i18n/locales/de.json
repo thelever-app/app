@@ -389,7 +389,10 @@
       "left_one": "Noch {{count}} von {{total}} Dilemmas · schließt {{when}}",
       "left_other": "Noch {{count}} von {{total}} Dilemmas · schließt {{when}}",
       "finished": "{{finished}} von {{total}} haben abgestimmt",
-      "waiting": "Warten auf {{names}} · schließt {{when}}"
+      "waiting": "Warten auf {{names}} · schließt {{when}}",
+      "options": "Optionen für „{{name}}“",
+      "remove": "Von der Startseite entfernen",
+      "removeSubtitle": "Du kannst es weiter über den Link öffnen"
     },
     "withYourGroup": "Mit deiner Gruppe",
     "myDilemmas": "Meine Dilemmas",
@@ -1349,7 +1352,9 @@
       "voted": "hat abgestimmt",
       "summary_one": "{{ambience}} · {{count}} Dilemma",
       "summary_other": "{{ambience}} · {{count, number}} Dilemmas",
-      "vote": "Jetzt abstimmen"
+      "vote": "Jetzt abstimmen",
+      "out_one": "Spielt nicht mit · {{count}}",
+      "out_other": "Spielen nicht mit · {{count, number}}"
     },
     "status": {
       "closes": "Schließt {{when}}"
@@ -1417,7 +1422,7 @@
     "errors": {
       "gone": {
         "title": "Dieses Spiel gibt es nicht mehr",
-        "text": "Ergebnisse werden 24 Stunden nach dem Schließen gelöscht."
+        "text": "Wer es geschickt hat, hat es gelöscht, oder es wurde vor über 24 Stunden geschlossen."
       },
       "taken": {
         "title": "Alle haben schon gewählt",
@@ -1438,16 +1443,15 @@
       "close": "Schließen",
       "progress": "{{done}} von {{total}}",
       "notOpened": "Hat den Link nicht geöffnet",
-      "takeOut": "Entfernen",
-      "takeOutLabel": "{{nickname}} entfernen",
       "closeNow": "Jetzt schließen und Ergebnis sehen",
-      "closeNowNote": "Was fehlt, zählt als „nicht abgestimmt“."
-    },
-    "takeOut": {
-      "title": "{{nickname}} aus dem Spiel entfernen?",
-      "text": "Die Gruppe wartet nicht mehr auf diese Person, und was sie nicht beantwortet hat, zählt als „nicht abgestimmt“. Sie kann dieses Spiel nicht mehr spielen.",
-      "confirm": "{{nickname}} entfernen",
-      "cancel": "Abbrechen"
+      "closeNowNote": "Was fehlt, zählt als „nicht abgestimmt“.",
+      "stopWaiting": "Nicht mehr warten",
+      "stopWaitingLabel": "Nicht mehr auf {{nickname}} warten",
+      "canPlayAgain": "Kann wieder mitspielen",
+      "waitAgain": "Wieder warten",
+      "waitAgainLabel": "Wieder auf {{nickname}} warten",
+      "deleteNote": "Sonst hat noch niemand geantwortet.",
+      "delete": "Spiel löschen"
     },
     "closeNow": {
       "title": "Spiel jetzt schließen?",
@@ -1455,15 +1459,23 @@
       "confirm": "Schließen und Ergebnis sehen",
       "cancel": "Weiter warten"
     },
-    "takenOut": {
-      "title": "{{sender}} hat dich aus dem Spiel entfernt",
-      "text": "Du siehst das Ergebnis, wenn die anderen fertig sind oder {{when}}, unter demselben Link."
-    },
     "review": {
       "label": "Dilemmas des Spiels",
       "dilemma": "Dilemma {{position, number}}",
       "results": "Titel und Rangliste",
       "end": "Spielende"
+    },
+    "stopWaiting": {
+      "title": "Nicht mehr auf {{nickname}} warten?",
+      "text": "Nur {{nickname}} fehlt noch, also wird das Spiel geschlossen und das Ergebnis kommt. Was noch nicht beantwortet ist, zählt als „nicht abgestimmt“."
+    },
+    "delete": {
+      "title": "Spiel löschen?",
+      "text": "Sonst hat noch niemand geantwortet. Das Spiel verschwindet für die ganze Gruppe und der Link funktioniert nicht mehr."
+    },
+    "notWaited": {
+      "title": "Die Gruppe wartet nicht mehr auf dich",
+      "text": "Du kannst wieder mitspielen, bis das Ergebnis kommt, wenn die anderen fertig sind oder {{when}}."
     }
   },
   "daily": {
@@ -1484,13 +1496,14 @@
       "inProgress_other": "{{count, number}} fehlen · Auflösung läuft",
       "week": "{{position, number}}. diese Woche",
       "lastWeek": "{{position, number}}. letzte Woche",
-      "joined_one": "{{names}} ist beigetreten",
-      "joined_other": "{{names}} sind beigetreten",
+      "alsoPlays_one": "{{names}} spielt heute auch mit",
+      "alsoPlays_other": "{{names}} spielen heute auch mit",
       "left": {
         "classic": "Klassisch fehlt dir noch",
         "spicy": "Pikant fehlt dir noch"
       },
-      "revealing": "Auflösung läuft"
+      "revealing": "Auflösung läuft",
+      "resting": "du pausierst"
     },
     "loading": "Lädt…",
     "none": "Heute gibt es kein Dilemma des Tages.",
@@ -1558,13 +1571,13 @@
     },
     "refused": {
       "goneTitle": "Diese Liga gibt es nicht mehr",
-      "goneBody": "Eine Liga wird gelöscht, wenn 30 Tage lang niemand antwortet.",
+      "goneBody": "Sie wurde gelöscht, oder 30 Tage lang hat niemand geantwortet.",
       "fullTitle": "Diese Liga ist voll",
       "fullBody": "Sie hat schon 50 Mitglieder, das Maximum.",
       "adultsTitle": "Diese Liga hat Dilemmas ab 18",
       "adultsBody": "Nur ab 18.",
-      "taken-outTitle": "{{founder}} hat dich aus „{{name}}“ genommen",
-      "taken-outBody": "Über den Link kannst du nicht wieder beitreten."
+      "taken-outTitle": "Du bist nicht mehr in „{{name}}“",
+      "taken-outBody": "{{founder}} verwaltet die Liga und kann dich zurückholen. Bis dahin lässt dich der Link nicht hinein."
     },
     "menu": {
       "title": "Menü von „{{name}}“",
@@ -1572,7 +1585,11 @@
       "tellSubtitle": "Wer heute noch nicht geantwortet hat",
       "reportSubtitle": "Niemand in der Liga erfährt es",
       "leave": "Liga verlassen",
-      "leaveSubtitle": "Die heutige Antwort wird gelöscht"
+      "leaveSubtitle": "Du verlierst deine Punkte",
+      "rest": "Pausieren",
+      "restSubtitle": "Die Liga wartet nicht mehr auf dich und du behältst deine Punkte",
+      "delete": "Liga löschen",
+      "deleteSubtitle": "Nur du bist noch dabei"
     },
     "members": {
       "title": "Mitglieder der Liga",
@@ -1589,7 +1606,8 @@
       "bringBack": "Zurückholen",
       "bringBackLabel": "{{nickname}} zurückholen",
       "onlyYou": "Nur wer die Liga verwaltet, sieht das.",
-      "close": "Schließen"
+      "close": "Schließen",
+      "resting": "Pausiert"
     },
     "takeOut": {
       "title": "{{nickname}} aus der Liga nehmen?",
@@ -1599,10 +1617,11 @@
     },
     "leave": {
       "title": "„{{name}}“ verlassen?",
-      "body": "Deine heutige Antwort wird gelöscht und du verlässt die Wochenwertung.",
+      "body": "Du verlierst deine Punkte und die heutige Antwort. Über den Link der Liga kannst du zurückkommen und fängst wieder bei 0 an.",
       "successor": "{{nickname}} verwaltet dann die Liga.",
       "confirm": "Liga verlassen",
-      "cancel": "In der Liga bleiben"
+      "cancel": "In der Liga bleiben",
+      "rest": "Wenn du pausierst, wartet die Liga nicht mehr auf dich und du behältst deine Punkte."
     },
     "play": {
       "label": "{{name}} · Dilemma des Tages",
@@ -1673,18 +1692,18 @@
       "everyDay": "Jeden Tag ein neues"
     },
     "newcomers": {
-      "title_one": "{{names}} ist der Liga beigetreten",
-      "title_other": "{{names}} sind der Liga beigetreten",
+      "title_one": "{{names}} spielt heute auch mit",
+      "title_other": "{{names}} spielen heute auch mit",
       "answered_one": "Hat schon geantwortet. Sag die Stimme voraus, um sie zu sehen und Punkte zu holen.",
       "answered_other": "Haben schon geantwortet. Sag ihre Stimmen voraus, um sie zu sehen und Punkte zu holen.",
       "toAnswer_one": "Hat noch nicht geantwortet. Sag die Stimme voraus, um nach der Antwort Punkte zu holen.",
       "toAnswer_other": "Sag ihre Stimmen voraus, um nach den Antworten Punkte zu holen.",
       "someAnswered": "Einige haben schon geantwortet. Sag ihre Stimmen voraus, um deren Stimmen zu sehen und Punkte zu holen.",
       "predict": "{{names}} vorhersagen",
-      "note_one": "{{names}} ist der Liga beigetreten, nachdem du geantwortet hast. Sag die Stimme voraus, um sie zu sehen und Punkte zu holen.",
-      "note_other": "{{names}} sind der Liga beigetreten, nachdem du geantwortet hast. Sag ihre Stimmen voraus, um sie zu sehen und Punkte zu holen.",
-      "noteToAnswer_one": "{{names}} ist der Liga beigetreten, nachdem du geantwortet hast. Sag die Stimme voraus, um nach der Antwort Punkte zu holen.",
-      "noteToAnswer_other": "{{names}} sind der Liga beigetreten, nachdem du geantwortet hast. Sag ihre Stimmen voraus, um nach den Antworten Punkte zu holen.",
+      "note_one": "{{names}} spielt heute auch mit, und du hast ohne diese Vorhersage geantwortet. Sag die Stimme voraus, um sie zu sehen und Punkte zu holen.",
+      "note_other": "{{names}} spielen heute auch mit, und du hast ohne diese Vorhersagen geantwortet. Sag ihre Stimmen voraus, um sie zu sehen und Punkte zu holen.",
+      "noteToAnswer_one": "{{names}} spielt heute auch mit, und du hast ohne diese Vorhersage geantwortet. Sag die Stimme voraus, um nach der Antwort Punkte zu holen.",
+      "noteToAnswer_other": "{{names}} spielen heute auch mit, und du hast ohne diese Vorhersagen geantwortet. Sag ihre Stimmen voraus, um nach den Antworten Punkte zu holen.",
       "question_one": "Was hat {{names}} wohl gewählt?",
       "question_other": "Was haben {{names}} wohl gewählt?",
       "questionToAnswer_one": "Was wird {{names}} wohl wählen?",
@@ -1709,7 +1728,15 @@
       "mentalistPoints_other": "{{count, number}} Punkte · {{dates}}",
       "finalRanking": "Endwertung ansehen"
     },
-    "back": "Zurück zur Liga"
+    "back": "Zurück zur Liga",
+    "resting": {
+      "title": "Du pausierst",
+      "text": "Die Liga wartet nicht auf dich und du behältst deine Punkte. Sobald du ein Dilemma beantwortest, bist du wieder dabei."
+    },
+    "delete": {
+      "title": "„{{name}}“ löschen?",
+      "body": "Nur du bist noch dabei. Die Wertung wird gelöscht und der Link funktioniert nicht mehr."
+    }
   },
   "world": {
     "question": "Wie wird sich die Welt deiner Meinung nach aufteilen?",

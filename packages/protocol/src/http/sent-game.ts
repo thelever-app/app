@@ -204,6 +204,8 @@ export const SentGameDto = z.strictObject({
   closed: z.boolean(),
   /** When its result is deleted; null while open. */
   deletedAt: z.iso.datetime().nullable(),
+  /** Whether the device may delete it: the one of the sender, while nobody else has answered. */
+  canDelete: z.boolean(),
   dilemmaCount: z.number().int().positive(),
   /** The time of the server when it answered, so the screen can correct its own clock. */
   serverTime: z.iso.datetime(),
@@ -213,7 +215,12 @@ export const SentGameDto = z.strictObject({
       nickname: z.string().min(1),
       avatar: AvatarDto,
       claimed: z.boolean(),
+      /** Whether the group no longer waits for them: they finished, or sit out. */
       finished: z.boolean(),
+      /** Whether they sit out, on their own or because the sender stopped waiting for them. */
+      sittingOut: z.boolean(),
+      /** Whether the sender stopped waiting for them: only to the sender, null to the rest. */
+      stoppedWaiting: z.boolean().nullable(),
       /** The dilemmas they have neither answered nor skipped: only to the sender, null to the rest. */
       dilemmasLeft: z.number().int().nonnegative().nullable(),
     }),
@@ -228,8 +235,8 @@ export const SentGameDto = z.strictObject({
     .strictObject({
       memberId: MemberIdDto,
       nextPosition: z.number().int().nonnegative().nullable(),
-      /** Whether the sender took them out: they cannot play again. */
-      takenOut: z.boolean(),
+      /** Whether they sit out because the sender stopped waiting for them. */
+      stoppedWaiting: z.boolean(),
       /** Whether they sit out: the group no longer waits for them. */
       sittingOut: z.boolean(),
       /** Whether the device may still let go of the nickname, not having played with it. */
@@ -368,6 +375,12 @@ export const ClaimNicknameRequestDto = z.strictObject({
   avatar: AvatarDto.optional(),
 });
 
+/** POST /sent-games/:sentGameId/members/:memberId/stop-waiting: the sender stops waiting for them. */
+export const StopWaitingRequestDto = z.strictObject({
+  /** Whether the sender confirmed that it closes the game, as nobody else is missing. */
+  closing: z.boolean(),
+});
+
 /** PUT /sent-games/:sentGameId/answers/:dilemmaId: a complete answer, or a change to one. */
 export const AnswerSentDilemmaRequestDto = z.strictObject({
   /** Null for the person in the gap, who does not vote the dilemma about them. */
@@ -409,6 +422,7 @@ export type GoOnTomorrowResponseDto = z.infer<typeof GoOnTomorrowResponseDto>;
 export type SentGameDto = z.infer<typeof SentGameDto>;
 export type SentGamePreviewResponseDto = z.infer<typeof SentGamePreviewResponseDto>;
 export type YourSentGamesResponseDto = z.infer<typeof YourSentGamesResponseDto>;
+export type StopWaitingRequestDto = z.infer<typeof StopWaitingRequestDto>;
 export type AnswerSentDilemmaRequestDto = z.infer<typeof AnswerSentDilemmaRequestDto>;
 export type ReportSentDilemmaRequestDto = z.infer<typeof ReportSentDilemmaRequestDto>;
 export type SkipSentDilemmaRequestDto = z.infer<typeof SkipSentDilemmaRequestDto>;

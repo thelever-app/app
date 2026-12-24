@@ -204,7 +204,7 @@ export function LeagueRefused({
           founder: preview?.founder,
           name: preview?.name,
         })}
-        text={t(`league.refused.${refusal}Body`)}
+        text={t(`league.refused.${refusal}Body`, { founder: preview?.founder })}
         illustration={
           takenOut ? (
             <span className={styles.noEntry}>
@@ -212,7 +212,7 @@ export function LeagueRefused({
             </span>
           ) : undefined
         }
-        action={takenOut ? undefined : { label: t('gameMenu.home'), onClick: onHome }}
+        action={{ label: t('gameMenu.home'), onClick: onHome }}
         atTop={takenOut}
       />
     </div>

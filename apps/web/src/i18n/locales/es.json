@@ -414,7 +414,10 @@
       "left_other": "Te faltan {{count}} de {{total}} dilemas · cierra {{when}}",
       "left_many": "Te faltan {{count}} de {{total}} dilemas · cierra {{when}}",
       "finished": "Habéis votado {{finished}} de {{total}}",
-      "waiting": "Esperando a {{names}} · cierra {{when}}"
+      "waiting": "Esperando a {{names}} · cierra {{when}}",
+      "options": "Opciones de «{{name}}»",
+      "remove": "Quitar del inicio",
+      "removeSubtitle": "Podrás abrirla desde su enlace"
     },
     "withYourGroup": "Con tu grupo",
     "myDilemmas": "Mis dilemas",
@@ -1393,7 +1396,10 @@
       "summary_one": "{{ambience}} · {{count}} dilema",
       "summary_other": "{{ambience}} · {{count, number}} dilemas",
       "vote": "Votar ahora",
-      "summary_many": "{{ambience}} · {{count, number}} dilemas"
+      "summary_many": "{{ambience}} · {{count, number}} dilemas",
+      "out_one": "No juega · {{count}}",
+      "out_other": "No juegan · {{count, number}}",
+      "out_many": "No juegan · {{count, number}}"
     },
     "status": {
       "closes": "Cierra {{when}}"
@@ -1462,7 +1468,7 @@
     "errors": {
       "gone": {
         "title": "Esta partida ya no está",
-        "text": "Los resultados se borran 24 horas después de cerrar."
+        "text": "Quien la envió la ha eliminado, o ya han pasado 24 horas desde que se cerró."
       },
       "taken": {
         "title": "Ya han elegido todos",
@@ -1483,16 +1489,15 @@
       "close": "Cerrar",
       "progress": "Lleva {{done}} de {{total}}",
       "notOpened": "No ha abierto el enlace",
-      "takeOut": "Sacar",
-      "takeOutLabel": "Sacar a {{nickname}}",
       "closeNow": "Cerrar ya y ver el resultado",
-      "closeNowNote": "Lo que falte contará como «no votó»."
-    },
-    "takeOut": {
-      "title": "¿Sacar a {{nickname}} de la partida?",
-      "text": "El grupo dejará de esperarle y lo que no respondió contará como «no votó». No podrá volver a jugar esta partida.",
-      "confirm": "Sacar a {{nickname}}",
-      "cancel": "Cancelar"
+      "closeNowNote": "Lo que falte contará como «no votó».",
+      "stopWaiting": "Dejar de esperar",
+      "stopWaitingLabel": "Dejar de esperar a {{nickname}}",
+      "canPlayAgain": "Puede volver a jugar",
+      "waitAgain": "Volver a esperar",
+      "waitAgainLabel": "Volver a esperar a {{nickname}}",
+      "deleteNote": "Nadie más ha respondido todavía.",
+      "delete": "Eliminar la partida"
     },
     "closeNow": {
       "title": "¿Cerrar la partida ya?",
@@ -1500,15 +1505,23 @@
       "confirm": "Cerrar y ver el resultado",
       "cancel": "Seguir esperando"
     },
-    "takenOut": {
-      "title": "{{sender}} te ha sacado de la partida",
-      "text": "Verás el resultado cuando terminen los demás o {{when}}, en el mismo enlace."
-    },
     "review": {
       "label": "Dilemas de la partida",
       "dilemma": "Dilema {{position, number}}",
       "results": "Títulos y clasificación",
       "end": "Fin de la partida"
+    },
+    "stopWaiting": {
+      "title": "¿Dejar de esperar a {{nickname}}?",
+      "text": "Solo falta {{nickname}}, así que la partida se cerrará y saldrá el resultado. Lo que no ha respondido contará como «no votó»."
+    },
+    "delete": {
+      "title": "¿Eliminar la partida?",
+      "text": "Nadie más ha respondido todavía. La partida desaparecerá para todo el grupo y el enlace dejará de funcionar."
+    },
+    "notWaited": {
+      "title": "El grupo ya no te espera",
+      "text": "Puedes volver a jugar hasta que salga el resultado, cuando terminen los demás o {{when}}."
     }
   },
   "daily": {
@@ -1531,14 +1544,15 @@
       "inProgress_other": "faltan {{count, number}} · revelación en curso",
       "week": "{{position, number}}.º esta semana",
       "lastWeek": "{{position, number}}.º la semana pasada",
-      "joined_one": "{{names}} ha entrado",
-      "joined_many": "{{names}} han entrado",
-      "joined_other": "{{names}} han entrado",
+      "alsoPlays_one": "{{names}} también juega hoy",
+      "alsoPlays_many": "{{names}} también juegan hoy",
+      "alsoPlays_other": "{{names}} también juegan hoy",
       "left": {
         "classic": "te falta el Clásico",
         "spicy": "te falta el Picante"
       },
-      "revealing": "revelación en curso"
+      "revealing": "revelación en curso",
+      "resting": "estás descansando"
     },
     "loading": "Cargando…",
     "none": "Hoy no hay dilema del día.",
@@ -1610,13 +1624,13 @@
     },
     "refused": {
       "goneTitle": "Esta liga ya no está",
-      "goneBody": "Una liga se borra cuando pasan 30 días sin que nadie responda.",
+      "goneBody": "Se ha eliminado, o han pasado 30 días sin que nadie responda.",
       "fullTitle": "Esta liga está completa",
       "fullBody": "Ya hay 50 miembros, el máximo.",
       "adultsTitle": "Esta liga tiene dilemas +18",
       "adultsBody": "Solo pueden entrar mayores de 18.",
-      "taken-outTitle": "{{founder}} te ha sacado de «{{name}}»",
-      "taken-outBody": "No puedes volver a entrar por el enlace."
+      "taken-outTitle": "Ya no estás en «{{name}}»",
+      "taken-outBody": "{{founder}} gestiona la liga y puede volver a meterte. Mientras tanto, el enlace no te deja entrar."
     },
     "menu": {
       "title": "Menú de «{{name}}»",
@@ -1624,7 +1638,11 @@
       "tellSubtitle": "A quien aún no ha respondido hoy",
       "reportSubtitle": "Nadie de la liga lo sabrá",
       "leave": "Salir de la liga",
-      "leaveSubtitle": "La respuesta de hoy se borra"
+      "leaveSubtitle": "Pierdes tus puntos",
+      "rest": "Descansar",
+      "restSubtitle": "La liga dejará de esperarte y conservas tus puntos",
+      "delete": "Eliminar la liga",
+      "deleteSubtitle": "Solo quedas tú"
     },
     "members": {
       "title": "Miembros de la liga",
@@ -1641,7 +1659,8 @@
       "bringBack": "Volver a meter",
       "bringBackLabel": "Volver a meter a {{nickname}}",
       "onlyYou": "Solo lo ve quien gestiona la liga.",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "resting": "Descansa"
     },
     "takeOut": {
       "title": "¿Sacar a {{nickname}} de la liga?",
@@ -1651,10 +1670,11 @@
     },
     "leave": {
       "title": "¿Salir de «{{name}}»?",
-      "body": "La respuesta de hoy se borra y se sale de la clasificación de la semana.",
+      "body": "Pierdes tus puntos y la respuesta de hoy. Puedes volver con el enlace de la liga, empezando desde 0.",
       "successor": "{{nickname}} pasará a gestionar la liga.",
       "confirm": "Salir de la liga",
-      "cancel": "Seguir en la liga"
+      "cancel": "Seguir en la liga",
+      "rest": "Si descansas, la liga deja de esperarte y conservas tus puntos."
     },
     "play": {
       "label": "{{name}} · Dilema del día",
@@ -1729,9 +1749,9 @@
       "everyDay": "Uno nuevo cada día"
     },
     "newcomers": {
-      "title_one": "{{names}} ha entrado en la liga",
-      "title_other": "{{names}} han entrado en la liga",
-      "title_many": "{{names}} han entrado en la liga",
+      "title_one": "{{names}} también juega hoy",
+      "title_other": "{{names}} también juegan hoy",
+      "title_many": "{{names}} también juegan hoy",
       "answered_one": "Ya ha respondido. Predice su voto para verlo y sumar puntos.",
       "answered_other": "Ya han respondido. Predice sus votos para verlos y sumar puntos.",
       "answered_many": "Ya han respondido. Predice sus votos para verlos y sumar puntos.",
@@ -1740,12 +1760,12 @@
       "toAnswer_many": "Predice sus votos para sumar puntos cuando respondan.",
       "someAnswered": "Algunos ya han respondido. Predice sus votos para ver los suyos y sumar puntos.",
       "predict": "Predecir a {{names}}",
-      "note_one": "{{names}} ha entrado en la liga después de que respondieras. Predice su voto para verlo y sumar puntos.",
-      "note_other": "{{names}} han entrado en la liga después de que respondieras. Predice sus votos para verlos y sumar puntos.",
-      "note_many": "{{names}} han entrado en la liga después de que respondieras. Predice sus votos para verlos y sumar puntos.",
-      "noteToAnswer_one": "{{names}} ha entrado en la liga después de que respondieras. Predice su voto para sumar puntos cuando responda.",
-      "noteToAnswer_other": "{{names}} han entrado en la liga después de que respondieras. Predice sus votos para sumar puntos cuando respondan.",
-      "noteToAnswer_many": "{{names}} han entrado en la liga después de que respondieras. Predice sus votos para sumar puntos cuando respondan.",
+      "note_one": "Respondiste sin predecir a {{names}}, que también juega hoy. Predice su voto para verlo y sumar puntos.",
+      "note_other": "Respondiste sin predecir a {{names}}, que también juegan hoy. Predice sus votos para verlos y sumar puntos.",
+      "note_many": "Respondiste sin predecir a {{names}}, que también juegan hoy. Predice sus votos para verlos y sumar puntos.",
+      "noteToAnswer_one": "Respondiste sin predecir a {{names}}, que también juega hoy. Predice su voto para sumar puntos cuando responda.",
+      "noteToAnswer_other": "Respondiste sin predecir a {{names}}, que también juegan hoy. Predice sus votos para sumar puntos cuando respondan.",
+      "noteToAnswer_many": "Respondiste sin predecir a {{names}}, que también juegan hoy. Predice sus votos para sumar puntos cuando respondan.",
       "question_one": "¿Qué crees que votó {{names}}?",
       "question_other": "¿Qué crees que votaron {{names}}?",
       "question_many": "¿Qué crees que votaron {{names}}?",
@@ -1775,7 +1795,15 @@
       "mentalistPoints_other": "{{count, number}} puntos · {{dates}}",
       "finalRanking": "Ver la clasificación final"
     },
-    "back": "Volver a la liga"
+    "back": "Volver a la liga",
+    "resting": {
+      "title": "Estás descansando",
+      "text": "La liga no te espera y conservas tus puntos. Vuelves al responder un dilema."
+    },
+    "delete": {
+      "title": "¿Eliminar «{{name}}»?",
+      "body": "Solo quedas tú. La clasificación se borrará y el enlace dejará de funcionar."
+    }
   },
   "world": {
     "question": "¿Cómo crees que se repartirá el mundo?",

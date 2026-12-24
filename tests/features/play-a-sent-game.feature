@@ -207,14 +207,55 @@ Feature: Play a sent game
       When "Luis" plays again
       Then "Luis" goes on with the fourth dilemma
 
+    @ui
+    Scenario: Who will not play is shown apart from who has voted
+      Given "Marta" has answered the 5 dilemmas
+      And the player claimed "Luis"
+      When "Luis" says they will not play
+      Then "Luis" sees that "Marta" has voted
+      And sees that "Luis" does not play
+
+    @ui
+    Scenario: The player says they will not play before answering anything
+      When the player opens the link of the sent game
+      And the player says that they are "Luis" and will not play
+      Then the player is told that they do not play the game
+      And the group no longer waits for "Luis"
+
   Rule: The sender manages the game
 
     @ui
-    Scenario: The sender takes out a member who does not answer
+    Scenario: The sender stops waiting for a member who does not answer
       Given "Luis" has answered 3 of the 5 dilemmas
-      When "Ana" takes "Luis" out of the game
-      Then "Luis" is told that "Ana" took them out
-      And "Luis" cannot play again
+      When "Ana" stops waiting for "Luis"
+      Then "Luis" is told that the group no longer waits for them
+      When "Luis" plays again
+      Then "Luis" goes on with the fourth dilemma
+
+    @ui
+    Scenario: The sender waits again for a member
+      Given "Luis" has answered 3 of the 5 dilemmas
+      And "Ana" stopped waiting for "Luis"
+      When "Ana" waits again for "Luis"
+      Then the group waits for "Luis"
+
+    Scenario: The sent game closes when the sender stops waiting for the last member missing
+      Given "Ana", "Marta" and "Pablo" have answered the 5 dilemmas
+      And "Luis" has answered 3 of the 5 dilemmas
+      When "Ana" stops waiting for "Luis"
+      Then the sent game closes
+      And the last 2 dilemmas count as did not vote for "Luis"
+
+    @ui
+    Scenario: The sender deletes a game nobody else has answered
+      Given "Ana" has answered the 5 dilemmas
+      When "Ana" deletes the game
+      And the player opens the link of the sent game
+      Then the player is told that the game is no longer there
+
+    Scenario: A game someone else has answered cannot be deleted
+      Given "Luis" has answered 3 of the 5 dilemmas
+      Then "Ana" can close the game but not delete it
 
     Scenario: The sender closes the game before the deadline
       Given "Luis" has answered 3 of the 5 dilemmas
@@ -224,7 +265,7 @@ Feature: Play a sent game
 
     Scenario: Only the sender manages the game
       Given the player claimed "Luis"
-      Then "Luis" can neither take anyone out nor close the game
+      Then "Luis" can neither stop waiting for anyone nor close nor delete the game
 
   Rule: Going back to the home
 
@@ -267,6 +308,21 @@ Feature: Play a sent game
       And "Luis" said they will not play
       When the player goes to the home
       Then the home shows no sent game
+
+    @ui
+    Scenario: The player says from the home that they will not play
+      Given the player claimed "Luis"
+      When the player says from the home that they will not play the game of "Ana"
+      Then the home shows no sent game
+      And the group no longer waits for "Luis"
+
+    @ui @screen
+    Scenario: The player removes from the home a game they have finished
+      Given "Luis" has answered the 5 dilemmas
+      When the player removes the game of "Ana" from the home
+      Then the home shows no sent game
+      When "Luis" opens the link of the sent game again
+      Then "Luis" sees that "Ana", "Marta" and "Pablo" are missing
 
     @ui @screen
     Scenario: A result already seen leaves the home

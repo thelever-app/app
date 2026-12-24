@@ -424,10 +424,11 @@ export { DuplicateNicknameError } from './domain/errors/duplicate-nickname.error
 export { TooManyMembersError } from './domain/errors/too-many-members.error.ts';
 export { MemberClaimedError } from './domain/errors/member-claimed.error.ts';
 export { NicknameInPlayError } from './domain/errors/nickname-in-play.error.ts';
-export { CannotTakeOutError } from './domain/errors/cannot-take-out.error.ts';
+export { CannotStopWaitingError } from './domain/errors/cannot-stop-waiting.error.ts';
+export { ClosesTheSentGameError } from './domain/errors/closes-the-sent-game.error.ts';
 export { InvalidGameNameError } from './domain/errors/invalid-game-name.error.ts';
 export { NotTheSenderError } from './domain/errors/not-the-sender.error.ts';
-export { TakenOutError } from './domain/errors/taken-out.error.ts';
+export { SomeoneElseAnsweredError } from './domain/errors/someone-else-answered.error.ts';
 export { NothingLeftToPlayError } from './domain/errors/nothing-left-to-play.error.ts';
 export { SittingOutError } from './domain/errors/sitting-out.error.ts';
 export { AlreadyAMemberError } from './domain/errors/already-a-member.error.ts';
@@ -458,7 +459,16 @@ export {
   type LetGoOfNicknameInput,
 } from './application/use-cases/let-go-of-nickname.use-case.ts';
 export { SitOutUseCase, type SitOutInput } from './application/use-cases/sit-out.use-case.ts';
-export { TakeOutUseCase, type TakeOutInput } from './application/use-cases/take-out.use-case.ts';
+export {
+  StopWaitingUseCase,
+  type ManageSentGameMemberInput,
+  type StopWaitingInput,
+} from './application/use-cases/stop-waiting.use-case.ts';
+export { WaitAgainUseCase } from './application/use-cases/wait-again.use-case.ts';
+export {
+  DeleteSentGameUseCase,
+  type DeleteSentGameInput,
+} from './application/use-cases/delete-sent-game.use-case.ts';
 export { CloseNowUseCase, type CloseNowInput } from './application/use-cases/close-now.use-case.ts';
 export {
   PlayAgainUseCase,
@@ -572,6 +582,7 @@ export {
 } from './application/use-cases/predict-league-day.use-case.ts';
 export { ChangeLeagueProfileUseCase } from './application/use-cases/change-league-profile.use-case.ts';
 export type { ChangeLeagueProfileInput } from './application/use-cases/change-league-profile.use-case.ts';
+export { RestInLeagueUseCase } from './application/use-cases/rest-in-league.use-case.ts';
 export { LeaveLeagueUseCase } from './application/use-cases/leave-league.use-case.ts';
 export { RecordLeagueReminderUseCase } from './application/use-cases/record-league-reminder.use-case.ts';
 export { ReportLeagueDilemmaUseCase } from './application/use-cases/report-league-dilemma.use-case.ts';

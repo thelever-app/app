@@ -132,6 +132,8 @@ const RevealDto = z.strictObject({
     }),
   ),
   points: z.array(z.strictObject({ memberId: z.string().min(1), points: z.number().int().min(0) })),
+  /** Once closed, the members who played that day and did not answer. */
+  didNotAnswer: z.array(z.string().min(1)),
   /** Whether the device has ever liked its dilemma. */
   youLiked: z.boolean(),
 });
@@ -175,6 +177,8 @@ export const LeagueDto = z.strictObject({
   members: z.array(
     MemberDto.extend({
       inactive: z.boolean(),
+      /** They rest: the league does not wait for them until they answer. */
+      resting: z.boolean(),
       /** The last day the member answered in the league, if any. */
       lastAnsweredOn: DayDto.nullable(),
     }),
@@ -247,6 +251,8 @@ export const YourLeaguesResponseDto = z.strictObject({
         points: z.number().int().min(0),
         closed: z.boolean(),
       }),
+      /** Whether the device rests in the league, which does not wait for it. */
+      resting: z.boolean(),
     }),
   ),
 });

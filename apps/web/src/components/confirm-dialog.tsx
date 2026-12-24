@@ -18,6 +18,10 @@ interface ConfirmDialogProps {
   readonly onConfirm: () => void;
   /** What the way back says. */
   readonly cancel: string;
+  /** The way back is the main answer, and what cannot be undone goes last. */
+  readonly backFirst?: boolean;
+  /** Something less drastic, offered between the way back and what cannot be undone. */
+  readonly instead?: { readonly label: string; readonly onClick: () => void } | undefined;
   /** What else it shows between the text and the answers, as who it leaves out. */
   readonly children?: ReactNode;
 }
@@ -32,6 +36,8 @@ export function ConfirmDialog({
   confirm,
   onConfirm,
   cancel,
+  backFirst = false,
+  instead,
   children,
 }: ConfirmDialogProps) {
   const heading = <Dialog.Title className={styles.title}>{title}</Dialog.Title>;
@@ -53,7 +59,7 @@ export function ConfirmDialog({
             <Dialog.Description className={styles.text}>{text}</Dialog.Description>
           ) : (
             <Dialog.Description asChild>
-              <div>
+              <div className={styles.paragraphs}>
                 {text.map((paragraph) => (
                   <p key={paragraph} className={styles.text}>
                     {paragraph}
@@ -64,14 +70,30 @@ export function ConfirmDialog({
           )}
           {children}
           <div className={styles.actions}>
-            <button type="button" className={styles.confirm} onClick={onConfirm}>
-              {confirm}
-            </button>
+            {!backFirst && (
+              <button type="button" className={styles.main} onClick={onConfirm}>
+                {confirm}
+              </button>
+            )}
             <Dialog.Close asChild>
-              <button type="button" className={styles.cancel}>
+              <button type="button" className={backFirst ? styles.main : styles.other}>
                 {cancel}
               </button>
             </Dialog.Close>
+            {instead && (
+              <button type="button" className={styles.other} onClick={instead.onClick}>
+                {instead.label}
+              </button>
+            )}
+            {backFirst && (
+              <button
+                type="button"
+                className={instead ? styles.last : styles.other}
+                onClick={onConfirm}
+              >
+                {confirm}
+              </button>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

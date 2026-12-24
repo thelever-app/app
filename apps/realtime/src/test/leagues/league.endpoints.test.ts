@@ -302,6 +302,29 @@ describe('The routes of the leagues', () => {
     ]);
   });
 
+  it('should not wait for a member who rests, until they answer', async () => {
+    const server = await composedHttpServer();
+    const leagueId = await anaFounds(server);
+    await joins(server, leagueId, 'luis', 'Luis');
+
+    const byAStranger = await request(server)
+      .post(`/leagues/${leagueId}/rest`)
+      .set('Authorization', bearer('marta'));
+    const rested = await request(server)
+      .post(`/leagues/${leagueId}/rest`)
+      .set('Authorization', bearer('luis'));
+
+    const seen = await leagueOf(server, leagueId, 'ana');
+    const home = await request(server).get('/leagues').set('Authorization', bearer('luis'));
+    expect(byAStranger.body.code).toBe('not-in-the-league');
+    expect(rested.status).toBe(204);
+    expect(seen.body.members.map(({ resting }: { resting: boolean }) => resting)).toEqual([
+      false,
+      true,
+    ]);
+    expect(home.body.leagues).toMatchObject([{ leagueId, resting: true }]);
+  });
+
   it('should let a member change their nickname and their avatar, never to the nickname of another', async () => {
     const server = await composedHttpServer();
     const leagueId = await anaFounds(server);

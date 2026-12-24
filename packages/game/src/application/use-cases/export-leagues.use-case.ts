@@ -11,6 +11,8 @@ export interface LeaguesData {
     readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     readonly founder: boolean;
     readonly takenOut: boolean;
+    /** Whether they rest: the league does not wait for them. */
+    readonly resting: boolean;
     readonly joinedAt: string;
     readonly days: readonly {
       readonly day: string;
@@ -59,6 +61,7 @@ export class ExportLeaguesUseCase {
         avatar: member.avatar,
         founder: league.founderId === member.id,
         takenOut: member.takenOut,
+        resting: member.resting,
         joinedAt: member.joinedAt.toISOString(),
         days: days.flatMap((day) => {
           const answer = day.answerOf(member.id);

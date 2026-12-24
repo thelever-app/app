@@ -29,6 +29,8 @@ export interface LeagueDayRevealView {
   readonly votes: readonly { readonly memberId: string; readonly vote: string }[];
   readonly votePredictions: readonly ({ readonly memberId: string } & VotePrediction)[];
   readonly points: readonly { readonly memberId: string; readonly points: number }[];
+  /** Once closed, the members in the league who played that day and did not answer. */
+  readonly didNotAnswer: readonly string[];
   /** Whether the device has ever liked its dilemma. */
   readonly youLiked: boolean;
 }
@@ -75,6 +77,8 @@ export interface LeagueView {
     readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     /** 7 days or more without answering: the day does not wait for them nor anyone predicts them. */
     readonly inactive: boolean;
+    /** They rest: nobody waits for them nor predicts them until they answer. */
+    readonly resting: boolean;
     /** The last day the member answered in the league, if any. */
     readonly lastAnsweredOn: string | null;
   }[];
@@ -147,7 +151,6 @@ export class GetLeagueUseCase {
     if (!you) throw new NotInTheLeagueError(identity);
     const now = this.#clock.now();
     const todayIs = dayOf(now, league.timeZone);
-    const playing = league.playingMemberIds(todayIs);
 
     const today = await daysOfLeague(league, todayIs, this.#days, this.#daily);
     const yesterday = await this.#days.findBetween(
@@ -174,6 +177,7 @@ export class GetLeagueUseCase {
     const todayViews: LeagueTodayView[] = [];
     for (const day of today) {
       const yourAnswer = day.answerOf(you.id);
+      const playing = league.playingMemberIds(todayIs, day.answeredMemberIds);
       todayViews.push({
         ambience: day.ambience,
         day: day.day,
@@ -204,11 +208,12 @@ export class GetLeagueUseCase {
       timeZone: league.timeZone,
       founderId: league.founderId,
       youId: you.id,
-      members: league.members.map(({ id, nickname, avatar, lastAnsweredOn }) => ({
+      members: league.members.map(({ id, nickname, avatar, lastAnsweredOn, resting }) => ({
         memberId: id,
         nickname,
         avatar,
-        inactive: !playing.includes(id),
+        inactive: league.isInactive(id, todayIs),
+        resting,
         lastAnsweredOn,
       })),
       takenOut:
@@ -259,6 +264,7 @@ export class GetLeagueUseCase {
         order.includes(playerId),
       ),
       points: inTheLeague(reveal.points),
+      didNotAnswer: order.filter((id) => reveal.didNotAnswer.includes(id)),
       youLiked: await this.#likes.hasLiked(identity, day.dilemma.dilemmaId, day.dilemma.version),
     };
   }

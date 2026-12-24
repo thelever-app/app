@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  didNotAnswerOf,
   guessesOf,
   leaguePlayOf,
   leagueRevealOf,
@@ -10,7 +9,7 @@ import {
   stepOf,
   toPredictOf,
 } from '../../src/league/league-view.ts';
-import { AVATAR, league, reveal, today } from './league-fixtures.ts';
+import { league, member, reveal, today } from './league-fixtures.ts';
 
 describe('the league on opening it', () => {
   it('should open on its home unless a daily dilemma is chosen', () => {
@@ -133,10 +132,25 @@ describe('the predictions of the day', () => {
     });
 
     // Act
-    const toPredict = toPredictOf(withInactive);
+    const toPredict = toPredictOf(withInactive, today());
 
     // Assert
     expect(toPredict).toEqual(['ana']);
+  });
+
+  it('should leave out who rests, unless they had already answered the dilemma', () => {
+    // Arrange
+    const withResting = league({
+      members: [...league().members, member('pablo', 'Pablo', { resting: true })],
+    });
+
+    // Act
+    const unanswered = toPredictOf(withResting, today());
+    const answered = toPredictOf(withResting, today({ answered: ['pablo'] }));
+
+    // Assert
+    expect(unanswered).toEqual(['ana', 'marta']);
+    expect(answered).toEqual(['ana', 'marta', 'pablo']);
   });
 
   it('should know who has answered today, as a game of one dilemma', () => {
@@ -160,16 +174,7 @@ describe('the predictions of the day', () => {
   it('should be only of who came in after, predicting them later', () => {
     // Arrange
     const withPablo = league({
-      members: [
-        ...league().members,
-        {
-          memberId: 'pablo',
-          nickname: 'Pablo',
-          avatar: AVATAR,
-          inactive: false,
-          lastAnsweredOn: null,
-        },
-      ],
+      members: [...league().members, member('pablo', 'Pablo')],
       today: [today({ answered: ['luis', 'pablo'], toPredict: ['pablo'] })],
     });
     const {
@@ -205,6 +210,24 @@ describe('the reveal of a day', () => {
     });
   });
 
+  it('should count as not voting only who the day says did not answer, whoever rests later', () => {
+    // Arrange
+    const withResting = league({
+      members: [
+        ...league().members.slice(0, 2),
+        member('marta', 'Marta', { resting: true }),
+        member('pablo', 'Pablo'),
+      ],
+    });
+
+    // Act
+    const shown = leagueRevealOf(withResting, reveal());
+
+    // Assert
+    expect(shown.didNotVoteCount).toBe(1);
+    expect(shown.votes).toContainEqual({ playerId: 'marta', vote: null });
+  });
+
   it('should say whom each member guessed, most points first', () => {
     // Act
     const guesses = guessesOf(league(), reveal());
@@ -214,15 +237,5 @@ describe('the reveal of a day', () => {
       { memberId: 'luis', right: ['ana'], points: 100 },
       { memberId: 'ana', right: [], points: 0 },
     ]);
-  });
-
-  it('should say who did not answer, among those still in the league, once the day closed', () => {
-    // Act
-    const missing = didNotAnswerOf(league(), reveal());
-    const sofar = didNotAnswerOf(league(), reveal({ final: false }));
-
-    // Assert
-    expect(missing).toEqual(['marta']);
-    expect(sofar).toEqual([]);
   });
 });

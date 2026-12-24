@@ -60,6 +60,7 @@ import {
   NicknameInTheLeagueError,
   PredictLeagueDayUseCase,
   ReportLeagueDilemmaUseCase,
+  RestInLeagueUseCase,
   SweepLeaguesUseCase,
   TakeOutOfLeagueUseCase,
   TakenOutOfTheLeagueError,
@@ -71,6 +72,8 @@ import {
   type LeagueTodayView,
   type LeagueView,
   type SealProvider,
+  OptionNotInDilemmaError,
+  PlayerNotPredictableError,
 } from '@thelever-app/game';
 import type { InMemoryDilemma } from '@thelever-app/game/in-memory';
 import {
@@ -720,14 +723,7 @@ export class AcceptanceLeagues {
       this.#dailyVotes,
       this.#schedule,
       this.#dilemmas,
-      new LeaguesWaitingInGame(
-        new ListYourLeaguesUseCase(
-          this.#leagues,
-          this.#days,
-          this.#dailyDilemmas(),
-          this.#parts.clock,
-        ),
-      ),
+      new LeaguesWaitingInGame(this.#listYourLeagues()),
       this.#notifier,
       this.#parts.clock,
     ).execute();
@@ -1064,12 +1060,9 @@ export class AcceptanceLeagues {
   }
 
   async leaguesOnTheHome(user: string): Promise<readonly string[]> {
-    const yours = await new ListYourLeaguesUseCase(
-      this.#leagues,
-      this.#days,
-      this.#dailyDilemmas(),
-      this.#parts.clock,
-    ).execute({ identity: this.#parts.identityOf(user) });
+    const yours = await this.#listYourLeagues().execute({
+      identity: this.#parts.identityOf(user),
+    });
     return yours.map(({ name }) => name);
   }
 
@@ -1236,9 +1229,38 @@ export class AcceptanceLeagues {
 
   async predictedInTheLeagueBy(member: string): Promise<readonly string[]> {
     const view = await this.#viewOf(member);
-    return view.members
-      .filter(({ memberId, inactive }) => memberId !== view.youId && !inactive)
-      .map(({ nickname }) => nickname);
+    return (await this.#othersPlaying(member, view, todayOf(view))).map(({ nickname }) => nickname);
+  }
+
+  /**
+   * The others whose vote the member predicts on a daily dilemma of today. The application says it:
+   * an answer that predicts each one, with a vote that is not of the dilemma, is refused for the
+   * vote if they play and for the player if they do not, and so none is taken.
+   */
+  async #othersPlaying(
+    member: string,
+    view: LeagueView,
+    today: LeagueTodayView,
+  ): Promise<LeagueView['members']> {
+    const playing: LeagueView['members'][number][] = [];
+    for (const other of view.members) {
+      if (other.memberId === view.youId) continue;
+      const refusal = await this.#answer()
+        .execute({
+          leagueId: view.leagueId,
+          identity: this.#deviceIdentityOf(member),
+          ambience: today.ambience,
+          optionId: today.dilemma.optionIds[1]!,
+          votePredictions: [{ playerId: other.memberId, vote: 'TestNoOption' }],
+        })
+        .then(
+          () => undefined,
+          (error: unknown) => error,
+        );
+      if (refusal instanceof OptionNotInDilemmaError) playing.push(other);
+      else if (!(refusal instanceof PlayerNotPredictableError)) throw refusal;
+    }
+    return playing;
   }
 
   async votesInTheLeague(member: string): Promise<boolean> {
@@ -1257,9 +1279,10 @@ export class AcceptanceLeagues {
       identity: this.#deviceIdentityOf(member),
       ambience: today.ambience,
       optionId: today.yourVoteOfTheDay === null ? today.dilemma.optionIds[1]! : null,
-      votePredictions: view.members
-        .filter(({ memberId, inactive }) => memberId !== view.youId && !inactive)
-        .map(({ memberId }) => ({ playerId: memberId, vote: today.dilemma.optionIds[1]! })),
+      votePredictions: (await this.#othersPlaying(member, view, today)).map(({ memberId }) => ({
+        playerId: memberId,
+        vote: today.dilemma.optionIds[1]!,
+      })),
     });
     // As the route of the answer does after it, with the clock and the language of the device.
     const device = this.#devices.get(member) ?? member;
@@ -1492,6 +1515,7 @@ export class AcceptanceLeagues {
         closedAt: startOfDay(addDays(day, 1), league.timeZone),
         points: [...(kept?.points ?? []), { memberId, points }],
         tally: kept?.tally ?? { votes: [], hits: [] },
+        didNotAnswer: [],
         reportedBy: [],
         version: (kept?.version ?? 0) + 1,
       }),
@@ -1552,6 +1576,7 @@ export class AcceptanceLeagues {
             })),
             hits: [],
           },
+          didNotAnswer: [],
           reportedBy: [],
           version: 1,
         }),
@@ -1599,6 +1624,38 @@ export class AcceptanceLeagues {
       leagueId: this.#scenarioLeague!,
       identity: this.#deviceIdentityOf(member),
     });
+  }
+
+  /** Leaving it with nobody else in it deletes it. */
+  async deleteTheLeague(member: string): Promise<void> {
+    const { members } = await this.#leagueOfTheScenario();
+    if (members.length > 1) throw new Error(`${member} is not the only one in the league`);
+    await this.leaveTheLeague(member);
+  }
+
+  async restInTheLeague(member: string): Promise<void> {
+    await new RestInLeagueUseCase(this.#leagues).execute({
+      leagueId: this.#scenarioLeague!,
+      identity: this.#deviceIdentityOf(member),
+    });
+  }
+
+  async restsInTheLeague(member: string): Promise<boolean> {
+    const view = await this.#viewOf(member);
+    return view.members.find(({ memberId }) => memberId === view.youId)?.resting ?? false;
+  }
+
+  async restingLeaguesOnTheHome(user: string): Promise<readonly string[]> {
+    const yours = await this.#listYourLeagues().execute({
+      identity: this.#deviceIdentityOf(user),
+    });
+    return yours.filter(({ resting }) => resting).map(({ name }) => name);
+  }
+
+  leagueWaitingFor(user: string): Promise<string | undefined> {
+    return new LeaguesWaitingInGame(this.#listYourLeagues()).waitingFor(
+      this.#deviceIdentityOf(user),
+    );
   }
 
   async leagueAnswerKeptOf(member: string): Promise<boolean> {
@@ -1749,6 +1806,15 @@ export class AcceptanceLeagues {
       this.#parts.clock,
       this.#parts.seals,
       this.#usage,
+    );
+  }
+
+  #listYourLeagues(): ListYourLeaguesUseCase {
+    return new ListYourLeaguesUseCase(
+      this.#leagues,
+      this.#days,
+      this.#dailyDilemmas(),
+      this.#parts.clock,
     );
   }
 

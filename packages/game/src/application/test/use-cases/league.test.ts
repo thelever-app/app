@@ -12,6 +12,7 @@ import { LeagueDayClosedError } from '../../../domain/errors/league-day-closed.e
 import { LeagueNotFoundError } from '../../../domain/errors/league-not-found.error.ts';
 import { NicknameInTheLeagueError } from '../../../domain/errors/nickname-in-the-league.error.ts';
 import { NoDailyDilemmaTodayError } from '../../../domain/errors/no-daily-dilemma-today.error.ts';
+import { PredictionsMissingError } from '../../../domain/errors/predictions-missing.error.ts';
 import { NotInTheLeagueError } from '../../../domain/errors/not-in-the-league.error.ts';
 import type { Seal } from '../../../domain/vos/answer.vo.ts';
 import { AnswerLeagueDayUseCase } from '../../use-cases/answer-league-day.use-case.ts';
@@ -38,6 +39,7 @@ import { ChangeLeagueProfileUseCase } from '../../use-cases/change-league-profil
 import { LeaveLeagueUseCase } from '../../use-cases/leave-league.use-case.ts';
 import { PredictLeagueDayUseCase } from '../../use-cases/predict-league-day.use-case.ts';
 import { ListYourLeaguesUseCase } from '../../use-cases/list-your-leagues.use-case.ts';
+import { RestInLeagueUseCase } from '../../use-cases/rest-in-league.use-case.ts';
 import { SweepLeaguesUseCase } from '../../use-cases/sweep-leagues.use-case.ts';
 import { TakeOutOfLeagueUseCase } from '../../use-cases/take-out-of-league.use-case.ts';
 
@@ -106,6 +108,7 @@ function arrange() {
     leave: new LeaveLeagueUseCase(leagues, days, clock, usage),
     changeProfile: new ChangeLeagueProfileUseCase(leagues),
     takeOut: new TakeOutOfLeagueUseCase(leagues, usage),
+    rest: new RestInLeagueUseCase(leagues),
     bringBack: new BringBackToLeagueUseCase(leagues, usage),
     list: new ListYourLeaguesUseCase(leagues, days, daily, clock),
     sweep: new SweepLeaguesUseCase(leagues, days, clock),
@@ -945,6 +948,127 @@ describe('a league', () => {
           week: { position: 2, points: 0, closed: false },
         }),
       );
+    });
+  });
+
+  describe('a member who rests', () => {
+    it('is neither missing nor predicted, and says so to the league and on their home', async () => {
+      const { get, list, losDelInsti, rest } = arrange();
+      const leagueId = await losDelInsti();
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+
+      await rest.execute({ leagueId, identity: 'marta-device' });
+
+      const league = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+      expect(league.members.map(({ resting, inactive }) => [resting, inactive])).toEqual([
+        [false, false],
+        [false, false],
+        [true, false],
+      ]);
+      expect(league.today[0]?.missing).toEqual([Ana, Luis]);
+      expect(league.today[0]?.missing).not.toContain(Marta);
+      expect((await list.execute({ identity: 'marta-device' }))[0]?.resting).toBe(true);
+      const [home] = await list.execute({ identity: 'luis-device' });
+      expect(home).toMatchObject({ resting: false, today: [{ missing: 2 }] });
+    });
+
+    it('still did not answer the day that had closed, unlike who joins once it has', async () => {
+      const { answer, clock, get, join, losDelInsti, rest } = arrange();
+      const leagueId = await losDelInsti();
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      await rest.execute({ leagueId, identity: 'luis-device' });
+      await answer.execute({
+        leagueId,
+        identity: 'ana-device',
+        ambience: 'classic',
+        optionId: 'b',
+        votePredictions: [{ playerId: Marta!, vote: 'a' }],
+      });
+      clock.advance(14 * HOUR_MS);
+      await join.execute({ leagueId, identity: 'pablo-device', nickname: 'Pablo', avatar: AVATAR });
+      const seen = () => get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+      const closed = (await seen()).previous[0];
+
+      await rest.execute({ leagueId, identity: 'marta-device' });
+
+      const { previous } = await seen();
+      expect(closed?.votes).toEqual([{ memberId: Ana, vote: 'b' }]);
+      expect(closed?.didNotAnswer).toEqual([Marta]);
+      expect(closed?.didNotAnswer).not.toContain(Luis);
+      expect(previous[0]?.didNotAnswer).toEqual([Marta]);
+    });
+
+    it('comes back by answering, without a prediction of anyone who rests', async () => {
+      const { answer, get, losDelInsti, rest } = arrange();
+      const leagueId = await losDelInsti();
+      const { Ana } = await membersOf(get, leagueId);
+      await rest.execute({ leagueId, identity: 'marta-device' });
+      await rest.execute({ leagueId, identity: 'luis-device' });
+
+      await answer.execute({
+        leagueId,
+        identity: 'luis-device',
+        ambience: 'classic',
+        optionId: 'a',
+        votePredictions: [{ playerId: Ana!, vote: 'a' }],
+      });
+
+      const league = await get.execute({ leagueId, identity: 'luis-device', language: 'es' });
+      expect(league.members.map(({ resting }) => resting)).toEqual([false, false, true]);
+    });
+
+    it('is still predicted in the dilemma they had answered, and not waited for in the other', async () => {
+      const { answer, get, losDelInsti, predict, join, rest } = arrange();
+      const leagueId = await losDelInsti(['classic', 'spicy']);
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      await answer.execute({
+        leagueId,
+        identity: 'luis-device',
+        ambience: 'classic',
+        optionId: 'a',
+        votePredictions: [Ana!, Marta!].map((playerId) => ({ playerId, vote: 'a' })),
+      });
+
+      await rest.execute({ leagueId, identity: 'luis-device' });
+
+      const { today } = await get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+      expect(today.map(({ missing }) => missing)).toEqual([
+        [Ana, Marta],
+        [Ana, Marta],
+      ]);
+      await expect(
+        answer.execute({
+          leagueId,
+          identity: 'ana-device',
+          ambience: 'classic',
+          optionId: 'a',
+          votePredictions: [{ playerId: Marta!, vote: 'a' }],
+        }),
+      ).rejects.toThrow(PredictionsMissingError);
+      await answer.execute({
+        leagueId,
+        identity: 'ana-device',
+        ambience: 'classic',
+        optionId: 'a',
+        votePredictions: [Luis!, Marta!].map((playerId) => ({ playerId, vote: 'a' })),
+      });
+      await join.execute({ leagueId, identity: 'pablo-device', nickname: 'Pablo', avatar: AVATAR });
+      const { Pablo } = await membersOf(get, leagueId);
+      await answer.execute({
+        leagueId,
+        identity: 'pablo-device',
+        ambience: 'classic',
+        optionId: 'b',
+        votePredictions: [Ana!, Luis!, Marta!].map((playerId) => ({ playerId, vote: 'a' })),
+      });
+      await rest.execute({ leagueId, identity: 'pablo-device' });
+      await predict.execute({
+        leagueId,
+        identity: 'ana-device',
+        day: '2026-12-10',
+        ambience: 'classic',
+        votePredictions: [{ playerId: Pablo!, vote: 'b' }],
+      });
     });
   });
 

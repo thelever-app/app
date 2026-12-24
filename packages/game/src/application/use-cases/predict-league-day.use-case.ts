@@ -49,7 +49,7 @@ export class PredictLeagueDayUseCase {
     day.predict({
       memberId: member.id,
       votePredictions,
-      playingMemberIds: league.playingMemberIds(answeredOn),
+      playingMemberIds: league.playingMemberIds(answeredOn, day.answeredMemberIds),
       at: now,
     });
     await this.#days.save(day);

@@ -51,6 +51,8 @@ export interface GetSentGameOutput {
   readonly closed: boolean;
   /** When its result is deleted, a day after it closed; null while open. */
   readonly deletedAt: Date | null;
+  /** Whether the device may delete it: the one of the sender, while nobody else has answered. */
+  readonly canDelete: boolean;
   readonly dilemmaCount: number;
   /** In their order, the sender first; never who is behind each one. */
   readonly members: readonly {
@@ -58,7 +60,15 @@ export interface GetSentGameOutput {
     readonly nickname: string;
     readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
     readonly claimed: boolean;
+    /** Whether the group no longer waits for them: they finished, or sit out. */
     readonly finished: boolean;
+    /** Whether they sit out, on their own or because the sender stopped waiting for them. */
+    readonly sittingOut: boolean;
+    /**
+     * Whether they sit out because the sender stopped waiting for them, only for the device of the
+     * sender, who may wait for them again; null for anyone else.
+     */
+    readonly stoppedWaiting: boolean | null;
     /**
      * The dilemmas they have neither answered nor skipped, only for the device of the sender, who
      * manages it; null for anyone else, who sees who is missing and no more.
@@ -79,8 +89,8 @@ export interface GetSentGameOutput {
     readonly sittingOut: boolean;
     /** Whether the device may still let go of the nickname (glossary, «Soltar el apodo»). */
     readonly canLetGoOfNickname: boolean;
-    /** Whether the sender took them out: they cannot play again. */
-    readonly takenOut: boolean;
+    /** Whether they sit out because the sender stopped waiting for them. */
+    readonly stoppedWaiting: boolean;
     /**
      * Their content, in the order of the game, with the options in the order of this member, who
      * takes the gap and whom they predict.
@@ -173,6 +183,7 @@ export class GetSentGameUseCase {
       deadlineAt: game.deadlineAt,
       closed,
       deletedAt: closedAt && new Date(closedAt.getTime() + KEPT_AFTER_CLOSING_MS),
+      canDelete: member !== null && game.canBeDeletedBy(member.id, now),
       dilemmaCount: game.dilemmas.length,
       members: game.members.map(({ id, nickname, avatar, identity: claimedBy }) => ({
         memberId: id,
@@ -180,6 +191,8 @@ export class GetSentGameUseCase {
         avatar: { ...avatar },
         claimed: claimedBy !== null,
         finished: !missing.has(id),
+        sittingOut: game.isSittingOut(id),
+        stoppedWaiting: member?.id === game.senderId ? game.hasStoppedWaitingFor(id) : null,
         dilemmasLeft: member?.id === game.senderId ? game.dilemmasLeftOf(id) : null,
       })),
       keptForYou: game.memberKeptFor(identity)?.id ?? null,
@@ -203,7 +216,7 @@ export class GetSentGameUseCase {
       nextPosition: game.nextPositionOf(memberId),
       sittingOut: game.isSittingOut(memberId),
       canLetGoOfNickname: game.canLetGoOfNickname(memberId),
-      takenOut: game.isTakenOut(memberId),
+      stoppedWaiting: game.hasStoppedWaitingFor(memberId),
       dilemmas: contents.map((content) => ({
         dilemmaId: content.dilemmaId,
         text: content.text,

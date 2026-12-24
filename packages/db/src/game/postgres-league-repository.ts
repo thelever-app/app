@@ -54,6 +54,7 @@ export class PostgresLeagueRepository implements LeagueRepository {
         identity: member.identity,
         joinedAt: new Date(member.joined_at),
         lastAnsweredOn: member.last_answered_on,
+        resting: member.resting,
         takenOut: member.taken_out,
       })),
     };
@@ -120,6 +121,7 @@ async function save(db: Transaction<GameTables>, snapshot: LeagueSnapshot): Prom
         joined_at: member.joinedAt,
         last_answered_on: member.lastAnsweredOn,
         taken_out: member.takenOut,
+        resting: member.resting,
       })),
     )
     .execute();

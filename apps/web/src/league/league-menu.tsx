@@ -19,6 +19,9 @@ interface LeagueMenuProps {
   readonly onShareLink: () => Promise<Shared>;
   /** While today’s dilemma is on screen: reporting it, once. */
   readonly report: { readonly reported: boolean; readonly onReport: () => void } | undefined;
+  /** None while the member already rests. */
+  readonly onRest: (() => void) | undefined;
+  /** Leaving the league or, with nobody else in it, deleting it. */
   readonly onLeave: () => void;
   /** On a daily dilemma: back to the home of the league, and to the home of the app. */
   readonly away?: { readonly onLeague: () => void; readonly onHome: () => void } | undefined;
@@ -26,13 +29,15 @@ interface LeagueMenuProps {
 
 /**
  * «Más opciones» in a league and the menu it opens: on its home, only what can be done with the
- * league; on a daily dilemma, also reporting it and the ways back.
+ * league; on a daily dilemma, also reporting it and the ways back. With nobody else in the league
+ * there is nobody to tell, nor to rest from, and leaving it deletes it.
  */
 export function LeagueMenu({
   league,
   onTell,
   onShareLink,
   report,
+  onRest,
   onLeave,
   away,
 }: LeagueMenuProps) {
@@ -40,6 +45,7 @@ export function LeagueMenu({
   const { email } = useAccount();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const alone = league.members.length === 1;
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -64,7 +70,7 @@ export function LeagueMenu({
                 }
               />
             )}
-            {onTell && (
+            {onTell && !alone && (
               <ShareRow
                 share={onTell}
                 title={t('league.menu.tell')}
@@ -89,12 +95,29 @@ export function LeagueMenu({
               </li>
             )}
             <SoundRow />
-            <MenuItem
-              icon="logout"
-              title={t('league.menu.leave')}
-              subtitle={t('league.menu.leaveSubtitle')}
-              onSelect={onLeave}
-            />
+            {onRest && !alone && (
+              <MenuItem
+                icon="bedtime"
+                title={t('league.menu.rest')}
+                subtitle={t('league.menu.restSubtitle')}
+                onSelect={onRest}
+              />
+            )}
+            {alone ? (
+              <MenuItem
+                icon="delete"
+                title={t('league.menu.delete')}
+                subtitle={t('league.menu.deleteSubtitle')}
+                onSelect={onLeave}
+              />
+            ) : (
+              <MenuItem
+                icon="logout"
+                title={t('league.menu.leave')}
+                subtitle={t('league.menu.leaveSubtitle')}
+                onSelect={onLeave}
+              />
+            )}
           </ul>
           {away && (
             <>
@@ -145,7 +168,15 @@ export function MembersSheet({
     month: 'long',
     timeZone: 'UTC',
   });
-  const lineOf = ({ memberId, inactive, lastAnsweredOn }: LeagueDto['members'][number]) => {
+  const lineOf = ({
+    memberId,
+    inactive,
+    lastAnsweredOn,
+    resting,
+  }: LeagueDto['members'][number]) => {
+    if (resting) {
+      return memberId === league.youId ? t('league.resting.title') : t('league.members.resting');
+    }
     if (memberId === league.youId) {
       return answered.has(memberId)
         ? t('league.members.answeredYou')

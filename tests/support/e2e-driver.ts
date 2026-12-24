@@ -10518,10 +10518,7 @@ export class E2eDriver implements GameDriver {
     const page = await this.#onTheSentGame(user);
     await page.getByRole('button', { name: spanish('gameMenu.open') }).click();
     await page.getByRole('button', { name: spanish('gameMenu.sitOut') }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: spanish('sentGame.sitOut.confirm') })
-      .click();
+    await confirmSittingOut(page);
     await page
       .getByRole('heading', { name: spanish('sentGame.sittingOut.title') })
       .or(page.getByRole('heading', { name: spanish('sentGame.last.title') }))
@@ -10535,31 +10532,153 @@ export class E2eDriver implements GameDriver {
     await page.getByText(SCREEN.position).first().waitFor();
   }
 
-  async takeOut(sender: string, member: string): Promise<void> {
+  /** «¿Quién eres?»: the nickname, «No voy a jugar», and the same on the sheet that asks. */
+  async sitOutAs(user: string, nickname: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const question = page.getByRole('radiogroup', { name: SENT_SCREEN.question });
+    await question.getByRole('radio', { name: nickname, exact: true }).click();
+    await page.getByRole('button', { name: spanish('gameMenu.sitOut'), exact: true }).click();
+    await confirmSittingOut(page);
+    await question.waitFor({ state: 'hidden' });
+  }
+
+  async sitOutFromTheHome(user: string, sender: string): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(user));
+    await this.goToTheHome(user);
+    const row = await this.#sentGameOnTheHome(page, sender);
+    await this.#fromItsMenuOnTheHome(page, row, spanish('gameMenu.sitOut'));
+    await confirmSittingOut(page);
+    await row.waitFor({ state: 'hidden' });
+  }
+
+  async removeFromTheHome(user: string, sender: string): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(user));
+    await this.goToTheHome(user);
+    const row = await this.#sentGameOnTheHome(page, sender);
+    await this.#fromItsMenuOnTheHome(page, row, spanish('home.yourGames.remove'));
+    await row.waitFor({ state: 'hidden' });
+  }
+
+  /** The row of the sent game of `sender` on the home. */
+  async #sentGameOnTheHome(page: Page, sender: string): Promise<Locator> {
+    const row = page
+      .getByRole('region', { name: spanish('home.yourGames.title') })
+      .getByRole('listitem')
+      .filter({ hasText: spanish('home.yourGames.gameOf', { sender }) });
+    await row.waitFor();
+    return row;
+  }
+
+  /** «Opciones de …» on the row of a sent game, and what the menu offers. */
+  async #fromItsMenuOnTheHome(page: Page, row: Locator, item: string): Promise<void> {
+    await row.getByRole('button', { name: templateOf('home.yourGames.options') }).click();
+    await page.getByRole('dialog').getByRole('button', { name: item, exact: true }).click();
+  }
+
+  async toldTheyDoNotPlay(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await untilTheSentGameShows(page);
+    const title = page.getByRole('heading', { name: spanish('sentGame.sittingOut.title') });
+    return steady(() => title.isVisible());
+  }
+
+  async stopWaitingFor(sender: string, member: string): Promise<void> {
+    if (await this.#managedWithoutScreen(sender, member, 'stop-waiting')) return;
+    const page = await this.#managing(sender);
+    const sheet = page.getByRole('dialog', { name: spanish('sentGame.manage.title') });
+    await sheet
+      .getByRole('button', {
+        name: spanish('sentGame.manage.stopWaitingLabel', { nickname: member }),
+      })
+      .click();
+    await sheet
+      .getByRole('button', {
+        name: spanish('sentGame.manage.waitAgainLabel', { nickname: member }),
+      })
+      .waitFor();
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+  }
+
+  async waitAgainFor(sender: string, member: string): Promise<void> {
+    if (await this.#managedWithoutScreen(sender, member, 'wait-again')) return;
+    const page = await this.#managing(sender);
+    const sheet = page.getByRole('dialog', { name: spanish('sentGame.manage.title') });
+    await sheet
+      .getByRole('button', {
+        name: spanish('sentGame.manage.waitAgainLabel', { nickname: member }),
+      })
+      .click();
+    await sheet
+      .getByRole('button', {
+        name: spanish('sentGame.manage.stopWaitingLabel', { nickname: member }),
+      })
+      .waitFor();
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+  }
+
+  /** The sender, if their device has no screen, asks the room server for it; whether they did. */
+  async #managedWithoutScreen(
+    sender: string,
+    member: string,
+    action: 'stop-waiting' | 'wait-again',
+  ): Promise<boolean> {
+    const device = this.#devicesWithoutScreen.get(sender);
+    if (!device || this.#players.get(sender)?.screen) return false;
+    const game = await this.#sentGameWithoutScreen(device);
+    const about = game.members.find(({ nickname }) => nickname === member);
+    if (!about) throw new Error(`The sent game has no member called ${member}`);
+    await this.#call(
+      device,
+      'POST',
+      `/sent-games/${encodeURIComponent(game.sentGameId)}/members/${encodeURIComponent(about.memberId)}/${action}`,
+      action === 'stop-waiting' ? { closing: false } : undefined,
+    );
+    return true;
+  }
+
+  async waitedForInTheSentGame(user: string): Promise<readonly string[]> {
+    const game = await this.#sentGameKnownTo(user);
+    if (!game) throw new Error(`${user} knows of no sent game`);
+    return game.members.filter(({ finished }) => !finished).map(({ nickname }) => nickname);
+  }
+
+  async toldTheGroupNoLongerWaits(user: string): Promise<boolean> {
+    await this.openTheSentGameLink(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    const title = page.getByRole('heading', { name: spanish('sentGame.notWaited.title') });
+    return steady(() => title.isVisible());
+  }
+
+  async deleteTheSentGame(sender: string): Promise<void> {
     const device = this.#devicesWithoutScreen.get(sender);
     if (device && !this.#players.get(sender)?.screen) {
-      const game = await this.#sentGameWithoutScreen(device);
-      const taken = game.members.find(({ nickname }) => nickname === member);
-      if (!taken) throw new Error(`The sent game has no member called ${member}`);
       await this.#call(
         device,
-        'POST',
-        `/sent-games/${encodeURIComponent(game.sentGameId)}/members/${encodeURIComponent(taken.memberId)}/take-out`,
+        'DELETE',
+        `/sent-games/${encodeURIComponent(this.#scenarioSentGameId())}`,
       );
       return;
     }
     const page = await this.#managing(sender);
     await page
       .getByRole('dialog', { name: spanish('sentGame.manage.title') })
-      .getByRole('button', { name: spanish('sentGame.manage.takeOutLabel', { nickname: member }) })
+      .getByRole('button', { name: spanish('sentGame.manage.delete') })
       .click();
-    const sheet = page.getByRole('dialog', {
-      name: spanish('sentGame.takeOut.title', { nickname: member }),
-    });
-    await sheet
-      .getByRole('button', { name: spanish('sentGame.takeOut.confirm', { nickname: member }) })
+    await page
+      .getByRole('dialog', { name: spanish('sentGame.delete.title') })
+      .getByRole('button', { name: spanish('sentGame.manage.delete') })
       .click();
-    await sheet.waitFor({ state: 'hidden' });
+    await page.getByRole('heading', { name: spanish('home.withYourGroup') }).waitFor();
+  }
+
+  canDeleteTheSentGame(): Promise<boolean> {
+    throw new Error('Read in the application: the scenario must not be @ui');
+  }
+
+  canCloseTheSentGame(): Promise<boolean> {
+    throw new Error('Read in the application: the scenario must not be @ui');
   }
 
   async closeNow(sender: string): Promise<void> {
@@ -10587,21 +10706,6 @@ export class E2eDriver implements GameDriver {
     const can = (await page.getByRole('button', { name: spanish('gameMenu.manage') }).count()) > 0;
     await page.keyboard.press('Escape');
     return can;
-  }
-
-  async takenOutBy(user: string): Promise<string | undefined> {
-    await this.openTheSentGameLink(user);
-    const { page } = screenOf(this.#playerCalled(user));
-    const title = page.getByRole('heading', { name: templateOf('sentGame.takenOut.title') });
-    if (!(await steady(() => title.isVisible()))) return undefined;
-    return templateOf('sentGame.takenOut.title').exec((await title.textContent()) ?? '')?.groups
-      ?.sender;
-  }
-
-  async canPlayAgain(user: string): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(user));
-    const again = page.getByRole('button', { name: spanish('sentGame.sittingOut.playAgain') });
-    return steady(async () => (await again.count()) > 0);
   }
 
   async goBackToTheHomeFromTheSentGame(user: string): Promise<void> {
@@ -10863,6 +10967,27 @@ export class E2eDriver implements GameDriver {
       .or(page.getByRole('region', { name: templateOf('sentGame.sent.missing_other') }));
     await missing.waitFor();
     return (await missing.getByRole('listitem').allTextContents()).map((name) => name.trim());
+  }
+
+  votedSeenBy(user: string): Promise<readonly string[]> {
+    return this.#groupSeenBy(user, 'sentGame.sent.done');
+  }
+
+  notPlayingSeenBy(user: string): Promise<readonly string[]> {
+    return this.#groupSeenBy(user, 'sentGame.sent.out');
+  }
+
+  /** The nicknames under that heading of where the group stands, the own one as the others see it. */
+  async #groupSeenBy(user: string, heading: string): Promise<readonly string[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const group = page
+      .getByRole('region', { name: templateOf(`${heading}_one`) })
+      .or(page.getByRole('region', { name: templateOf(`${heading}_other`) }));
+    await group.waitFor();
+    const you = templateOf('playerList.you');
+    return (await group.getByRole('listitem').allTextContents()).map(
+      (name) => you.exec(name.trim())?.groups?.name ?? name.trim(),
+    );
   }
 
   /**
@@ -11215,7 +11340,7 @@ export class E2eDriver implements GameDriver {
 
   async #call(
     device: DeviceWithoutScreen,
-    method: 'GET' | 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     body?: object,
   ): Promise<globalThis.Response> {
@@ -11586,6 +11711,15 @@ export class E2eDriver implements GameDriver {
     this.#daily.leaveTheLeague(...args);
   readonly leagueAnswerKeptOf: GameDriver['leagueAnswerKeptOf'] = (...args) =>
     this.#daily.leagueAnswerKeptOf(...args);
+  readonly deleteTheLeague: GameDriver['deleteTheLeague'] = (...args) =>
+    this.#daily.deleteTheLeague(...args);
+  readonly restInTheLeague: GameDriver['restInTheLeague'] = (...args) =>
+    this.#daily.restInTheLeague(...args);
+  readonly restsInTheLeague: GameDriver['restsInTheLeague'] = (...args) =>
+    this.#daily.restsInTheLeague(...args);
+  readonly restingLeaguesOnTheHome: GameDriver['restingLeaguesOnTheHome'] = (...args) =>
+    this.#daily.restingLeaguesOnTheHome(...args);
+  readonly leagueWaitingFor: GameDriver['leagueWaitingFor'] = () => this.#daily.leagueWaitingFor();
   readonly takeOutOfTheLeague: GameDriver['takeOutOfTheLeague'] = (...args) =>
     this.#daily.takeOutOfTheLeague(...args);
   readonly bringBackToTheLeague: GameDriver['bringBackToTheLeague'] = (...args) =>
@@ -12464,6 +12598,14 @@ async function closingSaidOn(page: Page): Promise<string | undefined> {
   return said.exec(((await line.textContent()) ?? '').trim())?.groups?.when;
 }
 
+/** «No voy a jugar» on the sheet that asks whether the member will not play the sent game. */
+async function confirmSittingOut(page: Page): Promise<void> {
+  await page
+    .getByRole('dialog', { name: spanish('sentGame.sitOut.title') })
+    .getByRole('button', { name: spanish('sentGame.sitOut.confirm') })
+    .click();
+}
+
 /** The page of a sent game shows something other than that it is opening it. */
 async function untilTheSentGameShows(page: Page): Promise<void> {
   const headings = [
@@ -12473,6 +12615,7 @@ async function untilTheSentGameShows(page: Page): Promise<void> {
     'sentGame.errors.taken.title',
     'sentGame.errors.adults.title',
     'sentGame.sittingOut.title',
+    'sentGame.notWaited.title',
     'end.title',
   ].map((key) => page.getByRole('heading', { name: spanish(key) }));
   await [
@@ -12482,7 +12625,6 @@ async function untilTheSentGameShows(page: Page): Promise<void> {
     page.getByText(unanchored(templateOf('sentGame.reveal.voted_one'))),
     page.getByText(unanchored(templateOf('sentGame.reveal.voted_other'))),
     page.getByRole('heading', { name: spanish('sentGame.errors.failed.title') }),
-    page.getByRole('heading', { name: templateOf('sentGame.takenOut.title') }),
     ...headings,
   ]
     .reduce((any, locator) => any.or(locator))

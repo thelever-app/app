@@ -297,7 +297,7 @@ describe('GET /sent/:sentGameId', () => {
     );
   });
 
-  it('should let the sender take out a member and close the game, and nobody else', async () => {
+  it('should let the sender stop waiting for a member, wait again and close the game, and nobody else', async () => {
     const server = await composedHttpServer();
     const { sentGameId } = (await anaSends(server)).body;
     const opened = await request(server)
@@ -311,13 +311,27 @@ describe('GET /sent/:sentGameId', () => {
       .set('Authorization', bearer('luis'))
       .send({});
 
+    const unsaid = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/stop-waiting`)
+      .set('Authorization', bearer('ana'));
     const luisCloses = await request(server)
       .post(`/sent-games/${sentGameId}/close`)
       .set('Authorization', bearer('luis'));
-    const takeOut = await request(server)
-      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/take-out`)
+    const stopWaiting = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/stop-waiting`)
+      .set('Authorization', bearer('ana'))
+      .send({ closing: false });
+    const stopped = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+    const again = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/stop-waiting`)
+      .set('Authorization', bearer('ana'))
+      .send({ closing: false });
+    const waitAgain = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/wait-again`)
       .set('Authorization', bearer('ana'));
-    const taken = await request(server)
+    const waited = await request(server)
       .get(`/sent-games/${sentGameId}?language=es`)
       .set('Authorization', bearer('luis'));
     const close = await request(server)
@@ -327,12 +341,46 @@ describe('GET /sent/:sentGameId', () => {
       .get(`/sent-games/${sentGameId}?language=es`)
       .set('Authorization', bearer('ana'));
 
+    expect(unsaid.status).toBe(400);
     expect(luisCloses.status).toBe(409);
     expect(luisCloses.body).toEqual({ code: 'not-the-sender' });
-    expect(takeOut.status).toBe(204);
-    expect(taken.body.you).toMatchObject({ takenOut: true });
+    expect(stopWaiting.status).toBe(204);
+    expect(stopped.body.you).toMatchObject({ stoppedWaiting: true, sittingOut: true });
+    expect(again.body).toEqual({ code: 'cannot-stop-waiting' });
+    expect(waitAgain.status).toBe(204);
+    expect(waited.body.you).toMatchObject({ stoppedWaiting: false, sittingOut: false });
     expect(close.status).toBe(204);
     expect(closed.body.closed).toBe(true);
+  });
+
+  it('should let only the sender delete the game, whose link then finds nothing', async () => {
+    const server = await composedHttpServer();
+    const { sentGameId } = (await anaSends(server)).body;
+    const opened = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('ana'));
+    const luis = opened.body.members.find(
+      (member: { nickname: string }) => member.nickname === 'Luis',
+    );
+    await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/claim`)
+      .set('Authorization', bearer('luis'))
+      .send({});
+
+    const luisDeletes = await request(server)
+      .delete(`/sent-games/${sentGameId}`)
+      .set('Authorization', bearer('luis'));
+    const anaDeletes = await request(server)
+      .delete(`/sent-games/${sentGameId}`)
+      .set('Authorization', bearer('ana'));
+    const gone = await request(server)
+      .get(`/sent-games/${sentGameId}?language=es`)
+      .set('Authorization', bearer('luis'));
+
+    expect(opened.body.canDelete).toBe(true);
+    expect(luisDeletes.body).toEqual({ code: 'not-the-sender' });
+    expect(anaDeletes.status).toBe(204);
+    expect(gone.body).toEqual({ code: 'sent-game-not-found' });
   });
 
   it("should write a nickname with `$'` as it is, never as a pattern of the replacement", async () => {

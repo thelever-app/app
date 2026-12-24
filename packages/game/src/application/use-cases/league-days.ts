@@ -88,6 +88,7 @@ export function closeIfDue(day: LeagueDay, league: League, at: Date): boolean {
   day.close(
     at,
     league.members.map(({ id }) => id),
+    league.playingMemberIds(day.day, day.answeredMemberIds),
   );
   return true;
 }

@@ -8,6 +8,8 @@ const member = (memberId: string, nickname: string, claimed = false): Member => 
   avatar: { face: 'face-01', hair: 'hair-01', color: 'turquoise' },
   claimed,
   finished: false,
+  sittingOut: false,
+  stoppedWaiting: false,
   dilemmasLeft: 2,
 });
 
@@ -36,6 +38,7 @@ export function aSentGame(overrides: Partial<SentGameDto> = {}): SentGameDto {
       member('test-luis', 'Luis'),
       member('test-marta', 'Marta'),
     ],
+    canDelete: false,
     keptForYou: null,
     you: null,
     result: null,
@@ -55,7 +58,7 @@ export function asLuis(game: SentGameDto = aSentGame()): SentGameDto {
       nextPosition: 0,
       sittingOut: false,
       canLetGoOfNickname: true,
-      takenOut: false,
+      stoppedWaiting: false,
       dilemmas: [1, 2].map((n) => ({
         dilemmaId: `test-dilemma-${n}`,
         text: `Texto del dilema ${n}`,

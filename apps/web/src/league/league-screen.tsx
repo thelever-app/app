@@ -93,7 +93,8 @@ async function loadedOf(api: RoomApi, leagueId: string, language: string): Promi
  * /league/:leagueId: the link of a league. Whoever is not in it sees it, joins and plays the day; a
  * member sees its home, from which they play each daily dilemma of today and see its reveal, the
  * reveals of yesterday and the week, and from the menu tells the league who is missing, shares its
- * link and leaves it. Whoever manages it takes members out and brings them back.
+ * link, rests in it and leaves it, or deletes it once nobody else is in it. Whoever manages it takes
+ * members out and brings them back.
  */
 export function LeagueScreen() {
   const { leagueId = '' } = useParams();
@@ -345,6 +346,20 @@ function MemberLeague({
       .finally(() => onChange());
   };
 
+  const rest = () => {
+    setLeaving(false);
+    void api
+      .restInLeague(league.leagueId)
+      .then(
+        // The home of the league is where it says that the member rests.
+        () => step.kind !== 'home' && toLeague(),
+        failing,
+      )
+      .finally(() => onChange());
+  };
+  // With nobody else in it, leaving the league deletes it.
+  const alone = successor === undefined;
+
   const menu = (
     <LeagueMenu
       league={league}
@@ -358,6 +373,7 @@ function MemberLeague({
             }
           : undefined
       }
+      onRest={you?.resting ? undefined : rest}
       onLeave={() => setLeaving(true)}
       away={step.kind === 'home' ? undefined : { onLeague: toLeague, onHome }}
     />
@@ -451,15 +467,22 @@ function MemberLeague({
       <ConfirmDialog
         open={leaving}
         onOpenChange={setLeaving}
-        title={t('league.leave.title', { name: league.name })}
-        text={[
-          t('league.leave.body'),
-          ...(founder && successor
-            ? [t('league.leave.successor', { nickname: successor.nickname })]
-            : []),
-        ]}
-        confirm={t('league.leave.confirm')}
+        title={t(alone ? 'league.delete.title' : 'league.leave.title', { name: league.name })}
+        text={
+          alone
+            ? t('league.delete.body')
+            : [
+                t('league.leave.body'),
+                ...(founder ? [t('league.leave.successor', { nickname: successor.nickname })] : []),
+                ...(you?.resting ? [] : [t('league.leave.rest')]),
+              ]
+        }
+        confirm={t(alone ? 'league.menu.delete' : 'league.leave.confirm')}
         cancel={t('league.leave.cancel')}
+        backFirst
+        instead={
+          alone || you?.resting ? undefined : { label: t('league.menu.rest'), onClick: rest }
+        }
         onConfirm={() => {
           setLeaving(false);
           void api.leaveLeague(league.leagueId).then(onHome, () => {
@@ -548,7 +571,7 @@ function MemberLeague({
                 // Whoever left the league while the member predicted is no longer to predict.
                 votePredictions: predictionsAbout(
                   answer.votePredictions ?? [],
-                  toPredictOf(league),
+                  toPredictOf(league, today),
                 ),
                 timeZone: deviceTimeZone(),
                 language: deviceLanguage(i18n),

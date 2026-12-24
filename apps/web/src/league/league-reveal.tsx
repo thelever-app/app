@@ -137,7 +137,7 @@ function dateOf(day: string, language: string): string {
   }).format(new Date(`${day}T12:00:00Z`));
 }
 
-/** «Pablo ha entrado en la liga»: who came in after the member answered, to predict them. */
+/** «Pablo también juega hoy»: who plays since the member answered, to predict them. */
 function Newcomers({
   members,
   today,

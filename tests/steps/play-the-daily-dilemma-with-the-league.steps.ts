@@ -760,6 +760,14 @@ Then('{string} has {int} points', async function (this: GameWorld, member: strin
   assert.equal(ranking.find(({ nickname }) => nickname === member)?.points, points);
 });
 
+Then(
+  '{string} has {int} points in the ranking of the week',
+  async function (this: GameWorld, member: string, points: number) {
+    const ranking = await this.driver.weeklyRankingSeenBy(member);
+    assert.equal(ranking.find(({ nickname }) => nickname === member)?.points, points);
+  },
+);
+
 Given(
   '{string} joined the league on {word}',
   async function (this: GameWorld, member: string, day: string) {
@@ -882,8 +890,27 @@ Then('shows no vote of anyone', async function (this: GameWorld) {
 
 // Leaving a league
 
-When('{string} leaves the league', async function (this: GameWorld, member: string) {
+When(/^"([^"]*)" (?:leaves|left) the league$/, async function (this: GameWorld, member: string) {
   await this.driver.leaveTheLeague(member);
+});
+
+Given(
+  '{string} and {string} left the league',
+  async function (this: GameWorld, first: string, second: string) {
+    for (const member of [first, second]) await this.driver.leaveTheLeague(member);
+  },
+);
+
+When(
+  '{string} joins the league again from its link',
+  async function (this: GameWorld, member: string) {
+    await this.driver.openTheLeagueLink(member);
+    await this.driver.joinTheLeague(member, member);
+  },
+);
+
+When('{string} deletes the league', async function (this: GameWorld, member: string) {
+  await this.driver.deleteTheLeague(member);
 });
 
 Then(
@@ -923,7 +950,7 @@ Given(
 );
 
 Then(
-  '{string} is told that {string} took them out of the league',
+  '{string} is told that they are no longer in the league and that {string} can bring them back',
   async function (this: GameWorld, member: string, founder: string) {
     assert.equal(await this.driver.takenOutOfTheLeagueBy(member), founder);
   },
@@ -983,6 +1010,31 @@ Given(
 );
 Then('{string} is the founder of the league', async function (this: GameWorld, member: string) {
   assert.equal(await this.driver.founderOfTheLeague('Los del insti'), member);
+});
+
+// Resting
+
+When('{string} rests in the league', async function (this: GameWorld, member: string) {
+  await this.driver.restInTheLeague(member);
+});
+
+Then('{string} no longer rests in the league', async function (this: GameWorld, member: string) {
+  assert.equal(await this.driver.restsInTheLeague(member), false);
+});
+
+When('{string} goes to the home', async function (this: GameWorld, member: string) {
+  await this.driver.openTheHome(member);
+});
+
+Then(
+  'the home shows that {string} rests in {string}',
+  async function (this: GameWorld, member: string, league: string) {
+    assert.deepEqual(await this.driver.restingLeaguesOnTheHome(member), [league]);
+  },
+);
+
+Then('no league waits for {string} today', async function (this: GameWorld, member: string) {
+  assert.equal(await this.driver.leagueWaitingFor(member), undefined);
 });
 
 // What is kept

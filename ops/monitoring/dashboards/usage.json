@@ -445,14 +445,14 @@
         "width": 24,
         "height": 16,
         "widget": {
-          "title": "Members who let go of a nickname, sit out, play again or are taken out",
+          "title": "Members who let go of a nickname, do not play or play again, whom the sender stops waiting for, and deleted games",
           "xyChart": {
             "dataSets": [
               {
                 "plotType": "STACKED_BAR",
                 "minAlignmentPeriod": "3600s",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "sum by (fact) (increase({\"thelever.sent_games\", fact=~\"let-go|sat-out|played-again|taken-out\"}[${__interval}]))"
+                  "prometheusQuery": "sum by (fact) (increase({\"thelever.sent_games\", fact=~\"let-go|sat-out|played-again|stopped-waiting|waited-again|deleted\"}[${__interval}]))"
                 }
               }
             ]

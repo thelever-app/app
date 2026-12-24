@@ -92,21 +92,29 @@ export function closingOf(at: Date, now: Date, t: TFunction, language: string): 
 }
 
 interface SentPeopleProps {
-  readonly members: readonly Pick<Member, 'memberId' | 'nickname' | 'avatar' | 'finished'>[];
+  readonly members: readonly Pick<
+    Member,
+    'memberId' | 'nickname' | 'avatar' | 'finished' | 'sittingOut'
+  >[];
   /** Who looks at the screen, written «Ana (tú)». */
   readonly youId: string | undefined;
   /** Without who has voted, as right after sending, when nobody has. */
   readonly withDone?: boolean;
 }
 
-/** Who is still to vote, one row each, and who has voted, as «Esperando a los demás» says it. */
+/**
+ * Who is still to vote, one row each, who has voted, as «Esperando a los demás» says it, and who
+ * does not play, apart from them.
+ */
 export function SentPeople({ members, youId, withDone = true }: SentPeopleProps) {
   const { t } = useTranslation();
   const doneId = useId();
+  const outId = useId();
   const nameOf = (member: Pick<Member, 'memberId' | 'nickname'>) =>
     member.memberId === youId ? t('playerList.you', { name: member.nickname }) : member.nickname;
   const pending = members.filter(({ finished }) => !finished);
-  const done = members.filter(({ finished }) => finished);
+  const done = members.filter(({ finished, sittingOut }) => finished && !sittingOut);
+  const out = members.filter(({ sittingOut }) => sittingOut);
   return (
     <div className={playerList.list}>
       {pending.length > 0 && (
@@ -136,6 +144,21 @@ export function SentPeople({ members, youId, withDone = true }: SentPeopleProps)
                 >
                   <Icon name="checkCircle" size={18} />
                 </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {out.length > 0 && (
+        <section className={playerList.section} aria-labelledby={outId}>
+          <h2 id={outId} className={playerList.heading}>
+            {t('sentGame.sent.out', { count: out.length })}
+          </h2>
+          <ul className={playerList.done}>
+            {out.map((member) => (
+              <li key={member.memberId} className={`${playerList.donePlayer} ${styles.out}`}>
+                <Avatar avatar={member.avatar} size="xs" dimmed />
+                {nameOf(member)}
               </li>
             ))}
           </ul>

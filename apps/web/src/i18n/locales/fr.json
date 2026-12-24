@@ -414,7 +414,10 @@
       "left_other": "Il te reste {{count}} dilemmes sur {{total}} · ferme {{when}}",
       "left_many": "Il te reste {{count}} dilemmes sur {{total}} · ferme {{when}}",
       "finished": "Vous avez voté à {{finished}} sur {{total}}",
-      "waiting": "En attente de {{names}} · ferme {{when}}"
+      "waiting": "En attente de {{names}} · ferme {{when}}",
+      "options": "Options de « {{name}} »",
+      "remove": "Retirer de l’accueil",
+      "removeSubtitle": "Tu pourras l’ouvrir depuis son lien"
     },
     "withYourGroup": "Avec ton groupe",
     "myDilemmas": "Mes dilemmes",
@@ -1393,7 +1396,10 @@
       "summary_one": "{{ambience}} · {{count}} dilemme",
       "summary_other": "{{ambience}} · {{count, number}} dilemmes",
       "vote": "Voter maintenant",
-      "summary_many": "{{ambience}} · {{count, number}} dilemmes"
+      "summary_many": "{{ambience}} · {{count, number}} dilemmes",
+      "out_one": "Ne joue pas · {{count}}",
+      "out_other": "Ne jouent pas · {{count, number}}",
+      "out_many": "Ne jouent pas · {{count, number}}"
     },
     "status": {
       "closes": "Ferme {{when}}"
@@ -1462,7 +1468,7 @@
     "errors": {
       "gone": {
         "title": "Cette partie n’existe plus",
-        "text": "Les résultats sont supprimés 24 heures après la fermeture."
+        "text": "La personne qui l’a envoyée l’a supprimée, ou 24 heures ont passé depuis sa fermeture."
       },
       "taken": {
         "title": "Tout le monde a déjà choisi",
@@ -1483,16 +1489,15 @@
       "close": "Fermer",
       "progress": "{{done}} sur {{total}}",
       "notOpened": "N’a pas ouvert le lien",
-      "takeOut": "Retirer",
-      "takeOutLabel": "Retirer {{nickname}}",
       "closeNow": "Fermer maintenant et voir le résultat",
-      "closeNowNote": "Ce qui manque comptera comme « n’a pas voté »."
-    },
-    "takeOut": {
-      "title": "Retirer {{nickname}} de la partie ?",
-      "text": "Le groupe ne l’attendra plus et ce qu’il n’a pas répondu comptera comme « n’a pas voté ». Il ne pourra plus jouer cette partie.",
-      "confirm": "Retirer {{nickname}}",
-      "cancel": "Annuler"
+      "closeNowNote": "Ce qui manque comptera comme « n’a pas voté ».",
+      "stopWaiting": "Ne plus attendre",
+      "stopWaitingLabel": "Ne plus attendre {{nickname}}",
+      "canPlayAgain": "Peut rejouer",
+      "waitAgain": "Attendre à nouveau",
+      "waitAgainLabel": "Attendre à nouveau {{nickname}}",
+      "deleteNote": "Personne d’autre n’a encore répondu.",
+      "delete": "Supprimer la partie"
     },
     "closeNow": {
       "title": "Fermer la partie maintenant ?",
@@ -1500,15 +1505,23 @@
       "confirm": "Fermer et voir le résultat",
       "cancel": "Continuer d’attendre"
     },
-    "takenOut": {
-      "title": "{{sender}} t’a retiré de la partie",
-      "text": "Tu verras le résultat quand les autres auront fini ou {{when}}, sur le même lien."
-    },
     "review": {
       "label": "Dilemmes de la partie",
       "dilemma": "Dilemme {{position, number}}",
       "results": "Titres et classement",
       "end": "Fin de la partie"
+    },
+    "stopWaiting": {
+      "title": "Ne plus attendre {{nickname}} ?",
+      "text": "Il ne manque que {{nickname}}, donc la partie se fermera et le résultat sortira. Ce qui reste sans réponse comptera comme « n’a pas voté »."
+    },
+    "delete": {
+      "title": "Supprimer la partie ?",
+      "text": "Personne d’autre n’a encore répondu. La partie disparaîtra pour tout le groupe et le lien ne fonctionnera plus."
+    },
+    "notWaited": {
+      "title": "Le groupe ne t’attend plus",
+      "text": "Tu peux rejouer jusqu’à la sortie du résultat, quand les autres auront fini ou {{when}}."
     }
   },
   "daily": {
@@ -1531,14 +1544,15 @@
       "inProgress_other": "il en manque {{count, number}} · révélation en cours",
       "week": "{{position, number}}e cette semaine",
       "lastWeek": "{{position, number}}e la semaine dernière",
-      "joined_one": "{{names}} a rejoint la ligue",
-      "joined_many": "{{names}} ont rejoint la ligue",
-      "joined_other": "{{names}} ont rejoint la ligue",
+      "alsoPlays_one": "{{names}} joue aussi aujourd’hui",
+      "alsoPlays_many": "{{names}} jouent aussi aujourd’hui",
+      "alsoPlays_other": "{{names}} jouent aussi aujourd’hui",
       "left": {
         "classic": "il te reste le Classique",
         "spicy": "il te reste l’Épicé"
       },
-      "revealing": "révélation en cours"
+      "revealing": "révélation en cours",
+      "resting": "tu fais une pause"
     },
     "loading": "Chargement…",
     "none": "Pas de dilemme du jour aujourd’hui.",
@@ -1610,13 +1624,13 @@
     },
     "refused": {
       "goneTitle": "Cette ligue n’existe plus",
-      "goneBody": "Une ligue est supprimée après 30 jours sans réponse.",
+      "goneBody": "Elle a été supprimée, ou 30 jours ont passé sans réponse.",
       "fullTitle": "Cette ligue est complète",
       "fullBody": "Elle a déjà 50 membres, le maximum.",
       "adultsTitle": "Cette ligue a des dilemmes 18+",
       "adultsBody": "Réservée aux 18 ans et plus.",
-      "taken-outTitle": "{{founder}} t’a sorti de « {{name}} »",
-      "taken-outBody": "Tu ne peux pas revenir par le lien."
+      "taken-outTitle": "Tu n’es plus dans « {{name}} »",
+      "taken-outBody": "{{founder}} gère la ligue et peut te faire revenir. En attendant, le lien ne te laisse pas entrer."
     },
     "menu": {
       "title": "Menu de « {{name}} »",
@@ -1624,7 +1638,11 @@
       "tellSubtitle": "Ceux qui n’ont pas encore répondu aujourd’hui",
       "reportSubtitle": "Personne de la ligue ne le saura",
       "leave": "Quitter la ligue",
-      "leaveSubtitle": "La réponse d’aujourd’hui est supprimée"
+      "leaveSubtitle": "Tu perds tes points",
+      "rest": "Faire une pause",
+      "restSubtitle": "La ligue ne t’attendra plus et tu gardes tes points",
+      "delete": "Supprimer la ligue",
+      "deleteSubtitle": "Il ne reste que toi"
     },
     "members": {
       "title": "Membres de la ligue",
@@ -1641,7 +1659,8 @@
       "bringBack": "Faire revenir",
       "bringBackLabel": "Faire revenir {{nickname}}",
       "onlyYou": "Seule la personne qui gère la ligue voit ceci.",
-      "close": "Fermer"
+      "close": "Fermer",
+      "resting": "En pause"
     },
     "takeOut": {
       "title": "Sortir {{nickname}} de la ligue ?",
@@ -1651,10 +1670,11 @@
     },
     "leave": {
       "title": "Quitter « {{name}} » ?",
-      "body": "Ta réponse d’aujourd’hui est supprimée et tu quittes le classement de la semaine.",
+      "body": "Tu perds tes points et ta réponse d’aujourd’hui. Tu peux revenir avec le lien de la ligue, en repartant de 0.",
       "successor": "{{nickname}} gérera la ligue.",
       "confirm": "Quitter la ligue",
-      "cancel": "Rester dans la ligue"
+      "cancel": "Rester dans la ligue",
+      "rest": "Si tu fais une pause, la ligue ne t’attend plus et tu gardes tes points."
     },
     "play": {
       "label": "{{name}} · Dilemme du jour",
@@ -1729,9 +1749,9 @@
       "everyDay": "Un nouveau chaque jour"
     },
     "newcomers": {
-      "title_one": "{{names}} a rejoint la ligue",
-      "title_other": "{{names}} ont rejoint la ligue",
-      "title_many": "{{names}} ont rejoint la ligue",
+      "title_one": "{{names}} joue aussi aujourd’hui",
+      "title_other": "{{names}} jouent aussi aujourd’hui",
+      "title_many": "{{names}} jouent aussi aujourd’hui",
       "answered_one": "Déjà répondu. Prédis son vote pour le voir et marquer des points.",
       "answered_other": "Déjà répondu. Prédis leurs votes pour les voir et marquer des points.",
       "answered_many": "Déjà répondu. Prédis leurs votes pour les voir et marquer des points.",
@@ -1740,12 +1760,12 @@
       "toAnswer_many": "Prédis leurs votes pour marquer des points quand les réponses arriveront.",
       "someAnswered": "Certains ont déjà répondu. Prédis leurs votes pour voir les leurs et marquer des points.",
       "predict": "Prédire {{names}}",
-      "note_one": "{{names}} a rejoint la ligue après ta réponse. Prédis son vote pour le voir et marquer des points.",
-      "note_other": "{{names}} ont rejoint la ligue après ta réponse. Prédis leurs votes pour les voir et marquer des points.",
-      "note_many": "{{names}} ont rejoint la ligue après ta réponse. Prédis leurs votes pour les voir et marquer des points.",
-      "noteToAnswer_one": "{{names}} a rejoint la ligue après ta réponse. Prédis son vote pour marquer des points quand la réponse arrivera.",
-      "noteToAnswer_other": "{{names}} ont rejoint la ligue après ta réponse. Prédis leurs votes pour marquer des points quand les réponses arriveront.",
-      "noteToAnswer_many": "{{names}} ont rejoint la ligue après ta réponse. Prédis leurs votes pour marquer des points quand les réponses arriveront.",
+      "note_one": "Tu as répondu sans prédire {{names}}, qui joue aussi aujourd’hui. Prédis son vote pour le voir et marquer des points.",
+      "note_other": "Tu as répondu sans prédire {{names}}, qui jouent aussi aujourd’hui. Prédis leurs votes pour les voir et marquer des points.",
+      "note_many": "Tu as répondu sans prédire {{names}}, qui jouent aussi aujourd’hui. Prédis leurs votes pour les voir et marquer des points.",
+      "noteToAnswer_one": "Tu as répondu sans prédire {{names}}, qui joue aussi aujourd’hui. Prédis son vote pour marquer des points quand la réponse arrivera.",
+      "noteToAnswer_other": "Tu as répondu sans prédire {{names}}, qui jouent aussi aujourd’hui. Prédis leurs votes pour marquer des points quand les réponses arriveront.",
+      "noteToAnswer_many": "Tu as répondu sans prédire {{names}}, qui jouent aussi aujourd’hui. Prédis leurs votes pour marquer des points quand les réponses arriveront.",
       "question_one": "Qu’a voté {{names}}, à ton avis ?",
       "question_other": "Qu’ont voté {{names}}, à ton avis ?",
       "question_many": "Qu’ont voté {{names}}, à ton avis ?",
@@ -1775,7 +1795,15 @@
       "mentalistPoints_other": "{{count, number}} points · {{dates}}",
       "finalRanking": "Voir le classement final"
     },
-    "back": "Retour à la ligue"
+    "back": "Retour à la ligue",
+    "resting": {
+      "title": "Tu fais une pause",
+      "text": "La ligue ne t’attend pas et tu gardes tes points. Tu reviens en répondant à un dilemme."
+    },
+    "delete": {
+      "title": "Supprimer « {{name}} » ?",
+      "body": "Il ne reste que toi. Le classement sera supprimé et le lien ne fonctionnera plus."
+    }
   },
   "world": {
     "question": "Comment crois-tu que le monde va se répartir ?",
