@@ -497,13 +497,17 @@ Feature: Create and manage my dilemmas
     And the player sees its status as "in catalog"
 
   @ui
-  Scenario: A dilemma that players do not like enough leaves the exploration
+  Scenario: A dilemma without enough likes stays in exploration
     Given a dilemma of the player in exploration that 50 players have played
     And the lower bound of its share of likes is below the threshold
     When the exploration is evaluated
-    Then the dilemma is private again and only the player can put it in a round
-    And the player sees its status as "out of the catalog"
-    And it keeps its statistics
+    Then the dilemma stays in exploration
+
+  Scenario: A dilemma that stayed in exploration enters the catalog once players like it
+    Given a dilemma of the player that stayed in exploration without enough likes
+    When the lower bound of its share of likes reaches the threshold
+    And the exploration is evaluated
+    Then the dilemma enters the general catalog
 
   Scenario: A dilemma with fewer than 50 players stays in exploration
     Given a dilemma of the player in exploration that 49 players have played

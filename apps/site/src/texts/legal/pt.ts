@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23 de dezembro de 2026';
+const UPDATED = '24 de dezembro de 2026';
 const COOKIES_UPDATED = '24 de dezembro de 2026';
 const PRIVACY_UPDATED = '24 de dezembro de 2026';
 
-/** The terms of use of the app, version 4, which the first access asks to accept. */
+/** The terms of use of the app, version 5, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Condições de utilização',
   description:
@@ -37,7 +37,7 @@ export const terms: OwnPage = {
         'Em cada sala, o grupo responde aos mesmos dilemas ao mesmo tempo e descobre o resultado de cada um. Numa sala nominal, todos veem o que cada um votou; numa sala anónima, só quantos escolheram cada opção. O que respondes num jogo é apagado em menos de 24 horas desde que a sala fecha, exceto o que o teu histórico guarda.',
         'Os dilemas podem tratar temas duros. Os dilemas +18 só se jogam em salas com dilemas +18, onde só podem entrar maiores de 18 anos. Os dilemas comprometedores, cuja resposta sincera te pode expor perante alguém da sala, só se jogam em salas anónimas e se quem a organiza os ativar.',
         'Com conta, podes escrever os teus próprios dilemas. Ao criá-los são privados: só tu os pões nas rondas das tuas salas, e os jogadores dessas salas leem-nos ao jogá-los. Antes de guardar cada dilema, e sempre que o alteras, um filtro automático verifica se cumpre as regras, e a app classifica-o (categoria, etiquetas, se é +18 e se é comprometedor) e tradu-lo para todas as línguas da app. Se o filtro tiver dúvidas, uma pessoa da nossa equipa decide antes de poder ser jogado. Se tiveres menos de 18 anos, não podes guardar um dilema +18.',
-        'Se tiveres 18 anos ou mais, podes publicar um dilema teu no catálogo. Ao publicá-lo, o filtro volta a verificá-lo em todas as línguas, e uma pessoa da nossa equipa revê-o se o filtro tiver dúvidas ou se usar o espaço «alguém do grupo». Depois de publicado, pode ser jogado por pessoas de todo o mundo, sem que o catálogo diga quem o escreveu: primeiro sai em alguns jogos e, quando 50 pessoas o tiverem jogado, entra no catálogo se tiver agradado o suficiente ou volta a ser privado. Podes voltar a torná-lo privado ou apagá-lo quando quiseres. Se alterares o texto, a versão nova volta a passar pelo mesmo.',
+        'Se tiveres 18 anos ou mais, podes publicar um dilema teu no catálogo. Ao publicá-lo, o filtro volta a verificá-lo em todas as línguas, e uma pessoa da nossa equipa revê-o se o filtro tiver dúvidas ou se usar o espaço «alguém do grupo». Depois de publicado, pode ser jogado por pessoas de todo o mundo, sem que o catálogo diga quem o escreveu: primeiro sai em alguns jogos e, a partir de 50 pessoas que o tenham jogado, entra no catálogo quando tiver agradado o suficiente. Podes voltar a torná-lo privado ou apagá-lo quando quiseres. Se alterares o texto, a versão nova volta a passar pelo mesmo.',
       ],
     },
     {
@@ -92,7 +92,7 @@ export const terms: OwnPage = {
     {
       heading: 'Lei aplicável',
       paragraphs: [
-        'Estas condições regem-se pela lei espanhola. Se fores consumidor, podes reclamar nos tribunais do teu domicílio e manténs a proteção das normas de consumo do teu país. Versão 4.',
+        'Estas condições regem-se pela lei espanhola. Se fores consumidor, podes reclamar nos tribunais do teu domicílio e manténs a proteção das normas de consumo do teu país. Versão 5.',
       ],
     },
   ],
@@ -168,7 +168,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Decisões automatizadas',
       paragraphs: [
         'A app não te deixa jogar se a idade que declaras não chegar à mínima da tua região ou se estiveres num país onde não está disponível. Se achares que é um erro, escreve-nos e uma pessoa vai revê-lo.',
-        'O filtro automático revê cada dilema que escreves antes de o guardar, e outra vez se o publicares, e pode rejeitá-lo se violar as regras das condições de utilização. Diz-te nesse momento a regra e os factos, e se tiver dúvidas decide uma pessoa da nossa equipa. A decisão só afeta esse dilema. Se não concordares, escreve-nos e uma pessoa vai revê-la. Se um dilema publicado entra no catálogo ou volta a ser privado é decidido por um cálculo automático, com quantas pessoas o jogaram e quantas lhe deram «Bom dilema».',
+        'O filtro automático revê cada dilema que escreves antes de o guardar, e outra vez se o publicares, e pode rejeitá-lo se violar as regras das condições de utilização. Diz-te nesse momento a regra e os factos, e se tiver dúvidas decide uma pessoa da nossa equipa. A decisão só afeta esse dilema. Se não concordares, escreve-nos e uma pessoa vai revê-la. Se um dilema publicado entra no catálogo é decidido por um cálculo automático, com quantas pessoas o jogaram e quantas lhe deram «Bom dilema».',
         'Não tomamos nenhuma outra decisão automatizada sobre ti.',
       ],
     },

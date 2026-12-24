@@ -1926,7 +1926,7 @@
       "notPublishedTitle": "The team hasn’t published it.",
       "notPublishedText": "It’s still private. If you edit it, you can publish it again.",
       "explored": "{{players}} of {{needed}} people have played it",
-      "exploredHint": "At {{needed}}, it’s decided whether people liked it enough to enter the catalogue.",
+      "exploredHint": "From {{needed}} people on, it enters the catalogue once it’s been liked enough.",
       "translationInReview": "The {{language}} translation is in review. It will come up in that language once the team approves it.",
       "translationRejected": "The team hasn’t approved the {{language}} translation. The original is shown in that language.",
       "splitNote": "The split only changes every {{step}} new answers. Only you can see it.",
@@ -2060,7 +2060,7 @@
     },
     "published": {
       "exploringTitle": "Published!",
-      "exploringText": "It starts coming up in some games. Once {{players}} people have played it, it will enter the catalogue if they liked it.",
+      "exploringText": "It starts coming up in some games. From {{players}} people on, it will enter the catalogue once it’s been liked enough.",
       "reviewTitle": "The team will review it",
       "reviewText": "A person will look at it before publishing it. It usually takes a few days and we’ll write to you when they decide. Meanwhile, you can keep playing it with your group.",
       "rejectedBadge": "Not published",

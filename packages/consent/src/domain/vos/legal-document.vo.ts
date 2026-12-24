@@ -34,13 +34,15 @@ export type PublishedVersions = readonly LegalDocumentVersion[];
  * to keep, translate and show them: new obligations, so they are accepted again. The fourth terms
  * let players publish those dilemmas in the catalog, with the licence they give, which cannot be taken
  * back once a version is published as open data, and let the curation team stop someone from creating
- * more: accepted again too.
+ * more: accepted again too. The fifth terms no longer make private again a published dilemma that
+ * few players like: it asks nothing new, so who accepted the fourth need not accept them.
  */
 export const PUBLISHED_VERSIONS: PublishedVersions = [
   { document: 'terms-of-use', version: 1, asksAgain: true },
   { document: 'terms-of-use', version: 2, asksAgain: false },
   { document: 'terms-of-use', version: 3, asksAgain: true },
   { document: 'terms-of-use', version: 4, asksAgain: true },
+  { document: 'terms-of-use', version: 5, asksAgain: false },
   { document: 'game-consent', version: 1, asksAgain: true },
   { document: 'game-consent', version: 2, asksAgain: true },
   { document: 'game-consent', version: 3, asksAgain: true },

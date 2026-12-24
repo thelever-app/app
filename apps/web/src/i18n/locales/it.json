@@ -2000,7 +2000,7 @@
       "notPublishedTitle": "Il team non l’ha pubblicato.",
       "notPublishedText": "Resta privato. Se lo modifichi, puoi pubblicarlo di nuovo.",
       "explored": "L’hanno giocato {{players}} persone su {{needed}}",
-      "exploredHint": "A {{needed}} si decide se è piaciuto abbastanza per entrare nel catalogo.",
+      "exploredHint": "Da {{needed}} persone in poi, entra nel catalogo quando è piaciuto abbastanza.",
       "translationInReview": "La traduzione in {{language}} è in revisione. Uscirà in quella lingua quando il team l’approverà.",
       "translationRejected": "Il team non ha approvato la traduzione in {{language}}. In quella lingua si vede l’originale.",
       "splitNote": "La ripartizione cambia solo ogni {{step}} risposte nuove. La vedi solo tu.",
@@ -2135,7 +2135,7 @@
     },
     "published": {
       "exploringTitle": "Pubblicato!",
-      "exploringText": "Comincia a uscire in alcune partite. Quando l’avranno giocato {{players}} persone, entrerà nel catalogo se è piaciuto.",
+      "exploringText": "Comincia a uscire in alcune partite. Da {{players}} persone in poi, entrerà nel catalogo quando sarà piaciuto abbastanza.",
       "reviewTitle": "Lo revisionerà il team",
       "reviewText": "Una persona lo guarderà prima di pubblicarlo. Di solito ci vogliono alcuni giorni e ti scriveremo quando avrà deciso. Nel frattempo puoi continuare a giocarlo con il tuo gruppo.",
       "rejectedBadge": "Non pubblicato",

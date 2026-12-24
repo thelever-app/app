@@ -143,11 +143,26 @@ export const SCRIPT_OF_THE_TESTS: Readonly<Record<DilemmaTrait, ScriptedResult>>
 export const DAILY_PREVIEWS = 60;
 export const DAILY_SAVES = 20;
 
-/** When a dilemma leaves the exploration and what it takes to enter the catalog, as the room server sets it. */
+/** What a dilemma in exploration takes to enter the catalog, as the room server sets it. */
 export const EXPLORATION_RULES: ExplorationRules = {
   players: EXPLORATION_PLAYERS,
   minimumRating: 0.2,
 };
+
+/** Test data: a dilemma leaves the exploration with its translations, private again for its creator. */
+export async function leaveExploration(
+  repository: DilemmaRepository,
+  dilemmaId: string,
+): Promise<void> {
+  const dilemma = await repository.findById(dilemmaId);
+  if (!dilemma) throw new Error(`There is no dilemma ${dilemmaId}`);
+  dilemma.leaveExploration();
+  await repository.save(dilemma);
+  for (const translation of await repository.findTranslationsOf(dilemmaId)) {
+    translation.followPublicationOf(dilemma, 'approved');
+    await repository.save(translation);
+  }
+}
 
 /** The automatic filter of the tests: approved for everyone, but for what the words say. */
 export function scriptedFilterOfTheTests(): ScriptedDilemmaFilter {
@@ -347,7 +362,6 @@ export function myDilemmasInMemory({
     evaluateExploration: new EvaluateExplorationUseCase({
       repository: dilemmaRepository,
       played,
-      rounds: rooms,
       rules: EXPLORATION_RULES,
       transaction,
     }),

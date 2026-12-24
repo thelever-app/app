@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23 décembre 2026';
+const UPDATED = '24 décembre 2026';
 const COOKIES_UPDATED = '24 décembre 2026';
 const PRIVACY_UPDATED = '24 décembre 2026';
 
-/** The terms of use of the app, version 4, which the first access asks to accept. */
+/** The terms of use of the app, version 5, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Conditions d’utilisation',
   description:
@@ -37,7 +37,7 @@ export const terms: OwnPage = {
         'Dans chaque salle, le groupe répond aux mêmes dilemmes en même temps et découvre le résultat de chacun. Dans une salle nominative, tout le monde voit ce que chacun a voté ; dans une salle anonyme, seulement combien ont choisi chaque option. Ce que tu réponds dans une partie est supprimé dans les 24 heures après la fermeture de la salle, sauf ce que garde ton historique.',
         'Les dilemmes peuvent aborder des sujets difficiles. Les dilemmes +18 ne se jouent que dans des salles avec des dilemmes +18, où seules les personnes de 18 ans ou plus peuvent entrer. Les dilemmes compromettants, dont la réponse sincère peut te mettre en porte-à-faux devant quelqu’un de la salle, ne se jouent que dans des salles anonymes et si la personne qui l’organise les active.',
         'Avec un compte, tu peux écrire tes propres dilemmes. À leur création, ils sont privés : toi seul·e les mets dans les manches de tes salles, et les joueurs de ces salles les lisent en les jouant. Avant l’enregistrement de chaque dilemme, et chaque fois que tu le modifies, un filtre automatique vérifie qu’il respecte les règles, et l’app le classe (catégorie, étiquettes, s’il est +18 et s’il est compromettant) et le traduit dans toutes les langues de l’app. Si le filtre a des doutes, une personne de notre équipe décide avant qu’il puisse être joué. Si tu as moins de 18 ans, tu ne peux pas enregistrer de dilemme +18.',
-        'Si tu as 18 ans ou plus, tu peux publier un de tes dilemmes au catalogue. Quand tu le publies, le filtre le vérifie à nouveau dans toutes les langues, et une personne de notre équipe l’examine si le filtre a des doutes ou s’il utilise le trou « quelqu’un de ton groupe ». Une fois publié, des gens du monde entier peuvent y jouer, sans que le catalogue dise qui l’a écrit : il sort d’abord dans certaines parties et, quand 50 personnes y ont joué, il entre au catalogue s’il a assez plu ou redevient privé. Tu peux le rendre à nouveau privé ou le supprimer quand tu veux. Si tu modifies son texte, la nouvelle version repasse par les mêmes étapes.',
+        'Si tu as 18 ans ou plus, tu peux publier un de tes dilemmes au catalogue. Quand tu le publies, le filtre le vérifie à nouveau dans toutes les langues, et une personne de notre équipe l’examine si le filtre a des doutes ou s’il utilise le trou « quelqu’un de ton groupe ». Une fois publié, des gens du monde entier peuvent y jouer, sans que le catalogue dise qui l’a écrit : il sort d’abord dans certaines parties et, à partir de 50 personnes qui y ont joué, il entre au catalogue dès qu’il a assez plu. Tu peux le rendre à nouveau privé ou le supprimer quand tu veux. Si tu modifies son texte, la nouvelle version repasse par les mêmes étapes.',
       ],
     },
     {
@@ -92,7 +92,7 @@ export const terms: OwnPage = {
     {
       heading: 'Droit applicable',
       paragraphs: [
-        'Ces conditions sont régies par le droit espagnol. Si tu es consommateur, tu peux saisir les tribunaux de ton domicile et tu conserves la protection du droit de la consommation de ton pays. Version 4.',
+        'Ces conditions sont régies par le droit espagnol. Si tu es consommateur, tu peux saisir les tribunaux de ton domicile et tu conserves la protection du droit de la consommation de ton pays. Version 5.',
       ],
     },
   ],
@@ -168,7 +168,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Décisions automatisées',
       paragraphs: [
         'L’app ne te laisse pas jouer si l’âge que tu déclares n’atteint pas le minimum de ta région ou si tu es dans un pays où elle n’est pas disponible. Si tu penses que c’est une erreur, écris-nous et une personne l’examinera.',
-        'Le filtre automatique examine chaque dilemme que tu écris avant de l’enregistrer, et à nouveau si tu le publies, et peut le rejeter s’il enfreint les règles des conditions d’utilisation. Il te dit sur le moment la règle et les faits, et s’il a des doutes, une personne de notre équipe décide. La décision ne concerne que ce dilemme. Si tu n’es pas d’accord, écris-nous et une personne l’examinera. L’entrée d’un dilemme publié au catalogue ou son retour en privé dépend d’un calcul automatique, à partir du nombre de personnes qui y ont joué et de celles qui lui ont donné un « Bon dilemme ».',
+        'Le filtre automatique examine chaque dilemme que tu écris avant de l’enregistrer, et à nouveau si tu le publies, et peut le rejeter s’il enfreint les règles des conditions d’utilisation. Il te dit sur le moment la règle et les faits, et s’il a des doutes, une personne de notre équipe décide. La décision ne concerne que ce dilemme. Si tu n’es pas d’accord, écris-nous et une personne l’examinera. L’entrée d’un dilemme publié au catalogue dépend d’un calcul automatique, à partir du nombre de personnes qui y ont joué et de celles qui lui ont donné un « Bon dilemme ».',
         'Nous ne prenons aucune autre décision automatisée à ton sujet.',
       ],
     },

@@ -634,12 +634,12 @@ describe('EvaluateExplorationUseCase', () => {
     const output = await context.evaluate.execute();
 
     // Assert
-    expect(output).toEqual({ entered: 1, left: 0 });
+    expect(output).toEqual({ entered: 1 });
     expect((await context.repository.findById(dilemmaId))?.status).toBe('in-catalog');
     expect((await context.translationInto('fr', dilemmaId)).status).toBe('in-catalog');
   });
 
-  it('should make private again one they did not, and let its creator publish it only once edited', async () => {
+  it('should keep in exploration, in every language, one they did not, and in the rounds that have it', async () => {
     // Arrange
     const context = setUp();
     const dilemmaId = await published(context);
@@ -649,32 +649,41 @@ describe('EvaluateExplorationUseCase', () => {
     const output = await context.evaluate.execute();
 
     // Assert
-    expect(output).toEqual({ entered: 0, left: 1 });
-    const mine = { identity: 'TestAna', dilemmaId, readerLanguage: 'es' };
-    expect(await context.get.execute(mine)).toMatchObject({
-      visibility: 'private',
-      status: 'out-of-exploration',
-      canBePublished: false,
-    });
-    expect((await context.translationInto('fr', dilemmaId)).isPrivateOf('TestAna')).toBe(true);
-    await change(context, dilemmaId);
-    expect((await context.get.execute(mine)).canBePublished).toBe(true);
+    expect(output).toEqual({ entered: 0 });
+    expect((await context.repository.findById(dilemmaId))?.status).toBe('in-exploration');
+    expect((await context.translationInto('fr', dilemmaId)).status).toBe('in-exploration');
+    expect(context.emptied).toEqual([]);
   });
 
-  it('should take one that leaves out of the rounds that had it, in every language, and not one that enters', async () => {
+  it('should put in the general catalog one that stayed, once the players value it enough', async () => {
     // Arrange
     const context = setUp();
-    const leaves = await published(context);
-    const enters = await published(context);
-    await play(context, leaves, 50, 0);
-    await play(context, enters, 50, 50);
+    const dilemmaId = await published(context);
+    await play(context, dilemmaId, 50, 15);
+    await context.evaluate.execute();
+    await play(context, dilemmaId, 100, 28);
 
     // Act
-    await context.evaluate.execute();
+    const output = await context.evaluate.execute();
 
     // Assert
-    const translations = await context.repository.findTranslationsOf(leaves);
-    expect(context.emptied).toEqual([[leaves, ...translations.map(({ id }) => id)]]);
+    expect(output).toEqual({ entered: 1 });
+    expect((await context.repository.findById(dilemmaId))?.status).toBe('in-catalog');
+  });
+
+  it('should evaluate one without its author as any other', async () => {
+    // Arrange
+    const context = setUp();
+    const dilemmaId = await published(context);
+    await play(context, dilemmaId, 50, 0);
+    await context.remove.deleteAllOf('TestAna');
+
+    // Act & Assert
+    await context.evaluate.execute();
+    expect((await context.repository.findById(dilemmaId))?.status).toBe('in-exploration');
+    await play(context, dilemmaId, 50, 50);
+    await context.evaluate.execute();
+    expect((await context.repository.findById(dilemmaId))?.status).toBe('in-catalog');
   });
 
   it('should leave for the next time one its creator changes meanwhile, and evaluate the rest', async () => {
@@ -695,7 +704,7 @@ describe('EvaluateExplorationUseCase', () => {
     const output = await context.evaluate.execute();
 
     // Assert
-    expect(output).toEqual({ entered: 1, left: 0 });
+    expect(output).toEqual({ entered: 1 });
     expect((await context.repository.findById(changing))?.text).toBe('TestChanged');
     expect((await context.repository.findById(changing))?.status).toBe('in-exploration');
     expect((await context.repository.findById(other))?.status).toBe('in-catalog');
@@ -711,7 +720,7 @@ describe('EvaluateExplorationUseCase', () => {
     const output = await context.evaluate.execute();
 
     // Assert
-    expect(output).toEqual({ entered: 0, left: 0 });
+    expect(output).toEqual({ entered: 0 });
     expect((await context.repository.findById(dilemmaId))?.status).toBe('in-exploration');
   });
 
@@ -726,22 +735,7 @@ describe('EvaluateExplorationUseCase', () => {
     const output = await context.evaluate.execute();
 
     // Assert
-    expect(output).toEqual({ entered: 0, left: 0 });
-  });
-
-  it('should withdraw one without its author that the players did not value enough', async () => {
-    // Arrange
-    const context = setUp();
-    const dilemmaId = await published(context);
-    await play(context, dilemmaId, 50, 0);
-    await context.remove.deleteAllOf('TestAna');
-
-    // Act
-    await context.evaluate.execute();
-
-    // Assert
-    expect((await context.repository.findById(dilemmaId))?.status).toBe('withdrawn');
-    expect((await context.translationInto('fr', dilemmaId)).status).toBe('withdrawn');
+    expect(output).toEqual({ entered: 0 });
   });
 });
 
@@ -799,8 +793,9 @@ describe('How its creator sees a dilemma they published', () => {
     // Arrange
     const context = setUp();
     const left = await published(context);
-    await play(context, left, 50, 0);
-    await context.evaluate.execute();
+    const leaving = (await context.repository.findById(left))!;
+    leaving.leaveExploration();
+    await context.repository.save(leaving);
     const { dilemmaId: plain } = await context.save({ text: 'TestPlain' });
     const { dilemmaId: waiting } = await context.save({ text: 'TestWaiting' });
     context.reviewer.next(DOUBTFUL);

@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23 December 2026';
+const UPDATED = '24 December 2026';
 const COOKIES_UPDATED = '24 December 2026';
 const PRIVACY_UPDATED = '24 December 2026';
 
-/** The terms of use of the app, version 4, which the first access asks to accept. */
+/** The terms of use of the app, version 5, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Terms of use',
   description: 'The terms to play TheLever: who can play, how it works and what the rules are.',
@@ -36,7 +36,7 @@ export const terms: OwnPage = {
         'In each room, the group answers the same dilemmas at the same time and finds out the result of each one. In a nominal room, everyone sees what each person voted; in an anonymous room, only how many chose each option. What you answer in a game is deleted within 24 hours of the room closing, except what your history keeps.',
         'Dilemmas can deal with hard topics. 18+ dilemmas are only played in rooms with 18+ dilemmas, which only people 18 or over can join. Compromising dilemmas, whose honest answer could expose you to someone in the room, are only played in anonymous rooms and if whoever runs the room turns them on.',
         'With an account, you can write your own dilemmas. When you create them they are private: only you put them in the rounds of your rooms, and the players of those rooms read them when they play them. Before each dilemma is saved, and each time you change it, an automatic filter checks that it follows the rules, and the app classifies it (category, tags, whether it is 18+ and whether it is compromising) and translates it into all the languages of the app. If the filter is unsure, a person on our team decides before it can be played. If you are under 18, you cannot save an 18+ dilemma.',
-        'If you are 18 or over, you can publish a dilemma of yours in the catalogue. When you publish it, the filter checks it again in every language, and a person on our team reviews it if the filter is unsure or if it uses the “someone in your group” gap. Once published, people all over the world can play it, and the catalogue does not say who wrote it: it first comes up in some games and, once 50 people have played it, it enters the catalogue if people liked it enough or goes back to being private. You can make it private again or delete it whenever you want. If you change its text, the new version goes through the same steps again.',
+        'If you are 18 or over, you can publish a dilemma of yours in the catalogue. When you publish it, the filter checks it again in every language, and a person on our team reviews it if the filter is unsure or if it uses the “someone in your group” gap. Once published, people all over the world can play it, and the catalogue does not say who wrote it: it first comes up in some games and, once 50 people have played it, it enters the catalogue when people have liked it enough. You can make it private again or delete it whenever you want. If you change its text, the new version goes through the same steps again.',
       ],
     },
     {
@@ -91,7 +91,7 @@ export const terms: OwnPage = {
     {
       heading: 'Governing law',
       paragraphs: [
-        'These terms are governed by Spanish law. If you are a consumer, you can bring a claim before the courts where you live and you keep the protection of the consumer law of your country. Version 4.',
+        'These terms are governed by Spanish law. If you are a consumer, you can bring a claim before the courts where you live and you keep the protection of the consumer law of your country. Version 5.',
       ],
     },
   ],
@@ -167,7 +167,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Automated decisions',
       paragraphs: [
         'The app does not let you play if the age you declare does not reach the minimum of your region or if you are in a country where it is not available. If you think it is a mistake, write to us and a person will review it.',
-        'The automatic filter reviews each dilemma you write before saving it, and again if you publish it, and may reject it if it breaches the rules of the terms of use. It tells you at that moment the rule and the facts, and if it is unsure a person on our team decides. The decision only affects that dilemma. If you disagree, write to us and a person will review it. Whether a published dilemma enters the catalogue or goes back to being private is decided by an automatic calculation, from how many people have played it and how many gave it a “Good dilemma”.',
+        'The automatic filter reviews each dilemma you write before saving it, and again if you publish it, and may reject it if it breaches the rules of the terms of use. It tells you at that moment the rule and the facts, and if it is unsure a person on our team decides. The decision only affects that dilemma. If you disagree, write to us and a person will review it. Whether a published dilemma enters the catalogue is decided by an automatic calculation, from how many people have played it and how many gave it a “Good dilemma”.',
         'We take no other automated decision about you.',
       ],
     },

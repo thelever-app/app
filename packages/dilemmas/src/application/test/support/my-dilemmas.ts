@@ -216,7 +216,6 @@ export function setUp() {
     evaluate: new EvaluateExplorationUseCase({
       repository,
       played,
-      rounds,
       rules: RULES,
       transaction: ports.transaction,
     }),
