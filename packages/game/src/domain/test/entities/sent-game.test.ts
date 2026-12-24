@@ -13,6 +13,7 @@ import { MemberClaimedError } from '../../errors/member-claimed.error.ts';
 import { InvalidGameNameError } from '../../errors/invalid-game-name.error.ts';
 import { NicknameInPlayError } from '../../errors/nickname-in-play.error.ts';
 import { CannotStopWaitingError } from '../../errors/cannot-stop-waiting.error.ts';
+import { ClosesTheSentGameError } from '../../errors/closes-the-sent-game.error.ts';
 import { SomeoneElseAnsweredError } from '../../errors/someone-else-answered.error.ts';
 import { NotTheSenderError } from '../../errors/not-the-sender.error.ts';
 import { NothingLeftToPlayError } from '../../errors/nothing-left-to-play.error.ts';
@@ -583,12 +584,15 @@ describe('A sent game', () => {
       expect(game.missingMemberIds).toEqual(['Ana', 'Pablo']);
     });
 
-    it('closes once the sender stops waiting for the last member missing', () => {
+    it('closes once the sender stops waiting for the last member missing, only if they know it does', () => {
       const game = sentGame();
       everyoneClaims(game);
       for (const memberId of ['Ana', 'Marta', 'Pablo']) finishNominal(game, memberId);
 
-      game.stopWaitingFor('Ana', 'Luis', LATER);
+      expect(() => game.stopWaitingFor('Ana', 'Luis', LATER)).toThrow(ClosesTheSentGameError);
+      expect(game.closing).toBeNull();
+      expect(game.missingMemberIds).toEqual(['Luis']);
+      game.stopWaitingFor('Ana', 'Luis', LATER, { closing: true });
 
       expect(game.closing).toEqual({ at: LATER, by: 'everyone' });
     });

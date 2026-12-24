@@ -75,7 +75,7 @@ export function leagueDay(
     playingMemberIds: playing,
     at: answeredAt(10, 12),
   });
-  opened.close(answeredAt(10, 12), playing);
+  opened.close(answeredAt(10, 12), playing, [...playing, `${leagueId}-marta`]);
   return opened;
 }
 

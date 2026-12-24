@@ -324,8 +324,8 @@ export class League {
 
   /**
    * The members who play a daily dilemma of that day: not those taken out, nor those who have not
-   * answered for 7 days, counting from the day they joined if they never did, nor those who rest,
-   * unless they are among those who had answered that dilemma.
+   * answered for 7 days, counting from the day they joined if they never did, nor those who joined
+   * after that day, nor those who rest, unless they are among those who had answered that dilemma.
    */
   playingMemberIds(day: string, answeredMemberIds: readonly string[] = []): readonly string[] {
     return [...this.#members.values()]
@@ -333,6 +333,7 @@ export class League {
         (member) =>
           !member.takenOut &&
           !isInactive(member, day, this.#timeZone) &&
+          dayOf(member.joinedAt, this.#timeZone) <= day &&
           (!member.resting || answeredMemberIds.includes(member.id)),
       )
       .map(({ id }) => id);

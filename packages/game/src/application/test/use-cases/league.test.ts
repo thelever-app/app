@@ -972,6 +972,32 @@ describe('a league', () => {
       expect(home).toMatchObject({ resting: false, today: [{ missing: 2 }] });
     });
 
+    it('still did not answer the day that had closed, unlike who joins once it has', async () => {
+      const { answer, clock, get, join, losDelInsti, rest } = arrange();
+      const leagueId = await losDelInsti();
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      await rest.execute({ leagueId, identity: 'luis-device' });
+      await answer.execute({
+        leagueId,
+        identity: 'ana-device',
+        ambience: 'classic',
+        optionId: 'b',
+        votePredictions: [{ playerId: Marta!, vote: 'a' }],
+      });
+      clock.advance(14 * HOUR_MS);
+      await join.execute({ leagueId, identity: 'pablo-device', nickname: 'Pablo', avatar: AVATAR });
+      const seen = () => get.execute({ leagueId, identity: 'ana-device', language: 'es' });
+      const closed = (await seen()).previous[0];
+
+      await rest.execute({ leagueId, identity: 'marta-device' });
+
+      const { previous } = await seen();
+      expect(closed?.votes).toEqual([{ memberId: Ana, vote: 'b' }]);
+      expect(closed?.didNotAnswer).toEqual([Marta]);
+      expect(closed?.didNotAnswer).not.toContain(Luis);
+      expect(previous[0]?.didNotAnswer).toEqual([Marta]);
+    });
+
     it('comes back by answering, without a prediction of anyone who rests', async () => {
       const { answer, get, losDelInsti, rest } = arrange();
       const leagueId = await losDelInsti();

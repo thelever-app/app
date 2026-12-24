@@ -8,6 +8,7 @@ import { DilemmaNotRevealedError } from '../errors/dilemma-not-revealed.error.ts
 import { DilemmaOutOfOrderError } from '../errors/dilemma-out-of-order.error.ts';
 import { DilemmaSkippedError } from '../errors/dilemma-skipped.error.ts';
 import { CannotStopWaitingError } from '../errors/cannot-stop-waiting.error.ts';
+import { ClosesTheSentGameError } from '../errors/closes-the-sent-game.error.ts';
 import { InvalidGameNameError } from '../errors/invalid-game-name.error.ts';
 import { InvalidRoomSettingError } from '../errors/invalid-room-setting.error.ts';
 import { NicknameInPlayError } from '../errors/nickname-in-play.error.ts';
@@ -587,14 +588,20 @@ export class SentGame {
   /**
    * The sender stops waiting for a member still missing, while it is open (glossary, «Dejar de
    * esperar»): what they answered stays and what they did not counts as did not vote, unless they
-   * play again. If nobody else was missing, it closes.
+   * play again. If nobody else was missing, it closes, and so only if the sender knows it does.
    */
-  stopWaitingFor(senderId: string, memberId: string, at: Date): void {
+  stopWaitingFor(
+    senderId: string,
+    memberId: string,
+    at: Date,
+    { closing = false }: { readonly closing?: boolean } = {},
+  ): void {
     this.#ensureOpen(at);
     this.#ensureSender(senderId);
     if (memberId === this.#senderId || this.hasFinished(memberId)) {
       throw new CannotStopWaitingError(memberId);
     }
+    if (!closing && this.missingMemberIds.length === 1) throw new ClosesTheSentGameError(memberId);
     const member = this.#stateOf(memberId);
     member.sittingOut = true;
     member.stoppedWaiting = true;

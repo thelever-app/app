@@ -911,7 +911,7 @@ describe('Managing a sent game', () => {
     await arranged.claim.execute({ identity: 'TestLuisIdentity', sentGameId, memberId: luis });
     const seenBy = (identity: string) =>
       arranged.get.execute({ identity, sentGameId, language: 'es' });
-    const manage = { identity: 'TestAnaIdentity', sentGameId, memberId: luis };
+    const manage = { identity: 'TestAnaIdentity', sentGameId, memberId: luis, closing: false };
 
     await arranged.stopWaiting.execute(manage);
 

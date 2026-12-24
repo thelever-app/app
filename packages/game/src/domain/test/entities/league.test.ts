@@ -301,6 +301,7 @@ describe('a league', () => {
 
       expect(league.playingMemberIds('2026-12-13')).toEqual(['ana']);
       expect(league.playingMemberIds('2026-12-14')).toEqual([]);
+      expect(league.playingMemberIds('2026-12-06')).toEqual([]);
     });
   });
 

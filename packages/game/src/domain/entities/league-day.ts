@@ -34,6 +34,8 @@ export interface LeagueDayReveal {
   readonly votePredictions: readonly ({ readonly memberId: string } & VotePrediction)[];
   /** So far while open, with the votes the member sees; those it kept once closed. */
   readonly points: readonly { readonly memberId: string; readonly points: number }[];
+  /** Once closed, who played that day and did not answer. */
+  readonly didNotAnswer: readonly string[];
 }
 
 /**
@@ -68,6 +70,8 @@ export interface LeagueDaySnapshot {
   readonly points: readonly { readonly memberId: string; readonly points: number }[] | null;
   /** What the titles of the week count, kept with the points; null until it closes. */
   readonly tally: LeagueDayTally | null;
+  /** Who played and had not answered when it closed, until its answers are forgotten. */
+  readonly didNotAnswer: readonly string[];
   /** The members who reported its dilemma, in the order they did. */
   readonly reportedBy: readonly string[];
   readonly version: number;
@@ -91,6 +95,7 @@ export class LeagueDay {
   #closedAt: Date | null = null;
   #points: Map<string, number> | null = null;
   #tally: LeagueDayTally | null = null;
+  readonly #didNotAnswer = new Set<string>();
   readonly #reportedBy = new Set<string>();
   /** Goes up with every change, so two devices that answer at once do not overwrite each other. */
   #version = 0;
@@ -141,6 +146,7 @@ export class LeagueDay {
     day.#points =
       snapshot.points && new Map(snapshot.points.map(({ memberId, points }) => [memberId, points]));
     day.#tally = snapshot.tally && copyOfTally(snapshot.tally);
+    for (const memberId of snapshot.didNotAnswer) day.#didNotAnswer.add(memberId);
     for (const memberId of snapshot.reportedBy) day.#reportedBy.add(memberId);
     day.#version = snapshot.version;
     return day;
@@ -297,6 +303,7 @@ export class LeagueDay {
           votePredictions.map((prediction) => ({ memberId: id, ...prediction })),
         ),
         points: [...(this.#points ?? [])].map(([id, points]) => ({ memberId: id, points })),
+        didNotAnswer: [...this.#didNotAnswer],
       };
     }
     const own = this.#answers.get(memberId);
@@ -319,6 +326,7 @@ export class LeagueDay {
           0,
         ),
       })),
+      didNotAnswer: [],
     };
   }
 
@@ -331,10 +339,17 @@ export class LeagueDay {
    * Closes it and keeps the points of each member in the league who answered: those of the
    * predictions they got right about the votes of the others in the league, with what the titles of
    * the week count. Whoever is not in the league when it closes does not count, though their answer
-   * is kept.
+   * is kept. It also keeps who played and did not answer.
    */
-  close(at: Date, memberIdsInTheLeague: readonly string[]): void {
+  close(
+    at: Date,
+    memberIdsInTheLeague: readonly string[],
+    playingMemberIds: readonly string[],
+  ): void {
     if (this.#closedAt !== null) return;
+    for (const memberId of playingMemberIds) {
+      if (!this.#answers.has(memberId)) this.#didNotAnswer.add(memberId);
+    }
     const counted = [...this.#answers.values()].filter(({ memberId }) =>
       memberIdsInTheLeague.includes(memberId),
     );
@@ -406,6 +421,7 @@ export class LeagueDay {
       });
     }
     this.#points?.delete(memberId);
+    this.#didNotAnswer.delete(memberId);
     if (this.#tally) {
       this.#tally = {
         votes: this.#tally.votes.filter((vote) => vote.memberId !== memberId),
@@ -418,10 +434,15 @@ export class LeagueDay {
     this.#version++;
   }
 
-  /** Forgets every answer and who reported, a day after it closed; the points and the tally stay. */
+  /**
+   * Forgets every answer, who did not answer and who reported, a day after it closed; the points and
+   * the tally stay.
+   */
   forgetAnswers(): void {
-    if (this.#answers.size === 0 && this.#reportedBy.size === 0) return;
+    const kept = this.#answers.size + this.#didNotAnswer.size + this.#reportedBy.size;
+    if (kept === 0) return;
     this.#answers.clear();
+    this.#didNotAnswer.clear();
     this.#reportedBy.clear();
     this.#version++;
   }
@@ -441,6 +462,7 @@ export class LeagueDay {
           .map(([memberId, points]) => ({ memberId, points }))
           .sort((a, b) => a.memberId.localeCompare(b.memberId)),
       tally: this.#tally && copyOfTally(this.#tally),
+      didNotAnswer: [...this.#didNotAnswer],
       reportedBy: [...this.#reportedBy],
       version: this.#version,
     };

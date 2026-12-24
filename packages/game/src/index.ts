@@ -425,6 +425,7 @@ export { TooManyMembersError } from './domain/errors/too-many-members.error.ts';
 export { MemberClaimedError } from './domain/errors/member-claimed.error.ts';
 export { NicknameInPlayError } from './domain/errors/nickname-in-play.error.ts';
 export { CannotStopWaitingError } from './domain/errors/cannot-stop-waiting.error.ts';
+export { ClosesTheSentGameError } from './domain/errors/closes-the-sent-game.error.ts';
 export { InvalidGameNameError } from './domain/errors/invalid-game-name.error.ts';
 export { NotTheSenderError } from './domain/errors/not-the-sender.error.ts';
 export { SomeoneElseAnsweredError } from './domain/errors/someone-else-answered.error.ts';
@@ -461,6 +462,7 @@ export { SitOutUseCase, type SitOutInput } from './application/use-cases/sit-out
 export {
   StopWaitingUseCase,
   type ManageSentGameMemberInput,
+  type StopWaitingInput,
 } from './application/use-cases/stop-waiting.use-case.ts';
 export { WaitAgainUseCase } from './application/use-cases/wait-again.use-case.ts';
 export {

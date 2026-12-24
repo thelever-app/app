@@ -29,6 +29,8 @@ export interface LeagueDayRevealView {
   readonly votes: readonly { readonly memberId: string; readonly vote: string }[];
   readonly votePredictions: readonly ({ readonly memberId: string } & VotePrediction)[];
   readonly points: readonly { readonly memberId: string; readonly points: number }[];
+  /** Once closed, the members in the league who played that day and did not answer. */
+  readonly didNotAnswer: readonly string[];
   /** Whether the device has ever liked its dilemma. */
   readonly youLiked: boolean;
 }
@@ -262,6 +264,7 @@ export class GetLeagueUseCase {
         order.includes(playerId),
       ),
       points: inTheLeague(reveal.points),
+      didNotAnswer: order.filter((id) => reveal.didNotAnswer.includes(id)),
       youLiked: await this.#likes.hasLiked(identity, day.dilemma.dilemmaId, day.dilemma.version),
     };
   }
