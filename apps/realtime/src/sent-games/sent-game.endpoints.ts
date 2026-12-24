@@ -34,6 +34,7 @@ import {
   ShareSentGameRequestDto,
   SkipSentDilemmaRequestDto,
   YourSentGamesResponseDto,
+  StopWaitingRequestDto,
 } from '@thelever-app/protocol';
 import type { Request, Response } from 'express';
 import { identityOf } from '../http/authentication.ts';
@@ -395,11 +396,13 @@ export class StopWaitingEndpoint implements HttpEndpoint {
   }
 
   async handle(req: Request, res: Response): Promise<void> {
+    const { closing } = parseBody(StopWaitingRequestDto, req.body);
     await this.#runCommand(() =>
       this.#stopWaiting.execute({
         identity: identityOf(res),
         sentGameId: String(req.params.sentGameId),
         memberId: String(req.params.memberId),
+        closing,
       }),
     );
     instruments().sentGames.add(1, { fact: 'stopped-waiting' });

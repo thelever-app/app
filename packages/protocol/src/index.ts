@@ -140,6 +140,7 @@ export {
   YourSentGamesResponseDto,
   SentGameQueryDto,
   ClaimNicknameRequestDto,
+  StopWaitingRequestDto,
   AnswerSentDilemmaRequestDto,
   ReportSentDilemmaRequestDto,
   SkipSentDilemmaRequestDto,

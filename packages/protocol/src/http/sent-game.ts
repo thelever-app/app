@@ -375,6 +375,12 @@ export const ClaimNicknameRequestDto = z.strictObject({
   avatar: AvatarDto.optional(),
 });
 
+/** POST /sent-games/:sentGameId/members/:memberId/stop-waiting: the sender stops waiting for them. */
+export const StopWaitingRequestDto = z.strictObject({
+  /** Whether the sender confirmed that it closes the game, as nobody else is missing. */
+  closing: z.boolean(),
+});
+
 /** PUT /sent-games/:sentGameId/answers/:dilemmaId: a complete answer, or a change to one. */
 export const AnswerSentDilemmaRequestDto = z.strictObject({
   /** Null for the person in the gap, who does not vote the dilemma about them. */
@@ -416,6 +422,7 @@ export type GoOnTomorrowResponseDto = z.infer<typeof GoOnTomorrowResponseDto>;
 export type SentGameDto = z.infer<typeof SentGameDto>;
 export type SentGamePreviewResponseDto = z.infer<typeof SentGamePreviewResponseDto>;
 export type YourSentGamesResponseDto = z.infer<typeof YourSentGamesResponseDto>;
+export type StopWaitingRequestDto = z.infer<typeof StopWaitingRequestDto>;
 export type AnswerSentDilemmaRequestDto = z.infer<typeof AnswerSentDilemmaRequestDto>;
 export type ReportSentDilemmaRequestDto = z.infer<typeof ReportSentDilemmaRequestDto>;
 export type SkipSentDilemmaRequestDto = z.infer<typeof SkipSentDilemmaRequestDto>;

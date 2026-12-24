@@ -311,18 +311,23 @@ describe('GET /sent/:sentGameId', () => {
       .set('Authorization', bearer('luis'))
       .send({});
 
+    const unsaid = await request(server)
+      .post(`/sent-games/${sentGameId}/members/${luis.memberId}/stop-waiting`)
+      .set('Authorization', bearer('ana'));
     const luisCloses = await request(server)
       .post(`/sent-games/${sentGameId}/close`)
       .set('Authorization', bearer('luis'));
     const stopWaiting = await request(server)
       .post(`/sent-games/${sentGameId}/members/${luis.memberId}/stop-waiting`)
-      .set('Authorization', bearer('ana'));
+      .set('Authorization', bearer('ana'))
+      .send({ closing: false });
     const stopped = await request(server)
       .get(`/sent-games/${sentGameId}?language=es`)
       .set('Authorization', bearer('luis'));
     const again = await request(server)
       .post(`/sent-games/${sentGameId}/members/${luis.memberId}/stop-waiting`)
-      .set('Authorization', bearer('ana'));
+      .set('Authorization', bearer('ana'))
+      .send({ closing: false });
     const waitAgain = await request(server)
       .post(`/sent-games/${sentGameId}/members/${luis.memberId}/wait-again`)
       .set('Authorization', bearer('ana'));
@@ -336,6 +341,7 @@ describe('GET /sent/:sentGameId', () => {
       .get(`/sent-games/${sentGameId}?language=es`)
       .set('Authorization', bearer('ana'));
 
+    expect(unsaid.status).toBe(400);
     expect(luisCloses.status).toBe(409);
     expect(luisCloses.body).toEqual({ code: 'not-the-sender' });
     expect(stopWaiting.status).toBe(204);

@@ -564,6 +564,7 @@ export const ErrorCodeDto = z.enum([
   'nickname-in-play',
   'not-the-sender',
   'cannot-stop-waiting',
+  'closes-the-game',
   'someone-else-answered',
   'invalid-game-name',
   'nothing-left-to-play',
