@@ -92,7 +92,7 @@ export const terms: OwnPage = {
     {
       heading: 'Llei aplicable',
       paragraphs: [
-        'Aquestes condicions es regeixen per la llei espanyola. Si ets consumidor, pots reclamar davant dels tribunals del teu domicili i conserves la protecció de les normes de consum del teu país. Versió 4.',
+        'Aquestes condicions es regeixen per la llei espanyola. Si ets consumidor, pots reclamar davant dels tribunals del teu domicili i conserves la protecció de les normes de consum del teu país. Versió 5.',
       ],
     },
   ],
@@ -168,7 +168,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Decisions automàtiques',
       paragraphs: [
         'L’app no et deixa jugar si l’edat que declares no arriba a la mínima de la teva regió o si ets en un país on no està disponible. Si creus que és un error, escriu-nos i ho revisarà una persona.',
-        'El filtre automàtic revisa cada dilema que escrius abans de desar-lo, i una altra vegada si el publiques, i el pot rebutjar si incompleix les normes de les condicions d’ús. Et diu en aquell moment la norma i els fets, i si té dubtes decideix una persona del nostre equip. La decisió només afecta aquest dilema. Si no hi estàs d’acord, escriu-nos i la revisarà una persona. Que un dilema publicat entri al catàleg o torni a ser privat ho decideix un càlcul automàtic, amb quantes persones hi han jugat i quantes li han donat «Bon dilema».',
+        'El filtre automàtic revisa cada dilema que escrius abans de desar-lo, i una altra vegada si el publiques, i el pot rebutjar si incompleix les normes de les condicions d’ús. Et diu en aquell moment la norma i els fets, i si té dubtes decideix una persona del nostre equip. La decisió només afecta aquest dilema. Si no hi estàs d’acord, escriu-nos i la revisarà una persona. Que un dilema publicat entri al catàleg ho decideix un càlcul automàtic, amb quantes persones hi han jugat i quantes li han donat «Bon dilema».',
         'No prenem cap altra decisió automàtica sobre tu.',
       ],
     },

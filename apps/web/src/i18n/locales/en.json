@@ -2060,7 +2060,7 @@
     },
     "published": {
       "exploringTitle": "Published!",
-      "exploringText": "It starts coming up in some games. Once {{players}} people have played it, it will enter the catalogue if they liked it.",
+      "exploringText": "It starts coming up in some games. From {{players}} people on, it will enter the catalogue once it’s been liked enough.",
       "reviewTitle": "The team will review it",
       "reviewText": "A person will look at it before publishing it. It usually takes a few days and we’ll write to you when they decide. Meanwhile, you can keep playing it with your group.",
       "rejectedBadge": "Not published",

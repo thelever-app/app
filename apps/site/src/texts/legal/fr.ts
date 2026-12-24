@@ -92,7 +92,7 @@ export const terms: OwnPage = {
     {
       heading: 'Droit applicable',
       paragraphs: [
-        'Ces conditions sont régies par le droit espagnol. Si tu es consommateur, tu peux saisir les tribunaux de ton domicile et tu conserves la protection du droit de la consommation de ton pays. Version 4.',
+        'Ces conditions sont régies par le droit espagnol. Si tu es consommateur, tu peux saisir les tribunaux de ton domicile et tu conserves la protection du droit de la consommation de ton pays. Version 5.',
       ],
     },
   ],
@@ -168,7 +168,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Décisions automatisées',
       paragraphs: [
         'L’app ne te laisse pas jouer si l’âge que tu déclares n’atteint pas le minimum de ta région ou si tu es dans un pays où elle n’est pas disponible. Si tu penses que c’est une erreur, écris-nous et une personne l’examinera.',
-        'Le filtre automatique examine chaque dilemme que tu écris avant de l’enregistrer, et à nouveau si tu le publies, et peut le rejeter s’il enfreint les règles des conditions d’utilisation. Il te dit sur le moment la règle et les faits, et s’il a des doutes, une personne de notre équipe décide. La décision ne concerne que ce dilemme. Si tu n’es pas d’accord, écris-nous et une personne l’examinera. L’entrée d’un dilemme publié au catalogue ou son retour en privé dépend d’un calcul automatique, à partir du nombre de personnes qui y ont joué et de celles qui lui ont donné un « Bon dilemme ».',
+        'Le filtre automatique examine chaque dilemme que tu écris avant de l’enregistrer, et à nouveau si tu le publies, et peut le rejeter s’il enfreint les règles des conditions d’utilisation. Il te dit sur le moment la règle et les faits, et s’il a des doutes, une personne de notre équipe décide. La décision ne concerne que ce dilemme. Si tu n’es pas d’accord, écris-nous et une personne l’examinera. L’entrée d’un dilemme publié au catalogue dépend d’un calcul automatique, à partir du nombre de personnes qui y ont joué et de celles qui lui ont donné un « Bon dilemme ».',
         'Nous ne prenons aucune autre décision automatisée à ton sujet.',
       ],
     },

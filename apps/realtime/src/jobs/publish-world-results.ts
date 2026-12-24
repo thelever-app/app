@@ -16,9 +16,8 @@ import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
 // of every dilemma the app shows is the one of that moment until the next day, so nobody can tell
 // a vote from the next one by watching the counts. Then it evaluates the dilemmas in exploration,
 // each in a transaction of its own: one enough players have played and like enters the catalog, and
-// the rest stay in exploration. It ends with an error if either failed, so
-// the alert of the job fires: the results of the day before stay, and the next run evaluates the
-// dilemmas again.
+// the rest stay in exploration. It ends with an error if either failed, so the alert of the job
+// fires: the results of the day before stay, and the next run evaluates the dilemmas again.
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error('FIREBASE_PROJECT_ID is not set');
 const logger = new CloudLoggingLogger({ projectId });

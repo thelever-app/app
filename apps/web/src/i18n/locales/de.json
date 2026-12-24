@@ -2060,7 +2060,7 @@
     },
     "published": {
       "exploringTitle": "Veröffentlicht!",
-      "exploringText": "Es kommt jetzt in einigen Spielen vor. Wenn es {{players}} Personen gespielt haben, kommt es in den Katalog, falls es gefallen hat.",
+      "exploringText": "Es kommt jetzt in einigen Spielen vor. Ab {{players}} Personen kommt es in den Katalog, sobald es genug gefallen hat.",
       "reviewTitle": "Das Team prüft es",
       "reviewText": "Eine Person sieht es sich vor der Veröffentlichung an. Das dauert meist ein paar Tage, und wir schreiben dir, wenn entschieden ist. Bis dahin kannst du es mit deiner Gruppe weiter spielen.",
       "rejectedBadge": "Nicht veröffentlicht",

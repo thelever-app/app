@@ -622,7 +622,7 @@ function PublicStatistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto 
   );
 }
 
-/** How many people have played it, of those it takes to decide whether it enters the catalog. */
+/** How many people have played it, of those it takes before it can enter the catalog. */
 function Exploration({ players, needed }: NonNullable<MyDilemmaResponseDto['exploration']>) {
   const { t } = useTranslation();
   const share = Math.min(100, (players / needed) * 100);

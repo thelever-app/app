@@ -92,7 +92,7 @@ export const terms: OwnPage = {
     {
       heading: 'Anwendbares Recht',
       paragraphs: [
-        'Diese Bedingungen unterliegen spanischem Recht. Als Verbraucherin oder Verbraucher kannst du vor den Gerichten deines Wohnorts klagen und behältst den Schutz des Verbraucherrechts deines Landes. Version 4.',
+        'Diese Bedingungen unterliegen spanischem Recht. Als Verbraucherin oder Verbraucher kannst du vor den Gerichten deines Wohnorts klagen und behältst den Schutz des Verbraucherrechts deines Landes. Version 5.',
       ],
     },
   ],
@@ -168,7 +168,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Automatisierte Entscheidungen',
       paragraphs: [
         'Die App lässt dich nicht spielen, wenn das Alter, das du angibst, das Mindestalter deiner Region nicht erreicht oder wenn du in einem Land bist, in dem sie nicht verfügbar ist. Wenn du glaubst, dass das ein Fehler ist, schreib uns, und ein Mensch prüft es.',
-        'Der automatische Filter prüft jedes Dilemma, das du schreibst, bevor es gespeichert wird, und noch einmal, wenn du es veröffentlichst, und kann es ablehnen, wenn es gegen die Regeln der Nutzungsbedingungen verstößt. Er nennt dir in diesem Moment die Regel und die Tatsachen, und wenn er Zweifel hat, entscheidet eine Person aus unserem Team. Die Entscheidung betrifft nur dieses Dilemma. Wenn du nicht einverstanden bist, schreib uns, und ein Mensch prüft sie. Ob ein veröffentlichtes Dilemma in den Katalog kommt oder wieder privat wird, entscheidet eine automatische Berechnung danach, wie viele Personen es gespielt und wie viele ihm „Gutes Dilemma“ gegeben haben.',
+        'Der automatische Filter prüft jedes Dilemma, das du schreibst, bevor es gespeichert wird, und noch einmal, wenn du es veröffentlichst, und kann es ablehnen, wenn es gegen die Regeln der Nutzungsbedingungen verstößt. Er nennt dir in diesem Moment die Regel und die Tatsachen, und wenn er Zweifel hat, entscheidet eine Person aus unserem Team. Die Entscheidung betrifft nur dieses Dilemma. Wenn du nicht einverstanden bist, schreib uns, und ein Mensch prüft sie. Ob ein veröffentlichtes Dilemma in den Katalog kommt, entscheidet eine automatische Berechnung danach, wie viele Personen es gespielt und wie viele ihm „Gutes Dilemma“ gegeben haben.',
         'Wir treffen keine andere automatisierte Entscheidung über dich.',
       ],
     },

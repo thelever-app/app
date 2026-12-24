@@ -92,7 +92,7 @@ export const terms: OwnPage = {
     {
       heading: 'Legge applicabile',
       paragraphs: [
-        'Queste condizioni sono regolate dalla legge spagnola. Se sei un consumatore, puoi agire davanti ai tribunali del tuo domicilio e conservi la tutela delle norme sui consumatori del tuo paese. Versione 4.',
+        'Queste condizioni sono regolate dalla legge spagnola. Se sei un consumatore, puoi agire davanti ai tribunali del tuo domicilio e conservi la tutela delle norme sui consumatori del tuo paese. Versione 5.',
       ],
     },
   ],
@@ -168,7 +168,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Decisioni automatizzate',
       paragraphs: [
         'L’app non ti lascia giocare se l’età che dichiari non raggiunge la minima della tua regione o se sei in un paese in cui non è disponibile. Se pensi che sia un errore, scrivici e lo esaminerà una persona.',
-        'Il filtro automatico esamina ogni dilemma che scrivi prima di salvarlo, e di nuovo se lo pubblichi, e può rifiutarlo se viola le regole delle condizioni d’uso. Ti dice in quel momento la regola e i fatti, e se ha dubbi decide una persona del nostro team. La decisione riguarda solo quel dilemma. Se non sei d’accordo, scrivici e la esaminerà una persona. Che un dilemma pubblicato entri nel catalogo o torni privato lo decide un calcolo automatico, in base a quante persone l’hanno giocato e quante gli hanno dato «Bel dilemma».',
+        'Il filtro automatico esamina ogni dilemma che scrivi prima di salvarlo, e di nuovo se lo pubblichi, e può rifiutarlo se viola le regole delle condizioni d’uso. Ti dice in quel momento la regola e i fatti, e se ha dubbi decide una persona del nostro team. La decisione riguarda solo quel dilemma. Se non sei d’accordo, scrivici e la esaminerà una persona. Che un dilemma pubblicato entri nel catalogo lo decide un calcolo automatico, in base a quante persone l’hanno giocato e quante gli hanno dato «Bel dilemma».',
         'Non prendiamo nessun’altra decisione automatizzata su di te.',
       ],
     },

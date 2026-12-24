@@ -92,7 +92,7 @@ export const terms: OwnPage = {
     {
       heading: 'Ley aplicable',
       paragraphs: [
-        'Estas condiciones se rigen por la ley española. Si eres consumidor, puedes reclamar ante los tribunales de tu domicilio y conservas la protección de las normas de consumo de tu país. Versión 4.',
+        'Estas condiciones se rigen por la ley española. Si eres consumidor, puedes reclamar ante los tribunales de tu domicilio y conservas la protección de las normas de consumo de tu país. Versión 5.',
       ],
     },
   ],
@@ -168,7 +168,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Decisiones automáticas',
       paragraphs: [
         'La app no te deja jugar si la edad que declaras no llega a la mínima de tu región o si estás en un país donde no está disponible. Si crees que es un error, escríbenos y lo revisará una persona.',
-        'El filtro automático revisa cada dilema que escribes antes de guardarlo, y otra vez si lo publicas, y puede rechazarlo si incumple las normas de las condiciones de uso. Te dice en ese momento la norma y los hechos, y si tiene dudas decide una persona de nuestro equipo. La decisión solo afecta a ese dilema. Si no estás de acuerdo, escríbenos y la revisará una persona. Que un dilema publicado entre en el catálogo o vuelva a ser privado lo decide un cálculo automático, con cuántas personas lo han jugado y cuántas le dieron «Buen dilema».',
+        'El filtro automático revisa cada dilema que escribes antes de guardarlo, y otra vez si lo publicas, y puede rechazarlo si incumple las normas de las condiciones de uso. Te dice en ese momento la norma y los hechos, y si tiene dudas decide una persona de nuestro equipo. La decisión solo afecta a ese dilema. Si no estás de acuerdo, escríbenos y la revisará una persona. Que un dilema publicado entre en el catálogo lo decide un cálculo automático, con cuántas personas lo han jugado y cuántas le dieron «Buen dilema».',
         'No tomamos ninguna otra decisión automática sobre ti.',
       ],
     },

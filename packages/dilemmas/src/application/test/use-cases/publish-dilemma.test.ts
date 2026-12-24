@@ -671,6 +671,21 @@ describe('EvaluateExplorationUseCase', () => {
     expect((await context.repository.findById(dilemmaId))?.status).toBe('in-catalog');
   });
 
+  it('should evaluate one without its author as any other', async () => {
+    // Arrange
+    const context = setUp();
+    const dilemmaId = await published(context);
+    await play(context, dilemmaId, 50, 0);
+    await context.remove.deleteAllOf('TestAna');
+
+    // Act & Assert
+    await context.evaluate.execute();
+    expect((await context.repository.findById(dilemmaId))?.status).toBe('in-exploration');
+    await play(context, dilemmaId, 50, 50);
+    await context.evaluate.execute();
+    expect((await context.repository.findById(dilemmaId))?.status).toBe('in-catalog');
+  });
+
   it('should leave for the next time one its creator changes meanwhile, and evaluate the rest', async () => {
     // Arrange
     const context = setUp();

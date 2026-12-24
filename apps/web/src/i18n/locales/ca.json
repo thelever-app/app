@@ -2135,7 +2135,7 @@
     },
     "published": {
       "exploringTitle": "Publicat!",
-      "exploringText": "Comença a sortir en algunes partides. Quan l’hagin jugat {{players}} persones, entrarà al catàleg si ha agradat.",
+      "exploringText": "Comença a sortir en algunes partides. A partir de {{players}} persones, entrarà al catàleg quan hagi agradat prou.",
       "reviewTitle": "El revisarà l’equip",
       "reviewText": "Una persona el mirarà abans de publicar-lo. Sol trigar uns quants dies i t’escriurem quan ho decideixi. Mentrestant, el pots continuar jugant amb el teu grup.",
       "rejectedBadge": "No publicat",

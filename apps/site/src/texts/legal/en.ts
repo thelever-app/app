@@ -91,7 +91,7 @@ export const terms: OwnPage = {
     {
       heading: 'Governing law',
       paragraphs: [
-        'These terms are governed by Spanish law. If you are a consumer, you can bring a claim before the courts where you live and you keep the protection of the consumer law of your country. Version 4.',
+        'These terms are governed by Spanish law. If you are a consumer, you can bring a claim before the courts where you live and you keep the protection of the consumer law of your country. Version 5.',
       ],
     },
   ],
@@ -167,7 +167,7 @@ export const appPrivacy: OwnPage = {
       heading: 'Automated decisions',
       paragraphs: [
         'The app does not let you play if the age you declare does not reach the minimum of your region or if you are in a country where it is not available. If you think it is a mistake, write to us and a person will review it.',
-        'The automatic filter reviews each dilemma you write before saving it, and again if you publish it, and may reject it if it breaches the rules of the terms of use. It tells you at that moment the rule and the facts, and if it is unsure a person on our team decides. The decision only affects that dilemma. If you disagree, write to us and a person will review it. Whether a published dilemma enters the catalogue or goes back to being private is decided by an automatic calculation, from how many people have played it and how many gave it a “Good dilemma”.',
+        'The automatic filter reviews each dilemma you write before saving it, and again if you publish it, and may reject it if it breaches the rules of the terms of use. It tells you at that moment the rule and the facts, and if it is unsure a person on our team decides. The decision only affects that dilemma. If you disagree, write to us and a person will review it. Whether a published dilemma enters the catalogue is decided by an automatic calculation, from how many people have played it and how many gave it a “Good dilemma”.',
         'We take no other automated decision about you.',
       ],
     },

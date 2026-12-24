@@ -2135,7 +2135,7 @@
     },
     "published": {
       "exploringTitle": "Publicado!",
-      "exploringText": "Começa a sair em alguns jogos. Quando {{players}} pessoas o tiverem jogado, entra no catálogo se tiver agradado.",
+      "exploringText": "Começa a sair em alguns jogos. A partir de {{players}} pessoas, entra no catálogo quando tiver agradado o suficiente.",
       "reviewTitle": "A equipa vai revê-lo",
       "reviewText": "Uma pessoa vai vê-lo antes de o publicar. Costuma demorar alguns dias e vamos escrever-te quando decidir. Entretanto, podes continuar a jogá-lo com o teu grupo.",
       "rejectedBadge": "Não publicado",

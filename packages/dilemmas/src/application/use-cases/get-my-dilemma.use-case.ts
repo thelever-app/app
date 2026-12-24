@@ -141,7 +141,7 @@ export class GetMyDilemmaUseCase {
   readonly #worldResults: WorldResultRepository;
   readonly #explorationPlayers: number;
 
-  /** `explorationPlayers`: how many players have to play a dilemma before its exploration ends. */
+  /** `explorationPlayers`: how many players have to play a dilemma before it is evaluated. */
   constructor(
     repository: DilemmaRepository,
     played: PlayedDilemmas,

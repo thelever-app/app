@@ -2135,7 +2135,7 @@
     },
     "published": {
       "exploringTitle": "Pubblicato!",
-      "exploringText": "Comincia a uscire in alcune partite. Quando l’avranno giocato {{players}} persone, entrerà nel catalogo se è piaciuto.",
+      "exploringText": "Comincia a uscire in alcune partite. Da {{players}} persone in poi, entrerà nel catalogo quando sarà piaciuto abbastanza.",
       "reviewTitle": "Lo revisionerà il team",
       "reviewText": "Una persona lo guarderà prima di pubblicarlo. Di solito ci vogliono alcuni giorni e ti scriveremo quando avrà deciso. Nel frattempo puoi continuare a giocarlo con il tuo gruppo.",
       "rejectedBadge": "Non pubblicato",
