@@ -581,6 +581,8 @@ export interface Database {
     dilemma_version: number;
     option_ids: string[];
     closed_at: Date | null;
+    /** Who played and had not answered when it closed. */
+    did_not_answer: string[];
     version: number;
   };
   league_day_answers: {

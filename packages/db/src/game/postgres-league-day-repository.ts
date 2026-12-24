@@ -171,6 +171,7 @@ async function withWhatHangs(
                 points: got,
               })),
             },
+      didNotAnswer: row.did_not_answer,
       reportedBy: reports
         .filter((report) => report.day === row.day && report.ambience === row.ambience)
         .map(({ member_id }) => member_id),
@@ -189,6 +190,7 @@ async function save(db: Transaction<GameTables>, snapshot: LeagueDaySnapshot): P
     dilemma_version: snapshot.dilemma.version,
     option_ids: [...snapshot.dilemma.optionIds],
     closed_at: snapshot.closedAt,
+    did_not_answer: [...snapshot.didNotAnswer],
     version: snapshot.version,
   };
   await db
