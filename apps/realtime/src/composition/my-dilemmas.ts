@@ -83,8 +83,8 @@ export const DAILY_PREVIEWS = 60;
 export const DAILY_SAVES = 20;
 
 /**
- * When a dilemma leaves the exploration (glossary, «Exploración») and what it takes to enter the
- * catalog: with 50 players, 16 likes given in games.
+ * What a dilemma in exploration (glossary, «Exploración») takes to enter the catalog: with 50
+ * players, 16 likes given in games.
  */
 export const EXPLORATION_RULES: ExplorationRules = {
   players: EXPLORATION_PLAYERS,

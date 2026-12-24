@@ -2000,7 +2000,7 @@
       "notPublishedTitle": "L’equip no l’ha publicat.",
       "notPublishedText": "Continua sent privat. Si l’edites, el pots tornar a publicar.",
       "explored": "L’han jugat {{players}} de {{needed}} persones",
-      "exploredHint": "Amb {{needed}} es decideix si ha agradat prou per entrar al catàleg.",
+      "exploredHint": "A partir de {{needed}} persones, entra al catàleg quan hagi agradat prou.",
       "translationInReview": "La traducció en {{language}} està en revisió. Sortirà en aquest idioma quan l’equip l’aprovi.",
       "translationRejected": "L’equip no ha aprovat la traducció en {{language}}. En aquest idioma es veu l’original.",
       "splitNote": "El repartiment només canvia cada {{step}} respostes noves. Només el veus tu.",

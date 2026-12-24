@@ -31,15 +31,13 @@ import {
   WithdrawWorldNicknameUseCase,
 } from '@thelever-app/dilemmas';
 import {
-  AnyDilemmaInPlayUseCase,
   CountDilemmaPlaysUseCase,
   CountLikesAndAnswersUseCase,
-  EmptyRoundsWithUseCase,
   ExportLikesUseCase,
   FindNicknameOfReferenceUseCase,
   WithdrawNicknameUseCase,
 } from '@thelever-app/game';
-import { GamePlayedDilemmas, GamePrivateDilemmaRounds } from '@thelever-app/integrations/dilemmas';
+import { GamePlayedDilemmas } from '@thelever-app/integrations/dilemmas';
 import { RoomNicknamesForModeration } from '@thelever-app/integrations/moderation';
 import {
   InMemoryIssueTracker,
@@ -235,6 +233,7 @@ import type {
 import {
   dilemmasForModeration,
   EXPLORATION_RULES,
+  leaveExploration,
   roomsForDilemmas,
   SCRIPT_OF_THE_TESTS,
   TRAIT_WORDS,
@@ -6214,7 +6213,6 @@ export class E2eDriver implements GameDriver {
     await this.#withDatabase(async (db) => {
       const plays = new PostgresDilemmaPlays(db);
       const likes = new PostgresDilemmaLikes(db);
-      const rooms = new PostgresRoomRepository(db, 'e2e-exploration');
       await new EvaluateExplorationUseCase({
         repository: new PostgresDilemmaRepository(db),
         played: new GamePlayedDilemmas(
@@ -6222,16 +6220,16 @@ export class E2eDriver implements GameDriver {
           new CountLikesAndAnswersUseCase(likes, plays),
           new ExportLikesUseCase(likes),
         ),
-        rounds: new GamePrivateDilemmaRounds(
-          new EmptyRoundsWithUseCase(rooms, new PostgresPlayerNotifier(db)),
-          new AnyDilemmaInPlayUseCase(rooms, new PostgresGameRepository(db), {
-            now: () => new Date(),
-          }),
-        ),
         rules: EXPLORATION_RULES,
         transaction: (work) => inTransaction(db, work),
       }).execute();
     });
+  }
+
+  async takeOutOfTheExploration(dilemmaId: string): Promise<void> {
+    await this.#withDatabase((db) =>
+      leaveExploration(new PostgresDilemmaRepository(db), dilemmaId),
+    );
   }
 
   /** «¿Guardar los cambios?», over the preview. */

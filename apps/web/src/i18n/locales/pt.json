@@ -2000,7 +2000,7 @@
       "notPublishedTitle": "A equipa não o publicou.",
       "notPublishedText": "Continua privado. Se o editares, podes publicá-lo outra vez.",
       "explored": "{{players}} de {{needed}} pessoas já o jogaram",
-      "exploredHint": "Com {{needed}} decide-se se agradou o suficiente para entrar no catálogo.",
+      "exploredHint": "A partir de {{needed}} pessoas, entra no catálogo quando tiver agradado o suficiente.",
       "translationInReview": "A tradução para {{language}} está em revisão. Vai sair nessa língua quando a equipa a aprovar.",
       "translationRejected": "A equipa não aprovou a tradução para {{language}}. Nessa língua vê-se o original.",
       "splitNote": "A distribuição só muda a cada {{step}} respostas novas. Só tu a vês.",

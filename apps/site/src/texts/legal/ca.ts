@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23 de desembre de 2026';
+const UPDATED = '24 de desembre de 2026';
 const COOKIES_UPDATED = '24 de desembre de 2026';
 const PRIVACY_UPDATED = '24 de desembre de 2026';
 
-/** The terms of use of the app, version 4, which the first access asks to accept. */
+/** The terms of use of the app, version 5, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Condicions d’ús',
   description:
@@ -37,7 +37,7 @@ export const terms: OwnPage = {
         'A cada sala, el grup respon els mateixos dilemes alhora i descobreix el resultat de cadascun. En una sala nominal, tothom veu què ha votat cadascú; en una sala anònima, només quants han triat cada opció. El que respons en una partida s’esborra abans de 24 hores des que es tanca la sala, excepte el que guarda el teu historial.',
         'Els dilemes poden tractar temes durs. Els dilemes +18 només es juguen en sales amb dilemes +18, on només poden entrar majors de 18 anys. Els dilemes compromesos, la resposta sincera dels quals et pot deixar en evidència davant d’algú de la sala, només es juguen en sales anònimes i si qui l’organitza els activa.',
         'Amb compte, pots escriure els teus propis dilemes. En crear-los són privats: només tu els poses a les rondes de les teves sales, i els jugadors d’aquestes sales els llegeixen en jugar-los. Abans de desar cada dilema, i cada vegada que el canvies, un filtre automàtic comprova que compleix les normes, i l’app el classifica (categoria, etiquetes, si és +18 i si és compromès) i el tradueix a tots els idiomes de l’app. Si el filtre té dubtes, una persona del nostre equip decideix abans que es pugui jugar. Si tens menys de 18 anys, no pots desar un dilema +18.',
-        'Si tens 18 anys o més, pots publicar un dilema teu al catàleg. En publicar-lo, el filtre el comprova una altra vegada en tots els idiomes, i el revisa una persona del nostre equip si el filtre té dubtes o si fa servir el buit d’«algú del grup». Un cop publicat, hi pot jugar gent de tot el món, sense que el catàleg digui qui el va escriure: primer surt en algunes partides i, quan hi han jugat 50 persones, entra al catàleg si ha agradat prou o torna a ser privat. Pots tornar a fer-lo privat o esborrar-lo quan vulguis. Si en canvies el text, la versió nova torna a passar pel mateix.',
+        'Si tens 18 anys o més, pots publicar un dilema teu al catàleg. En publicar-lo, el filtre el comprova una altra vegada en tots els idiomes, i el revisa una persona del nostre equip si el filtre té dubtes o si fa servir el buit d’«algú del grup». Un cop publicat, hi pot jugar gent de tot el món, sense que el catàleg digui qui el va escriure: primer surt en algunes partides i, a partir de 50 persones que hi han jugat, entra al catàleg quan ha agradat prou. Pots tornar a fer-lo privat o esborrar-lo quan vulguis. Si en canvies el text, la versió nova torna a passar pel mateix.',
       ],
     },
     {

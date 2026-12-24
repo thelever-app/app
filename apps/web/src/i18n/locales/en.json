@@ -1926,7 +1926,7 @@
       "notPublishedTitle": "The team hasn’t published it.",
       "notPublishedText": "It’s still private. If you edit it, you can publish it again.",
       "explored": "{{players}} of {{needed}} people have played it",
-      "exploredHint": "At {{needed}}, it’s decided whether people liked it enough to enter the catalogue.",
+      "exploredHint": "From {{needed}} people on, it enters the catalogue once it’s been liked enough.",
       "translationInReview": "The {{language}} translation is in review. It will come up in that language once the team approves it.",
       "translationRejected": "The team hasn’t approved the {{language}} translation. The original is shown in that language.",
       "splitNote": "The split only changes every {{step}} new answers. Only you can see it.",

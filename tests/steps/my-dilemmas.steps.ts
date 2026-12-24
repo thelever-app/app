@@ -1825,27 +1825,15 @@ Then('the dilemma enters the general catalog', async function (this: GameWorld) 
   assert.ok(await this.driver.dilemmaHasStatus(dilemmaId, 'in-catalog'));
 });
 
-Then(
-  'the dilemma is private again and only the player can put it in a round',
+Given(
+  'a dilemma of the player that stayed in exploration without enough likes',
   async function (this: GameWorld) {
-    const { dilemmaId, creator } = myDilemmaOf(this);
-    assert.equal((await detailOf(this)).visibility, 'private');
-    assert.equal(await canPutInARound(this, SOMEONE.anotherPlayer, dilemmaId), false);
-    assert.equal(await canPutInARound(this, creator, dilemmaId), true);
+    const dilemmaId = await publishesADilemma(this, this.player);
+    await this.driver.playedByOthers(dilemmaId, inTwoGames(50));
+    await this.driver.evaluateTheExploration();
+    await seenAs(this, 'in exploration');
   },
 );
-
-Then('it keeps its statistics', async function (this: GameWorld) {
-  const { games, answers, topReactions } = await detailOf(this);
-  assert.deepEqual(
-    { games, answers, topReactions },
-    {
-      games: before(this).games,
-      answers: before(this).answers,
-      topReactions: before(this).topReactions,
-    },
-  );
-});
 
 Then('the dilemma stays in exploration', async function (this: GameWorld) {
   await seenAs(this, 'in exploration');
@@ -1853,8 +1841,7 @@ Then('the dilemma stays in exploration', async function (this: GameWorld) {
 
 Given('a dilemma of the player that left the exploration', async function (this: GameWorld) {
   const dilemmaId = await publishesADilemma(this, this.player);
-  await this.driver.playedByOthers(dilemmaId, inTwoGames(50));
-  await this.driver.evaluateTheExploration();
+  await this.driver.takeOutOfTheExploration(dilemmaId);
   await seenAs(this, 'out of the catalog');
 });
 

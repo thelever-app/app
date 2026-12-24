@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23 dicembre 2026';
+const UPDATED = '24 dicembre 2026';
 const COOKIES_UPDATED = '24 dicembre 2026';
 const PRIVACY_UPDATED = '24 dicembre 2026';
 
-/** The terms of use of the app, version 4, which the first access asks to accept. */
+/** The terms of use of the app, version 5, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Condizioni d’uso',
   description:
@@ -37,7 +37,7 @@ export const terms: OwnPage = {
         'In ogni stanza, il gruppo risponde agli stessi dilemmi nello stesso momento e scopre il risultato di ciascuno. In una stanza nominale tutti vedono cosa ha votato ciascuno; in una stanza anonima solo quanti hanno scelto ogni opzione. Ciò che rispondi in una partita si cancella entro 24 ore dalla chiusura della stanza, salvo ciò che conserva la tua cronologia.',
         'I dilemmi possono trattare temi duri. I dilemmi +18 si giocano solo nelle stanze con dilemmi +18, dove possono entrare solo i maggiori di 18 anni. I dilemmi compromettenti, la cui risposta sincera può metterti in imbarazzo davanti a qualcuno della stanza, si giocano solo nelle stanze anonime e solo se chi organizza la stanza li attiva.',
         'Con un account, puoi scrivere i tuoi dilemmi. Quando li crei sono privati: solo tu li metti nei turni delle tue stanze, e i giocatori di quelle stanze li leggono quando li giocano. Prima di salvare ogni dilemma, e ogni volta che lo modifichi, un filtro automatico controlla che rispetti le regole, e l’app lo classifica (categoria, tag, se è +18 e se è compromettente) e lo traduce in tutte le lingue dell’app. Se il filtro ha dubbi, decide una persona del nostro team prima che si possa giocare. Se hai meno di 18 anni, non puoi salvare un dilemma +18.',
-        'Se hai 18 anni o più, puoi pubblicare un tuo dilemma nel catalogo. Quando lo pubblichi, il filtro lo controlla di nuovo in tutte le lingue, e lo esamina una persona del nostro team se il filtro ha dubbi o se usa lo spazio «qualcuno del gruppo». Una volta pubblicato, possono giocarlo persone di tutto il mondo, senza che il catalogo dica chi l’ha scritto: prima esce in alcune partite e, quando l’hanno giocato 50 persone, entra nel catalogo se è piaciuto abbastanza o torna privato. Puoi renderlo di nuovo privato o cancellarlo quando vuoi. Se ne modifichi il testo, la nuova versione rifà lo stesso percorso.',
+        'Se hai 18 anni o più, puoi pubblicare un tuo dilemma nel catalogo. Quando lo pubblichi, il filtro lo controlla di nuovo in tutte le lingue, e lo esamina una persona del nostro team se il filtro ha dubbi o se usa lo spazio «qualcuno del gruppo». Una volta pubblicato, possono giocarlo persone di tutto il mondo, senza che il catalogo dica chi l’ha scritto: prima esce in alcune partite e, a partire da 50 persone che l’hanno giocato, entra nel catalogo quando è piaciuto abbastanza. Puoi renderlo di nuovo privato o cancellarlo quando vuoi. Se ne modifichi il testo, la nuova versione rifà lo stesso percorso.',
       ],
     },
     {

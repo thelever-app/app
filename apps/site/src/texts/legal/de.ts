@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23. Dezember 2026';
+const UPDATED = '24. Dezember 2026';
 const COOKIES_UPDATED = '24. Dezember 2026';
 const PRIVACY_UPDATED = '24. Dezember 2026';
 
-/** The terms of use of the app, version 4, which the first access asks to accept. */
+/** The terms of use of the app, version 5, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Nutzungsbedingungen',
   description:
@@ -37,7 +37,7 @@ export const terms: OwnPage = {
         'In jedem Raum beantwortet die Gruppe dieselben Dilemmas gleichzeitig und erfährt das Ergebnis jedes einzelnen. In einem namentlichen Raum sehen alle, was jede Person gewählt hat; in einem anonymen Raum nur, wie viele jede Option gewählt haben. Was du in einem Spiel antwortest, wird innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht, außer dem, was dein Verlauf speichert.',
         'Dilemmas können harte Themen behandeln. Dilemmas ab 18 werden nur in Räumen mit Dilemmas ab 18 gespielt, die nur Personen ab 18 betreten können. Heikle Dilemmas, deren ehrliche Antwort dich vor jemandem im Raum bloßstellen kann, werden nur in anonymen Räumen gespielt und nur, wenn die Person, die den Raum leitet, sie einschaltet.',
         'Mit einem Konto kannst du deine eigenen Dilemmas schreiben. Beim Erstellen sind sie privat: Nur du setzt sie in die Runden deiner Räume, und die Spielenden dieser Räume lesen sie, wenn sie sie spielen. Bevor ein Dilemma gespeichert wird, und jedes Mal, wenn du es änderst, prüft ein automatischer Filter, ob es die Regeln einhält, und die App ordnet es ein (Kategorie, Tags, ob es ab 18 ist und ob es heikel ist) und übersetzt es in alle Sprachen der App. Wenn der Filter Zweifel hat, entscheidet eine Person aus unserem Team, bevor es gespielt werden kann. Wenn du unter 18 bist, kannst du kein Dilemma ab 18 speichern.',
-        'Wenn du 18 oder älter bist, kannst du ein Dilemma von dir im Katalog veröffentlichen. Beim Veröffentlichen prüft der Filter es noch einmal in allen Sprachen, und eine Person aus unserem Team prüft es, wenn der Filter Zweifel hat oder wenn es die Lücke „jemand aus der Gruppe“ verwendet. Einmal veröffentlicht, können es Menschen aus aller Welt spielen, ohne dass der Katalog sagt, wer es geschrieben hat: Zuerst erscheint es in einigen Spielen, und wenn 50 Personen es gespielt haben, kommt es in den Katalog, falls es genug gefallen hat, oder wird wieder privat. Du kannst es jederzeit wieder privat machen oder löschen. Wenn du seinen Text änderst, durchläuft die neue Version dasselbe noch einmal.',
+        'Wenn du 18 oder älter bist, kannst du ein Dilemma von dir im Katalog veröffentlichen. Beim Veröffentlichen prüft der Filter es noch einmal in allen Sprachen, und eine Person aus unserem Team prüft es, wenn der Filter Zweifel hat oder wenn es die Lücke „jemand aus der Gruppe“ verwendet. Einmal veröffentlicht, können es Menschen aus aller Welt spielen, ohne dass der Katalog sagt, wer es geschrieben hat: Zuerst erscheint es in einigen Spielen, und ab 50 Personen, die es gespielt haben, kommt es in den Katalog, sobald es genug gefallen hat. Du kannst es jederzeit wieder privat machen oder löschen. Wenn du seinen Text änderst, durchläuft die neue Version dasselbe noch einmal.',
       ],
     },
     {

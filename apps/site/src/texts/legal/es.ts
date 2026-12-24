@@ -1,10 +1,10 @@
 import type { OwnPage } from '../site-texts.ts';
 
-const UPDATED = '23 de diciembre de 2026';
+const UPDATED = '24 de diciembre de 2026';
 const COOKIES_UPDATED = '24 de diciembre de 2026';
 const PRIVACY_UPDATED = '24 de diciembre de 2026';
 
-/** The terms of use of the app, version 4, which the first access asks to accept. */
+/** The terms of use of the app, version 5, which the first access asks to accept. */
 export const terms: OwnPage = {
   title: 'Condiciones de uso',
   description:
@@ -37,7 +37,7 @@ export const terms: OwnPage = {
         'En cada sala, el grupo responde los mismos dilemas a la vez y descubre el resultado de cada uno. En una sala nominal, todos ven lo que votó cada uno; en una sala anónima, solo cuántos eligieron cada opción. Lo que respondes en una partida se borra antes de 24 horas desde que se cierra la sala, salvo lo que guarda tu historial.',
         'Los dilemas pueden tratar temas duros. Los dilemas +18 solo se juegan en salas con dilemas +18, en las que solo pueden entrar mayores de 18. Los dilemas comprometidos, cuya respuesta sincera puede dejarte en evidencia ante alguien de la sala, solo se juegan en salas anónimas y si quien la organiza los activa.',
         'Con cuenta, puedes escribir tus propios dilemas. Al crearlos son privados: solo tú los pones en las rondas de tus salas, y los jugadores de esas salas los leen al jugarlos. Antes de guardar cada dilema, y cada vez que lo cambias, un filtro automático comprueba que cumple las normas, y la app lo clasifica (categoría, etiquetas, si es +18 y si es comprometido) y lo traduce a todos los idiomas de la app. Si el filtro tiene dudas, una persona de nuestro equipo decide antes de que se pueda jugar. Si tienes menos de 18 años, no puedes guardar un dilema +18.',
-        'Si tienes 18 años o más, puedes publicar un dilema tuyo en el catálogo. Al publicarlo, el filtro lo comprueba otra vez en todos los idiomas, y lo revisa una persona de nuestro equipo si el filtro tiene dudas o si usa el hueco de «alguien del grupo». Una vez publicado, puede jugarlo gente de todo el mundo, sin que el catálogo diga quién lo escribió: primero sale en algunas partidas y, cuando lo han jugado 50 personas, entra en el catálogo si ha gustado lo suficiente o vuelve a ser privado. Puedes volver a hacerlo privado o borrarlo cuando quieras. Si cambias su texto, la versión nueva pasa otra vez por lo mismo.',
+        'Si tienes 18 años o más, puedes publicar un dilema tuyo en el catálogo. Al publicarlo, el filtro lo comprueba otra vez en todos los idiomas, y lo revisa una persona de nuestro equipo si el filtro tiene dudas o si usa el hueco de «alguien del grupo». Una vez publicado, puede jugarlo gente de todo el mundo, sin que el catálogo diga quién lo escribió: primero sale en algunas partidas y, a partir de 50 personas que lo han jugado, entra en el catálogo cuando ha gustado lo suficiente. Puedes volver a hacerlo privado o borrarlo cuando quieras. Si cambias su texto, la versión nueva pasa otra vez por lo mismo.',
       ],
     },
     {

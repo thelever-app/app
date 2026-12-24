@@ -1510,6 +1510,8 @@ export interface GameDriver {
   ): Promise<void>;
   /** The job that evaluates the dilemmas in exploration runs once. */
   evaluateTheExploration(): Promise<void>;
+  /** That dilemma left the exploration before the scenario: written where Dilemmas keeps it. */
+  takeOutOfTheExploration(dilemmaId: string): Promise<void>;
   /** In the preview of the changes of a public dilemma, `player` chooses to save them. Only on screen. */
   publicChangesWarningSeenBy(player: string): Promise<PublicChangesWarningView | null>;
   /** `player` goes on editing after that warning, and goes back to the form: what it holds. Only on screen. */

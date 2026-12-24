@@ -295,6 +295,7 @@ import { RoomNicknamesForModeration } from '@thelever-app/integrations/moderatio
 import { CatalogOfTheTests } from './catalog-of-the-tests.ts';
 import {
   dilemmasForModeration,
+  leaveExploration,
   myDilemmasInMemory,
   roomsForDilemmas,
   SCRIPT_OF_THE_TESTS,
@@ -4551,6 +4552,10 @@ export class AcceptanceDriver implements GameDriver {
 
   async evaluateTheExploration(): Promise<void> {
     await this.#myDilemmas.evaluateExploration.execute();
+  }
+
+  async takeOutOfTheExploration(dilemmaId: string): Promise<void> {
+    await leaveExploration(this.#dilemmaRepository, dilemmaId);
   }
 
   publicChangesWarningSeenBy(): Promise<PublicChangesWarningView | null> {
