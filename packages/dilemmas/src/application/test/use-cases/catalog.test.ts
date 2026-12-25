@@ -117,8 +117,8 @@ async function setUp(...dilemmas: Dilemma[]) {
     getCatalogDilemma: new GetCatalogDilemmaUseCase(repository, played, worldResults),
     voteAlone: new VoteAloneUseCase(repository, worldResults),
     preview: new GetDilemmaPreviewUseCase(repository),
-    listMine: new ListMyDilemmasUseCase(repository, played, 50),
-    getMine: new GetMyDilemmaUseCase(repository, played, worldResults, 50),
+    listMine: new ListMyDilemmasUseCase(repository, played),
+    getMine: new GetMyDilemmaUseCase(repository, played, worldResults),
   };
 }
 

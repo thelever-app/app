@@ -99,7 +99,6 @@ describe('HomeScreen', () => {
       compromising: false,
       hasGap: false,
       figures: null,
-      exploration: null,
     });
     const myDilemmas = vi.fn(async () => ({
       blocked: null,

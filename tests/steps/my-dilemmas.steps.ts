@@ -1796,9 +1796,6 @@ Then('the German version goes to moderation', async function (this: GameWorld) {
 
 // The exploration
 
-/** Test data: of 50 players, the likes given in games whose lower bound reaches the threshold, and one fewer. */
-const ENOUGH_LIKES = 16;
-
 Given(
   'a dilemma of the player in exploration that {int} players have played',
   async function (this: GameWorld, players: number) {
@@ -1808,13 +1805,19 @@ Given(
   },
 );
 
-Given(
-  /^the lower bound of its share of likes (reaches|is below) the threshold$/,
-  async function (this: GameWorld, bound: string) {
-    const likes = bound === 'reaches' ? ENOUGH_LIKES : ENOUGH_LIKES - 1;
-    await this.driver.likedBy(myDilemmaOf(this).dilemmaId, likes);
-  },
-);
+Given('someone other than the player has liked it', async function (this: GameWorld) {
+  await this.driver.likedBy(myDilemmaOf(this).dilemmaId, 1);
+});
+
+Given('nobody has liked it', async function (this: GameWorld) {
+  assert.equal(await this.driver.likesOf(myDilemmaOf(this).dilemmaId), 0);
+});
+
+Given('only the player has liked it', async function (this: GameWorld) {
+  const { dilemmaId, creator } = myDilemmaOf(this);
+  await this.driver.likedByItsCreator(creator, dilemmaId);
+  assert.equal(await this.driver.likesOf(dilemmaId), 1);
+});
 
 When('the exploration is evaluated', async function (this: GameWorld) {
   await this.driver.evaluateTheExploration();
@@ -1826,7 +1829,7 @@ Then('the dilemma enters the general catalog', async function (this: GameWorld) 
 });
 
 Given(
-  'a dilemma of the player that stayed in exploration without enough likes',
+  'a dilemma of the player that stayed in exploration without likes',
   async function (this: GameWorld) {
     const dilemmaId = await publishesADilemma(this, this.player);
     await this.driver.playedByOthers(dilemmaId, inTwoGames(50));

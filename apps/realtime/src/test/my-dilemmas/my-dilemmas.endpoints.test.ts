@@ -306,12 +306,9 @@ describe('My dilemmas', () => {
       visibility: 'public',
       status: 'in-exploration',
       canBePublished: false,
-      exploration: { players: 0, needed: 50 },
     });
     const list = await call(http, 'GET', '/my-dilemmas?language=es', accountTokenOf('ana'));
-    expect(await list.json()).toMatchObject({
-      dilemmas: [{ status: 'in-exploration', exploration: { players: 0, needed: 50 } }],
-    });
+    expect(await list.json()).toMatchObject({ dilemmas: [{ status: 'in-exploration' }] });
   });
 
   it('should publish nothing the filter rejects, and say why', async () => {
@@ -531,7 +528,7 @@ describe('My dilemmas of a player the curation team blocked', () => {
       createApp(
         [
           new ListMyDilemmasEndpoint(
-            new ListMyDilemmasUseCase(repository, played, 50),
+            new ListMyDilemmasUseCase(repository, played),
             new GetCreatorBlockUseCase(blockedCreators),
           ),
           new PublishDilemmaEndpoint(

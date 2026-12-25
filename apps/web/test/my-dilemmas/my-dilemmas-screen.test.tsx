@@ -25,7 +25,6 @@ function mine(text: string, overrides: Partial<MyDilemmaSummary> = {}): MyDilemm
     visibility: 'private',
     tags: [],
     figures: null,
-    exploration: null,
     ...overrides,
   };
 }
@@ -52,7 +51,6 @@ const WALLET: MyDilemmaResponseDto = {
   changesInReview: null,
   canBePublished: false,
   translations: [],
-  exploration: null,
   rejection: null,
   statistics: {
     games: 4,
@@ -140,7 +138,6 @@ describe('MyDilemmasScreen', () => {
           visibility: 'public',
           status: 'in-exploration',
           figures: { games: 4, likes: 5 },
-          exploration: { players: 14, needed: 50 },
         }),
       ],
     }));
@@ -160,7 +157,7 @@ describe('MyDilemmasScreen', () => {
     ]);
     fireEvent.click(screen.getByRole('tab', { name: t('myDilemmas.tab.public') }));
     expect(screen.getByRole('link', { name: /TestExploring/ }).textContent).toContain(
-      'Honestidad · 14 de 50 personas',
+      'Honestidad · 4 partidas · 5 likes',
     );
   });
 
@@ -730,7 +727,6 @@ describe('ManageDilemmaScreen', () => {
       ...WALLET,
       visibility: 'public',
       status: 'in-exploration',
-      exploration: { players: 14, needed: 50 },
       translations: [
         {
           language: 'de',
@@ -749,12 +745,14 @@ describe('ManageDilemmaScreen', () => {
       },
     };
 
-    it('should show how far its exploration is, and that a translation is still in review', async () => {
+    it('should say what takes it into the catalog, and that a translation is still in review', async () => {
       // Arrange
       const { t } = await renderManage(fakeRoomApi({ myDilemma: vi.fn(async () => EXPLORING) }));
       const doing = screen.getByRole('region', { name: t('catalog.doing') });
-      const explored = t('myDilemmas.manage.explored', { players: 14, needed: 50 });
-      expect(within(doing).getByText(explored)).toBeDefined();
+      expect(
+        screen.getByText(t('myDilemmas.manage.in-exploration', { players: 50 })),
+      ).toBeDefined();
+      expect(within(doing).getByText('likes')).toBeDefined();
 
       // Act
       fireEvent.change(screen.getByRole('combobox', { name: t('myDilemmas.manage.language') }), {
@@ -765,7 +763,6 @@ describe('ManageDilemmaScreen', () => {
       expect(
         within(doing).getByText(t('myDilemmas.manage.translationInReview', { language: 'alemán' })),
       ).toBeDefined();
-      expect(within(doing).queryByText(explored)).toBeNull();
       expect(within(doing).queryByText('likes')).toBeNull();
     });
 

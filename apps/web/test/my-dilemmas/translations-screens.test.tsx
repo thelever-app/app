@@ -45,7 +45,6 @@ const WALLET: MyDilemmaResponseDto = {
       review: null,
     },
   ],
-  exploration: null,
   rejection: null,
   statistics: { games: 0, answers: 0, topReactions: [], voteSplit: null, byLanguage: [] },
 };

@@ -83,12 +83,12 @@ export const DAILY_PREVIEWS = 60;
 export const DAILY_SAVES = 20;
 
 /**
- * What a dilemma in exploration (glossary, «Exploración») takes to enter the catalog: with 50
- * players, 16 likes given in games.
+ * What a dilemma in exploration (glossary, «Exploración») takes to enter the catalog: 50 players and
+ * a like that is not of its creator.
  */
 export const EXPLORATION_RULES: ExplorationRules = {
   players: EXPLORATION_PLAYERS,
-  minimumRating: 0.2,
+  minimumLikes: 1,
 };
 
 /** The use cases of «Mis dilemas» (glossary, «Dilema privado»). */
@@ -164,13 +164,8 @@ export function myDilemmaUseCases(dependencies: MyDilemmaDependencies): MyDilemm
       dailyRequests,
       dailyLimit: DAILY_SAVES,
     }),
-    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, played, EXPLORATION_RULES.players),
-    getMyDilemma: new GetMyDilemmaUseCase(
-      dilemmaRepository,
-      played,
-      dependencies.worldResults,
-      EXPLORATION_RULES.players,
-    ),
+    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, played),
+    getMyDilemma: new GetMyDilemmaUseCase(dilemmaRepository, played, dependencies.worldResults),
     discardDilemmaChanges: new DiscardDilemmaChangesUseCase(dilemmaRepository),
     deleteDilemma: deleteDilemma(dependencies),
     publishDilemma: new PublishDilemmaUseCase({

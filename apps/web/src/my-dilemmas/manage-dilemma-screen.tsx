@@ -321,7 +321,11 @@ export function ManageDilemmaScreen() {
                 ))}
               </ol>
             )}
-            {standing && <p className={styles.cardNote}>{t(`myDilemmas.manage.${standing}`)}</p>}
+            {standing && (
+              <p className={styles.cardNote}>
+                {t(`myDilemmas.manage.${standing}`, { players: EXPLORATION_PLAYERS })}
+              </p>
+            )}
             <p className={styles.cardNote}>
               {[
                 metaOf(dilemma, t),
@@ -565,8 +569,8 @@ function publicStanding(status: MyDilemmaResponseDto['status']): PublicStanding 
 
 /**
  * Of a public dilemma, how it is doing in each of its languages, the one of the device first if
- * it has it: games, answers, likes and reactions, or that its translation is not out; how far its
- * exploration is; and how its votes split, every language together.
+ * it has it: games, answers, likes and reactions, or that its translation is not out;
+ * and how its votes split, every language together.
  */
 function PublicStatistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto }) {
   const { t, i18n } = useTranslation();
@@ -602,7 +606,6 @@ function PublicStatistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto 
           </span>
         )
       }
-      progress={!review && dilemma.exploration && <Exploration {...dilemma.exploration} />}
       insteadOfFigures={
         review && (
           <p className={styles.splitHidden}>
@@ -619,23 +622,5 @@ function PublicStatistics({ dilemma }: { readonly dilemma: MyDilemmaResponseDto 
     >
       <VoteSplit dilemma={dilemma} />
     </HowItIsDoing>
-  );
-}
-
-/** How many people have played it, of those it takes before it can enter the catalog. */
-function Exploration({ players, needed }: NonNullable<MyDilemmaResponseDto['exploration']>) {
-  const { t } = useTranslation();
-  const share = Math.min(100, (players / needed) * 100);
-  return (
-    <div className={styles.exploration}>
-      <span>{t('myDilemmas.manage.explored', { players, needed })}</span>
-      <span aria-hidden="true" className={styles.bar}>
-        <span
-          className={styles.barFill}
-          style={{ width: `${share}%`, '--swatch': 'var(--color-ink)' } as object}
-        />
-      </span>
-      <span className={styles.caption}>{t('myDilemmas.manage.exploredHint', { needed })}</span>
-    </div>
   );
 }

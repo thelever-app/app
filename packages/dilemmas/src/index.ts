@@ -357,7 +357,6 @@ export {
   type MyDilemmaVersion,
   type MyTranslation,
 } from './application/use-cases/get-my-dilemma.use-case.ts';
-export type { ExplorationProgress } from './application/public-counts.ts';
 export {
   type PublishDilemmaInput,
   type PublishDilemmaOutput,

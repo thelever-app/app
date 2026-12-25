@@ -940,7 +940,6 @@ describe('LobbyScreen', () => {
             visibility: 'private' as const,
             tags: [],
             figures: null,
-            exploration: null,
           },
           {
             dilemmaId: 'test-waiting',
@@ -955,7 +954,6 @@ describe('LobbyScreen', () => {
             visibility: 'private' as const,
             tags: [],
             figures: null,
-            exploration: null,
           },
         ],
       }));

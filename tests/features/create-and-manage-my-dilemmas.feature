@@ -491,26 +491,33 @@ Feature: Create and manage my dilemmas
   @ui
   Scenario: A dilemma that players like enters the general catalog
     Given a dilemma of the player in exploration that 50 players have played
-    And the lower bound of its share of likes reaches the threshold
+    And someone other than the player has liked it
     When the exploration is evaluated
     Then the dilemma enters the general catalog
     And the player sees its status as "in catalog"
 
   @ui
-  Scenario: A dilemma without enough likes stays in exploration
+  Scenario: A dilemma without likes stays in exploration
     Given a dilemma of the player in exploration that 50 players have played
-    And the lower bound of its share of likes is below the threshold
+    And nobody has liked it
     When the exploration is evaluated
     Then the dilemma stays in exploration
 
-  Scenario: A dilemma that stayed in exploration enters the catalog once players like it
-    Given a dilemma of the player that stayed in exploration without enough likes
-    When the lower bound of its share of likes reaches the threshold
+  Scenario: The like of its creator does not take a dilemma into the catalog
+    Given a dilemma of the player in exploration that 50 players have played
+    And only the player has liked it
+    When the exploration is evaluated
+    Then the dilemma stays in exploration
+
+  Scenario: A dilemma that stayed in exploration enters the catalog once someone likes it
+    Given a dilemma of the player that stayed in exploration without likes
+    When someone other than the player has liked it
     And the exploration is evaluated
     Then the dilemma enters the general catalog
 
   Scenario: A dilemma with fewer than 50 players stays in exploration
     Given a dilemma of the player in exploration that 49 players have played
+    And someone other than the player has liked it
     When the exploration is evaluated
     Then the dilemma stays in exploration
 
