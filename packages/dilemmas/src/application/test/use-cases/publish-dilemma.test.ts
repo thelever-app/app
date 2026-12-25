@@ -622,13 +622,13 @@ describe('CorrectTranslationUseCase', () => {
 });
 
 describe('EvaluateExplorationUseCase', () => {
-  it('should put in the general catalog, in every language, one 50 players valued enough', async () => {
+  it('should put in the general catalog, in every language, one that 50 players have played and one liked, whatever the language', async () => {
     // Arrange
     const context = setUp();
     const dilemmaId = await published(context);
     const french = await context.translationInto('fr', dilemmaId);
-    await play(context, dilemmaId, 30, 10);
-    await play(context, french.id, 20, 6);
+    await play(context, dilemmaId, 30, 0);
+    await play(context, french.id, 20, 1);
 
     // Act
     const output = await context.evaluate.execute();
@@ -639,11 +639,32 @@ describe('EvaluateExplorationUseCase', () => {
     expect((await context.translationInto('fr', dilemmaId)).status).toBe('in-catalog');
   });
 
-  it('should keep in exploration, in every language, one they did not, and in the rounds that have it', async () => {
+  it('should ask for the same like however many players have played it', async () => {
     // Arrange
     const context = setUp();
     const dilemmaId = await published(context);
-    await play(context, dilemmaId, 50, 15);
+    await play(context, dilemmaId, 5000, 1);
+
+    // Act & Assert
+    expect(await context.evaluate.execute()).toEqual({ entered: 1 });
+  });
+
+  it('should count a like given from the catalog as any other', async () => {
+    // Arrange
+    const context = setUp();
+    const dilemmaId = await published(context);
+    const { version } = (await context.repository.findById(dilemmaId))!;
+    context.rated.set(`${dilemmaId} ${version}`, { answers: 50, catalogLikes: 1 });
+
+    // Act & Assert
+    expect(await context.evaluate.execute()).toEqual({ entered: 1 });
+  });
+
+  it('should keep in exploration, in every language, one nobody liked, and in the rounds that have it', async () => {
+    // Arrange
+    const context = setUp();
+    const dilemmaId = await published(context);
+    await play(context, dilemmaId, 50, 0);
 
     // Act
     const output = await context.evaluate.execute();
@@ -655,13 +676,48 @@ describe('EvaluateExplorationUseCase', () => {
     expect(context.emptied).toEqual([]);
   });
 
-  it('should put in the general catalog one that stayed, once the players value it enough', async () => {
+  it('should not count the likes of its creator, in any language', async () => {
     // Arrange
     const context = setUp();
     const dilemmaId = await published(context);
-    await play(context, dilemmaId, 50, 15);
+    const french = await context.translationInto('fr', dilemmaId);
+    await play(context, dilemmaId, 50, 1);
+    await play(context, french.id, 10, 1);
+    context.liked.set(
+      'TestAna',
+      [(await context.repository.findById(dilemmaId))!, french].map(({ id, version }) => ({
+        dilemmaId: id,
+        version,
+        givenIn: 'game',
+      })),
+    );
+
+    // Act & Assert
+    expect(await context.evaluate.execute()).toEqual({ entered: 0 });
+    await play(context, french.id, 11, 2);
+    expect(await context.evaluate.execute()).toEqual({ entered: 1 });
+  });
+
+  it('should count the like of another when its creator only liked an earlier version', async () => {
+    // Arrange
+    const context = setUp();
+    const dilemmaId = await published(context);
+    const { version } = (await context.repository.findById(dilemmaId))!;
+    context.liked.set('TestAna', [{ dilemmaId, version, givenIn: 'game' }]);
+    await change(context, dilemmaId);
+    await play(context, dilemmaId, 50, 1);
+
+    // Act & Assert
+    expect(await context.evaluate.execute()).toEqual({ entered: 1 });
+  });
+
+  it('should put in the general catalog one that stayed, once someone likes it', async () => {
+    // Arrange
+    const context = setUp();
+    const dilemmaId = await published(context);
+    await play(context, dilemmaId, 50, 0);
     await context.evaluate.execute();
-    await play(context, dilemmaId, 100, 28);
+    await play(context, dilemmaId, 100, 1);
 
     // Act
     const output = await context.evaluate.execute();
@@ -681,7 +737,7 @@ describe('EvaluateExplorationUseCase', () => {
     // Act & Assert
     await context.evaluate.execute();
     expect((await context.repository.findById(dilemmaId))?.status).toBe('in-exploration');
-    await play(context, dilemmaId, 50, 50);
+    await play(context, dilemmaId, 50, 1);
     await context.evaluate.execute();
     expect((await context.repository.findById(dilemmaId))?.status).toBe('in-catalog');
   });
@@ -740,27 +796,17 @@ describe('EvaluateExplorationUseCase', () => {
 });
 
 describe('How its creator sees a dilemma they published', () => {
-  it('should say how many of the players it needs have played it', async () => {
+  it('should say its status and how many likes it has', async () => {
     // Arrange
     const context = setUp();
     const dilemmaId = await published(context);
     await play(context, dilemmaId, 14, 5);
 
     // Act
-    const mine = await context.get.execute({
-      identity: 'TestAna',
-      dilemmaId,
-      readerLanguage: 'es',
-    });
+    const [listed] = await context.list.execute({ identity: 'TestAna' });
 
     // Assert
-    expect(mine.exploration).toEqual({ players: 14, needed: 50 });
-    const [listed] = await context.list.execute({ identity: 'TestAna' });
-    expect(listed).toMatchObject({
-      status: 'in-exploration',
-      exploration: { players: 14, needed: 50 },
-      figures: { likes: 5 },
-    });
+    expect(listed).toMatchObject({ status: 'in-exploration', figures: { likes: 5 } });
   });
 
   it('should say which translation waits for the curation team', async () => {

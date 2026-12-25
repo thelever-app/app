@@ -1587,6 +1587,8 @@ export interface GameDriver {
   translationsOf(dilemmaId: string): Promise<DilemmaTranslationView[]>;
   /** That many players like the current version of that dilemma. */
   likedBy(dilemmaId: string, count: number): Promise<void>;
+  /** Its creator likes the current version of that dilemma, in a game. */
+  likedByItsCreator(creator: string, dilemmaId: string): Promise<void>;
   /** How many players like the current version of that dilemma. */
   likesOf(dilemmaId: string): Promise<number>;
 

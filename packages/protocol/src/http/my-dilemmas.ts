@@ -10,7 +10,7 @@ export const MAXIMUM_OPTION_LENGTH = 120;
 export const MAXIMUM_TRANSLATED_QUESTION_LENGTH = 450;
 export const MAXIMUM_TRANSLATED_OPTION_LENGTH = 180;
 
-/** How many players have to play a dilemma in exploration before it enters the catalog or leaves it. */
+/** How many players have to play a dilemma in exploration before it can enter the catalog. */
 export const EXPLORATION_PLAYERS = 50;
 
 const QuestionDto = z.string().trim().min(1).max(MAXIMUM_QUESTION_LENGTH);
@@ -150,12 +150,6 @@ const StatementOfReasonsDto = z.strictObject({
   decidedAt: z.string(),
 });
 
-/** How many players have played a dilemma in exploration, of those it takes to evaluate it. */
-const ExplorationDto = z.strictObject({
-  players: z.number().int().min(0),
-  needed: z.number().int().min(1),
-});
-
 /** `language` is that of the app, which the reasons of the curation team are read in. */
 export const MyDilemmasQueryDto = z.strictObject({ language: LanguageDto });
 
@@ -180,8 +174,6 @@ export const MyDilemmasResponseDto = z.strictObject({
       figures: z
         .strictObject({ games: z.number().int().min(0), likes: z.number().int().min(0) })
         .nullable(),
-      /** Only of one in exploration. */
-      exploration: ExplorationDto.nullable(),
     }),
   ),
 });
@@ -214,8 +206,6 @@ export const MyDilemmaResponseDto = MyDilemmaVersionDto.extend({
       review: z.enum(['in-review', 'rejected']).nullable(),
     }),
   ),
-  /** Only of one in exploration. */
-  exploration: ExplorationDto.nullable(),
   /** Only when the curation team decided against it: a person decided. */
   rejection: StatementOfReasonsDto.nullable(),
   statistics: z.strictObject({

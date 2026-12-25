@@ -4,7 +4,7 @@ import type { MinimumAge } from '../../domain/vos/minimum-age.vo.ts';
 import { hasGap } from '../../domain/vos/gap.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
-import { type ExplorationProgress, explorationOf, publicCountsOf } from '../public-counts.ts';
+import { publicCountsOf } from '../public-counts.ts';
 
 /**
  * How a player sees each of their dilemmas: a public one, where it is in the catalog; and a private
@@ -38,8 +38,6 @@ export interface MyDilemmaSummary {
   readonly hasGap: boolean;
   /** Of a public one, in every language: its games and its likes; none of a private one. */
   readonly figures: { readonly games: number; readonly likes: number } | null;
-  /** Only of one in exploration. */
-  readonly exploration: ExplorationProgress | null;
 }
 
 const STATUS_OF_PUBLICATION: Readonly<Record<Publication, MyDilemmaStatus>> = {
@@ -85,13 +83,10 @@ const ORDER: readonly MyDilemmaStatus[] = [
 export class ListMyDilemmasUseCase {
   readonly #repository: DilemmaRepository;
   readonly #played: PlayedDilemmas;
-  readonly #explorationPlayers: number;
 
-  /** `explorationPlayers`: how many players have to play a dilemma before it is evaluated. */
-  constructor(repository: DilemmaRepository, played: PlayedDilemmas, explorationPlayers: number) {
+  constructor(repository: DilemmaRepository, played: PlayedDilemmas) {
     this.#repository = repository;
     this.#played = played;
-    this.#explorationPlayers = explorationPlayers;
   }
 
   async execute({ identity }: { readonly identity: string }): Promise<MyDilemmaSummary[]> {
@@ -116,8 +111,7 @@ export class ListMyDilemmasUseCase {
         minimumAge: dilemma.minimumAge,
         compromising: dilemma.compromising,
         hasGap: hasGap([dilemma.text, ...dilemma.options.map(({ text }) => text)]),
-        figures: figures.get(dilemma.id)?.figures ?? null,
-        exploration: figures.get(dilemma.id)?.exploration ?? null,
+        figures: figures.get(dilemma.id) ?? null,
       }))
       .map((summary, index) => ({ summary, index }))
       .sort(
@@ -127,18 +121,13 @@ export class ListMyDilemmasUseCase {
       .map(({ summary }) => summary);
   }
 
-  /** The games and the likes of a public dilemma and its translations, and how its exploration goes. */
-  async #figuresOf(
-    dilemma: Dilemma,
-  ): Promise<Required<Pick<MyDilemmaSummary, 'figures' | 'exploration'>>> {
+  /** The games and the likes of a public dilemma and its translations. */
+  async #figuresOf(dilemma: Dilemma): Promise<NonNullable<MyDilemmaSummary['figures']>> {
     const family = [dilemma, ...(await this.#repository.findTranslationsOf(dilemma.id))];
     const [counts, rated] = await Promise.all([
       this.#played.countsOf(family.map(({ id, version }) => ({ dilemmaId: id, version }))),
       publicCountsOf(this.#played, family),
     ]);
-    return {
-      figures: { games: counts.games, likes: rated.gameLikes + rated.catalogLikes },
-      exploration: explorationOf(dilemma, rated, this.#explorationPlayers),
-    };
+    return { games: counts.games, likes: rated.gameLikes + rated.catalogLikes };
   }
 }

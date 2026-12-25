@@ -6947,13 +6947,23 @@ export class E2eDriver implements GameDriver {
 
   /** Likes of the reveal of a game, by identities of no player of the scenario. */
   async likedBy(dilemmaId: string, count: number): Promise<void> {
+    const likers = Array.from({ length: count }, () => `liker-${randomUUID()}`);
+    await this.#likeInAGame(likers, dilemmaId);
+  }
+
+  async likedByItsCreator(creator: string, dilemmaId: string): Promise<void> {
+    await this.#likeInAGame([await this.#identityOfDevice(creator)], dilemmaId);
+  }
+
+  /** Written where Partida keeps the likes, of the version that plays now. */
+  async #likeInAGame(identities: readonly string[], dilemmaId: string): Promise<void> {
     const { version } = await this.#dilemmaKept(dilemmaId);
     await this.#withDatabase((db) =>
       db
         .insertInto('dilemma_likes')
         .values(
-          Array.from({ length: count }, () => ({
-            identity: `liker-${randomUUID()}`,
+          identities.map((identity) => ({
+            identity,
             dilemma_id: dilemmaId,
             version,
             given_in: 'game' as const,

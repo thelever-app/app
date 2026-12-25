@@ -4943,16 +4943,24 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async likedBy(dilemmaId: string, count: number): Promise<void> {
-    const { version } = await this.#createdDilemma(dilemmaId);
     for (let like = 0; like < count; like += 1) {
-      await this.#likes.like({
-        identity: `liker-${++this.#likers}`,
-        dilemmaId,
-        version,
-        seal: ADULT_SEAL,
-        at: this.#clock.now(),
-      });
+      await this.#likeInAGame(`liker-${++this.#likers}`, dilemmaId);
     }
+  }
+
+  async likedByItsCreator(creator: string, dilemmaId: string): Promise<void> {
+    await this.#likeInAGame(this.#playerCalled(creator).identity, dilemmaId);
+  }
+
+  async #likeInAGame(identity: string, dilemmaId: string): Promise<void> {
+    const { version } = await this.#createdDilemma(dilemmaId);
+    await this.#likes.like({
+      identity,
+      dilemmaId,
+      version,
+      seal: ADULT_SEAL,
+      at: this.#clock.now(),
+    });
   }
 
   async likesOf(dilemmaId: string): Promise<number> {

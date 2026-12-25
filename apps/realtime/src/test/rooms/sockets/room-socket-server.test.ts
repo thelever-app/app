@@ -323,8 +323,8 @@ describe('RoomSocketServer', () => {
     });
 
     it('should end a socket that stops answering the pings, and tell the others', async () => {
-      // Arrange
-      server = await startRoomServer({ pingIntervalMs: 50 });
+      // Arrange: long enough for him to be connected before the server gives him up.
+      server = await startRoomServer({ pingIntervalMs: 500 });
       const { roomId } = await gameInDecisionPhase(server);
       const ana = await TestClient.connected(server.url, 'ana', roomId);
       const luis = await TestClient.open(server.url, { autoPong: false });

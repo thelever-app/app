@@ -1,6 +1,6 @@
-import { Rating } from '../../domain/vos/rating.vo.ts';
+import type { Dilemma } from '../../domain/entities/dilemma.ts';
 import { DilemmaChangedMeanwhileError } from '../errors/dilemma-changed-meanwhile.error.ts';
-import { publicCountsOf } from '../public-counts.ts';
+import { likedIn, publicCountsOf } from '../public-counts.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
 import type { Transaction } from '../ports/transaction.port.ts';
@@ -9,8 +9,8 @@ import type { Transaction } from '../ports/transaction.port.ts';
 export interface ExplorationRules {
   /** How many players have to play it, in every language, before it is evaluated. */
   readonly players: number;
-  /** The least rating that enters the general catalog. */
-  readonly minimumRating: number;
+  /** How many likes, without those of its creator, it takes to enter the general catalog. */
+  readonly minimumLikes: number;
 }
 
 export interface EvaluateExplorationOutput {
@@ -20,9 +20,10 @@ export interface EvaluateExplorationOutput {
 
 /**
  * Evaluates the dilemmas in exploration enough players have played, each with its translations: one
- * the players value enough enters the general catalog in every language. The rest stay in it until
- * the next time, and so does one its creator changes meanwhile: players give so few likes that
- * having few does not say they dislike it.
+ * liked by enough of them, without its creator, enters the general catalog in every language. The
+ * rest stay in it until the next time, and so does one its creator changes meanwhile. It counts
+ * likes and not their share, the rating: players give so few that a dilemma with only one would
+ * move away from any share the more it is played.
  */
 export class EvaluateExplorationUseCase {
   readonly #repository: DilemmaRepository;
@@ -51,17 +52,19 @@ export class EvaluateExplorationUseCase {
     return { entered };
   }
 
-  /** Puts it in the general catalog if the players value it enough, and says whether it did. */
+  /** Puts it in the general catalog if enough players liked it, and says whether it did. */
   async #enters(id: string): Promise<boolean> {
     try {
       return await this.#transaction(async () => {
         const dilemma = await this.#repository.findById(id);
         if (dilemma?.status !== 'in-exploration') return false;
         const translations = await this.#repository.findTranslationsOf(id);
-        const family = [dilemma, ...translations];
+        const family = [dilemma, ...translations] as const;
         const counts = await publicCountsOf(this.#played, family);
         if (counts.players < this.#rules.players) return false;
-        if (Rating.of(counts).value < this.#rules.minimumRating) return false;
+        const likes =
+          counts.gameLikes + counts.catalogLikes - (await this.#likesOfItsCreator(family));
+        if (likes < this.#rules.minimumLikes) return false;
         // A translation that waits for the team joins them once approved.
         for (const member of family) {
           member.enterCatalog();
@@ -73,5 +76,13 @@ export class EvaluateExplorationUseCase {
       if (error instanceof DilemmaChangedMeanwhileError) return false;
       throw error;
     }
+  }
+
+  /** How many likes its creator gave to a dilemma and its translations, of those that count. */
+  async #likesOfItsCreator(family: readonly [Dilemma, ...Dilemma[]]): Promise<number> {
+    const [{ creator }] = family;
+    if (creator.type !== 'player') return 0;
+    const likes = await this.#played.likesOf(creator.identity);
+    return family.filter((member) => likedIn(likes, member) !== null).length;
   }
 }

@@ -12,6 +12,7 @@ import type {
   PlayCounts,
   PlayedDilemmas,
   PlayedVersion,
+  PlayerLike,
 } from '../../ports/played-dilemmas.port.ts';
 import {
   ApproveDilemmaVersionUseCase,
@@ -43,8 +44,8 @@ export const AT = new Date('2026-12-16T10:00:00Z');
 export const PREVIEWS_A_DAY = 3;
 export const SAVES_A_DAY = 10;
 export const REASON = { rule: 'offensive-content', facts: 'TestFacts', termsSection: '4.2' };
-/** 50 players, and the rating that 16 likes of 50 reach. */
-export const RULES = { players: 50, minimumRating: 0.2 };
+/** 50 players, and one like that is not of the creator. */
+export const RULES = { players: 50, minimumLikes: 1 };
 export const REJECTION = {
   facts: { es: 'TestFacts', fr: 'fr: TestFacts' },
   rule: '4.2',
@@ -80,6 +81,8 @@ export function setUp() {
   };
   /** What each dilemma counts for its rating, at a version; nothing unless a test says so. */
   const rated = new Map<string, Partial<LikesAndAnswers>>();
+  /** What each identity liked; nothing unless a test says so. */
+  const liked = new Map<string, readonly PlayerLike[]>();
   const publicCounts = ({ dilemmaId, version }: CountedDilemma) =>
     rated.get(`${dilemmaId} ${version}`) ?? {};
   const played: PlayedDilemmas = {
@@ -95,7 +98,7 @@ export function setUp() {
         answers: 0,
         ...publicCounts(dilemma),
       })),
-    likesOf: async () => [],
+    likesOf: async (identity) => liked.get(identity) ?? [],
   };
   const ports = {
     repository,
@@ -151,6 +154,7 @@ export function setUp() {
     reviewer,
     blockedCreators,
     rated,
+    liked,
     doubtful,
     emptied,
     inPlay,
@@ -181,14 +185,9 @@ export function setUp() {
     reject: new RejectDilemmaVersionUseCase(repository),
     discard: new DiscardDilemmaChangesUseCase(repository),
     remove: deleteDilemma,
-    list: new ListMyDilemmasUseCase(repository, played, RULES.players),
+    list: new ListMyDilemmasUseCase(repository, played),
     moderate: new ModerateDilemmaUseCase(repository, LANGUAGES, rounds),
-    get: new GetMyDilemmaUseCase(
-      repository,
-      played,
-      new InMemoryWorldResultRepository(),
-      RULES.players,
-    ),
+    get: new GetMyDilemmaUseCase(repository, played, new InMemoryWorldResultRepository()),
     publish: (dilemmaId: string, change: object = {}) =>
       publish.execute({
         identity: 'TestAna',

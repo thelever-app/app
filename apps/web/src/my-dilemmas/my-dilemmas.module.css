@@ -858,15 +858,6 @@ fieldset.field > legend {
   color: var(--color-ink-muted);
 }
 
-/* How far the exploration of a public dilemma is. */
-.exploration {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  line-height: 18px;
-}
-
 /* The languages of the translations, each a card with whether the player reviewed it. */
 .languages {
   display: flex;

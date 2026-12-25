@@ -13,12 +13,7 @@ import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
 import type { PlayedDilemmas } from '../ports/played-dilemmas.port.ts';
 import type { WorldResultRepository } from '../ports/world-result-repository.port.ts';
 import { ownDilemmaOf } from '../private-dilemmas.ts';
-import {
-  countedOf,
-  type ExplorationProgress,
-  explorationOf,
-  publicCountsOf,
-} from '../public-counts.ts';
+import { countedOf } from '../public-counts.ts';
 import { topReactionsOf } from '../top-reactions.ts';
 import { voteSplitOf } from '../vote-split.ts';
 import { votesAloneTo } from '../votes-alone.ts';
@@ -73,8 +68,6 @@ export interface MyDilemma extends MyDilemmaVersion {
   readonly canBePublished: boolean;
   /** The languages it is translated into, for a dilemma games play. */
   readonly translations: readonly MyTranslation[];
-  /** Only of one in exploration. */
-  readonly exploration: ExplorationProgress | null;
   /**
    * Why the curation team rejected it, did not publish it or withdrew it, in the language of the
    * player.
@@ -139,19 +132,15 @@ export class GetMyDilemmaUseCase {
   readonly #repository: DilemmaRepository;
   readonly #played: PlayedDilemmas;
   readonly #worldResults: WorldResultRepository;
-  readonly #explorationPlayers: number;
 
-  /** `explorationPlayers`: how many players have to play a dilemma before it is evaluated. */
   constructor(
     repository: DilemmaRepository,
     played: PlayedDilemmas,
     worldResults: WorldResultRepository,
-    explorationPlayers: number,
   ) {
     this.#repository = repository;
     this.#played = played;
     this.#worldResults = worldResults;
-    this.#explorationPlayers = explorationPlayers;
   }
 
   async execute({
@@ -183,11 +172,6 @@ export class GetMyDilemmaUseCase {
       changesInReview: pending ? versionOf(pending) : null,
       canBePublished: dilemma.canBePublished(),
       translations: translations.map(translationOf),
-      exploration: explorationOf(
-        dilemma,
-        await publicCountsOf(this.#played, family),
-        this.#explorationPlayers,
-      ),
       rejection:
         rejection && DECIDED_BY_THE_TEAM.includes(status)
           ? {

@@ -146,7 +146,7 @@ export const DAILY_SAVES = 20;
 /** What a dilemma in exploration takes to enter the catalog, as the room server sets it. */
 export const EXPLORATION_RULES: ExplorationRules = {
   players: EXPLORATION_PLAYERS,
-  minimumRating: 0.2,
+  minimumLikes: 1,
 };
 
 /** Test data: a dilemma leaves the exploration with its translations, private again for its creator. */
@@ -321,13 +321,8 @@ export function myDilemmasInMemory({
       dailyRequests,
       dailyLimit: DAILY_SAVES,
     }),
-    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, played, EXPLORATION_RULES.players),
-    getMyDilemma: new GetMyDilemmaUseCase(
-      dilemmaRepository,
-      played,
-      worldResults,
-      EXPLORATION_RULES.players,
-    ),
+    listMyDilemmas: new ListMyDilemmasUseCase(dilemmaRepository, played),
+    getMyDilemma: new GetMyDilemmaUseCase(dilemmaRepository, played, worldResults),
     discardDilemmaChanges: new DiscardDilemmaChangesUseCase(dilemmaRepository),
     deleteDilemma: new DeleteDilemmaUseCase({
       repository: dilemmaRepository,

@@ -227,18 +227,13 @@ export function MyDilemmasScreen() {
                       <DilemmaText text={dilemma.text} personInTheGap={someone} />
                     </span>
                     <span className={styles.caption}>
-                      {dilemma.exploration
+                      {dilemma.figures
                         ? [
                             t(`categories.${dilemma.category}`),
-                            t('myDilemmas.explored', dilemma.exploration),
+                            t('myDilemmas.manage.games', { count: dilemma.figures.games }),
+                            t('myDilemmas.likes', { count: dilemma.figures.likes }),
                           ].join(' · ')
-                        : dilemma.figures
-                          ? [
-                              t(`categories.${dilemma.category}`),
-                              t('myDilemmas.manage.games', { count: dilemma.figures.games }),
-                              t('myDilemmas.likes', { count: dilemma.figures.likes }),
-                            ].join(' · ')
-                          : metaOf(dilemma, t)}
+                        : metaOf(dilemma, t)}
                     </span>
                     {isExplained(dilemma.status) && (
                       <span className={styles.caption}>{t(STATUS_TEXTS[dilemma.status])}</span>

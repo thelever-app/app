@@ -46,20 +46,3 @@ export async function publicCountsOf(
     { gameLikes: 0, catalogLikes: 0, players: 0 },
   );
 }
-
-/** How far the exploration of a dilemma has gone, as its creator sees it. */
-export interface ExplorationProgress {
-  /** The players who have played it, in every language; never more than it needs. */
-  readonly players: number;
-  /** How many have to play it before it is evaluated. */
-  readonly needed: number;
-}
-
-/** How far the exploration of a dilemma has gone; null if it is not in exploration. */
-export function explorationOf(
-  { status }: Pick<Dilemma, 'status'>,
-  { players }: RatingCounts,
-  needed: number,
-): ExplorationProgress | null {
-  return status === 'in-exploration' ? { players: Math.min(players, needed), needed } : null;
-}

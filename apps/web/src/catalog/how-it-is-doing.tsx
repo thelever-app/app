@@ -12,8 +12,6 @@ interface HowItIsDoingProps {
   readonly topReactions: readonly { readonly reaction: string }[];
   /** Beside the title: the language the figures are of, where the creator chooses it. */
   readonly aside?: ReactNode | undefined;
-  /** Above the figures: how far its exploration is. */
-  readonly progress?: ReactNode;
   /** In place of the figures and the reactions, when that language has none to show and why. */
   readonly insteadOfFigures?: ReactNode;
   /** Below the reactions: how its votes split. */
@@ -30,7 +28,6 @@ export function HowItIsDoing({
   likes,
   topReactions,
   aside,
-  progress,
   insteadOfFigures,
   children,
   note,
@@ -52,7 +49,6 @@ export function HowItIsDoing({
         </h2>
         {aside}
       </div>
-      {progress}
       {insteadOfFigures ?? (
         <dl className={styles.figures} data-count={figures.length}>
           {figures.map(({ count, label }) => (
