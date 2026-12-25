@@ -7,20 +7,26 @@ import { readdirSync, readFileSync } from 'node:fs';
  * one is found by its name, or its display name, and updated, or created if it does not exist
  * yet, so running it again changes only what changed here. The log-based metrics go first, so
  * their alerts exist before their first log line. An alert on a metric of the room server that
- * does not exist yet is skipped, and created by a later run. The alerts of the scheduled jobs are
- * only for prod, and deleted from dev. The alerts go by email to the owner of the projects.
+ * does not exist yet is skipped, and created by a later run. The alerts of only one environment are
+ * deleted from the other. The alerts go by email to the owner of the projects.
  */
 
 const ALERTS_EMAIL = 'devopsrdc@gmail.com';
 const MONITORING = 'https://monitoring.googleapis.com';
 const LOGGING = 'https://logging.googleapis.com';
 
-/** Only prod runs these jobs on a schedule: dev stops its database between deploys (ops/dev.sh). */
-const SCHEDULED_JOB_ALERTS = new Set([
-  'close-rooms.json',
-  'generate-site.json',
-  'publish-world-results.json',
-  'sync-moderation.json',
+/**
+ * The alerts of only one environment. Only prod runs the jobs on a schedule: dev stops its database
+ * between deploys (ops/dev.sh). And only prod always keeps one instance of the room server on: there
+ * the one to look at is the second, and in dev, any.
+ */
+const ONLY_IN = new Map([
+  ['close-rooms.json', 'prod'],
+  ['generate-site.json', 'prod'],
+  ['long-lived-instance.json', 'dev'],
+  ['long-lived-second-instance.json', 'prod'],
+  ['publish-world-results.json', 'prod'],
+  ['sync-moderation.json', 'prod'],
 ]);
 
 const environment = process.argv[2];
@@ -127,7 +133,7 @@ async function applyAlerts(channel: string): Promise<void> {
   for (const file of files.sort()) {
     const policy = withChannel(read(`./alerts/${file}`), channel);
     const existing = alertPolicies.find(({ displayName }) => displayName === policy.displayName);
-    if (environment !== 'prod' && SCHEDULED_JOB_ALERTS.has(file)) {
+    if ((ONLY_IN.get(file) ?? environment) !== environment) {
       if (existing) await deleteAlert(existing);
       continue;
     }

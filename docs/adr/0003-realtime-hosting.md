@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-23
-- Revised: 2026-11-06, the cost of a stopped instance, `dev` always on and the CPU always allocated
+- Revised: 2026-11-06, the cost of a stopped instance, `dev` always on and the CPU always allocated; 2026-12-25, one instance of the room server always on in `prod`
 - Notion: [ADR 0003: tiempo real y hosting (ws en Cloud Run, Dockerfile propio, Cloud SQL y LISTEN/NOTIFY entre instancias)](https://app.notion.com/p/40295e6919c581dc86aad593a70a5756)
 
 ## Context
@@ -71,7 +71,7 @@ Facts about Cloud Run, from its [WebSockets documentation](https://docs.cloud.go
 ## Decision
 
 - **Transport:** `ws`, attached to the HTTP server of `apps/realtime` (the same Express app keeps `/health`). The contract stays in `packages/protocol`, validated with `parse` in both directions. The player and the game come from the connection, never from a message (TSK-18).
-- **Hosting:** Cloud Run in `europe-southwest1`, request timeout 3600 s, session affinity on, minimum instances 0. The PWA goes to Firebase Hosting.
+- **Hosting:** Cloud Run in `europe-southwest1`, request timeout 3600 s, session affinity on, minimum instances 1 in `prod`, so nobody waits for the 6 to 13 seconds an instance takes to start, and 0 in `dev`. The PWA goes to Firebase Hosting.
 - **Environments:** `dev` and `prod`, one GCP project each (`thelever-app-dev`, `thelever-app-prod`), each with its own Cloud Run service, Cloud SQL instance and Firebase, so tests never touch real players' data. A third project, `thelever-app-shared`, holds the Artifact Registry repository `thelever-app` and runs the image builds.
 - **Delivery:** trunk-based. An image is built once per merge to `main`, deployed to `dev`, and the same digest is promoted to `prod` after a manual approval in GitHub's `prod` environment. No release branches.
 - **Packaging:** our own `Dockerfile` for `apps/realtime`, built with Cloud Build and stored in Artifact Registry. The image keeps the workspace layout: it copies the root manifests, the lockfile and the packages `apps/realtime` needs, installs with `pnpm install --prod --frozen-lockfile --filter '@thelever-app/realtime...'` and starts with `node apps/realtime/src/server.ts`. No `pnpm deploy`, because it moves workspace packages under `node_modules`.
@@ -85,5 +85,5 @@ Facts about Cloud Run, from its [WebSockets documentation](https://docs.cloud.go
 
 - Easier: one place for state (PostgreSQL), so restarts, deploys and the hourly cut lose nothing; no extra service to run; the same Dockerfile works locally, in CI and in Cloud Run; everything stays in Madrid; production runs exactly the image tested in development.
 - Harder: rooms, heartbeats, reconnection and the version check are written by hand; every event goes through PostgreSQL; integration tests need a PostgreSQL with `LISTEN/NOTIFY`.
-- Cost: Cloud SQL is the fixed cost (about 10 € per month and environment). Cloud Run costs nothing without players. Its CPU stays allocated between requests, because the beat of the instance, the check of `LISTEN`, the cleaning of dead instances and the export of telemetry run on timers: an instance is billed for as long as it lives, until Cloud Run retires it after its last socket closes.
+- Cost: Cloud SQL is the fixed cost (about 10 € per month and environment). The room server costs 1.2 to 1.3 $ a day in `prod`, with one instance always on, and nothing in `dev` while it is off. Its CPU stays allocated between requests, because the beat of the instance, the check of `LISTEN`, the cleaning of dead instances and the export of telemetry run on timers: an instance is billed for as long as it lives, until Cloud Run retires it after its last socket closes.
 - Watch: TSK-24 measures on Cloud Run with the real server (wss, the cut at the timeout, reconnection to the room, a room spread across instances) and RNF-08 on real devices; if the results contradict this ADR, a new ADR supersedes it. `NOTIFY` payloads stay below 8000 bytes. A dedicated `LISTEN` connection does not go through a transaction pooler.
