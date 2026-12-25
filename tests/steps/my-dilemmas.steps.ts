@@ -425,9 +425,7 @@ Then(
   'the player sees the reason, the facts it is based on, the rule applied, that a person decided it and how to appeal',
   async function (this: GameWorld) {
     toldByThePerson(
-      this.creating === 'blocked'
-        ? await this.driver.blockSeenBy(this.player)
-        : (await detailOf(this)).rejection,
+      this.creating ? await this.driver.blockSeenBy(this.player) : (await detailOf(this)).rejection,
     );
   },
 );

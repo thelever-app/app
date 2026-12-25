@@ -6045,15 +6045,23 @@ export class E2eDriver implements GameDriver {
       await mine.getByRole('heading', { name: spanish('account.form.title') }).waitFor();
       return 'sign-in';
     }
+    // The form shows at once, and gives way to why they are blocked when the room server answers:
+    // that answer says which of the two to wait for. The one of the list has to come before.
+    await mine.locator('main:not([aria-busy="true"])').waitFor();
+    const answer = this.#bodyOfAnswerTo<MyDilemmasResponseDto>(
+      mine,
+      'GET',
+      (path) => path === '/my-dilemmas',
+    );
     await create.click();
-    const blocked = this.#blockedOn(mine);
-    await mine
-      .getByRole('textbox', { name: spanish('myDilemmas.editor.question') })
-      .or(blocked)
-      .waitFor();
-    const outcome = (await blocked.isVisible()) ? 'blocked' : 'form';
+    const { blocked } = await answer;
+    await (
+      blocked
+        ? this.#blockedOn(mine)
+        : mine.getByRole('textbox', { name: spanish('myDilemmas.editor.question') })
+    ).waitFor();
     if (ownTab) await mine.close();
-    return outcome;
+    return blocked ? 'blocked' : 'form';
   }
 
   /** «No puedes crear dilemas», in place of the form of a creator the curation team blocked. */
