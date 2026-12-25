@@ -3,6 +3,7 @@ import type { GameStateDto } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RevealPhase } from '../../src/phases/reveal-phase.tsx';
 import { MOVED_ON_NOTICE_MS } from '../../src/components/progress-strip.tsx';
+import { HOLD_MS } from '../../src/components/use-hold.ts';
 import { REVEAL_INTRO_MS } from '../../src/reveal/reveal-intro.tsx';
 import { aGame } from '../support/game.ts';
 import { measureNothing, serveEmojiData } from '../support/emoji-data.ts';
@@ -530,7 +531,10 @@ describe('RevealPhase', () => {
     );
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: t('moveOn.everyone') }));
+    vi.useFakeTimers();
+    fireEvent.pointerDown(screen.getByRole('button', { name: t('moveOn.everyone') }));
+    act(() => vi.advanceTimersByTime(HOLD_MS));
+    vi.useRealTimers();
 
     // Assert
     expect(connection.send).toHaveBeenCalledWith({ type: 'move-on', fromPosition: 0 });

@@ -107,7 +107,7 @@
   "moveOn": {
     "readyCount": "{{ready}} sur {{of}} prêts à continuer",
     "waiting": "En attente des autres",
-    "everyone": "Faire passer tout le monde"
+    "everyone": "Maintiens appuyé pour faire passer tout le monde"
   },
   "gameMenu": {
     "open": "Plus d’options",
