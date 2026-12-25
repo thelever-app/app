@@ -715,6 +715,9 @@ const WAIT_TIMEOUT_MS = 10_000;
 const SERVER_ANSWER_TIMEOUT_MS = 30_000;
 /** How long the strip of the web says who moved everyone on (components/progress-strip.tsx). */
 const MOVED_ON_NOTICE_MS = 3000;
+/** The button that moves everyone on is held for 1 s: far from it, and more than the whole. */
+const LESS_THAN_THE_HOLD_MS = 200;
+const LONGER_THAN_THE_HOLD_MS = 1500;
 /** The passage to a reveal, before its screen and the notice of who revealed it (reveal-intro.tsx). */
 const REVEAL_INTRO_MS = 2000;
 /** Long enough for the longest wait between two attempts to reconnect, 10 s, and the attempt itself. */
@@ -5515,7 +5518,7 @@ export class E2eDriver implements GameDriver {
     if (movedOnFrom(from, this.#gameOf(players[0]!))) await this.#untilEveryoneMovesOnFrom(from);
   }
 
-  /** Ready first, if not yet, then «Pasar a todos»: everyone moves on. */
+  /** Ready first, if not yet, then the button held down until everyone moves on. */
   async moveEveryoneOn(player: string): Promise<void> {
     const before = await this.#whereTheGroupMovesOnFrom(player);
     // In the results, the player takes everyone from the ranking, ready for it.
@@ -5527,8 +5530,37 @@ export class E2eDriver implements GameDriver {
     if (!from.readyToMoveOn.includes(from.playerId)) await this.getReadyToMoveOn(player);
     if (movedOnFrom(from, this.#gameOf(player))) return;
     const { page } = screenOf(this.#playerCalled(player));
-    await page.getByRole('button', { name: SCREEN.moveEveryoneOn }).click();
+    await page.getByRole('button', { name: SCREEN.moveEveryoneOn }).hover();
+    await page.mouse.down();
     await this.#untilEveryoneMovesOnFrom(from);
+    await page.mouse.up();
+  }
+
+  /** The second tap lands on the button once it already moves everyone on, the one that did harm. */
+  async doubleTapTheWayOn(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await this.getReadyToMoveOn(player);
+    await page.getByRole('button', { name: SCREEN.moveEveryoneOn }).click();
+    await page.waitForTimeout(LONGER_THAN_THE_HOLD_MS);
+  }
+
+  /** A short press, and then longer than a whole hold, to see that nothing was left counting. */
+  async letGoTooSoonOfMovingEveryoneOn(player: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(player));
+    await page.getByRole('button', { name: SCREEN.moveEveryoneOn }).hover();
+    await page.mouse.down();
+    await page.waitForTimeout(LESS_THAN_THE_HOLD_MS);
+    await page.mouse.up();
+    await page.waitForTimeout(LONGER_THAN_THE_HOLD_MS);
+  }
+
+  async moveEveryoneOnWithTheKeyboard(player: string): Promise<void> {
+    const from = await this.#whereTheGroupMovesOnFrom(player);
+    const { page } = screenOf(this.#playerCalled(player));
+    await page.getByRole('button', { name: SCREEN.moveEveryoneOn }).focus();
+    await page.keyboard.down('Enter');
+    await this.#untilEveryoneMovesOnFrom(from);
+    await page.keyboard.up('Enter');
   }
 
   /** What the foot of the screen says of how many are ready, «2 de 3 listos para seguir». */

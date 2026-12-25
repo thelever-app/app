@@ -4284,6 +4284,18 @@ export class AcceptanceDriver implements GameDriver {
     await this.#moveOn.execute(await this.#moveOnBy(player));
   }
 
+  async doubleTapTheWayOn(): Promise<void> {
+    throw new Error('Only the device tells a double tap: the scenario must be @screen');
+  }
+
+  async letGoTooSoonOfMovingEveryoneOn(): Promise<void> {
+    throw new Error('Only the device tells how long it is pressed: the scenario must be @screen');
+  }
+
+  async moveEveryoneOnWithTheKeyboard(): Promise<void> {
+    throw new Error('Only the device has a keyboard: the scenario must be @screen');
+  }
+
   /** Of the players connected and still in the game, how many are ready to move on. */
   async readyToMoveOnSeenBy(
     viewer: string,

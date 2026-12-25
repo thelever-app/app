@@ -119,6 +119,27 @@ When('{string} moves everyone on', async function (this: GameWorld, player: stri
   await this.driver.moveEveryoneOn(player);
 });
 
+When(
+  '{string} double taps the button to move on',
+  async function (this: GameWorld, player: string) {
+    await this.driver.doubleTapTheWayOn(player);
+  },
+);
+
+When(
+  '{string} lets go too soon of the button to move everyone on',
+  async function (this: GameWorld, player: string) {
+    await this.driver.letGoTooSoonOfMovingEveryoneOn(player);
+  },
+);
+
+When(
+  '{string} holds down Enter on the button to move everyone on',
+  async function (this: GameWorld, player: string) {
+    await this.driver.moveEveryoneOnWithTheKeyboard(player);
+  },
+);
+
 Then('all players still see the reveal of the first dilemma', async function (this: GameWorld) {
   for (const player of this.present()) {
     assert.equal(await this.driver.dilemmaShownTo(player), 1);
