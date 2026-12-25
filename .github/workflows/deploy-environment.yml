@@ -89,6 +89,9 @@ jobs:
       # which the capacity alert in ops/monitoring counts on.
       # The CPU stays with the instance between requests: its beat, the check of LISTEN, the cleaning
       # of dead instances and the export of telemetry run on timers, with no request open.
+      # Prod always keeps one instance on, so nobody waits the 6 to 13 seconds it takes to start. The
+      # minimum is of the whole service, not of each revision, so a previous one keeps none. Dev has
+      # no minimum: ops/dev.sh turns it off.
       # Dev is closed to the public: entering a room asks for the access code of the environment,
       # which Secret Manager keeps as access-code. Mounted as a file, every read of it asks Secret
       # Manager, so a new version of the secret takes over without deploying. Prod is open to real
@@ -107,9 +110,11 @@ jobs:
           env_secrets="SMTP_PASSWORD=noreply-smtp-password:latest,ANTHROPIC_API_KEY=anthropic-api-key:latest"
           gate_env=",ACCESS_CODE_FILE=/secrets/access-code/value"
           secrets="/secrets/access-code/value=access-code:latest,$env_secrets"
+          min_instances=default
           if [ "$ENVIRONMENT" = prod ]; then
             gate_env=""
             secrets="$env_secrets"
+            min_instances=1
           fi
           gcloud run deploy realtime --project "$PROJECT" --region europe-southwest1 \
             --image "$(cat image.txt)" \
@@ -117,7 +122,7 @@ jobs:
             --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam,DB_POOL_SIZE=3,APP_CHECK=required${gate_env},WEB_ORIGINS=https://$WEB_DOMAIN https://$PROJECT.web.app https://$PROJECT.firebaseapp.com,SMTP_HOST=smtp.hostinger.com,SMTP_USER=noreply@thelever.app,VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY" \
             --set-secrets "$secrets" \
             --timeout 3600 --session-affinity --min-instances 0 --max-instances 2 --concurrency 250 \
-            --no-cpu-throttling \
+            --no-cpu-throttling --min "$min_instances" \
             --quiet
 
       - name: Check the room server answers
