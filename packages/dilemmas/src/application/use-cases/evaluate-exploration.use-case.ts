@@ -9,7 +9,7 @@ import type { Transaction } from '../ports/transaction.port.ts';
 export interface ExplorationRules {
   /** How many players have to play it, in every language, before it is evaluated. */
   readonly players: number;
-  /** How many of them have to like it, without its creator, to enter the general catalog. */
+  /** How many likes, without those of its creator, it takes to enter the general catalog. */
   readonly minimumLikes: number;
 }
 
