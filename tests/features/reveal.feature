@@ -23,6 +23,27 @@ Feature: Reveal
       When "Luis" moves everyone on
       Then all players get the second dilemma
 
+    @ui @screen
+    Scenario: A double tap moves nobody on
+      Given the reveal is on the first dilemma
+      When "Luis" double taps the button to move on
+      Then all players see that 1 of 3 players are ready to move on
+      And all players still see the reveal of the first dilemma
+
+    @ui @screen
+    Scenario: Letting go too soon moves nobody on
+      Given the reveal is on the first dilemma
+      And "Luis" is ready to move on
+      When "Luis" lets go too soon of the button to move everyone on
+      Then all players still see the reveal of the first dilemma
+
+    @ui @screen
+    Scenario: A player moves everyone on with the keyboard
+      Given the reveal is on the first dilemma
+      And "Luis" is ready to move on
+      When "Luis" holds down Enter on the button to move everyone on
+      Then all players get the second dilemma
+
     @ui
     Scenario: Nobody waits for a disconnected player
       Given the reveal is on the first dilemma

@@ -97,7 +97,7 @@
   "moveOn": {
     "readyCount": "{{ready}} of {{of}} ready to move on",
     "waiting": "Waiting for the rest",
-    "everyone": "Move everyone on"
+    "everyone": "Hold to move everyone on"
   },
   "gameMenu": {
     "open": "More options",

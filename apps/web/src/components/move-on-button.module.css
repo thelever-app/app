@@ -16,3 +16,52 @@
 .button {
   composes: primary from '../styles/buttons.module.css';
 }
+
+/* Moves everyone on, held down: a secondary button that fills with yellow until it does. */
+.hold {
+  composes: secondary from '../styles/buttons.module.css';
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-2);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The border goes over what fills the button. */
+.hold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
+}
+
+.hold[data-held]::after {
+  box-shadow: inset 0 0 0 2px var(--color-on-primary);
+}
+
+/* From the left while it is held, and back when let go; with reduced motion, the yellow fades in. */
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-primary);
+  transform: scaleX(calc(1 - var(--motion)));
+  transform-origin: left;
+  opacity: var(--motion);
+  transition:
+    transform var(--duration-base) var(--ease-exit),
+    opacity var(--duration-base) var(--ease-exit);
+}
+
+.hold[data-held] .fill {
+  transform: scaleX(1);
+  opacity: 1;
+  transition-duration: var(--hold);
+  transition-timing-function: linear;
+}
+
+.label {
+  position: relative;
+}

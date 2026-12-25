@@ -107,7 +107,7 @@
   "moveOn": {
     "readyCount": "{{ready}} de {{of}} a punt per seguir",
     "waiting": "Esperant la resta",
-    "everyone": "Passar tothom"
+    "everyone": "Mantén premut per passar tothom"
   },
   "gameMenu": {
     "open": "Més opcions",

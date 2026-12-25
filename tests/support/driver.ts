@@ -1313,6 +1313,12 @@ export interface GameDriver {
   getReadyToMoveOnTogether(players: readonly string[]): Promise<void>;
   /** `player` moves everyone on from the reveal of the round, or from a screen of the results. */
   moveEveryoneOn(player: string): Promise<void>;
+  /** `player`, not ready yet, taps the way on twice in a row. Only on screen. */
+  doubleTapTheWayOn(player: string): Promise<void>;
+  /** `player`, already ready, starts to move everyone on and lets go before time. Only on screen. */
+  letGoTooSoonOfMovingEveryoneOn(player: string): Promise<void>;
+  /** `player`, already ready, moves everyone on with the keyboard. Only on screen. */
+  moveEveryoneOnWithTheKeyboard(player: string): Promise<void>;
   /** How many of the players `viewer` sees ready to move on, and of how many; null for none. */
   readyToMoveOnSeenBy(
     viewer: string,

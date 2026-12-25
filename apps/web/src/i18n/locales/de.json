@@ -97,7 +97,7 @@
   "moveOn": {
     "readyCount": "{{ready}} von {{of}} bereit zum Weitermachen",
     "waiting": "Warten auf die anderen",
-    "everyone": "Alle weiterbringen"
+    "everyone": "Halte gedrückt, um alle weiterzubringen"
   },
   "gameMenu": {
     "open": "Weitere Optionen",
