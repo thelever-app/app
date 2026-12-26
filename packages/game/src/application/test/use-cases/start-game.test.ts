@@ -300,7 +300,7 @@ describe('StartGameUseCase', () => {
       await changeSettings.execute({
         roomId,
         playerId: anaId,
-        changes: { variant: 'anonymous', timePerDilemmaSeconds: 60 },
+        changes: { variant: 'anonymous', timePerDilemmaSeconds: 180 },
       });
 
       // Act
@@ -312,7 +312,7 @@ describe('StartGameUseCase', () => {
         ambience: 'custom',
         variant: 'anonymous',
         dilemmaLanguage: 'es',
-        timePerDilemmaSeconds: 60,
+        timePerDilemmaSeconds: 180,
       });
     });
 

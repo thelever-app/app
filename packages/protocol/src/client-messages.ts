@@ -35,9 +35,10 @@ import { z } from 'zod';
  * dilemma is private. 23 since any player reveals the dilemma early, moves everyone on and starts
  * the rematch: what revealed a dilemma early is `early`, no longer `host`, and the round says who
  * did (`revealedEarlyBy`). 24 since the state of a game that ended says the game for tomorrow of
- * the room (`gameForTomorrow`): who it is for and, once a player sent it, who and until when.
+ * the room (`gameForTomorrow`): who it is for and, once a player sent it, who and until when. 25
+ * since the time per dilemma of a room is 45, 90, 120 or 180 seconds.
  */
-export const CONTRACT_VERSION = 24;
+export const CONTRACT_VERSION = 25;
 
 /**
  * Where the nickname of the person in the gap "someone in the group" goes, in the text of a
@@ -122,7 +123,7 @@ export const RoomSettingsDto = z.strictObject({
   adultsOnly: z.boolean(),
   /** Whether the games may include compromising dilemmas: only in an anonymous room. */
   compromisingDilemmas: z.boolean(),
-  timePerDilemmaSeconds: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]),
+  timePerDilemmaSeconds: z.union([z.literal(45), z.literal(90), z.literal(120), z.literal(180)]),
   /** Whether the random rounds keep room for dilemmas in exploration. */
   newDilemmas: z.boolean(),
 });

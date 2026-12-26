@@ -50,11 +50,7 @@ import { EmojiVO } from '../vos/emoji.vo.ts';
 import type { PredictedShare } from '../vos/distribution-prediction.vo.ts';
 import { IdVO } from '../vos/id.vo.ts';
 import { MINIMUM_VOTES_TO_SHOW } from '../vos/votes-to-show.ts';
-import type {
-  DilemmaLanguage,
-  RoomVariant,
-  TimePerDilemmaSeconds,
-} from '../vos/room-settings.vo.ts';
+import type { DilemmaLanguage, RoomVariant } from '../vos/room-settings.vo.ts';
 import type { Player } from './player.ts';
 
 /**
@@ -92,7 +88,8 @@ export interface GameSettings {
   readonly ambience: AmbienceOrCustom;
   readonly variant: RoomVariant;
   readonly dilemmaLanguage: DilemmaLanguage;
-  readonly timePerDilemmaSeconds: TimePerDilemmaSeconds;
+  /** A game keeps the time it started with, also one a room can no longer choose. */
+  readonly timePerDilemmaSeconds: number;
 }
 
 /** Each round answers its dilemma in the decision phase, then shows it in the reveal. */

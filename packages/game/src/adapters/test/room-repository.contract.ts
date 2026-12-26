@@ -386,7 +386,7 @@ export function describeRoomRepositoryContract(
         saved.changeSettings('TestAnaId', {
           variant: 'anonymous',
           adultsOnly: true,
-          timePerDilemmaSeconds: 60,
+          timePerDilemmaSeconds: 180,
           newDilemmas: false,
         });
         saved.changeRounds('TestLuisId', [
