@@ -322,13 +322,22 @@ describe('HomeScreen', () => {
     expect(location()).toBe('/settings');
   });
 
-  it('should show La Palanca in the logo, which takes to the home of the public web', async () => {
+  it('should show La Palanca in the logo, which stays in the app', async () => {
+    // Arrange
+    // The public web opens the app with the language of its page.
+    const { location, navigationType } = await renderAtRoute(<HomeScreen />, {
+      at: '/app?lang=en',
+    });
+    const logo = screen.getByRole('link', { name: 'TheLever.app' });
+
     // Act
-    await renderAtRoute(<HomeScreen />);
+    fireEvent.click(logo);
 
     // Assert
-    const logo = screen.getByRole('link', { name: 'TheLever.app' });
-    expect(logo.getAttribute('href')).toBe('/');
+    expect(logo.getAttribute('href')).toBe('/app');
+    expect(location()).toBe('/app');
+    // Going back leaves the app at once, as before touching it.
+    expect(navigationType()).toBe('REPLACE');
     expect(logo.querySelector('img')).not.toBeNull();
   });
 

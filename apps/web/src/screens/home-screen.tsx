@@ -43,11 +43,11 @@ export function HomeScreen() {
   return (
     <div className={screen.screen} data-layout="wide">
       <header className={styles.header}>
-        {/* As on the public web, the logo takes to its home: a page of its own, not of the app. */}
-        <a className={styles.brand} href="/">
+        {/* The logo takes to the start of the app, not to the public web: nobody leaves by it. */}
+        <Link className={styles.brand} to={HOME_PATH} replace>
           <img src={mascotWaving} alt="" width={32} height={32} />
           TheLever.app
-        </a>
+        </Link>
         {email === undefined && (
           <Link className={account.pill} to={SIGN_IN_PATH} state={signInFrom(HOME_PATH)}>
             <Icon name="accountCircle" size={22} />
