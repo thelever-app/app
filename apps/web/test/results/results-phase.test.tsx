@@ -494,6 +494,86 @@ describe('ResultsPhase', () => {
       expect(playedDilemmas()).toEqual(atStage('ended').dilemmas.map(({ dilemmaId }) => dilemmaId));
     });
 
+    describe('sharing TheLever with another group', () => {
+      const HOSTED_BY_LUIS = { ...atStage('ended'), hostId: 'test-luis-id' };
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('should share a message about TheLever, with a link that says it came from the end of a game', async () => {
+        // Arrange
+        const share = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { ...navigator, share });
+        const { connection, t } = await renderPhase(HOSTED_BY_LUIS);
+
+        // Act
+        fireEvent.click(screen.getByRole('button', { name: t('end.shareTheLever.button') }));
+
+        // Assert
+        expect(share).toHaveBeenCalledWith({
+          title: 'TheLever',
+          text: t('end.shareTheLever.message'),
+          url: `${window.location.origin}/app?ref=room-end`,
+        });
+        expect(connection.send).not.toHaveBeenCalled();
+      });
+
+      it('should copy the message with its link where the device has no share sheet, and say so', async () => {
+        // Arrange
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+        const { t } = await renderPhase(HOSTED_BY_LUIS);
+
+        // Act
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: t('end.shareTheLever.button') }));
+        });
+
+        // Assert
+        expect(writeText).toHaveBeenCalledWith(
+          `${t('end.shareTheLever.message')}\n${window.location.origin}/app?ref=room-end`,
+        );
+        expect(screen.getByRole('button', { name: t('gameMenu.copied') })).not.toBeNull();
+        const announced = screen.getAllByRole('status').map(({ textContent }) => textContent);
+        expect(announced).toContain(t('gameMenu.copied'));
+      });
+
+      it('should not offer it to the host', async () => {
+        // Act
+        const { t } = await renderPhase(atStage('ended'));
+
+        // Assert
+        expect(screen.queryByRole('button', { name: t('end.shareTheLever.button') })).toBeNull();
+      });
+
+      it('should not offer it to who came once the game had ended, who has not played', async () => {
+        // Act
+        const { t } = await renderPhase({ ...HOSTED_BY_LUIS, inGame: false });
+
+        // Assert
+        expect(screen.queryByRole('button', { name: t('end.shareTheLever.button') })).toBeNull();
+      });
+
+      it('should keep the offer when the host leaves and the player takes the role, also back from the titles', async () => {
+        // Arrange
+        const { deliver, t } = await renderPhase(HOSTED_BY_LUIS);
+
+        // Act
+        act(() => deliver({ ...HOSTED_BY_LUIS, hostId: 'test-ana-id' }));
+        const offered = screen.queryByRole('button', { name: t('end.shareTheLever.button') });
+        fireEvent.click(screen.getByRole('button', { name: t('gameMenu.open') }));
+        fireEvent.click(screen.getByRole('button', { name: t('end.review') }));
+        fireEvent.click(screen.getByRole('button', { name: t('results.toTheEnd') }));
+
+        // Assert
+        expect(offered).not.toBeNull();
+        expect(
+          screen.queryByRole('button', { name: t('end.shareTheLever.button') }),
+        ).not.toBeNull();
+      });
+    });
+
     it('should let the player leave the room from the menu of the game', async () => {
       // Arrange
       const { connection, t } = await renderPhase(atStage('ended'));

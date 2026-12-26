@@ -282,6 +282,10 @@
     },
     "shareCard": "Share my card",
     "shareGroupCard": "Share the group card",
+    "shareTheLever": {
+      "button": "Share TheLever",
+      "message": "I’ve played TheLever, a game of moral dilemmas for groups. You vote in private and guess what the others voted. Shall we play?"
+    },
     "titles": "Game titles",
     "review": "See titles and ranking",
     "reviewDilemmas": "Review the dilemmas",

@@ -1,5 +1,6 @@
 -- Where the first visits came from: the posters of the bars, each creator, the invitation to a room
--- (ref room) or to a sent game (ref sent-game), or none, and how many of those visitors went on to
+-- (ref room) or to a sent game (ref sent-game), TheLever shared from the end of a game in a room
+-- (ref room-end), or none, and how many of those visitors went on to
 -- play: in a room, a sent game, a league, or alone, the daily dilemma or one of the catalog.
 -- The invitations to a room say so, and the votes alone count, only since the end of December 2026.
 -- Counted over the first visits of the last 30 days. Run it in DBeaver, read only.
