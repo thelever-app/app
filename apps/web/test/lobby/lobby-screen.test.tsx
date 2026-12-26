@@ -224,7 +224,7 @@ describe('LobbyScreen', () => {
       // Assert
       expect(screen.getByText(t('variant.anonymous.name'))).toBeDefined();
       expect(screen.queryByTestId('room-dilemmas')).toBeNull();
-      expect(screen.getByTestId('room-settings').textContent).toBe('60 s por dilema');
+      expect(screen.getByTestId('room-settings').textContent).toBe('120 s por dilema');
     });
 
     it('should fold each round into its line, in the order they play, with the help of the room', async () => {

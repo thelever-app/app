@@ -13,7 +13,7 @@ import {
 /** The languages of the app, in which a room can play its dilemmas. */
 export const DILEMMA_LANGUAGES = ['es', 'en', 'fr', 'de', 'it', 'pt', 'ca'] as const;
 /** How long each round gives to answer its dilemma; when it runs out, the dilemma is revealed. */
-export const TIMES_PER_DILEMMA_IN_SECONDS = [30, 45, 60, 90] as const;
+export const TIMES_PER_DILEMMA_IN_SECONDS = [45, 90, 120, 180] as const;
 /** A game plays from 1 to 12 rounds; the ambiences set 8 random ones from every category. */
 export const MINIMUM_ROUNDS = 1;
 /** The highest id a round may have: what the protocol and the database keep. */

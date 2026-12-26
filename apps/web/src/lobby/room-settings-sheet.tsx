@@ -80,7 +80,7 @@ export type DraftRound =
 
 type Origin = DraftRound['origin'];
 
-const TIMES_PER_DILEMMA = [30, 45, 60, 90] as const;
+const TIMES_PER_DILEMMA = [45, 90, 120, 180] as const;
 
 /** A sent game has random rounds and specific ones, whose dilemma its sender chooses. */
 export const SENT_GAME_ORIGINS: Origins<Origin> = [

@@ -15,7 +15,7 @@ const settings = {
   variant: 'nominal',
   adultsOnly: false,
   compromisingDilemmas: false,
-  timePerDilemmaSeconds: 60,
+  timePerDilemmaSeconds: 120,
   newDilemmas: true,
 };
 
@@ -203,7 +203,7 @@ describe('RoomStateDto', () => {
       ...roomState,
       players: [{ ...ana, avatar: { face: 'face-01', color: 'mustard' } }, luis],
     };
-    const badTime = { ...roomState, settings: { ...settings, timePerDilemmaSeconds: 5 } };
+    const badTime = { ...roomState, settings: { ...settings, timePerDilemmaSeconds: 60 } };
     const blankCategory = {
       ...roomState,
       rounds: [{ roundId: 1, origin: 'random', categories: [''] }],
@@ -356,7 +356,7 @@ describe('the commands of the lobby', () => {
     expect(
       ChangeSettingsDto.safeParse({
         type: 'change-settings',
-        changes: { timePerDilemmaSeconds: 5 },
+        changes: { timePerDilemmaSeconds: 30 },
       }).success,
     ).toBe(false);
   });

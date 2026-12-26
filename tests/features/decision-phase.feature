@@ -99,8 +99,8 @@ Feature: Decision phase
 
     @ui
     Scenario: Players see the time left for the dilemma
-      Given the first dilemma started 20 seconds ago with a time per dilemma of 60 seconds
-      Then every player sees that 40 seconds are left for the first dilemma
+      Given the first dilemma started 20 seconds ago with a time per dilemma of 90 seconds
+      Then every player sees that 70 seconds are left for the first dilemma
 
     @ui
     Scenario: Each player sees the category of the dilemma

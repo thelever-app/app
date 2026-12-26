@@ -32,7 +32,7 @@ function settingsIn(dilemmaLanguage: string): RoomSettingsVO {
     compromisingDilemmas: false,
     dilemmaLanguage: dilemmaLanguage as never,
     rounds: randomRounds(8),
-    timePerDilemmaSeconds: 60,
+    timePerDilemmaSeconds: 90,
     newDilemmas: true,
   });
 }
@@ -58,13 +58,23 @@ describe('RoomSettingsVO', () => {
       expect(settings.variant).toBe('nominal');
     });
 
-    it.each([{ variant: 'secret' }, { timePerDilemmaSeconds: 5 }, { dilemmaLanguage: 'ja' }])(
-      'should throw an error for %o',
-      (change) => {
-        // Act & Assert
-        expect(() => settingsIn('es').with(change as never)).toThrow(InvalidRoomSettingError);
-      },
-    );
+    it.each([45, 90, 120, 180] as const)('should give %i seconds per dilemma', (seconds) => {
+      // Act
+      const changed = settingsIn('es').with({ timePerDilemmaSeconds: seconds });
+
+      // Assert
+      expect(changed.timePerDilemmaSeconds).toBe(seconds);
+    });
+
+    it.each([
+      { variant: 'secret' },
+      { timePerDilemmaSeconds: 30 },
+      { timePerDilemmaSeconds: 60 },
+      { dilemmaLanguage: 'ja' },
+    ])('should throw an error for %o', (change) => {
+      // Act & Assert
+      expect(() => settingsIn('es').with(change as never)).toThrow(InvalidRoomSettingError);
+    });
   });
 
   describe('rounds', () => {

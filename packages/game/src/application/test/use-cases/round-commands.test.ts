@@ -24,8 +24,8 @@ import { InMemoryPlayerNotifier } from '../../../adapters/in-memory/in-memory-pl
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { gameInDecisionPhase } from '../support/game-in-decision-phase.ts';
 
-/** The time per dilemma of the room: a minute and a half, the one a new room starts with. */
-const TIME_PER_DILEMMA = 90_000;
+/** The time per dilemma of the room: two minutes, the one a new room starts with. */
+const TIME_PER_DILEMMA = 120_000;
 
 /** When an instance that died was last seen alive: before the round started, so it never counts. */
 const LAST_SEEN_AT = new Date('2026-01-01T00:00:00Z');

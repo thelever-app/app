@@ -297,7 +297,7 @@ export interface Database {
     ambience: AmbienceOrCustom;
     variant: RoomVariant;
     dilemma_language: DilemmaLanguage;
-    time_per_dilemma_seconds: TimePerDilemmaSeconds;
+    time_per_dilemma_seconds: number;
   };
   game_dilemmas: {
     game_id: string;
