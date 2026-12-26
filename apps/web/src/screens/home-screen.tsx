@@ -44,7 +44,7 @@ export function HomeScreen() {
     <div className={screen.screen} data-layout="wide">
       <header className={styles.header}>
         {/* The logo takes to the start of the app, not to the public web: nobody leaves by it. */}
-        <Link className={styles.brand} to={HOME_PATH}>
+        <Link className={styles.brand} to={HOME_PATH} replace>
           <img src={mascotWaving} alt="" width={32} height={32} />
           TheLever.app
         </Link>
