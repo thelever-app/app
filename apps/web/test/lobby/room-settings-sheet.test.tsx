@@ -49,6 +49,27 @@ describe('RoomSettingsSheet', () => {
     });
   });
 
+  it('should offer 45, 90, 120 and 180 seconds per dilemma, with the time of the room chosen', async () => {
+    // Arrange
+    const { t, send } = await openSettings();
+    const times = within(screen.getByRole('group', { name: t('settings.timePerDilemma') }));
+
+    // Act
+    const offered = times.getAllByRole('radio') as HTMLInputElement[];
+    const names = offered.map((time) => time.closest('label')?.textContent);
+    const chosen = offered.map((time) => time.checked);
+    fireEvent.click(times.getByRole('radio', { name: '180 s' }));
+    save(t);
+
+    // Assert
+    expect(names).toEqual(['45 s', '90 s', '120 s', '180 s']);
+    expect(chosen).toEqual([false, false, true, false]);
+    expect(send).toHaveBeenCalledWith({
+      type: 'change-settings',
+      changes: { timePerDilemmaSeconds: 180 },
+    });
+  });
+
   it('should turn compromising dilemmas off in a nominal room, leaving the rounds to the room', async () => {
     // Arrange
     const { t, send } = await openSettings(

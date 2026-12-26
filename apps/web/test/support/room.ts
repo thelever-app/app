@@ -66,7 +66,7 @@ export function aRoom(overrides: Partial<RoomStateDto> = {}): RoomStateDto {
       variant: 'nominal',
       adultsOnly: false,
       compromisingDilemmas: false,
-      timePerDilemmaSeconds: 60,
+      timePerDilemmaSeconds: 120,
       newDilemmas: true,
     },
     ambience: 'classic',

@@ -545,7 +545,7 @@ export function LobbyScreen() {
 /** The translation of a key, as the helpers of the lobby use it. */
 type Translate = (key: string, options?: Readonly<Record<string, unknown>>) => string;
 
-/** «60 s por dilema». */
+/** «120 s por dilema». */
 function summaryOf(settings: RoomSettingsDto, t: Translate): string {
   return t('lobby.summary', { seconds: settings.timePerDilemmaSeconds });
 }
