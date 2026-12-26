@@ -188,6 +188,19 @@ Feature: After the game
       And "Marta" is no longer in the room
 
     @ui @screen
+    Scenario: A player shares TheLever from the end of the game
+      When "Luis" shares TheLever from the end of the game
+      Then "Luis" has a message about TheLever with a link to send to another group
+      And "Luis" is still in the room
+      When someone who has never used TheLever opens that link
+      Then their first visit is recorded as coming from the end of a game
+
+    @ui @screen
+    Scenario: The host is not offered to share TheLever at the end of the game
+      When "Ana" sees the end of the game
+      Then the end of the game does not offer "Ana" to share TheLever
+
+    @ui @screen
     Scenario: The end of the game offers to install TheLever
       Given "Luis" can install TheLever on his device
       When "Luis" sees the end of the game

@@ -3083,6 +3083,30 @@ export class AcceptanceDriver implements GameDriver {
     await this.leave(player);
   }
 
+  async shareTheLeverFromTheEnd(): Promise<never> {
+    throw new Error('Only the device shares TheLever: the scenario must be @screen');
+  }
+
+  async offeredToShareTheLever(): Promise<never> {
+    throw new Error('Only the device shares TheLever: the scenario must be @screen');
+  }
+
+  async openOnANewDevice(): Promise<never> {
+    throw new Error('Only the device opens a link: the scenario must be @screen');
+  }
+
+  async originOfTheFirstVisit(): Promise<never> {
+    throw new Error('Only the device reads the link it opened: the scenario must be @screen');
+  }
+
+  async openThePublicWebFrom(): Promise<never> {
+    throw new Error('Only the browser runs the public web: the scenario must be @screen');
+  }
+
+  async playFromThePublicHome(): Promise<never> {
+    throw new Error('Only the browser runs the public web: the scenario must be @screen');
+  }
+
   /** Out of the room, or out of its game for good, the device is back at its start. */
   async homeShownTo(user: string): Promise<boolean> {
     if (!(await this.isInTheRoom(user))) return true;

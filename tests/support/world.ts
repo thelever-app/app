@@ -29,6 +29,7 @@ import type {
   SaveDilemmaOutcome,
   SupportLineView,
   RequestCodeView,
+  SharedMessage,
   VisitOriginView,
 } from './driver.ts';
 import { E2eDriver } from './e2e-driver.ts';
@@ -148,6 +149,8 @@ export class GameWorld extends World {
 
   /** Where the link the app opened with says the first visit came from. */
   visitOrigin: VisitOriginView | undefined;
+  /** What a player got to send another group when they shared TheLever. */
+  sharedMessage: SharedMessage | undefined;
 
   /** The code for requests by email «Your data» showed the player, and the one the server keeps. */
   requestCode: RequestCodeView | undefined;

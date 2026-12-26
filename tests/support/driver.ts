@@ -1438,6 +1438,17 @@ export interface GameDriver {
   sentGamesCountedOf(user: string): Promise<SentGamesCounted>;
   /** From the end of the game, `player` goes back to the start, out of the room. */
   goHomeFromTheEnd(player: string): Promise<void>;
+  /**
+   * From the end of the game, `player` shares TheLever with another group: the message they get to
+   * send, and its link. Only on the device.
+   */
+  shareTheLeverFromTheEnd(player: string): Promise<SharedMessage>;
+  /** Whether the end of the game offers `player` to share TheLever. Only on the device. */
+  offeredToShareTheLever(player: string): Promise<boolean>;
+  /** `user`, on a device that has never used TheLever, opens a link they were sent. */
+  openOnANewDevice(user: string, link: string): Promise<void>;
+  /** Where the first visit of `user`, the visitor if none, says it came from. */
+  originOfTheFirstVisit(user?: string): Promise<Readonly<Record<string, unknown>> | undefined>;
   /** Whether `user` is on the home screen, out of any room. */
   homeShownTo(user: string): Promise<boolean>;
   /**
@@ -1791,6 +1802,10 @@ export interface GameDriver {
    * category or the page of the dilemma with that name.
    */
   donationLinksOn(page: 'home' | 'category' | { readonly dilemma: string }): Promise<DonationLinks>;
+  /** A visitor opens the root of the public web from a link that says where it comes from. */
+  openThePublicWebFrom(source: string, campaign: string): Promise<void>;
+  /** The visitor chooses to play on the home of the public web they have open. */
+  playFromThePublicHome(): Promise<void>;
   /** The public page of the dilemma in that language as a visitor opens it; none if it has none. */
   publicPageOf(name: string, language: DilemmaLanguage): Promise<PublicPageView | undefined>;
   /** A visitor on the public page of the dilemma in Spanish chooses that language in its menu. */
@@ -3021,6 +3036,12 @@ export interface EmailUseView {
 
 /** Where the player was asked for feedback: at the end of a game, or at the daily result. */
 export type FeedbackOfferMoment = 'game-end' | 'daily-result';
+
+/** What a player gets to send another group when they share TheLever. */
+export interface SharedMessage {
+  readonly text: string;
+  readonly link: string;
+}
 
 /** What the team keeps of a feedback. */
 export interface FeedbackView {

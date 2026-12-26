@@ -286,6 +286,50 @@ Then('{string} is no longer in the room', async function (this: GameWorld, playe
   assert.equal(players.find(({ nickname }) => nickname === player)?.left, true);
 });
 
+// Sharing TheLever with another group
+
+When(
+  '{string} shares TheLever from the end of the game',
+  async function (this: GameWorld, player: string) {
+    this.sharedMessage = await this.driver.shareTheLeverFromTheEnd(player);
+  },
+);
+
+Then(
+  '{string} has a message about TheLever with a link to send to another group',
+  function (this: GameWorld, player: string) {
+    assert.match(this.sharedMessage?.text ?? '', /TheLever/, `${player} has no message`);
+    assert.match(this.sharedMessage?.link ?? '', /^https?:\/\//);
+  },
+);
+
+Then('{string} is still in the room', async function (this: GameWorld, player: string) {
+  for (const viewer of this.present()) {
+    const players = await this.driver.playersAtTheEndSeenBy(viewer);
+    assert.equal(players.find(({ nickname }) => nickname === player)?.left, false);
+  }
+});
+
+When('someone who has never used TheLever opens that link', async function (this: GameWorld) {
+  assert.ok(this.sharedMessage, 'nobody has shared TheLever');
+  this.player = SOMEONE.anotherPlayer;
+  await this.driver.openOnANewDevice(this.player, this.sharedMessage.link);
+});
+
+Then(
+  'their first visit is recorded as coming from the end of a game',
+  async function (this: GameWorld) {
+    assert.equal((await this.driver.originOfTheFirstVisit(this.player))?.ref, 'room-end');
+  },
+);
+
+Then(
+  'the end of the game does not offer {string} to share TheLever',
+  async function (this: GameWorld, player: string) {
+    assert.equal(await this.driver.offeredToShareTheLever(player), false);
+  },
+);
+
 Given(
   '{string} can install TheLever on his device',
   async function (this: GameWorld, player: string) {
