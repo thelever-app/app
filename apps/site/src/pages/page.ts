@@ -1,5 +1,5 @@
 import type { PublicDilemma } from '@thelever-app/dilemmas';
-import { pagePath } from '../addresses.ts';
+import { ORIGIN_PARAMETERS, pagePath } from '../addresses.ts';
 import { type Html, html } from '../html.ts';
 import type { SiteTexts } from '../texts/site-texts.ts';
 import { assetPath } from '../serve/assets.ts';
@@ -132,7 +132,7 @@ export function document(page: Page, languages: Languages, config: SiteConfig): 
               : ''
           }
         </footer>
-        ${ads ? AD_UNITS : ''}
+        ${ads ? AD_UNITS : ''} ${originScript(config.appBase)}
       </body>
     </html> `;
 }
@@ -153,6 +153,27 @@ const PLAY_APP_SCRIPT = html`<script>
     }
   } catch {}
 </script>`;
+
+/**
+ * At the end of the page: when its address says where the visit came from, its links to other pages
+ * of the web and to the app say it too, so the app records the first visit with it. Nothing is kept
+ * on the device to know it.
+ */
+function originScript(appBase: string): Html {
+  return html`<script>
+    try {
+      const visit = new URLSearchParams(location.search);
+      const origin = '${ORIGIN_PARAMETERS.join(' ')}'.split(' ').filter((name) => visit.get(name));
+      if (origin.length > 0) {
+        document.querySelectorAll('a[href^="/"], a[href^="${appBase}/"]').forEach((link) => {
+          const address = new URL(link.href);
+          origin.forEach((name) => address.searchParams.set(name, visit.get(name)));
+          link.href = address.href;
+        });
+      }
+    } catch {}
+  </script>`;
+}
 
 /** The menu of languages: each one takes to this same page in it, if it exists there. */
 function languageMenu(page: Page, languages: Languages): Html {

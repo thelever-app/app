@@ -1,4 +1,4 @@
-import { languageIn, numberIn } from './addresses.ts';
+import { languageIn, numberIn, withOriginOf } from './addresses.ts';
 import { goneFileOf, notFoundFileOf, SITEMAP_FILE, type SiteManifest } from './build-site.ts';
 import { dailyClassicFileAt, JSON_TYPE } from './daily-classics.ts';
 
@@ -48,6 +48,7 @@ const FALLBACK_LANGUAGE = 'es';
  * address of a withdrawn dilemma, with 410 and the page that says so; the root of the domain, with
  * the home in the language of the browser; the classic daily dilemma of a day in a language, as
  * the widget other websites embed reads it; and anything else, with 404.
+ * Sent to another address, the visit keeps where it came from.
  * In dev, and for the pages that may not be indexed, it tells search engines to leave them out.
  */
 export async function respond(
@@ -55,8 +56,9 @@ export async function respond(
   site: PublishedSite,
   { environment, origin, adsenseClient, androidAppFingerprints, languages }: RespondOptions,
   acceptLanguage = '',
+  search = '',
 ): Promise<SiteResponse> {
-  if (path === '/') return home(languageFor(acceptLanguage, languages));
+  if (path === '/') return home(languageFor(acceptLanguage, languages), search);
   if (path === '/robots.txt') return robots(environment, origin, languages);
   if (path === '/ads.txt') return adsTxt(adsenseClient);
   if (path === '/.well-known/security.txt') return securityTxt(origin);
@@ -74,7 +76,7 @@ export async function respond(
   const found = manifest.pages[path];
   // The same address with or without the slash at the end, as a visitor may type it.
   const other = path.endsWith('/') ? path.slice(0, -1) : `${path}/`;
-  if (!found && manifest.pages[other]) return redirect(other);
+  if (!found && manifest.pages[other]) return redirect(other, search);
   if (found) {
     return page(200, await site.read(found.file), HTML, environment, found.indexable);
   }
@@ -83,7 +85,7 @@ export async function respond(
   const pagesIn = language === undefined ? undefined : manifest.dilemmas[language];
   if (number !== undefined && pagesIn) {
     const moved = pagesIn[number];
-    if (moved) return redirect(moved);
+    if (moved) return redirect(moved, search);
     const category = manifest.withdrawn[number];
     if (category) {
       return page(410, await site.read(goneFileOf(language!, category)), HTML, environment, false);
@@ -112,19 +114,22 @@ function page(
   };
 }
 
-function redirect(location: string): SiteResponse {
-  return { status: 301, headers: { Location: location, 'Cache-Control': SHORT_CACHE } };
+function redirect(location: string, search: string): SiteResponse {
+  return {
+    status: 301,
+    headers: { Location: withOriginOf(location, search), 'Cache-Control': SHORT_CACHE },
+  };
 }
 
 /**
  * The root sends each visitor to the home in their language: temporary, since another browser goes
  * elsewhere, and never kept by the CDN, which would send everyone to the first one.
  */
-function home(language: string): SiteResponse {
+function home(language: string, search: string): SiteResponse {
   return {
     status: 302,
     headers: {
-      Location: `/${language}/`,
+      Location: withOriginOf(`/${language}/`, search),
       'Cache-Control': 'private, no-store',
       Vary: 'Accept-Language',
     },

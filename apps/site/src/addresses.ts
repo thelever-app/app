@@ -42,6 +42,23 @@ export function numberIn(path: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
+/**
+ * What a link says of where a visit came from: the only parameters of an address the web passes on,
+ * to its other pages and to the app, which records the first visit with them.
+ */
+export const ORIGIN_PARAMETERS = ['utm_source', 'utm_campaign', 'utm_content', 'ref'] as const;
+
+/** The address, with what the query of the visit says of where it came from, and nothing else of it. */
+export function withOriginOf(address: string, search: string): string {
+  const from = new URLSearchParams(search);
+  const origin = new URLSearchParams();
+  for (const name of ORIGIN_PARAMETERS) {
+    const value = from.get(name);
+    if (value) origin.set(name, value.slice(0, 200));
+  }
+  return origin.size > 0 ? `${address}?${origin.toString()}` : address;
+}
+
 /** The language an address is in, by its first segment. */
 export function languageIn(path: string): string | undefined {
   return /^\/([a-z]{2})(\/|$)/.exec(path)?.[1];
