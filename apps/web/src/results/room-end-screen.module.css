@@ -91,9 +91,18 @@
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
 
+.last {
+  /* What is hidden for assistive technology stays inside it, never below the screen. */
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+}
+
 .home {
   composes: textLink from '../styles/interaction.module.css';
-  align-self: center;
   min-height: 44px;
   padding: 0 var(--space-2);
   border: 0;
@@ -106,4 +115,9 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* On its own, in the middle. */
+.home:only-child {
+  margin-inline: auto;
 }

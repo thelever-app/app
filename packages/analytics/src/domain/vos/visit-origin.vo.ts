@@ -8,7 +8,7 @@ export interface VisitOrigin {
   readonly campaign: string | null;
   /** `utm_content`, as the dilemma of a poster. */
   readonly content: string | null;
-  /** `ref`, whoever shared the link, or what it invited to: `room` or `sent-game`. */
+  /** `ref`, whoever shared the link, or what it invited to, `room` or `sent-game`, or the end of a game it was shared from, `room-end`. */
   readonly ref: string | null;
 }
 

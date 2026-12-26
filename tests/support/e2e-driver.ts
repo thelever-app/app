@@ -229,6 +229,7 @@ import type {
   FeedbackOfferMoment,
   FeedbackView,
   GivenFeedbackView,
+  SharedMessage,
 } from './driver.ts';
 import {
   dilemmasForModeration,
@@ -3817,6 +3818,37 @@ export class E2eDriver implements GameDriver {
     );
   }
 
+  /** «Compartir TheLever», which copies the message with its link, as the browser has no share sheet. */
+  async shareTheLeverFromTheEnd(player: string): Promise<SharedMessage> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const footer = page.locator('footer');
+    await footer.getByRole('button', { name: spanish('end.shareTheLever.button') }).click();
+    await footer.getByRole('button', { name: SCREEN.copied }).waitFor();
+    const copied = String(await page.evaluate('navigator.clipboard.readText()'));
+    const [text = '', link = ''] = copied.split('\n');
+    return { text, link };
+  }
+
+  async offeredToShareTheLever(player: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(player));
+    const offer = page.getByRole('button', { name: spanish('end.shareTheLever.button') });
+    return steady(async () => (await offer.count()) > 0);
+  }
+
+  async openOnANewDevice(user: string, link: string): Promise<void> {
+    await this.newDevice(user, { country: 'ES' });
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.goto(link);
+    await this.#firstAccessScreenOn(page);
+  }
+
+  async originOfTheFirstVisit(
+    user = VISITOR,
+  ): Promise<Readonly<Record<string, unknown>> | undefined> {
+    const [visit] = await this.factsCountedOf(user, ['first-visit']);
+    return visit?.origin as Readonly<Record<string, unknown>> | undefined;
+  }
+
   async homeShownTo(user: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(user));
     const home = page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') });
@@ -4394,6 +4426,19 @@ export class E2eDriver implements GameDriver {
       beforeTheFooter: await shown(`main > .home > section.support:last-child ${link}`),
       afterTheArguments: await shown(`.dilemma-arguments .support-line ${link}`),
     };
+  }
+
+  async openThePublicWebFrom(source: string, campaign: string): Promise<void> {
+    await this.generatePublicPages();
+    const { page } = screenOf(await this.#withScreen(VISITOR));
+    const from = new URLSearchParams({ utm_source: source, utm_campaign: campaign });
+    await page.goto(`${this.#stack.siteUrl}/?${from.toString()}`);
+  }
+
+  async playFromThePublicHome(): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(VISITOR));
+    await page.locator('main a.play').click();
+    await this.#firstAccessScreenOn(page);
   }
 
   async publicPageOf(name: string, language: string): Promise<PublicPageView | undefined> {

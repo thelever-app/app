@@ -81,6 +81,17 @@ describe('the service of the public web', () => {
     expect(scene.headers['content-type']).toBe('image/svg+xml');
   });
 
+  it('should keep where the visit came from when the root sends to the home in the language', async () => {
+    // Act
+    const response = await request(await appWithASite())
+      .get('/?utm_source=card&utm_campaign=personal')
+      .set('Accept-Language', 'en');
+
+    // Assert
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('/en/?utm_source=card&utm_campaign=personal');
+  });
+
   it('should answer 503 while no site has been generated', async () => {
     // Arrange
     const app = await onLoopback(

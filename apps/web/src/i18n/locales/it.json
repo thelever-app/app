@@ -305,6 +305,10 @@
     },
     "shareCard": "Condividi la mia card",
     "shareGroupCard": "Condividi la card del gruppo",
+    "shareTheLever": {
+      "button": "Condividi TheLever",
+      "message": "Ho giocato a TheLever, un gioco di dilemmi morali per gruppi. Voti in privato e indovini cosa hanno votato gli altri. Giochiamo?"
+    },
     "titles": "Titoli della partita",
     "review": "Vedi titoli e classifica",
     "reviewDilemmas": "Rivedi i dilemmi",

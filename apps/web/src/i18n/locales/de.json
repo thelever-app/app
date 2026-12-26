@@ -282,6 +282,10 @@
     },
     "shareCard": "Meine Karte teilen",
     "shareGroupCard": "Gruppenkarte teilen",
+    "shareTheLever": {
+      "button": "TheLever teilen",
+      "message": "Ich habe TheLever gespielt, ein Spiel mit moralischen Dilemmas für Gruppen. Du stimmst geheim ab und rätst, was die anderen gewählt haben. Spielen wir?"
+    },
     "titles": "Titel der Partie",
     "review": "Titel und Rangliste ansehen",
     "reviewDilemmas": "Dilemmas noch mal ansehen",

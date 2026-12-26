@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import type { GetPublicCatalogOutput, PublicDilemma } from '@thelever-app/dilemmas';
 import { describe, expect, it } from 'vitest';
 import { pagePath } from '../addresses.ts';
@@ -81,6 +82,29 @@ const ADS = {
   adsenseClient: 'ca-pub-0000000000000001',
   adSlots: { phone: '1111111111', top: '2222222222', side: '3333333333' },
 };
+
+/** Where the links of a page take once its own scripts have run in a browser that opened it so. */
+function linksAfterTheScripts(page: string, search: string): readonly string[] {
+  const here = 'https://thelever.test';
+  const links = [...page.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)].map(([, href]) => ({
+    written: href!,
+    href: new URL(href!.replaceAll('&amp;', '&'), here).href,
+  }));
+  const startingWith = (selector: string) => {
+    const starts = [...selector.matchAll(/a\[href\^="([^"]*)"\]/g)].map(([, start]) => start!);
+    return links.filter(({ written }) => starts.some((start) => written.startsWith(start)));
+  };
+  for (const [, script] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    runInNewContext(script!, {
+      URL,
+      URLSearchParams,
+      location: { origin: here, search },
+      document: { referrer: '', querySelectorAll: startingWith },
+      sessionStorage: { getItem: () => null },
+    });
+  }
+  return links.map(({ href }) => (href.startsWith(here) ? href.slice(here.length) : href));
+}
 
 async function answerWithAds(path: string, catalog: GetPublicCatalogOutput, ads: object = ADS) {
   const { files, manifest } = buildSite(catalog, LANGUAGES, { ...CONFIG, ...ads });
@@ -716,6 +740,55 @@ describe('the public web', () => {
     expect(english.headers['Cache-Control']).toBe('private, no-store');
     expect(other.headers.Location).toBe('/es/');
     expect(none.headers.Location).toBe('/es/');
+  });
+
+  it('should keep where the visit came from, and nothing else, when it sends to another address', async () => {
+    // Arrange
+    const site = published({ dilemmas: [], withdrawn: [] });
+    const options = {
+      environment: 'prod' as const,
+      origin: CONFIG.origin,
+      languages: ['es', 'en'],
+    };
+
+    // Act
+    const home = await respond(
+      '/',
+      site,
+      options,
+      'es',
+      '?utm_source=card&utm_campaign=personal&fbclid=test-click-id',
+    );
+    const withoutTheSlash = await respond('/es', site, options, 'es', '?ref=ana');
+
+    // Assert
+    expect(home.headers.Location).toBe('/es/?utm_source=card&utm_campaign=personal');
+    expect(withoutTheSlash.headers.Location).toBe('/es/?ref=ana');
+  });
+
+  it('should take where the visit came from to its other pages and to the app, but not to other websites', async () => {
+    // Arrange
+    const home = String((await answer('/es/', { dilemmas: [], withdrawn: [] })).body);
+
+    // Act
+    const links = linksAfterTheScripts(home, '?utm_source=card&utm_campaign=personal&fbclid=test');
+
+    // Assert
+    expect(links).toContain('/app?lang=es&utm_source=card&utm_campaign=personal');
+    expect(links).toContain('/en/?utm_source=card&utm_campaign=personal');
+    expect(links).toContain(CONFIG.donationUrl);
+  });
+
+  it('should leave the links as they are when the visit says nothing of where it came from', async () => {
+    // Arrange
+    const home = String((await answer('/es/', { dilemmas: [], withdrawn: [] })).body);
+
+    // Act
+    const links = linksAfterTheScripts(home, '');
+
+    // Assert
+    expect(links).toContain('/app?lang=es');
+    expect(links.some((link) => link.includes('utm_'))).toBe(false);
   });
 
   it('should offer to vote the dilemma alone in the app, in the language of the page and with the way back to it', async () => {

@@ -367,3 +367,26 @@ Then('the room has 8 random rounds from every category', async function (this: G
     );
   }
 });
+
+// Where a visitor came from, up to the app
+
+When(
+  'a visitor opens the public web from a link with the source {string} and the campaign {string}',
+  async function (this: GameWorld, source: string, campaign: string) {
+    await this.driver.openThePublicWebFrom(source, campaign);
+    this.visitOrigin = { source, campaign, content: null };
+  },
+);
+
+When('chooses to play from the home page', async function (this: GameWorld) {
+  await this.driver.playFromThePublicHome();
+});
+
+Then(
+  'the first visit is recorded with that source and that campaign',
+  async function (this: GameWorld) {
+    const origin = await this.driver.originOfTheFirstVisit();
+    assert.equal(origin?.source, this.visitOrigin?.source);
+    assert.equal(origin?.campaign, this.visitOrigin?.campaign);
+  },
+);

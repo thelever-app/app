@@ -62,6 +62,9 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
   }
   // From the end, the player comes back to the results on their own.
   const [reviewing, setReviewing] = useState(false);
+  // Who the host was when the end came: the role passes on as players leave it.
+  const [hostAtTheEnd, setHostAtTheEnd] = useState<string>();
+  if (game.stage.kind === 'ended' && hostAtTheEnd === undefined) setHostAtTheEnd(game.hostId);
 
   const leave = () => {
     send({ type: 'leave-room' });
@@ -72,6 +75,7 @@ export function ResultsPhase({ onShowQr }: { readonly onShowQr: () => void }) {
       <RoomEndScreen
         roomId={roomId}
         game={game}
+        endedAsHost={hostAtTheEnd === game.playerId}
         onLeave={leave}
         onRematch={() => send({ type: 'start-rematch' })}
         onSendDilemma={({ dilemmaId, text }) => {

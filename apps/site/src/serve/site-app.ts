@@ -67,12 +67,13 @@ export function createSiteApp({ site, ...options }: SiteAppOptions): Express {
       return;
     }
     const acceptLanguage = req.get('Accept-Language') ?? '';
-    let answer = await respond(req.path, published, options, acceptLanguage);
+    const search = req.url.slice(req.path.length);
+    let answer = await respond(req.path, published, options, acceptLanguage, search);
     // An address that moved or does not exist may only be news to this instance: it asks again.
     if (answer.status !== 200) {
       const newer = await site.newerThan(RECHECK_AFTER_MS);
       if (newer && newer !== published) {
-        answer = await respond(req.path, newer, options, acceptLanguage);
+        answer = await respond(req.path, newer, options, acceptLanguage, search);
       }
     }
     res.status(answer.status).set(answer.headers);

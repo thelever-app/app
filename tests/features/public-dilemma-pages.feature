@@ -160,3 +160,10 @@ Feature: Public dilemma pages
   Scenario: A dilemma page invites visitors to support TheLever after the arguments
     When a visitor opens the public page of "El tranvía"
     Then a line after the arguments invites them to support TheLever with a donation
+
+  @ui @screen
+  Scenario: The public web keeps where a visitor came from up to the app
+    Given the visitor has never opened the app
+    When a visitor opens the public web from a link with the source "card" and the campaign "personal"
+    And chooses to play from the home page
+    Then the first visit is recorded with that source and that campaign

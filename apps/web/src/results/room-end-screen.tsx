@@ -16,12 +16,15 @@ import { GoOnTomorrowSheet } from './go-on-tomorrow-sheet.tsx';
 import { RankingList } from './ranking-screen.tsx';
 import styles from './room-end-screen.module.css';
 import { type PlayedDilemma, SendDilemmaSheet } from './send-dilemma-sheet.tsx';
+import { ShareTheLever } from './share-the-lever.tsx';
 import { TitlesSummary } from './titles-summary.tsx';
 import { useEndOfGame } from './use-end-of-game.ts';
 
 interface RoomEndScreenProps {
   readonly roomId: string;
   readonly game: GameStateDto;
+  /** Whether the player was the host when the game ended, whoever takes the role afterwards. */
+  readonly endedAsHost: boolean;
   /** Back to the start: out of the room, from the menu of the game or the footer. */
   readonly onLeave: () => void;
   /** Any player takes who is still in the room to the lobby of a new game. */
@@ -35,12 +38,15 @@ interface RoomEndScreenProps {
 /**
  * The end of a game in a room: the place of the player and their card, the ranking and the titles,
  * and what comes next, always at hand: a game for the group to go on tomorrow, a rematch now, or
- * the way back to the start. The rest is in the menu. Last of all, one notice at most: the offer to
- * install the app, as whoever came by a QR never saw the start, or the way to sign in.
+ * the way back to the start, next to which whoever is not the host shares TheLever with another
+ * group: they came because someone brought it. The rest is in the menu. Last of all, one notice at
+ * most: the offer to install the app, as whoever came by a QR never saw the start, or the way to
+ * sign in.
  */
 export function RoomEndScreen({
   roomId,
   game,
+  endedAsHost,
   onLeave,
   onRematch,
   onSendDilemma,
@@ -140,9 +146,12 @@ export function RoomEndScreen({
             {t('end.rematch')}
           </button>
         </div>
-        <button type="button" className={styles.home} onClick={onLeave}>
-          {t('end.home')}
-        </button>
+        <div className={styles.last}>
+          <button type="button" className={styles.home} onClick={onLeave}>
+            {t('end.home')}
+          </button>
+          {inGame && !endedAsHost && <ShareTheLever />}
+        </div>
       </footer>
       {hasPlayed && (
         <FeedbackRequest

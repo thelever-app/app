@@ -1,0 +1,22 @@
+/* A link next to the way back to the start: its icon without the underline. */
+.share {
+  composes: textLink from '../styles/interaction.module.css';
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
