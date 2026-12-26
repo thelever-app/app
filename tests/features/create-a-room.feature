@@ -210,13 +210,26 @@ Feature: Create a room
     Given a host whose device is in English
     When the host creates a room with the ambience "Classic"
     Then the dilemmas of the room are in English
-    And the room has 8 random rounds of every category and 90 seconds per dilemma
+    And the room has 8 random rounds of every category and 120 seconds per dilemma
 
   @ui
   Scenario: The host changes the configuration before starting
     Given a host in the lobby
     When the host changes the rounds or the time per dilemma
     Then the game uses the new configuration
+
+  @ui
+  Scenario Outline: The host chooses how long each dilemma lasts
+    Given a host in the lobby
+    When the host sets the time per dilemma to <seconds> seconds
+    Then the game gives <seconds> seconds for each dilemma
+
+    Examples:
+      | seconds |
+      | 45      |
+      | 90      |
+      | 120     |
+      | 180     |
 
   @ui
   Scenario: The settings offer no language for the dilemmas

@@ -13,7 +13,7 @@ function categoryNamed(text: string): Category {
 }
 
 /** Test data: a new value for each part of the configuration the host can change before starting. */
-const NEW_CONFIGURATION: Partial<SettingsView> = { timePerDilemmaSeconds: 30 };
+const NEW_CONFIGURATION: Partial<SettingsView> = { timePerDilemmaSeconds: 45 };
 /** Test data: new rounds for that configuration, all of them of honesty. */
 const NEW_ROUNDS: readonly RoundSetting[] = Array.from({ length: 6 }, () => ({
   origin: 'random',
@@ -186,6 +186,21 @@ Then('the game uses the new configuration', async function (this: GameWorld) {
   });
 });
 
+When(
+  'the host sets the time per dilemma to {int} seconds',
+  async function (this: GameWorld, seconds: number) {
+    await this.driver.changeSettings(await this.host(), { timePerDilemmaSeconds: seconds });
+  },
+);
+
+Then(
+  'the game gives {int} seconds for each dilemma',
+  async function (this: GameWorld, seconds: number) {
+    await this.game();
+    assert.equal((await this.driver.settingsOfTheGame()).timePerDilemmaSeconds, seconds);
+  },
+);
+
 Given(
   'a lobby with the host {string} and the player {string}',
   async function (this: GameWorld, host: string, player: string) {
@@ -196,7 +211,7 @@ Given(
 
 When('{string} changes the time per dilemma', async function (this: GameWorld, host: string) {
   await this.hostIs(host);
-  this.changes = { timePerDilemmaSeconds: 30 };
+  this.changes = NEW_CONFIGURATION;
   await this.driver.changeSettings(host, this.changes);
 });
 
