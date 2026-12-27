@@ -2,6 +2,7 @@ import type { LobbyRoundDto } from '@thelever-app/protocol';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { soundPreference } from '../../src/sound/sound-preference.ts';
+import { fakeSession } from '../support/account.tsx';
 import { AS_LUIS, FOUND, renderLobby, SIGNED_IN } from '../support/lobby.tsx';
 import { aRoom, DEFAULT_ROUNDS } from '../support/room.ts';
 import { fakeRoomApi } from '../support/routing.tsx';
@@ -445,7 +446,7 @@ describe('LobbyScreen', () => {
       const { t, location } = await renderLobby(
         aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
         fakeRoomApi(),
-        { at: '/rooms/test-room-id?create=3' },
+        { account: SIGNED_IN, at: '/rooms/test-room-id?create=3' },
       );
 
       // Assert
@@ -454,6 +455,53 @@ describe('LobbyScreen', () => {
       ).toBeDefined();
       expect(screen.getByText(t('myDilemmas.editor.round', { number: 3 }))).toBeDefined();
       await waitFor(() => expect(location()).toBe('/rooms/test-room-id'));
+    });
+
+    it('should leave the round with its way to sign in on coming back without an account', async () => {
+      // Act
+      const { t, location } = await renderLobby(
+        aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS }),
+        fakeRoomApi(),
+        { at: '/rooms/test-room-id?create=3' },
+      );
+
+      // Assert
+      await waitFor(() => expect(location()).toBe('/rooms/test-room-id'));
+      expect(screen.getByRole('button', { name: new RegExp(t('account.signIn')) })).toBeDefined();
+      expect(screen.queryByRole('heading', { name: t('myDilemmas.editor.newTitle') })).toBeNull();
+    });
+
+    it('should not open the form of a round another player filled while the account was read', async () => {
+      // Arrange
+      let signIn: (email: string) => void = () => undefined;
+      const email = new Promise<string>((resolve) => {
+        signIn = resolve;
+      });
+      const session = fakeSession({ email: () => email });
+      const room = aRoom({ ...AS_LUIS, rounds: MIXED_ROUNDS });
+      const { t, deliver } = await renderLobby(room, fakeRoomApi(), {
+        account: { session },
+        at: '/rooms/test-room-id?create=3',
+      });
+      act(() =>
+        deliver(
+          aRoom({
+            ...AS_LUIS,
+            roomVersion: room.roomVersion + 1,
+            rounds: [
+              ...MIXED_ROUNDS.slice(0, 2),
+              { roundId: 3, origin: 'new', putBy: 'another', dilemma: null, hasGap: false },
+            ],
+          }),
+        ),
+      );
+
+      // Act
+      signIn('luis@example.com');
+      await waitFor(() => expect(session.finishSigningIn).toHaveBeenCalled());
+
+      // Assert
+      expect(screen.queryByRole('heading', { name: t('myDilemmas.editor.newTitle') })).toBeNull();
     });
 
     it('should open the form of the round in a sheet over the lobby, closed by its X', async () => {
