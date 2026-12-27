@@ -106,10 +106,12 @@ export function LobbyScreen() {
     setAddedAfter(undefined);
     setUnfolded(lobby.rounds.at(-1)?.roundId);
   }
-  // Back from signing in to create the dilemma of a new round: its form, if it is still free. The
-  // account is still being read by then, so the way back is what says the player has one.
+  // Back from signing in to create the dilemma of a new round: the round unfolds, and its form
+  // opens once the account is read, if the round is still free. The way back does not say the
+  // player has one: back without signing in, the round keeps its way to sign in.
   const creating = searchParams.get(CREATE_PARAM);
   const [arrived, setArrived] = useState(false);
+  const [awaited, setAwaited] = useState<number | undefined>(undefined);
   if (!arrived && creating !== null) {
     setArrived(true);
     const round = lobby.rounds.find(({ roundId }) => String(roundId) === creating);
@@ -118,7 +120,14 @@ export function LobbyScreen() {
       setUnfolded(round.roundId);
     } else if (round?.origin === 'new' && round.dilemma === null) {
       setUnfolded(round.roundId);
-      setOpen({ sheet: 'create', roundId: round.roundId });
+      setAwaited(round.roundId);
+    }
+  }
+  if (awaited !== undefined && signedIn) {
+    setAwaited(undefined);
+    const round = lobby.rounds.find(({ roundId }) => roundId === awaited);
+    if (round?.origin === 'new' && round.dilemma === null && open.sheet === 'none') {
+      setOpen({ sheet: 'create', roundId: awaited });
     }
   }
   useEffect(() => {
