@@ -126,7 +126,8 @@ export function LobbyScreen() {
   if (awaited !== undefined && signedIn) {
     setAwaited(undefined);
     const round = lobby.rounds.find(({ roundId }) => roundId === awaited);
-    if (round?.origin === 'new' && round.dilemma === null && open.sheet === 'none') {
+    const free = round?.origin === 'new' && round.dilemma === null && !putByAnother(round);
+    if (free && open.sheet === 'none') {
       setOpen({ sheet: 'create', roundId: awaited });
     }
   }
