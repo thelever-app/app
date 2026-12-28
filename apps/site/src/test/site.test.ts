@@ -597,6 +597,26 @@ describe('the public web', () => {
     expect(toTheApp.headers.Location).toBe('/vote/TestOtherPublicId?lang=es&ref=dilemma');
   });
 
+  it.each(['constructor', 'toString', 'hasOwnProperty', '__proto__'])(
+    'should send the link of a dilemma whose id is "%s" to the app, as any other without a page',
+    async (publicId) => {
+      // Arrange
+      const site = published({ dilemmas: [trolley()], withdrawn: [] });
+      const options = {
+        environment: 'prod' as const,
+        origin: CONFIG.origin,
+        languages: ['es', 'en'],
+      };
+
+      // Act
+      const link = await respond(`/es/d/${publicId}`, site, options, '', '?ref=dilemma');
+
+      // Assert
+      expect(link.status).toBe(302);
+      expect(link.headers.Location).toBe(`/vote/${publicId}?lang=es&ref=dilemma`);
+    },
+  );
+
   it('should answer 404 to the link of a dilemma in a language the web is not in, or with an id that cannot be one', async () => {
     // Act
     const inAnotherLanguage = await answer('/xx/d/TestPublicId', {

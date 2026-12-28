@@ -84,7 +84,10 @@ export async function respond(
 
   const link = dilemmaLinkIn(path);
   if (link && languages.includes(link.language)) {
-    const { [link.publicId]: itsPage } = manifest.links;
+    // An id may be named like something every object has, «constructor», which is not its page.
+    const itsPage = Object.hasOwn(manifest.links, link.publicId)
+      ? manifest.links[link.publicId]
+      : undefined;
     const voteAlone = `${manifest.appBase}/vote/${link.publicId}?lang=${link.language}`;
     return temporaryRedirect(itsPage ?? voteAlone, search);
   }
