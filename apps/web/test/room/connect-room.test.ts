@@ -89,6 +89,7 @@ function unusedApi(): RoomApi {
     catalogOpened: vi.fn(),
     installOffered: vi.fn(),
     installAccepted: vi.fn(),
+    theLeverShared: vi.fn(),
     foundLeague: vi.fn(),
     yourLeagues: vi.fn(),
     leaguePreview: vi.fn(),

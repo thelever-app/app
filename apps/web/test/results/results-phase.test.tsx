@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { GAP_MARKER, type GameStateDto } from '@thelever-app/protocol';
 import { playedDilemmas } from '../../src/game/played-dilemmas.ts';
+import type { RoomApi } from '../../src/room/room-api.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResultsPhase } from '../../src/phases/results-phase.tsx';
 import { RESULTS_INTRO_MS } from '../../src/results/results-intro.tsx';
@@ -10,6 +11,7 @@ import { aGame } from '../support/game.ts';
 import { type AccountOptions, fakeSync } from '../support/account.tsx';
 import { aHistoryEntry } from '../support/history.ts';
 import { providersFor } from '../support/render.tsx';
+import { fakeRoomApi } from '../support/routing.tsx';
 import { percentOf } from '../../src/i18n/format.ts';
 import { useLocation } from 'react-router';
 
@@ -132,10 +134,14 @@ function LocationProbe() {
 /** Renders the phase with the clock faked once the translations are loaded, and lets the passage go. */
 async function renderPhase(
   game: GameStateDto,
-  { pastTheIntro = true, account = {} }: { pastTheIntro?: boolean; account?: AccountOptions } = {},
+  {
+    pastTheIntro = true,
+    account = {},
+    api = fakeRoomApi(),
+  }: { pastTheIntro?: boolean; account?: AccountOptions; api?: RoomApi } = {},
 ) {
   const fake = fakeConnection();
-  const { Providers, t } = await providersFor({ connection: fake.connection, account });
+  const { Providers, t } = await providersFor({ connection: fake.connection, account, api });
   vi.useFakeTimers();
   render(
     <>
@@ -501,11 +507,17 @@ describe('ResultsPhase', () => {
         vi.unstubAllGlobals();
       });
 
+      /** The room server, which only takes note of what the device tells it of the share. */
+      const counting = () => {
+        const theLeverShared = vi.fn<RoomApi['theLeverShared']>(async () => undefined);
+        return { theLeverShared, api: fakeRoomApi({ theLeverShared }) };
+      };
+
       it('should share a message about TheLever, with a link that says it came from the end of a game', async () => {
         // Arrange
         const share = vi.fn(() => Promise.resolve());
         vi.stubGlobal('navigator', { ...navigator, share });
-        const { connection, t } = await renderPhase(HOSTED_BY_LUIS);
+        const { connection, t } = await renderPhase(HOSTED_BY_LUIS, counting());
 
         // Act
         fireEvent.click(screen.getByRole('button', { name: t('end.shareTheLever.button') }));
@@ -523,7 +535,7 @@ describe('ResultsPhase', () => {
         // Arrange
         const writeText = vi.fn(() => Promise.resolve());
         vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
-        const { t } = await renderPhase(HOSTED_BY_LUIS);
+        const { t } = await renderPhase(HOSTED_BY_LUIS, counting());
 
         // Act
         await act(async () => {
@@ -537,6 +549,79 @@ describe('ResultsPhase', () => {
         expect(screen.getByRole('button', { name: t('gameMenu.copied') })).not.toBeNull();
         const announced = screen.getAllByRole('status').map(({ textContent }) => textContent);
         expect(announced).toContain(t('gameMenu.copied'));
+      });
+
+      it.each([
+        ['shared', 'the player sends it with the share sheet', () => Promise.resolve(), undefined],
+        [
+          'dismissed',
+          'the player closes the share sheet',
+          () => Promise.reject(new DOMException('closed', 'AbortError')),
+          undefined,
+        ],
+        ['copied', 'the device has no share sheet', undefined, () => Promise.resolve()],
+        [
+          'refused',
+          'the browser refuses to copy',
+          undefined,
+          () => Promise.reject(new DOMException('refused', 'NotAllowedError')),
+        ],
+      ] as const)(
+        'should tell the room server that it ended %s when %s',
+        async (outcome, _when, share, writeText) => {
+          // Arrange
+          vi.stubGlobal('navigator', { ...navigator, share, clipboard: { writeText } });
+          const { theLeverShared, api } = counting();
+          const { t } = await renderPhase(HOSTED_BY_LUIS, { api });
+
+          // Act
+          await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: t('end.shareTheLever.button') }));
+          });
+
+          // Assert
+          expect(theLeverShared).toHaveBeenCalledExactlyOnceWith({ moment: 'game-end', outcome });
+        },
+      );
+
+      it('should share it once when the player taps again before the share sheet closes', async () => {
+        // Arrange
+        let close = () => {};
+        const share = vi.fn(() => new Promise<void>((resolve) => (close = resolve)));
+        vi.stubGlobal('navigator', { ...navigator, share });
+        const { theLeverShared, api } = counting();
+        const { t } = await renderPhase(HOSTED_BY_LUIS, { api });
+        const button = screen.getByRole('button', { name: t('end.shareTheLever.button') });
+
+        // Act
+        fireEvent.click(button);
+        fireEvent.click(button);
+        await act(async () => close());
+        await act(async () => {
+          fireEvent.click(button);
+        });
+        await act(async () => close());
+
+        // Assert
+        expect(share).toHaveBeenCalledTimes(2);
+        expect(theLeverShared).toHaveBeenCalledTimes(2);
+      });
+
+      it('should share it all the same when the room server does not take note of it', async () => {
+        // Arrange
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+        const theLeverShared = vi.fn(() => Promise.reject(new Error('the room server is down')));
+        const { t } = await renderPhase(HOSTED_BY_LUIS, { api: fakeRoomApi({ theLeverShared }) });
+
+        // Act
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: t('end.shareTheLever.button') }));
+        });
+
+        // Assert
+        expect(theLeverShared).toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: t('gameMenu.copied') })).not.toBeNull();
       });
 
       it('should not offer it to the host', async () => {
