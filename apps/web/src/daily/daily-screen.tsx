@@ -16,22 +16,22 @@ import { AdultsBadge } from '../components/adults-badge.tsx';
 import { Icon } from '../components/icon.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
 import { InlineAlert, ScreenNote } from '../components/screen-note.tsx';
-import { Switch } from '../components/switch.tsx';
 import { deviceLanguage } from '../i18n/i18n.ts';
 import { useGoHome } from '../navigation/app-history.ts';
-import { ShareCardSheet } from '../results/share-card-sheet.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { useBrowserNotices } from '../reminder/browser-notices.tsx';
 import { DailyReminderOffer } from '../reminder/daily-reminder-sheets.tsx';
 import { FeedbackRequest } from '../feedback/feedback-request.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
+import { dilemmaCardLink } from '../share-dilemma/dilemma-link.ts';
+import { ShareDilemma } from '../share-dilemma/share-dilemma.tsx';
 import { dailyCardOf } from './daily-card.ts';
-import type { CardContent } from '../results/card-content.ts';
 import { deviceTimeZone, today } from './device-day.ts';
 import rows from '../screens/home-rows.module.css';
 import { newLeaguePath } from './daily-paths.ts';
 import styles from './alone.module.css';
 import { PredictTheWorld } from './predict-the-world.tsx';
+import { WorldCardSheet } from './world-card-sheet.tsx';
 import { FewWorldAnswers, WorldResult } from './world-result.tsx';
 import { WorldRankingRow } from './world-ranking-row.tsx';
 import { YourLeagueRow } from './your-league-row.tsx';
@@ -222,6 +222,12 @@ function DailyVote({
             setOptionId(vote);
             setPredicting(true);
           }}
+          // The spicy one is for adults, and nobody votes one for adults alone by a link.
+          below={
+            dilemma.ambience === 'classic' && (
+              <ShareDilemma dilemma={dilemma} someone={t('voteAlone.someoneInYourGroup')} />
+            )
+          }
         />
       )}
     </div>
@@ -242,7 +248,6 @@ function DailyResult({
   const { t, i18n } = useTranslation();
   const leaguesId = useId();
   const [sharing, setSharing] = useState(false);
-  const [showVote, setShowVote] = useState(false);
   const navigate = useNavigate();
   const yours = dilemma.yours!;
   const sendToAGroup = () => {
@@ -256,10 +261,12 @@ function DailyResult({
   const textOf = (optionId: string) =>
     dilemma.options.find((option) => option.optionId === optionId)?.text ?? '';
 
-  // A new card on each render would be drawn again each time: it stays the same object until what
-  // it says changes, as at the end of a game.
-  const said = JSON.stringify(dailyCardOf(dilemma, day, showVote, t, i18n.language) ?? null);
-  const card = useMemo(() => JSON.parse(said) as CardContent | null, [said]);
+  // The card of the classic one goes with the link of its dilemma, which anyone votes alone; the
+  // spicy one, for adults, with the link to the start.
+  const link =
+    dilemma.ambience === 'classic'
+      ? dilemmaCardLink(dilemma, 'daily', window.location.origin)
+      : undefined;
 
   return (
     <>
@@ -317,37 +324,22 @@ function DailyResult({
           <Icon name="groupAdd" size={20} />
           {t('daily.sendToGroup')}
         </button>
-        {card && (
+        {world.shown && (
           <button type="button" className={styles.secondary} onClick={() => setSharing(true)}>
             <Icon name="iosShare" size={20} />
             {t('daily.share')}
           </button>
         )}
       </footer>
-      {card && (
-        <ShareCardSheet
+      {world.shown && (
+        <WorldCardSheet
           open={sharing}
           onOpenChange={setSharing}
-          title={t('daily.card.title')}
-          content={card}
+          // With enough answers there is always a card.
+          cardOf={(showVote) => dailyCardOf(dilemma, day, showVote, t, i18n.language)!}
+          link={link}
           fileName="thelever-daily.png"
-        >
-          <label className={styles.showVote}>
-            <span>{t('daily.card.showVote')}</span>
-            <Switch
-              checked={showVote}
-              onChange={(event) => setShowVote(event.target.checked)}
-              data-testid="daily-show-vote"
-            />
-          </label>
-          {showVote ? (
-            <p className={styles.warning} data-testid="daily-vote-warning">
-              {t('daily.card.warning')}
-            </p>
-          ) : (
-            <p className={styles.warning}>{t('daily.card.voteHidden')}</p>
-          )}
-        </ShareCardSheet>
+        />
       )}
     </>
   );

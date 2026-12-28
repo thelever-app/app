@@ -13,6 +13,7 @@ const PREVIEW: DilemmaPreviewResponseDto = {
   category: 'life-and-death',
   optionCount: 2,
   minimumAge: 16,
+  compromising: false,
   language: 'es',
   text: `¿Bajas la palanca aunque arrolle a ${GAP_MARKER}?`,
   options: [
@@ -149,6 +150,36 @@ describe('VoteAloneScreen', () => {
     expect(result.textContent?.replace(/\s+/g, ' ')).toContain('19 %');
     expect(result.textContent).toContain(`Salvo a ${t('voteAlone.someoneInYourGroup')}`);
     expect(result.textContent).not.toContain(GAP_MARKER);
+  });
+
+  it('should offer to share the result once it shows how the world voted, with the card of the dilemma', async () => {
+    // Arrange
+    const { t } = await renderVote({ result: SHOWN });
+    await voteTheFirstOption(t('voteAlone.see'));
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('daily.share') }));
+
+    // Assert
+    const card = (await screen.findByTestId('share-card')).getAttribute('aria-label') ?? '';
+    expect(screen.getByRole('dialog').textContent).toContain(t('daily.card.title'));
+    expect(card).toContain('La palanca');
+    expect(card).toContain(
+      `¿Bajas la palanca aunque arrolle a ${t('voteAlone.someoneInYourGroup')}?`,
+    );
+    expect(card).toMatch(/La bajo, 81\s%/);
+    expect(card).not.toContain(t('daily.card.yourVote', { option: 'La bajo' }));
+    expect(card).not.toContain(GAP_MARKER);
+  });
+
+  it('should not offer to share a result that has too few answers to show', async () => {
+    // Act
+    const { t } = await renderVote();
+    await voteTheFirstOption(t('voteAlone.see'));
+
+    // Assert
+    await screen.findByText(t('world.fewTitle'));
+    expect(screen.queryByRole('button', { name: t('daily.share') })).toBeNull();
   });
 
   it('should show the world result straight away to a device that already voted the dilemma', async () => {

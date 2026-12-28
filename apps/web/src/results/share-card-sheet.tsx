@@ -15,6 +15,11 @@ interface ShareCardSheetProps {
   /** The same object while nothing on the card changes, so it is drawn again only when it does. */
   readonly content: CardContent;
   readonly fileName: string;
+  /**
+   * Where the card takes whoever opens it: the dilemma it is about, or else the start of the app,
+   * saying which card it came from.
+   */
+  readonly link?: string | undefined;
   /** Below the card: the switch of the nicknames of the others, or a note. */
   readonly children?: ReactNode;
 }
@@ -29,6 +34,7 @@ export function ShareCardSheet({
   title,
   content,
   fileName,
+  link,
   children,
 }: ShareCardSheetProps) {
   const { t } = useTranslation();
@@ -55,7 +61,7 @@ export function ShareCardSheet({
       if (blob) {
         void shareImage(blob, fileName, title, {
           text: content.invitation,
-          url: cardLink(content.design, window.location.origin),
+          url: link ?? cardLink(content.design, window.location.origin),
         });
       }
     }, 'image/png');

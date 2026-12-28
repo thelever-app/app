@@ -1,6 +1,6 @@
 import type { GameStateDto } from '@thelever-app/protocol';
 import { RadioGroup } from 'radix-ui';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/icon.tsx';
 import { AnswerSteps } from '../game/answer-steps.tsx';
@@ -19,6 +19,8 @@ interface DilemmaCardProps {
   /** What is said of the privacy of the vote, where it is not that of a room. */
   readonly privacy?: string | undefined;
   readonly onContinue: (vote: string) => void;
+  /** Below the way on, where the dilemma is not that of a room: «Compartir el dilema». */
+  readonly below?: ReactNode;
 }
 
 /**
@@ -33,6 +35,7 @@ export function DilemmaCard({
   anonymous,
   privacy,
   onContinue,
+  below,
 }: DilemmaCardProps) {
   const { t } = useTranslation();
   const textId = useId();
@@ -86,6 +89,7 @@ export function DilemmaCard({
         >
           {chosen === undefined ? t('dilemma.choose') : t('dilemma.continue')}
         </button>
+        {below}
       </footer>
     </>
   );

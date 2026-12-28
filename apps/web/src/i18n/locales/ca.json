@@ -2265,5 +2265,8 @@
       "text": "Potser l’han retirat o ara és privat.",
       "action": "Tornar al catàleg"
     }
+  },
+  "shareDilemma": {
+    "button": "Compartir el dilema"
   }
 }

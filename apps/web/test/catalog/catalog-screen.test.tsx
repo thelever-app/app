@@ -4,6 +4,7 @@ import type {
   ExploreCatalogResponseDto,
   SearchCatalogRequestDto,
 } from '@thelever-app/protocol';
+import { GAP_MARKER } from '@thelever-app/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CatalogDilemmaScreen } from '../../src/catalog/catalog-dilemma-screen.tsx';
 import { CatalogRoomScreen } from '../../src/catalog/catalog-room-screen.tsx';
@@ -555,6 +556,10 @@ describe('CatalogScreen filters', () => {
 });
 
 describe('CatalogDilemmaScreen', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   async function renderDetail(detail: CatalogDilemmaResponseDto = DETAIL, overrides = {}) {
     const rendered = await renderAtRoute(<CatalogDilemmaScreen />, {
       api: fakeRoomApi({ catalogDilemma: vi.fn(async () => detail), ...overrides }),
@@ -606,6 +611,47 @@ describe('CatalogDilemmaScreen', () => {
     );
     expect(screen.getByRole('link', { name: t('catalog.illegalContent') })).toBeDefined();
   });
+
+  it('should share the dilemma with its question, the gap in words, and its link in its language', async () => {
+    // Arrange
+    const share = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, share });
+    const detail: CatalogDilemmaResponseDto = {
+      ...DETAIL,
+      text: `¿Delatas a ${GAP_MARKER}?`,
+      hasGap: true,
+      language: 'en',
+    };
+    const { t } = await renderAtRoute(<CatalogDilemmaScreen />, {
+      api: fakeRoomApi({ catalogDilemma: vi.fn(async () => detail) }),
+      at: `/catalog/${detail.publicId}`,
+      path: '/catalog/:publicId',
+    });
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('shareDilemma.button') }));
+
+    // Assert
+    expect(share).toHaveBeenCalledWith({
+      title: 'TheLever',
+      text: `¿Delatas a ${t('voteAlone.someoneInYourGroup')}?`,
+      url: `${window.location.origin}/en/d/test-public-1?ref=dilemma`,
+    });
+  });
+
+  it.each([
+    ['for adults', { minimumAge: 18 as const }],
+    ['compromising', { compromising: true }],
+  ])(
+    'should not offer to share a dilemma %s, whose link nobody could vote alone',
+    async (_, what) => {
+      // Act
+      const { t } = await renderDetail({ ...DETAIL, ...what });
+
+      // Assert
+      expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
+    },
+  );
 
   it('should not offer voting alone a dilemma with the gap', async () => {
     // Act

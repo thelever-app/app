@@ -442,6 +442,64 @@ describe('DailyScreen', () => {
     },
   );
 
+  it('should share the classic dilemma before voting it, with its question and its link, and leave it to vote', async () => {
+    // Arrange
+    const share = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, share });
+    const { t } = await renderDaily(fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] }));
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('shareDilemma.button') }));
+
+    // Assert
+    expect(share).toHaveBeenCalledWith({
+      title: 'TheLever',
+      text: dailyDilemma().text,
+      url: `${window.location.origin}/es/d/public-1?ref=dilemma`,
+    });
+    expect(screen.getByRole('radio', { name: 'Mentir por él' })).toBeDefined();
+  });
+
+  it('should copy the question with its link where the device has no share sheet, and say so', async () => {
+    // Arrange
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+    const { t } = await renderDaily(fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] }));
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('shareDilemma.button') }));
+
+    // Assert
+    expect(await screen.findByRole('button', { name: t('gameMenu.copied') })).toBeDefined();
+    expect(writeText).toHaveBeenCalledWith(
+      `${dailyDilemma().text}\n${window.location.origin}/es/d/public-1?ref=dilemma`,
+    );
+  });
+
+  it('should not offer to share the spicy dilemma, whose link nobody could vote alone', async () => {
+    // Act
+    const { t } = await renderDaily(
+      fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma({ ambience: 'spicy' })] }),
+      '/daily/spicy',
+    );
+
+    // Assert
+    await screen.findByRole('radio', { name: 'Mentir por él' });
+    expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
+  });
+
+  it('should no longer offer to share the dilemma once the player goes on to predict', async () => {
+    // Arrange
+    const { t } = await renderDaily(fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma()] }));
+
+    // Act
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mentir por él' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // Assert
+    expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
+  });
+
   it('should vote alone, then predict how the world will split as in an anonymous room, and show how it voted', async () => {
     // Arrange
     const castDailyVote = vi.fn(async () => ({

@@ -2185,5 +2185,8 @@
       "text": "It may have been withdrawn or made private.",
       "action": "Back to the catalogue"
     }
+  },
+  "shareDilemma": {
+    "button": "Share the dilemma"
   }
 }

@@ -2265,5 +2265,8 @@
       "text": "Pode ter sido retirado ou passado a privado.",
       "action": "Voltar ao catálogo"
     }
+  },
+  "shareDilemma": {
+    "button": "Partilhar o dilema"
   }
 }
