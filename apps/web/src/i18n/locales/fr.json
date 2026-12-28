@@ -563,6 +563,11 @@
       "hint": "Rejoins la sienne. Cette salle se fermera toute seule.",
       "code": "Code de l’autre salle",
       "placeholder": "Code"
+    },
+    "toHome": {
+      "title": "Quitter la salle ?",
+      "text": "Si tu vas à l’accueil de TheLever, tu quittes cette salle.",
+      "stay": "Rester dans la salle"
     }
   },
   "categories": {

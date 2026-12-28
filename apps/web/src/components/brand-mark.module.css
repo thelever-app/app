@@ -1,5 +1,12 @@
-/* La Palanca waving before the name, smaller than on the start, where the header is the web's. */
+/* La Palanca waving before the name, smaller than on the start, where the header is the web's. It
+   is pressed, at the height of what it shares the row with. */
 .brand {
+  composes: quiet from '../styles/interaction.module.css';
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;

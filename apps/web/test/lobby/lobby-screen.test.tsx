@@ -204,6 +204,48 @@ describe('LobbyScreen', () => {
       expect(send).toHaveBeenCalledWith({ type: 'leave-room' });
     });
 
+    it('should ask who touches the logo before taking them out of the room', async () => {
+      // Arrange
+      const { t, send, location } = await renderLobby();
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: 'TheLever.app' }));
+
+      // Assert
+      const dialog = screen.getByRole('dialog', { name: t('lobby.toHome.title') });
+      expect(within(dialog).getByText(t('lobby.toHome.text'))).toBeDefined();
+      expect(send).not.toHaveBeenCalledWith({ type: 'leave-room' });
+      expect(location()).toBe('/rooms/test-room-id');
+    });
+
+    it('should take who confirms it out of the room and to the start', async () => {
+      // Arrange
+      const { t, send, location } = await renderLobby();
+      fireEvent.click(screen.getByRole('button', { name: 'TheLever.app' }));
+      const dialog = screen.getByRole('dialog', { name: t('lobby.toHome.title') });
+
+      // Act
+      fireEvent.click(within(dialog).getByRole('button', { name: t('lobby.leave') }));
+
+      // Assert
+      expect(send).toHaveBeenCalledWith({ type: 'leave-room' });
+      expect(location()).toBe('/app');
+    });
+
+    it('should keep in the room who touched the logo and stays', async () => {
+      // Arrange
+      const { t, send, location } = await renderLobby();
+      fireEvent.click(screen.getByRole('button', { name: 'TheLever.app' }));
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: t('lobby.toHome.stay') }));
+
+      // Assert
+      expect(screen.queryByRole('dialog', { name: t('lobby.toHome.title') })).toBeNull();
+      expect(send).not.toHaveBeenCalledWith({ type: 'leave-room' });
+      expect(location()).toBe('/rooms/test-room-id');
+    });
+
     it('should show the name of TheLever, the code to invite with and who is in the room, nobody marked as the host', async () => {
       // Act
       const { t } = await renderLobby();

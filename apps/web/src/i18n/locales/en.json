@@ -534,6 +534,11 @@
       "hint": "Join theirs. This room closes by itself.",
       "code": "Code of the other room",
       "placeholder": "Code"
+    },
+    "toHome": {
+      "title": "Leave the room?",
+      "text": "Going to the start of TheLever takes you out of this room.",
+      "stay": "Stay in the room"
     }
   },
   "categories": {

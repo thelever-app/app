@@ -563,6 +563,11 @@
       "hint": "Junta-te à dela. Esta sala fecha-se sozinha.",
       "code": "Código da outra sala",
       "placeholder": "Código"
+    },
+    "toHome": {
+      "title": "Sair da sala?",
+      "text": "Se fores ao início do TheLever, sais desta sala.",
+      "stay": "Ficar na sala"
     }
   },
   "categories": {
