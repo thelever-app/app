@@ -77,6 +77,7 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     catalogOpened: async () => {},
     installOffered: unexpected('installOffered'),
     installAccepted: unexpected('installAccepted'),
+    theLeverShared: unexpected('theLeverShared'),
     foundLeague: unexpected('foundLeague'),
     yourLeagues: vi.fn(async () => []),
     leaguePreview: unexpected('leaguePreview'),

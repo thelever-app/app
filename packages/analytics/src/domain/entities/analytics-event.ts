@@ -80,7 +80,17 @@ export type AnalyticsFact =
   /** It voted a daily dilemma alone, of that ambience; the vote given in a league is `league-answered`. */
   | { readonly kind: 'daily-voted-alone'; readonly ambience: 'classic' | 'spicy' }
   /** It opened the catalog; it voted one of its dilemmas alone. */
-  | { readonly kind: 'catalog-opened' | 'catalog-voted-alone' };
+  | { readonly kind: 'catalog-opened' | 'catalog-voted-alone' }
+  /**
+   * It chose to share TheLever with another group at the end of a game in a room, and how that ended
+   * on its device: sent with the share sheet or closed, copied or refused by the browser. Never who
+   * it was sent to.
+   */
+  | {
+      readonly kind: 'thelever-shared';
+      readonly moment: 'game-end';
+      readonly outcome: 'shared' | 'copied' | 'dismissed' | 'refused';
+    };
 
 export type AnalyticsEventKind = AnalyticsFact['kind'];
 

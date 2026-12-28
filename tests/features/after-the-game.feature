@@ -217,6 +217,16 @@ Feature: After the game
       When "Luis" is offered to install TheLever at the end of the game and installs it
       Then the product analytics counts nothing about installing TheLever for "Luis"
 
+    @ui
+    Scenario: Choosing to share TheLever at the end of the game is counted in the product analytics
+      When "Luis" chooses to share TheLever at the end of the game
+      Then the product analytics counts that "Luis" chose to share TheLever at the end of a game
+
+    Scenario: Choosing to share TheLever is not counted for a player who objects to product analytics
+      Given "Luis" objects to product analytics in the settings
+      When "Luis" chooses to share TheLever at the end of the game
+      Then the product analytics counts nothing about sharing TheLever for "Luis"
+
     @ui @todo
     Scenario: A player plays the dilemmas of a past game with another group
       Given "Luis" played a game hosted by "Ana" with 6 dilemmas from the catalog

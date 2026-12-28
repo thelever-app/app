@@ -1443,6 +1443,11 @@ export interface GameDriver {
    * send, and its link. Only on the device.
    */
   shareTheLeverFromTheEnd(player: string): Promise<SharedMessage>;
+  /**
+   * From the end of the game, `player` chooses to share TheLever with another group, as the device
+   * tells the room server, with how it ended there.
+   */
+  chooseToShareTheLeverAtTheEnd(player: string): Promise<void>;
   /** Whether the end of the game offers `player` to share TheLever. Only on the device. */
   offeredToShareTheLever(player: string): Promise<boolean>;
   /** `user`, on a device that has never used TheLever, opens a link they were sent. */
