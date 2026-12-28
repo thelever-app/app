@@ -12477,7 +12477,6 @@ export async function waitUntil<T>(
   }
 }
 
-/** Reads the screen until two reads in a row agree, so a render on its way is not taken for the answer. */
 /**
  * The message a button of a footer shares, with its link: copied, as the browser of the run has no
  * share sheet, which the button says once it is done.
@@ -12491,6 +12490,7 @@ export async function messageCopiedWith(page: Page, button: string): Promise<Sha
   return { text, link };
 }
 
+/** Reads the screen until two reads in a row agree, so a render on its way is not taken for the answer. */
 export async function steady<T>(read: () => Promise<T>): Promise<T> {
   let previous = await read();
   for (let attempt = 0; attempt < 20; attempt += 1) {

@@ -498,7 +498,6 @@ const SITE_ORIGIN = 'https://thelever.test';
 /** Test data: the donation page the public web of the scenarios links to. */
 const DONATION_URL = 'https://ko-fi.test/thelever';
 
-/** What a visitor sees on a page of a dilemma, as the job generated it. */
 /** What the document of a page says to a chat that shows its link, as the page writes it. */
 function linkPreviewIn(document: string): PublicPageView['preview'] {
   const of = (property: string) => {
@@ -513,6 +512,7 @@ function linkPreviewIn(document: string): PublicPageView['preview'] {
   return { title: of('title'), description: of('description'), image: of('image') };
 }
 
+/** What a visitor sees on a page of a dilemma, as the job generated it. */
 function publicPageViewOf(page: Page, document: string): PublicPageView {
   const dilemma = page.dilemma!;
   const texts = SITE_LANGUAGES.get(page.language)!;
