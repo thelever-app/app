@@ -3829,6 +3829,11 @@ export class E2eDriver implements GameDriver {
     return { text, link };
   }
 
+  /** «Compartir TheLever», which the device tells the room server once the message is copied. */
+  async chooseToShareTheLeverAtTheEnd(player: string): Promise<void> {
+    await this.shareTheLeverFromTheEnd(player);
+  }
+
   async offeredToShareTheLever(player: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(player));
     const offer = page.getByRole('button', { name: spanish('end.shareTheLever.button') });

@@ -3087,6 +3087,14 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device shares TheLever: the scenario must be @screen');
   }
 
+  /** What the device tells the room server, as thelever-shared.endpoint.ts receives it. */
+  async chooseToShareTheLeverAtTheEnd(player: string): Promise<void> {
+    await this.#recordAnalyticsEvent.execute({
+      identity: this.#playerCalled(player).identity,
+      fact: { kind: 'thelever-shared', moment: 'game-end', outcome: 'copied' },
+    });
+  }
+
   async offeredToShareTheLever(): Promise<never> {
     throw new Error('Only the device shares TheLever: the scenario must be @screen');
   }
