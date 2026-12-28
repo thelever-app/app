@@ -518,6 +518,103 @@ describe('the public web', () => {
     expect(page.headers.Location).toBe('/es/vida-y-muerte/el-tranvia-7');
   });
 
+  it('should give the page of a dilemma the preview a chat shows of its link', async () => {
+    // Act
+    const { body } = await answer('/es/vida-y-muerte/el-tranvia-7', {
+      dilemmas: [trolley()],
+      withdrawn: [],
+    });
+
+    // Assert
+    expect(body).toContain('<meta property="og:title" content="El tranvía | TheLever" />');
+    expect(body).toContain(
+      '<meta property="og:description" content="¿Desvías el tranvía hacia alguien de tu grupo?" />',
+    );
+    expect(body).toContain(
+      '<meta property="og:url" content="https://thelever.test/es/vida-y-muerte/el-tranvia-7" />',
+    );
+    expect(body).toContain(
+      '<meta property="og:image" content="https://thelever.test/sent-game-preview.png" />',
+    );
+    expect(body).toContain('<meta name="twitter:card" content="summary_large_image" />');
+  });
+
+  it('should send the link of a dilemma to its page, in whatever language the link says', async () => {
+    // Act
+    const link = await answer('/es/d/TestPublicId', { dilemmas: [trolley()], withdrawn: [] });
+    const ofAnother = await answer('/es/d/TestEnglishPublicId', {
+      dilemmas: [trolley(), IN_ENGLISH],
+      withdrawn: [],
+    });
+
+    // Assert
+    expect(link.status).toBe(302);
+    expect(link.headers.Location).toBe('/es/vida-y-muerte/el-tranvia-7');
+    expect(link.headers['Cache-Control']).toBe('public, max-age=60');
+    expect(ofAnother.headers.Location).toBe('/en/life-and-death/the-trolley-7');
+  });
+
+  it('should send the link of a dilemma without a page to the app, to vote it alone', async () => {
+    // Arrange
+    const { files, manifest } = buildSite({ dilemmas: [trolley()], withdrawn: [] }, LANGUAGES, {
+      ...CONFIG,
+      appBase: 'https://app.thelever.test',
+    });
+    const site = { manifest, read: async (file: string) => files.get(file)?.body };
+
+    // Act
+    const sameOrigin = await answer('/en/d/TestOtherPublicId', { dilemmas: [], withdrawn: [] });
+    const elsewhere = await respond('/en/d/TestOtherPublicId', site, {
+      environment: 'prod',
+      origin: CONFIG.origin,
+      languages: ['es', 'en'],
+    });
+
+    // Assert
+    expect(sameOrigin.status).toBe(302);
+    expect(sameOrigin.headers.Location).toBe('/vote/TestOtherPublicId?lang=en');
+    expect(elsewhere.headers.Location).toBe(
+      'https://app.thelever.test/vote/TestOtherPublicId?lang=en',
+    );
+  });
+
+  it('should keep where the visit came from when it sends the link of a dilemma on', async () => {
+    // Arrange
+    const site = published({ dilemmas: [trolley()], withdrawn: [] });
+    const options = {
+      environment: 'prod' as const,
+      origin: CONFIG.origin,
+      languages: ['es', 'en'],
+    };
+    const search = '?ref=dilemma&fbclid=test-click-id';
+
+    // Act
+    const toItsPage = await respond('/es/d/TestPublicId', site, options, '', search);
+    const toTheApp = await respond('/es/d/TestOtherPublicId', site, options, '', search);
+
+    // Assert
+    expect(toItsPage.headers.Location).toBe('/es/vida-y-muerte/el-tranvia-7?ref=dilemma');
+    expect(toTheApp.headers.Location).toBe('/vote/TestOtherPublicId?lang=es&ref=dilemma');
+  });
+
+  it('should answer 404 to the link of a dilemma in a language the web is not in, or with an id that cannot be one', async () => {
+    // Act
+    const inAnotherLanguage = await answer('/xx/d/TestPublicId', {
+      dilemmas: [trolley()],
+      withdrawn: [],
+    });
+    const withoutAnId = await answer('/es/d/', { dilemmas: [trolley()], withdrawn: [] });
+    const withAnotherThing = await answer(`/es/d/${'a'.repeat(65)}`, {
+      dilemmas: [trolley()],
+      withdrawn: [],
+    });
+
+    // Assert
+    expect(inAnotherLanguage.status).toBe(404);
+    expect(withoutAnId.status).toBe(404);
+    expect(withAnotherThing.status).toBe(404);
+  });
+
   it('should answer that a withdrawn dilemma no longer exists, offering its category', async () => {
     // Act
     const page = await answer('/es/vida-y-muerte/el-tranvia-7', {

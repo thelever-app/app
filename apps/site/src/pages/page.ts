@@ -62,6 +62,12 @@ export interface Page {
   readonly dilemma?: PublicDilemma;
 }
 
+/**
+ * The image a chat shows of a link to the web: the one of the brand, without text to translate,
+ * which the app serves on the same origin.
+ */
+const PREVIEW_IMAGE_PATH = '/sent-game-preview.png';
+
 /** The languages of the web, each with its texts, in the order the menu shows them. */
 export type Languages = ReadonlyMap<string, SiteTexts>;
 
@@ -88,6 +94,16 @@ export function document(page: Page, languages: Languages, config: SiteConfig): 
             html`<link rel="alternate" hreflang="${language}" href="${config.origin}${path}" />`,
         )}
         ${home ? html`<link rel="alternate" hreflang="x-default" href="${config.origin}/" />` : ''}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="TheLever.app" />
+        <meta property="og:title" content="${page.title}" />
+        <meta property="og:description" content="${page.description}" />
+        <meta property="og:url" content="${config.origin}${page.path}" />
+        <meta property="og:image" content="${config.origin}${PREVIEW_IMAGE_PATH}" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="TheLever.app" />
+        <meta name="twitter:card" content="summary_large_image" />
         ${config.adsenseClient ? html`<meta name="google-adsense-account" content="${config.adsenseClient}" />` : ''}
         <link rel="icon" href="${assetPath('icon.svg')}" type="image/svg+xml" />
         <link rel="stylesheet" href="${assetPath('site.css')}" />

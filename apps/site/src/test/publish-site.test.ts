@@ -8,7 +8,7 @@ function siteWith(files: Record<string, string>): BuiltSite {
     files: new Map(
       Object.entries(files).map(([name, body]) => [name, { body, contentType: 'text/html' }]),
     ),
-    manifest: { pages: {}, dilemmas: {}, withdrawn: {} },
+    manifest: { pages: {}, dilemmas: {}, withdrawn: {}, links: {}, appBase: '' },
     pages: [],
   };
 }
@@ -36,7 +36,13 @@ describe('publishSite and the site before', () => {
     const files = new InMemorySiteFiles();
     const withPage = (file: string, body: string): BuiltSite => ({
       ...siteWith({ [file]: body }),
-      manifest: { pages: { [`/${file}`]: { file, indexable: true } }, dilemmas: {}, withdrawn: {} },
+      manifest: {
+        pages: { [`/${file}`]: { file, indexable: true } },
+        dilemmas: {},
+        withdrawn: {},
+        links: {},
+        appBase: '',
+      },
     });
     await publishSite(withPage('old.html', 'TestOld'), files);
 
@@ -63,7 +69,31 @@ describe('publishedSite', () => {
 
     // Assert
     expect(before).toBeUndefined();
-    expect(site?.manifest).toEqual({ pages: {}, dilemmas: {}, withdrawn: {} });
+    expect(site?.manifest).toEqual({
+      pages: {},
+      dilemmas: {},
+      withdrawn: {},
+      links: {},
+      appBase: '',
+    });
     expect(await site?.read('a.html')).toBe('TestA');
+  });
+
+  it('should read a manifest written without the links of the dilemmas as one that has none', async () => {
+    // Arrange
+    const files = new InMemorySiteFiles();
+    await files.put('manifest.json', JSON.stringify({ pages: {}, dilemmas: {}, withdrawn: {} }));
+
+    // Act
+    const site = await publishedSite(files);
+
+    // Assert
+    expect(site?.manifest).toEqual({
+      pages: {},
+      dilemmas: {},
+      withdrawn: {},
+      links: {},
+      appBase: '',
+    });
   });
 });

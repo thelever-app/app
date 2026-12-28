@@ -32,11 +32,17 @@ export async function publishSite(site: BuiltSite, files: SiteFiles): Promise<Pu
   return { written: changed.length, removed: stale.length };
 }
 
-/** The site as it was last published, or none if it never was. */
+/**
+ * The site as it was last published, or none if it never was. A manifest written without the links
+ * of the dilemmas, as a run of the job with an older image leaves it, has none: every link of a
+ * dilemma then leads to the app.
+ */
 export async function publishedSite(files: SiteFiles): Promise<PublishedSite | undefined> {
   const manifest = await files.get(MANIFEST_FILE);
   if (manifest === undefined) return undefined;
-  return { manifest: JSON.parse(manifest) as SiteManifest, read: (file) => files.get(file) };
+  const written = JSON.parse(manifest) as Partial<SiteManifest> &
+    Pick<SiteManifest, 'pages' | 'dilemmas' | 'withdrawn'>;
+  return { manifest: { links: {}, appBase: '', ...written }, read: (file) => files.get(file) };
 }
 
 async function inBatches<T>(items: readonly T[], each: (item: T) => Promise<void>): Promise<void> {

@@ -1,4 +1,4 @@
-import { languageIn, numberIn, withOriginOf } from './addresses.ts';
+import { dilemmaLinkIn, languageIn, numberIn, withOriginOf } from './addresses.ts';
 import { goneFileOf, notFoundFileOf, SITEMAP_FILE, type SiteManifest } from './build-site.ts';
 import { dailyClassicFileAt, JSON_TYPE } from './daily-classics.ts';
 
@@ -46,7 +46,8 @@ const FALLBACK_LANGUAGE = 'es';
  * How the service answers an address of the public web: a page as it was generated; the address
  * of a dilemma whose name or category changed, with a permanent redirect to the new one; the
  * address of a withdrawn dilemma, with 410 and the page that says so; the root of the domain, with
- * the home in the language of the browser; the classic daily dilemma of a day in a language, as
+ * the home in the language of the browser; the link of a dilemma a player shared, with a redirect
+ * to its page or, if it has none, to the app to vote it alone; the classic daily dilemma of a day in a language, as
  * the widget other websites embed reads it; and anything else, with 404.
  * Sent to another address, the visit keeps where it came from.
  * In dev, and for the pages that may not be indexed, it tells search engines to leave them out.
@@ -79,6 +80,13 @@ export async function respond(
   if (!found && manifest.pages[other]) return redirect(other, search);
   if (found) {
     return page(200, await site.read(found.file), HTML, environment, found.indexable);
+  }
+
+  const link = dilemmaLinkIn(path);
+  if (link && languages.includes(link.language)) {
+    const { [link.publicId]: itsPage } = manifest.links;
+    const voteAlone = `${manifest.appBase}/vote/${link.publicId}?lang=${link.language}`;
+    return sent(itsPage ?? voteAlone, search);
   }
 
   const number = numberIn(path);
@@ -117,6 +125,17 @@ function page(
 function redirect(location: string, search: string): SiteResponse {
   return {
     status: 301,
+    headers: { Location: withOriginOf(location, search), 'Cache-Control': SHORT_CACHE },
+  };
+}
+
+/**
+ * Where the link of a dilemma leads today: temporary, since a dilemma without a page may have one
+ * tomorrow and the address of its page changes with its name.
+ */
+function sent(location: string, search: string): SiteResponse {
+  return {
+    status: 302,
     headers: { Location: withOriginOf(location, search), 'Cache-Control': SHORT_CACHE },
   };
 }
