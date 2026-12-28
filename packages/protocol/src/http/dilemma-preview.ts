@@ -21,6 +21,8 @@ export const DilemmaPreviewResponseDto = z.strictObject({
   category: CategoryDto,
   optionCount: z.number().int().min(2).max(4),
   minimumAge: z.union([z.literal(16), z.literal(18)]),
+  /** Whether it is compromising: the catalog opens it to vote alone, but its link opens to nobody. */
+  compromising: z.boolean(),
   /** The language of the dilemma, which the room plays its dilemmas in. */
   language: LanguageDto,
   /** As it reads, to vote it alone, with the gap "someone in the group" as Dilemmas keeps it. */

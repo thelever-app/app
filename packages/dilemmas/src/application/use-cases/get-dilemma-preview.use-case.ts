@@ -28,6 +28,8 @@ export interface GetDilemmaPreviewOutput {
   /** The version of the original its votes alone count for, which a new version starts again. */
   readonly version: number;
   readonly minimumAge: MinimumAge;
+  /** Whether it is compromising, which only the catalog opens to vote alone, never a link. */
+  readonly compromising: boolean;
   /** The language it is written or translated in, which the room plays its dilemmas in. */
   readonly language: string;
 }
@@ -70,6 +72,7 @@ export class GetDilemmaPreviewUseCase implements GetDilemmaPreview {
       options: dilemma.options.map(({ id, text }) => ({ optionId: id, text })),
       version: dilemma.translationOf?.version ?? dilemma.version,
       minimumAge: dilemma.minimumAge,
+      compromising: dilemma.compromising,
       language: dilemma.language,
     };
   }
