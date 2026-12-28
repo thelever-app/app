@@ -21,6 +21,7 @@ import { PredictTheWorld } from '../daily/predict-the-world.tsx';
 import { WorldCardSheet } from '../daily/world-card-sheet.tsx';
 import { FewWorldAnswers, WorldResult } from '../daily/world-result.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
+import { cardLink } from '../results/share-image.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
@@ -289,10 +290,12 @@ function WorldResultView({
     textIn(dilemma.options.find((option) => option.optionId === optionId)?.text ?? '');
 
   const shown = result !== undefined && result !== 'failed' && result.shown ? result : undefined;
-  // The card goes with the link of its dilemma, unless it is one a link opens to nobody.
+  // The card goes with the link of its dilemma, unless it is one a link opens to nobody: then, with
+  // the link to the start, which still says it is the card of a dilemma.
+  const { origin } = window.location;
   const link = canBeShared(dilemma)
-    ? dilemmaCardLink({ publicId, language: dilemma.language }, 'dilemma', window.location.origin)
-    : undefined;
+    ? dilemmaCardLink({ publicId, language: dilemma.language }, 'dilemma', origin)
+    : cardLink('dilemma', origin);
 
   return (
     <>

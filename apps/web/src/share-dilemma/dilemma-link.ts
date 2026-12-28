@@ -17,10 +17,10 @@ export function dilemmaLink(dilemma: LinkedDilemma, origin: string): string {
 }
 
 /** The card of a result that goes with the link of its dilemma: the daily one, or one voted alone. */
-export type DilemmaCard = 'daily' | 'dilemma';
+export type LinkedCard = 'daily' | 'dilemma';
 
 /** The link of a dilemma that goes with the card of its result, saying it came from that card. */
-export function dilemmaCardLink(dilemma: LinkedDilemma, card: DilemmaCard, origin: string): string {
+export function dilemmaCardLink(dilemma: LinkedDilemma, card: LinkedCard, origin: string): string {
   const from = new URLSearchParams({ utm_source: 'card', utm_campaign: card });
   return `${addressOf(dilemma, origin)}?${from.toString()}`;
 }

@@ -1,8 +1,14 @@
 import type { CardDesign } from './card-content.ts';
 
+/**
+ * The cards a visit can come from: one of each design, and the one of a dilemma voted alone, which is
+ * drawn as the daily one.
+ */
+export type SharedCard = CardDesign | 'dilemma';
+
 /** Where a card takes whoever opens it, saying it came from a card, and from which. */
-export function cardLink(design: CardDesign, origin: string): string {
-  return `${origin}/?${new URLSearchParams({ utm_source: 'card', utm_campaign: design }).toString()}`;
+export function cardLink(card: SharedCard, origin: string): string {
+  return `${origin}/?${new URLSearchParams({ utm_source: 'card', utm_campaign: card }).toString()}`;
 }
 
 /**

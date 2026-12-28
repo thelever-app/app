@@ -5,10 +5,17 @@ import { DailyDilemmas } from '../../src/daily/daily-dilemmas.tsx';
 import { DailyScreen } from '../../src/daily/daily-screen.tsx';
 import { today } from '../../src/daily/device-day.ts';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
+import { phoneThatSharesCards } from '../support/shared-card.ts';
 import { dailyDilemma } from '../league/league-fixtures.ts';
+
+vi.mock('../../src/results/draw-card.ts', async (original) => ({
+  ...(await original<typeof import('../../src/results/draw-card.ts')>()),
+  drawCard: vi.fn(() => Promise.resolve()),
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const WORLD_SHOWN = {
@@ -645,6 +652,38 @@ describe('DailyScreen', () => {
       ),
     );
   });
+
+  it.each([
+    ['classic', '/daily/classic', '/es/d/public-1?utm_source=card&utm_campaign=daily'],
+    ['spicy', '/daily/spicy', '/?utm_source=card&utm_campaign=daily'],
+  ] as const)(
+    'should share the card of the %s dilemma with the link of the dilemma only if anyone can vote it alone',
+    async (ambience, at, link) => {
+      // Arrange
+      const share = phoneThatSharesCards();
+      const { t } = await renderDaily(
+        fakeRoomApi({
+          dailyDilemmas: async () => [
+            dailyDilemma({
+              ambience,
+              yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+            }),
+          ],
+        }),
+        at,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: t('daily.share') }));
+
+      // Act
+      const button = await screen.findByRole('button', { name: t('card.share') });
+      await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+      fireEvent.click(button);
+
+      // Assert
+      await waitFor(() => expect(share).toHaveBeenCalled());
+      expect(share.mock.lastCall?.[0].url).toBe(`${window.location.origin}${link}`);
+    },
+  );
 
   it('should list under the result the leagues that play the dilemma, each at it, and pick none', async () => {
     // Act
