@@ -94,7 +94,7 @@ export function JoinScreen() {
           <button type="button" className={styles.back} aria-label={t('home.back')} onClick={back}>
             <Icon name="arrowBack" />
           </button>
-          <BrandMark />
+          <BrandMark onSelect={home} />
         </div>
         {preview.status === 'loading' && <p>{t('joinRoom.loading')}</p>}
         {preview.status === 'failed' && <p role="alert">{t('roomErrors.unknown')}</p>}

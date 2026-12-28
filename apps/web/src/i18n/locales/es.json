@@ -563,6 +563,11 @@
       "hint": "Únete a la suya. Esta sala se cierra sola.",
       "code": "Código de la otra sala",
       "placeholder": "Código"
+    },
+    "toHome": {
+      "title": "¿Salir de la sala?",
+      "text": "Si vas al inicio de TheLever, sales de esta sala.",
+      "stay": "Seguir en la sala"
     }
   },
   "categories": {

@@ -74,6 +74,19 @@ describe('JoinScreen', () => {
     expect(screen.getByRole('textbox', { name: t('joinRoom.nickname') })).toBeDefined();
   });
 
+  it('should take who touches the logo to the start, with no room to leave yet', async () => {
+    // Arrange
+    const { location } = await renderJoin(async () => PREVIEW);
+    await screen.findByTestId('room-of');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'TheLever.app' }));
+
+    // Assert
+    expect(location()).toBe('/app');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('should tell the player when no room has that code, and take them back to type another', async () => {
     // Arrange
     const { t, location } = await renderJoin(async () => {

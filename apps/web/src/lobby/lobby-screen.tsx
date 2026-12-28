@@ -33,7 +33,7 @@ import styles from './lobby-screen.module.css';
 import { useGoHome } from '../navigation/app-history.ts';
 
 type Open =
-  | { readonly sheet: 'none' | 'settings' | 'profile' | 'qr' }
+  | { readonly sheet: 'none' | 'settings' | 'profile' | 'qr' | 'toHome' }
   | { readonly sheet: 'menu' | 'report' | 'expel'; readonly playerId: string }
   | { readonly sheet: 'choose' | 'create'; readonly roundId: number }
   | { readonly sheet: 'edit'; readonly roundId: number; readonly dilemmaId: string };
@@ -222,7 +222,7 @@ export function LobbyScreen() {
     <div className={styles.screen}>
       <header className={styles.header}>
         <div className={styles.headerTop}>
-          <BrandMark />
+          <BrandMark onSelect={() => setOpen({ sheet: 'toHome' })} />
           <GameMenu onLeave={leave} leaveLabel={t('lobby.leave')} />
         </div>
         <span className={styles.codeLabel}>{t('lobby.codeLabel')}</span>
@@ -545,6 +545,18 @@ export function LobbyScreen() {
             close();
           }}
           cancel={t('expel.cancel')}
+        />
+      )}
+      {open.sheet === 'toHome' && (
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => !next && close()}
+          title={t('lobby.toHome.title')}
+          text={t('lobby.toHome.text')}
+          confirm={t('lobby.leave')}
+          onConfirm={leave}
+          cancel={t('lobby.toHome.stay')}
+          backFirst
         />
       )}
       {open.sheet === 'qr' && <QrScreen code={lobby.code} onClose={close} />}

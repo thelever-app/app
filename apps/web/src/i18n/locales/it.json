@@ -563,6 +563,11 @@
       "hint": "Unisciti alla sua. Questa stanza si chiude da sola.",
       "code": "Codice dell’altra stanza",
       "placeholder": "Codice"
+    },
+    "toHome": {
+      "title": "Uscire dalla stanza?",
+      "text": "Se vai all’inizio di TheLever, esci da questa stanza.",
+      "stay": "Resta nella stanza"
     }
   },
   "categories": {
