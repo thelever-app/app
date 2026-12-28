@@ -109,6 +109,30 @@ describe('PostgresAnalyticsEventRepository with the install offer', () => {
   });
 });
 
+describe('PostgresAnalyticsEventRepository with TheLever shared', () => {
+  it('should keep that the player chose to share TheLever at the end of a game, and how it ended', async () => {
+    // Arrange
+    await emptyTables(database.db());
+    const repository = new PostgresAnalyticsEventRepository(database.db());
+    const facts: AnalyticsEvent['fact'][] = [
+      { kind: 'thelever-shared', moment: 'game-end', outcome: 'shared' },
+      { kind: 'thelever-shared', moment: 'game-end', outcome: 'dismissed' },
+    ];
+
+    // Act
+    for (const [index, fact] of facts.entries()) {
+      await repository.record({
+        ...eventOf(`event-${index}`),
+        occurredAt: new Date(`2026-12-28T10:0${index}:00Z`),
+        fact,
+      });
+    }
+
+    // Assert
+    expect((await repository.ofIdentity('identity-1')).map(({ fact }) => fact)).toEqual(facts);
+  });
+});
+
 describe('PostgresAnalyticsEventRepository with the votes alone and the catalog', () => {
   it('should keep that the player voted alone and opened the catalog', async () => {
     // Arrange

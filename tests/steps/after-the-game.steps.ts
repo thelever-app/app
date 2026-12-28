@@ -376,3 +376,26 @@ Then(
     assert.deepEqual(await this.driver.installOffersCountedOf(player), []);
   },
 );
+
+When(
+  '{string} chooses to share TheLever at the end of the game',
+  async function (this: GameWorld, player: string) {
+    await this.driver.chooseToShareTheLeverAtTheEnd(player);
+  },
+);
+
+Then(
+  'the product analytics counts that {string} chose to share TheLever at the end of a game',
+  async function (this: GameWorld, player: string) {
+    const counted = await this.driver.factsCountedOf(player, ['thelever-shared']);
+    assert.equal(counted.length, 1);
+    assert.equal(counted[0]?.moment, 'game-end');
+  },
+);
+
+Then(
+  'the product analytics counts nothing about sharing TheLever for {string}',
+  async function (this: GameWorld, player: string) {
+    assert.deepEqual(await this.driver.factsCountedOf(player, ['thelever-shared']), []);
+  },
+);

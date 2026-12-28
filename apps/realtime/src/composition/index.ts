@@ -179,6 +179,7 @@ import { adaptersFor, type Storage } from './storage.ts';
 import { privacyUseCases, type PrivacyUseCases } from './privacy.ts';
 import { FeedbackOfferedEndpoint, GiveFeedbackEndpoint } from '../feedback/feedback.endpoints.ts';
 import { InstallAcceptedEndpoint, InstallOfferedEndpoint } from '../install/install.endpoints.ts';
+import { TheLeverSharedEndpoint } from '../thelever-share/thelever-shared.endpoint.ts';
 import {
   AnalyticsObjectionEndpoint,
   MyDataEndpoint,
@@ -538,8 +539,8 @@ function myDataEndpoints(
 
 /**
  * The routes of the feedback, after the first access: giving it, and counting in the product
- * analytics that the device asked for it; and that it offered to install TheLever, and the player
- * installed it.
+ * analytics that the device asked for it; that it offered to install TheLever, and the player
+ * installed it; and that the player chose to share TheLever with another group.
  */
 function feedbackEndpoints(
   giveFeedback: GiveFeedbackUseCase,
@@ -552,6 +553,7 @@ function feedbackEndpoints(
     new FeedbackOfferedEndpoint(privacy.recordAnalyticsEvent, runCommand),
     new InstallOfferedEndpoint(privacy.recordAnalyticsEvent, runCommand),
     new InstallAcceptedEndpoint(privacy.recordAnalyticsEvent, runCommand),
+    new TheLeverSharedEndpoint(privacy.recordAnalyticsEvent, runCommand),
   ].map((endpoint) => requiringFirstAccess(endpoint, gate));
 }
 

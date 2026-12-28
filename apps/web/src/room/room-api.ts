@@ -45,6 +45,7 @@ import {
   type GiveFeedbackRequestDto,
   type FeedbackOfferMomentDto,
   type InstallOfferMomentDto,
+  type TheLeverSharedRequestDto,
   type FoundLeagueRequestDto,
   FoundLeagueResponseDto,
   type AnswerLeagueDayRequestDto,
@@ -171,6 +172,11 @@ export interface RoomApi {
   installOffered(moment: InstallOfferMomentDto): Promise<void>;
   /** The player installed TheLever from that offer, which the product analytics counts. */
   installAccepted(moment: InstallOfferMomentDto): Promise<void>;
+  /**
+   * The player chose to share TheLever with another group there, and how it ended on the device,
+   * which the product analytics counts.
+   */
+  theLeverShared(request: TheLeverSharedRequestDto): Promise<void>;
   /** Founds a league; its id, the secret of its link. */
   foundLeague(request: FoundLeagueRequestDto): Promise<FoundLeagueResponseDto>;
   /** The leagues of the device, for the home. */
@@ -694,6 +700,7 @@ export function httpRoomApi({
     feedbackOffered: (moment) => call('POST', '/feedback/offered', NO_CONTENT, { moment }),
     installOffered: (moment) => call('POST', '/install/offered', NO_CONTENT, { moment }),
     installAccepted: (moment) => call('POST', '/install/accepted', NO_CONTENT, { moment }),
+    theLeverShared: (request) => call('POST', '/thelever-shares', NO_CONTENT, request),
     foundLeague: (request) => call('POST', '/leagues', FoundLeagueResponseDto, request),
     yourLeagues: async () => (await call('GET', '/leagues', YourLeaguesResponseDto)).leagues,
     leaguePreview: (leagueId) =>
