@@ -390,3 +390,67 @@ Then(
     assert.equal(origin?.campaign, this.visitOrigin?.campaign);
   },
 );
+
+// The link of a dilemma, as a player shares it
+
+Then(
+  'the page has a preview with its name, its question and the image of TheLever',
+  function (this: GameWorld) {
+    assert.ok(this.publicPage, 'No public page was opened');
+    const { preview, text } = this.publicPage;
+    assert.equal(preview.title, `${this.dilemmaName} | TheLever`);
+    assert.equal(preview.description, text);
+    assert.match(preview.image, /^https?:\/\/[^/]+\/sent-game-preview\.png$/);
+  },
+);
+
+When(
+  /^a visitor opens the link of the dilemma "([^"]*)"( as a player shared it)?$/,
+  async function (this: GameWorld, name: string, shared: string | undefined) {
+    await this.driver.generatePublicPages();
+    await this.driver.openTheLinkOfTheDilemma(name, shared !== undefined);
+  },
+);
+
+Then(
+  'the visitor is taken to the public page of {string}',
+  async function (this: GameWorld, name: string) {
+    assert.equal(await this.driver.publicPageTheVisitorIsOn(), name);
+  },
+);
+
+Then(
+  'the first visit is recorded as coming from a shared dilemma',
+  async function (this: GameWorld) {
+    assert.equal((await this.driver.originOfTheFirstVisit())?.ref, 'dilemma');
+  },
+);
+
+When('the visitor shares the result', async function (this: GameWorld) {
+  await this.driver.shareTheWorldResult();
+});
+
+Then(
+  'the card of the visitor shows {string} and how the world voted',
+  async function (this: GameWorld, name: string) {
+    const card = await this.driver.worldCardOfTheVisitor();
+    assert.equal(card?.name, name);
+    assert.equal(card.percentages.length, 2);
+    assert.equal(
+      card.percentages.reduce((total, percentage) => total + percentage, 0),
+      100,
+    );
+  },
+);
+
+Then(
+  'the card goes with the link of the dilemma {string}',
+  async function (this: GameWorld, name: string) {
+    const linked = await this.driver.dilemmaOfTheLink(await this.driver.linkOfTheCardOf());
+    assert.equal(linked?.name, name);
+  },
+);
+
+Then('the visitor is not offered to share the result', async function (this: GameWorld) {
+  assert.equal(await this.driver.offeredToShareTheWorldResult(), false);
+});

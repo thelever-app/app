@@ -1883,6 +1883,33 @@ export interface GameDriver {
   /** What the visitor sees of the world result after voting alone. */
   worldResultSeen(): Promise<WorldResultView>;
   /**
+   * A visitor opens the link of the dilemma with that name, as a player shares it: on the public
+   * web, which sends it on. `shared`, with what the app adds to say a player shared it.
+   */
+  openTheLinkOfTheDilemma(name: string, shared?: boolean): Promise<void>;
+  /** The name of the dilemma whose public page the visitor is on; none anywhere else. */
+  publicPageTheVisitorIsOn(): Promise<string | undefined>;
+  /** The dilemma a link a player shared is of; none if it is not the link of a dilemma. */
+  dilemmaOfTheLink(link: string): Promise<LinkedDilemmaView | undefined>;
+  /** «Compartir el dilema» of today's classic dilemma, before voting it: what the player gets to send. */
+  shareTheDailyDilemma(user: string): Promise<SharedMessage>;
+  /** Whether the screen of the player still has today's dilemma to vote, with its options. */
+  dailyDilemmaToVoteOn(user: string): Promise<boolean>;
+  /** The player opens today's dilemma of that ambience, to vote it. */
+  openTheDailyDilemma(user: string, ambience: DailyAmbience): Promise<void>;
+  /** «Compartir el dilema» from the detail of that dilemma of the catalog: what the player gets to send. */
+  shareFromTheCatalog(player: string, dilemmaId: string): Promise<SharedMessage>;
+  /** Whether the screen the player is on offers «Compartir el dilema». */
+  offeredToShareTheDilemma(user: string): Promise<boolean>;
+  /** «Compartir» of the card the user has open: the link the card goes with. The visitor, by default. */
+  linkOfTheCardOf(user?: string): Promise<string>;
+  /** «Compartir el resultado» of the dilemma the visitor voted alone, which opens its card. */
+  shareTheWorldResult(): Promise<void>;
+  /** Whether the result of the dilemma the visitor voted alone offers «Compartir el resultado». */
+  offeredToShareTheWorldResult(): Promise<boolean>;
+  /** The card of the result of the dilemma the visitor voted alone; none if it is not open. */
+  worldCardOfTheVisitor(): Promise<WorldCardView | undefined>;
+  /**
    * The visitor creates the room the screen offers to play the dilemma with the group, with that
    * ambience or, without one, the ambience the screen comes with.
    */
@@ -2988,6 +3015,12 @@ export interface DonationLinks {
 
 export interface PublicPageView {
   readonly language: DilemmaLanguage;
+  /** What a chat shows of the link of the page: its title, its description and its image. */
+  readonly preview: {
+    readonly title: string;
+    readonly description: string;
+    readonly image: string;
+  };
   readonly text: string;
   readonly options: readonly string[];
   /** For and against each option, in the order of the options; none without reviewed arguments. */
@@ -3041,6 +3074,21 @@ export interface EmailUseView {
 
 /** Where the player was asked for feedback: at the end of a game, or at the daily result. */
 export type FeedbackOfferMoment = 'game-end' | 'daily-result';
+
+/** The dilemma a shared link is of. */
+export interface LinkedDilemmaView {
+  readonly dilemmaId: string;
+  readonly name: string | undefined;
+  /** Its question as anyone reads it, with the gap "someone in the group" in words. */
+  readonly text: string;
+}
+
+/** The card of the result of a dilemma voted alone, as it says it to who cannot see it. */
+export interface WorldCardView {
+  /** The name of the dilemma, on top. */
+  readonly name: string;
+  readonly percentages: readonly number[];
+}
 
 /** What a player gets to send another group when they share TheLever. */
 export interface SharedMessage {

@@ -153,6 +153,8 @@ import type {
   JoinRefusal,
   PlayerView,
   PublicPageView,
+  LinkedDilemmaView,
+  WorldCardView,
   ReactionsView,
   RecordedAnswer,
   RecordedLike,
@@ -239,7 +241,7 @@ import {
   SCRIPT_OF_THE_TESTS,
   TRAIT_WORDS,
 } from './acceptance-my-dilemmas.ts';
-import { E2eLeagues, testDilemmaReading } from './e2e-leagues.ts';
+import { E2eLeagues, testDilemmaReading, untilTheCardIsDrawn } from './e2e-leagues.ts';
 import type { E2eStack } from './e2e-stack.ts';
 import {
   catalogEntryOf,
@@ -268,8 +270,15 @@ async function publicPageSeenOn(page: Page, response: Response | null): Promise<
     .locator('link[rel="alternate"]')
     .evaluateAll((links) => links.map((link) => link.getAttribute('hreflang') ?? ''));
   const argued = await page.locator('.argument').all();
+  const said = async (property: string) =>
+    (await page.locator(`meta[property="og:${property}"]`).getAttribute('content')) ?? '';
   return {
     language: LanguageDto.parse(language),
+    preview: {
+      title: await said('title'),
+      description: await said('description'),
+      image: await said('image'),
+    },
     text: (await page.locator('.dilemma-text').textContent())?.trim() ?? '',
     options: (await page.locator('.options li').allTextContents()).map((text) => text.trim()),
     arguments: await Promise.all(
@@ -3821,12 +3830,7 @@ export class E2eDriver implements GameDriver {
   /** «Compartir TheLever», which copies the message with its link, as the browser has no share sheet. */
   async shareTheLeverFromTheEnd(player: string): Promise<SharedMessage> {
     const { page } = screenOf(this.#playerCalled(player));
-    const footer = page.locator('footer');
-    await footer.getByRole('button', { name: spanish('end.shareTheLever.button') }).click();
-    await footer.getByRole('button', { name: SCREEN.copied }).waitFor();
-    const copied = String(await page.evaluate('navigator.clipboard.readText()'));
-    const [text = '', link = ''] = copied.split('\n');
-    return { text, link };
+    return messageCopiedWith(page, spanish('end.shareTheLever.button'));
   }
 
   /** «Compartir TheLever», which the device tells the room server once the message is copied. */
@@ -4621,6 +4625,105 @@ export class E2eDriver implements GameDriver {
     const { page } = screenOf(await this.#withScreen(VISITOR));
     await page.goto(`${this.#stack.webUrl}/vote/${await this.#publicIdOf(name)}?lang=es`);
     await page.getByTestId('vote-alone').or(page.getByRole('alert')).first().waitFor();
+  }
+
+  /**
+   * The link as the app writes it, on the origin of the public web: in an environment, Firebase
+   * Hosting gives the app and the public web the same origin, and sends this address to the web.
+   */
+  async openTheLinkOfTheDilemma(name: string, shared = false): Promise<void> {
+    const { page } = screenOf(await this.#withScreen(VISITOR));
+    const link = `${this.#stack.siteUrl}/es/d/${await this.#publicIdOf(name)}`;
+    await page.goto(shared ? `${link}?ref=dilemma` : link);
+    if (!page.url().startsWith(`${this.#stack.webUrl}/`)) return;
+    // The web sent the visitor to the app: on a device that never used TheLever, at its first access.
+    if (this.#devices.has(VISITOR)) await this.#firstAccessScreenOn(page);
+    else await page.getByTestId('vote-alone').or(page.getByRole('alert')).first().waitFor();
+  }
+
+  async publicPageTheVisitorIsOn(): Promise<string | undefined> {
+    const { page } = screenOf(this.#playerCalled(VISITOR));
+    if (!page.url().startsWith(`${this.#stack.siteUrl}/`)) return undefined;
+    const at = decodeURI(new URL(page.url()).pathname);
+    return this.#site?.pages.find(({ path }) => path === at)?.dilemma?.name;
+  }
+
+  /** As the database of the run keeps the dilemma whose public id the link carries. */
+  async dilemmaOfTheLink(link: string): Promise<LinkedDilemmaView | undefined> {
+    const [, publicId] = /^\/[a-z]{2}\/d\/([^/]+)$/.exec(new URL(link).pathname) ?? [];
+    if (publicId === undefined) return undefined;
+    const dilemma = await this.#withDatabase((db) =>
+      new PostgresDilemmaRepository(db).findByPublicId(decodeURIComponent(publicId)),
+    );
+    if (!dilemma) return undefined;
+    return {
+      dilemmaId: dilemma.id,
+      name: dilemma.name,
+      text: dilemma.text.replaceAll(GAP_MARKER, textIn('es', 'voteAlone.someoneInYourGroup')),
+    };
+  }
+
+  /** «Compartir el dilema» of the detail, which copies the message, as the browser has no share sheet. */
+  async shareFromTheCatalog(player: string, dilemmaId: string): Promise<SharedMessage> {
+    const { page } = await this.#openCatalogDilemma(player, dilemmaId);
+    return messageCopiedWith(page, spanish('shareDilemma.button'));
+  }
+
+  async offeredToShareTheDilemma(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const offer = page.getByRole('button', { name: spanish('shareDilemma.button') });
+    return steady(async () => (await offer.count()) > 0);
+  }
+
+  /**
+   * «Compartir» of the card that is open, with the share sheet of a phone standing in for the one
+   * the browser lacks: what it is handed says the link the card goes with.
+   */
+  async linkOfTheCardOf(user = VISITOR): Promise<string> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.evaluate(`(() => {
+      window.sharedWithTheCard = undefined;
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async (data) => {
+          window.sharedWithTheCard = data.url ?? '';
+        },
+      });
+    })()`);
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: spanish('card.share'), exact: true })
+      .click();
+    const shared = await page.waitForFunction('window.sharedWithTheCard');
+    return String(await shared.jsonValue());
+  }
+
+  async shareTheWorldResult(): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(VISITOR));
+    await page.getByRole('button', { name: spanish('daily.share') }).click();
+    await untilTheCardIsDrawn(page);
+  }
+
+  async offeredToShareTheWorldResult(): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(VISITOR));
+    const offer = page.getByRole('button', { name: spanish('daily.share') });
+    return steady(async () => (await offer.count()) > 0);
+  }
+
+  /** What the card says, read from the words it gives who cannot see it. */
+  async worldCardOfTheVisitor(): Promise<WorldCardView | undefined> {
+    const { page } = screenOf(this.#playerCalled(VISITOR));
+    const card = page.getByRole('dialog').getByTestId('share-card');
+    if (!(await card.isVisible())) return undefined;
+    const [name = '', ...lines] = ((await card.getAttribute('aria-label')) ?? '').split('. ');
+    return {
+      name,
+      percentages: lines.flatMap((line) => {
+        const percent = /^.+, (\d+)\s?%$/.exec(line)?.[1];
+        return percent === undefined ? [] : [Number(percent)];
+      }),
+    };
   }
 
   /** To vote it alone, or to play it with the group from its link. */
@@ -11632,6 +11735,12 @@ export class E2eDriver implements GameDriver {
   readonly showTheVoteOnTheDailyCard: GameDriver['showTheVoteOnTheDailyCard'] = (...args) =>
     this.#daily.showTheVoteOnTheDailyCard(...args);
   readonly dailyCardOf: GameDriver['dailyCardOf'] = (...args) => this.#daily.dailyCardOf(...args);
+  readonly shareTheDailyDilemma: GameDriver['shareTheDailyDilemma'] = (...args) =>
+    this.#daily.shareTheDailyDilemma(...args);
+  readonly dailyDilemmaToVoteOn: GameDriver['dailyDilemmaToVoteOn'] = (...args) =>
+    this.#daily.dailyDilemmaToVoteOn(...args);
+  readonly openTheDailyDilemma: GameDriver['openTheDailyDilemma'] = (...args) =>
+    this.#daily.openTheDailyDilemma(...args);
   readonly dailyVoteKeptOf: GameDriver['dailyVoteKeptOf'] = (...args) =>
     this.#daily.dailyVoteKeptOf(...args);
   readonly untilMidnightIn: GameDriver['untilMidnightIn'] = () => this.#daily.untilMidnightIn();
@@ -12369,6 +12478,19 @@ export async function waitUntil<T>(
 }
 
 /** Reads the screen until two reads in a row agree, so a render on its way is not taken for the answer. */
+/**
+ * The message a button of a footer shares, with its link: copied, as the browser of the run has no
+ * share sheet, which the button says once it is done.
+ */
+export async function messageCopiedWith(page: Page, button: string): Promise<SharedMessage> {
+  const footer = page.locator('footer');
+  await footer.getByRole('button', { name: button, exact: true }).click();
+  await footer.getByRole('button', { name: spanish('gameMenu.copied'), exact: true }).waitFor();
+  const copied = String(await page.evaluate('navigator.clipboard.readText()'));
+  const [text = '', link = ''] = copied.split('\n');
+  return { text, link };
+}
+
 export async function steady<T>(read: () => Promise<T>): Promise<T> {
   let previous = await read();
   for (let attempt = 0; attempt < 20; attempt += 1) {

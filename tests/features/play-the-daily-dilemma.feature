@@ -77,6 +77,24 @@ Feature: Daily dilemma
     And says that the player thought like 63 %
     And the player is told that whoever sees the card will know the vote
 
+  @ui @screen
+  Scenario: The player shares the daily dilemma before voting it
+    When the player shares today's dilemma before voting it
+    Then the player has a message with the question of the dilemma and the link of the dilemma
+    And the player can still vote it
+
+  @ui @screen
+  Scenario: The card of the result goes with the link of the dilemma
+    Given 63 % of the world voted the same as the player
+    When the player shares the result
+    Then the card goes with the link of today's dilemma
+
+  @ui @screen
+  Scenario: The spicy daily dilemma is not shared before voting it
+    Given the player declared being 30
+    When the player opens today's spicy dilemma
+    Then the player is not offered to share the dilemma
+
   @ui
   Scenario: The player takes the dilemma to the league
     Given the player is in the league "Los del insti"
