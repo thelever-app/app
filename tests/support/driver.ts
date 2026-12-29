@@ -1854,9 +1854,7 @@ export interface GameDriver {
   voteFromThePublicPage(name: string): Promise<void>;
   /** The dilemma the app the visitor opened offers to vote alone, if it offers one. */
   dilemmaReadyToVoteAlone(): Promise<string | undefined>;
-  /** A visitor follows a link of the app to vote the dilemma alone, without going through its public page. */
-  openTheAppToVoteAlone(name: string): Promise<void>;
-  /** Whether the app the visitor opened says the dilemma to vote alone is not available. */
+  /** Whether the app the visitor opened says the dilemma to play with the group is not available. */
   dilemmaToVoteIsUnavailable(): Promise<boolean>;
   /** The visitor is on a device that has never used TheLever, in the EEA. */
   visitorOnANewDevice(): Promise<void>;
@@ -1891,16 +1889,23 @@ export interface GameDriver {
   publicPageTheVisitorIsOn(): Promise<string | undefined>;
   /** The dilemma a link a player shared is of; none if it is not the link of a dilemma. */
   dilemmaOfTheLink(link: string): Promise<LinkedDilemmaView | undefined>;
-  /** «Compartir el dilema» of today's classic dilemma, before voting it: what the player gets to send. */
-  shareTheDailyDilemma(user: string): Promise<SharedMessage>;
+  /**
+   * «Compartir el dilema» of today's dilemma of that ambience, on the step to vote it or on its
+   * result, which shows too few answers: what the player gets to send.
+   */
+  shareTheDailyDilemma(
+    user: string,
+    ambience: DailyAmbience,
+    from: 'vote' | 'result',
+  ): Promise<SharedMessage>;
   /** Whether the screen of the player still has today's dilemma to vote, with its options. */
   dailyDilemmaToVoteOn(user: string): Promise<boolean>;
-  /** The player opens today's dilemma of that ambience, to vote it. */
-  openTheDailyDilemma(user: string, ambience: DailyAmbience): Promise<void>;
   /** «Compartir el dilema» from the detail of that dilemma of the catalog: what the player gets to send. */
   shareFromTheCatalog(player: string, dilemmaId: string): Promise<SharedMessage>;
-  /** Whether the screen the player is on offers «Compartir el dilema». */
-  offeredToShareTheDilemma(user: string): Promise<boolean>;
+  /** Whether the result of the dilemma the visitor voted alone offers «Compartir el dilema». */
+  offeredToShareTheDilemma(): Promise<boolean>;
+  /** The name of the dilemma whose detail of the catalog the visitor is on; none anywhere else. */
+  catalogDetailTheVisitorIsOn(): Promise<string | undefined>;
   /** «Compartir» of the card the user has open: the link the card goes with. The visitor, by default. */
   linkOfTheCardOf(user?: string): Promise<string>;
   /** «Compartir el resultado» of the dilemma the visitor voted alone, which opens its card. */

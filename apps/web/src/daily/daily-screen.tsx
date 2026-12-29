@@ -222,12 +222,7 @@ function DailyVote({
             setOptionId(vote);
             setPredicting(true);
           }}
-          // The spicy one is for adults, and nobody votes one for adults alone by a link.
-          below={
-            dilemma.ambience === 'classic' && (
-              <ShareDilemma dilemma={dilemma} someone={t('voteAlone.someoneInYourGroup')} />
-            )
-          }
+          below={<ShareDilemma dilemma={dilemma} someone={t('voteAlone.someoneInYourGroup')} />}
         />
       )}
     </div>
@@ -261,12 +256,8 @@ function DailyResult({
   const textOf = (optionId: string) =>
     dilemma.options.find((option) => option.optionId === optionId)?.text ?? '';
 
-  // The card of the classic one goes with the link of its dilemma, which anyone votes alone; the
-  // spicy one, for adults, with the link to the start.
-  const link =
-    dilemma.ambience === 'classic'
-      ? dilemmaCardLink(dilemma, 'daily', window.location.origin)
-      : undefined;
+  // The card goes with the link of its dilemma.
+  const link = dilemmaCardLink(dilemma, 'daily', window.location.origin);
 
   return (
     <>
@@ -324,11 +315,14 @@ function DailyResult({
           <Icon name="groupAdd" size={20} />
           {t('daily.sendToGroup')}
         </button>
-        {world.shown && (
+        {/* Always something to share: the result once the world shows it and, until then, the dilemma. */}
+        {world.shown ? (
           <button type="button" className={styles.secondary} onClick={() => setSharing(true)}>
             <Icon name="iosShare" size={20} />
             {t('daily.share')}
           </button>
+        ) : (
+          <ShareDilemma dilemma={dilemma} someone={t('voteAlone.someoneInYourGroup')} />
         )}
       </footer>
       {world.shown && (

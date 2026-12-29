@@ -9,13 +9,13 @@ import { MomentToast } from '../game/report-thanks.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { optionColor } from '../my-dilemmas/dilemma-editor.tsx';
-import { useGoBack } from '../navigation/app-history.ts';
+import { useGoBack, useGoBackTo } from '../navigation/app-history.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { JoinRefusal } from '../screens/join-refusal.tsx';
 import screen from '../screens/screen.module.css';
 import type { SendDilemma } from '../sent-game/send-screen.tsx';
-import { canBeShared, ShareDilemma } from '../share-dilemma/share-dilemma.tsx';
+import { ShareDilemma } from '../share-dilemma/share-dilemma.tsx';
 import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { ILLEGAL_CONTENT_PATH } from '../settings/settings-paths.ts';
 import { CATALOG_PATH, catalogRoomPath, catalogVotePath } from './catalog-paths.ts';
@@ -33,13 +33,15 @@ type Load =
  * /catalog/:publicId: a dilemma of the catalog with its options, tags and how it is doing, but
  * never how people voted it. The player likes it, reports it, or plays it: live, sent to the group
  * or alone, but one with the gap «alguien del grupo», which needs a group. And shares it with its
- * link, unless it is one a link opens to nobody.
+ * link.
  */
 export function CatalogDilemmaScreen() {
   const { t } = useTranslation();
   const api = useRoomApi();
   const navigate = useNavigate();
   const goBack = useGoBack(CATALOG_PATH);
+  // Who came by the link of a dilemma has the home, not the catalog, before this screen.
+  const goToCatalog = useGoBackTo(CATALOG_PATH);
   const { publicId = '' } = useParams();
   const [load, setLoad] = useState<{ readonly publicId: string; readonly load: Load }>();
   // What the player did here, over what the detail said.
@@ -81,7 +83,7 @@ export function CatalogDilemmaScreen() {
         backLabel={t('home.back')}
         title={t('catalog.notFound.title')}
         text={t('catalog.notFound.text')}
-        action={{ label: t('catalog.notFound.action'), onClick: goBack }}
+        action={{ label: t('catalog.notFound.action'), onClick: goToCatalog }}
       />
     );
   }
@@ -246,9 +248,7 @@ export function CatalogDilemmaScreen() {
                 </Link>
               )}
             </div>
-            {canBeShared(dilemma) && (
-              <ShareDilemma dilemma={dilemma} someone={t('voteAlone.someoneInYourGroup')} />
-            )}
+            <ShareDilemma dilemma={dilemma} someone={t('voteAlone.someoneInYourGroup')} />
           </footer>
         </>
       )}

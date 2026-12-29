@@ -90,10 +90,17 @@ Feature: Daily dilemma
     Then the card goes with the link of today's dilemma
 
   @ui @screen
-  Scenario: The spicy daily dilemma is not shared before voting it
+  Scenario: The player shares the spicy daily dilemma before voting it
     Given the player declared being 30
-    When the player opens today's spicy dilemma
-    Then the player is not offered to share the dilemma
+    When the player shares today's spicy dilemma before voting it
+    Then the player has a message with the question of the dilemma and the link of the dilemma
+
+  @ui @screen
+  Scenario: With few answers the player shares the dilemma instead of the result
+    Given today's dilemma has fewer than 5 answers
+    And the player already voted today's dilemma
+    When the player shares today's dilemma from its result
+    Then the player has a message with the question of the dilemma and the link of the dilemma
 
   @ui
   Scenario: The player takes the dilemma to the league

@@ -15,7 +15,3 @@ Then(
     assert.equal(new URL(this.sharedMessage.link).searchParams.get('ref'), 'dilemma');
   },
 );
-
-Then('the player is not offered to share the dilemma', async function (this: GameWorld) {
-  assert.equal(await this.driver.offeredToShareTheDilemma(this.player), false);
-});

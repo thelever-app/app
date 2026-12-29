@@ -265,13 +265,6 @@ Then('sees no figures of the world result', async function (this: GameWorld) {
   assert.deepEqual((await this.driver.worldResultSeen()).figures, []);
 });
 
-When(
-  'a visitor opens the app to vote {string} alone',
-  async function (this: GameWorld, name: string) {
-    await this.driver.openTheAppToVoteAlone(name);
-  },
-);
-
 Then('the visitor sees that the dilemma is not available', async function (this: GameWorld) {
   assert.equal(await this.driver.dilemmaToVoteIsUnavailable(), true);
   assert.equal(await this.driver.dilemmaReadyToVoteAlone(), undefined);
@@ -454,3 +447,14 @@ Then(
 Then('the visitor is not offered to share the result', async function (this: GameWorld) {
   assert.equal(await this.driver.offeredToShareTheWorldResult(), false);
 });
+
+Then('the visitor is offered to share the dilemma', async function (this: GameWorld) {
+  assert.equal(await this.driver.offeredToShareTheDilemma(), true);
+});
+
+Then(
+  'the visitor sees the detail of {string} in the catalog',
+  async function (this: GameWorld, name: string) {
+    assert.equal(await this.driver.catalogDetailTheVisitorIsOn(), name);
+  },
+);

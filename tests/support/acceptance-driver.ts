@@ -3695,20 +3695,6 @@ export class AcceptanceDriver implements GameDriver {
     return preview && preview.options.length > 1 ? preview.name : undefined;
   }
 
-  async openTheAppToVoteAlone(name: string): Promise<void> {
-    const publicId = await this.#publicIdOf(name);
-    try {
-      this.#dilemmaToVote = await new GetDilemmaPreviewUseCase(this.#dilemmaRepository).execute({
-        publicId,
-      });
-      this.#dilemmaToVoteUnavailable = false;
-    } catch (error) {
-      if (!(error instanceof DilemmaNotFoundError)) throw error;
-      this.#dilemmaToVote = undefined;
-      this.#dilemmaToVoteUnavailable = true;
-    }
-  }
-
   async dilemmaToVoteIsUnavailable(): Promise<boolean> {
     return this.#dilemmaToVoteUnavailable;
   }
@@ -3754,16 +3740,18 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device shares a dilemma: the scenario must be @screen');
   }
 
-  async openTheDailyDilemma(): Promise<never> {
-    throw new Error('Only the device offers to share a dilemma: the scenario must be @screen');
-  }
-
   async shareFromTheCatalog(): Promise<never> {
     throw new Error('Only the device shares a dilemma: the scenario must be @screen');
   }
 
   async offeredToShareTheDilemma(): Promise<never> {
     throw new Error('Only the device offers to share a dilemma: the scenario must be @screen');
+  }
+
+  async catalogDetailTheVisitorIsOn(): Promise<never> {
+    throw new Error(
+      'Only the device goes from a link to the catalog: the scenario must be @screen',
+    );
   }
 
   async linkOfTheCardOf(): Promise<never> {

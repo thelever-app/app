@@ -10,8 +10,8 @@ interface WorldCardSheetProps {
   readonly onOpenChange: (open: boolean) => void;
   /** The card of the result, with the vote of the player or without it. */
   readonly cardOf: (showVote: boolean) => CardContent;
-  /** Where the card takes whoever opens it, if it is not the start of the app. */
-  readonly link?: string | undefined;
+  /** Where the card takes whoever opens it: the dilemma it is about. */
+  readonly link: string;
   readonly fileName: string;
 }
 
