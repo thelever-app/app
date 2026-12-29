@@ -4621,12 +4621,6 @@ export class E2eDriver implements GameDriver {
       : undefined;
   }
 
-  async openTheAppToVoteAlone(name: string): Promise<void> {
-    const { page } = screenOf(await this.#withScreen(VISITOR));
-    await page.goto(`${this.#stack.webUrl}/vote/${await this.#publicIdOf(name)}?lang=es`);
-    await page.getByTestId('vote-alone').or(page.getByRole('alert')).first().waitFor();
-  }
-
   /**
    * The link as the app writes it, on the origin of the public web: in an environment, Firebase
    * Hosting gives the app and the public web the same origin, and sends this address to the web.
@@ -4638,7 +4632,27 @@ export class E2eDriver implements GameDriver {
     if (!page.url().startsWith(`${this.#stack.webUrl}/`)) return;
     // The web sent the visitor to the app: on a device that never used TheLever, at its first access.
     if (this.#devices.has(VISITOR)) await this.#firstAccessScreenOn(page);
-    else await page.getByTestId('vote-alone').or(page.getByRole('alert')).first().waitFor();
+    else {
+      // To vote it alone, to its detail of the catalog if its link does not let, or told why not.
+      await page
+        .getByTestId('vote-alone')
+        .or(page.getByTestId('catalog-detail'))
+        .or(page.getByRole('alert'))
+        .first()
+        .waitFor();
+    }
+  }
+
+  async catalogDetailTheVisitorIsOn(): Promise<string | undefined> {
+    const { page } = screenOf(this.#playerCalled(VISITOR));
+    const [, publicId] = /^\/catalog\/([^/]+)$/.exec(new URL(page.url()).pathname) ?? [];
+    if (publicId === undefined || !(await page.getByTestId('catalog-detail').isVisible())) {
+      return undefined;
+    }
+    const dilemma = await this.#withDatabase((db) =>
+      new PostgresDilemmaRepository(db).findByPublicId(decodeURIComponent(publicId)),
+    );
+    return dilemma?.name;
   }
 
   async publicPageTheVisitorIsOn(): Promise<string | undefined> {
@@ -4669,8 +4683,8 @@ export class E2eDriver implements GameDriver {
     return messageCopiedWith(page, spanish('shareDilemma.button'));
   }
 
-  async offeredToShareTheDilemma(user: string): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(user));
+  async offeredToShareTheDilemma(): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(VISITOR));
     const offer = page.getByRole('button', { name: spanish('shareDilemma.button') });
     return steady(async () => (await offer.count()) > 0);
   }
@@ -11739,8 +11753,6 @@ export class E2eDriver implements GameDriver {
     this.#daily.shareTheDailyDilemma(...args);
   readonly dailyDilemmaToVoteOn: GameDriver['dailyDilemmaToVoteOn'] = (...args) =>
     this.#daily.dailyDilemmaToVoteOn(...args);
-  readonly openTheDailyDilemma: GameDriver['openTheDailyDilemma'] = (...args) =>
-    this.#daily.openTheDailyDilemma(...args);
   readonly dailyVoteKeptOf: GameDriver['dailyVoteKeptOf'] = (...args) =>
     this.#daily.dailyVoteKeptOf(...args);
   readonly untilMidnightIn: GameDriver['untilMidnightIn'] = () => this.#daily.untilMidnightIn();

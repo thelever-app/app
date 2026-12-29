@@ -156,11 +156,11 @@ Feature: Explore the catalog
     Then the player has a message with the question of the dilemma and the link of the dilemma
 
   @ui @screen
-  Scenario: A dilemma for adults is not shared from the catalog
+  Scenario: The player shares a dilemma for adults from the catalog
     Given a player who declared an age of 18
     And a dilemma for adults in the general catalog
-    When the player opens its detail in the catalog
-    Then the player is not offered to share the dilemma
+    When the player shares a dilemma from its detail
+    Then the player has a message with the question of the dilemma and the link of the dilemma
 
   @ui
   Scenario: Opening the catalog is counted in the product analytics

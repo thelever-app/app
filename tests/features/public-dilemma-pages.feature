@@ -58,11 +58,11 @@ Feature: Public dilemma pages
     Then the visitor sees that there are still too few answers
     And sees no figures of the world result
 
-  @ui
-  Scenario: A dilemma for adults cannot be voted alone from a link
+  @ui @screen
+  Scenario: The link of a dilemma for adults opens its detail in the catalog
     Given the dilemma "La fiesta" is a dilemma for adults
-    When a visitor opens the app to vote "La fiesta" alone
-    Then the visitor sees that the dilemma is not available
+    When a visitor opens the link of the dilemma "La fiesta"
+    Then the visitor sees the detail of "La fiesta" in the catalog
 
   @ui
   Scenario: A first-time visitor goes through the first access and comes back to the dilemma
@@ -201,7 +201,8 @@ Feature: Public dilemma pages
     And the card goes with the link of the dilemma "El tranvía"
 
   @ui @screen
-  Scenario: A result with too few answers is not shared
+  Scenario: With too few answers the visitor shares the dilemma instead of the result
     Given "La herencia" has 12 answers
     When a visitor votes "La herencia" alone in the app
     Then the visitor is not offered to share the result
+    And the visitor is offered to share the dilemma
