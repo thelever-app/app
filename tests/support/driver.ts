@@ -1872,6 +1872,10 @@ export interface GameDriver {
    * whether the world result counted it.
    */
   tryToVoteAlone(user: string, name: string): Promise<boolean>;
+  /** The visitor objects to product analytics, before voting anything. */
+  visitorObjectsToProductAnalytics(): Promise<void>;
+  /** The facts the product analytics keeps of the dilemmas the visitor voted alone from the web. */
+  votesAloneCountedOfTheVisitor(): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** The answers the world result of the dilemma counts, once the results of the day are published. */
   worldAnswersOf(name: string): Promise<number>;
   /** Whether anything kept links the visitor to the option they voted. */

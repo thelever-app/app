@@ -3825,11 +3825,13 @@ export class AcceptanceDriver implements GameDriver {
       publicId,
     });
     const optionId = options[0]!.optionId;
+    const { identity } = this.#introduce(user);
     await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
-      identity: this.#introduce(user).identity,
+      identity,
       publicId,
       optionId,
     });
+    await this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'dilemma-voted-alone' } });
     this.#visitorVote = optionId;
     this.#worldResultSeen = await new GetWorldResultUseCase(
       this.#dilemmaRepository,
@@ -3862,6 +3864,15 @@ export class AcceptanceDriver implements GameDriver {
       if (error instanceof AlreadyVotedError) return false;
       throw error;
     }
+  }
+
+  async visitorObjectsToProductAnalytics(): Promise<void> {
+    this.#introduce(VISITOR);
+    await this.objectToProductAnalytics(VISITOR);
+  }
+
+  async votesAloneCountedOfTheVisitor(): Promise<readonly Readonly<Record<string, unknown>>[]> {
+    return this.factsCountedOf(VISITOR, ['dilemma-voted-alone']);
   }
 
   async worldAnswersOf(name: string): Promise<number> {

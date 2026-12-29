@@ -4655,6 +4655,14 @@ export class E2eDriver implements GameDriver {
     return dilemma?.name;
   }
 
+  async visitorObjectsToProductAnalytics(): Promise<never> {
+    throw new Error('The visitor objects before opening the app: the scenario must not be @ui');
+  }
+
+  async votesAloneCountedOfTheVisitor(): Promise<readonly Readonly<Record<string, unknown>>[]> {
+    return this.factsCountedOf(VISITOR, ['dilemma-voted-alone']);
+  }
+
   async publicPageTheVisitorIsOn(): Promise<string | undefined> {
     const { page } = screenOf(this.#playerCalled(VISITOR));
     if (!page.url().startsWith(`${this.#stack.siteUrl}/`)) return undefined;
