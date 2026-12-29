@@ -5,7 +5,8 @@
 -- play: in a room, a sent game, a league, or alone, the daily dilemma, one of the catalog or one
 -- from its link or its page of the public web.
 -- The invitations to a room say so, and the votes alone count, only since the end of December 2026;
--- those from a link or a page of the public web, only since the 29th.
+-- those from a link or a page of the public web, only since the 29th. The link of a dilemma for
+-- adults or a compromising one leads to the catalog, so its vote is kept as one of the catalog.
 -- Counted over the first visits of the last 30 days. Run it in DBeaver, read only.
 with visits as (
   select

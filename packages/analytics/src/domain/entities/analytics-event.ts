@@ -81,7 +81,11 @@ export type AnalyticsFact =
   | { readonly kind: 'daily-voted-alone'; readonly ambience: 'classic' | 'spicy' }
   /** It opened the catalog; it voted one of its dilemmas alone. */
   | { readonly kind: 'catalog-opened' | 'catalog-voted-alone' }
-  /** It voted a dilemma alone from the link of the dilemma or from its page of the public web. */
+  /**
+   * It voted a dilemma alone from the link of the dilemma or from its page of the public web. The
+   * link of a dilemma for adults or a compromising one leads to the catalog, so that vote counts as
+   * one of the catalog.
+   */
   | { readonly kind: 'dilemma-voted-alone' }
   /**
    * It chose to share TheLever with another group at the end of a game in a room, and how that ended
