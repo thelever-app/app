@@ -29,7 +29,7 @@ import { ShareDilemma } from '../share-dilemma/share-dilemma.tsx';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
 import { type WorldVote, type WorldVotes, worldVotes } from './world-votes.ts';
 import { useGoBack, useGoHome } from '../navigation/app-history.ts';
-import { CATALOG_PATH, catalogRoomPath } from '../catalog/catalog-paths.ts';
+import { CATALOG_PATH, catalogDilemmaPath, catalogRoomPath } from '../catalog/catalog-paths.ts';
 
 /** The votes alone of this device, kept in its storage. */
 const DEVICE_VOTES = worldVotes();
@@ -108,7 +108,7 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
   // A link does not let vote alone a dilemma for adults or a compromising one: its detail in the
   // catalog opens instead, which knows the age of who asks, and says so if it is gone.
   if (preview.status === 'not-found' && !fromCatalog) {
-    return <Navigate to={`${CATALOG_PATH}/${encodeURIComponent(publicId)}`} replace />;
+    return <Navigate to={catalogDilemmaPath(publicId)} replace />;
   }
   // Gone from the catalog, or one with the gap, which needs a group: the same for the visitor.
   if (preview.status === 'not-found') {
@@ -295,7 +295,8 @@ function WorldResultView({
     textIn(dilemma.options.find((option) => option.optionId === optionId)?.text ?? '');
 
   const shown = result !== undefined && result !== 'failed' && result.shown ? result : undefined;
-  const few = result !== undefined && result !== 'failed' && !result.shown;
+  // Whatever the server answered that is not a result to show: too few answers, or none at all.
+  const withoutResult = result !== undefined && !shown;
   // The card goes with the link of its dilemma.
   const link = dilemmaCardLink(
     { publicId, language: dilemma.language },
@@ -347,8 +348,8 @@ function WorldResultView({
             {t('daily.share')}
           </button>
         )}
-        {/* Until the world shows the result, the dilemma is what there is to share. */}
-        {few && (
+        {/* Without a result to show, the dilemma is what there is to share. */}
+        {withoutResult && (
           <ShareDilemma
             dilemma={{ publicId, language: dilemma.language, text: dilemma.text }}
             someone={t('voteAlone.someoneInYourGroup')}

@@ -5,12 +5,13 @@ import type {
   SearchCatalogRequestDto,
 } from '@thelever-app/protocol';
 import { GAP_MARKER } from '@thelever-app/protocol';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { CatalogDilemmaScreen } from '../../src/catalog/catalog-dilemma-screen.tsx';
 import { CatalogRoomScreen } from '../../src/catalog/catalog-room-screen.tsx';
 import { CatalogScreen } from '../../src/catalog/catalog-screen.tsx';
 import { UnderEighteenProvider } from '../../src/first-access/device-age.tsx';
 import { rememberPlayed } from '../../src/game/played-dilemmas.ts';
+import { HOME_PATH } from '../../src/home-path.ts';
 import type { SendDilemma } from '../../src/sent-game/send-screen.tsx';
 import { RoomApiError } from '../../src/room/room-api.ts';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
@@ -749,6 +750,46 @@ describe('CatalogDilemmaScreen', () => {
 
     // Assert
     expect(await screen.findByText(t('catalog.notFound.title'))).toBeDefined();
+  });
+
+  it('should lead to the catalog from a dilemma that is gone, also who came by its link with the home before', async () => {
+    // Arrange
+    window.history.replaceState({ idx: 1 }, '');
+    window.sessionStorage.setItem('thelever.historyPaths', JSON.stringify({ 0: HOME_PATH }));
+    onTestFinished(() => {
+      window.history.replaceState(null, '');
+      window.sessionStorage.clear();
+    });
+    const catalogDilemma = vi.fn(() => Promise.reject(new RoomApiError('dilemma-not-found')));
+    const { t, location, navigationType } = await renderAtRoute(<CatalogDilemmaScreen />, {
+      api: fakeRoomApi({ catalogDilemma }),
+      at: '/catalog/test-gone',
+      path: '/catalog/:publicId',
+    });
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('catalog.notFound.action') }));
+
+    // Assert
+    await waitFor(() => expect(location()).toBe('/catalog'));
+    expect(navigationType()).toBe('REPLACE');
+  });
+
+  it('should tell a player under 18 that the dilemma is only for adults, without showing it', async () => {
+    // Arrange
+    const catalogDilemma = vi.fn(() => Promise.reject(new RoomApiError('dilemma-only-for-adults')));
+
+    // Act
+    const { t } = await renderAtRoute(<CatalogDilemmaScreen />, {
+      api: fakeRoomApi({ catalogDilemma }),
+      at: '/catalog/test-public-1',
+      path: '/catalog/:publicId',
+    });
+
+    // Assert
+    expect(await screen.findByText(t('joinRefusal.dilemma-only-for-adults.title'))).toBeDefined();
+    expect(screen.queryByTestId('catalog-detail')).toBeNull();
+    expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
   });
 });
 

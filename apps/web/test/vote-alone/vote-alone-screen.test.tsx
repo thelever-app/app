@@ -58,12 +58,14 @@ function deviceVotes(): WorldVotes {
 async function renderVote({
   preview = PREVIEW,
   result = FEW,
+  worldResult = async () => result,
   voteAlone = vi.fn(async () => undefined),
   votes = deviceVotes(),
   at = '/vote/TestPublicId?lang=es&back=%2Fes%2Fvida-y-muerte%2Fla-palanca-7',
 }: {
   preview?: DilemmaPreviewResponseDto;
   result?: WorldResultResponseDto;
+  worldResult?: () => Promise<WorldResultResponseDto>;
   voteAlone?: (publicId: string, optionId: string) => Promise<void>;
   votes?: WorldVotes;
   at?: string;
@@ -71,7 +73,7 @@ async function renderVote({
   const api = fakeRoomApi({
     previewDilemma: vi.fn(async () => preview),
     voteAlone: vi.fn(voteAlone),
-    worldResult: vi.fn(async () => result),
+    worldResult: vi.fn(worldResult),
   });
   const rendered = await renderAtRoute(<VoteAloneScreen votes={votes} />, {
     api,
@@ -246,6 +248,36 @@ describe('VoteAloneScreen', () => {
       expect(screen.getByRole('button', { name: t('shareDilemma.button') })).toBeDefined();
     },
   );
+
+  it('should offer to share the dilemma when its result does not come', async () => {
+    // Arrange
+    const { t } = await renderVote({
+      worldResult: async () => {
+        throw new RoomApiError(undefined);
+      },
+    });
+
+    // Act
+    await voteTheFirstOption(t('voteAlone.see'));
+
+    // Assert
+    expect(await screen.findByText(t('roomErrors.unknown'))).toBeDefined();
+    expect(screen.getByRole('button', { name: t('shareDilemma.button') })).toBeDefined();
+    expect(screen.queryByRole('button', { name: t('daily.share') })).toBeNull();
+  });
+
+  it('should not offer to share anything while the result comes', async () => {
+    // Arrange
+    const { t } = await renderVote({ worldResult: () => new Promise<never>(() => undefined) });
+
+    // Act
+    await voteTheFirstOption(t('voteAlone.see'));
+
+    // Assert
+    expect(await screen.findByText(t('voteAlone.loadingResult'))).toBeDefined();
+    expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('daily.share') })).toBeNull();
+  });
 
   it('should show the world result straight away to a device that already voted the dilemma', async () => {
     // Arrange

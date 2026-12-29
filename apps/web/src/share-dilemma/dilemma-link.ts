@@ -10,7 +10,8 @@ function addressOf({ publicId, language }: LinkedDilemma, origin: string): strin
 
 /**
  * The link of a dilemma, as a player shares it: the public web sends whoever opens it to the page
- * of the dilemma or, if it has none, to the app to vote it alone. It says a player shared it.
+ * of the dilemma or, if it has none, to the app, to vote it alone or, one a link does not let vote
+ * alone, to its detail in the catalog. It says a player shared it.
  */
 export function dilemmaLink(dilemma: LinkedDilemma, origin: string): string {
   return `${addressOf(dilemma, origin)}?ref=dilemma`;

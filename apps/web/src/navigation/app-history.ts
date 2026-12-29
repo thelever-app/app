@@ -59,6 +59,19 @@ export function useRememberedHistory(): void {
 }
 
 /**
+ * To that address, wherever the app opened: back in the history when the entry before this one is
+ * it, so it keeps what it showed; else, it takes the place of this entry.
+ */
+export function useGoBackTo(path: string): () => void {
+  const navigate = useNavigate();
+  return useCallback(() => {
+    const place = placeOf(window.history.state) ?? 0;
+    if (place > 0 && pathsOf(window.sessionStorage)[place - 1] === path) void navigate(-1);
+    else void navigate(path, { replace: true });
+  }, [navigate, path]);
+}
+
+/**
  * Back to the home: back in the history to its last entry, if there is one before this; else, the
  * home takes the place of this entry. Never forward over a game, so going back from the home does
  * not return to what was just closed.

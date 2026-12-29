@@ -9,7 +9,7 @@ import { MomentToast } from '../game/report-thanks.tsx';
 import { ReportSheet } from '../game/report-sheet.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
 import { optionColor } from '../my-dilemmas/dilemma-editor.tsx';
-import { useGoBack } from '../navigation/app-history.ts';
+import { useGoBack, useGoBackTo } from '../navigation/app-history.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { JoinRefusal } from '../screens/join-refusal.tsx';
@@ -40,6 +40,8 @@ export function CatalogDilemmaScreen() {
   const api = useRoomApi();
   const navigate = useNavigate();
   const goBack = useGoBack(CATALOG_PATH);
+  // Who came by the link of a dilemma has the home, not the catalog, before this screen.
+  const goToCatalog = useGoBackTo(CATALOG_PATH);
   const { publicId = '' } = useParams();
   const [load, setLoad] = useState<{ readonly publicId: string; readonly load: Load }>();
   // What the player did here, over what the detail said.
@@ -81,7 +83,7 @@ export function CatalogDilemmaScreen() {
         backLabel={t('home.back')}
         title={t('catalog.notFound.title')}
         text={t('catalog.notFound.text')}
-        action={{ label: t('catalog.notFound.action'), onClick: goBack }}
+        action={{ label: t('catalog.notFound.action'), onClick: goToCatalog }}
       />
     );
   }
