@@ -189,6 +189,21 @@ Then('the player sees the result instead of the vote', async function (this: Gam
   assert.ok(await this.driver.dailyResultSeenBy(this.player));
 });
 
+// Sharing the dilemma before voting it
+
+When("the player shares today's dilemma before voting it", async function (this: GameWorld) {
+  this.dilemmaId = await this.driver.dailyDilemmaOfToday('classic');
+  this.sharedMessage = await this.driver.shareTheDailyDilemma(this.player);
+});
+
+Then('the player can still vote it', async function (this: GameWorld) {
+  assert.equal(await this.driver.dailyDilemmaToVoteOn(this.player), true);
+});
+
+When("the player opens today's spicy dilemma", async function (this: GameWorld) {
+  await this.driver.openTheDailyDilemma(this.player, 'spicy');
+});
+
 // The card
 
 Given(
@@ -207,6 +222,11 @@ Then('the card shows the dilemma and how the world voted', async function (this:
   const card = await this.driver.dailyCardOf(this.player);
   assert.equal(card?.dilemmaId, await this.driver.dailyDilemmaOfToday('classic'));
   assert.deepEqual(card.percentages, [63, 37]);
+});
+
+Then("the card goes with the link of today's dilemma", async function (this: GameWorld) {
+  const linked = await this.driver.dilemmaOfTheLink(await this.driver.linkOfTheCardOf(this.player));
+  assert.equal(linked?.dilemmaId, await this.driver.dailyDilemmaOfToday('classic'));
 });
 
 Then('it shows nothing about how the player voted', async function (this: GameWorld) {

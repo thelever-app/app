@@ -26,6 +26,10 @@ export interface SiteManifest {
   readonly dilemmas: Readonly<Record<string, Readonly<Record<number, string>>>>;
   /** The category each dilemma withdrawn from the catalog had, by its number. */
   readonly withdrawn: Readonly<Record<number, Category>>;
+  /** The address of each dilemma by its public id, which the link a player shares carries. */
+  readonly links: Readonly<Record<string, string>>;
+  /** Where the app is, before its paths, as the pages link to it. */
+  readonly appBase: string;
 }
 
 export interface BuiltSite {
@@ -233,6 +237,8 @@ export function buildSite(
       withdrawn: Object.fromEntries(
         catalog.withdrawn.map(({ number, category }) => [number, category]),
       ),
+      links: Object.fromEntries(shown.map(({ dilemma, path }) => [dilemma.publicId, path])),
+      appBase: config.appBase,
     },
   };
 }

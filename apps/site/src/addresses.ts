@@ -56,7 +56,17 @@ export function withOriginOf(address: string, search: string): string {
     const value = from.get(name);
     if (value) origin.set(name, value.slice(0, 200));
   }
-  return origin.size > 0 ? `${address}?${origin.toString()}` : address;
+  if (origin.size === 0) return address;
+  return `${address}${address.includes('?') ? '&' : '?'}${origin.toString()}`;
+}
+
+/**
+ * The link of a dilemma, as a player shares it: `/{language}/d/{publicId}`. It is no page: the web
+ * sends it to the page of the dilemma, if it has one, and to the app if it does not.
+ */
+export function dilemmaLinkIn(path: string): { language: string; publicId: string } | undefined {
+  const match = /^\/([a-z]{2})\/d\/([A-Za-z0-9_-]{1,64})$/.exec(path);
+  return match ? { language: match[1]!, publicId: match[2]! } : undefined;
 }
 
 /** The language an address is in, by its first segment. */

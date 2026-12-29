@@ -2270,5 +2270,8 @@
       "text": "Il a peut-être été retiré ou rendu privé.",
       "action": "Retour au catalogue"
     }
+  },
+  "shareDilemma": {
+    "button": "Partager le dilemme"
   }
 }

@@ -167,3 +167,41 @@ Feature: Public dilemma pages
     When a visitor opens the public web from a link with the source "card" and the campaign "personal"
     And chooses to play from the home page
     Then the first visit is recorded with that source and that campaign
+
+  @ui
+  Scenario: The public page of a dilemma has a preview for the chat it is pasted in
+    When a visitor opens the public page of "El tranvía"
+    Then the page has a preview with its name, its question and the image of TheLever
+
+  @ui
+  Scenario: The link of a dilemma with a public page opens its page
+    When a visitor opens the link of the dilemma "El tranvía"
+    Then the visitor is taken to the public page of "El tranvía"
+
+  @ui
+  Scenario: The link of a dilemma without a public page opens the app to vote it alone
+    Given the dilemma "La herencia" is in the general catalog without reviewed arguments
+    When a visitor opens the link of the dilemma "La herencia"
+    Then the app opens on "La herencia" ready to vote alone
+
+  @ui @screen
+  Scenario: A visit from a shared dilemma is recorded as such
+    Given the dilemma "La herencia" is in the general catalog without reviewed arguments
+    And the visitor has never opened the app
+    When a visitor opens the link of the dilemma "La herencia" as a player shared it
+    Then the visitor goes through the first access
+    And the first visit is recorded as coming from a shared dilemma
+
+  @ui @screen
+  Scenario: The visitor shares the result of a dilemma voted alone
+    Given "El tranvía" has 40 answers
+    When a visitor votes "El tranvía" alone in the app
+    And the visitor shares the result
+    Then the card of the visitor shows "El tranvía" and how the world voted
+    And the card goes with the link of the dilemma "El tranvía"
+
+  @ui @screen
+  Scenario: A result with too few answers is not shared
+    Given "La herencia" has 12 answers
+    When a visitor votes "La herencia" alone in the app
+    Then the visitor is not offered to share the result

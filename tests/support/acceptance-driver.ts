@@ -399,6 +399,7 @@ import type {
   LegalDocument,
   PlayerView,
   PublicPageView,
+  LinkedDilemmaView,
   ReactionsView,
   RecordedAnswer,
   RankedView,
@@ -497,13 +498,28 @@ const SITE_ORIGIN = 'https://thelever.test';
 /** Test data: the donation page the public web of the scenarios links to. */
 const DONATION_URL = 'https://ko-fi.test/thelever';
 
+/** What the document of a page says to a chat that shows its link, as the page writes it. */
+function linkPreviewIn(document: string): PublicPageView['preview'] {
+  const of = (property: string) => {
+    const written = new RegExp(`<meta property="og:${property}" content="([^"]*)"`).exec(document);
+    return (written?.[1] ?? '')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&amp;', '&');
+  };
+  return { title: of('title'), description: of('description'), image: of('image') };
+}
+
 /** What a visitor sees on a page of a dilemma, as the job generated it. */
-function publicPageViewOf(page: Page): PublicPageView {
+function publicPageViewOf(page: Page, document: string): PublicPageView {
   const dilemma = page.dilemma!;
   const texts = SITE_LANGUAGES.get(page.language)!;
   const args = dilemma.arguments;
   return {
     language: LanguageDto.parse(page.language),
+    preview: linkPreviewIn(document),
     text: readable(dilemma.text, texts),
     options: dilemma.options.map(({ text }) => readable(text, texts)),
     arguments: args
@@ -1249,6 +1265,8 @@ export class AcceptanceDriver implements GameDriver {
   #dilemmaToVote: GetDilemmaPreviewOutput | undefined;
   /** Whether the app the visitor opened by a link said the dilemma to vote is not available. */
   #dilemmaToVoteUnavailable = false;
+  /** Where the public web sent the visitor who opened the link of a dilemma. */
+  #visitorAt: string | undefined;
   /** Whether whoever opened the link to play a dilemma was told it is only for adults. */
   #toldOnlyForAdults = false;
   #visitorVote: string | undefined;
@@ -3567,14 +3585,19 @@ export class AcceptanceDriver implements GameDriver {
 
   async publicPageOf(name: string, language: string): Promise<PublicPageView | undefined> {
     const page = this.#publicPageIn(name, language);
-    return page && publicPageViewOf(page);
+    return page && this.#publicPageViewOf(page);
+  }
+
+  /** The page as the public web answers it, with what its document says to a chat. */
+  async #publicPageViewOf(page: Page): Promise<PublicPageView> {
+    return publicPageViewOf(page, (await this.#answerOfThePublicWeb(page.path)).body ?? '');
   }
 
   async switchLanguageOfThePublicPage(name: string, language: string): Promise<PublicPageView> {
     const path = this.#publicPageIn(name, 'es')!.alternates[language];
     const page = this.#site?.pages.find((candidate) => candidate.path === path);
     if (!page) throw new Error(`The public page of "${name}" has no version in ${language}`);
-    return publicPageViewOf(page);
+    return this.#publicPageViewOf(page);
   }
 
   async statusOfThePublicPageOf(name: string): Promise<number> {
@@ -3688,6 +3711,75 @@ export class AcceptanceDriver implements GameDriver {
 
   async dilemmaToVoteIsUnavailable(): Promise<boolean> {
     return this.#dilemmaToVoteUnavailable;
+  }
+
+  async openTheLinkOfTheDilemma(name: string, shared = false): Promise<void> {
+    // The link as the app writes it, which the public web sends on: to a page of its own, or to
+    // the app, where the visitor follows it.
+    const answer = await this.#answerOfThePublicWeb(
+      `/es/d/${await this.#publicIdOf(name)}`,
+      shared ? '?ref=dilemma' : '',
+    );
+    const sentTo = new URL(answer.headers.Location ?? '/', SITE_ORIGIN);
+    this.#visitorAt = sentTo.pathname;
+    const [, publicId] = /^\/vote\/([^/]+)$/.exec(sentTo.pathname) ?? [];
+    if (publicId === undefined) return;
+    // The link opened the app: on a device that never used TheLever, at its first access.
+    if (this.#devices.has(VISITOR)) await this.openApp(VISITOR);
+    this.#dilemmaToVote = await new GetDilemmaPreviewUseCase(this.#dilemmaRepository).execute({
+      publicId,
+    });
+  }
+
+  async publicPageTheVisitorIsOn(): Promise<string | undefined> {
+    return this.#site?.pages.find(({ path }) => path === this.#visitorAt)?.dilemma?.name;
+  }
+
+  async dilemmaOfTheLink(link: string): Promise<LinkedDilemmaView | undefined> {
+    const [, publicId] = /^\/[a-z]{2}\/d\/([^/]+)$/.exec(new URL(link).pathname) ?? [];
+    const dilemma = publicId && (await this.#dilemmaRepository.findByPublicId(publicId));
+    if (!dilemma) return undefined;
+    return {
+      dilemmaId: dilemma.id,
+      name: dilemma.name,
+      text: readable(dilemma.text, SITE_LANGUAGES.get(dilemma.language)!),
+    };
+  }
+
+  async shareTheDailyDilemma(): Promise<never> {
+    throw new Error('Only the device shares a dilemma: the scenario must be @screen');
+  }
+
+  async dailyDilemmaToVoteOn(): Promise<never> {
+    throw new Error('Only the device shares a dilemma: the scenario must be @screen');
+  }
+
+  async openTheDailyDilemma(): Promise<never> {
+    throw new Error('Only the device offers to share a dilemma: the scenario must be @screen');
+  }
+
+  async shareFromTheCatalog(): Promise<never> {
+    throw new Error('Only the device shares a dilemma: the scenario must be @screen');
+  }
+
+  async offeredToShareTheDilemma(): Promise<never> {
+    throw new Error('Only the device offers to share a dilemma: the scenario must be @screen');
+  }
+
+  async linkOfTheCardOf(): Promise<never> {
+    throw new Error('Only the device shares a card: the scenario must be @screen');
+  }
+
+  async shareTheWorldResult(): Promise<never> {
+    throw new Error('Only the device shares a card: the scenario must be @screen');
+  }
+
+  async offeredToShareTheWorldResult(): Promise<never> {
+    throw new Error('Only the device shares a card: the scenario must be @screen');
+  }
+
+  async worldCardOfTheVisitor(): Promise<never> {
+    throw new Error('Only the device shares a card: the scenario must be @screen');
   }
 
   /** As the preview a room starts with, for whoever opens it, with their seal. */
@@ -3923,14 +4015,16 @@ export class AcceptanceDriver implements GameDriver {
     return dilemmaPath('es', category, name, this.#publicNumbers.get(name)!);
   }
 
-  async #answerOfThePublicWeb(path: string) {
+  async #answerOfThePublicWeb(path: string, search = '') {
     const site = await publishedSite(this.#siteFiles);
     if (!site) throw new Error('The public pages were never generated');
-    return respond(path, site, {
-      environment: 'prod',
-      origin: SITE_ORIGIN,
-      languages: [...SITE_LANGUAGES.keys()],
-    });
+    return respond(
+      path,
+      site,
+      { environment: 'prod', origin: SITE_ORIGIN, languages: [...SITE_LANGUAGES.keys()] },
+      '',
+      search,
+    );
   }
 
   async languageOfTheRoom(): Promise<DilemmaLanguage> {

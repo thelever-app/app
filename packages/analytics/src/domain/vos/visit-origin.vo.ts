@@ -4,11 +4,14 @@ const MAX_LENGTH = 64;
 export interface VisitOrigin {
   /** `utm_source`, as the posters of the bars say `cartel`. */
   readonly source: string | null;
-  /** `utm_campaign`, as `bares`, or the one of each creator. */
+  /** `utm_campaign`, as `bares`, the one of each creator, or the card it came from, `daily` or `dilemma`. */
   readonly campaign: string | null;
   /** `utm_content`, as the dilemma of a poster. */
   readonly content: string | null;
-  /** `ref`, whoever shared the link, or what it invited to, `room` or `sent-game`, or the end of a game it was shared from, `room-end`. */
+  /**
+   * `ref`, whoever shared the link, or what it invited to, `room` or `sent-game`, the end of a game
+   * it was shared from, `room-end`, or a dilemma a player shared, `dilemma`.
+   */
   readonly ref: string | null;
 }
 

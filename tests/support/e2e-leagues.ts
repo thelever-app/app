@@ -42,6 +42,7 @@ import type {
   ReportedDilemma,
   ReportReason,
   SharedLink,
+  SharedMessage,
   WeekSide,
   WeekTitleView,
   WorldPointsSetup,
@@ -392,6 +393,32 @@ export class E2eLeagues {
       predictionPoints:
         (await points.count()) > 0 ? Number(await points.getAttribute('data-points')) : null,
     };
+  }
+
+  /** «Compartir el dilema» of today's classic dilemma, before voting it, with the share sheet of the phone. */
+  async shareTheDailyDilemma(user: string): Promise<SharedMessage> {
+    await this.openTheDailyDilemma(user, 'classic');
+    const { page, shares } = await this.#parts.screenOf(user);
+    const before = shares.length;
+    await page
+      .locator('footer')
+      .getByRole('button', { name: spanish('shareDilemma.button'), exact: true })
+      .click();
+    await waitUntilAsync(async () => shares.length > before);
+    const { text, url } = shares.at(-1)!;
+    return { text, link: url };
+  }
+
+  async dailyDilemmaToVoteOn(user: string): Promise<boolean> {
+    const { page } = await this.#parts.screenOf(user);
+    const form = page.getByTestId('daily-vote');
+    return (await form.isVisible()) && (await form.getByRole('radio').count()) > 1;
+  }
+
+  async openTheDailyDilemma(user: string, ambience: DailyAmbience): Promise<void> {
+    const { page } = await this.#parts.screenOf(user);
+    await page.goto(`${this.#parts.stack.webUrl}/daily/${ambience}`);
+    await page.getByTestId('daily-vote').waitFor();
   }
 
   /** «Compartir el resultado», once the card is drawn and can be shared. */
@@ -2114,7 +2141,7 @@ function percentageIn(text: string): number {
 }
 
 /** The card of a share sheet, once drawn, when its button can share it. */
-async function untilTheCardIsDrawn(page: Page): Promise<void> {
+export async function untilTheCardIsDrawn(page: Page): Promise<void> {
   const sheet = page.getByRole('dialog');
   await sheet.getByTestId('share-card').waitFor();
   await sheet

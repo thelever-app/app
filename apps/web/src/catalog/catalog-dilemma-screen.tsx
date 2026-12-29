@@ -15,6 +15,7 @@ import { useRoomApi } from '../room/room-api-context.tsx';
 import { JoinRefusal } from '../screens/join-refusal.tsx';
 import screen from '../screens/screen.module.css';
 import type { SendDilemma } from '../sent-game/send-screen.tsx';
+import { canBeShared, ShareDilemma } from '../share-dilemma/share-dilemma.tsx';
 import { SEND_PATH } from '../sent-game/sent-game-paths.ts';
 import { ILLEGAL_CONTENT_PATH } from '../settings/settings-paths.ts';
 import { CATALOG_PATH, catalogRoomPath, catalogVotePath } from './catalog-paths.ts';
@@ -31,7 +32,8 @@ type Load =
 /**
  * /catalog/:publicId: a dilemma of the catalog with its options, tags and how it is doing, but
  * never how people voted it. The player likes it, reports it, or plays it: live, sent to the group
- * or alone, but one with the gap «alguien del grupo», which needs a group.
+ * or alone, but one with the gap «alguien del grupo», which needs a group. And shares it with its
+ * link, unless it is one a link opens to nobody.
  */
 export function CatalogDilemmaScreen() {
   const { t } = useTranslation();
@@ -244,6 +246,9 @@ export function CatalogDilemmaScreen() {
                 </Link>
               )}
             </div>
+            {canBeShared(dilemma) && (
+              <ShareDilemma dilemma={dilemma} someone={t('voteAlone.someoneInYourGroup')} />
+            )}
           </footer>
         </>
       )}

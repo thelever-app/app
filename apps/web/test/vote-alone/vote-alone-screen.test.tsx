@@ -1,11 +1,22 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { DilemmaPreviewResponseDto, WorldResultResponseDto } from '@thelever-app/protocol';
 import { GAP_MARKER } from '@thelever-app/protocol';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoomApiError } from '../../src/room/room-api.ts';
 import { VoteAloneScreen } from '../../src/vote-alone/vote-alone-screen.tsx';
 import { type WorldVotes, worldVotes } from '../../src/vote-alone/world-votes.ts';
 import { fakeRoomApi, renderAtRoute } from '../support/routing.tsx';
+import { phoneThatSharesCards } from '../support/shared-card.ts';
+
+vi.mock('../../src/results/draw-card.ts', async (original) => ({
+  ...(await original<typeof import('../../src/results/draw-card.ts')>()),
+  drawCard: vi.fn(() => Promise.resolve()),
+}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const PREVIEW: DilemmaPreviewResponseDto = {
   dilemmaId: 'dlm-7',
@@ -13,6 +24,7 @@ const PREVIEW: DilemmaPreviewResponseDto = {
   category: 'life-and-death',
   optionCount: 2,
   minimumAge: 16,
+  compromising: false,
   language: 'es',
   text: `¿Bajas la palanca aunque arrolle a ${GAP_MARKER}?`,
   options: [
@@ -44,18 +56,20 @@ function deviceVotes(): WorldVotes {
 }
 
 async function renderVote({
+  preview = PREVIEW,
   result = FEW,
   voteAlone = vi.fn(async () => undefined),
   votes = deviceVotes(),
   at = '/vote/TestPublicId?lang=es&back=%2Fes%2Fvida-y-muerte%2Fla-palanca-7',
 }: {
+  preview?: DilemmaPreviewResponseDto;
   result?: WorldResultResponseDto;
   voteAlone?: (publicId: string, optionId: string) => Promise<void>;
   votes?: WorldVotes;
   at?: string;
 } = {}) {
   const api = fakeRoomApi({
-    previewDilemma: vi.fn(async () => PREVIEW),
+    previewDilemma: vi.fn(async () => preview),
     voteAlone: vi.fn(voteAlone),
     worldResult: vi.fn(async () => result),
   });
@@ -149,6 +163,60 @@ describe('VoteAloneScreen', () => {
     expect(result.textContent?.replace(/\s+/g, ' ')).toContain('19 %');
     expect(result.textContent).toContain(`Salvo a ${t('voteAlone.someoneInYourGroup')}`);
     expect(result.textContent).not.toContain(GAP_MARKER);
+  });
+
+  it('should offer to share the result once it shows how the world voted, with the card of the dilemma', async () => {
+    // Arrange
+    const { t } = await renderVote({ result: SHOWN });
+    await voteTheFirstOption(t('voteAlone.see'));
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('daily.share') }));
+
+    // Assert
+    const card = (await screen.findByTestId('share-card')).getAttribute('aria-label') ?? '';
+    expect(screen.getByRole('dialog').textContent).toContain(t('daily.card.title'));
+    expect(card).toContain('La palanca');
+    expect(card).toContain(
+      `¿Bajas la palanca aunque arrolle a ${t('voteAlone.someoneInYourGroup')}?`,
+    );
+    expect(card).toMatch(/La bajo, 81\s%/);
+    expect(card).not.toContain(t('daily.card.yourVote', { option: 'La bajo' }));
+    expect(card).not.toContain(GAP_MARKER);
+  });
+
+  it.each([
+    ['anyone can vote alone', {}, '/es/d/TestPublicId?utm_source=card&utm_campaign=dilemma'],
+    ['for adults', { minimumAge: 18 }, '/?utm_source=card&utm_campaign=dilemma'],
+    ['that is compromising', { compromising: true }, '/?utm_source=card&utm_campaign=dilemma'],
+  ] as const)(
+    'should share the card of a dilemma %s with the link of the dilemma only if a link opens it',
+    async (_which, dilemma, link) => {
+      // Arrange
+      const share = phoneThatSharesCards();
+      const { t } = await renderVote({ preview: { ...PREVIEW, ...dilemma }, result: SHOWN });
+      await voteTheFirstOption(t('voteAlone.see'));
+      fireEvent.click(await screen.findByRole('button', { name: t('daily.share') }));
+
+      // Act
+      const button = await screen.findByRole('button', { name: t('card.share') });
+      await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+      fireEvent.click(button);
+
+      // Assert
+      await waitFor(() => expect(share).toHaveBeenCalled());
+      expect(share.mock.lastCall?.[0].url).toBe(`${window.location.origin}${link}`);
+    },
+  );
+
+  it('should not offer to share a result that has too few answers to show', async () => {
+    // Act
+    const { t } = await renderVote();
+    await voteTheFirstOption(t('voteAlone.see'));
+
+    // Assert
+    await screen.findByText(t('world.fewTitle'));
+    expect(screen.queryByRole('button', { name: t('daily.share') })).toBeNull();
   });
 
   it('should show the world result straight away to a device that already voted the dilemma', async () => {

@@ -2190,5 +2190,8 @@
       "text": "Vielleicht wurde es zurückgezogen oder auf privat gestellt.",
       "action": "Zurück zum Katalog"
     }
+  },
+  "shareDilemma": {
+    "button": "Dilemma teilen"
   }
 }

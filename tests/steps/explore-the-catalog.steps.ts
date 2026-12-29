@@ -507,6 +507,10 @@ Then(
   },
 );
 
+When('the player shares a dilemma from its detail', async function (this: GameWorld) {
+  this.sharedMessage = await this.driver.shareFromTheCatalog(this.player, await theDilemma(this));
+});
+
 When(
   /^the player chooses to send (?:a dilemma|it) to a group from its detail$/,
   async function (this: GameWorld) {

@@ -16,12 +16,17 @@ import { RefusalScreen } from '../components/refusal-screen.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
 import { InlineAlert, ScreenNote } from '../components/screen-note.tsx';
 import styles from '../daily/alone.module.css';
+import { worldCardOf } from '../daily/daily-card.ts';
 import { PredictTheWorld } from '../daily/predict-the-world.tsx';
+import { WorldCardSheet } from '../daily/world-card-sheet.tsx';
 import { FewWorldAnswers, WorldResult } from '../daily/world-result.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
+import { cardLink } from '../results/share-image.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
+import { dilemmaCardLink } from '../share-dilemma/dilemma-link.ts';
+import { canBeShared } from '../share-dilemma/share-dilemma.tsx';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
 import { type WorldVote, type WorldVotes, worldVotes } from './world-votes.ts';
 import { useGoBack, useGoHome } from '../navigation/app-history.ts';
@@ -57,7 +62,8 @@ interface VoteAloneScreenProps {
  * /vote/:publicId, where «Vote and see what the world did» of a public page leads, and «Votar a
  * solas» of the catalog with `from=catalog`: the dilemma to vote alone and predict which share of
  * the world voted the same, and then the world result. The device keeps its vote and its
- * prediction, and asks for the result with them.
+ * prediction, and asks for the result with them. Once the result shows how the world voted, the
+ * visitor shares its card, which goes with the link of the dilemma.
  */
 export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) {
   const { t } = useTranslation();
@@ -257,9 +263,10 @@ function WorldResultView({
   fromCatalog,
   withAccess,
 }: WorldResultViewProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const [result, setResult] = useState<WorldResultResponseDto | 'failed'>();
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -276,12 +283,19 @@ function WorldResultView({
     };
   }, [api, publicId, vote, fromCatalog, withAccess]);
 
-  // In the bars, the gap "someone in the group" in words, as everywhere a group is not playing.
+  // In the bars and on the card, the gap "someone in the group" in words, as everywhere a group is
+  // not playing.
+  const textIn = (text: string) => text.replaceAll(GAP_MARKER, t('voteAlone.someoneInYourGroup'));
   const textOf = (optionId: string) =>
-    (dilemma.options.find((option) => option.optionId === optionId)?.text ?? '').replaceAll(
-      GAP_MARKER,
-      t('voteAlone.someoneInYourGroup'),
-    );
+    textIn(dilemma.options.find((option) => option.optionId === optionId)?.text ?? '');
+
+  const shown = result !== undefined && result !== 'failed' && result.shown ? result : undefined;
+  // The card goes with the link of its dilemma, unless it is one a link opens to nobody: then, with
+  // the link to the start, which still says it is the card of a dilemma.
+  const { origin } = window.location;
+  const link = canBeShared(dilemma)
+    ? dilemmaCardLink({ publicId, language: dilemma.language }, 'dilemma', origin)
+    : cardLink('dilemma', origin);
 
   return (
     <>
@@ -321,6 +335,12 @@ function WorldResultView({
           <Icon name="groups" size={20} />
           {t('voteAlone.play')}
         </Link>
+        {shown && (
+          <button type="button" className={styles.secondary} onClick={() => setSharing(true)}>
+            <Icon name="iosShare" size={20} />
+            {t('daily.share')}
+          </button>
+        )}
         {back && (
           <a className={styles.secondary} href={back}>
             {t('voteAlone.arguments')}
@@ -328,6 +348,35 @@ function WorldResultView({
           </a>
         )}
       </footer>
+      {shown && (
+        <WorldCardSheet
+          open={sharing}
+          onOpenChange={setSharing}
+          cardOf={(showVote) =>
+            worldCardOf(
+              {
+                eyebrow: dilemma.name ? [dilemma.name] : [],
+                text: textIn(dilemma.text),
+                options: dilemma.options.map(({ optionId }) => ({
+                  optionId,
+                  text: textOf(optionId),
+                })),
+                world: {
+                  answers: shown.answers,
+                  options: shown.options,
+                  likeThePlayer: shown.yours.percentage,
+                },
+                voted: vote.optionId,
+              },
+              showVote,
+              t,
+              i18n.language,
+            )
+          }
+          link={link}
+          fileName="thelever-dilemma.png"
+        />
+      )}
     </>
   );
 }

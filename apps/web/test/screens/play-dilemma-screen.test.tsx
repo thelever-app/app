@@ -16,6 +16,7 @@ const PREVIEW: DilemmaPreviewResponseDto = {
   category: 'life-and-death',
   optionCount: 2,
   minimumAge: 16,
+  compromising: false,
   language: 'en',
   text: 'TestText',
   options: [

@@ -1,0 +1,12 @@
+/* The other way on of a footer, below its buttons: the same secondary button as «Compartir el resultado». */
+.share {
+  composes: secondary full from '../styles/buttons.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.hidden {
+  composes: hidden from '../game/sheet.module.css';
+}

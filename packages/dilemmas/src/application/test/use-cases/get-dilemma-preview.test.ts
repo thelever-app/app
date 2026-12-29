@@ -80,9 +80,24 @@ describe('GetDilemmaPreviewUseCase', () => {
           category: 'life-and-death',
           optionCount: 2,
           minimumAge: 16,
+          compromising: false,
           language: 'en',
         }),
       );
+    });
+
+    it('should tell that a dilemma the catalog opens to vote alone is compromising', async () => {
+      // Arrange
+      const getDilemmaPreview = await previewOf(forAdults(true));
+
+      // Act
+      const preview = await getDilemmaPreview.execute({
+        publicId: 'TestPublicId',
+        fromCatalog: { underEighteen: false },
+      });
+
+      // Assert
+      expect(preview.compromising).toBe(true);
     });
 
     it('should throw DilemmaNotFoundError if no dilemma has that public id', async () => {

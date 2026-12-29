@@ -69,6 +69,7 @@ describe('GET /dilemmas/:publicId', () => {
       category: 'life-and-death',
       optionCount: 2,
       minimumAge: 16,
+      compromising: false,
       language: 'es',
       text: expect.any(String),
       options: [
