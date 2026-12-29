@@ -201,7 +201,7 @@ Feature: Public dilemma pages
     And the card goes with the link of the dilemma "El tranvía"
 
   @ui @screen
-  Scenario: With too few answers the visitor shares the dilemma instead of the result
+  Scenario: With too few answers the visitor is offered to share the dilemma instead of the result
     Given "La herencia" has 12 answers
     When a visitor votes "La herencia" alone in the app
     Then the visitor is not offered to share the result

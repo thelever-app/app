@@ -395,12 +395,18 @@ export class E2eLeagues {
     };
   }
 
-  /** «Compartir el dilema» of today's classic dilemma, before voting it, with the share sheet of the phone. */
-  async shareTheDailyDilemma(user: string, ambience: DailyAmbience): Promise<SharedMessage> {
+  /**
+   * «Compartir el dilema» of today's dilemma, with the share sheet of the phone: on the step to
+   * vote it or on its result, which says there are too few answers.
+   */
+  async shareTheDailyDilemma(
+    user: string,
+    ambience: DailyAmbience,
+    from: 'vote' | 'result',
+  ): Promise<SharedMessage> {
     const { page, shares } = await this.#parts.screenOf(user);
     await page.goto(`${this.#parts.stack.webUrl}/daily/${ambience}`);
-    // To vote it, or with its result if the player voted it already.
-    await page.getByTestId('daily-vote').or(page.getByTestId('daily-result')).first().waitFor();
+    await page.getByTestId(from === 'vote' ? 'daily-vote' : 'daily-few').waitFor();
     await notNowToTheReminder(page);
     const before = shares.length;
     await page

@@ -193,17 +193,17 @@ Then('the player sees the result instead of the vote', async function (this: Gam
 
 When("the player shares today's dilemma before voting it", async function (this: GameWorld) {
   this.dilemmaId = await this.driver.dailyDilemmaOfToday('classic');
-  this.sharedMessage = await this.driver.shareTheDailyDilemma(this.player, 'classic');
+  this.sharedMessage = await this.driver.shareTheDailyDilemma(this.player, 'classic', 'vote');
 });
 
 When("the player shares today's spicy dilemma before voting it", async function (this: GameWorld) {
   this.dilemmaId = await this.driver.dailyDilemmaOfToday('spicy');
-  this.sharedMessage = await this.driver.shareTheDailyDilemma(this.player, 'spicy');
+  this.sharedMessage = await this.driver.shareTheDailyDilemma(this.player, 'spicy', 'vote');
 });
 
 When("the player shares today's dilemma from its result", async function (this: GameWorld) {
   this.dilemmaId = await this.driver.dailyDilemmaOfToday('classic');
-  this.sharedMessage = await this.driver.shareTheDailyDilemma(this.player, 'classic');
+  this.sharedMessage = await this.driver.shareTheDailyDilemma(this.player, 'classic', 'result');
 });
 
 Then('the player can still vote it', async function (this: GameWorld) {

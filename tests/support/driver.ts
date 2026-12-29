@@ -1854,7 +1854,7 @@ export interface GameDriver {
   voteFromThePublicPage(name: string): Promise<void>;
   /** The dilemma the app the visitor opened offers to vote alone, if it offers one. */
   dilemmaReadyToVoteAlone(): Promise<string | undefined>;
-  /** Whether the app the visitor opened says the dilemma to vote alone is not available. */
+  /** Whether the app the visitor opened says the dilemma to play with the group is not available. */
   dilemmaToVoteIsUnavailable(): Promise<boolean>;
   /** The visitor is on a device that has never used TheLever, in the EEA. */
   visitorOnANewDevice(): Promise<void>;
@@ -1890,10 +1890,14 @@ export interface GameDriver {
   /** The dilemma a link a player shared is of; none if it is not the link of a dilemma. */
   dilemmaOfTheLink(link: string): Promise<LinkedDilemmaView | undefined>;
   /**
-   * «Compartir el dilema» of today's dilemma of that ambience, before voting it or from its result
-   * while the world does not show it: what the player gets to send.
+   * «Compartir el dilema» of today's dilemma of that ambience, on the step to vote it or on its
+   * result, which shows too few answers: what the player gets to send.
    */
-  shareTheDailyDilemma(user: string, ambience: DailyAmbience): Promise<SharedMessage>;
+  shareTheDailyDilemma(
+    user: string,
+    ambience: DailyAmbience,
+    from: 'vote' | 'result',
+  ): Promise<SharedMessage>;
   /** Whether the screen of the player still has today's dilemma to vote, with its options. */
   dailyDilemmaToVoteOn(user: string): Promise<boolean>;
   /** «Compartir el dilema» from the detail of that dilemma of the catalog: what the player gets to send. */
