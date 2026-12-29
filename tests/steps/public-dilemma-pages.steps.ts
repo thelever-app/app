@@ -239,6 +239,27 @@ When('a visitor votes {string} alone in the app', async function (this: GameWorl
   await this.driver.voteAlone(name);
 });
 
+Given('the visitor objects to product analytics in the settings', async function (this: GameWorld) {
+  await this.driver.visitorObjectsToProductAnalytics();
+});
+
+Then(
+  'the product analytics counts that the visitor voted a dilemma alone',
+  async function (this: GameWorld) {
+    assert.equal((await this.driver.votesAloneCountedOfTheVisitor()).length, 1);
+  },
+);
+
+Then('it says neither what the visitor voted nor which dilemma', async function (this: GameWorld) {
+  const counted = await this.driver.votesAloneCountedOfTheVisitor();
+  assert.ok(counted.length > 0, 'No vote alone was counted');
+  for (const fact of counted) assert.deepEqual(Object.keys(fact), ['kind']);
+});
+
+Then('the product analytics counts no vote alone of the visitor', async function (this: GameWorld) {
+  assert.deepEqual(await this.driver.votesAloneCountedOfTheVisitor(), []);
+});
+
 Then(
   'the vote counts for the world result of {string}',
   async function (this: GameWorld, name: string) {

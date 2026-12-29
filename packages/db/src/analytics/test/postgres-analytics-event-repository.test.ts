@@ -134,7 +134,7 @@ describe('PostgresAnalyticsEventRepository with TheLever shared', () => {
 });
 
 describe('PostgresAnalyticsEventRepository with the votes alone and the catalog', () => {
-  it('should keep that the player voted alone and opened the catalog', async () => {
+  it('should keep that the player voted alone, also a dilemma from its link, and opened the catalog', async () => {
     // Arrange
     await emptyTables(database.db());
     const repository = new PostgresAnalyticsEventRepository(database.db());
@@ -142,6 +142,7 @@ describe('PostgresAnalyticsEventRepository with the votes alone and the catalog'
       { kind: 'daily-voted-alone', ambience: 'spicy' },
       { kind: 'catalog-opened' },
       { kind: 'catalog-voted-alone' },
+      { kind: 'dilemma-voted-alone' },
     ];
 
     // Act

@@ -3825,11 +3825,13 @@ export class AcceptanceDriver implements GameDriver {
       publicId,
     });
     const optionId = options[0]!.optionId;
+    const { identity } = this.#introduce(user);
     await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
-      identity: this.#introduce(user).identity,
+      identity,
       publicId,
       optionId,
     });
+    await this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'dilemma-voted-alone' } });
     this.#visitorVote = optionId;
     this.#worldResultSeen = await new GetWorldResultUseCase(
       this.#dilemmaRepository,
@@ -3851,17 +3853,28 @@ export class AcceptanceDriver implements GameDriver {
     const { options } = await new GetDilemmaPreviewUseCase(this.#dilemmaRepository).execute({
       publicId,
     });
+    const { identity } = this.#playerCalled(user);
     try {
       await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
-        identity: this.#playerCalled(user).identity,
+        identity,
         publicId,
         optionId: options[0]!.optionId,
       });
+      await this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'dilemma-voted-alone' } });
       return true;
     } catch (error) {
       if (error instanceof AlreadyVotedError) return false;
       throw error;
     }
+  }
+
+  async visitorObjectsToProductAnalytics(): Promise<void> {
+    this.#introduce(VISITOR);
+    await this.objectToProductAnalytics(VISITOR);
+  }
+
+  async votesAloneCountedOfTheVisitor(): Promise<readonly Readonly<Record<string, unknown>>[]> {
+    return this.factsCountedOf(VISITOR, ['dilemma-voted-alone']);
   }
 
   async worldAnswersOf(name: string): Promise<number> {

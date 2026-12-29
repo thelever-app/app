@@ -13,7 +13,8 @@ import type { RunCommand } from '../run-command.ts';
  * POST /dilemmas/:publicId/vote: the caller votes alone the dilemma a link of the public web led
  * to, for its world result: once per version, already-voted the second time. With `for=catalog`,
  * one the catalog shows, as its preview: the seal tells whether the caller is under 18, and the
- * product analytics counts that they voted alone in the catalog.
+ * product analytics counts that they voted alone in the catalog. Without it, the analytics counts
+ * that they voted a dilemma alone from its link or its page of the public web.
  */
 export class VoteAloneEndpoint implements HttpEndpoint {
   readonly method = 'post';
@@ -48,12 +49,10 @@ export class VoteAloneEndpoint implements HttpEndpoint {
         fromCatalog: { underEighteen: (await this.#sealProvider.sealFor(identity)).underEighteen },
       }),
     });
-    if (fromCatalog) {
-      await recordFact(this.#recordAnalyticsEvent, this.#runCommand, {
-        identity,
-        fact: { kind: 'catalog-voted-alone' },
-      });
-    }
+    await recordFact(this.#recordAnalyticsEvent, this.#runCommand, {
+      identity,
+      fact: { kind: fromCatalog ? 'catalog-voted-alone' : 'dilemma-voted-alone' },
+    });
     res.status(204).end();
   }
 }

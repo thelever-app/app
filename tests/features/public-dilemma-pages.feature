@@ -52,6 +52,17 @@ Feature: Public dilemma pages
     And nobody can see what the visitor voted
 
   @ui
+  Scenario: Voting a dilemma alone from the web is counted in the product analytics
+    When a visitor votes "El tranvía" alone in the app
+    Then the product analytics counts that the visitor voted a dilemma alone
+    And it says neither what the visitor voted nor which dilemma
+
+  Scenario: Voting a dilemma alone from the web is not counted for a visitor who objects to product analytics
+    Given the visitor objects to product analytics in the settings
+    When a visitor votes "El tranvía" alone in the app
+    Then the product analytics counts no vote alone of the visitor
+
+  @ui
   Scenario: Too few answers show no figures
     Given "La herencia" has 12 answers
     When a visitor votes "La herencia" alone in the app
