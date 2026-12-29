@@ -186,12 +186,12 @@ describe('VoteAloneScreen', () => {
   });
 
   it.each([
-    ['anyone can vote alone', {}, '/es/d/TestPublicId?utm_source=card&utm_campaign=dilemma'],
-    ['for adults', { minimumAge: 18 }, '/?utm_source=card&utm_campaign=dilemma'],
-    ['that is compromising', { compromising: true }, '/?utm_source=card&utm_campaign=dilemma'],
+    ['anyone can vote alone', {}],
+    ['for adults', { minimumAge: 18 }],
+    ['that is compromising', { compromising: true }],
   ] as const)(
-    'should share the card of a dilemma %s with the link of the dilemma only if a link opens it',
-    async (_which, dilemma, link) => {
+    'should share the card of a dilemma %s with the link of the dilemma',
+    async (_which, dilemma) => {
       // Arrange
       const share = phoneThatSharesCards();
       const { t } = await renderVote({ preview: { ...PREVIEW, ...dilemma }, result: SHOWN });
@@ -205,19 +205,47 @@ describe('VoteAloneScreen', () => {
 
       // Assert
       await waitFor(() => expect(share).toHaveBeenCalled());
-      expect(share.mock.lastCall?.[0].url).toBe(`${window.location.origin}${link}`);
+      expect(share.mock.lastCall?.[0].url).toBe(
+        `${window.location.origin}/es/d/TestPublicId?utm_source=card&utm_campaign=dilemma`,
+      );
     },
   );
 
-  it('should not offer to share a result that has too few answers to show', async () => {
-    // Act
+  it('should offer to share the dilemma, not its result, while the result has too few answers to show', async () => {
+    // Arrange
+    const share = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, share });
     const { t } = await renderVote();
     await voteTheFirstOption(t('voteAlone.see'));
+    await screen.findByText(t('world.fewTitle'));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('shareDilemma.button') }));
 
     // Assert
-    await screen.findByText(t('world.fewTitle'));
     expect(screen.queryByRole('button', { name: t('daily.share') })).toBeNull();
+    expect(share).toHaveBeenCalledWith({
+      title: 'TheLever',
+      text: `¿Bajas la palanca aunque arrolle a ${t('voteAlone.someoneInYourGroup')}?`,
+      url: `${window.location.origin}/es/d/TestPublicId?ref=dilemma`,
+    });
   });
+
+  it.each([
+    ['for adults', { minimumAge: 18 }],
+    ['that is compromising', { compromising: true }],
+  ] as const)(
+    'should offer to share a dilemma %s too while its result has too few answers',
+    async (_which, dilemma) => {
+      // Act
+      const { t } = await renderVote({ preview: { ...PREVIEW, ...dilemma } });
+      await voteTheFirstOption(t('voteAlone.see'));
+
+      // Assert
+      await screen.findByText(t('world.fewTitle'));
+      expect(screen.getByRole('button', { name: t('shareDilemma.button') })).toBeDefined();
+    },
+  );
 
   it('should show the world result straight away to a device that already voted the dilemma', async () => {
     // Arrange
@@ -301,7 +329,26 @@ describe('VoteAloneScreen', () => {
     expect(screen.queryByRole('link', { name: t('voteAlone.arguments') })).toBeNull();
   });
 
-  it('should say the dilemma is not available when the link leads to none it can show', async () => {
+  it('should open the detail of the catalog of a dilemma its link does not let vote alone, as one for adults', async () => {
+    // Arrange
+    const api = fakeRoomApi({
+      previewDilemma: vi.fn(async () => {
+        throw new RoomApiError('dilemma-not-found');
+      }),
+    });
+
+    // Act
+    const { location, navigationType } = await renderAtRoute(
+      <VoteAloneScreen votes={deviceVotes()} />,
+      { api, at: '/vote/TestPublicId?lang=es&ref=dilemma', path: '/vote/:publicId' },
+    );
+
+    // Assert
+    await waitFor(() => expect(location()).toBe('/catalog/TestPublicId'));
+    expect(navigationType()).toBe('REPLACE');
+  });
+
+  it('should say the dilemma is not available when the catalog leads to none it can vote alone', async () => {
     // Arrange
     const api = fakeRoomApi({
       previewDilemma: vi.fn(async () => {
@@ -312,7 +359,7 @@ describe('VoteAloneScreen', () => {
     // Act
     const { t } = await renderAtRoute(<VoteAloneScreen votes={deviceVotes()} />, {
       api,
-      at: '/vote/TestPublicId',
+      at: '/vote/TestPublicId?from=catalog',
       path: '/vote/:publicId',
     });
 

@@ -10,7 +10,7 @@ import {
 } from '@thelever-app/game/distribution-prediction';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { Icon } from '../components/icon.tsx';
 import { RefusalScreen } from '../components/refusal-screen.tsx';
 import { ScreenHeader } from '../components/screen-header.tsx';
@@ -21,12 +21,11 @@ import { PredictTheWorld } from '../daily/predict-the-world.tsx';
 import { WorldCardSheet } from '../daily/world-card-sheet.tsx';
 import { FewWorldAnswers, WorldResult } from '../daily/world-result.tsx';
 import { DilemmaText } from '../game/dilemma-text.tsx';
-import { cardLink } from '../results/share-image.ts';
 import { RoomApiError } from '../room/room-api.ts';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import { DilemmaCard } from '../screens/dilemma-card.tsx';
 import { dilemmaCardLink } from '../share-dilemma/dilemma-link.ts';
-import { canBeShared } from '../share-dilemma/share-dilemma.tsx';
+import { ShareDilemma } from '../share-dilemma/share-dilemma.tsx';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
 import { type WorldVote, type WorldVotes, worldVotes } from './world-votes.ts';
 import { useGoBack, useGoHome } from '../navigation/app-history.ts';
@@ -63,7 +62,8 @@ interface VoteAloneScreenProps {
  * solas» of the catalog with `from=catalog`: the dilemma to vote alone and predict which share of
  * the world voted the same, and then the world result. The device keeps its vote and its
  * prediction, and asks for the result with them. Once the result shows how the world voted, the
- * visitor shares its card, which goes with the link of the dilemma.
+ * visitor shares its card, which goes with the link of the dilemma; until then, the dilemma. A
+ * dilemma its link does not let vote alone, as one for adults, opens in its detail of the catalog.
  */
 export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) {
   const { t } = useTranslation();
@@ -105,7 +105,12 @@ export function VoteAloneScreen({ votes = DEVICE_VOTES }: VoteAloneScreenProps) 
   const vote =
     preview.status === 'found' && kept?.version === preview.dilemma.version ? kept : undefined;
 
-  // Gone from the catalog, or for adults, which is never voted alone: the same for the visitor.
+  // A link does not let vote alone a dilemma for adults or a compromising one: its detail in the
+  // catalog opens instead, which knows the age of who asks, and says so if it is gone.
+  if (preview.status === 'not-found' && !fromCatalog) {
+    return <Navigate to={`${CATALOG_PATH}/${encodeURIComponent(publicId)}`} replace />;
+  }
+  // Gone from the catalog, or one with the gap, which needs a group: the same for the visitor.
   if (preview.status === 'not-found') {
     return (
       <RefusalScreen
@@ -290,12 +295,13 @@ function WorldResultView({
     textIn(dilemma.options.find((option) => option.optionId === optionId)?.text ?? '');
 
   const shown = result !== undefined && result !== 'failed' && result.shown ? result : undefined;
-  // The card goes with the link of its dilemma, unless it is one a link opens to nobody: then, with
-  // the link to the start, which still says it is the card of a dilemma.
-  const { origin } = window.location;
-  const link = canBeShared(dilemma)
-    ? dilemmaCardLink({ publicId, language: dilemma.language }, 'dilemma', origin)
-    : cardLink('dilemma', origin);
+  const few = result !== undefined && result !== 'failed' && !result.shown;
+  // The card goes with the link of its dilemma.
+  const link = dilemmaCardLink(
+    { publicId, language: dilemma.language },
+    'dilemma',
+    window.location.origin,
+  );
 
   return (
     <>
@@ -340,6 +346,13 @@ function WorldResultView({
             <Icon name="iosShare" size={20} />
             {t('daily.share')}
           </button>
+        )}
+        {/* Until the world shows the result, the dilemma is what there is to share. */}
+        {few && (
+          <ShareDilemma
+            dilemma={{ publicId, language: dilemma.language, text: dilemma.text }}
+            someone={t('voteAlone.someoneInYourGroup')}
+          />
         )}
         {back && (
           <a className={styles.secondary} href={back}>

@@ -46,14 +46,3 @@ export function ShareDilemma({ dilemma, someone }: ShareDilemmaProps) {
     </>
   );
 }
-
-/**
- * Whether anyone who opens the link of a dilemma can vote it alone: one for adults or compromising
- * is never voted alone by a link, so its link is not shared.
- */
-export function canBeShared(dilemma: {
-  readonly minimumAge: 16 | 18;
-  readonly compromising: boolean;
-}): boolean {
-  return dilemma.minimumAge !== 18 && !dilemma.compromising;
-}

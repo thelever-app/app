@@ -483,16 +483,25 @@ describe('DailyScreen', () => {
     );
   });
 
-  it('should not offer to share the spicy dilemma, whose link nobody could vote alone', async () => {
-    // Act
+  it('should share the spicy dilemma before voting it too, with its question and its link', async () => {
+    // Arrange
+    const share = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, share });
+    const spicy = dailyDilemma({ ambience: 'spicy' });
     const { t } = await renderDaily(
-      fakeRoomApi({ dailyDilemmas: async () => [dailyDilemma({ ambience: 'spicy' })] }),
+      fakeRoomApi({ dailyDilemmas: async () => [spicy] }),
       '/daily/spicy',
     );
 
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('shareDilemma.button') }));
+
     // Assert
-    await screen.findByRole('radio', { name: 'Mentir por él' });
-    expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
+    expect(share).toHaveBeenCalledWith({
+      title: 'TheLever',
+      text: spicy.text,
+      url: `${window.location.origin}/es/d/public-1?ref=dilemma`,
+    });
   });
 
   it('should no longer offer to share the dilemma once the player goes on to predict', async () => {
@@ -548,6 +557,56 @@ describe('DailyScreen', () => {
       worldPrediction: PREDICTION,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
+  });
+
+  it.each([
+    ['classic', '/daily/classic'],
+    ['spicy', '/daily/spicy'],
+  ] as const)(
+    'should offer to share the %s dilemma once voted while its result cannot be shared yet',
+    async (ambience, at) => {
+      // Arrange
+      const share = vi.fn(() => Promise.resolve());
+      vi.stubGlobal('navigator', { ...navigator, share });
+      const voted = dailyDilemma({
+        ambience,
+        yours: {
+          optionId: 'lie',
+          worldPrediction: PREDICTION,
+          world: { shown: false, answers: 3, needed: 5 },
+        },
+      });
+
+      // Act
+      const { t } = await renderDaily(fakeRoomApi({ dailyDilemmas: async () => [voted] }), at);
+      await screen.findByTestId('daily-few');
+      fireEvent.click(screen.getByRole('button', { name: t('shareDilemma.button') }));
+
+      // Assert
+      expect(screen.queryByRole('button', { name: t('daily.share') })).toBeNull();
+      expect(share).toHaveBeenCalledWith({
+        title: 'TheLever',
+        text: voted.text,
+        url: `${window.location.origin}/es/d/public-1?ref=dilemma`,
+      });
+    },
+  );
+
+  it('should offer to share the result, and no longer the dilemma, once the world result shows', async () => {
+    // Act
+    const { t } = await renderDaily(
+      fakeRoomApi({
+        dailyDilemmas: async () => [
+          dailyDilemma({
+            yours: { optionId: 'lie', worldPrediction: PREDICTION, world: WORLD_SHOWN },
+          }),
+        ],
+      }),
+    );
+
+    // Assert
+    expect(await screen.findByRole('button', { name: t('daily.share') })).toBeDefined();
+    expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
   });
 
   it('should hide the world result while it has few answers', async () => {
@@ -654,11 +713,11 @@ describe('DailyScreen', () => {
   });
 
   it.each([
-    ['classic', '/daily/classic', '/es/d/public-1?utm_source=card&utm_campaign=daily'],
-    ['spicy', '/daily/spicy', '/?utm_source=card&utm_campaign=daily'],
+    ['classic', '/daily/classic'],
+    ['spicy', '/daily/spicy'],
   ] as const)(
-    'should share the card of the %s dilemma with the link of the dilemma only if anyone can vote it alone',
-    async (ambience, at, link) => {
+    'should share the card of the %s dilemma with the link of the dilemma',
+    async (ambience, at) => {
       // Arrange
       const share = phoneThatSharesCards();
       const { t } = await renderDaily(
@@ -681,7 +740,9 @@ describe('DailyScreen', () => {
 
       // Assert
       await waitFor(() => expect(share).toHaveBeenCalled());
-      expect(share.mock.lastCall?.[0].url).toBe(`${window.location.origin}${link}`);
+      expect(share.mock.lastCall?.[0].url).toBe(
+        `${window.location.origin}/es/d/public-1?utm_source=card&utm_campaign=daily`,
+      );
     },
   );
 

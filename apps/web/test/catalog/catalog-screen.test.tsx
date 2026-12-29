@@ -642,16 +642,22 @@ describe('CatalogDilemmaScreen', () => {
   it.each([
     ['for adults', { minimumAge: 18 as const }],
     ['compromising', { compromising: true }],
-  ])(
-    'should not offer to share a dilemma %s, whose link nobody could vote alone',
-    async (_, what) => {
-      // Act
-      const { t } = await renderDetail({ ...DETAIL, ...what });
+  ])('should share a dilemma %s too, with its question and its link', async (_, what) => {
+    // Arrange
+    const share = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, share });
+    const { t } = await renderDetail({ ...DETAIL, ...what });
 
-      // Assert
-      expect(screen.queryByRole('button', { name: t('shareDilemma.button') })).toBeNull();
-    },
-  );
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('shareDilemma.button') }));
+
+    // Assert
+    expect(share).toHaveBeenCalledWith({
+      title: 'TheLever',
+      text: DETAIL.text,
+      url: `${window.location.origin}/${DETAIL.language}/d/${DETAIL.publicId}?ref=dilemma`,
+    });
+  });
 
   it('should not offer voting alone a dilemma with the gap', async () => {
     // Act
