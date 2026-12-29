@@ -48,12 +48,10 @@ export class VoteAloneEndpoint implements HttpEndpoint {
         fromCatalog: { underEighteen: (await this.#sealProvider.sealFor(identity)).underEighteen },
       }),
     });
-    if (fromCatalog) {
-      await recordFact(this.#recordAnalyticsEvent, this.#runCommand, {
-        identity,
-        fact: { kind: 'catalog-voted-alone' },
-      });
-    }
+    await recordFact(this.#recordAnalyticsEvent, this.#runCommand, {
+      identity,
+      fact: { kind: fromCatalog ? 'catalog-voted-alone' : 'dilemma-voted-alone' },
+    });
     res.status(204).end();
   }
 }

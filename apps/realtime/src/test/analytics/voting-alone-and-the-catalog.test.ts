@@ -112,7 +112,7 @@ describe('The facts of voting alone', () => {
     expect(kept.events).toEqual([{ identity: 'ana', fact: { kind: 'catalog-voted-alone' } }]);
   });
 
-  it('should count nothing of the catalog for a vote alone from the public web', async () => {
+  it('should count a vote alone from the link or the public page of a dilemma as its own fact, without the vote nor the dilemma', async () => {
     // Arrange
     const kept = new KeptEvents();
 
@@ -123,7 +123,7 @@ describe('The facts of voting alone', () => {
     });
 
     // Assert
-    expect(factsOf(kept)).toEqual([]);
+    expect(kept.events).toEqual([{ identity: 'ana', fact: { kind: 'dilemma-voted-alone' } }]);
   });
 
   it('should count nothing the second time, when the vote is not taken', async () => {
@@ -141,6 +141,12 @@ describe('The facts of voting alone', () => {
         body: { optionId: 'test-a' },
       }),
     ).rejects.toThrow(AlreadyVotedError);
+    await expect(
+      call(voteAlone(kept, alreadyVoted), {
+        params: { publicId: 'test-public' },
+        body: { optionId: 'test-a' },
+      }),
+    ).rejects.toThrow(AlreadyVotedError);
     expect(factsOf(kept)).toEqual([]);
   });
 
@@ -154,10 +160,15 @@ describe('The facts of voting alone', () => {
       query: { for: 'catalog' },
       body: { optionId: 'test-a' },
     });
+    const link = await call(voteAlone(FAILING), {
+      params: { publicId: 'test-public' },
+      body: { optionId: 'test-a' },
+    });
 
     // Assert
     expect(daily).toBe(201);
     expect(catalog).toBe(204);
+    expect(link).toBe(204);
   });
 });
 
