@@ -4655,8 +4655,8 @@ export class E2eDriver implements GameDriver {
     return dilemma?.name;
   }
 
-  async visitorObjectsToProductAnalytics(): Promise<never> {
-    throw new Error('The visitor objects before opening the app: the scenario must not be @ui');
+  async visitorObjectsToProductAnalytics(): Promise<void> {
+    await this.objectToProductAnalytics(VISITOR);
   }
 
   async votesAloneCountedOfTheVisitor(): Promise<readonly Readonly<Record<string, unknown>>[]> {
