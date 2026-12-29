@@ -65,7 +65,7 @@ visits_by_day as (
           and played.kind in (
             'room-created', 'room-joined', 'sent-game-sent', 'sent-game-claimed',
             'sent-game-finished', 'league-founded', 'league-joined', 'league-answered',
-            'daily-voted-alone', 'catalog-voted-alone'
+            'daily-voted-alone', 'catalog-voted-alone', 'dilemma-voted-alone'
           )
       )
     ) as went_on_to_play,
