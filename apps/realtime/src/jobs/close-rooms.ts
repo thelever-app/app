@@ -7,6 +7,7 @@ import {
   PostgresDailySchedule,
   PostgresDailyVoteRepository,
   PostgresDilemmaRepository,
+  PostgresGateLog,
   PostgresInstances,
   PostgresLeagueDayRepository,
   PostgresLeagueRepository,
@@ -26,6 +27,7 @@ import {
   SweepLeaguesUseCase,
 } from '@thelever-app/game';
 import { privacyUseCases } from '../composition/privacy.ts';
+import { datasetUseCases } from '../composition/research.ts';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import { SILENT_AFTER_MS } from '../rooms/silent-instances.ts';
 import { CloudLoggingLogger } from '../telemetry/cloud-logging-logger.ts';
@@ -34,16 +36,19 @@ import { privacyDependenciesIn } from './privacy-dependencies.ts';
 import { noticeKeysFrom, sendDailyReminders } from './send-daily-reminders.ts';
 import { sweepRooms } from './sweep-rooms.ts';
 
-// The Cloud Run job close-rooms, which Cloud Scheduler runs every hour: no closed room lasts more
-// than an hour and a quarter. It also records the sent games whose deadline ended as closed, which
-// anyone opening them already sees, and deletes those closed a day before or more. It closes the
-// days of the leagues that are due and forgets what they no longer keep, publishes the world result
-// of the daily dilemmas being played, gives the world points of the days that ended everywhere and
-// forgets the weeks of the world ranking closed 8 weeks ago, sends the notices of the daily
-// reminder due this hour, at 19:00 on the clock of each device, and forgets the votes of the day
-// kept until now and what the players asked the automatic filter for before today. It ends with
-// an error if anything could not be handled, so the next run tries again and the alert of the job
-// fires; a notice already sent is never sent again.
+// The Cloud Run job close-rooms, which Cloud Scheduler runs every hour: it deletes the rooms closed
+// 23 hours before or more, so none lasts more than a day. What was played in a room, in a sent game
+// and in a day of a league goes to the consent gate of the research dataset just before its game
+// data are deleted, in the same transaction; and the records of who withdrew the research consent
+// or deleted their data leave the dataset, and those of 5 years ago. It also records the sent games
+// whose deadline ended as closed, which anyone opening them already sees, and deletes those closed
+// a day before or more. It closes the days of the leagues that are due and forgets what they no
+// longer keep, publishes the world result of the daily dilemmas being played, gives the world points
+// of the days that ended everywhere and forgets the weeks of the world ranking closed 8 weeks ago,
+// sends the notices of the daily reminder due this hour, at 19:00 on the clock of each device, and
+// forgets the votes of the day kept until now and what the players asked the automatic filter for
+// before today. It ends with an error if anything could not be handled, so the next run tries again
+// and the alert of the job fires; a notice already sent is never sent again.
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error('FIREBASE_PROJECT_ID is not set');
 const logger = new CloudLoggingLogger({ projectId });
@@ -67,6 +72,20 @@ const dependencies = privacyDependenciesIn(db, 'close-rooms');
 const { roomRepository, gameRepository, sentGameRepository, history, notifier, clock } =
   dependencies;
 const usage = privacyUseCases(dependencies).usage;
+const runCommand = <T>(command: () => Promise<T>) => inTransaction(db, command);
+const {
+  playedRooms,
+  playedSentGames,
+  playedLeagueDays,
+  takeOutOfTheDataset,
+  deleteOldResearchRecords,
+} = datasetUseCases(
+  {
+    ...dependencies,
+    gateLog: new PostgresGateLog(db),
+  },
+  runCommand,
+);
 
 try {
   await sweepRooms({
@@ -79,8 +98,16 @@ try {
       usage,
       new CryptoRandomness(),
     ),
-    runCommand: (command) => inTransaction(db, command),
-    deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock, history),
+    runCommand,
+    deleteClosedRooms: new DeleteClosedRoomsUseCase({
+      roomRepository,
+      gameRepository,
+      likes: dependencies.likes,
+      playedRooms,
+      clock,
+      history,
+      runCommand,
+    }),
     silentAfterMs: SILENT_AFTER_MS,
     logger,
   });
@@ -93,7 +120,8 @@ try {
     sentGameRepository,
     clock,
     usage,
-    (command) => inTransaction(db, command),
+    playedSentGames,
+    runCommand,
   ).execute();
   logger.info('sent games closed and deleted', {
     closed: closedIds.length,
@@ -108,11 +136,21 @@ try {
     new PostgresLeagueRepository(db),
     new PostgresLeagueDayRepository(db),
     clock,
-    (command) => inTransaction(db, command),
+    playedLeagueDays,
+    runCommand,
   ).execute();
   logger.info('leagues swept', { deleted: deletedLeagueIds.length });
 } catch (error) {
   logger.error('sweeping the leagues failed', error);
+  process.exitCode = 1;
+}
+// After the games of this run have entered the dataset, so nothing of who has just withdrawn stays.
+try {
+  const { takenOut } = await takeOutOfTheDataset.execute();
+  const { deleted } = await deleteOldResearchRecords.execute();
+  logger.info('research records deleted', { players: takenOut, old: deleted });
+} catch (error) {
+  logger.error('deleting the research records failed', error);
   process.exitCode = 1;
 }
 try {

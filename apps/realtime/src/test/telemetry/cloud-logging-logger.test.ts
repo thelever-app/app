@@ -89,6 +89,22 @@ describe('CloudLoggingLogger', () => {
     });
   });
 
+  it('should write also the stack of each of several errors thrown as one', () => {
+    // Arrange
+    const { logger, entries } = recordingLogger();
+    const cause = new Error('permission denied');
+    const error = new AggregateError([cause, 'no room'], '2 rooms could not be deleted');
+
+    // Act
+    logger.error('closing the rooms failed', error);
+
+    // Assert
+    expect(entries[0]).toMatchObject({
+      stack_trace: error.stack,
+      causes: `${cause.stack}\nno room`,
+    });
+  });
+
   it('should write a thrown value that is not an error as text', () => {
     // Arrange
     const { logger, entries } = recordingLogger();

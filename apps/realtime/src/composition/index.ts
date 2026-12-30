@@ -12,10 +12,15 @@ import type { RecordAnalyticsEvent } from '@thelever-app/analytics';
 import { GiveFeedbackUseCase } from '@thelever-app/feedback';
 import {
   AcceptDocumentUseCase,
+  AnswerResearchQuestionUseCase,
+  DATASET_CONSENT_VERSIONS,
+  type DeletionLog,
   GetConsentUseCase,
+  GetResearchConsentUseCase,
   type ObjectsToAnalytics,
   PUBLISHED_VERSIONS,
   type PublishedVersions,
+  ShowResearchReminderUseCase,
 } from '@thelever-app/consent';
 import {
   DeclareAgeUseCase,
@@ -25,6 +30,7 @@ import {
   type SignInLinkEmails,
   type SignInLinks,
 } from '@thelever-app/identity';
+import { AgesInIdentity } from '@thelever-app/integrations/consent';
 import { FirstAccessSealProvider } from '@thelever-app/integrations/game';
 import type { DilemmaFilter } from '@thelever-app/moderation';
 import type { WebSocketServer } from 'ws';
@@ -47,6 +53,14 @@ import {
   OpenAppEndpoint,
   requiringFirstAccess,
 } from '../first-access/first-access.endpoints.ts';
+import { MeteredConsentCounters } from '../first-access/metered-consent-counters.ts';
+import { RandomResearchIds } from '../first-access/random-research-ids.ts';
+import {
+  AnswerResearchQuestionEndpoint,
+  ShowResearchReminderEndpoint,
+} from '../first-access/research-consent.endpoints.ts';
+import { type ContributeVote, contributingVotes } from '../research/contribute-vote.ts';
+import { contributeVoteAloneOf } from './research.ts';
 import { FirstAccessGate } from '@thelever-app/integrations/first-access';
 import { KeyedLock } from '../concurrency/keyed-lock.ts';
 import { authentication } from '../http/authentication.ts';
@@ -176,7 +190,7 @@ import {
 import { RoomCommandHandler } from '../rooms/sockets/room-command.handler.ts';
 import { type Lifecycle, sharedLifecycle, type StopServing } from './shared-lifecycle.ts';
 import { adaptersFor, type Storage } from './storage.ts';
-import { privacyUseCases, type PrivacyUseCases } from './privacy.ts';
+import { deletionLogOf, privacyUseCases, type PrivacyUseCases } from './privacy.ts';
 import { FeedbackOfferedEndpoint, GiveFeedbackEndpoint } from '../feedback/feedback.endpoints.ts';
 import { InstallAcceptedEndpoint, InstallOfferedEndpoint } from '../install/install.endpoints.ts';
 import { TheLeverSharedEndpoint } from '../thelever-share/thelever-shared.endpoint.ts';
@@ -303,6 +317,7 @@ export async function composeRealtimeServer(
     clock,
     randomness,
     privacy.objectsToAnalytics,
+    deletionLogOf({ ...repositories, idGenerator, clock }),
   );
   const { translator } = configuration;
   const moderation = moderationUseCases({
@@ -363,6 +378,13 @@ export async function composeRealtimeServer(
     usage: privacy.usage,
   });
 
+  // The votes given alone, which the consent gate decides on as they are cast.
+  const contributeVote = contributingVotes(
+    contributeVoteAloneOf({ ...repositories, clock }),
+    runCommand,
+    logger,
+  );
+
   // 4. The HTTP routes and the room sockets on the same server.
   const http = createServer(
     createApp(
@@ -395,6 +417,7 @@ export async function composeRealtimeServer(
             firstAccess.gate,
             firstAccess.sealProvider,
             privacy.recordAnalyticsEvent,
+            contributeVote,
             runCommand,
           ),
           roomLock,
@@ -419,6 +442,7 @@ export async function composeRealtimeServer(
           firstAccess.gate,
           configuration.noticesPublicKey ?? null,
           privacy.recordAnalyticsEvent,
+          contributeVote,
         ),
         new SentGamePageEndpoint(
           sentGames.getSentGamePreview,
@@ -474,6 +498,9 @@ interface FirstAccessUseCases {
   readonly declareAge: DeclareAgeUseCase;
   readonly acceptDocument: AcceptDocumentUseCase;
   readonly getConsent: GetConsentUseCase;
+  readonly getResearchConsent: GetResearchConsentUseCase;
+  readonly answerResearchQuestion: AnswerResearchQuestionUseCase;
+  readonly showResearchReminder: ShowResearchReminderUseCase;
   /** What stops who has not finished the first access. */
   readonly gate: FirstAccessGate;
   readonly sealProvider: FirstAccessSealProvider;
@@ -483,35 +510,87 @@ function firstAccessUseCases(
   {
     firstAccesses,
     acceptances,
-  }: Pick<Awaited<ReturnType<typeof adaptersFor>>, 'firstAccesses' | 'acceptances'>,
+    researchConsents,
+    analyticsObjections,
+  }: Pick<
+    Awaited<ReturnType<typeof adaptersFor>>,
+    'firstAccesses' | 'acceptances' | 'researchConsents' | 'analyticsObjections'
+  >,
   published: PublishedVersions,
   clock: SystemClock,
   randomness: CryptoRandomness,
   objectsToAnalytics: ObjectsToAnalytics,
+  deletionLog: DeletionLog,
 ): FirstAccessUseCases {
   const getFirstAccess = new GetFirstAccessUseCase(firstAccesses, clock);
   const getConsent = new GetConsentUseCase(acceptances, published);
+  const getResearchConsent = new GetResearchConsentUseCase(
+    researchConsents,
+    DATASET_CONSENT_VERSIONS,
+  );
   return {
     openApp: new OpenAppUseCase(firstAccesses, clock, randomness),
     declareAge: new DeclareAgeUseCase(firstAccesses, clock),
     acceptDocument: new AcceptDocumentUseCase(acceptances, published, clock),
     getConsent,
-    gate: new FirstAccessGate(getFirstAccess, getConsent),
-    sealProvider: new FirstAccessSealProvider(getFirstAccess, getConsent, objectsToAnalytics),
+    getResearchConsent,
+    answerResearchQuestion: new AnswerResearchQuestionUseCase(
+      researchConsents,
+      DATASET_CONSENT_VERSIONS,
+      new RandomResearchIds(),
+      new AgesInIdentity(getFirstAccess),
+      analyticsObjections,
+      new MeteredConsentCounters(),
+      clock,
+      deletionLog,
+    ),
+    showResearchReminder: new ShowResearchReminderUseCase(researchConsents, clock),
+    gate: new FirstAccessGate(getFirstAccess, getConsent, getResearchConsent),
+    sealProvider: new FirstAccessSealProvider(
+      getFirstAccess,
+      getConsent,
+      objectsToAnalytics,
+      getResearchConsent,
+    ),
   };
 }
 
-/** The routes of the first access: opening the app, the age and the legal documents. */
+/**
+ * The routes of the first access: opening the app, the age and the legal documents; the research
+ * question, which needs no first access done, since whoever withdrew the game consent must be able
+ * to withdraw the research consent too; and its reminder, past it.
+ */
 function firstAccessEndpoints(
-  { openApp, declareAge, acceptDocument, getConsent, gate }: FirstAccessUseCases,
+  {
+    openApp,
+    declareAge,
+    acceptDocument,
+    getConsent,
+    getResearchConsent,
+    answerResearchQuestion,
+    showResearchReminder,
+    gate,
+  }: FirstAccessUseCases,
   countries: CountryLookup,
   runCommand: RunCommand,
   recordAnalyticsEvent: RecordAnalyticsEvent,
 ): HttpEndpoint[] {
   return [
-    new OpenAppEndpoint(openApp, getConsent, countries, runCommand, recordAnalyticsEvent),
+    new OpenAppEndpoint(
+      openApp,
+      getConsent,
+      getResearchConsent,
+      countries,
+      runCommand,
+      recordAnalyticsEvent,
+    ),
     new DeclareAgeEndpoint(declareAge, gate, runCommand),
     new AcceptDocumentEndpoint(acceptDocument, gate, runCommand),
+    new AnswerResearchQuestionEndpoint(answerResearchQuestion, gate, runCommand),
+    requiringFirstAccess(
+      new ShowResearchReminderEndpoint(showResearchReminder, gate, runCommand),
+      gate,
+    ),
   ];
 }
 
@@ -610,6 +689,7 @@ function dilemmaEndpoints(
   gate: FirstAccessGate,
   sealProvider: FirstAccessSealProvider,
   recordAnalyticsEvent: RecordAnalyticsEvent,
+  contributeVote: ContributeVote,
   runCommand: RunCommand,
 ): HttpEndpoint[] {
   return [
@@ -620,6 +700,7 @@ function dilemmaEndpoints(
         new VoteAloneUseCase(dilemmaRepository, worldResults),
         sealProvider,
         recordAnalyticsEvent,
+        contributeVote,
         runCommand,
       ),
       gate,
@@ -743,6 +824,7 @@ function leagueEndpoints(
   gate: FirstAccessGate,
   noticesPublicKey: string | null,
   recordAnalyticsEvent: RecordAnalyticsEvent,
+  contributeVote: ContributeVote,
 ): HttpEndpoint[] {
   return [
     new GetDailyDilemmasEndpoint(daily.getDailyDilemmas, sealProvider),
@@ -761,6 +843,7 @@ function leagueEndpoints(
       sealProvider,
       runCommand,
       recordAnalyticsEvent,
+      contributeVote,
     ),
     new FoundLeagueEndpoint(leagues.foundLeague, runCommand),
     new ListYourLeaguesEndpoint(leagues.listYourLeagues, runCommand),

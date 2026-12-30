@@ -39,6 +39,12 @@ export interface Instruments {
    * facts-translation) and `direction` (input or output), never with who asked.
    */
   readonly claudeTokens: Counter;
+  /**
+   * The answers to the research question, by `consent` (research or commercial-licence), `outcome`
+   * (given, not-given or withdrawn), the `moment` it was answered at and the `language` of the app:
+   * a count, never tied to the identity.
+   */
+  readonly datasetConsents: Counter;
 }
 
 /** Up to 2.5 s, finer below half a second. */
@@ -86,6 +92,9 @@ export function instruments(): Instruments {
     claudeTokens: meter.createCounter('thelever.claude.tokens', {
       description: 'Tokens of the requests to Claude, by model, purpose and direction',
       unit: '{token}',
+    }),
+    datasetConsents: meter.createCounter('thelever.dataset_consents', {
+      description: 'Answers to the research question: given, not given, withdrawn',
     }),
   };
   return created;

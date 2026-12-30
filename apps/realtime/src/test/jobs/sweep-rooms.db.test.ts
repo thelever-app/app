@@ -3,6 +3,7 @@ import {
   ConsoleLogger,
   type Database,
   inTransaction,
+  PostgresDilemmaLikes,
   PostgresGameRepository,
   PostgresInstances,
   PostgresPlayerNotifier,
@@ -12,6 +13,7 @@ import { emptyTables, useTestDatabase } from '@thelever-app/db/test';
 import { DeleteClosedRoomsUseCase, DisconnectConnectionsUseCase, Room } from '@thelever-app/game';
 import {
   InMemoryGameRepository,
+  InMemoryPlayedGames,
   InMemoryPlayerNotifier,
   InMemoryRoomRepository,
   InMemoryUsage,
@@ -59,9 +61,9 @@ async function connectedThrough(instanceId: string, room: Room, createdAt: Date)
   await new PostgresRoomRepository(database.db(), instanceId).save(room);
 }
 
-/** That many minutes ago. */
-function minutesAgo(minutes: number): Date {
-  return new Date(Date.now() - minutes * 60_000);
+/** That many hours ago. */
+function hoursAgo(hours: number): Date {
+  return new Date(Date.now() - hours * 60 * 60_000);
 }
 
 /** Closes no connection: as if the room behind a dead instance could not be read. */
@@ -102,7 +104,14 @@ async function sweep(
         new SequentialRandomness(),
       ),
     runCommand: (command) => inTransaction(db, command),
-    deleteClosedRooms: new DeleteClosedRoomsUseCase(rooms, games, clock),
+    deleteClosedRooms: new DeleteClosedRoomsUseCase({
+      roomRepository: rooms,
+      gameRepository: games,
+      likes: new PostgresDilemmaLikes(db),
+      playedRooms: new InMemoryPlayedGames().ofRooms,
+      clock,
+      runCommand: (command) => inTransaction(db, command),
+    }),
     silentAfterMs: SILENT_AFTER_MS,
     logger: new ConsoleLogger(),
   });
@@ -123,9 +132,9 @@ describe('sweepRooms', () => {
     // Arrange
     const instances = new PostgresInstances(database.db());
     await instances.beat('TestDeadInstance');
-    const room = roomOf('K7M2Q', minutesAgo(180));
-    await connectedThrough('TestDeadInstance', room, minutesAgo(180));
-    await lastSeenAgo('TestDeadInstance', 2 * 60 * 60);
+    const room = roomOf('K7M2Q', hoursAgo(26));
+    await connectedThrough('TestDeadInstance', room, hoursAgo(26));
+    await lastSeenAgo('TestDeadInstance', 25 * 60 * 60);
 
     // Act
     const deleted = await sweep();
@@ -136,13 +145,13 @@ describe('sweepRooms', () => {
     expect(await database.db().selectFrom('instances').select('id').execute()).toEqual([]);
   });
 
-  it('should count the 15 minutes from when a dead instance was last seen, not from the sweep', async () => {
+  it('should count the day a closed room is kept from when a dead instance was last seen, not from the sweep', async () => {
     // Arrange
     const instances = new PostgresInstances(database.db());
     await instances.beat('TestDeadInstance');
-    const room = roomOf('K7M2Q', minutesAgo(30));
-    await connectedThrough('TestDeadInstance', room, minutesAgo(30));
-    await lastSeenAgo('TestDeadInstance', 10 * 60);
+    const room = roomOf('K7M2Q', hoursAgo(30));
+    await connectedThrough('TestDeadInstance', room, hoursAgo(30));
+    await lastSeenAgo('TestDeadInstance', 22 * 60 * 60);
 
     // Act
     const deleted = await sweep();
@@ -158,9 +167,9 @@ describe('sweepRooms', () => {
     // Arrange
     const instances = new PostgresInstances(database.db());
     await instances.beat('TestDeadInstance');
-    await connectedThrough('TestDeadInstance', roomOf('K7M2Q', minutesAgo(180)), minutesAgo(180));
-    await lastSeenAgo('TestDeadInstance', 2 * 60 * 60);
-    const closed = roomOf('P3X8W', minutesAgo(60));
+    await connectedThrough('TestDeadInstance', roomOf('K7M2Q', hoursAgo(26)), hoursAgo(26));
+    await lastSeenAgo('TestDeadInstance', 25 * 60 * 60);
+    const closed = roomOf('P3X8W', hoursAgo(26));
     await new PostgresRoomRepository(database.db(), 'TestDeadInstance').save(closed);
 
     // Act
@@ -175,8 +184,8 @@ describe('sweepRooms', () => {
     // Arrange
     const instances = new PostgresInstances(database.db());
     await instances.beat('TestLiveInstance');
-    const connected = roomOf('K7M2Q', minutesAgo(60));
-    await connectedThrough('TestLiveInstance', connected, minutesAgo(60));
+    const connected = roomOf('K7M2Q', hoursAgo(26));
+    await connectedThrough('TestLiveInstance', connected, hoursAgo(26));
     const created = roomOf('P3X8W', new Date());
     await new PostgresRoomRepository(database.db(), 'TestLiveInstance').save(created);
 

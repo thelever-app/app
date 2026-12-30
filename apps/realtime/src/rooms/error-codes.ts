@@ -129,7 +129,11 @@ import {
   WorldRankingOnlyForAdultsError,
   WorldResultAlreadySeenError,
 } from '@thelever-app/dilemmas';
-import { NotCurrentVersionError } from '@thelever-app/consent';
+import {
+  LicenceNeedsResearchError,
+  NotCurrentVersionError,
+  UnderEighteenError,
+} from '@thelever-app/consent';
 import {
   CommentTooLongError,
   InvalidEntryError,
@@ -308,6 +312,8 @@ const CODES: readonly (readonly [new (...args: never[]) => Error, ErrorCodeDto])
   [InvalidDeclaredAgeError, 'invalid-declared-age'],
   [BlockedCountryError, 'blocked-country'],
   [NotCurrentVersionError, 'not-current-version'],
+  [UnderEighteenError, 'research-only-for-adults'],
+  [LicenceNeedsResearchError, 'licence-needs-research'],
 ];
 
 /** The code to answer with, or undefined if the error is not one a client can cause. */

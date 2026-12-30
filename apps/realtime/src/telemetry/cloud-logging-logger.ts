@@ -58,9 +58,18 @@ export class CloudLoggingLogger implements Logger {
   }
 }
 
-/** What was thrown, as Error Reporting reads it: the stack of an error, or the value as text. */
+/**
+ * What was thrown, as Error Reporting reads it: the stack of an error, or the value as text. Of
+ * several errors in one, also the stack of each.
+ */
 function causeOf(error: unknown): LogFields {
   if (error === undefined) return {};
+  if (error instanceof AggregateError && error.stack) {
+    const causes = error.errors.map((one: unknown) =>
+      one instanceof Error && one.stack ? one.stack : String(one),
+    );
+    return { stack_trace: error.stack, causes: causes.join('\n') };
+  }
   if (error instanceof Error && error.stack) return { stack_trace: error.stack };
   return { error: String(error) };
 }

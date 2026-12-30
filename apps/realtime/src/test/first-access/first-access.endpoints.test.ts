@@ -87,6 +87,7 @@ describe('the first access', () => {
       current: { 'terms-of-use': TERMS, 'game-consent': CONSENT },
       underEighteen: true,
       monthOfBirthAskedFrom: new Date().getUTCFullYear() - 18,
+      research: null,
     });
     // The players of the tests opened the app before, with no address of a known country.
     expect(countries.asked.at(-1)).toBe('198.51.100.10');

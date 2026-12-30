@@ -37,6 +37,7 @@ function setUp(failingFor: string | undefined = undefined) {
         { erase: async () => undefined },
         clock,
         new InMemoryAccountRepository(),
+        { withdrawAgain: async () => undefined },
       ),
       runCommand: <T>(command: () => Promise<T>) => command(),
       logger: new ConsoleLogger(),
