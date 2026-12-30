@@ -805,7 +805,7 @@ Then(
 );
 
 /** A dilemma with the gap for each player of the room, unless a step says how many. */
-async function pickTheDilemmasWithTheGap(
+export async function pickTheDilemmasWithTheGap(
   world: GameWorld,
   count = world.inRoom.size,
 ): Promise<number> {
@@ -855,7 +855,7 @@ Then(
 );
 
 /** With as many dilemmas with the gap as players, each one is about someone else. */
-async function positionOfTheDilemmaAbout(world: GameWorld, person: string): Promise<number> {
+export async function positionOfTheDilemmaAbout(world: GameWorld, person: string): Promise<number> {
   await world.game();
   const about = [...(await world.driver.peopleInTheGap())].find(([, chosen]) => chosen === person);
   assert.ok(about, `no dilemma of the game is about ${person}`);
@@ -1631,6 +1631,24 @@ Then(
     for (const player of this.present()) {
       assert.ok((await this.driver.anonymousNoticeShownTo(player)).includes('deleted'), player);
     }
+  },
+);
+
+Then(
+  /^"([^"]+)" is told that (?:his|her) answers count for research under a pseudonym and are deleted from the room within 24 hours of it closing, except (?:his|her) history$/,
+  async function (this: GameWorld, player: string) {
+    const told = await this.driver.anonymousNoticeShownTo(player);
+    assert.ok(told.includes('research'), player);
+    assert.ok(!told.includes('deleted'), player);
+  },
+);
+
+Then(
+  /^"([^"]+)" is told that (?:his|her) answers are only used to play$/,
+  async function (this: GameWorld, player: string) {
+    const told = await this.driver.anonymousNoticeShownTo(player);
+    assert.ok(told.includes('deleted'), player);
+    assert.ok(!told.includes('research'), player);
   },
 );
 

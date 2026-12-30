@@ -1,6 +1,6 @@
 import { AvatarVO } from '@thelever-app/avatar';
 import { AcceptanceLeagues, VISITOR, scheduledInTheCatalog } from './acceptance-leagues.ts';
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import {
   EraseModerationDataUseCase,
   ExportModerationDataUseCase,
@@ -192,6 +192,7 @@ import {
   ImportCatalogUseCase,
   PublishWorldResultsUseCase,
   SearchDilemmasUseCase as SearchCatalogUseCase,
+  type VoteAloneOutput,
   VoteAloneUseCase,
   EraseDilemmasDataUseCase,
   ForgetDailyVotesOfUseCase,
@@ -221,21 +222,37 @@ import {
 import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
 import {
   AcceptDocumentUseCase,
+  type Ages,
+  AnswerResearchQuestionUseCase,
+  type ConsentCount,
+  type ConsentMoment,
   CopyConsentUseCase,
+  CopyResearchConsentUseCase,
   currentVersionOf,
+  DATASET_CONSENT_VERSIONS,
   EraseConsentDataUseCase,
   ExportConsentDataUseCase,
+  FindResearchIdUseCase,
   GetConsentUseCase,
+  GetResearchConsentUseCase,
   type LegalDocumentVersion,
+  LicenceNeedsResearchError,
   MergeIdentityUseCase as MergeConsentUseCase,
   ObjectsToAnalyticsUseCase,
   ObjectToAnalyticsUseCase,
   PUBLISHED_VERSIONS,
+  type ResearchConsentView,
+  ShowResearchReminderUseCase,
+  TakeOutOfTheDatasetUseCase,
+  UnderEighteenError,
+  WithdrawDatasetConsentAgainUseCase,
   WithdrawGameConsentUseCase,
 } from '@thelever-app/consent';
 import {
   InMemoryAcceptanceRepository,
   InMemoryAnalyticsObjectionRepository,
+  InMemoryConsentCounters,
+  InMemoryResearchConsentRepository,
 } from '@thelever-app/consent/in-memory';
 import {
   CarryOutDataRequestUseCase,
@@ -247,6 +264,7 @@ import {
   FirstAccessPersonalData,
   GetFirstAccessUseCase,
   GetRequestCodeUseCase,
+  LogDatasetConsentWithdrawalUseCase,
   LogGameConsentWithdrawalUseCase,
   MergeDeviceIntoAccountUseCase,
   MonthOfBirthNeededError,
@@ -261,17 +279,34 @@ import {
   InMemoryFirstAccessRepository,
 } from '@thelever-app/identity/in-memory';
 import { ObjectionsInConsent } from '@thelever-app/integrations/analytics';
+import { ContributorsInConsentAndIdentity } from '@thelever-app/integrations/research';
 import {
+  ContributeGamesUseCase,
+  ContributeVoteAloneUseCase,
+  DeleteResearchRecordsUseCase,
+  type ResearchEvent,
+  type VoteAlone,
+} from '@thelever-app/research';
+import { InMemoryGateLog, InMemoryResearchRecords } from '@thelever-app/research/in-memory';
+import {
+  AgesInIdentity,
   AnalyticsEventsInAnalytics,
   DeletionLogInIdentity,
   GameDataInGame,
+  ResearchDatasetInResearch,
 } from '@thelever-app/integrations/consent';
-import { AnalyticsUsage } from '@thelever-app/integrations/game';
+import {
+  AnalyticsUsage,
+  PlayedLeagueDaysInResearch,
+  PlayedRoomsInResearch,
+  PlayedSentGamesInResearch,
+} from '@thelever-app/integrations/game';
 import {
   analyticsPersonalData,
   feedbackPersonalData,
   consentsToCopy,
   consentPersonalData,
+  datasetConsentsOfIdentity,
   dilemmasPersonalData,
   followsTheAccount,
   GameDataOfIdentityInGame,
@@ -340,6 +375,12 @@ import type {
   AnalyticsEventKind,
   AnswerStepsView,
   Ambience,
+  AppEntrance,
+  ConsentSummaryView,
+  DatasetConsent,
+  ResearchQuestionView,
+  ResearchReminderView,
+  ResearchRowView,
   AmbienceCardView,
   AmbienceOption,
   LobbyRoundView,
@@ -465,6 +506,8 @@ const ANY_CONTENT = { age: 'any', compromising: 'any' } as const;
 
 /** A day, to count what a player asked for yesterday. */
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** An age that is 18 or older whatever the day of the year. */
+const ADULT_AGE = 30;
 
 /** The languages of the app, which every dilemma is translated into. */
 const APP_LANGUAGES = ['es', 'en', 'fr', 'de', 'it', 'pt', 'ca'];
@@ -922,8 +965,13 @@ interface AcceptanceDevice {
   monthAsked: boolean;
   /** Whether the cookie manager was answered. */
   cookiesAnswered: boolean;
-  /** Whether the app was opened from the invitation link to a room. */
-  fromInvitation: boolean;
+  /** The link to a game of the group the app was last opened from, if it was from one. */
+  entrance: AppEntrance | undefined;
+  /** Whether its browser sends Global Privacy Control. */
+  readonly globalPrivacyControl: boolean;
+  /** How many times the app was opened on it, and in which of them the cookie manager was answered. */
+  visits: number;
+  cookiesAnsweredInVisit: number | undefined;
 }
 
 /** The version of the game consent a player gives in the first access today. */
@@ -998,6 +1046,19 @@ const ROUND_REFUSALS = [
   InvalidRoomSettingError,
 ] as const;
 
+/** The rooms, with the failure a scenario asks for. */
+class RoomsOfTheTests extends InMemoryRoomRepository {
+  nextDeletionFails = false;
+
+  override async delete(room: Room): Promise<boolean> {
+    if (this.nextDeletionFails) {
+      this.nextDeletionFails = false;
+      throw new Error('The room could not be deleted');
+    }
+    return super.delete(room);
+  }
+}
+
 export class AcceptanceDriver implements GameDriver {
   readonly #testCatalog = new InMemoryDilemmaCatalog(DILEMMAS);
   /** The Dilemmas context: the catalog the public web is built from and the dilemmas players create. */
@@ -1017,7 +1078,7 @@ export class AcceptanceDriver implements GameDriver {
       new LikeableFromCatalogUseCase(this.#dilemmaRepository),
     ),
   );
-  readonly #roomRepository = new InMemoryRoomRepository();
+  readonly #roomRepository = new RoomsOfTheTests();
   /** What the games of the rooms and the sent games played of each dilemma, which outlives them. */
   readonly #dilemmaPlays = new InMemoryDilemmaPlays();
   readonly #gameRepository = new InMemoryGameRepository(this.#dilemmaPlays);
@@ -1160,13 +1221,101 @@ export class AcceptanceDriver implements GameDriver {
   /** The first access of each identity and the documents it accepted, in Identity and Consent. */
   readonly #firstAccesses = new InMemoryFirstAccessRepository();
   readonly #acceptances = new InMemoryAcceptanceRepository();
+  readonly #researchConsents = new InMemoryResearchConsentRepository();
   /** What has been published of the legal documents: a scenario may publish a new version. */
   readonly #published: LegalDocumentVersion[] = [...PUBLISHED_VERSIONS];
   readonly #getFirstAccess = new GetFirstAccessUseCase(this.#firstAccesses, this.#clock);
   readonly #getConsent = new GetConsentUseCase(this.#acceptances, this.#published);
-  readonly #firstAccessGate = new FirstAccessGate(this.#getFirstAccess, this.#getConsent);
+  readonly #getResearchConsent = new GetResearchConsentUseCase(
+    this.#researchConsents,
+    DATASET_CONSENT_VERSIONS,
+  );
+  readonly #firstAccessGate = new FirstAccessGate(
+    this.#getFirstAccess,
+    this.#getConsent,
+    this.#getResearchConsent,
+  );
+  /** The age a scenario gives a player whose device it does not bring in: the others are adults. */
+  readonly #declaredAges = new Map<string, number>();
+  /**
+   * Whether each identity is under 18: by the age the scenario gave it; by its first access, for a
+   * device the scenario brought in; and an adult otherwise, as every player is unless it says so.
+   */
+  readonly #ages: Ages = {
+    isUnderEighteen: async (identity) => {
+      const declared = this.#declaredAges.get(identity);
+      if (declared !== undefined) return declared < 18;
+      if (!this.#broughtIn(identity)) return false;
+      return new AgesInIdentity(this.#getFirstAccess).isUnderEighteen(identity);
+    },
+  };
   /** Who objects to product analytics, in Consent, and the analytics events, in Analytics. */
   readonly #analyticsObjections = new InMemoryAnalyticsObjectionRepository();
+  /** What the answers to the research question count, with nothing of who gave them. */
+  readonly #consentCounters = new InMemoryConsentCounters();
+  readonly #researchIdsOfTheTests = { next: () => randomUUID() };
+  /** The research dataset and the log of its gate, in Research. */
+  readonly #researchRecords = new InMemoryResearchRecords();
+  readonly #gateLog = new InMemoryGateLog();
+  readonly #contributors = new ContributorsInConsentAndIdentity(
+    new FindResearchIdUseCase(this.#researchConsents),
+    { execute: async (identity) => !(await this.#ages.isUnderEighteen(identity)) },
+  );
+  readonly #contributeGames = new ContributeGamesUseCase(
+    this.#contributors,
+    this.#researchRecords,
+    this.#gateLog,
+    { next: () => randomUUID() },
+    this.#clock,
+  );
+  readonly #contributeVoteAlone = new ContributeVoteAloneUseCase(
+    this.#contributors,
+    this.#researchRecords,
+    this.#gateLog,
+    this.#clock,
+  );
+  readonly #takeOutOfTheDataset = new TakeOutOfTheDatasetUseCase(
+    this.#researchConsents,
+    new ResearchDatasetInResearch(new DeleteResearchRecordsUseCase(this.#researchRecords)),
+  );
+  readonly #dataDeletions = new InMemoryDataDeletionRepository();
+  readonly #dataDeletionIdGenerator = {
+    generate: () => `TestDataDeletion${++this.#dataDeletionIds}`,
+  };
+  /** Where the withdrawals are kept, to do them again after a restore. */
+  readonly #deletionLog = new DeletionLogInIdentity(
+    new LogGameConsentWithdrawalUseCase(
+      this.#dataDeletions,
+      this.#dataDeletionIdGenerator,
+      this.#clock,
+    ),
+    new LogDatasetConsentWithdrawalUseCase(
+      this.#dataDeletions,
+      this.#dataDeletionIdGenerator,
+      this.#clock,
+    ),
+  );
+  readonly #answerResearchQuestion = new AnswerResearchQuestionUseCase(
+    this.#researchConsents,
+    DATASET_CONSENT_VERSIONS,
+    this.#researchIdsOfTheTests,
+    this.#ages,
+    this.#analyticsObjections,
+    this.#consentCounters,
+    this.#clock,
+    this.#deletionLog,
+  );
+  readonly #showResearchReminder = new ShowResearchReminderUseCase(
+    this.#researchConsents,
+    this.#clock,
+  );
+  /** The research question each player opened from its reminder or from the settings. */
+  readonly #researchQuestionOpen = new Map<
+    string,
+    Extract<ConsentMoment, 'reminder' | 'settings'>
+  >();
+  /** Who has the reminder of the research consent on the end of the game they see. */
+  readonly #researchReminderShown = new Set<string>();
   readonly #objectsToAnalytics = new ObjectsToAnalyticsUseCase(this.#analyticsObjections);
   readonly #analyticsEvents = new InMemoryAnalyticsEventRepository();
   #analyticsEventIds = 0;
@@ -1187,7 +1336,6 @@ export class AcceptanceDriver implements GameDriver {
   /** Where the device of each player last asked them for feedback. */
   readonly #askedForFeedbackAt = new Map<string, FeedbackOfferMoment>();
   /** The deletion log, in Identity. */
-  readonly #dataDeletions = new InMemoryDataDeletionRepository();
   readonly #accounts = new InMemoryAccountRepository();
   /** The history kept in the accounts, in Game. */
   readonly #history = new InMemoryHistoryRepository();
@@ -1208,9 +1356,6 @@ export class AcceptanceDriver implements GameDriver {
   /** How many others the games a step plays on a device brought in. */
   #guests = 0;
   #dataDeletionIds = 0;
-  readonly #dataDeletionIdGenerator = {
-    generate: () => `TestDataDeletion${++this.#dataDeletionIds}`,
-  };
   /** What the last request by email came to. */
   #dataRequestOutcome: DataRequestOutcome | undefined;
   /** What Game records of its use, as analytics events. */
@@ -1221,6 +1366,7 @@ export class AcceptanceDriver implements GameDriver {
     this.#getFirstAccess,
     this.#getConsent,
     this.#objectsToAnalytics,
+    this.#getResearchConsent,
   );
   /** The devices a scenario of the first access brings in, by their user: the others finished it. */
   readonly #devices = new Map<string, AcceptanceDevice>();
@@ -1329,7 +1475,12 @@ export class AcceptanceDriver implements GameDriver {
     this.#clock,
   );
   readonly #recordSentGameShare = new RecordSentGameShareUseCase(this.#sentGames, this.#usage);
-  readonly #closeSentGames = new CloseSentGamesUseCase(this.#sentGames, this.#clock, this.#usage);
+  readonly #closeSentGames = new CloseSentGamesUseCase(
+    this.#sentGames,
+    this.#clock,
+    this.#usage,
+    new PlayedSentGamesInResearch(this.#contributeGames),
+  );
 
   readonly #createRoom: CreateRoomUseCase;
   readonly #getRoomPreview: GetRoomPreviewUseCase;
@@ -1505,7 +1656,7 @@ export class AcceptanceDriver implements GameDriver {
       notifier,
     });
     this.#startRematch = new StartRematchUseCase(rooms, games, notifier, this.#history);
-    this.#restartGame = new RestartGameUseCase(rooms, games, notifier);
+    this.#restartGame = new RestartGameUseCase(rooms, games, notifier, clock);
     this.#connectPlayer = new ConnectPlayerUseCase(rooms, notifier, idGenerator, clock);
     this.#disconnectPlayer = new DisconnectPlayerUseCase(
       rooms,
@@ -1533,7 +1684,14 @@ export class AcceptanceDriver implements GameDriver {
       notifier,
       clock,
     });
-    this.#deleteClosedRooms = new DeleteClosedRoomsUseCase(rooms, games, clock, this.#history);
+    this.#deleteClosedRooms = new DeleteClosedRoomsUseCase({
+      roomRepository: rooms,
+      gameRepository: games,
+      likes: this.#likes,
+      playedRooms: new PlayedRoomsInResearch(this.#contributeGames),
+      clock,
+      history: this.#history,
+    });
     this.#reportDilemma = new ReportDilemmaUseCase({
       roomRepository: rooms,
       gameRepository: games,
@@ -1567,29 +1725,37 @@ export class AcceptanceDriver implements GameDriver {
 
   // The first access
 
-  async newDevice(user: string, { country }: DeviceOptions): Promise<void> {
+  async newDevice(
+    user: string,
+    { country, globalPrivacyControl = false }: DeviceOptions,
+  ): Promise<void> {
     this.#introduce(user);
     this.#devices.set(user, {
       country,
       monthAsked: false,
       cookiesAnswered: false,
-      fromInvitation: false,
+      entrance: undefined,
+      globalPrivacyControl,
+      visits: 0,
+      cookiesAnsweredInVisit: undefined,
     });
   }
 
-  async openApp(user: string, from?: 'invitation'): Promise<void> {
+  async openApp(user: string, from?: AppEntrance): Promise<void> {
     await this.#openApp(user, from, {});
   }
 
   /** As the room server does it: it opens the app, and records the first visit with its origin. */
   async #openApp(
     user: string,
-    from: 'invitation' | undefined,
+    from: AppEntrance | undefined,
     origin: { readonly source?: string; readonly campaign?: string; readonly content?: string },
   ): Promise<void> {
     const { identity } = this.#playerCalled(user);
     const device = this.#deviceOf(user);
-    device.fromInvitation ||= from === 'invitation';
+    device.entrance = from;
+    device.visits += 1;
+    this.#researchQuestionOpen.delete(user);
     await new OpenAppUseCase(this.#firstAccesses, this.#clock, {
       integer: (maxExclusive) => randomInt(maxExclusive),
     }).execute({
@@ -1628,7 +1794,9 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async answerCookieConsent(user: string): Promise<void> {
-    this.#deviceOf(user).cookiesAnswered = true;
+    const device = this.#deviceOf(user);
+    device.cookiesAnswered = true;
+    device.cookiesAnsweredInVisit = device.visits;
   }
 
   async firstAccessScreenOf(user: string): Promise<FirstAccessScreen> {
@@ -1646,7 +1814,10 @@ export class AcceptanceDriver implements GameDriver {
         return status!.changed.includes('terms-of-use') ? 'new-terms' : 'terms';
       case 'done':
         if (!device.cookiesAnswered) return 'cookies';
-        return device.fromInvitation ? 'join' : 'home';
+        // A link to a game of the group leads to it: the research question waits for the home.
+        if (device.entrance === 'invitation') return 'join';
+        if (device.entrance) return device.entrance;
+        return status!.research?.answered === false ? 'research' : 'home';
     }
   }
 
@@ -1695,12 +1866,215 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async finishFirstAccess(user: string): Promise<void> {
+    await this.finishFirstAccessBeforeTheResearchQuestion(user);
+    await this.answerResearchQuestion(user, []);
+    await this.#showResearchReminder.execute(this.#playerCalled(user).identity);
+  }
+
+  // The research question
+
+  async finishFirstAccessBeforeTheResearchQuestion(user: string): Promise<void> {
     await this.newDevice(user, { country: 'ES' });
     await this.openApp(user);
     await this.declareAge(user, 30);
     await this.acceptTerms(user);
     await this.giveGameConsent(user);
     await this.answerCookieConsent(user);
+  }
+
+  async cameOfAgeAfterTheFirstAccess(user: string, age: number): Promise<void> {
+    await this.newDevice(user, { country: 'ES' });
+    await this.openApp(user);
+    await this.declareAge(user, age);
+    await this.acceptTerms(user);
+    await this.giveGameConsent(user);
+    await this.answerCookieConsent(user);
+    // Born in December of the year before they turned that age: 18 at the latest a year and a day on.
+    this.#clock.advance((18 - age) * 366 * DAY_MS);
+  }
+
+  async answerResearchQuestion(user: string, given: readonly DatasetConsent[]): Promise<void> {
+    const moment = this.#researchQuestionOpen.get(user) ?? (await this.#momentOnTheHomeOf(user));
+    await this.#answerResearchQuestion.execute(this.#researchAnswerOf(user, given, moment));
+    this.#researchQuestionOpen.delete(user);
+  }
+
+  async sendResearchAnswer(user: string, given: readonly DatasetConsent[]): Promise<void> {
+    try {
+      await this.#answerResearchQuestion.execute(this.#researchAnswerOf(user, given, 'settings'));
+    } catch (error) {
+      // The room server refuses it, and keeps nothing of it.
+      if (error instanceof UnderEighteenError || error instanceof LicenceNeedsResearchError) return;
+      throw error;
+    }
+  }
+
+  async researchQuestionSeenBy(user: string): Promise<ResearchQuestionView | undefined> {
+    const open =
+      this.#researchQuestionOpen.has(user) ||
+      (this.#devices.has(user) && (await this.firstAccessScreenOf(user)) === 'research');
+    const view = await this.#researchConsentOf(user);
+    if (!open || !view) return undefined;
+    const ticked: DatasetConsent[] = [
+      ...(view.researchVersion === undefined ? [] : (['research'] as const)),
+      ...(view.commercialLicenceVersion === undefined ? [] : (['commercial-licence'] as const)),
+    ];
+    return {
+      // The commercial licence consent shows only with the research consent ticked.
+      offered: ticked.includes('research') ? ['research', 'commercial-licence'] : ['research'],
+      ticked,
+      unavailable: this.#devices.get(user)?.globalPrivacyControl ? ['commercial-licence'] : [],
+      // Nothing of the app waits for the answer: the player creates and joins rooms without it.
+      optional: !this.#devices.has(user) || (await this.canUseTheApp(user)),
+    };
+  }
+
+  async tickOnTheResearchQuestion(): Promise<void> {
+    throw new Error('Only the device has boxes to tick: the scenario must be @screen');
+  }
+
+  async allAConsentImpliesReadBy(): Promise<readonly string[]> {
+    throw new Error('Only the device tells all a consent implies: the scenario must be @screen');
+  }
+
+  async datasetConsentsOf(
+    user: string,
+  ): Promise<Readonly<Partial<Record<DatasetConsent, number>>>> {
+    const { researchVersion, commercialLicenceVersion } = await this.#getResearchConsent.execute(
+      this.#playerCalled(user).identity,
+    );
+    return {
+      ...(researchVersion !== undefined && { research: researchVersion }),
+      ...(commercialLicenceVersion !== undefined && {
+        'commercial-licence': commercialLicenceVersion,
+      }),
+    };
+  }
+
+  async currentDatasetConsentVersions(): Promise<Readonly<Record<DatasetConsent, number>>> {
+    return DATASET_CONSENT_VERSIONS;
+  }
+
+  async researchIdOf(user: string): Promise<string | undefined> {
+    const consent = await this.#researchConsents.findByIdentity(this.#playerCalled(user).identity);
+    return consent.researchId;
+  }
+
+  async openResearchInTheSettings(user: string): Promise<void> {
+    if (!(await this.#researchConsentOf(user))) {
+      throw new Error(`The settings show no «Research» to ${user}, who is under 18`);
+    }
+    this.#researchQuestionOpen.set(user, 'settings');
+  }
+
+  async openResearchWhereTheGameConsentIsAsked(user: string): Promise<void> {
+    if ((await this.firstAccessScreenOf(user)) !== 'game-consent') {
+      throw new Error(`${user} is not asked for the game consent`);
+    }
+    if ((await this.datasetConsentsOf(user)).research === undefined) {
+      throw new Error(`${user} has no research consent to withdraw`);
+    }
+    this.#researchQuestionOpen.set(user, 'settings');
+  }
+
+  async gaveDatasetConsents(user: string, given: readonly DatasetConsent[]): Promise<void> {
+    this.#introduce(user);
+    await this.#answerResearchQuestion.execute(this.#researchAnswerOf(user, given, 'settings'));
+  }
+
+  async adultNeverAskedTheResearchQuestion(user: string): Promise<void> {
+    const { identity } = this.#playerCalled(user);
+    this.#declaredAges.set(identity, ADULT_AGE);
+    const view = await this.#getResearchConsent.execute(identity);
+    if (view.answered || !view.reminderDue) {
+      throw new Error(`${user} was already asked the research question, or reminded of it`);
+    }
+  }
+
+  async alreadyRemindedOfTheResearchConsent(user: string): Promise<void> {
+    await this.#showResearchReminder.execute(this.#playerCalled(user).identity);
+  }
+
+  async researchReminderSeenBy(user: string): Promise<ResearchReminderView | undefined> {
+    const view = await this.#researchConsentOf(user);
+    if (!view?.reminderDue || !(await this.endOfTheGameSeenBy(user))) return undefined;
+    // The end of the game tells the room server as soon as it shows it, and keeps it on the screen.
+    await this.#showResearchReminder.execute(this.#playerCalled(user).identity);
+    this.#researchReminderShown.add(user);
+    // The application knows no other notice: the device chooses among the ones it has.
+    return { onlyNotice: true };
+  }
+
+  async openResearchReminder(user: string): Promise<void> {
+    if (!this.#researchReminderShown.has(user)) {
+      throw new Error(`The end of the game shows ${user} no reminder of the research consent`);
+    }
+    this.#researchQuestionOpen.set(user, 'reminder');
+  }
+
+  async closeResearchReminder(user: string): Promise<void> {
+    await this.openResearchReminder(user);
+    await this.answerResearchQuestion(user, []);
+    this.#researchReminderShown.delete(user);
+  }
+
+  async researchRowSeenBy(): Promise<ResearchRowView | undefined> {
+    throw new Error('Only the device shows the settings: the scenario must be @screen');
+  }
+
+  async permissionsSeenBy(): Promise<
+    readonly ('game-consent' | 'product-analytics' | DatasetConsent)[]
+  > {
+    throw new Error('Only the device shows the settings: the scenario must be @screen');
+  }
+
+  async consentSummaryShownTo(): Promise<ConsentSummaryView> {
+    throw new Error('Only the device sums up the game consent: the scenario must be @screen');
+  }
+
+  async readAllOfTheGameConsent(): Promise<void> {
+    throw new Error(
+      'Only the device tells the points of the game consent: the scenario must be @screen',
+    );
+  }
+
+  async tapTheGameConsentButton(): Promise<{
+    readonly checkboxesInSight: boolean;
+    readonly saysWhatIsMissing: boolean;
+  }> {
+    throw new Error('Only the device scrolls to the checkboxes: the scenario must be @screen');
+  }
+
+  /** What `user` answered to the research question, if they are an adult: nobody else is asked. */
+  async #researchConsentOf(user: string): Promise<ResearchConsentView | undefined> {
+    const { identity } = this.#playerCalled(user);
+    if (await this.#ages.isUnderEighteen(identity)) return undefined;
+    return this.#getResearchConsent.execute(identity);
+  }
+
+  /**
+   * Where the research question of the home counts its answer: in the first access, when it
+   * follows it in the same visit, and when opening the app otherwise.
+   */
+  async #momentOnTheHomeOf(user: string): Promise<ConsentMoment> {
+    if ((await this.firstAccessScreenOf(user)) !== 'research') {
+      throw new Error(`${user} has no research question open`);
+    }
+    const device = this.#deviceOf(user);
+    return device.cookiesAnsweredInVisit === device.visits ? 'first-access' : 'app-open';
+  }
+
+  /** The answer the screen of `user` sends: in Spanish, with what their browser says. */
+  #researchAnswerOf(user: string, given: readonly DatasetConsent[], moment: ConsentMoment) {
+    return {
+      identity: this.#playerCalled(user).identity,
+      research: given.includes('research'),
+      commercialLicence: given.includes('commercial-licence'),
+      shown: DATASET_CONSENT_VERSIONS,
+      moment,
+      language: 'es',
+      globalPrivacyControl: this.#devices.get(user)?.globalPrivacyControl ?? false,
+    } as const;
   }
 
   async acceptedAnEarlierVersion(): Promise<void> {
@@ -1768,8 +2142,8 @@ export class AcceptanceDriver implements GameDriver {
     throw new Error('Only the device tells what anonymous means: the scenario must be @screen');
   }
 
-  async declaredAgeOnTheDevice(): Promise<void> {
-    throw new Error('Only the device invites to donate: the scenario must be @screen');
+  async declaredAgeOnTheDevice(user: string, age: number): Promise<void> {
+    this.#declaredAges.set(this.#playerCalled(user).identity, age);
   }
 
   async chanceInvitesToDonate(): Promise<void> {
@@ -1777,7 +2151,8 @@ export class AcceptanceDriver implements GameDriver {
   }
 
   async supportLineSeenBy(): Promise<SupportLineView | undefined> {
-    throw new Error('Only the device invites to donate: the scenario must be @screen');
+    // Only the device draws the invitation to donate: the application shows no line.
+    return undefined;
   }
 
   async supportCardSeenBy(): Promise<SupportInvitationView | undefined> {
@@ -3826,11 +4201,12 @@ export class AcceptanceDriver implements GameDriver {
     });
     const optionId = options[0]!.optionId;
     const { identity } = this.#introduce(user);
-    await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
+    const vote = await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
       identity,
       publicId,
       optionId,
     });
+    await this.#contributeVote(identity, vote, 'link');
     await this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'dilemma-voted-alone' } });
     this.#visitorVote = optionId;
     this.#worldResultSeen = await new GetWorldResultUseCase(
@@ -4292,8 +4668,60 @@ export class AcceptanceDriver implements GameDriver {
     this.#clock.advance(seconds * 1000);
   }
 
+  /** A vote given alone goes to the consent gate, as the room server takes it. */
+  async #contributeVote(
+    identity: string,
+    vote: VoteAloneOutput & { readonly worldPrediction?: readonly number[] | null },
+    votedFrom: VoteAlone['votedFrom'],
+  ): Promise<void> {
+    await this.#contributeVoteAlone.execute({
+      identity,
+      dilemma: { id: vote.dilemmaId, version: vote.version },
+      option: vote.position,
+      language: vote.language,
+      votedFrom,
+      worldPrediction:
+        vote.worldPrediction?.map((percentage, option) => ({ option, percentage })) ?? null,
+    });
+  }
+
   async deleteClosedRooms(): Promise<void> {
     await this.#deleteClosedRooms.execute();
+  }
+
+  async theNextDeletionOfARoomFails(): Promise<void> {
+    this.#roomRepository.nextDeletionFails = true;
+  }
+
+  async runTheHourlyJob(): Promise<void> {
+    await this.#closeSentGames.execute();
+    await this.#daily.sweep();
+    // The job goes on with the rest, and its next run tries the rooms again.
+    await this.deleteClosedRooms().catch((error: unknown) => {
+      if (!(error instanceof AggregateError)) throw error;
+    });
+    await this.#takeOutOfTheDataset.execute();
+  }
+
+  async playAGameInARoomThatCloses(user: string): Promise<void> {
+    await this.#playGames(user, 1, { closing: true });
+  }
+
+  async dataset(): Promise<readonly ResearchEvent[]> {
+    return this.#researchRecords.all.map(({ event }) => event);
+  }
+
+  async whatNames(user: string): Promise<readonly string[]> {
+    const { identity, playerId, avatar } = this.#playerCalled(user);
+    return [user, identity, playerId, avatar?.toString()].filter((one) => one !== undefined);
+  }
+
+  async whatOpensWhatWasPlayed(): Promise<readonly string[]> {
+    return [this.#roomId, this.#gameId, this.#sentGameId].filter((one) => one !== undefined);
+  }
+
+  async consentCounts(): Promise<readonly ConsentCount[]> {
+    return this.#consentCounters.counted;
   }
 
   async isGameDataKept(): Promise<boolean> {
@@ -5329,12 +5757,13 @@ export class AcceptanceDriver implements GameDriver {
     const fromCatalog = { underEighteen: await this.#isUnderEighteen(identity) };
     const optionId = dilemma.options[0]!.optionId;
     try {
-      await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
+      const vote = await new VoteAloneUseCase(this.#dilemmaRepository, this.#worldResults).execute({
         identity,
         publicId: dilemma.publicId,
         optionId,
         fromCatalog,
       });
+      await this.#contributeVote(identity, vote, 'catalog');
       await this.#recordAnalyticsEvent.execute({ identity, fact: { kind: 'catalog-voted-alone' } });
       await new GetWorldResultUseCase(this.#dilemmaRepository, this.#worldResults).execute({
         publicId: dilemma.publicId,
@@ -6181,8 +6610,12 @@ export class AcceptanceDriver implements GameDriver {
     const stores = [
       new FirstAccessPersonalData(this.#firstAccesses),
       consentPersonalData(
-        new ExportConsentDataUseCase(this.#acceptances, this.#analyticsObjections),
-        new EraseConsentDataUseCase(this.#analyticsObjections),
+        new ExportConsentDataUseCase(
+          this.#acceptances,
+          this.#analyticsObjections,
+          this.#researchConsents,
+        ),
+        new EraseConsentDataUseCase(this.#analyticsObjections, this.#researchConsents, this.#clock),
       ),
       dilemmasPersonalData(
         new ExportDilemmasDataUseCase(
@@ -6239,6 +6672,7 @@ export class AcceptanceDriver implements GameDriver {
         new GameDataOfIdentityInGame(eraseGameData),
         this.#clock,
         this.#accounts,
+        datasetConsentsOfIdentity(new WithdrawDatasetConsentAgainUseCase(this.#researchConsents)),
       ),
       exportData: new ExportPersonalDataUseCase(stores, this.#accounts),
       carryOut: new CarryOutDataRequestUseCase({
@@ -6426,13 +6860,7 @@ export class AcceptanceDriver implements GameDriver {
         new ForgetDailyVotesOfUseCase(this.#daily.dailyVotes),
         new ForgetWorldRankingOfUseCase(this.#worldPoints, this.#worldNicknames),
       ),
-      new DeletionLogInIdentity(
-        new LogGameConsentWithdrawalUseCase(
-          this.#dataDeletions,
-          this.#dataDeletionIdGenerator,
-          this.#clock,
-        ),
-      ),
+      this.#deletionLog,
     ).execute(this.#playerCalled(user).identity);
   }
 
@@ -6528,6 +6956,8 @@ export class AcceptanceDriver implements GameDriver {
             new MergeConsentUseCase(
               this.#analyticsObjections,
               new AnalyticsEventsInAnalytics(new EraseAnalyticsDataUseCase(this.#analyticsEvents)),
+              this.#researchConsents,
+              this.#clock,
             ),
           ),
           followsTheAccount(
@@ -6559,7 +6989,12 @@ export class AcceptanceDriver implements GameDriver {
       }),
       signOut: new SignOutUseCase({
         firstAccesses: this.#firstAccesses,
-        consents,
+        consents: [
+          ...consents,
+          consentsToCopy(
+            new CopyResearchConsentUseCase(this.#researchConsents, this.#researchIdsOfTheTests),
+          ),
+        ],
         clock: this.#clock,
         randomness,
       }),
@@ -6636,6 +7071,11 @@ export class AcceptanceDriver implements GameDriver {
    * as the world plays them; the room the scenario is in stays the one the driver speaks of.
    */
   async playGames(user: string, count: number): Promise<void> {
+    await this.#playGames(user, count);
+  }
+
+  /** Each game in a room of its own, which closes if the scenario asks for it. */
+  async #playGames(user: string, count: number, { closing = false } = {}): Promise<void> {
     const device = this.#introduce(user);
     const scenario = { roomId: this.#roomId, gameId: this.#gameId, host: this.#host };
     const { playerId, roomId, screen, connectionId } = device;
@@ -6648,6 +7088,7 @@ export class AcceptanceDriver implements GameDriver {
       const played = await this.dilemmasOfTheGame();
       device.played = [...device.played.filter((id) => !played.includes(id)), ...played];
       await this.#playToTheEnd(players);
+      if (closing) for (const player of players) await this.leave(player);
     }
     ({ roomId: this.#roomId, gameId: this.#gameId, host: this.#host } = scenario);
     Object.assign(device, { playerId, roomId, screen, connectionId });
@@ -7915,11 +8356,15 @@ export class AcceptanceDriver implements GameDriver {
     ),
     worldPoints: this.#worldPoints,
     worldNicknames: this.#worldNicknames,
-    votedAlone: (identity, ambience) =>
-      this.#recordAnalyticsEvent.execute({
+    playedLeagueDays: new PlayedLeagueDaysInResearch(this.#contributeGames),
+    votedFromItsLink: (identity, vote) => this.#contributeVote(identity, vote, 'link'),
+    votedAlone: async (identity, ambience, { counted, ...vote }) => {
+      await this.#recordAnalyticsEvent.execute({
         identity,
         fact: { kind: 'daily-voted-alone', ambience },
-      }),
+      });
+      if (counted) await this.#contributeVote(identity, vote, 'daily');
+    },
     teachModeration: (dilemmaId, text) => this.#moderationCatalog.learn(dilemmaId, text),
   });
 
@@ -7966,6 +8411,8 @@ export class AcceptanceDriver implements GameDriver {
           ...each: unknown[]
         ) => ReturnType<GameDriver['worldAnswersCountedOfTheDailyDilemma']>
       )(...args);
+  readonly voteTheDailyDilemmaFromItsLink: GameDriver['voteTheDailyDilemmaFromItsLink'] = (user) =>
+    this.#daily.voteTheDailyDilemmaFromItsLink(user);
   readonly voteTheDailyDilemma: GameDriver['voteTheDailyDilemma'] = (...args) =>
     (
       this.#daily.voteTheDailyDilemma as (

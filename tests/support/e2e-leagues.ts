@@ -981,6 +981,11 @@ export class E2eLeagues {
     return row?.nickname;
   }
 
+  /** The link to the league of the scenario, as its members share it. */
+  leagueLink(): string {
+    return `${this.#parts.stack.webUrl}/league/${encodeURIComponent(this.#scenarioLeagueId())}`;
+  }
+
   async openTheLeagueLink(user: string, leagueId = this.#scenarioLeague): Promise<void> {
     await this.#open(user, leagueId ?? UNKNOWN_LEAGUE_ID);
   }

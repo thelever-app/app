@@ -176,6 +176,7 @@ When('{string} sees the end of the game', async function (this: GameWorld, playe
   await endSeenBy(this, player);
   this.player = player;
   this.supportLine = await this.driver.supportLineSeenBy(player);
+  this.researchReminder = await this.driver.researchReminderSeenBy(player);
 });
 
 Then(

@@ -27,6 +27,7 @@ import type {
   MyDilemmaDetailView,
   PublishOutcome,
   SaveDilemmaOutcome,
+  ResearchReminderView,
   SupportLineView,
   RequestCodeView,
   SharedMessage,
@@ -416,6 +417,46 @@ export class GameWorld extends World {
   /** The line to support TheLever the player saw at the end of the game; none if they saw none. */
   supportLine: SupportLineView | undefined;
 
+  /** The reminder of the research consent the player saw at the end of the game; none if they saw none. */
+  researchReminder: ResearchReminderView | undefined;
+
+  /** The research id the player had before a step withdrew their research consent. */
+  researchIdBefore: string | undefined;
+
+  /** The daily dilemma the player had already voted from its link, if the scenario says so. */
+  dailyDilemmaVotedFromItsLink: string | undefined;
+
+  /** What a scenario of the dataset plays before what was played closes, once its Givens are set up. */
+  readonly beforeClosing: (() => Promise<void>)[] = [];
+
+  /** How what a scenario of the dataset plays closes: everyone leaves the room, or the deadline ends. */
+  closeWhatWasPlayed: (() => Promise<void>) | undefined;
+
+  /** What happens an hour after what was played closed. */
+  readonly anHourAfterClosing: (() => Promise<void>)[] = [];
+
+  /** What opens what was played, as it was before it closed: it must not be in the dataset. */
+  whatOpensIt: readonly string[] = [];
+
+  /** The text of the private dilemma of the game, which must not be in the dataset. */
+  privateText: string | undefined;
+
+  /** Whether a step already took the device of the scenario to the cookie consent of the first access. */
+  atTheCookieConsent = false;
+
+  /** The game of the group whose link the user opens, as the scenario words it. */
+  linkedGame: string | undefined;
+
+  /** What the button of the game consent did when tapped with a checkbox still to tick. */
+  consentButton:
+    { readonly checkboxesInSight: boolean; readonly saysWhatIsMissing: boolean } | undefined;
+
+  /** What «Your permissions» lets the player decide on. */
+  permissions: readonly string[] | undefined;
+
+  /** The points a consent of the research question told when the user opened all it implies. */
+  consentDetails: readonly string[] | undefined;
+
   /** The seconds a step recorded the group spent on a dilemma, which nobody must see. */
   timeSpentSeconds: number | undefined;
 
@@ -648,6 +689,10 @@ export class GameWorld extends World {
     await this.driver.acceptTerms(user);
     await this.driver.giveGameConsent(user);
     await this.driver.answerCookieConsent(user);
+    // An adult is asked the research question before the home, and goes on with nothing given.
+    if ((await this.driver.firstAccessScreenOf(user)) === 'research') {
+      await this.driver.answerResearchQuestion(user, []);
+    }
   }
 
   /** Who in the room follows the game on their screen now. */

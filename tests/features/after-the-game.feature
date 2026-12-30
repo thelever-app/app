@@ -175,6 +175,31 @@ Feature: After the game
       Then "Ana" is told round 2 has no new dilemmas left
       And "Ana" can change its categories
 
+    @ui @todo
+    Scenario: The rematch lobby suggests the next ambience to the host
+      Given the game was played with the ambience "Classic" unchanged
+      And "Ana", "Luis" and "Marta" are 18 or older
+      When the players are in the lobby of the rematch
+      Then "Ana" is suggested the ambience "Spicy"
+      And "Luis" and "Marta" see no suggestion
+      When "Ana" accepts the suggestion
+      Then the rematch has the configuration of "Spicy"
+
+    @todo
+    Scenario Outline: The suggestion only offers what the group can play
+      Given the game was played with <configuration>
+      And <group>
+      When the players are in the lobby of the rematch
+      Then "Ana" is suggested <suggestion>
+
+      Examples:
+        | configuration                        | group                                    | suggestion               |
+        | the ambience "Spicy" unchanged       | the three players are 18 or older        | the ambience "No filter" |
+        | the ambience "Classic" unchanged     | "Marta" is 17                            | no ambience              |
+        | the ambience "Spicy" unchanged       | "Marta" has left the room                | no ambience              |
+        | the ambience "No filter" unchanged   | the three players are 18 or older        | no ambience              |
+        | a custom configuration               | the three players are 18 or older        | no ambience              |
+
     @ui
     Scenario: A player leaves instead of playing the rematch
       When "Marta" leaves the room
@@ -233,6 +258,14 @@ Feature: After the game
       When "Luis" opens that game in his history
       And chooses to play these dilemmas with another group
       Then "Luis" is the host of a new room with those 6 dilemmas
+
+    @todo
+    Scenario: A room for another group keeps the settings of the original game
+      Given "Luis" played an anonymous game with adults-only and compromising dilemmas
+      When "Luis" plays these dilemmas with another group
+      Then "Luis" is not asked for an ambience
+      And the new room is anonymous, adults only and with compromising dilemmas
+      And the lobby shows the room as "Custom"
 
     @todo
     Scenario: Private dilemmas of other players are not copied
@@ -307,6 +340,47 @@ Feature: After the game
       When "Marta" sees the end of the game
       And opens the home screen
       Then she sees no invitation to donate
+
+    @ui
+    Scenario: An adult who has not given the research consent is reminded of it at the end of a game
+      Given "Luis" is 18 or older and has not given the research consent
+      When "Luis" sees the end of the game
+      Then the end of the game shows "Luis" one line that asks whether his games may help research
+      And it is the only notice of that end of the game
+
+    @ui
+    Scenario: The reminder of the research consent is shown only once
+      Given "Luis" is 18 or older and has not given the research consent
+      And "Luis" has already seen the reminder of the research consent at the end of a game
+      When "Luis" sees the end of the game
+      Then the end of the game shows "Luis" no reminder of the research consent
+
+    @ui
+    Scenario: The reminder opens the research consent without leaving the end of the game
+      Given "Luis" is 18 or older and has not given the research consent
+      When "Luis" opens the reminder of the research consent at the end of the game
+      And gives the research consent and continues
+      Then the version of the research consent given by "Luis" is recorded
+      And "Luis" sees the end of the game, still in the room
+
+    @ui @screen
+    Scenario: A player closes the reminder of the research consent
+      Given "Luis" is 18 or older and has not given the research consent
+      When "Luis" closes the reminder of the research consent at the end of the game
+      Then the end of the game shows "Luis" no reminder of the research consent
+      And no research consent is recorded for "Luis"
+      And "Luis" is not asked for the research consent when he opens the home screen
+
+    @ui
+    Scenario Outline: The reminder is only for adults who have not given the research consent
+      Given "Marta" <state>
+      When "Marta" sees the end of the game
+      Then the end of the game shows "Marta" no reminder of the research consent
+
+      Examples:
+        | state                          |
+        | is 17                          |
+        | has given the research consent |
 
   Rule: Going on tomorrow
 

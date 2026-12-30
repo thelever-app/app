@@ -433,6 +433,13 @@ Feature: Decision phase
       And that their answers are only used to play and are deleted within 24 hours of the room closing, except their history
 
     @ui @screen
+    Scenario: A player who has given the research consent is told that their answers count for research
+      Given "Luis" has given the research consent
+      When the first round starts
+      Then "Luis" is told that his answers count for research under a pseudonym and are deleted from the room within 24 hours of it closing, except his history
+      And "Ana" is told that her answers are only used to play
+
+    @ui @screen
     Scenario: A player answers in two steps in an anonymous room too
       Given "Luis" is on the first dilemma
       Then "Luis" sees that he is on the step of his vote, before the one of his prediction

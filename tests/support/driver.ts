@@ -1,3 +1,5 @@
+import type { ConsentCount } from '@thelever-app/consent';
+import type { ResearchEvent } from '@thelever-app/research';
 import type { AnalyticsFact } from '@thelever-app/analytics/published';
 import type { MinimumAge } from '@thelever-app/dilemmas';
 import type {
@@ -787,8 +789,57 @@ export type FirstAccessScreen =
   | 'game-consent'
   | 'new-terms'
   | 'cookies'
+  | 'research'
   | 'home'
-  | 'join';
+  | 'join'
+  | 'sent-game'
+  | 'league';
+
+/** The link to a game of the group the app is opened from: the invitation to a room, a sent game or a league. */
+export type AppEntrance = 'invitation' | 'sent-game' | 'league';
+
+/** What a player consents to about the dataset, each on its own. */
+export type DatasetConsent = 'research' | 'commercial-licence';
+
+/** The research question, as the screen of a player shows it. */
+export interface ResearchQuestionView {
+  /** The consents it shows, in their order. */
+  readonly offered: readonly DatasetConsent[];
+  /** The ones that are ticked. */
+  readonly ticked: readonly DatasetConsent[];
+  /** The ones it shows but does not let tick, saying why. */
+  readonly unavailable: readonly DatasetConsent[];
+  /**
+   * Whether it is optional: it says so, and that the person plays the same whatever they answer
+   * and nobody in the group sees it.
+   */
+  readonly optional: boolean;
+}
+
+/** The reminder of the research consent, as the end of a game shows it. */
+export interface ResearchReminderView {
+  /** Whether it is the only notice of that end: no offer to install, no way to sign in. */
+  readonly onlyNotice: boolean;
+}
+
+/** A block of the settings, and a row of them, as the scenarios name them. */
+export type SettingsBlock = 'account' | 'game' | 'my-games' | 'privacy' | 'about';
+export type SettingsRow = 'funding' | 'research';
+
+/** Where the settings show «Research». */
+export interface ResearchRowView {
+  readonly block: SettingsBlock;
+  /** The row right before it in its block, if it is one the scenarios name. */
+  readonly after: SettingsRow | undefined;
+}
+
+/** The summary of the game consent, as the screen shows it before the person chooses to read everything. */
+export interface ConsentSummaryView {
+  /** The points it sums up, by their key, in their order. */
+  readonly points: readonly string[];
+  /** Whether the checkboxes are in sight without scrolling. */
+  readonly checkboxesInSight: boolean;
+}
 
 /** A device a scenario of the first access brings in, by where it is and what its browser sends. */
 export interface DeviceOptions {
@@ -805,7 +856,7 @@ export interface GameDriver {
   /** A device of `user` that has never used TheLever. */
   newDevice(user: string, options: DeviceOptions): Promise<void>;
   /** `user` opens the app on their device, or the invitation link to the room of the scenario. */
-  openApp(user: string, from?: 'invitation'): Promise<void>;
+  openApp(user: string, from?: AppEntrance): Promise<void>;
   /** `user` declares an age: the year of birth and, if asked, the month that makes it that age. */
   declareAge(user: string, age: number): Promise<void>;
   /** `user` chooses a year of birth and goes on, without the month. */
@@ -841,6 +892,75 @@ export interface GameDriver {
   publishVersionThatAsksAgain(document: LegalDocument): Promise<void>;
   /** What the app keeps of the first access of `user`, by its fields. Only in the application. */
   keptFirstAccessOf(user: string): Promise<Readonly<Record<string, unknown>>>;
+
+  // The research question. Every player a scenario brings in answered it with nothing given and
+  // saw its reminder, unless the scenario says otherwise.
+  /**
+   * `user` finishes the first access as an adult in the EEA without the research question, as who
+   * finished it before the question was asked.
+   */
+  finishFirstAccessBeforeTheResearchQuestion(user: string): Promise<void>;
+  /** `user` finished the first access in the EEA at `age`, under 18, and has turned 18 since. */
+  cameOfAgeAfterTheFirstAccess(user: string, age: number): Promise<void>;
+  /**
+   * `user` answers the research question they have open, after the cookies, on the home, from the
+   * reminder or in the settings: they leave ticked what they give and nothing else, and continue.
+   * Withdrawing asks to confirm, and they do.
+   */
+  answerResearchQuestion(user: string, given: readonly DatasetConsent[]): Promise<void>;
+  /** `user` sends the room server an answer no screen lets them give. Only in the application. */
+  sendResearchAnswer(user: string, given: readonly DatasetConsent[]): Promise<void>;
+  /** The research question `user` has open, if any. */
+  researchQuestionSeenBy(user: string): Promise<ResearchQuestionView | undefined>;
+  /** `user` ticks or unticks a consent of the research question they have open. Only on the device. */
+  tickOnTheResearchQuestion(user: string, consent: DatasetConsent, ticked: boolean): Promise<void>;
+  /**
+   * `user` opens everything a consent of the research question implies: the points it tells, by
+   * their key, in their order. Only on the device.
+   */
+  allAConsentImpliesReadBy(user: string, consent: DatasetConsent): Promise<readonly string[]>;
+  /** The version of each dataset consent the room server keeps as given by `user`. */
+  datasetConsentsOf(user: string): Promise<Readonly<Partial<Record<DatasetConsent, number>>>>;
+  /** The version of each dataset consent published now. */
+  currentDatasetConsentVersions(): Promise<Readonly<Record<DatasetConsent, number>>>;
+  /** The research id of `user`, if they have one now. Only in the application. */
+  researchIdOf(user: string): Promise<string | undefined>;
+  /** `user` opens «Research» in the settings. */
+  openResearchInTheSettings(user: string): Promise<void>;
+  /** `user`, who withdrew the game consent, opens «Research» on the screen that asks for it again. */
+  openResearchWhereTheGameConsentIsAsked(user: string): Promise<void>;
+  /** A Given: `user` answered the research question before, giving `given` and nothing else. */
+  gaveDatasetConsents(user: string, given: readonly DatasetConsent[]): Promise<void>;
+  /** A Given: `user` is an adult the research question was never asked, nor reminded of. */
+  adultNeverAskedTheResearchQuestion(user: string): Promise<void>;
+  /** A Given: the end of an earlier game already showed `user` the reminder of the research consent. */
+  alreadyRemindedOfTheResearchConsent(user: string): Promise<void>;
+  /** The reminder of the research consent the end of the game shows `user`, if any. */
+  researchReminderSeenBy(user: string): Promise<ResearchReminderView | undefined>;
+  /** `user` opens the research question from its reminder at the end of the game. */
+  openResearchReminder(user: string): Promise<void>;
+  /** `user` closes the reminder of the research consent at the end of the game. */
+  closeResearchReminder(user: string): Promise<void>;
+  /** Where the settings `user` has open show «Research», if they do. Only on the device. */
+  researchRowSeenBy(user: string): Promise<ResearchRowView | undefined>;
+  /**
+   * `user` opens «Your permissions» in the settings: what it lets them decide on, in its order.
+   * Only on the device.
+   */
+  permissionsSeenBy(
+    user: string,
+  ): Promise<readonly ('game-consent' | 'product-analytics' | DatasetConsent)[]>;
+  /** The summary of the game consent `user` is asked for. Only on the device. */
+  consentSummaryShownTo(user: string): Promise<ConsentSummaryView>;
+  /** `user` chooses to read everything of the game consent they are asked for. Only on the device. */
+  readAllOfTheGameConsent(user: string): Promise<void>;
+  /**
+   * `user` taps the button of the game consent with a checkbox still to tick: whether the
+   * checkboxes end in sight, and what the button says is missing. Only on the device.
+   */
+  tapTheGameConsentButton(
+    user: string,
+  ): Promise<{ readonly checkboxesInSight: boolean; readonly saysWhatIsMissing: boolean }>;
 
   // The first access on the device only (@screen).
 
@@ -1283,6 +1403,23 @@ export interface GameDriver {
   letTimePass(seconds: number): Promise<void>;
   /** The scheduled job deletes the closed rooms, as it does every hour. Only in the application. */
   deleteClosedRooms(): Promise<void>;
+  /** A Given: the next time the scheduled job tries to delete a room, it cannot. Only in the application. */
+  theNextDeletionOfARoomFails(): Promise<void>;
+  /**
+   * Everything the scheduled job does every hour with what was played: it closes and deletes what
+   * is due, takes it to the dataset and takes out who withdrew. Only in the application.
+   */
+  runTheHourlyJob(): Promise<void>;
+  /** `user` plays a game to its end in a room of their own, which closes. Only in the application. */
+  playAGameInARoomThatCloses(user: string): Promise<void>;
+  /** Everything in the research dataset, in the order it entered. Only in the application. */
+  dataset(): Promise<readonly ResearchEvent[]>;
+  /** What stands for `user` outside the dataset: identifiers, nickname and avatar. Only in the application. */
+  whatNames(user: string): Promise<readonly string[]>;
+  /** The identifiers of the room and the sent game of the scenario. Only in the application. */
+  whatOpensWhatWasPlayed(): Promise<readonly string[]>;
+  /** Every answer the consent counters counted. Only in the application. */
+  consentCounts(): Promise<readonly ConsentCount[]>;
   /** Whether anything of the room of the scenario or of its games is kept. Only in the application. */
   isGameDataKept(): Promise<boolean>;
   /** The time for the dilemma of the round runs out, and every device notices. */
@@ -2330,6 +2467,8 @@ export interface GameDriver {
       readonly ambience?: DailyAmbience;
     },
   ): Promise<void>;
+  /** `user` votes today's classic dilemma alone from its link. Only in the application. */
+  voteTheDailyDilemmaFromItsLink(user: string): Promise<void>;
   /** `user` tries to vote today's classic dilemma from the home. */
   tryToVoteTheDailyDilemma(user: string): Promise<void>;
   /** The result of today's classic dilemma `user` sees once voted; none before. */
@@ -2987,8 +3126,10 @@ export interface WorldResultView {
 /** How TheLever is funded, as the settings of the app tell it. */
 export interface FundingView {
   readonly ads: boolean;
-  /** That permission to use the games for research may be asked later, optionally and explicitly. */
-  readonly researchLater: boolean;
+  /** That the games of who gives the research consent are used for research. */
+  readonly research: boolean;
+  /** That the data of who gives the commercial licence consent are licensed to companies that pay. */
+  readonly licence: boolean;
   /** That one can donate, and that it gives no advantage in the game. */
   readonly donationWithoutAdvantage: boolean;
   /** Where the way to donate leads, outside the app. */
