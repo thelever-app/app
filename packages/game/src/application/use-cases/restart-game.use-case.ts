@@ -1,5 +1,6 @@
 import { NotHostError } from '../../domain/errors/not-host.error.ts';
 import { PlayerNotInRoomError } from '../../domain/errors/player-not-in-room.error.ts';
+import type { Clock } from '../../domain/ports/clock.port.ts';
 import type { GameRepository } from '../ports/game-repository.port.ts';
 import type { PlayerNotifier } from '../ports/player-notifier.port.ts';
 import type { RoomRepository } from '../ports/room-repository.port.ts';
@@ -21,15 +22,18 @@ export class RestartGameUseCase {
   readonly #roomRepository: RoomRepository;
   readonly #gameRepository: GameRepository;
   readonly #notifier: PlayerNotifier;
+  readonly #clock: Clock;
 
   constructor(
     roomRepository: RoomRepository,
     gameRepository: GameRepository,
     notifier: PlayerNotifier,
+    clock: Clock,
   ) {
     this.#roomRepository = roomRepository;
     this.#gameRepository = gameRepository;
     this.#notifier = notifier;
+    this.#clock = clock;
   }
 
   async execute({ roomId, playerId }: RestartGameInput): Promise<void> {
@@ -41,7 +45,7 @@ export class RestartGameUseCase {
     if (!room.hasPlayer(playerId)) throw new PlayerNotInRoomError(playerId);
     if (room.host.id !== playerId) throw new NotHostError(playerId);
 
-    game.stop(playerId);
+    game.stop(playerId, this.#clock.now());
     room.startRematch(playerId, {
       dilemmaIds: game.revealedDilemmaIds,
       playerIds: game.playerIds,

@@ -168,6 +168,33 @@ describe('Room, closing', () => {
     });
   });
 
+  describe('leaving a room that had already closed', () => {
+    it('should not close it again when the last one leaves the game later', () => {
+      // Arrange
+      const room = roomInGame();
+      for (const playerId of PLAYERS) {
+        room.disconnect(playerId, `${playerId}Connection`, minutesLater(20));
+      }
+
+      // Act
+      for (const playerId of PLAYERS) room.leave(playerId, PLAYERS, minutesLater(600));
+
+      // Assert
+      expect(room.closesAt).toEqual(minutesLater(35));
+    });
+
+    it('should not close it again when the last one leaves the lobby later', () => {
+      // Arrange
+      const room = roomOfTwo();
+
+      // Act
+      for (const playerId of PLAYERS) room.leave(playerId, [], minutesLater(600));
+
+      // Assert
+      expect(room.closesAt).toEqual(minutesLater(15));
+    });
+  });
+
   describe('closing connections late', () => {
     it('should count from the latest connection that closed, also one that closed while another was still open', () => {
       // Arrange: Luis leaves at 40 while the connection of Ana, through an instance that died at 30, is still open.

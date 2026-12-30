@@ -655,3 +655,14 @@ export {
   type AnyDilemmaInPlay,
   AnyDilemmaInPlayUseCase,
 } from './application/use-cases/any-dilemma-in-play.use-case.ts';
+export type {
+  AnswerOfPlayedGame,
+  DilemmaOfPlayedGame,
+  PlayedGame,
+  PlayerOfPlayedGame,
+} from './application/played-game.ts';
+export type {
+  PlayedLeagueDays,
+  PlayedRooms,
+  PlayedSentGames,
+} from './application/ports/played-games.port.ts';

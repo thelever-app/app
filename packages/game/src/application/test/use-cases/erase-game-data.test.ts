@@ -79,6 +79,29 @@ describe('EraseGameDataUseCase', () => {
     expect(await roomRepository.findIdsWith('TestMartaIdentity')).toEqual([]);
   });
 
+  it('should reveal nothing in a room that had already closed', async () => {
+    // Arrange
+    const notifier = new InMemoryPlayerNotifier();
+    const playing = await gameInDecisionPhase(notifier, 'nominal');
+    const { roomRepository, gameRepository, gameId, roomId, clock } = playing;
+    clock.advance(60 * 60 * 1000);
+    const closedAt = (await roomRepository.findById(roomId))?.closesAt;
+    const erase = new EraseGameDataUseCase(
+      roomRepository,
+      gameRepository,
+      notifier,
+      clock,
+      new SequentialRandomness(),
+    );
+
+    // Act
+    await erase.execute('TestMartaIdentity');
+
+    // Assert
+    expect((await gameRepository.findById(gameId))?.isInDecisionPhase).toBe(true);
+    expect((await roomRepository.findById(roomId))?.closesAt).toEqual(closedAt);
+  });
+
   it('should forget that a room expelled the identity', async () => {
     // Arrange
     const lobby = await lobbyOfThree();

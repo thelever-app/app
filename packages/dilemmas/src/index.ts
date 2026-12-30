@@ -95,6 +95,7 @@ export type {
   WorldResultRepository,
 } from './application/ports/world-result-repository.port.ts';
 export {
+  type VoteAloneOutput,
   VoteAloneUseCase,
   type VoteAloneInput,
 } from './application/use-cases/vote-alone.use-case.ts';

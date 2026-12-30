@@ -611,7 +611,7 @@ export function describeGameRepositoryContract(
         // Arrange
         const { games, room, game } = await arrange();
         start(game, room);
-        game.stop('TestAnaId');
+        game.stop('TestAnaId', new Date(STARTED_AT.getTime() + MINUTE));
         await games.save(game);
 
         // Act

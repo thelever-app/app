@@ -154,6 +154,25 @@ describe('Room, the game for tomorrow', () => {
     expect(nicknamesFor(room, 'Luis')).toEqual(['Luis', 'Ana']);
   });
 
+  it('should not have who was expelled once the game started without them, though it knows who they were', () => {
+    // Arrange
+    const room = roomPlaying();
+    room.startRematch('Ana', GAME);
+    room.expel('Ana', 'Marta');
+    room.startGame('Ana', 'TestOtherGameId');
+
+    // Act
+    const restored = Room.restore(room.toSnapshot());
+    restored.startRematch('Ana', { ...GAME, playerIds: ['Ana', 'Luis'] });
+
+    // Assert
+    expect(nicknamesFor(restored, 'Luis')).toEqual(['Luis', 'Ana']);
+    expect(restored.whoWas('Marta')).toEqual({
+      identity: 'TestMartaIdentity',
+      underEighteen: false,
+    });
+  });
+
   it('should not have who deleted their data, in the room or gone from it', () => {
     // Arrange
     const inTheRoom = roomPlaying();
@@ -253,5 +272,58 @@ describe('Room, the game for tomorrow', () => {
     expect(restored.toSnapshot()).toEqual(room.toSnapshot());
     expect(restored.gameForTomorrowId).toBe('TestSentGameId');
     expect(nicknamesFor(restored, 'Luis')).toEqual(['Luis', 'Ana', 'Marta']);
+  });
+});
+
+describe('Room, who played its games before', () => {
+  it('should keep which player was who left before a rematch', () => {
+    // Act
+    const room = rematchWithoutMarta();
+
+    // Assert
+    const marta = room
+      .toSnapshot()
+      .pastPlayers.find(({ identity }) => identity === 'TestMartaIdentity');
+    expect(marta?.playerIds).toEqual(['Marta']);
+  });
+
+  it('should keep both players of who left and came back in as another one', () => {
+    // Arrange
+    const room = rematchWithoutMarta();
+    room.join(
+      {
+        underEighteen: false,
+        nickname: 'Marta',
+        identity: 'TestMartaIdentity',
+        avatar: room.suggestAvatar(new FixedRandomness()),
+      },
+      new FixedIdGenerator('MartaAgain'),
+      NOW,
+    );
+    room.startGame('Ana', 'TestOtherGameId');
+
+    // Act
+    room.startRematch('Ana', { ...GAME, playerIds: ['Ana', 'Luis', 'MartaAgain'] });
+
+    // Assert
+    const marta = room
+      .toSnapshot()
+      .pastPlayers.find(({ identity }) => identity === 'TestMartaIdentity');
+    expect(marta?.playerIds).toEqual(['Marta', 'MartaAgain']);
+  });
+
+  it('should be of the account, with its players, once the device signs in', () => {
+    // Arrange
+    const room = rematchWithoutMarta();
+
+    // Act
+    room.relink('TestMartaIdentity', 'TestAccountIdentity');
+
+    // Assert
+    const { pastPlayers } = room.toSnapshot();
+    expect(pastPlayers.map(({ identity }) => identity)).not.toContain('TestMartaIdentity');
+    expect(
+      pastPlayers.find(({ identity }) => identity === 'TestAccountIdentity')?.playerIds,
+    ).toEqual(['Marta']);
   });
 });

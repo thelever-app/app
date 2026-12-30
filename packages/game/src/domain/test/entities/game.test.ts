@@ -605,6 +605,9 @@ describe('Game', () => {
         readyToMoveOn: [],
         reactions: [],
         timesSpent: [],
+        reveals: [],
+        startedAt: AT,
+        endedAt: null,
         peopleInTheGap: [],
         players: [
           {

@@ -72,6 +72,12 @@ export const MAXIMUM_PLAYERS = 50;
 /** How long a room stays open with no player connected (glossary, «Cerrar la sala»). */
 export const CLOSES_WITH_NOBODY_CONNECTED_AFTER_MS = 15 * 60 * 1000;
 
+/**
+ * How long the game data of a room are kept once it closes. An hour short of a day, because the
+ * job that deletes them passes every hour: so none lasts more than a day.
+ */
+export const ROOM_KEPT_AFTER_CLOSING_MS = 23 * 60 * 60 * 1000;
+
 export type { LobbyDilemma } from '../vos/round.vo.ts';
 
 /**
@@ -145,9 +151,13 @@ export interface RoomSnapshot {
 /** Who played a game of the room, as they were in it, whether they are still there or not. */
 export interface PastPlayerSnapshot {
   readonly identity: string;
+  /** Every player they were in the room: another each time they left and came back in. */
+  readonly playerIds: readonly string[];
   readonly nickname: string;
   readonly avatar: { readonly face: string; readonly hair: string; readonly color: string };
   readonly underEighteen: boolean;
+  /** Whether they were expelled since they played, so nobody sends them the game for tomorrow. */
+  readonly expelled: boolean;
 }
 
 /** A member of the game for tomorrow: a player of the room, with a nickname nobody else has. */
@@ -158,9 +168,11 @@ export interface MemberForTomorrow {
 }
 
 interface PastPlayer {
+  readonly playerIds: ReadonlySet<string>;
   nickname: string;
   readonly avatar: AvatarVO;
   readonly underEighteen: boolean;
+  expelled: boolean;
 }
 
 /** How long a request to come back lasts without its player asking about it. */
@@ -346,9 +358,40 @@ export class Room {
    * nobody does anything. Once closed, it never opens again: it lets nobody join or connect.
    */
   isOpenAt(now: Date): boolean {
-    if (this.#closedAt) return false;
-    if (this.#connections.size > 0) return true;
-    return now.getTime() - this.#lastConnectedAt.getTime() < CLOSES_WITH_NOBODY_CONNECTED_AFTER_MS;
+    const closesAt = this.closesAt;
+    return closesAt === null || (this.#closedAt === null && now < closesAt);
+  }
+
+  /**
+   * When it closed, or closes if nobody connects before then; null while anyone is connected, as
+   * nothing closes it meanwhile.
+   */
+  get closesAt(): Date | null {
+    if (this.#closedAt) return new Date(this.#closedAt);
+    if (this.#connections.size > 0) return null;
+    return new Date(this.#lastConnectedAt.getTime() + CLOSES_WITH_NOBODY_CONNECTED_AFTER_MS);
+  }
+
+  /** Whether its game data have been kept as long as they are once it closes. */
+  isDueForDeletionAt(now: Date): boolean {
+    const closesAt = this.closesAt;
+    return closesAt !== null && now.getTime() >= closesAt.getTime() + ROOM_KEPT_AFTER_CLOSING_MS;
+  }
+
+  /**
+   * Who is behind a player of any game of the room, whether they are still in it or not; null once
+   * nobody is, and for a player it no longer keeps.
+   */
+  whoWas(playerId: string): { readonly identity: string; readonly underEighteen: boolean } | null {
+    const player = this.#players.find(({ id }) => id === playerId);
+    if (player) {
+      const { identity, underEighteen, forgotten } = player;
+      return forgotten ? null : { identity, underEighteen };
+    }
+    for (const [identity, { playerIds, underEighteen }] of this.#pastPlayers) {
+      if (playerIds.has(playerId)) return { identity, underEighteen };
+    }
+    return null;
   }
 
   /** Without a game in progress, the room is in the lobby. */
@@ -487,7 +530,11 @@ export class Room {
     const past = this.#pastPlayers.get(from);
     if (past) {
       this.#pastPlayers.delete(from);
-      if (!this.#pastPlayers.has(into)) this.#pastPlayers.set(into, past);
+      const already = this.#pastPlayers.get(into);
+      this.#pastPlayers.set(into, {
+        ...(already ?? past),
+        playerIds: new Set([...(already?.playerIds ?? []), ...past.playerIds]),
+      });
     }
     if (player) {
       player.relink(into);
@@ -713,7 +760,8 @@ export class Room {
 
     this.#players.splice(this.#players.indexOf(player), 1);
     this.#connections.delete(playerId);
-    this.#pastPlayers.delete(player.identity);
+    const past = this.#pastPlayers.get(player.identity);
+    if (past) past.expelled = true;
     this.#chosenDilemmas = this.#chosenDilemmas.map((chosen) =>
       chosen.playerId === playerId ? { ...chosen, playerId: null } : chosen,
     );
@@ -913,7 +961,14 @@ export class Room {
       // Who joined once the game had ended has not played: gone from the lobby, nothing is kept.
       if (player.forgotten || !game.playerIds.includes(player.id)) continue;
       const { identity, nickname, avatar, underEighteen } = player;
-      this.#pastPlayers.set(identity, { nickname, avatar, underEighteen });
+      const before = this.#pastPlayers.get(identity)?.playerIds ?? [];
+      this.#pastPlayers.set(identity, {
+        playerIds: new Set([...before, player.id]),
+        nickname,
+        avatar,
+        underEighteen,
+        expelled: false,
+      });
     }
     if (this.#leftPlayerIds.has(this.#hostId)) {
       const staying = this.#players.find(({ id }) => !this.#leftPlayerIds.has(id));
@@ -946,7 +1001,9 @@ export class Room {
     const sender = this.#player(playerId);
     const here = this.#players.filter((player) => player !== sender && !player.forgotten);
     const identities = new Set(this.#players.map(({ identity }) => identity));
-    const gone = [...this.#pastPlayers].filter(([identity]) => !identities.has(identity));
+    const gone = [...this.#pastPlayers].filter(
+      ([identity, { expelled }]) => !identities.has(identity) && !expelled,
+    );
     const group = [
       ...[sender, ...here].map(({ identity, nickname, avatar, underEighteen }) => ({
         identity,
@@ -1021,7 +1078,7 @@ export class Room {
       this.#connectionClosed(at);
       this.#changeConnection(playerId, false);
     }
-    if (this.#leftPlayerIds.size === this.#players.length) this.#closedAt = new Date(at);
+    if (this.#leftPlayerIds.size === this.#players.length) this.#close(at);
     this.#version += 1;
     this.#events.push(new PlayerLeftEvent(this.id, playerId, true, this.#version));
     if (playerId === this.#hostId) this.#passHostOnFor(playerId, gamePlayerIds);
@@ -1038,7 +1095,7 @@ export class Room {
     if (this.#connections.delete(player.id)) this.#connectionClosed(at);
     const successor = this.#players.find(({ id }) => id !== player.id);
     if (!successor) {
-      this.#closedAt = new Date(at);
+      this.#close(at);
       this.#playerLeft(player.id);
       return;
     }
@@ -1049,6 +1106,15 @@ export class Room {
     if (player.id === this.#hostId) this.#changeHost(successor.id);
     if (player.id === this.#absentHostId) this.#absentHostId = null;
     this.#playerLeft(player.id);
+  }
+
+  /**
+   * The last one left. A room that had already closed, with nobody connected, closed then: leaving
+   * it later, as deleting their data makes a player do, does not keep its game data any longer.
+   */
+  #close(at: Date): void {
+    const closesAt = this.closesAt;
+    this.#closedAt = closesAt !== null && closesAt < at ? closesAt : new Date(at);
   }
 
   /** Who left on purpose: their connections close, and the others see the room without them. */
@@ -1125,11 +1191,13 @@ export class Room {
       leftPlayerIds: [...this.#leftPlayerIds],
       playedDilemmaIds: this.playedDilemmaIds,
       pastPlayers: [...this.#pastPlayers].map(
-        ([identity, { nickname, avatar, underEighteen }]) => ({
+        ([identity, { playerIds, nickname, avatar, underEighteen, expelled }]) => ({
           identity,
+          playerIds: [...playerIds],
           nickname,
           avatar: { face: avatar.face, hair: avatar.hair, color: avatar.color },
           underEighteen,
+          expelled,
         }),
       ),
       gameForTomorrowId: this.gameForTomorrowId,
@@ -1165,11 +1233,11 @@ export class Room {
     room.#absentHostId = snapshot.absentHostId;
     for (const playerId of snapshot.leftPlayerIds) room.#leftPlayerIds.add(playerId);
     for (const dilemmaId of snapshot.playedDilemmaIds) room.#playedDilemmaIds.add(dilemmaId);
-    for (const { identity, nickname, avatar, underEighteen } of snapshot.pastPlayers) {
+    for (const { identity, playerIds, avatar, ...past } of snapshot.pastPlayers) {
       room.#pastPlayers.set(identity, {
-        nickname,
+        ...past,
+        playerIds: new Set(playerIds),
         avatar: new AvatarVO(avatar.face, avatar.hair, avatar.color),
-        underEighteen,
       });
     }
     room.#gameForTomorrowId =
