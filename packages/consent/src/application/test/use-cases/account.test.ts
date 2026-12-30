@@ -207,6 +207,29 @@ describe('CopyResearchConsentUseCase', () => {
     );
   });
 
+  it('should keep what the new device withdrew when signing out is tried again', async () => {
+    // Arrange
+    const { copyResearch, researchConsents } = setUp();
+    const account = ResearchConsent.unanswered('uid-account');
+    account.giveResearch(1, 'research-id-of-the-account', CURRENT, ACCOUNT_OBJECTED);
+    account.answer(ACCOUNT_OBJECTED);
+    await researchConsents.save(account);
+    await copyResearch.execute({ from: 'uid-account', to: 'uid-phone' });
+    const device = await researchConsents.findByIdentity('uid-phone');
+    device.withdrawResearch(SIGNED_IN);
+    await researchConsents.save(device);
+
+    // Act
+    await copyResearch.execute({ from: 'uid-account', to: 'uid-phone' });
+
+    // Assert
+    const kept = await researchConsents.findByIdentity('uid-phone');
+    expect(kept.versionOf('research')).toBeUndefined();
+    expect(kept.toSnapshot().retiredResearchIds).toEqual([
+      { researchId: 'research-id-of-the-device', retiredAt: SIGNED_IN },
+    ]);
+  });
+
   it('should leave the new device still to ask when the account was never asked', async () => {
     // Arrange
     const { copyResearch, researchConsents } = setUp();

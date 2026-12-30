@@ -25,6 +25,11 @@ export interface AnswerResearchQuestionInput {
   readonly research: boolean;
   /** Whether the checkbox of the commercial licence consent was ticked when continuing. */
   readonly commercialLicence: boolean;
+  /**
+   * The consents the checkboxes showed as given: only what the person ticked or unticked gives or
+   * withdraws, also when it was changed meanwhile on another device.
+   */
+  readonly shownAsGiven: readonly DatasetConsent[];
   /** The version of each text the app showed, which has to be the current one to give it. */
   readonly shown: DatasetConsentVersions;
   readonly moment: ConsentMoment;
@@ -35,9 +40,9 @@ export interface AnswerResearchQuestionInput {
 }
 
 /**
- * An adult continues from the research question with its checkboxes as they are: what is ticked
- * and was not given is given. Withdrawing is only done from the settings, where the checkboxes show
- * what stands: there, what is not ticked and was given is withdrawn, which the deletion log keeps
+ * An adult continues from the research question with its checkboxes as they are: what they ticked
+ * is given. Withdrawing is only done from the settings, where the checkboxes show
+ * what stands: there, what they unticked is withdrawn, which the deletion log keeps
  * so that a restored backup does not bring it back. The commercial licence consent is never taken
  * from a browser that sends Global Privacy Control; one given before stands until it is withdrawn.
  * Each answer is counted, without who gave it, unless they object to product analytics; in the
@@ -74,20 +79,31 @@ export class AnswerResearchQuestionUseCase {
   }
 
   async execute(input: AnswerResearchQuestionInput): Promise<ResearchConsentView> {
-    const { identity, shown, moment, language } = input;
+    const { identity, shown, shownAsGiven, moment, language } = input;
     if (await this.#ages.isUnderEighteen(identity)) throw new UnderEighteenError();
     const consent = await this.#repository.findByIdentity(identity);
     const now = this.#clock.now();
     const before = givenOf(consent);
 
-    if (input.research && !before.research) {
+    const showed = (kind: DatasetConsent) => shownAsGiven.includes(kind);
+    if (input.research && !showed('research') && !before.research) {
       consent.giveResearch(shown.research, this.#researchIds.next(), this.#current, now);
     }
     if (moment === 'settings') {
-      if (!input.research) consent.withdrawResearch(now);
-      if (!input.commercialLicence) consent.withdrawCommercialLicence(now);
+      if (!input.research && showed('research')) consent.withdrawResearch(now);
+      if (!input.commercialLicence && showed('commercial-licence')) {
+        consent.withdrawCommercialLicence(now);
+      }
     }
-    if (input.commercialLicence && !input.globalPrivacyControl && !before['commercial-licence']) {
+    // Withdrawn on another device while this one showed it as given: the licence has nothing to join.
+    const withdrawnElsewhere = showed('research') && !before.research;
+    if (
+      input.commercialLicence &&
+      !showed('commercial-licence') &&
+      !withdrawnElsewhere &&
+      !input.globalPrivacyControl &&
+      !before['commercial-licence']
+    ) {
       consent.giveCommercialLicence(shown['commercial-licence'], this.#current, now);
     }
     consent.answer(now);

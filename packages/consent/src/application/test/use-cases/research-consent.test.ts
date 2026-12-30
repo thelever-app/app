@@ -51,6 +51,8 @@ function setUp({ underEighteen = false }: { underEighteen?: boolean } = {}) {
   };
 }
 
+const BOTH = ['research', 'commercial-licence'] as const;
+
 function answerOf(
   overrides: Partial<AnswerResearchQuestionInput> = {},
 ): AnswerResearchQuestionInput {
@@ -58,6 +60,7 @@ function answerOf(
     identity: 'uid-ana',
     research: false,
     commercialLicence: false,
+    shownAsGiven: [],
     shown: CURRENT,
     moment: 'first-access',
     language: 'es',
@@ -202,7 +205,7 @@ describe('AnswerResearchQuestionUseCase', () => {
     counters.counted.length = 0;
 
     // Act
-    const view = await answer.execute(answerOf({ moment: 'settings' }));
+    const view = await answer.execute(answerOf({ moment: 'settings', shownAsGiven: BOTH }));
 
     // Assert
     expect(view.researchVersion).toBeUndefined();
@@ -223,7 +226,9 @@ describe('AnswerResearchQuestionUseCase', () => {
     counters.counted.length = 0;
 
     // Act
-    const view = await answer.execute(answerOf({ research: true, moment: 'settings' }));
+    const view = await answer.execute(
+      answerOf({ research: true, moment: 'settings', shownAsGiven: BOTH }),
+    );
 
     // Assert
     expect(view.researchVersion).toBe(2);
@@ -254,7 +259,11 @@ describe('AnswerResearchQuestionUseCase', () => {
     // Arrange
     const { answer } = setUp();
     await answer.execute(answerOf({ research: true, commercialLicence: true }));
-    const inTheSettings = { moment: 'settings', globalPrivacyControl: true } as const;
+    const inTheSettings = {
+      moment: 'settings',
+      shownAsGiven: BOTH,
+      globalPrivacyControl: true,
+    } as const;
 
     // Act
     const left = await answer.execute(
@@ -273,12 +282,49 @@ describe('AnswerResearchQuestionUseCase', () => {
     await answer.execute(answerOf({ research: true, commercialLicence: true }));
 
     // Act
-    await answer.execute(answerOf({ research: true, moment: 'settings' }));
-    await answer.execute(answerOf({ moment: 'settings' }));
+    await answer.execute(answerOf({ research: true, moment: 'settings', shownAsGiven: BOTH }));
+    await answer.execute(answerOf({ moment: 'settings', shownAsGiven: ['research'] }));
     await answer.execute(answerOf({ moment: 'settings' }));
 
     // Assert
     expect(withdrawalsLogged).toEqual(['uid-ana commercial-licence', 'uid-ana research']);
+  });
+
+  it('should leave what was given on another device while the settings showed it as not given', async () => {
+    // Arrange
+    const { answer, withdrawalsLogged } = setUp();
+    await answer.execute(answerOf({ research: true, commercialLicence: true }));
+
+    // Act
+    const view = await answer.execute(answerOf({ moment: 'settings', shownAsGiven: [] }));
+
+    // Assert
+    expect(view.researchVersion).toBe(2);
+    expect(view.commercialLicenceVersion).toBe(1);
+    expect(withdrawalsLogged).toEqual([]);
+  });
+
+  it('should not bring back what was withdrawn on another device while the settings showed it as given', async () => {
+    // Arrange
+    const { answer, counters } = setUp();
+    await answer.execute(answerOf({ research: true }));
+    await answer.execute(answerOf({ moment: 'settings', shownAsGiven: ['research'] }));
+    counters.counted.length = 0;
+
+    // Act: the licence ticked on the screen that still showed the research consent.
+    const view = await answer.execute(
+      answerOf({
+        research: true,
+        commercialLicence: true,
+        moment: 'settings',
+        shownAsGiven: ['research'],
+      }),
+    );
+
+    // Assert
+    expect(view.researchVersion).toBeUndefined();
+    expect(view.commercialLicenceVersion).toBeUndefined();
+    expect(counters.counted).toEqual([]);
   });
 
   it('should count nothing in the settings when nothing changes', async () => {
@@ -288,7 +334,9 @@ describe('AnswerResearchQuestionUseCase', () => {
     counters.counted.length = 0;
 
     // Act
-    await answer.execute(answerOf({ research: true, moment: 'settings' }));
+    await answer.execute(
+      answerOf({ research: true, moment: 'settings', shownAsGiven: ['research'] }),
+    );
 
     // Assert
     expect(counters.counted).toEqual([]);
@@ -298,7 +346,7 @@ describe('AnswerResearchQuestionUseCase', () => {
     // Arrange
     const { answer, repository } = setUp();
     await answer.execute(answerOf({ research: true }));
-    await answer.execute(answerOf({ moment: 'settings' }));
+    await answer.execute(answerOf({ moment: 'settings', shownAsGiven: ['research'] }));
 
     // Act
     await answer.execute(answerOf({ research: true, moment: 'settings' }));
