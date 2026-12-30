@@ -1,4 +1,10 @@
-import type { ConsentView, LegalDocument } from '@thelever-app/consent/published';
+import type {
+  ConsentView,
+  DatasetConsent,
+  DatasetConsentVersions,
+  LegalDocument,
+  ResearchConsentView,
+} from '@thelever-app/consent/published';
 import type { FirstAccessView, Region } from '@thelever-app/identity/published';
 
 /**
@@ -7,6 +13,18 @@ import type { FirstAccessView, Region } from '@thelever-app/identity/published';
  */
 export type FirstAccessStep =
   'blocked-country' | 'age' | 'under-minimum-age' | 'documents' | 'done';
+
+/** What an adult answered to the research question, which never stops them from playing. */
+export interface ResearchStatus {
+  /** The consents that stand. */
+  readonly given: readonly DatasetConsent[];
+  /** Whether the research question was answered, so the app does not ask it again. */
+  readonly answered: boolean;
+  /** Whether the reminder is still to show at the end of a game. */
+  readonly reminderDue: boolean;
+  /** The version of each text the app has to show. */
+  readonly current: DatasetConsentVersions;
+}
 
 export interface FirstAccessStatus {
   readonly region: Region;
@@ -20,10 +38,16 @@ export interface FirstAccessStatus {
   readonly underEighteen: boolean;
   /** The earliest year of birth for which declaring the age also asks for the month. */
   readonly monthOfBirthAskedFrom: number;
+  /** None for who is under 18, or has not declared their age: they are not asked. */
+  readonly research: ResearchStatus | null;
 }
 
-/** The step of Identity first; past it, the documents. */
-export function statusOf(identity: FirstAccessView, consent: ConsentView): FirstAccessStatus {
+/** The step of Identity first; past it, the documents. The research question stops nobody. */
+export function statusOf(
+  identity: FirstAccessView,
+  consent: ConsentView,
+  research: ResearchConsentView,
+): FirstAccessStatus {
   const { region, underEighteen, monthOfBirthAskedFrom } = identity;
   const step =
     identity.step !== 'done' ? identity.step : consent.pending.length > 0 ? 'documents' : 'done';
@@ -35,5 +59,18 @@ export function statusOf(identity: FirstAccessView, consent: ConsentView): First
     current: consent.current,
     underEighteen,
     monthOfBirthAskedFrom,
+    research: underEighteen ? null : researchStatusOf(research),
+  };
+}
+
+function researchStatusOf(research: ResearchConsentView): ResearchStatus {
+  const given: DatasetConsent[] = [];
+  if (research.researchVersion !== undefined) given.push('research');
+  if (research.commercialLicenceVersion !== undefined) given.push('commercial-licence');
+  return {
+    given,
+    answered: research.answered,
+    reminderDue: research.reminderDue,
+    current: research.current,
   };
 }

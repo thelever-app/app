@@ -13,7 +13,8 @@
     "./consent": "./src/consent/index.ts",
     "./analytics": "./src/analytics/index.ts",
     "./identity": "./src/identity/index.ts",
-    "./dilemmas": "./src/dilemmas/index.ts"
+    "./dilemmas": "./src/dilemmas/index.ts",
+    "./research": "./src/research/index.ts"
   },
   "dependencies": {
     "@thelever-app/analytics": "workspace:*",
@@ -22,7 +23,8 @@
     "@thelever-app/feedback": "workspace:*",
     "@thelever-app/game": "workspace:*",
     "@thelever-app/identity": "workspace:*",
-    "@thelever-app/moderation": "workspace:*"
+    "@thelever-app/moderation": "workspace:*",
+    "@thelever-app/research": "workspace:*"
   },
   "devDependencies": {
     "@thelever-app/config": "workspace:*"

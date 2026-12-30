@@ -9,12 +9,16 @@ import {
   AcceptDocumentUseCase,
   EraseConsentDataUseCase,
   ExportConsentDataUseCase,
+  ListResearchIdsUseCase,
   ObjectsToAnalyticsUseCase,
   type PublishedVersions,
+  ResearchConsent,
+  WithdrawDatasetConsentAgainUseCase,
 } from '@thelever-app/consent';
 import {
   InMemoryAcceptanceRepository,
   InMemoryAnalyticsObjectionRepository,
+  InMemoryResearchConsentRepository,
 } from '@thelever-app/consent/in-memory';
 import { EraseDilemmasDataUseCase, ExportDilemmasDataUseCase } from '@thelever-app/dilemmas';
 import {
@@ -64,16 +68,20 @@ import {
   InMemoryModerationNoticeRepository,
   InMemoryOutbox,
 } from '@thelever-app/moderation/in-memory';
+import { ExportResearchRecordsUseCase, type ResearchEvent } from '@thelever-app/research';
+import { InMemoryResearchRecords } from '@thelever-app/research/in-memory';
 import { describe, expect, it } from 'vitest';
 import { AnalyticsUsage } from '../../game/analytics-usage.ts';
 import {
   analyticsPersonalData,
   consentPersonalData,
+  datasetConsentsOfIdentity,
   dilemmasPersonalData,
   feedbackPersonalData,
   GameDataOfIdentityInGame,
   gamePersonalData,
   moderationPersonalData,
+  researchPersonalData,
 } from '../personal-data-stores.ts';
 
 const PUBLISHED: PublishedVersions = [
@@ -82,12 +90,32 @@ const PUBLISHED: PublishedVersions = [
 ];
 const AT = new Date('2026-11-23T10:00:00Z');
 
+const ANA_RESEARCH_ID = '11111111-1111-4111-8111-111111111111';
+const LUIS_RESEARCH_ID = '22222222-2222-4222-8222-222222222222';
+
+function votedAloneBy(researchId: string): ResearchEvent {
+  return {
+    kind: 'dilemma-voted-alone',
+    schemaVersion: '1.0.0',
+    date: '2026-12-30',
+    partOfDay: 'evening',
+    researchId,
+    consent: { whenPlaying: 1, onEntering: 1 },
+    dilemma: { id: 'TestDilemma', version: 1 },
+    option: 0,
+    language: 'es',
+    votedFrom: 'catalog',
+    worldPrediction: null,
+  };
+}
+
 function setUp() {
   const clock = new ManualClock(AT);
   let next = 0;
   const ids = { generate: () => `00000000-0000-4000-8000-${String(++next).padStart(12, '0')}` };
   const firstAccesses = new InMemoryFirstAccessRepository();
   const acceptances = new InMemoryAcceptanceRepository();
+  const researchConsents = new InMemoryResearchConsentRepository();
   const objections = new InMemoryAnalyticsObjectionRepository();
   const worldResults = new InMemoryWorldResultRepository();
   const likes = new InMemoryDilemmaLikes();
@@ -109,8 +137,8 @@ function setUp() {
   const stores = [
     new FirstAccessPersonalData(firstAccesses),
     consentPersonalData(
-      new ExportConsentDataUseCase(acceptances, objections),
-      new EraseConsentDataUseCase(objections),
+      new ExportConsentDataUseCase(acceptances, objections, researchConsents),
+      new EraseConsentDataUseCase(objections, researchConsents, clock),
     ),
     dilemmasPersonalData(
       new ExportDilemmasDataUseCase(
@@ -174,6 +202,7 @@ function setUp() {
       new GameDataOfIdentityInGame(eraseGameData),
       clock,
       accounts,
+      datasetConsentsOfIdentity(new WithdrawDatasetConsentAgainUseCase(researchConsents)),
     ),
     exportData: new ExportPersonalDataUseCase(stores, accounts),
   };
@@ -226,6 +255,55 @@ async function anaPlayed(ports: ReturnType<typeof setUp>): Promise<void> {
     webVersion: null,
   });
 }
+
+describe('researchPersonalData', () => {
+  async function arrange() {
+    const consents = new InMemoryResearchConsentRepository();
+    const consent = ResearchConsent.unanswered('uid-ana');
+    consent.giveResearch(1, ANA_RESEARCH_ID, { research: 1, 'commercial-licence': 1 }, AT);
+    await consents.save(consent);
+    const records = new InMemoryResearchRecords();
+    await records.add([
+      { event: votedAloneBy(ANA_RESEARCH_ID), enteredOn: '2026-12-30' },
+      { event: votedAloneBy(LUIS_RESEARCH_ID), enteredOn: '2026-12-30' },
+    ]);
+    const store = researchPersonalData(
+      new ListResearchIdsUseCase(consents),
+      new ExportResearchRecordsUseCase(records),
+    );
+    return { consents, records, store };
+  }
+
+  it('should copy the research records of the player and of nobody else', async () => {
+    // Arrange
+    const { store } = await arrange();
+
+    // Act
+    const exported = await store.export('uid-ana');
+
+    // Assert
+    expect(exported).toEqual([votedAloneBy(ANA_RESEARCH_ID)]);
+  });
+
+  it('should copy those of a research id withdrawn while they are still kept', async () => {
+    // Arrange
+    const { consents, store } = await arrange();
+    const consent = await consents.findByIdentity('uid-ana');
+    consent.withdrawResearch(AT);
+    await consents.save(consent);
+
+    // Act & Assert
+    await expect(store.export('uid-ana')).resolves.toEqual([votedAloneBy(ANA_RESEARCH_ID)]);
+  });
+
+  it('should have no section for who has no research records', async () => {
+    // Arrange
+    const { store } = await arrange();
+
+    // Act & Assert
+    await expect(store.export('uid-luis')).resolves.toBeUndefined();
+  });
+});
 
 describe('the personal data stores of every context', () => {
   it('should export a section of each store that keeps something of the player', async () => {

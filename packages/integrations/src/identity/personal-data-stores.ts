@@ -1,5 +1,10 @@
 import type { EraseAnalyticsData, ExportAnalyticsData } from '@thelever-app/analytics/published';
-import type { EraseConsentData, ExportConsentData } from '@thelever-app/consent/published';
+import type {
+  EraseConsentData,
+  ExportConsentData,
+  ListResearchIds,
+  WithdrawDatasetConsentAgain,
+} from '@thelever-app/consent/published';
 import type { EraseDilemmasData, ExportDilemmasData } from '@thelever-app/dilemmas/published';
 import type { EraseFeedbackData, ExportFeedbackData } from '@thelever-app/feedback/published';
 import type {
@@ -9,6 +14,7 @@ import type {
   GetHistory,
 } from '@thelever-app/game/published';
 import type {
+  DatasetConsentsOfIdentity,
   GameDataOfIdentity,
   IdentitiesOfEmail,
   PersonalDataStore,
@@ -18,6 +24,7 @@ import type {
   ExportModerationData,
   SendersWithEmail,
 } from '@thelever-app/moderation/published';
+import type { ExportResearchRecords } from '@thelever-app/research/published';
 
 /** What a context publishes to export and erase the data of an identity. */
 interface Published {
@@ -50,6 +57,25 @@ export function consentPersonalData(
   erase: EraseConsentData,
 ): PersonalDataStore {
   return new PublishedPersonalData('consent', { export: exportData, erase });
+}
+
+/**
+ * The research records, by the research ids of the player in Consent. Erasing them is part of
+ * erasing its data: it retires the ids, and what enters the dataset takes out of it those retired.
+ */
+export function researchPersonalData(
+  listResearchIds: ListResearchIds,
+  exportRecords: ExportResearchRecords,
+): PersonalDataStore {
+  return new PublishedPersonalData('research', {
+    export: {
+      execute: async (identity) => {
+        const records = await exportRecords.execute(await listResearchIds.execute(identity));
+        return records.length > 0 ? records : undefined;
+      },
+    },
+    erase: { execute: async () => {} },
+  });
 }
 
 /** The marks of the dilemmas voted alone. */
@@ -141,6 +167,16 @@ export class GameDataOfIdentityInGame implements GameDataOfIdentity {
   async erase(identity: string): Promise<void> {
     await this.#eraseGameData.execute(identity);
   }
+}
+
+/** The consents about the dataset of an identity, which Consent withdraws again after a restore. */
+export function datasetConsentsOfIdentity(
+  withdrawAgain: WithdrawDatasetConsentAgain,
+): DatasetConsentsOfIdentity {
+  return {
+    withdrawAgain: (identity, consent, withdrawnAt) =>
+      withdrawAgain.execute({ identity, consent, withdrawnAt }),
+  };
 }
 
 /** Whoever sent a notice of the web form proves a request is theirs by its email, which Moderation keeps. */

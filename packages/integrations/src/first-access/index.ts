@@ -6,4 +6,9 @@
  */
 export { FirstAccessGate } from './first-access-gate.ts';
 export { FirstAccessRequiredError } from './first-access-required.error.ts';
-export { type FirstAccessStatus, type FirstAccessStep, statusOf } from './first-access-status.ts';
+export {
+  type FirstAccessStatus,
+  type FirstAccessStep,
+  type ResearchStatus,
+  statusOf,
+} from './first-access-status.ts';
