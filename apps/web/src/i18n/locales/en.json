@@ -949,7 +949,16 @@
       "checkBoth": "Tick both boxes",
       "checkOne": "Tick the box",
       "declined": "<strong>Without this you cannot play.</strong> Your votes and predictions are the game.",
-      "changed": "<strong>We have changed the game consent.</strong> Read it and give it again to keep playing."
+      "changed": "<strong>We have changed the game consent.</strong> Read it and give it again to keep playing.",
+      "summary": {
+        "play": "<strong>Only to play.</strong>",
+        "notSold": "<strong>We do not sell them or use them for ads</strong> under this consent.",
+        "group": "<strong>Only your group sees them</strong> or your league.",
+        "deleted": "<strong>They are deleted within 24 hours,</strong> except your points and your history.",
+        "decide": "<strong>You decide.</strong> You can withdraw the consent whenever you want."
+      },
+      "readAll": "Read everything",
+      "readLess": "Read less"
     },
     "newTerms": {
       "title": "We have changed the terms of use",
@@ -968,8 +977,8 @@
         "text": "Not while you vote, and they don't get anything of what you vote."
       },
       "research": {
-        "title": "Later on, maybe research.",
-        "text": "If we ever want to use games for research, we will ask for your consent separately. If you say no, you play the same."
+        "title": "Research and data licences.",
+        "text": "Only with the games and the votes cast alone of those who give their consent, which is optional and asked for separately from the age of 18. If you do not give it, you play the same."
       },
       "donations": {
         "title": "Donations.",
@@ -994,6 +1003,10 @@
     "deleted": {
       "title": "Your votes are only used to play:",
       "text": "they are deleted within 24 hours of the room closing, except your history."
+    },
+    "research": {
+      "title": "Your votes count for research.",
+      "text": "Under a pseudonym, because you gave your consent. They are deleted from the room within 24 hours of it closing, except your history."
     },
     "predict": {
       "title": "You vote and predict the split.",
@@ -1081,7 +1094,9 @@
     "games_one": "{{count}} game",
     "games_other": "{{count, number}} games",
     "feedback": "Give us your feedback",
-    "feedbackDetail": "What you like and what you would change"
+    "feedbackDetail": "What you like and what you would change",
+    "research": "Research",
+    "researchDetail": "Use of your games and licence of your data"
   },
   "credits": {
     "title": "Credits and licences",
@@ -2193,5 +2208,93 @@
   },
   "shareDilemma": {
     "button": "Share the dilemma"
+  },
+  "research": {
+    "optional": "Optional",
+    "title": "Do you want your games to help research?",
+    "lead": "You play the same whatever you say. Nobody in the group sees what you choose here.",
+    "close": "Close",
+    "research": {
+      "statement": "I give my explicit consent for my games and the votes I cast alone to be used in research",
+      "summary": "Under a pseudonym, for researchers. Only totals are published openly."
+    },
+    "licence": {
+      "statement": "I give my explicit consent for my data to be licensed",
+      "summary": "Under a pseudonym, to companies that pay to use them to train and evaluate AI models.",
+      "globalPrivacyControl": "Your browser asks for your data not to be shared (Global Privacy Control), so this option is not available."
+    },
+    "details": {
+      "open": "See everything it involves",
+      "close": "See less",
+      "research": {
+        "what": {
+          "title": "What goes in.",
+          "text": "Your votes or why you did not vote, your predictions, your reactions, how long you take to answer and your likes, in rooms, sent games and leagues, anonymous rooms included. With them go the order in which you saw the options, the language and the data of the game and of each dilemma. Also what those who have given this consent predict about you and how they react to your vote, and whether a dilemma had your name in it. Also the votes you cast alone and, in the daily dilemma, your prediction of the world. Of a private dilemma, only its identifier goes in, not its text."
+        },
+        "sensitive": {
+          "title": "Why it is explicit.",
+          "text": "What you vote may show your convictions or something of your private life, and data protection law (GDPR) requires explicit consent to use it."
+        },
+        "pseudonym": {
+          "title": "Under a pseudonym.",
+          "text": "Each record carries a random identifier that only TheLever can link to you. It does not carry your nickname, your avatar, your email, your IP address or your region, and of when you played or voted only the date and the part of the day are kept. It is pseudonymous data, not anonymous."
+        },
+        "who": {
+          "title": "Who uses them.",
+          "text": "TheLever and the researchers it gives them to, under an agreement that forbids them to try to identify anyone. Only totals in which nobody can be recognised are published openly."
+        },
+        "when": {
+          "title": "From when.",
+          "text": "Each game goes in about 24 hours after it closes, if you have given this consent by then. That is why a game that closed in the 23 hours before you gave it also counts. A vote cast alone goes in when you vote, if you have already given this consent."
+        },
+        "kept": {
+          "title": "For how long.",
+          "text": "Until you withdraw it or delete your data, and 5 years at most."
+        },
+        "withdraw": {
+          "title": "How to withdraw it.",
+          "text": "In Settings, under “Research”, whenever you want. You play the same, the licence of your data is withdrawn too and your records are deleted within a month. Totals already published cannot be withdrawn."
+        }
+      },
+      "licence": {
+        "what": {
+          "title": "What is licensed.",
+          "text": "Your research data, under a different pseudonym for each company. Those of anonymous rooms too."
+        },
+        "who": {
+          "title": "To whom.",
+          "text": "To companies that pay to use them to train and evaluate AI models. Before a company receives them we tell you which one it is and what it wants them for, and it does not receive them unless you confirm."
+        },
+        "limits": {
+          "title": "Within what limits.",
+          "text": "By contract they may not try to identify you, combine your data with other data, use them for advertising, surveillance or political persuasion, or resell them."
+        },
+        "separate": {
+          "title": "It is separate.",
+          "text": "You can give the research consent without the licence. The licence only exists while you give the research consent."
+        },
+        "withdraw": {
+          "title": "How to withdraw it.",
+          "text": "In Settings, under “Research”, whenever you want. Your data leave future licences and your games and the votes you cast alone still count for research. A model already trained on them cannot be “untrained”."
+        }
+      }
+    },
+    "withdraw": {
+      "cancel": "Cancel",
+      "research": {
+        "title": "Withdraw the research consent?",
+        "play": "You play the same.",
+        "licence": "The licence of your data is withdrawn too.",
+        "deleted": "Your research data are deleted within a month, and we tell those who already received them to delete them. Anonymous totals already published cannot be withdrawn.",
+        "confirm": "Withdraw the research consent"
+      },
+      "licence": {
+        "title": "Withdraw the licence of your data?",
+        "play": "You play the same, and your games and the votes you cast alone still count for research.",
+        "future": "Your data leave future licences, and we tell those who already received them to delete them.",
+        "trained": "A model already trained on them cannot be “untrained”.",
+        "confirm": "Withdraw the licence"
+      }
+    }
   }
 }

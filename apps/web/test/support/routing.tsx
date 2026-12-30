@@ -29,6 +29,13 @@ export const FIRST_ACCESS_DONE: FirstAccessResponseDto = {
   current: { 'terms-of-use': 1, 'game-consent': 1 },
   underEighteen: false,
   monthOfBirthAskedFrom: 2008,
+  // The research question was answered before, with nothing given, and its reminder shown.
+  research: {
+    given: [],
+    answered: true,
+    reminderDue: false,
+    current: { research: 1, 'commercial-licence': 1 },
+  },
 };
 
 /** Routes of the room server that answer what the test says; anything else fails the test. */
@@ -40,6 +47,8 @@ export function fakeRoomApi(overrides: Partial<RoomApi> = {}): RoomApi {
     openApp: vi.fn(async () => FIRST_ACCESS_DONE),
     declareAge: unexpected('declareAge'),
     acceptDocument: unexpected('acceptDocument'),
+    answerResearchQuestion: unexpected('answerResearchQuestion'),
+    researchReminderShown: unexpected('researchReminderShown'),
     createRoom: unexpected('createRoom'),
     previewRoom: unexpected('previewRoom'),
     requestToComeBack: unexpected('requestToComeBack'),

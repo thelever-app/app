@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SettingsScreen } from '../../src/settings/settings-screen.tsx';
 import { fakeSession } from '../support/account.tsx';
 import { aHistoryEntry } from '../support/history.ts';
-import { fakeRoomApi, renderAtRoute, TEST_DONATION_URL } from '../support/routing.tsx';
+import { ResearchConsentProvider } from '../../src/research/research-consent-context.tsx';
+import {
+  fakeRoomApi,
+  FIRST_ACCESS_DONE,
+  renderAtRoute,
+  TEST_DONATION_URL,
+} from '../support/routing.tsx';
 
 describe('SettingsScreen', () => {
   afterEach(() => {
@@ -48,6 +54,40 @@ describe('SettingsScreen', () => {
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeDefined();
     expect(i18n.language).toBe('en');
     expect(localStorage.getItem('thelever.language')).toBe('en');
+  });
+
+  it('should lead an adult to the research question from «Acerca de», next to how TheLever is funded', async () => {
+    // Arrange
+    const { t, location } = await renderAtRoute(
+      <ResearchConsentProvider research={FIRST_ACCESS_DONE.research} onChanged={vi.fn()}>
+        <SettingsScreen />
+      </ResearchConsentProvider>,
+    );
+    const about = screen.getByRole('region', { name: t('appSettings.about') });
+    const rows = within(about).getAllByRole('link');
+
+    // Act
+    fireEvent.click(
+      within(about).getByRole('link', { name: new RegExp(t('appSettings.research')) }),
+    );
+
+    // Assert
+    expect(rows[0]?.textContent).toContain(t('appSettings.funding'));
+    expect(rows[1]?.textContent).toContain(t('appSettings.research'));
+    expect(rows[1]?.textContent).toContain(t('appSettings.researchDetail'));
+    expect(location()).toBe('/settings/research');
+  });
+
+  it('should not show the research question to who is under 18', async () => {
+    // Act
+    const { t } = await renderAtRoute(
+      <ResearchConsentProvider research={null} onChanged={vi.fn()}>
+        <SettingsScreen />
+      </ResearchConsentProvider>,
+    );
+
+    // Assert
+    expect(screen.queryByText(t('appSettings.research'))).toBeNull();
   });
 
   it('should mute and unmute the game with the same preference as the room', async () => {

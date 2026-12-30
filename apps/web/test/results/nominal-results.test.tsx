@@ -11,7 +11,8 @@ import { goInTheStrip } from '../support/results-strip.ts';
 import { aGame } from '../support/game.ts';
 import { aHistoryEntry } from '../support/history.ts';
 import { providersFor, renderWithProviders } from '../support/render.tsx';
-import { fakeRoomApi } from '../support/routing.tsx';
+import { ResearchConsentProvider } from '../../src/research/research-consent-context.tsx';
+import { fakeRoomApi, FIRST_ACCESS_DONE } from '../support/routing.tsx';
 
 /** Ana uses the screen in a nominal room with Luis and Marta. */
 const PLAYERS: GameStateDto['players'] = ['Ana', 'Luis', 'Marta'].map((nickname) => ({
@@ -406,6 +407,125 @@ describe('RoomEndScreen', () => {
     // Assert
     expect(before).toBeNull();
     expect(signIn()).not.toBeNull();
+  });
+
+  it('should remind once of the research question, in the place of the other notices, and open it over the end', async () => {
+    // Arrange
+    const research = { ...FIRST_ACCESS_DONE.research!, answered: false, reminderDue: true };
+    const shown = { ...FIRST_ACCESS_DONE, research: { ...research, reminderDue: false } };
+    const researchReminderShown = vi.fn(async () => shown);
+    const answerResearchQuestion = vi.fn(async () => FIRST_ACCESS_DONE);
+    const onChanged = vi.fn();
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(
+      <ResearchConsentProvider research={research} onChanged={onChanged}>
+        <ResultsPhase onShowQr={() => {}} />
+      </ResearchConsentProvider>,
+      {
+        connection: fake.connection,
+        api: fakeRoomApi({ researchReminderShown, answerResearchQuestion }),
+      },
+    );
+    act(() => fake.deliver(atStep(null, { history: aHistoryEntry() })));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('research.title') }));
+    const question = await screen.findByRole('dialog', { name: t('research.title') });
+    fireEvent.click(
+      within(question).getByRole('checkbox', { name: t('research.research.statement') }),
+    );
+    fireEvent.click(within(question).getByRole('button', { name: t('firstAccess.continue') }));
+
+    // Assert: told once that it showed, answered from the reminder, and gone with the answer.
+    expect(screen.queryByRole('link', { name: t('account.signIn') })).toBeNull();
+    expect(researchReminderShown).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(shown));
+    await waitFor(() =>
+      expect(answerResearchQuestion).toHaveBeenCalledWith(
+        expect.objectContaining({ research: true, commercialLicence: false, moment: 'reminder' }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: t('research.title') })).toBeNull(),
+    );
+    expect(screen.getByRole('heading', { name: t('end.position', { position: 1 }) })).toBeDefined();
+  });
+
+  it('should take the reminder closed as the research question answered with nothing given', async () => {
+    // Arrange
+    const research = { ...FIRST_ACCESS_DONE.research!, answered: false, reminderDue: true };
+    const answerResearchQuestion = vi.fn(async () => FIRST_ACCESS_DONE);
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(
+      <ResearchConsentProvider research={research} onChanged={vi.fn()}>
+        <ResultsPhase onShowQr={() => {}} />
+      </ResearchConsentProvider>,
+      {
+        connection: fake.connection,
+        api: fakeRoomApi({
+          researchReminderShown: vi.fn(async () => FIRST_ACCESS_DONE),
+          answerResearchQuestion,
+        }),
+      },
+    );
+    act(() => fake.deliver(atStep(null, { history: aHistoryEntry() })));
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('account.dismiss') }));
+
+    // Assert
+    expect(screen.queryByRole('button', { name: t('research.title') })).toBeNull();
+    expect(answerResearchQuestion).toHaveBeenCalledExactlyOnceWith({
+      research: false,
+      commercialLicence: false,
+      shown: { research: 1, 'commercial-licence': 1 },
+      moment: 'reminder',
+      language: 'es',
+      globalPrivacyControl: false,
+    });
+  });
+
+  it.each([
+    ['who was already reminded of the research consent', FIRST_ACCESS_DONE.research],
+    [
+      'who has given the research consent',
+      { ...FIRST_ACCESS_DONE.research!, given: ['research' as const], reminderDue: true },
+    ],
+    ['who is under 18', null],
+  ])('should not remind %s of it', async (_who, research) => {
+    // Arrange
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(
+      <ResearchConsentProvider research={research} onChanged={vi.fn()}>
+        <ResultsPhase onShowQr={() => {}} />
+      </ResearchConsentProvider>,
+      { connection: fake.connection },
+    );
+
+    // Act
+    act(() => fake.deliver(atStep(null, { history: aHistoryEntry() })));
+
+    // Assert
+    expect(screen.queryByRole('button', { name: t('research.title') })).toBeNull();
+    expect(screen.getByRole('link', { name: t('account.signIn') })).toBeDefined();
+  });
+
+  it('should not remind of it who only watched the end of the game', async () => {
+    // Arrange
+    const research = { ...FIRST_ACCESS_DONE.research!, answered: false, reminderDue: true };
+    const fake = fakeConnection();
+    const { t } = await renderWithProviders(
+      <ResearchConsentProvider research={research} onChanged={vi.fn()}>
+        <ResultsPhase onShowQr={() => {}} />
+      </ResearchConsentProvider>,
+      { connection: fake.connection },
+    );
+
+    // Act
+    act(() => fake.deliver(atStep(null, { inGame: false })));
+
+    // Assert
+    expect(screen.queryByRole('button', { name: t('research.title') })).toBeNull();
   });
 
   it('should sum up the results: the ranking with its badges and every title with who won it', async () => {

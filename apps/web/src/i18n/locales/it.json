@@ -987,7 +987,16 @@
       "checkBoth": "Seleziona le due caselle",
       "checkOne": "Seleziona la casella",
       "declined": "<strong>Senza questo non si può giocare.</strong> I tuoi voti e le tue previsioni sono il gioco.",
-      "changed": "<strong>Abbiamo cambiato il consenso del gioco.</strong> Leggilo e dallo di nuovo per continuare a giocare."
+      "changed": "<strong>Abbiamo cambiato il consenso del gioco.</strong> Leggilo e dallo di nuovo per continuare a giocare.",
+      "summary": {
+        "play": "<strong>Solo per giocare.</strong>",
+        "notSold": "<strong>Non li vendiamo né li usiamo per la pubblicità</strong> con questo consenso.",
+        "group": "<strong>Li vede solo il tuo gruppo</strong> o la tua lega.",
+        "deleted": "<strong>Si cancellano entro 24 ore,</strong> tranne i tuoi punti e la tua cronologia.",
+        "decide": "<strong>Decidi tu.</strong> Puoi ritirare il permesso quando vuoi."
+      },
+      "readAll": "Leggi tutto",
+      "readLess": "Leggi meno"
     },
     "newTerms": {
       "title": "Abbiamo cambiato le condizioni d’uso",
@@ -1006,8 +1015,8 @@
         "text": "Non mentre voti, e non riceve nulla di ciò che voti."
       },
       "research": {
-        "title": "Più avanti, forse la ricerca.",
-        "text": "Se un giorno vorremo usare le partite per la ricerca, ti chiederemo il consenso a parte. Se dici di no, giochi uguale."
+        "title": "Ricerca e licenze di dati.",
+        "text": "Solo con le partite e i voti individuali di chi dà il consenso, che è facoltativo e si chiede a parte dai 18 anni. Se non lo dai, giochi uguale."
       },
       "donations": {
         "title": "Donazioni.",
@@ -1032,6 +1041,10 @@
     "deleted": {
       "title": "I tuoi voti servono solo per giocare:",
       "text": "si cancellano entro 24 ore dalla chiusura della stanza, tranne la tua cronologia."
+    },
+    "research": {
+      "title": "I tuoi voti contano per la ricerca.",
+      "text": "Con pseudonimo, perché hai dato il tuo consenso. Dalla stanza si cancellano entro 24 ore dalla chiusura, tranne la tua cronologia."
     },
     "predict": {
       "title": "Voti e prevedi la ripartizione.",
@@ -1121,7 +1134,9 @@
     "games_other": "{{count, number}} partite",
     "games_many": "{{count, number}} partite",
     "feedback": "Dacci la tua opinione",
-    "feedbackDetail": "Cosa ti piace e cosa cambieresti"
+    "feedbackDetail": "Cosa ti piace e cosa cambieresti",
+    "research": "Ricerca",
+    "researchDetail": "Uso delle tue partite e licenza dei tuoi dati"
   },
   "credits": {
     "title": "Crediti e licenze",
@@ -2273,5 +2288,93 @@
   },
   "shareDilemma": {
     "button": "Condividi il dilemma"
+  },
+  "research": {
+    "optional": "Facoltativo",
+    "title": "Vuoi che le tue partite aiutino la ricerca?",
+    "lead": "Giochi uguale qualunque cosa tu risponda. Nessuno del gruppo vede cosa scegli qui.",
+    "close": "Chiudi",
+    "research": {
+      "statement": "Do il mio consenso esplicito perché le mie partite e i miei voti individuali siano usati nella ricerca",
+      "summary": "Con pseudonimo, per i ricercatori. In aperto si pubblicano solo i totali."
+    },
+    "licence": {
+      "statement": "Do il mio consenso esplicito perché i miei dati siano concessi in licenza",
+      "summary": "Con pseudonimo, ad aziende che pagano per usarli per addestrare e valutare modelli di IA.",
+      "globalPrivacyControl": "Il tuo browser chiede che i tuoi dati non siano condivisi (Global Privacy Control), quindi questa opzione non è disponibile."
+    },
+    "details": {
+      "open": "Vedi tutto ciò che comporta",
+      "close": "Vedi meno",
+      "research": {
+        "what": {
+          "title": "Cosa entra.",
+          "text": "I tuoi voti o perché non hai votato, le tue previsioni, le tue reazioni, quanto ci metti a rispondere e i tuoi like, nelle stanze, nelle partite inviate e nelle leghe, anche nelle stanze anonime. Con loro, l’ordine in cui hai visto le opzioni, la lingua e i dati della partita e di ogni dilemma. Anche ciò che prevede di te e come reagisce al tuo voto chi ha dato questo consenso, e se un dilemma conteneva il tuo nome. Anche i tuoi voti individuali e, nel dilemma del giorno, la tua previsione del mondo. Di un dilemma privato entra solo l’identificativo, senza il testo."
+        },
+        "sensitive": {
+          "title": "Perché è esplicito.",
+          "text": "Ciò che voti può mostrare le tue convinzioni o qualcosa della tua vita privata, e la legge sulla protezione dei dati (GDPR) richiede un consenso esplicito per usarlo."
+        },
+        "pseudonym": {
+          "title": "Con pseudonimo.",
+          "text": "Ogni registrazione porta un identificativo casuale che solo TheLever può collegare a te. Non porta il tuo nickname, il tuo avatar, la tua email, il tuo IP né la tua regione, e di quando hai giocato o votato restano solo la data e la fascia della giornata. È un dato pseudonimizzato, non anonimo."
+        },
+        "who": {
+          "title": "Chi li usa.",
+          "text": "TheLever e i ricercatori a cui li consegna, con un accordo che vieta loro di provare a identificare qualcuno. In aperto si pubblicano solo totali in cui nessuno è riconoscibile."
+        },
+        "when": {
+          "title": "Da quando.",
+          "text": "Ogni partita entra circa 24 ore dopo la chiusura, se in quel momento hai dato questo consenso. Per questo conta anche una partita chiusa nelle 23 ore prima di darlo. Un voto individuale entra quando voti, se hai già dato questo consenso."
+        },
+        "kept": {
+          "title": "Per quanto tempo.",
+          "text": "Finché non lo ritiri o cancelli i tuoi dati, e al massimo 5 anni."
+        },
+        "withdraw": {
+          "title": "Come si ritira.",
+          "text": "In Impostazioni, in «Ricerca», quando vuoi. Giochi uguale, si ritira anche la licenza dei tuoi dati e le tue registrazioni vengono cancellate entro un mese. I totali già pubblicati non si possono ritirare."
+        }
+      },
+      "licence": {
+        "what": {
+          "title": "Cosa si concede in licenza.",
+          "text": "I tuoi dati di ricerca, con uno pseudonimo diverso per ogni azienda. Anche quelli delle stanze anonime."
+        },
+        "who": {
+          "title": "A chi.",
+          "text": "Ad aziende che pagano per usarli per addestrare e valutare modelli di IA. Prima che un’azienda li riceva ti diciamo qual è e a cosa le servono, e non li riceve senza la tua conferma."
+        },
+        "limits": {
+          "title": "Con quali limiti.",
+          "text": "Per contratto non possono provare a identificarti, incrociare i tuoi dati con altri, usarli per pubblicità, sorveglianza o persuasione politica, né rivenderli."
+        },
+        "separate": {
+          "title": "È a parte.",
+          "text": "Puoi dare la ricerca senza la licenza. La licenza esiste solo finché dai la ricerca."
+        },
+        "withdraw": {
+          "title": "Come si ritira.",
+          "text": "In Impostazioni, in «Ricerca», quando vuoi. I tuoi dati escono dalle licenze future e le tue partite e i tuoi voti individuali continuano a contare per la ricerca. Un modello già addestrato con essi non si può «disaddestrare»."
+        }
+      }
+    },
+    "withdraw": {
+      "cancel": "Annulla",
+      "research": {
+        "title": "Ritirare la ricerca?",
+        "play": "Giochi uguale.",
+        "licence": "Si ritira anche la licenza dei tuoi dati.",
+        "deleted": "I tuoi dati di ricerca vengono cancellati entro un mese, e avvisiamo chi li ha già ricevuti perché li cancelli. I totali anonimi già pubblicati non si possono ritirare.",
+        "confirm": "Ritira la ricerca"
+      },
+      "licence": {
+        "title": "Ritirare la licenza dei tuoi dati?",
+        "play": "Giochi uguale, e le tue partite e i tuoi voti individuali continuano a contare per la ricerca.",
+        "future": "I tuoi dati escono dalle licenze future, e avvisiamo chi li ha già ricevuti perché li cancelli.",
+        "trained": "Un modello già addestrato con essi non si può «disaddestrare».",
+        "confirm": "Ritira la licenza"
+      }
+    }
   }
 }

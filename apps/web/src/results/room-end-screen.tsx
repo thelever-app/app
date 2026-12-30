@@ -10,6 +10,7 @@ import { SupportLink, useSupportInvitation } from '../donations/support-line.tsx
 import { FeedbackRequest } from '../feedback/feedback-request.tsx';
 import { GameMenu } from '../game/game-menu.tsx';
 import { InstallOffer, useInstallOffer } from '../install/install-offer.tsx';
+import { ResearchReminder, useResearchReminder } from '../research/research-reminder.tsx';
 import end from './end-screen.module.css';
 import { GameCardSheet } from './game-card-sheet.tsx';
 import { GoOnTomorrowSheet } from './go-on-tomorrow-sheet.tsx';
@@ -40,8 +41,8 @@ interface RoomEndScreenProps {
  * and what comes next, always at hand: a game for the group to go on tomorrow, a rematch now, or
  * the way back to the start, next to which whoever is not the host shares TheLever with another
  * group: they came because someone brought it. The rest is in the menu. Last of all, one notice at
- * most: the offer to install the app, as whoever came by a QR never saw the start, or the way to
- * sign in.
+ * most: the reminder of the research consent the one time it is due, the offer to install the app,
+ * as whoever came by a QR never saw the start, or the way to sign in.
  */
 export function RoomEndScreen({
   roomId,
@@ -63,6 +64,8 @@ export function RoomEndScreen({
   // Drawn once, when the end shows: the feedback is not asked for on an end that invites to support.
   const supportInvited = useSupportInvitation();
   const installOffer = useInstallOffer();
+  // The one time it is due, the reminder of the research consent is the notice of this end.
+  const researchReminder = useResearchReminder();
   const { mine, knowers, inGame, hasPlayed, dilemmasToSend, entry } = useEndOfGame(game);
   const anonymous = isAnonymous(game);
 
@@ -129,7 +132,9 @@ export function RoomEndScreen({
           </section>
         )}
         {supportInvited && <SupportLink />}
-        {installOffer.shown ? (
+        {researchReminder && hasPlayed ? (
+          <ResearchReminder />
+        ) : installOffer.shown ? (
           <InstallOffer offer={installOffer} moment="game-end" />
         ) : (
           entry && <SignInNotice icon="bookmarkAdd" />

@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { matchPath, useLocation } from 'react-router';
 import { useAccount } from '../account/account-context.tsx';
 import { isSignInPath } from '../account/account-paths.ts';
+import { HOME_PATH } from '../home-path.ts';
+import { ResearchConsentProvider } from '../research/research-consent-context.tsx';
+import { ResearchQuestion } from '../research/research-question.tsx';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { useAccessGate } from '../screens/use-access-gate.tsx';
@@ -29,7 +32,9 @@ interface FirstAccessGateProps {
  * minimum age or in a blocked country, the legal documents, and the cookie manager. Once done,
  * the address the person opened, a link to a room or a dilemma, is the one they reach. Signing in
  * opens before the age, the documents and the cookies, as the account may have them already: once
- * the device signs in or out, the gate asks again.
+ * the device signs in or out, the gate asks again. An adult who has not answered the research
+ * question is asked it once, after the cookies and before the home: never on the way to a room, a
+ * sent game or a league, where the group is waiting.
  */
 export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProps) {
   const { t } = useTranslation();
@@ -39,6 +44,8 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
   const { identity, session } = useAccount();
   // Where the visit came from is in the address the app opened with, not in the ones after it.
   const [openedWith] = useState(() => withInvitationRef(pathname, search));
+  // The question follows the first access only where the home is what the person opened.
+  const [openedAtHome] = useState(() => pathname === HOME_PATH);
   const [status, setStatus] = useState<FirstAccessResponseDto>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -126,7 +133,11 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
   // must stay as it is.
   if (isSignInPath(pathname)) {
     return (
-      <UnderEighteenProvider underEighteen={status.underEighteen}>{children}</UnderEighteenProvider>
+      <UnderEighteenProvider underEighteen={status.underEighteen}>
+        <ResearchConsentProvider research={status.research} onChanged={setStatus}>
+          {children}
+        </ResearchConsentProvider>
+      </UnderEighteenProvider>
     );
   }
   switch (status.step) {
@@ -143,16 +154,29 @@ export function FirstAccessGate({ adsenseClient, children }: FirstAccessGateProp
     case 'documents':
       return <LegalScreen status={status} onAccepted={setStatus} afterTheAge={started} />;
     case 'done':
-      return cookies ? (
+      if (!cookies) {
+        return (
+          <CookieStep
+            adsenseClient={adsenseClient}
+            underEighteen={status.underEighteen}
+            onDone={cookiesDone}
+          />
+        );
+      }
+      return (
         <UnderEighteenProvider underEighteen={status.underEighteen}>
-          {children}
+          <ResearchConsentProvider research={status.research} onChanged={setStatus}>
+            {status.research && !status.research.answered && pathname === HOME_PATH ? (
+              <ResearchQuestion
+                research={status.research}
+                moment={started && openedAtHome ? 'first-access' : 'app-open'}
+                onDone={() => undefined}
+              />
+            ) : (
+              children
+            )}
+          </ResearchConsentProvider>
         </UnderEighteenProvider>
-      ) : (
-        <CookieStep
-          adsenseClient={adsenseClient}
-          underEighteen={status.underEighteen}
-          onDone={cookiesDone}
-        />
       );
   }
 }

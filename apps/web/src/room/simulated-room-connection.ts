@@ -345,7 +345,7 @@ export class SimulatedRoomConnection implements RoomConnection {
         notifier,
       }),
       startRematch: new StartRematchUseCase(rooms, games, notifier),
-      restartGame: new RestartGameUseCase(rooms, games, notifier),
+      restartGame: new RestartGameUseCase(rooms, games, notifier, clock),
       runOutRound: new RunOutRoundUseCase(rooms, games, notifier, clock),
       leaveRoom: new LeaveRoomUseCase(
         rooms,

@@ -987,7 +987,16 @@
       "checkBoth": "Marca las dos casillas",
       "checkOne": "Marca la casilla",
       "declined": "<strong>Sin esto no se puede jugar.</strong> Tus votos y predicciones son el juego.",
-      "changed": "<strong>Hemos cambiado el permiso del juego.</strong> Léelo y dalo de nuevo para seguir jugando."
+      "changed": "<strong>Hemos cambiado el permiso del juego.</strong> Léelo y dalo de nuevo para seguir jugando.",
+      "summary": {
+        "play": "<strong>Solo para jugar.</strong>",
+        "notSold": "<strong>No los vendemos ni los usamos para anuncios</strong> con este permiso.",
+        "group": "<strong>Solo los ve tu grupo</strong> o tu liga.",
+        "deleted": "<strong>Se borran en 24 horas,</strong> salvo tus puntos y tu historial.",
+        "decide": "<strong>Tú decides.</strong> Puedes retirar el permiso cuando quieras."
+      },
+      "readAll": "Leer todo",
+      "readLess": "Leer menos"
     },
     "newTerms": {
       "title": "Hemos cambiado las condiciones de uso",
@@ -1006,8 +1015,8 @@
         "text": "No mientras votas, y no reciben nada de lo que votas."
       },
       "research": {
-        "title": "Más adelante, quizá investigación.",
-        "text": "Si algún día queremos usar partidas para investigar, te pediremos permiso aparte. Si dices que no, juegas igual."
+        "title": "Investigación y licencia de datos.",
+        "text": "Solo con las partidas y los votos a solas de quien da su consentimiento, que es opcional y se pide aparte a partir de los 18 años. Si no lo das, juegas igual."
       },
       "donations": {
         "title": "Donaciones.",
@@ -1032,6 +1041,10 @@
     "deleted": {
       "title": "Tus votos solo sirven para jugar:",
       "text": "se borran antes de 24 horas desde que se cierra la sala, salvo tu historial."
+    },
+    "research": {
+      "title": "Tus votos cuentan para la investigación.",
+      "text": "Con seudónimo, porque diste tu consentimiento. De la sala se borran antes de 24 horas desde que se cierra, salvo tu historial."
     },
     "predict": {
       "title": "Votas y predices el reparto.",
@@ -1121,7 +1134,9 @@
     "games_other": "{{count, number}} partidas",
     "games_many": "{{count, number}} partidas",
     "feedback": "Danos tu opinión",
-    "feedbackDetail": "Lo que te gusta y lo que cambiarías"
+    "feedbackDetail": "Lo que te gusta y lo que cambiarías",
+    "research": "Investigación",
+    "researchDetail": "Uso de tus partidas y licencia de tus datos"
   },
   "credits": {
     "title": "Créditos y licencias",
@@ -2273,5 +2288,93 @@
   },
   "shareDilemma": {
     "button": "Compartir el dilema"
+  },
+  "research": {
+    "optional": "Opcional",
+    "title": "¿Quieres que tus partidas ayuden a investigar?",
+    "lead": "Juegas igual digas lo que digas. Nadie del grupo ve lo que eliges aquí.",
+    "close": "Cerrar",
+    "research": {
+      "statement": "Doy mi consentimiento explícito para que mis partidas y mis votos a solas se usen en investigación",
+      "summary": "Con seudónimo, para investigadores. En abierto solo se publican totales."
+    },
+    "licence": {
+      "statement": "Doy mi consentimiento explícito para que se licencien mis datos",
+      "summary": "Con seudónimo, a empresas que pagan por usarlos para entrenar y evaluar modelos de IA.",
+      "globalPrivacyControl": "Tu navegador pide que no se compartan tus datos (Global Privacy Control), así que esta opción no está disponible."
+    },
+    "details": {
+      "open": "Ver todo lo que implica",
+      "close": "Ver menos",
+      "research": {
+        "what": {
+          "title": "Qué entra.",
+          "text": "Tus votos o por qué no votaste, tus predicciones, tus reacciones, lo que tardas en responder y tus likes, en salas, partidas enviadas y ligas, también en las salas anónimas. Con ellos van el orden en que viste las opciones, el idioma y los datos de la partida y de cada dilema. También lo que predicen de ti y cómo reaccionan a tu voto quienes han dado este consentimiento, y si un dilema llevaba tu nombre. También tus votos a solas y, en el dilema del día, tu predicción del mundo. De un dilema privado solo entra su identificador, sin el texto."
+        },
+        "sensitive": {
+          "title": "Por qué es explícito.",
+          "text": "Lo que votas puede mostrar tus convicciones o algo de tu vida privada, y la ley de protección de datos (RGPD) exige un consentimiento explícito para usarlo."
+        },
+        "pseudonym": {
+          "title": "Con seudónimo.",
+          "text": "Cada registro lleva un identificador al azar que solo TheLever puede relacionar contigo. No lleva tu apodo, tu avatar, tu email, tu IP ni tu región, y de cuándo jugaste o votaste solo quedan la fecha y la franja del día. Es un dato con seudónimo, no anónimo."
+        },
+        "who": {
+          "title": "Quién los usa.",
+          "text": "TheLever y los investigadores a los que se los entrega, con un acuerdo que les prohíbe intentar identificar a nadie. En abierto solo se publican totales en los que nadie es reconocible."
+        },
+        "when": {
+          "title": "Desde cuándo.",
+          "text": "Cada partida entra unas 24 horas después de cerrarse, si en ese momento tienes dado este consentimiento. Por eso cuenta también una partida que se cerró en las 23 horas anteriores a darlo. Un voto a solas entra al votar, si ya tienes dado este consentimiento."
+        },
+        "kept": {
+          "title": "Cuánto tiempo.",
+          "text": "Hasta que lo retires o borres tus datos, y como máximo 5 años."
+        },
+        "withdraw": {
+          "title": "Cómo se retira.",
+          "text": "En Ajustes, en «Investigación», cuando quieras. Sigues jugando igual, se retira también la licencia de tus datos y tus registros se borran en un mes. Los totales ya publicados no se pueden retirar."
+        }
+      },
+      "licence": {
+        "what": {
+          "title": "Qué se licencia.",
+          "text": "Tus datos de investigación, con un seudónimo distinto para cada empresa. También los de las salas anónimas."
+        },
+        "who": {
+          "title": "A quién.",
+          "text": "A empresas que pagan por usarlos para entrenar y evaluar modelos de IA. Antes de que una empresa los reciba te decimos cuál es y para qué los quiere, y no los recibe sin que lo confirmes."
+        },
+        "limits": {
+          "title": "Con qué límites.",
+          "text": "Por contrato no pueden intentar identificarte, cruzar tus datos con otros, usarlos para publicidad, vigilancia o persuasión política, ni revenderlos."
+        },
+        "separate": {
+          "title": "Va aparte.",
+          "text": "Puedes dar la investigación sin la licencia. La licencia solo existe mientras das la investigación."
+        },
+        "withdraw": {
+          "title": "Cómo se retira.",
+          "text": "En Ajustes, en «Investigación», cuando quieras. Tus datos salen de las licencias futuras y tus partidas y tus votos a solas siguen contando para la investigación. Un modelo ya entrenado con ellos no se puede «desentrenar»."
+        }
+      }
+    },
+    "withdraw": {
+      "cancel": "Cancelar",
+      "research": {
+        "title": "¿Retirar la investigación?",
+        "play": "Sigues jugando igual.",
+        "licence": "También se retira la licencia de tus datos.",
+        "deleted": "Tus datos de investigación se borran en un mes, y avisamos a quienes ya los recibieron para que los borren. Los totales anónimos ya publicados no se pueden retirar.",
+        "confirm": "Retirar la investigación"
+      },
+      "licence": {
+        "title": "¿Retirar la licencia de tus datos?",
+        "play": "Sigues jugando igual, y tus partidas y tus votos a solas siguen contando para la investigación.",
+        "future": "Tus datos salen de las licencias futuras, y avisamos a quienes ya los recibieron para que los borren.",
+        "trained": "Un modelo ya entrenado con ellos no se puede «desentrenar».",
+        "confirm": "Retirar la licencia"
+      }
+    }
   }
 }

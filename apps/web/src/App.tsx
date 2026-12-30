@@ -24,6 +24,7 @@ import { ComeBackScreen } from './screens/come-back-screen.tsx';
 import { IllegalContentScreen } from './moderation/illegal-content-screen.tsx';
 import { ContactScreen } from './settings/contact-screen.tsx';
 import { CreditsScreen } from './settings/credits-screen.tsx';
+import { ResearchScreen } from './research/research-screen.tsx';
 import { FundingScreen } from './settings/funding-screen.tsx';
 import { NoticesScreen } from './settings/notices-screen.tsx';
 import { PermissionsScreen } from './settings/permissions-screen.tsx';
@@ -33,6 +34,7 @@ import {
   CONTACT_PATH,
   CREDITS_PATH,
   FUNDING_PATH,
+  RESEARCH_PATH,
   ILLEGAL_CONTENT_PATH,
   NOTICES_PATH,
   PERMISSIONS_PATH,
@@ -104,6 +106,7 @@ function GatedApp({ adsenseClient, catalogAds }: AppProps) {
         <Route path="/rooms/:roomId/come-back" element={<ComeBackScreen />} />
         <Route path={SETTINGS_PATH} element={<SettingsScreen adsenseClient={adsenseClient} />} />
         <Route path={FUNDING_PATH} element={<FundingScreen />} />
+        <Route path={RESEARCH_PATH} element={<ResearchScreen />} />
         <Route path={CONTACT_PATH} element={<ContactScreen />} />
         <Route path={CREDITS_PATH} element={<CreditsScreen />} />
         <Route path={NOTICES_PATH} element={<NoticesScreen />} />

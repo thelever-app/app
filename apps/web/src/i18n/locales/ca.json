@@ -987,7 +987,16 @@
       "checkBoth": "Marca les dues caselles",
       "checkOne": "Marca la casella",
       "declined": "<strong>Sense això no es pot jugar.</strong> Els teus vots i prediccions són el joc.",
-      "changed": "<strong>Hem canviat el permís del joc.</strong> Llegeix-lo i torna’l a donar per continuar jugant."
+      "changed": "<strong>Hem canviat el permís del joc.</strong> Llegeix-lo i torna’l a donar per continuar jugant.",
+      "summary": {
+        "play": "<strong>Només per jugar.</strong>",
+        "notSold": "<strong>No els venem ni els fem servir per a anuncis</strong> amb aquest permís.",
+        "group": "<strong>Només els veu el teu grup</strong> o la teva lliga.",
+        "deleted": "<strong>S’esborren en 24 hores,</strong> tret dels teus punts i del teu historial.",
+        "decide": "<strong>Tu decideixes.</strong> Pots retirar el permís quan vulguis."
+      },
+      "readAll": "Llegeix-ho tot",
+      "readLess": "Llegeix-ne menys"
     },
     "newTerms": {
       "title": "Hem canviat les condicions d’ús",
@@ -1006,8 +1015,8 @@
         "text": "No mentre votes, i no reben res del que votes."
       },
       "research": {
-        "title": "Més endavant, potser investigació.",
-        "text": "Si algun dia volem fer servir partides per investigar, et demanarem permís a part. Si dius que no, jugues igual."
+        "title": "Investigació i llicències de dades.",
+        "text": "Només amb les partides i els vots a soles de qui dona el seu consentiment, que és opcional i es demana a part a partir dels 18 anys. Si no el dones, jugues igual."
       },
       "donations": {
         "title": "Donacions.",
@@ -1032,6 +1041,10 @@
     "deleted": {
       "title": "Els teus vots només serveixen per jugar:",
       "text": "s’esborren abans de 24 hores des que es tanca la sala, llevat del teu historial."
+    },
+    "research": {
+      "title": "Els teus vots compten per a la investigació.",
+      "text": "Amb pseudònim, perquè vas donar el teu consentiment. De la sala s’esborren abans de 24 hores des que es tanca, llevat del teu historial."
     },
     "predict": {
       "title": "Votes i prediu el repartiment.",
@@ -1121,7 +1134,9 @@
     "games_other": "{{count, number}} partides",
     "games_many": "{{count, number}} partides",
     "feedback": "Dona’ns la teva opinió",
-    "feedbackDetail": "El que t’agrada i el que canviaries"
+    "feedbackDetail": "El que t’agrada i el que canviaries",
+    "research": "Investigació",
+    "researchDetail": "Ús de les teves partides i llicència de les teves dades"
   },
   "credits": {
     "title": "Crèdits i llicències",
@@ -2273,5 +2288,93 @@
   },
   "shareDilemma": {
     "button": "Compartir el dilema"
+  },
+  "research": {
+    "optional": "Opcional",
+    "title": "Vols que les teves partides ajudin a investigar?",
+    "lead": "Jugues igual diguis el que diguis. Ningú del grup veu què tries aquí.",
+    "close": "Tanca",
+    "research": {
+      "statement": "Dono el meu consentiment explícit perquè les meves partides i els meus vots a soles es facin servir en investigació",
+      "summary": "Amb pseudònim, per a investigadors. En obert només es publiquen totals."
+    },
+    "licence": {
+      "statement": "Dono el meu consentiment explícit perquè es llicenciïn les meves dades",
+      "summary": "Amb pseudònim, a empreses que paguen per fer-les servir per entrenar i avaluar models d’IA.",
+      "globalPrivacyControl": "El teu navegador demana que no es comparteixin les teves dades (Global Privacy Control), així que aquesta opció no està disponible."
+    },
+    "details": {
+      "open": "Veure tot el que implica",
+      "close": "Veure’n menys",
+      "research": {
+        "what": {
+          "title": "Què hi entra.",
+          "text": "Els teus vots o per què no vas votar, les teves prediccions, les teves reaccions, el que trigues a respondre i els teus likes, en sales, partides enviades i lligues, també a les sales anònimes. Amb ells hi van l’ordre en què vas veure les opcions, l’idioma i les dades de la partida i de cada dilema. També el que prediuen de tu i com reaccionen al teu vot els qui han donat aquest consentiment, i si un dilema portava el teu nom. També els teus vots a soles i, al dilema del dia, la teva predicció del món. D’un dilema privat només hi entra l’identificador, sense el text."
+        },
+        "sensitive": {
+          "title": "Per què és explícit.",
+          "text": "El que votes pot mostrar les teves conviccions o alguna cosa de la teva vida privada, i la llei de protecció de dades (RGPD) exigeix un consentiment explícit per fer-ho servir."
+        },
+        "pseudonym": {
+          "title": "Amb pseudònim.",
+          "text": "Cada registre porta un identificador a l’atzar que només TheLever pot relacionar amb tu. No porta el teu sobrenom, el teu avatar, el teu correu, la teva IP ni la teva regió, i de quan vas jugar o votar només en queden la data i la franja del dia. És una dada amb pseudònim, no anònima."
+        },
+        "who": {
+          "title": "Qui les fa servir.",
+          "text": "TheLever i els investigadors a qui les lliura, amb un acord que els prohibeix intentar identificar ningú. En obert només es publiquen totals en què ningú és recognoscible."
+        },
+        "when": {
+          "title": "Des de quan.",
+          "text": "Cada partida hi entra unes 24 hores després de tancar-se, si en aquell moment tens donat aquest consentiment. Per això també compta una partida que es va tancar en les 23 hores anteriors a donar-lo. Un vot a soles hi entra en votar, si ja tens donat aquest consentiment."
+        },
+        "kept": {
+          "title": "Quant de temps.",
+          "text": "Fins que el retiris o esborris les teves dades, i com a màxim 5 anys."
+        },
+        "withdraw": {
+          "title": "Com es retira.",
+          "text": "A Configuració, a «Investigació», quan vulguis. Jugues igual, es retira també la llicència de les teves dades i els teus registres s’esborren en un mes. Els totals ja publicats no es poden retirar."
+        }
+      },
+      "licence": {
+        "what": {
+          "title": "Què es llicencia.",
+          "text": "Les teves dades d’investigació, amb un pseudònim diferent per a cada empresa. També les de les sales anònimes."
+        },
+        "who": {
+          "title": "A qui.",
+          "text": "A empreses que paguen per fer-les servir per entrenar i avaluar models d’IA. Abans que una empresa les rebi et diem quina és i per a què les vol, i no les rep sense que ho confirmis."
+        },
+        "limits": {
+          "title": "Amb quins límits.",
+          "text": "Per contracte no poden intentar identificar-te, creuar les teves dades amb d’altres, fer-les servir per a publicitat, vigilància o persuasió política, ni revendre-les."
+        },
+        "separate": {
+          "title": "Va a part.",
+          "text": "Pots donar la investigació sense la llicència. La llicència només existeix mentre dones la investigació."
+        },
+        "withdraw": {
+          "title": "Com es retira.",
+          "text": "A Configuració, a «Investigació», quan vulguis. Les teves dades surten de les llicències futures i les teves partides i els teus vots a soles continuen comptant per a la investigació. Un model ja entrenat amb elles no es pot «desentrenar»."
+        }
+      }
+    },
+    "withdraw": {
+      "cancel": "Cancel·la",
+      "research": {
+        "title": "Vols retirar la investigació?",
+        "play": "Jugues igual.",
+        "licence": "També es retira la llicència de les teves dades.",
+        "deleted": "Les teves dades d’investigació s’esborren en un mes, i avisem els qui ja les han rebut perquè les esborrin. Els totals anònims ja publicats no es poden retirar.",
+        "confirm": "Retira la investigació"
+      },
+      "licence": {
+        "title": "Vols retirar la llicència de les teves dades?",
+        "play": "Jugues igual, i les teves partides i els teus vots a soles continuen comptant per a la investigació.",
+        "future": "Les teves dades surten de les llicències futures, i avisem els qui ja les han rebut perquè les esborrin.",
+        "trained": "Un model ja entrenat amb elles no es pot «desentrenar».",
+        "confirm": "Retira la llicència"
+      }
+    }
   }
 }

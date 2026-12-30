@@ -1,15 +1,24 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
+import { useResearchConsent } from '../research/research-consent-context.tsx';
 import styles from '../first-access/first-access.module.css';
 import screen from '../screens/screen.module.css';
 import notice from './notice-menu.module.css';
 
-const POINTS: readonly (readonly ['hidden' | 'deleted' | 'predict', IconName])[] = [
-  ['hidden', 'visibilityOff'],
-  ['deleted', 'autoDelete'],
-  ['predict', 'howToVote'],
-];
+type Point = 'hidden' | 'deleted' | 'research' | 'predict';
+
+/**
+ * What the notice tells: the votes of who has given the research consent also count for research,
+ * and only they are told so, as nobody sees what the others answered to the research question.
+ */
+function pointsFor(contributesToResearch: boolean): readonly (readonly [Point, IconName])[] {
+  return [
+    ['hidden', 'visibilityOff'],
+    contributesToResearch ? ['research', 'autoDelete'] : ['deleted', 'autoDelete'],
+    ['predict', 'howToVote'],
+  ];
+}
 
 /** Where the page keeps the game whose notice the player read, while the tab lives. */
 const TOLD_KEY = 'thelever.toldAnonymous';
@@ -34,7 +43,7 @@ export function rememberToldAnonymous(gameId: string): void {
 /**
  * Before the first dilemma of an anonymous game, every player learns what anonymous means: the
  * group never sees their votes, only how many chose each option, and the votes are only used to
- * play.
+ * play, or also for research for who has given that consent.
  */
 export function AnonymousNotice({
   onStart,
@@ -45,6 +54,8 @@ export function AnonymousNotice({
   readonly menu: ReactNode;
 }) {
   const { t } = useTranslation();
+  const { research } = useResearchConsent();
+  const points = pointsFor(research?.given.includes('research') ?? false);
   return (
     <div className={screen.screen}>
       <main className={styles.step}>
@@ -52,7 +63,7 @@ export function AnonymousNotice({
         <span className={styles.stepOf}>{t('anonymousNotice.label')}</span>
         <h1 className={styles.title}>{t('anonymousNotice.title')}</h1>
         <ul className={styles.points}>
-          {POINTS.map(([point, icon]) => (
+          {points.map(([point, icon]) => (
             <li key={point} className={styles.point} data-point={point}>
               <span className={styles.pointIcon}>
                 <Icon name={icon} size={20} />
