@@ -74,6 +74,8 @@ import favorite from '@material-symbols/svg-500/rounded/favorite-fill.svg?url';
 import balance from '@material-symbols/svg-500/rounded/balance-fill.svg?url';
 import ecgHeart from '@material-symbols/svg-500/rounded/ecg_heart-fill.svg?url';
 import handshake from '@material-symbols/svg-500/rounded/handshake-fill.svg?url';
+import modelTraining from '@material-symbols/svg-500/rounded/model_training-fill.svg?url';
+import outbox from '@material-symbols/svg-500/rounded/outbox-fill.svg?url';
 import payments from '@material-symbols/svg-500/rounded/payments-fill.svg?url';
 import smartToy from '@material-symbols/svg-500/rounded/smart_toy-fill.svg?url';
 import verified from '@material-symbols/svg-500/rounded/verified-fill.svg?url';
@@ -216,6 +218,8 @@ const ICONS = {
   balance,
   ecgHeart,
   handshake,
+  modelTraining,
+  outbox,
   payments,
   smartToy,
   verified,

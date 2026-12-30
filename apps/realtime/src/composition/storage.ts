@@ -1,16 +1,24 @@
 import type { AnalyticsEventRepository } from '@thelever-app/analytics';
 import { InMemoryAnalyticsEventRepository } from '@thelever-app/analytics/in-memory';
-import type { AcceptanceRepository, AnalyticsObjectionRepository } from '@thelever-app/consent';
+import type {
+  AcceptanceRepository,
+  AnalyticsObjectionRepository,
+  ResearchConsentRepository,
+} from '@thelever-app/consent';
 import type { FeedbackRepository } from '@thelever-app/feedback';
 import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
 import {
   InMemoryAcceptanceRepository,
   InMemoryAnalyticsObjectionRepository,
+  InMemoryResearchConsentRepository,
 } from '@thelever-app/consent/in-memory';
 import {
   type DatabaseClient,
   inTransaction,
   PostgresAcceptanceRepository,
+  PostgresGateLog,
+  PostgresResearchConsentRepository,
+  PostgresResearchRecords,
   PostgresAnalyticsEventRepository,
   PostgresAnalyticsObjectionRepository,
   PostgresAccountRepository,
@@ -108,6 +116,8 @@ import {
   InMemoryModerationNoticeRepository,
   InMemoryOutbox,
 } from '@thelever-app/moderation/in-memory';
+import type { GateLog, ResearchRecords } from '@thelever-app/research';
+import { InMemoryGateLog, InMemoryResearchRecords } from '@thelever-app/research/in-memory';
 import type { RunCommand } from '../rooms/run-command.ts';
 import { playedDilemmas } from './my-dilemmas.ts';
 import type { SocketNotifier } from '../rooms/sockets/socket-notifier.ts';
@@ -166,6 +176,11 @@ export interface StorageAdapters {
   readonly firstAccesses: FirstAccessRepository;
   /** The legal documents each identity accepted. */
   readonly acceptances: AcceptanceRepository;
+  /** What each identity answered about the use of its games in research. */
+  readonly researchConsents: ResearchConsentRepository;
+  /** The research dataset, where the room server only adds the votes given alone. */
+  readonly researchRecords: ResearchRecords;
+  readonly gateLog: GateLog;
   /** Who objects to product analytics. */
   readonly analyticsObjections: AnalyticsObjectionRepository;
   /** The facts of use of each identity. */
@@ -229,6 +244,9 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
       likes,
       firstAccesses: new InMemoryFirstAccessRepository(),
       acceptances: new InMemoryAcceptanceRepository(),
+      researchConsents: new InMemoryResearchConsentRepository(),
+      researchRecords: new InMemoryResearchRecords(),
+      gateLog: new InMemoryGateLog(),
       analyticsObjections: new InMemoryAnalyticsObjectionRepository(),
       analyticsEvents: new InMemoryAnalyticsEventRepository(),
       feedback: new InMemoryFeedbackRepository(),
@@ -266,6 +284,9 @@ export async function adaptersFor(storage: Storage): Promise<StorageAdapters> {
     likes: new PostgresDilemmaLikes(db, isCurated),
     firstAccesses: new PostgresFirstAccessRepository(db),
     acceptances: new PostgresAcceptanceRepository(db),
+    researchConsents: new PostgresResearchConsentRepository(db),
+    researchRecords: new PostgresResearchRecords(db),
+    gateLog: new PostgresGateLog(db),
     analyticsObjections: new PostgresAnalyticsObjectionRepository(db),
     analyticsEvents: new PostgresAnalyticsEventRepository(db),
     feedback: new PostgresFeedbackRepository(db),

@@ -987,7 +987,16 @@
       "checkBoth": "Coche les deux cases",
       "checkOne": "Coche la case",
       "declined": "<strong>Sans cela, on ne peut pas jouer.</strong> Tes votes et tes prédictions sont le jeu.",
-      "changed": "<strong>Nous avons modifié le consentement du jeu.</strong> Lis-le et donne-le à nouveau pour continuer à jouer."
+      "changed": "<strong>Nous avons modifié le consentement du jeu.</strong> Lis-le et donne-le à nouveau pour continuer à jouer.",
+      "summary": {
+        "play": "<strong>Seulement pour jouer.</strong>",
+        "notSold": "<strong>Nous ne les vendons pas et ne les utilisons pas pour la publicité</strong> avec ce consentement.",
+        "group": "<strong>Seul ton groupe les voit</strong> ou ta ligue.",
+        "deleted": "<strong>Ils sont supprimés dans les 24 heures,</strong> sauf tes points et ton historique.",
+        "decide": "<strong>C’est toi qui décides.</strong> Tu peux retirer l’autorisation quand tu veux."
+      },
+      "readAll": "Tout lire",
+      "readLess": "Lire moins"
     },
     "newTerms": {
       "title": "Nous avons modifié les conditions d’utilisation",
@@ -1006,8 +1015,8 @@
         "text": "Pas pendant que tu votes, et elle ne reçoit rien de ce que tu votes."
       },
       "research": {
-        "title": "Plus tard, peut-être la recherche.",
-        "text": "Si un jour nous voulons utiliser des parties pour la recherche, nous te demanderons ton consentement à part. Si tu dis non, tu joues pareil."
+        "title": "Recherche et licences de données.",
+        "text": "Seulement avec les parties et les votes en solo de ceux qui donnent leur consentement, qui est facultatif et demandé à part à partir de 18 ans. Si tu ne le donnes pas, tu joues pareil."
       },
       "donations": {
         "title": "Dons.",
@@ -1032,6 +1041,10 @@
     "deleted": {
       "title": "Tes votes servent seulement à jouer :",
       "text": "ils sont supprimés dans les 24 heures après la fermeture de la salle, sauf ton historique."
+    },
+    "research": {
+      "title": "Tes votes comptent pour la recherche.",
+      "text": "Sous pseudonyme, parce que tu as donné ton consentement. Ils sont supprimés de la salle dans les 24 heures après sa fermeture, sauf ton historique."
     },
     "predict": {
       "title": "Tu votes et tu prédis la répartition.",
@@ -1121,7 +1134,9 @@
     "games_other": "{{count, number}} parties",
     "games_many": "{{count, number}} parties",
     "feedback": "Donne-nous ton avis",
-    "feedbackDetail": "Ce qui te plaît et ce que tu changerais"
+    "feedbackDetail": "Ce qui te plaît et ce que tu changerais",
+    "research": "Recherche",
+    "researchDetail": "Utilisation de tes parties et licence de tes données"
   },
   "credits": {
     "title": "Crédits et licences",
@@ -1477,7 +1492,7 @@
     "errors": {
       "gone": {
         "title": "Cette partie n’existe plus",
-        "text": "La personne qui l’a envoyée l’a supprimée, ou 24 heures ont passé depuis sa fermeture."
+        "text": "La personne qui l’a envoyée l’a supprimée, ou elle était déjà fermée. Les parties sont supprimées dans les 24 heures après leur fermeture."
       },
       "taken": {
         "title": "Tout le monde a déjà choisi",
@@ -2273,5 +2288,93 @@
   },
   "shareDilemma": {
     "button": "Partager le dilemme"
+  },
+  "research": {
+    "optional": "Facultatif",
+    "title": "Veux-tu que tes parties aident la recherche ?",
+    "lead": "Tu joues pareil quoi que tu répondes. Personne dans le groupe ne voit ce que tu choisis ici.",
+    "close": "Fermer",
+    "research": {
+      "statement": "Je donne mon consentement explicite pour que mes parties et mes votes en solo soient utilisés dans la recherche",
+      "summary": "Sous pseudonyme, pour des chercheurs. Seuls des totaux sont publiés en accès libre."
+    },
+    "licence": {
+      "statement": "Je donne mon consentement explicite pour que mes données soient concédées sous licence",
+      "summary": "Sous pseudonyme, à des entreprises qui paient pour les utiliser afin d’entraîner et d’évaluer des modèles d’IA.",
+      "globalPrivacyControl": "Ton navigateur demande que tes données ne soient pas partagées (Global Privacy Control), cette option n’est donc pas disponible."
+    },
+    "details": {
+      "open": "Voir tout ce que cela implique",
+      "close": "Voir moins",
+      "research": {
+        "what": {
+          "title": "Ce qui entre.",
+          "text": "Tes votes ou la raison pour laquelle tu n’as pas voté et tes prédictions, dans les salles, les parties envoyées et les ligues, y compris dans les salles anonymes. Des salles entrent aussi tes réactions, le temps que tu mets à répondre et tes likes de la révélation. Avec eux, l’ordre dans lequel tu as vu les options, la langue et les données de la partie et de chaque dilemme. Aussi ce que ceux qui ont donné ce consentement prédisent de toi et comment ils réagissent à ton vote, et si un dilemme portait ton nom. Aussi tes votes en solo et, pour le dilemme du jour, ta prédiction du monde. D’un dilemme privé, seul son identifiant entre, sans le texte."
+        },
+        "sensitive": {
+          "title": "Pourquoi il est explicite.",
+          "text": "Ce que tu votes peut montrer tes convictions ou quelque chose de ta vie privée, et la loi sur la protection des données (RGPD) exige un consentement explicite pour l’utiliser."
+        },
+        "pseudonym": {
+          "title": "Sous pseudonyme.",
+          "text": "Chaque enregistrement porte un identifiant aléatoire que seul TheLever peut relier à toi. Il ne porte ni ton pseudo, ni ton avatar, ni ton e-mail, ni ton adresse IP, ni ta région, et du moment où tu as joué ou voté il ne reste que la date et la tranche de la journée. C’est une donnée pseudonymisée, pas anonyme."
+        },
+        "who": {
+          "title": "Qui les utilise.",
+          "text": "TheLever et les chercheurs à qui il les remet, avec un accord qui leur interdit d’essayer d’identifier qui que ce soit. En accès libre, seuls sont publiés des totaux dans lesquels personne n’est reconnaissable."
+        },
+        "when": {
+          "title": "À partir de quand.",
+          "text": "Chaque partie entre environ 24 heures après sa fermeture, si tu as donné ce consentement à ce moment-là. C’est pourquoi une partie fermée dans les 23 heures précédant ton consentement compte aussi. Un vote en solo entre au moment où tu votes, si tu as déjà donné ce consentement."
+        },
+        "kept": {
+          "title": "Combien de temps.",
+          "text": "Jusqu’à ce que tu le retires ou supprimes tes données, et 5 ans au maximum."
+        },
+        "withdraw": {
+          "title": "Comment le retirer.",
+          "text": "Dans Réglages, dans « Recherche », quand tu veux. Tu joues pareil, la licence de tes données est retirée aussi et tes enregistrements sont supprimés en un mois. Les totaux déjà publiés ne peuvent pas être retirés."
+        }
+      },
+      "licence": {
+        "what": {
+          "title": "Ce qui est concédé.",
+          "text": "Tes données de recherche, avec un pseudonyme différent pour chaque entreprise. Celles des salles anonymes aussi."
+        },
+        "who": {
+          "title": "À qui.",
+          "text": "À des entreprises qui paient pour les utiliser afin d’entraîner et d’évaluer des modèles d’IA. Avant qu’une entreprise les reçoive, nous te disons laquelle et pour quoi elle les veut, et elle ne les reçoit pas sans ta confirmation."
+        },
+        "limits": {
+          "title": "Dans quelles limites.",
+          "text": "Par contrat, elles ne peuvent pas essayer de t’identifier, croiser tes données avec d’autres, les utiliser pour la publicité, la surveillance ou la persuasion politique, ni les revendre."
+        },
+        "separate": {
+          "title": "C’est à part.",
+          "text": "Tu peux donner la recherche sans la licence. La licence n’existe que tant que tu donnes la recherche."
+        },
+        "withdraw": {
+          "title": "Comment la retirer.",
+          "text": "Dans Réglages, dans « Recherche », quand tu veux. Tes données sortent des licences futures et tes parties et tes votes en solo continuent de compter pour la recherche. Un modèle déjà entraîné avec elles ne peut pas être « désentraîné »."
+        }
+      }
+    },
+    "withdraw": {
+      "cancel": "Annuler",
+      "research": {
+        "title": "Retirer la recherche ?",
+        "play": "Tu joues pareil.",
+        "licence": "La licence de tes données est retirée aussi.",
+        "deleted": "Tes données de recherche sont supprimées en un mois, et nous prévenons ceux qui les ont déjà reçues pour qu’ils les suppriment. Les totaux anonymes déjà publiés ne peuvent pas être retirés.",
+        "confirm": "Retirer la recherche"
+      },
+      "licence": {
+        "title": "Retirer la licence de tes données ?",
+        "play": "Tu joues pareil, et tes parties et tes votes en solo continuent de compter pour la recherche.",
+        "future": "Tes données sortent des licences futures, et nous prévenons ceux qui les ont déjà reçues pour qu’ils les suppriment.",
+        "trained": "Un modèle déjà entraîné avec elles ne peut pas être « désentraîné ».",
+        "confirm": "Retirer la licence"
+      }
+    }
   }
 }

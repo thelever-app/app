@@ -293,19 +293,108 @@ describe('FirstAccessGate', () => {
 
     // Act & Assert: nothing checked, and nothing goes on with only the terms.
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([false, false]);
-    expect((continueButton as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(boxes[0]!);
-    expect(continueButton.textContent).toBe(t('firstAccess.consent.checkOne'));
-    expect((continueButton as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(boxes[1]!);
-    expect(continueButton.textContent).toBe(t('firstAccess.continue'));
     fireEvent.click(continueButton);
+    fireEvent.click(boxes[0]!);
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.consent.checkOne') }));
+    expect(acceptDocument).not.toHaveBeenCalled();
+    fireEvent.click(boxes[1]!);
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
     await waitFor(() => expect(acceptDocument).toHaveBeenCalledTimes(2));
     expect(acceptDocument.mock.calls).toEqual([
       ['terms-of-use', 1],
       ['game-consent', 1],
     ]);
     expect(await screen.findByRole('heading', { name: 'The app' })).toBeDefined();
+  });
+
+  it('should lead to the boxes, and to the first one still to tick, while one is missing', async () => {
+    // Arrange
+    const scrollIntoView = vi.fn();
+    // The test browser lays nothing out, and has no scrolling of its own.
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+    const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_DOCUMENTS) });
+    const { t } = await renderAtRoute(gate(), { api });
+    const [terms, consent] = await screen.findAllByRole('checkbox');
+    fireEvent.click(terms!);
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.consent.checkOne') }));
+
+    // Assert
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).contains(consent!)).toBe(true);
+    expect(document.activeElement).toBe(consent);
+  });
+
+  it('should sum up the game consent in a line a point, and tell it whole on demand', async () => {
+    // Arrange
+    const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_FOR_THE_DOCUMENTS) });
+    const { t } = await renderAtRoute(gate(), { api });
+    const whole = t('firstAccess.consent.points.deleted.text');
+    const summedUp = t('firstAccess.consent.summary.deleted').replace(/<\/?strong>/g, '');
+    await screen.findAllByRole('checkbox');
+
+    // Act & Assert: summed up, with the boxes in sight; whole, with why it is asked for apart.
+    expect(document.querySelector('[data-point="deleted"]')?.textContent).toBe(summedUp);
+    expect(screen.queryByText(whole, { exact: false })).toBeNull();
+    expect(screen.queryByTestId('consent-why')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.consent.readAll') }));
+    expect(screen.getByText(whole, { exact: false })).toBeDefined();
+    expect(screen.getByTestId('consent-why')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.consent.readLess') }));
+    expect(screen.queryByText(whole, { exact: false })).toBeNull();
+  });
+
+  it('should keep the boxes ticked when what was accepted is not kept', async () => {
+    // Arrange
+    const api = fakeRoomApi({
+      openApp: async () => ASKS_FOR_THE_DOCUMENTS,
+      acceptDocument: vi.fn(() => Promise.reject(new Error('no connection'))),
+    });
+    const { t } = await renderAtRoute(gate(), { api });
+    await screen.findByRole('heading', { name: t('firstAccess.consent.title') });
+    const boxes = screen.getAllByRole<HTMLInputElement>('checkbox');
+    for (const box of boxes) fireEvent.click(box);
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
+
+    // Assert
+    expect(await screen.findByText(t('roomErrors.unknown'))).toBeDefined();
+    expect(boxes.map(({ checked }) => checked)).toEqual([true, true]);
+  });
+
+  it('should lead who had given the research consent to it, to withdraw it, and only them', async () => {
+    // Arrange
+    const withdrawn: FirstAccessResponseDto = {
+      ...ASKS_FOR_THE_DOCUMENTS,
+      pending: ['game-consent'],
+    };
+    const given = { ...withdrawn, research: { ...withdrawn.research!, given: ['research'] } };
+    const answerResearchQuestion = vi.fn(async () => withdrawn);
+    const api = fakeRoomApi({
+      openApp: async () => given as FirstAccessResponseDto,
+      answerResearchQuestion,
+    });
+    const { t } = await renderAtRoute(gate(), { api });
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: t('appSettings.research') }));
+    fireEvent.click(screen.getByRole('checkbox', { name: t('research.research.statement') }));
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: t('research.withdraw.research.confirm') }),
+    );
+
+    // Assert
+    await screen.findByRole('heading', { name: t('firstAccess.consent.title') });
+    expect(answerResearchQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({ research: false, moment: 'settings' }),
+    );
+    expect(screen.queryByRole('button', { name: t('appSettings.research') })).toBeNull();
   });
 
   it('should stay on the documents of who does not accept them, saying why', async () => {
@@ -485,5 +574,98 @@ describe('FirstAccessGate with an account', () => {
     await waitFor(() => expect(openApp).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeDefined();
     expect(mounts).toBe(1);
+  });
+});
+
+const ASKS_THE_RESEARCH_QUESTION: FirstAccessResponseDto = {
+  ...FIRST_ACCESS_DONE,
+  research: { ...FIRST_ACCESS_DONE.research!, answered: false, reminderDue: true },
+};
+
+describe('FirstAccessGate with the research question', () => {
+  it('should ask an adult who has not answered it before the home, and go on without anything given', async () => {
+    // Arrange
+    const answerResearchQuestion = vi.fn(async () => FIRST_ACCESS_DONE);
+    const api = fakeRoomApi({
+      openApp: vi.fn(async () => ASKS_THE_RESEARCH_QUESTION),
+      answerResearchQuestion,
+    });
+    const { t } = await renderAtRoute(gate(), { api, at: '/app' });
+    const boxes = await screen.findAllByRole('checkbox');
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
+
+    // Assert: one box, unchecked, and the app once the answer is kept.
+    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([false]);
+    expect(await screen.findByRole('heading', { name: 'The app' })).toBeDefined();
+    expect(answerResearchQuestion).toHaveBeenCalledWith({
+      research: false,
+      commercialLicence: false,
+      shownAsGiven: [],
+      shown: { research: 1, 'commercial-licence': 1 },
+      moment: 'app-open',
+      language: 'es',
+      globalPrivacyControl: false,
+    });
+  });
+
+  it.each(['/join/ABCD', '/sent/sent-game-1', '/league/league-1', '/rooms/room-1'])(
+    'should not ask it on the way to the group, at %s',
+    async (at) => {
+      // Arrange
+      const api = fakeRoomApi({ openApp: vi.fn(async () => ASKS_THE_RESEARCH_QUESTION) });
+
+      // Act
+      await renderAtRoute(gate(), { api, at });
+
+      // Assert
+      expect(await screen.findByRole('heading', { name: 'The app' })).toBeDefined();
+      expect(screen.queryByRole('checkbox')).toBeNull();
+    },
+  );
+
+  it('should not ask who is under 18', async () => {
+    // Arrange
+    const api = fakeRoomApi({
+      openApp: vi.fn(async () => ({ ...FIRST_ACCESS_DONE, underEighteen: true, research: null })),
+    });
+
+    // Act
+    await renderAtRoute(gate(), { api, at: '/app' });
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'The app' })).toBeDefined();
+  });
+
+  it('should count as the first access the question that follows it in the same visit', async () => {
+    // Arrange: a newcomer opens the home, declares the age and accepts the documents.
+    const answerResearchQuestion = vi.fn(async () => FIRST_ACCESS_DONE);
+    const api = fakeRoomApi({
+      openApp: vi.fn(async () => ASKS_FOR_THE_AGE),
+      declareAge: vi.fn(async () => ASKS_FOR_THE_DOCUMENTS),
+      acceptDocument: vi.fn(async () => ASKS_THE_RESEARCH_QUESTION),
+      answerResearchQuestion,
+    });
+    const { t } = await renderAtRoute(gate(), { api, at: '/app' });
+    fireEvent.click(await screen.findByRole('button', { name: t('firstAccess.welcome.start') }));
+    fireEvent.change(screen.getByLabelText(t('firstAccess.age.year')), {
+      target: { value: '1990' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
+    for (const box of await screen.findAllByRole('checkbox')) fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
+    await screen.findByRole('heading', { name: t('research.title') });
+
+    // Act
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: t('firstAccess.continue') }));
+
+    // Assert
+    await waitFor(() =>
+      expect(answerResearchQuestion).toHaveBeenCalledWith(
+        expect.objectContaining({ research: true, moment: 'first-access' }),
+      ),
+    );
   });
 });

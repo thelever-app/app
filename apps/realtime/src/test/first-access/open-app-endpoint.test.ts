@@ -1,5 +1,13 @@
-import { PUBLISHED_VERSIONS, GetConsentUseCase } from '@thelever-app/consent';
-import { InMemoryAcceptanceRepository } from '@thelever-app/consent/in-memory';
+import {
+  DATASET_CONSENT_VERSIONS,
+  GetConsentUseCase,
+  GetResearchConsentUseCase,
+  PUBLISHED_VERSIONS,
+} from '@thelever-app/consent';
+import {
+  InMemoryAcceptanceRepository,
+  InMemoryResearchConsentRepository,
+} from '@thelever-app/consent/in-memory';
 import { OpenAppUseCase } from '@thelever-app/identity';
 import { InMemoryFirstAccessRepository } from '@thelever-app/identity/in-memory';
 import type { Request, Response } from 'express';
@@ -14,6 +22,10 @@ describe('OpenAppEndpoint', () => {
     const endpoint = new OpenAppEndpoint(
       new OpenAppUseCase(new InMemoryFirstAccessRepository(), clock, new CryptoRandomness()),
       new GetConsentUseCase(new InMemoryAcceptanceRepository(), PUBLISHED_VERSIONS),
+      new GetResearchConsentUseCase(
+        new InMemoryResearchConsentRepository(),
+        DATASET_CONSENT_VERSIONS,
+      ),
       { countryOf: () => 'ES' },
       (work) => work(),
       { execute: () => Promise.reject(new Error('the analytics database is down')) },

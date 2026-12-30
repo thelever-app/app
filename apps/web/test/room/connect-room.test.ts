@@ -14,6 +14,8 @@ function unusedApi(): RoomApi {
     openApp: vi.fn(),
     declareAge: vi.fn(),
     acceptDocument: vi.fn(),
+    answerResearchQuestion: vi.fn(),
+    researchReminderShown: vi.fn(),
     createRoom: vi.fn(),
     previewRoom: vi.fn(),
     requestToComeBack: vi.fn(),
@@ -196,7 +198,8 @@ describe('connectRoom', () => {
     expect(getToken).not.toHaveBeenCalled();
     expect(sockets).toEqual([]);
     connection.close();
-  });
+    // It loads the whole game in memory, which takes longer while the other suites run.
+  }, 20_000);
 
   it('should take the simulated room for a real one outside development', async () => {
     // Arrange

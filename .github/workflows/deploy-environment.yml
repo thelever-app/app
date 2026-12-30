@@ -71,7 +71,7 @@ jobs:
             --image "$(cat image.txt)" \
             --service-account "migrator@$PROJECT.iam.gserviceaccount.com" \
             --command node --args packages/db/src/migrate.ts \
-            --set-env-vars "CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=migrator@$PROJECT.iam,DB_APP_USER=realtime@$PROJECT.iam,DB_MODERATION_USER=moderation@$PROJECT.iam,DB_CATALOG_USER=catalog-import@$PROJECT.iam,DB_SITE_USER=public-site@$PROJECT.iam" \
+            --set-env-vars "CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=migrator@$PROJECT.iam,DB_APP_USER=realtime@$PROJECT.iam,DB_MODERATION_USER=moderation@$PROJECT.iam,DB_CATALOG_USER=catalog-import@$PROJECT.iam,DB_SITE_USER=public-site@$PROJECT.iam,DB_RESEARCH_USER=research@$PROJECT.iam" \
             --max-retries 0 --task-timeout 10m \
             --quiet
           gcloud run jobs execute migrate --project "$PROJECT" --region europe-southwest1 \
@@ -223,10 +223,12 @@ jobs:
             --wait --quiet
           .github/scripts/schedule-job.sh generate-site "0 4 * * *"
 
-      # Every hour, Cloud Scheduler runs the job that deletes the closed rooms with their game data,
-      # so no closed room lasts more than an hour and a quarter. Same image and service account as
-      # the room server, which may already do it; a failed run is tried once more, and the next hour
-      # tries again. Last, after the web: if it fails, the room server and the web it serves are
+      # Every hour, Cloud Scheduler runs the job that deletes the rooms closed 23 hours before or
+      # more with their game data, so no closed room lasts more than a day, and takes what was played
+      # by who gave the research consent to the dataset. Same image as the room server, but an account
+      # of its own: only its database user reads and deletes in the dataset, where the one of the room
+      # server, which is public, only adds. A failed run is tried once more, and the next hour tries
+      # again. Last, after the web: if it fails, the room server and the web it serves are
       # already in step. The schedules are only for prod (.github/scripts/schedule-job.sh).
       # The same run sends the notices of the daily reminder due that hour, in its connection.
       - name: Deploy the job that deletes the closed rooms, and its schedule
@@ -235,18 +237,18 @@ jobs:
         run: |
           gcloud run jobs deploy close-rooms --project "$PROJECT" --region europe-southwest1 \
             --image "$(cat image.txt)" \
-            --service-account "realtime@$PROJECT.iam.gserviceaccount.com" \
+            --service-account "research@$PROJECT.iam.gserviceaccount.com" \
             --command node --args apps/realtime/src/jobs/close-rooms.ts \
-            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=realtime@$PROJECT.iam,VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY" \
+            --set-env-vars "FIREBASE_PROJECT_ID=$PROJECT,CLOUD_SQL_INSTANCE=$PROJECT:europe-southwest1:thelever,DB_USER=research@$PROJECT.iam,VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY" \
             --set-secrets "VAPID_PRIVATE_KEY=vapid-private-key:latest" \
             --max-retries 1 --task-timeout 10m \
             --quiet
           .github/scripts/schedule-job.sh close-rooms "0 * * * *"
 
       # Once a day, Cloud Scheduler runs the job that publishes the world result of every dilemma,
-      # which the app shows until the next day. Same image, service account and database user as
-      # close-rooms, and its connection in the budget above: at half past three it never runs with
-      # close-rooms, which runs on the hour.
+      # which the app shows until the next day. Same image, service account and database user as the
+      # room server, and the connection of close-rooms in the budget above: at half past three it
+      # never runs with close-rooms, which runs on the hour.
       - name: Deploy the job that publishes the world results, and its schedule
         run: |
           gcloud run jobs deploy publish-world-results --project "$PROJECT" --region europe-southwest1 \

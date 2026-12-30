@@ -269,10 +269,32 @@ describe('CastDailyVoteUseCase', () => {
     ]);
   });
 
+  it('should tell the vote as it counted, the language it was read in and the prediction by position', async () => {
+    const { cast } = await today();
+
+    const vote = await cast.execute({
+      identity: 'TestIdentity',
+      day: '2026-12-10',
+      ambience: 'classic',
+      language: 'en',
+      optionId: 'classic-en-b',
+      worldPrediction: split('classic-en-', 40),
+      underEighteen: false,
+    });
+
+    expect(vote).toMatchObject({
+      dilemmaId: 'classic',
+      version: 1,
+      position: 1,
+      language: 'en',
+      worldPrediction: [40, 60],
+    });
+  });
+
   it('should take a vote given in a league, without a prediction of the world', async () => {
     const { cast, votes } = await today();
 
-    await cast.execute({
+    const vote = await cast.execute({
       identity: 'TestIdentity',
       day: '2026-12-10',
       ambience: 'classic',
@@ -283,6 +305,7 @@ describe('CastDailyVoteUseCase', () => {
     });
 
     expect(votes.votes()[0]?.worldPrediction).toBeNull();
+    expect(vote.worldPrediction).toBeNull();
   });
 
   it('should not take a second vote to the same dilemma, alone or in a league', async () => {

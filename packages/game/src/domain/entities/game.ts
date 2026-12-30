@@ -99,7 +99,7 @@ export type RoundPhase = 'decision' | 'reveal';
  * The rounds, one after another; then the game results, screen by screen; then the end of the
  * game, where nothing is played any more.
  */
-/** Stopped: the host restarted it in its rounds, so it has no results and no end. */
+/** Stopped: the host restarted it in its rounds, so it never gets to its results. */
 export type GameStage = 'rounds' | 'results' | 'ended' | 'stopped';
 
 /** What revealed the dilemma of a round: everyone answered, its time ran out, or a player early. */
@@ -211,6 +211,12 @@ export interface GameSnapshot {
   readonly reactions: readonly Reaction[];
   /** How long the group spent on the reveal of each dilemma it moved on from. */
   readonly timesSpent: readonly { readonly dilemmaId: string; readonly ms: number }[];
+  /** What revealed each dilemma revealed so far. */
+  readonly reveals: readonly { readonly dilemmaId: string; readonly by: RevealedBy }[];
+  /** When its first round started; null before. */
+  readonly startedAt: Date | null;
+  /** When the group left its results, or the host stopped it; null until then. */
+  readonly endedAt: Date | null;
   readonly peopleInTheGap: readonly { readonly dilemmaId: string; readonly playerId: string }[];
   readonly players: readonly {
     readonly id: string;
@@ -289,6 +295,9 @@ export class Game {
   /** In the order they were made, a new one taking the place of the one it replaces. */
   #reactions: Reaction[] = [];
   readonly #timesSpent = new Map<string, number>();
+  readonly #reveals = new Map<string, RevealedBy>();
+  #startedAt: Date | null = null;
+  #endedAt: Date | null = null;
   /** Goes up with every change, so the clients can drop what is older than what they hold. */
   #version = 0;
   #peopleInTheGap = new Map<string, string>();
@@ -343,6 +352,19 @@ export class Game {
 
   get roomId(): string {
     return this.#roomId.value;
+  }
+
+  /** When its first round started; null before. */
+  get startedAt(): Date | null {
+    return this.#startedAt && new Date(this.#startedAt);
+  }
+
+  /**
+   * When the group left its results, or the host stopped it. Null until then, and for good in a
+   * game everyone abandoned.
+   */
+  get endedAt(): Date | null {
+    return this.#endedAt && new Date(this.#endedAt);
   }
 
   /** In the order every player gets them. */
@@ -419,10 +441,11 @@ export class Game {
    * The host stops the game in its rounds to restart it: it keeps the answers given, takes no more
    * answers, reveals or steps, and has no results. It keeps who stopped it.
    */
-  stop(playerId: string): void {
+  stop(playerId: string, at: Date): void {
     if (!this.#round) throw new DecisionPhaseNotStartedError();
     if (this.#stage !== 'rounds') throw new GameRoundsOverError(this.id);
     this.#stage = 'stopped';
+    this.#endedAt = new Date(at);
     this.#stageMovedOnBy = playerId;
     this.#readyToMoveOn.clear();
     this.#version += 1;
@@ -459,6 +482,7 @@ export class Game {
       playerIds,
       randomness,
     );
+    this.#startedAt = new Date(at);
     this.#round = this.#roundAt(0, at, null);
     this.#version += 1;
   }
@@ -523,7 +547,9 @@ export class Game {
   /** Who objects to product analytics completes an answer with no time kept. */
   #completed(answer: AnswerVO, at: Date): AnswerVO {
     if (answer.seal.objectsToAnalytics) return answer;
-    return answer.completedIn(at.getTime() - (this.#round as RoundState).startedAt.getTime());
+    // The round may have started by the clock of another instance, a little ahead of this one.
+    const time = at.getTime() - (this.#round as RoundState).startedAt.getTime();
+    return answer.completedIn(Math.max(0, time));
   }
 
   /**
@@ -662,6 +688,7 @@ export class Game {
     const round = this.#round as RoundState;
     round.phase = 'reveal';
     round.revealedBy = by;
+    this.#reveals.set(dilemmaId, by);
     round.revealedEarlyBy = earlyBy;
     round.revealedAt = new Date(at);
     this.#version += 1;
@@ -781,6 +808,7 @@ export class Game {
       if (this.#stageStep < this.#resultsSteps() - 1) {
         this.#moveOnTo('results', movedOnBy, this.#stageStep + 1);
       } else {
+        this.#endedAt = new Date(at);
         this.#moveOnTo('ended', movedOnBy);
       }
       return;
@@ -873,6 +901,12 @@ export class Game {
   timeSpentOn(dilemmaId: string): number | null {
     this.#dilemmaOf(dilemmaId);
     return this.#timesSpent.get(dilemmaId) ?? null;
+  }
+
+  /** What revealed the dilemma; null until it is revealed. */
+  revealedByOf(dilemmaId: string): RevealedBy | null {
+    this.#dilemmaOf(dilemmaId);
+    return this.#reveals.get(dilemmaId) ?? null;
   }
 
   /**
@@ -1153,6 +1187,9 @@ export class Game {
       readyToMoveOn: this.playersReadyToMoveOn,
       reactions: this.reactions(),
       timesSpent: [...this.#timesSpent].map(([dilemmaId, ms]) => ({ dilemmaId, ms })),
+      reveals: [...this.#reveals].map(([dilemmaId, by]) => ({ dilemmaId, by })),
+      startedAt: this.startedAt,
+      endedAt: this.endedAt,
       peopleInTheGap: [...this.#peopleInTheGap].map(([dilemmaId, playerId]) => ({
         dilemmaId,
         playerId,
@@ -1194,6 +1231,9 @@ export class Game {
       seal: { ...reaction.seal },
     }));
     for (const { dilemmaId, ms } of snapshot.timesSpent) game.#timesSpent.set(dilemmaId, ms);
+    for (const { dilemmaId, by } of snapshot.reveals) game.#reveals.set(dilemmaId, by);
+    game.#startedAt = snapshot.startedAt && new Date(snapshot.startedAt);
+    game.#endedAt = snapshot.endedAt && new Date(snapshot.endedAt);
     game.#peopleInTheGap = new Map(
       snapshot.peopleInTheGap.map(({ dilemmaId, playerId }) => [dilemmaId, playerId]),
     );

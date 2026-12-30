@@ -11,6 +11,12 @@ const FIRST_ACCESS = {
   current: { 'terms-of-use': 1, 'game-consent': 2 },
   underEighteen: false,
   monthOfBirthAskedFrom: 2008,
+  research: {
+    given: [],
+    answered: true,
+    reminderDue: false,
+    current: { research: 1, 'commercial-licence': 1 },
+  },
 };
 
 function apiAnswering(status: number, body: unknown) {

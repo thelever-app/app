@@ -18,3 +18,14 @@ export interface PersonalDataStore {
 export interface GameDataOfIdentity {
   erase(identity: string): Promise<void>;
 }
+
+/** The two consents about the dataset, as Consent names them. */
+export type DatasetConsentName = 'research' | 'commercial-licence';
+
+/**
+ * The consents about the dataset of an identity, which Consent keeps: the one it withdrew then is
+ * withdrawn again if a restored backup brought it back, and one it gave later stands.
+ */
+export interface DatasetConsentsOfIdentity {
+  withdrawAgain(identity: string, consent: DatasetConsentName, withdrawnAt: Date): Promise<void>;
+}

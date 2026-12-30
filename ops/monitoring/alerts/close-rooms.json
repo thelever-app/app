@@ -2,7 +2,7 @@
   "displayName": "Job close-rooms: failed or not run",
   "documentation": {
     "mimeType": "text/markdown",
-    "content": "The job that deletes the closed rooms every hour failed, or has not finished well for two hours, so closed rooms may outlive the 24 hours their game data may be kept. Open Cloud Run, Jobs, `close-rooms`, and its last execution's logs; if there is none, open Cloud Scheduler, `close-rooms`, and its last attempt (a 403 means the scheduler account may not run the job). Run it again with `gcloud run jobs execute close-rooms --region europe-southwest1`."
+    "content": "The job that runs every hour failed, or has not finished well for two hours. It deletes the rooms closed 23 hours before, so their game data may already outlive the 24 hours they may be kept, and it takes the games of who gave the research consent to the dataset. Open Cloud Run, Jobs, `close-rooms`, and its last execution's logs; if there is none, open Cloud Scheduler, `close-rooms`, and its last attempt (a 403 means the scheduler account may not run the job). Run it again with `gcloud run jobs execute close-rooms --region europe-southwest1`."
   },
   "combiner": "OR",
   "conditions": [

@@ -57,7 +57,7 @@ import type {
 } from '@thelever-app/moderation';
 import type { AnalyticsEventKind, AnalyticsFact } from '@thelever-app/analytics';
 import type { DeletionReason } from '@thelever-app/identity';
-import type { ColumnType, Generated, Kysely } from 'kysely';
+import type { ColumnType, Generated, GeneratedAlways, Kysely } from 'kysely';
 
 /** The tables, as the migrations leave them; the checks of the database guarantee the unions. */
 export interface Database {
@@ -207,12 +207,16 @@ export interface Database {
   room_past_players: {
     room_id: string;
     identity: string;
+    /** Every player they were in the room; none for those from before it was kept. */
+    player_ids: string[];
     position: number;
     nickname: string;
     avatar_face: string;
     avatar_hair: string;
     avatar_color: string;
     under_eighteen: boolean;
+    /** Whether they were expelled since they played. */
+    expelled: Generated<boolean>;
   };
   room_expelled_identities: {
     room_id: string;
@@ -292,6 +296,10 @@ export interface Database {
     ready_to_move_on: string[];
     /** The screen of the results everyone is on, from 0; null out of the results. */
     stage_step: number | null;
+    /** When its first round started; null before, and in the games from before it was kept. */
+    started_at: Date | null;
+    /** When the group left its results or the host stopped it; null until then. */
+    ended_at: Date | null;
     version: number;
     /** The ambience whose configuration the room had when the game started, or custom. */
     ambience: AmbienceOrCustom;
@@ -314,6 +322,8 @@ export interface Database {
     private: boolean;
     /** How long the group spent on its reveal, which nobody sees; null until it moved on. */
     time_spent_ms: number | null;
+    /** What revealed it; null until it is revealed. */
+    revealed_by: RevealedBy | null;
   };
   /** The options of each dilemma a game plays, copied when it starts: Game reads only its own tables. */
   game_dilemma_options: {
@@ -820,12 +830,52 @@ export interface Database {
   history_forgotten_players: {
     player_id: string;
   };
+  /** What each adult answered to the research question; a consent never given has no version. */
+  research_consents: {
+    identity: string;
+    research_version: number | null;
+    research_given_at: Date | null;
+    research_withdrawn_at: Date | null;
+    commercial_licence_version: number | null;
+    commercial_licence_given_at: Date | null;
+    commercial_licence_withdrawn_at: Date | null;
+    answered_at: Date | null;
+    reminded_at: Date | null;
+  };
+  /** The research id of each identity: one in use at most, and the retired ones still to delete. */
+  research_ids: {
+    research_id: string;
+    identity: string;
+    retired_at: Date | null;
+  };
   /** Who objects to product analytics, and since when. */
   analytics_objections: {
     identity: string;
     objected_at: Date;
   };
   /** The facts of use of each identity, kept 13 months. */
+  /** An event of the dataset, as its contract writes it; what comes after the day is read from it. */
+  'research.records': {
+    id: GeneratedAlways<string>;
+    event: ColumnType<unknown, string, unknown>;
+    /** The day it entered, such as "2026-12-31". */
+    entered_on: string;
+    kind: GeneratedAlways<string>;
+    game: GeneratedAlways<string | null>;
+    research_id: GeneratedAlways<string | null>;
+    about_research_id: GeneratedAlways<string | null>;
+    gap_research_id: GeneratedAlways<string | null>;
+  };
+  /** What the consent gate let in, by the version of the consent, or left out, and why. */
+  'research.gate_decisions': {
+    id: GeneratedAlways<string>;
+    decided_on: string;
+    played_in: 'room' | 'sent-game' | 'league' | 'alone';
+    outcome: 'entered' | 'left-out';
+    consent_version: number | null;
+    reason: 'no-consent' | 'under-eighteen' | 'nobody-behind' | 'about-outside' | null;
+    events: number;
+  };
   analytics_events: {
     id: string;
     identity: string;
@@ -874,7 +924,13 @@ export type IdentityTables = Pick<
 >;
 
 /** The tables of Consent: only its adapters read or write them. */
-export type ConsentTables = Pick<Database, 'legal_acceptances' | 'analytics_objections'>;
+export type ConsentTables = Pick<
+  Database,
+  'legal_acceptances' | 'analytics_objections' | 'research_consents' | 'research_ids'
+>;
+
+/** The tables of Research: only its adapters read or write them. */
+export type ResearchTables = Pick<Database, 'research.records' | 'research.gate_decisions'>;
 
 /** The tables of Analytics: only its adapters read or write them. */
 export type AnalyticsTables = Pick<Database, 'analytics_events'>;

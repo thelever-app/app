@@ -12,10 +12,13 @@ import {
   EraseConsentDataUseCase,
   ExportConsentDataUseCase,
   GetConsentUseCase,
+  ListResearchIdsUseCase,
   LiftAnalyticsObjectionUseCase,
   ObjectsToAnalyticsUseCase,
   ObjectToAnalyticsUseCase,
   type PublishedVersions,
+  type ResearchConsentRepository,
+  WithdrawDatasetConsentAgainUseCase,
   WithdrawGameConsentUseCase,
 } from '@thelever-app/consent';
 import {
@@ -63,6 +66,7 @@ import {
   type FirstAccessRepository,
   FirstAccessPersonalData,
   GetRequestCodeUseCase,
+  LogDatasetConsentWithdrawalUseCase,
   LogGameConsentWithdrawalUseCase,
   type PersonalDataStore,
   RequestDataDeletionUseCase,
@@ -77,6 +81,7 @@ import { AnalyticsUsage } from '@thelever-app/integrations/game';
 import {
   analyticsPersonalData,
   consentPersonalData,
+  datasetConsentsOfIdentity,
   dilemmasPersonalData,
   feedbackPersonalData,
   GameDataOfIdentityInGame,
@@ -85,6 +90,7 @@ import {
   leaguePersonalData,
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
+  researchPersonalData,
 } from '@thelever-app/integrations/identity';
 import {
   EraseModerationDataUseCase,
@@ -93,6 +99,7 @@ import {
   type ModerationNoticeRepository,
   SendersWithEmailUseCase,
 } from '@thelever-app/moderation';
+import { ExportResearchRecordsUseCase, type ResearchRecords } from '@thelever-app/research';
 import { MeteredUsage } from '../telemetry/metered-usage.ts';
 import { deleteDilemma } from './my-dilemmas.ts';
 
@@ -100,6 +107,9 @@ import { deleteDilemma } from './my-dilemmas.ts';
 export interface PrivacyDependencies {
   readonly firstAccesses: FirstAccessRepository;
   readonly acceptances: AcceptanceRepository;
+  readonly researchConsents: ResearchConsentRepository;
+  /** The research dataset, which gives each player a copy of their records. */
+  readonly researchRecords: ResearchRecords;
   readonly analyticsObjections: AnalyticsObjectionRepository;
   readonly analyticsEvents: AnalyticsEventRepository;
   /** What each player told the team, which goes with their data. */
@@ -207,9 +217,7 @@ export function privacyUseCases(dependencies: PrivacyDependencies): PrivacyUseCa
         new ForgetDailyVotesOfUseCase(dependencies.dailyVotes),
         new ForgetWorldRankingOfUseCase(dependencies.worldPoints, dependencies.worldNicknames),
       ),
-      new DeletionLogInIdentity(
-        new LogGameConsentWithdrawalUseCase(dataDeletions, idGenerator, clock),
-      ),
+      deletionLogOf(dependencies),
     ),
     objectToAnalytics: new ObjectToAnalyticsUseCase(
       analyticsObjections,
@@ -224,6 +232,18 @@ export function privacyUseCases(dependencies: PrivacyDependencies): PrivacyUseCa
   };
 }
 
+/** Where Consent keeps what is deleted, or withdrawn, again after a backup is restored. */
+export function deletionLogOf({
+  dataDeletions,
+  idGenerator,
+  clock,
+}: Pick<PrivacyDependencies, 'dataDeletions' | 'idGenerator' | 'clock'>): DeletionLogInIdentity {
+  return new DeletionLogInIdentity(
+    new LogGameConsentWithdrawalUseCase(dataDeletions, idGenerator, clock),
+    new LogDatasetConsentWithdrawalUseCase(dataDeletions, idGenerator, clock),
+  );
+}
+
 /**
  * The personal data stores of every context and, the last, the user of Firebase Auth behind each
  * identity: until every store is done, the identity can still be named in the log.
@@ -236,13 +256,20 @@ export function personalDataUseCases(
     dependencies;
   const { worldResults, dailyVotes, likes, issues, moderationNotices, idGenerator, clock } =
     dependencies;
-  const { dailyReminders, worldPoints, worldNicknames } = dependencies;
+  const { dailyReminders, worldPoints, worldNicknames, researchConsents } = dependencies;
   const eraseGameData = eraseGameDataOf(dependencies);
   const stores: PersonalDataStore[] = [
     new FirstAccessPersonalData(firstAccesses),
+    // The rooms before the consents, as who plays or deletes a room takes them: the other way round,
+    // the two could wait for each other.
+    gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
     consentPersonalData(
-      new ExportConsentDataUseCase(acceptances, analyticsObjections),
-      new EraseConsentDataUseCase(analyticsObjections),
+      new ExportConsentDataUseCase(acceptances, analyticsObjections, researchConsents),
+      new EraseConsentDataUseCase(analyticsObjections, researchConsents, clock),
+    ),
+    researchPersonalData(
+      new ListResearchIdsUseCase(researchConsents),
+      new ExportResearchRecordsUseCase(dependencies.researchRecords),
     ),
     dilemmasPersonalData(
       new ExportDilemmasDataUseCase(
@@ -265,7 +292,6 @@ export function personalDataUseCases(
         dependencies.blockedCreators,
       ),
     ),
-    gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
     leaguePersonalData(
       new ExportLeaguesUseCase(dependencies.leagueRepository, dependencies.leagueDayRepository),
     ),
@@ -292,6 +318,7 @@ export function personalDataUseCases(
       new GameDataOfIdentityInGame(eraseGameData),
       clock,
       dependencies.accounts,
+      datasetConsentsOfIdentity(new WithdrawDatasetConsentAgainUseCase(researchConsents)),
     ),
     carryOutDataRequest: new CarryOutDataRequestUseCase({
       firstAccesses,

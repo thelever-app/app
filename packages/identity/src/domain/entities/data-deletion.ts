@@ -1,8 +1,16 @@
 /**
  * Why the data of an identity are deleted: they asked for it, they withdrew the game consent,
- * which deletes only their game data, or they did not open the app for 24 months.
+ * which deletes only their game data, or they did not open the app for 24 months. Withdrawing the
+ * research consent or the commercial licence consent is in the log too: a backup from before would
+ * bring the consent back, and with it the data it lets in.
  */
-export const DELETION_REASONS = ['request', 'game-consent-withdrawn', 'inactivity'] as const;
+export const DELETION_REASONS = [
+  'request',
+  'game-consent-withdrawn',
+  'research-consent-withdrawn',
+  'commercial-licence-consent-withdrawn',
+  'inactivity',
+] as const;
 
 export type DeletionReason = (typeof DELETION_REASONS)[number];
 
@@ -62,6 +70,10 @@ export class DataDeletion {
 
   get reason(): DeletionReason {
     return this.#reason;
+  }
+
+  get requestedAt(): Date {
+    return new Date(this.#requestedAt);
   }
 
   get isPending(): boolean {

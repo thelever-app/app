@@ -97,7 +97,7 @@ async function arrange() {
     likeDilemma: new LikeDilemmaUseCase({ ...ports, likes, sealProvider }),
     unlikeDilemma: new UnlikeDilemmaUseCase({ ...ports, likes }),
     startRematch: new StartRematchUseCase(roomRepository, gameRepository, notifier),
-    restartGame: new RestartGameUseCase(roomRepository, gameRepository, notifier),
+    restartGame: new RestartGameUseCase(roomRepository, gameRepository, notifier, clock),
     getGameState: new GetGameStateUseCase(
       roomRepository,
       gameRepository,

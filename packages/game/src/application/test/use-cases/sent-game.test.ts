@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
 import { InMemoryDilemmaReports } from '../../../adapters/in-memory/in-memory-dilemma-reports.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
+import { InMemoryPlayedGames } from '../../../adapters/in-memory/in-memory-played-games.ts';
 import { InMemorySentGameRepository } from '../../../adapters/in-memory/in-memory-sent-game-repository.ts';
 import { InMemoryUsage } from '../../../adapters/in-memory/in-memory-usage.ts';
 import { ManualClock } from '../../../adapters/in-memory/manual-clock.ts';
@@ -52,6 +53,7 @@ const ADULT: Seal = {
 };
 const MINOR: Seal = { ...ADULT, underEighteen: true };
 const DAY_MS = 24 * 60 * 60 * 1000;
+const KEPT_AFTER_CLOSING_MS = 23 * 60 * 60 * 1000;
 
 function arrange() {
   const repository = new InMemorySentGameRepository();
@@ -68,6 +70,7 @@ function arrange() {
   const clock = new ManualClock(new Date('2026-12-02T15:00:00Z'));
   const usage = new InMemoryUsage();
   const reports = new InMemoryDilemmaReports();
+  const played = new InMemoryPlayedGames();
   const send = new SendGameUseCase(
     {
       repository,
@@ -101,7 +104,8 @@ function arrange() {
     report: new ReportSentDilemmaUseCase(repository, reports, clock),
     skip: new SkipSentDilemmaUseCase(repository, clock, usage),
     share: new RecordSentGameShareUseCase(repository, usage),
-    close: new CloseSentGamesUseCase(repository, clock, usage),
+    played,
+    close: new CloseSentGamesUseCase(repository, clock, usage, played),
     search: new SearchDilemmasToSendUseCase(catalog, sealProvider),
     preview: new GetSentGamePreviewUseCase(repository, clock),
     yours: new ListYourSentGamesUseCase(repository, clock),
@@ -537,7 +541,7 @@ describe('Playing a sent game', () => {
     expect(view.closed).toBe(true);
     expect(view.result?.reveals).toHaveLength(5);
     expect(view.result?.ranking).toHaveLength(2);
-    expect(view.deletedAt).toEqual(new Date('2026-12-03T16:00:00Z'));
+    expect(view.deletedAt).toEqual(new Date('2026-12-03T15:00:00Z'));
     expect(arranged.usage.facts.filter(({ kind }) => kind === 'sent-game-finished')).toHaveLength(
       2,
     );
@@ -595,13 +599,61 @@ describe('Playing a sent game', () => {
 });
 
 describe('Closing and deleting sent games', () => {
-  it('records the closing by the deadline, then deletes the game a day later', async () => {
+  it('hands over what was played just before deleting it, once', async () => {
+    const arranged = arrange();
+    const { sentGameId } = await anaSends(arranged);
+    const luisId = await memberIdOf(arranged, sentGameId, 'Luis');
+    await arranged.claim.execute({
+      identity: 'TestLuisIdentity',
+      sentGameId,
+      memberId: luisId,
+    });
+    await finishes(arranged, sentGameId, 'TestLuisIdentity');
+    arranged.clock.advance(DAY_MS);
+    await arranged.close.execute();
+    expect(arranged.played.alone).toEqual([]);
+    arranged.clock.advance(DAY_MS);
+
+    await arranged.close.execute();
+    await arranged.close.execute();
+
+    expect(arranged.played.alone).toHaveLength(1);
+    const [game] = arranged.played.alone;
+    expect(game).toMatchObject({
+      sentAt: new Date('2026-12-02T15:00:00Z'),
+      variant: 'nominal',
+      ambience: 'classic',
+      dilemmaLanguage: 'es',
+      timePerDilemmaSeconds: null,
+    });
+    expect(game?.players.map(({ identity }) => identity)).toEqual([
+      'TestAnaIdentity',
+      'TestLuisIdentity',
+      null,
+      null,
+    ]);
+    expect(game?.dilemmas).toHaveLength(5);
+    for (const dilemma of game!.dilemmas) {
+      expect(dilemma).toMatchObject({ origin: 'random', private: false, revealedBy: null });
+      // The members nobody claimed did nothing, not even let their time run out.
+      expect(new Set(dilemma.answers.map(({ playerId }) => playerId)).size).toBeLessThanOrEqual(2);
+      const luis = dilemma.answers.find(({ playerId }) => playerId === luisId);
+      expect(luis?.seal).toEqual(ADULT);
+      expect(luis?.vote === null).toBe(dilemma.personInTheGap === luisId);
+    }
+    const ofAna = game!.dilemmas.flatMap(({ answers }) =>
+      answers.filter(({ playerId }) => playerId === game!.players[0]!.playerId),
+    );
+    expect(new Set(ofAna.map(({ didNotVote }) => didNotVote))).toEqual(new Set(['not-answered']));
+  });
+
+  it('records the closing by the deadline, then deletes the game 23 hours later', async () => {
     const arranged = arrange();
     const { sentGameId } = await anaSends(arranged);
 
     arranged.clock.advance(DAY_MS);
     const closing = await arranged.close.execute();
-    arranged.clock.advance(DAY_MS - 1);
+    arranged.clock.advance(KEPT_AFTER_CLOSING_MS - 1);
     const early = await arranged.close.execute();
     arranged.clock.advance(1);
     const deleting = await arranged.close.execute();

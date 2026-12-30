@@ -2,7 +2,7 @@ import { ballotOf } from '../ballot.ts';
 import { AlreadyVotedError } from '../errors/already-voted.error.ts';
 import { openByLink, openToVoteAloneFromCatalog } from '../open-by-link.ts';
 import type { DilemmaRepository } from '../ports/dilemma-repository.port.ts';
-import type { WorldResultRepository } from '../ports/world-result-repository.port.ts';
+import type { Ballot, WorldResultRepository } from '../ports/world-result-repository.port.ts';
 
 export interface VoteAloneInput {
   /** Who votes, which is kept to count them once and never with what they voted. */
@@ -16,6 +16,11 @@ export interface VoteAloneInput {
    * with the gap.
    */
   readonly fromCatalog?: { readonly underEighteen: boolean };
+}
+
+/** The vote as it counted: for the original and by position, and the language it was read in. */
+export interface VoteAloneOutput extends Ballot {
+  readonly language: string;
 }
 
 /**
@@ -34,7 +39,12 @@ export class VoteAloneUseCase {
     this.#worldResults = worldResults;
   }
 
-  async execute({ identity, publicId, optionId, fromCatalog }: VoteAloneInput): Promise<void> {
+  async execute({
+    identity,
+    publicId,
+    optionId,
+    fromCatalog,
+  }: VoteAloneInput): Promise<VoteAloneOutput> {
     const dilemma = fromCatalog
       ? await openToVoteAloneFromCatalog(
           this.#dilemmaRepository,
@@ -46,5 +56,6 @@ export class VoteAloneUseCase {
     if (!(await this.#worldResults.countVote(identity, ballot))) {
       throw new AlreadyVotedError(ballot.dilemmaId, ballot.version);
     }
+    return { ...ballot, language: dilemma.language };
   }
 }

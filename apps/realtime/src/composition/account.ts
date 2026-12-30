@@ -1,5 +1,6 @@
 import {
   CopyConsentUseCase,
+  CopyResearchConsentUseCase,
   MergeIdentityUseCase as MergeConsentUseCase,
 } from '@thelever-app/consent';
 import { MergeIdentityUseCase as MergeDilemmasUseCase } from '@thelever-app/dilemmas';
@@ -21,6 +22,7 @@ import {
 import { AnalyticsEventsInAnalytics } from '@thelever-app/integrations/consent';
 import { consentsToCopy, followsTheAccount } from '@thelever-app/integrations/identity';
 import { MergeIdentityUseCase as MergeModerationUseCase } from '@thelever-app/moderation';
+import { RandomResearchIds } from '../first-access/random-research-ids.ts';
 import { CryptoRandomness } from '../rooms/crypto-randomness.ts';
 import type { RunCommand } from '../rooms/run-command.ts';
 import { eraseGameDataOf, type PrivacyDependencies } from './privacy.ts';
@@ -65,10 +67,24 @@ export function accountUseCases(
     mergeDeviceIntoAccount: new MergeDeviceIntoAccountUseCase({
       accounts: dependencies.accounts,
       data: [
+        // The rooms before the consents, as who plays or deletes a room takes them: the other way
+        // round, the two could wait for each other.
+        followsTheAccount(
+          new MergeGameUseCase({
+            rooms: dependencies.roomRepository,
+            sentGames: dependencies.sentGameRepository,
+            leagues: dependencies.leagueRepository,
+            likes: dependencies.likes,
+            history,
+            eraseGameData: eraseGameDataOf(dependencies),
+          }),
+        ),
         followsTheAccount(
           new MergeConsentUseCase(
             analyticsObjections,
             new AnalyticsEventsInAnalytics(new EraseAnalyticsDataUseCase(analyticsEvents)),
+            dependencies.researchConsents,
+            clock,
           ),
         ),
         followsTheAccount(
@@ -86,16 +102,6 @@ export function accountUseCases(
             notices: dependencies.moderationNotices,
           }),
         ),
-        followsTheAccount(
-          new MergeGameUseCase({
-            rooms: dependencies.roomRepository,
-            sentGames: dependencies.sentGameRepository,
-            leagues: dependencies.leagueRepository,
-            likes: dependencies.likes,
-            history,
-            eraseGameData: eraseGameDataOf(dependencies),
-          }),
-        ),
       ],
       identityProvider,
       firstAccesses: dependencies.firstAccesses,
@@ -106,7 +112,14 @@ export function accountUseCases(
     }),
     signOut: new SignOutUseCase({
       firstAccesses: dependencies.firstAccesses,
-      consents,
+      // The device that signs out goes on with what the account answered to the research question
+      // too; the one that signs in passes it to the account when their data are merged.
+      consents: [
+        ...consents,
+        consentsToCopy(
+          new CopyResearchConsentUseCase(dependencies.researchConsents, new RandomResearchIds()),
+        ),
+      ],
       clock,
       randomness,
     }),

@@ -568,6 +568,17 @@ describe('Game, by rounds', () => {
         40 * SECOND,
       ]);
     });
+
+    it('should record no time below zero when the round started by a clock a little ahead', () => {
+      // Arrange
+      const game = gameOfThree();
+
+      // Act
+      game.answer('Luis', 'TestDilemma1', complete(game, 'Luis'), SEAL, after(-0.2 * SECOND));
+
+      // Assert
+      expect(game.answersOf('Luis').map(({ responseTimeMs }) => responseTimeMs)).toEqual([0]);
+    });
   });
 
   describe('recordReport and skip', () => {
@@ -1287,7 +1298,7 @@ describe('Game, by rounds', () => {
       const game = gameOfThree();
 
       // Act
-      game.stop('Ana');
+      game.stop('Ana', AT);
 
       // Assert
       expect(game.stage.kind).toBe('stopped');
@@ -1304,7 +1315,7 @@ describe('Game, by rounds', () => {
       const game = gameOfThree();
 
       // Act
-      game.stop('Ana');
+      game.stop('Ana', AT);
 
       // Assert
       expect(game.results()).toBeNull();
@@ -1317,7 +1328,7 @@ describe('Game, by rounds', () => {
       game.answer('Luis', 'TestDilemma1', complete(game, 'Luis'), SEAL, AT);
 
       // Act
-      game.stop('Ana');
+      game.stop('Ana', AT);
 
       // Assert
       expect(game.answersOf('Luis')).toHaveLength(1);
@@ -1330,7 +1341,7 @@ describe('Game, by rounds', () => {
       game.moveOn('Ana', 0, AT);
 
       // Act
-      game.stop('Ana');
+      game.stop('Ana', AT);
 
       // Assert
       expect(game.revealedDilemmaIds).toEqual(['TestDilemma1']);
@@ -1342,7 +1353,7 @@ describe('Game, by rounds', () => {
       everyoneAnswers(game);
 
       // Act
-      game.stop('Ana');
+      game.stop('Ana', AT);
 
       // Assert
       expect(game.revealedDilemmaIds).toEqual(['TestDilemma1']);
@@ -1351,7 +1362,7 @@ describe('Game, by rounds', () => {
     it('should be rebuilt stopped', () => {
       // Arrange
       const game = gameOfThree();
-      game.stop('Ana');
+      game.stop('Ana', AT);
 
       // Act
       const restored = Game.restore(game.toSnapshot());
@@ -1370,7 +1381,118 @@ describe('Game, by rounds', () => {
       }
 
       // Act & Assert
-      expect(() => game.stop('Ana')).toThrow(GameRoundsOverError);
+      expect(() => game.stop('Ana', AT)).toThrow(GameRoundsOverError);
+    });
+  });
+
+  describe('when it was played', () => {
+    it('should keep when it started, whatever round it is in', () => {
+      // Arrange
+      const game = gameOfThree();
+      everyoneAnswers(game);
+
+      // Act
+      game.moveOn('Ana', 0, after(90 * SECOND));
+
+      // Assert
+      expect(game.startedAt).toEqual(AT);
+      expect(game.endedAt).toBeNull();
+    });
+
+    it('should not have started before its first round', () => {
+      // Act
+      const game = Game.create(
+        { roomId: 'TestRoomId', dilemmas: gameOfThree().dilemmas, settings: NOMINAL },
+        new FixedIdGenerator('TestGameId'),
+      );
+
+      // Assert
+      expect(game.startedAt).toBeNull();
+    });
+
+    it('should keep when it ended, once the group leaves its results', () => {
+      // Arrange
+      const game = gameOfThree();
+      for (let position = 0; position < 3; position += 1) {
+        everyoneAnswers(game);
+        game.moveOn('Ana', position, AT);
+      }
+      const inTheResults = game.endedAt;
+
+      // Act
+      for (let step = 3; game.stage.kind === 'results'; step += 1) {
+        game.moveOn('Ana', step, after(300 * SECOND));
+      }
+
+      // Assert
+      expect(inTheResults).toBeNull();
+      expect(game.stage.kind).toBe('ended');
+      expect(game.endedAt).toEqual(after(300 * SECOND));
+    });
+
+    it('should keep when the host stopped it as when it ended', () => {
+      // Arrange
+      const game = gameOfThree();
+
+      // Act
+      game.stop('Ana', after(20 * SECOND));
+
+      // Assert
+      expect(game.endedAt).toEqual(after(20 * SECOND));
+    });
+
+    it('should be rebuilt with when it started and ended', () => {
+      // Arrange
+      const game = gameOfThree();
+      game.stop('Ana', after(20 * SECOND));
+
+      // Act
+      const restored = Game.restore(game.toSnapshot());
+
+      // Assert
+      expect(restored.startedAt).toEqual(AT);
+      expect(restored.endedAt).toEqual(after(20 * SECOND));
+    });
+  });
+
+  describe('revealedByOf', () => {
+    it('should keep what revealed each dilemma once the group is in another round', () => {
+      // Arrange
+      const game = gameOfThree();
+      everyoneAnswers(game);
+      game.moveOn('Ana', 0, AT);
+      game.runOutRound(after(61 * SECOND));
+      game.moveOn('Ana', 1, after(70 * SECOND));
+
+      // Act
+      game.revealEarly('Luis', after(80 * SECOND));
+
+      // Assert
+      expect(game.revealedByOf('TestDilemma1')).toBe('everyone');
+      expect(game.revealedByOf('TestDilemma2')).toBe('time');
+      expect(game.revealedByOf('TestDilemma3')).toBe('early');
+    });
+
+    it('should be null for a dilemma not revealed', () => {
+      // Act
+      const game = gameOfThree();
+
+      // Assert
+      expect(game.revealedByOf('TestDilemma1')).toBeNull();
+    });
+
+    it('should be rebuilt with what revealed each dilemma', () => {
+      // Arrange
+      const game = gameOfThree();
+      everyoneAnswers(game);
+      game.moveOn('Ana', 0, AT);
+
+      // Act
+      const restored = Game.restore(game.toSnapshot());
+
+      // Assert
+      expect(restored.revealedByOf('TestDilemma1')).toBe('everyone');
+      expect(restored.toSnapshot()).toEqual(game.toSnapshot());
     });
   });
 

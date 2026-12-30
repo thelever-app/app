@@ -1,8 +1,19 @@
 import type { FirstAccessResponseDto } from '@thelever-app/protocol';
-import { type ReactNode, useActionState, useEffect, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '../components/icon.tsx';
 import { InlineAlert } from '../components/screen-note.tsx';
+import { ResearchConsentProvider } from '../research/research-consent-context.tsx';
+import { ResearchQuestion } from '../research/research-question.tsx';
+import research from '../research/research.module.css';
 import { useRoomApi } from '../room/room-api-context.tsx';
 import screen from '../screens/screen.module.css';
 import { FundingSheet } from './funding-sheet.tsx';
@@ -33,12 +44,40 @@ interface LegalScreenProps {
  * The legal documents still to accept. The terms of use and the game consent, each with its own
  * box, unchecked; terms that changed so much they must be accepted again, on a screen of their
  * own; and a game consent that must be given again, with a notice that it changed. Without them,
- * nothing of the app is reachable.
+ * nothing of the app is reachable, the settings included: who had given the research consent gets
+ * to it from here, to withdraw it. The game consent sums up its five points in a line each, with
+ * the boxes in sight, and tells them whole on demand.
  */
 export function LegalScreen({ status, onAccepted, afterTheAge }: LegalScreenProps) {
+  const { t } = useTranslation();
+  const [researching, setResearching] = useState(false);
   const termsPending = status.pending.includes('terms-of-use');
+  if (researching && status.research) {
+    return (
+      <ResearchConsentProvider research={status.research} onChanged={onAccepted}>
+        <ResearchQuestion
+          research={status.research}
+          moment="settings"
+          header={
+            <header className={research.header}>
+              <button
+                type="button"
+                className={research.close}
+                aria-label={t('research.close')}
+                onClick={() => setResearching(false)}
+              >
+                <Icon name="close" />
+              </button>
+            </header>
+          }
+          onDone={() => setResearching(false)}
+        />
+      </ResearchConsentProvider>
+    );
+  }
+  const openResearch = status.research?.given.length ? () => setResearching(true) : undefined;
   if (termsPending && status.changed.includes('terms-of-use')) {
-    return <NewTerms status={status} onAccepted={onAccepted} />;
+    return <NewTerms status={status} onAccepted={onAccepted} openResearch={openResearch} />;
   }
   return (
     <GameConsent
@@ -46,8 +85,37 @@ export function LegalScreen({ status, onAccepted, afterTheAge }: LegalScreenProp
       onAccepted={onAccepted}
       withTerms={termsPending}
       afterTheAge={afterTheAge}
+      openResearch={openResearch}
     />
   );
+}
+
+/** What each screen of the documents needs to lead to the research consent; nothing if not given. */
+interface LeadsToResearch {
+  readonly openResearch: (() => void) | undefined;
+}
+
+/** To the research consent, for who has given it. */
+function ResearchLink({ openResearch }: LeadsToResearch) {
+  const { t } = useTranslation();
+  if (!openResearch) return null;
+  return (
+    <button type="button" className={styles.link} onClick={openResearch}>
+      {t('appSettings.research')}
+      <Icon name="chevronRight" size={18} />
+    </button>
+  );
+}
+
+/**
+ * Sends a form through its action without being it: React resets a form after its action, and the
+ * boxes with it, also when nothing was kept and the person has to try again.
+ */
+function submitting(action: () => void) {
+  return (event: FormEvent) => {
+    event.preventDefault();
+    startTransition(action);
+  };
 }
 
 /**
@@ -63,7 +131,11 @@ function InView({ children }: { readonly children: ReactNode }) {
 }
 
 /** Terms accepted before in a version that is no longer enough. */
-function NewTerms({ status, onAccepted }: Omit<LegalScreenProps, 'afterTheAge'>) {
+function NewTerms({
+  status,
+  onAccepted,
+  openResearch,
+}: Omit<LegalScreenProps, 'afterTheAge'> & LeadsToResearch) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const [accepted, setAccepted] = useState(false);
@@ -78,7 +150,7 @@ function NewTerms({ status, onAccepted }: Omit<LegalScreenProps, 'afterTheAge'>)
     }
   }, false);
   return (
-    <form className={`${screen.screen} ${screen.fixed}`} action={accept}>
+    <form className={`${screen.screen} ${screen.fixed}`} onSubmit={submitting(accept)}>
       <main className={styles.scroll}>
         <h1 className={styles.title}>{t('firstAccess.newTerms.title')}</h1>
         <p className={styles.muted}>{t('firstAccess.newTerms.lead')}</p>
@@ -91,6 +163,7 @@ function NewTerms({ status, onAccepted }: Omit<LegalScreenProps, 'afterTheAge'>)
           {t('firstAccess.newTerms.read')}
           <Icon name="openInNew" size={18} />
         </a>
+        <ResearchLink openResearch={openResearch} />
         {declined > 0 && (
           <InView key={declined}>
             <InlineAlert role="status">
@@ -130,7 +203,8 @@ function GameConsent({
   onAccepted,
   withTerms,
   afterTheAge,
-}: LegalScreenProps & { readonly withTerms: boolean }) {
+  openResearch,
+}: LegalScreenProps & LeadsToResearch & { readonly withTerms: boolean }) {
   const { t, i18n } = useTranslation();
   const api = useRoomApi();
   const links = legalPathsIn(i18n.language);
@@ -139,8 +213,18 @@ function GameConsent({
   // How many times the player declined: each one brings the reason into view again.
   const [declined, setDeclined] = useState(0);
   const [funding, setFunding] = useState(false);
+  const [readingAll, setReadingAll] = useState(false);
+  const checks = useRef<HTMLDivElement>(null);
   const changed = status.changed.includes('game-consent');
   const ready = consent && (!withTerms || terms);
+
+  /** While a box is missing, the button leads to the boxes, and to the first one still to tick. */
+  const goToChecks = () => {
+    checks.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    checks.current
+      ?.querySelector<HTMLInputElement>('input:not(:checked)')
+      ?.focus({ preventScroll: true });
+  };
 
   const [failed, accept, pending] = useActionState(async () => {
     try {
@@ -154,7 +238,7 @@ function GameConsent({
   }, false);
 
   return (
-    <form className={`${screen.screen} ${screen.fixed}`} action={accept}>
+    <form className={`${screen.screen} ${screen.fixed}`} onSubmit={submitting(accept)}>
       <main className={styles.scroll}>
         {afterTheAge && (
           <span className={styles.stepOf}>{t('firstAccess.stepOf', { step: 2, total: 2 })}</span>
@@ -172,31 +256,39 @@ function GameConsent({
             </InlineAlert>
           </InView>
         )}
-        <ul className={styles.points}>
+        <ul className={styles.pointsOfConsent}>
           {POINTS.map(([point, icon]) => (
-            <li key={point} className={styles.point} data-point={point}>
+            <li
+              key={point}
+              className={styles.point}
+              data-point={point}
+              data-summed-up={!readingAll}
+            >
               <span className={styles.pointIcon}>
                 <Icon name={icon} size={20} />
               </span>
               <p className={styles.pointText}>
-                <strong>{t(`firstAccess.consent.points.${point}.title`)}</strong>{' '}
-                {t(`firstAccess.consent.points.${point}.text`)}
+                {readingAll ? (
+                  <>
+                    <strong>{t(`firstAccess.consent.points.${point}.title`)}</strong>{' '}
+                    {t(`firstAccess.consent.points.${point}.text`)}
+                  </>
+                ) : (
+                  <Trans
+                    i18nKey={`firstAccess.consent.summary.${point}`}
+                    components={{ strong: <strong /> }}
+                  />
+                )}
               </p>
             </li>
           ))}
         </ul>
-        <a className={styles.link} href={links.privacy} target="_blank" rel="noopener">
-          {t('firstAccess.consent.privacy')}
-          <Icon name="openInNew" size={18} />
-        </a>
-        <button type="button" className={styles.link} onClick={() => setFunding(true)}>
-          {t('firstAccess.consent.funding')}
-          <Icon name="chevronRight" size={18} />
-        </button>
-        <div className={styles.checks}>
+        {readingAll && (
           <p className={styles.note} data-testid="consent-why">
             <Trans i18nKey="firstAccess.consent.why" components={{ strong: <strong /> }} />
           </p>
+        )}
+        <div ref={checks} className={styles.checks}>
           {withTerms && (
             <label className={styles.check}>
               <input
@@ -221,17 +313,43 @@ function GameConsent({
             <span>{t('firstAccess.consent.statement')}</span>
           </label>
         </div>
+        {/* What there is to read beyond the summary comes after the boxes, so that on the smallest
+            phone the boxes are in sight as the screen opens. */}
+        <nav className={styles.more}>
+          <button
+            type="button"
+            className={styles.link}
+            aria-expanded={readingAll}
+            onClick={() => setReadingAll((before) => !before)}
+          >
+            {readingAll ? t('firstAccess.consent.readLess') : t('firstAccess.consent.readAll')}
+            <Icon name={readingAll ? 'expandLess' : 'expandMore'} size={18} />
+          </button>
+          <a className={styles.link} href={links.privacy} target="_blank" rel="noopener">
+            {t('firstAccess.consent.privacy')}
+            <Icon name="openInNew" size={18} />
+          </a>
+          <button type="button" className={styles.link} onClick={() => setFunding(true)}>
+            {t('firstAccess.consent.funding')}
+            <Icon name="chevronRight" size={18} />
+          </button>
+          <ResearchLink openResearch={openResearch} />
+        </nav>
         {failed && <InlineAlert>{t('roomErrors.unknown')}</InlineAlert>}
       </main>
       <footer className={styles.actions}>
-        {/* Disabled, the button says what is still missing. */}
-        <button type="submit" className={styles.primary} disabled={!ready || pending}>
-          {ready
-            ? t('firstAccess.continue')
-            : withTerms && !terms && !consent
+        {/* While a box is missing, the button says so and leads to the boxes. */}
+        {ready ? (
+          <button key="continue" type="submit" className={styles.primary} disabled={pending}>
+            {t('firstAccess.continue')}
+          </button>
+        ) : (
+          <button key="missing" type="button" className={styles.primary} onClick={goToChecks}>
+            {withTerms && !terms && !consent
               ? t('firstAccess.consent.checkBoth')
               : t('firstAccess.consent.checkOne')}
-        </button>
+          </button>
+        )}
         <button
           type="button"
           className={styles.textButton}

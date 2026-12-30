@@ -1,4 +1,5 @@
 import {
+  type CastDailyVoteOutput,
   CastDailyVoteUseCase,
   Dilemma,
   GetDailyReminderUseCase,
@@ -28,6 +29,8 @@ import {
   weekOf as worldWeekOf,
   WorldNickname,
   type WorldNicknameReports,
+  type VoteAloneOutput,
+  VoteAloneUseCase,
 } from '@thelever-app/dilemmas';
 import {
   InMemoryDailyReminderRepository,
@@ -69,6 +72,7 @@ import {
   startOfDay,
   weekOf,
   type DilemmaReports,
+  type PlayedLeagueDays,
   type LeagueTodayView,
   type LeagueView,
   type SealProvider,
@@ -177,8 +181,16 @@ export interface AcceptanceLeaguesParts {
   /** The world ranking, which Moderation and the data of a player reach too. */
   readonly worldPoints: InMemoryWorldPointsRepository;
   readonly worldNicknames: InMemoryWorldNicknameRepository;
-  /** The product analytics count a vote given alone, as daily-dilemma.endpoints.ts does. */
-  readonly votedAlone: (identity: string, ambience: DailyAmbience) => Promise<void>;
+  /** Where the days of the leagues go before their answers are forgotten: the consent gate. */
+  readonly playedLeagueDays: PlayedLeagueDays;
+  /** A vote given from the link of the dilemma, as vote-alone.endpoint.ts takes it to the consent gate. */
+  readonly votedFromItsLink: (identity: string, vote: VoteAloneOutput) => Promise<void>;
+  /** The product analytics count a vote given alone and the consent gate takes it, as daily-dilemma.endpoints.ts does. */
+  readonly votedAlone: (
+    identity: string,
+    ambience: DailyAmbience,
+    vote: Omit<CastDailyVoteOutput, 'offerReminder'>,
+  ) => Promise<void>;
 }
 
 /** The id of the daily dilemma of that ambience and day, as the scenarios schedule them. */
@@ -427,6 +439,18 @@ export class AcceptanceLeagues {
     await this.#voteAlone(user, ambience, { worldPrediction, option });
   }
 
+  async voteTheDailyDilemmaFromItsLink(user: string): Promise<void> {
+    await this.#parts.ensureDevice(user);
+    const dilemmaId = await this.dailyDilemmaOfToday('classic');
+    const identity = this.#parts.identityOf(user);
+    const vote = await new VoteAloneUseCase(this.#dilemmas, this.#world).execute({
+      identity,
+      publicId: `${dilemmaId}-public`,
+      optionId: `${dilemmaId}-a`,
+    });
+    await this.#parts.votedFromItsLink(identity, vote);
+  }
+
   /** As the screen of the daily dilemma votes it alone, with the clock of the device. */
   async #voteAlone(
     user: string,
@@ -441,7 +465,7 @@ export class AcceptanceLeagues {
     const daily = (await this.#dailyOf(user)).find((each) => each.ambience === ambience);
     if (!daily) throw new Error(`No ${ambience} daily dilemma today`);
     if (ambience === 'classic') this.#votedDilemmas.set(user, daily.dilemmaId);
-    const { offerReminder } = await this.#castDailyVote().execute({
+    const { offerReminder, ...vote } = await this.#castDailyVote().execute({
       identity: this.#parts.identityOf(user),
       day: this.#todayOf(user),
       ambience,
@@ -454,7 +478,7 @@ export class AcceptanceLeagues {
       underEighteen: await this.#underEighteen(user),
       timeZone: this.#timeZoneOf(user),
     });
-    await this.#parts.votedAlone(this.#parts.identityOf(user), ambience);
+    await this.#parts.votedAlone(this.#parts.identityOf(user), ambience, vote);
     this.#reminderOffers.set(user, offerReminder);
   }
 
@@ -717,7 +741,12 @@ export class AcceptanceLeagues {
   }
 
   async sweep(): Promise<void> {
-    await new SweepLeaguesUseCase(this.#leagues, this.#days, this.#parts.clock).execute();
+    await new SweepLeaguesUseCase(
+      this.#leagues,
+      this.#days,
+      this.#parts.clock,
+      this.#parts.playedLeagueDays,
+    ).execute();
     await new SendDailyRemindersUseCase(
       this.#dailyReminders,
       this.#dailyVotes,

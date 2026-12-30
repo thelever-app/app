@@ -1,15 +1,27 @@
-import type { DeletionLog } from '@thelever-app/consent';
-import type { LogGameConsentWithdrawal } from '@thelever-app/identity/published';
+import type { DatasetConsent, DeletionLog } from '@thelever-app/consent';
+import type {
+  LogDatasetConsentWithdrawal,
+  LogGameConsentWithdrawal,
+} from '@thelever-app/identity/published';
 
 /** The deletion log is Identity's. */
 export class DeletionLogInIdentity implements DeletionLog {
-  readonly #log: LogGameConsentWithdrawal;
+  readonly #logOfTheGame: LogGameConsentWithdrawal;
+  readonly #logOfTheDataset: LogDatasetConsentWithdrawal;
 
-  constructor(log: LogGameConsentWithdrawal) {
-    this.#log = log;
+  constructor(
+    logOfTheGame: LogGameConsentWithdrawal,
+    logOfTheDataset: LogDatasetConsentWithdrawal,
+  ) {
+    this.#logOfTheGame = logOfTheGame;
+    this.#logOfTheDataset = logOfTheDataset;
   }
 
   async gameConsentWithdrawn(identity: string): Promise<void> {
-    await this.#log.execute(identity);
+    await this.#logOfTheGame.execute(identity);
+  }
+
+  async datasetConsentWithdrawn(identity: string, consent: DatasetConsent): Promise<void> {
+    await this.#logOfTheDataset.execute(identity, consent);
   }
 }

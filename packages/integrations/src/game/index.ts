@@ -10,3 +10,8 @@ export { ModerationDilemmaReports } from './moderation-dilemma-reports.ts';
 export { ModerationNicknameReports } from './moderation-nickname-reports.ts';
 export { AnalyticsUsage, type DigestOfLink } from './analytics-usage.ts';
 export { DilemmasDailyDilemmas } from './dilemmas-daily-dilemmas.ts';
+export {
+  PlayedLeagueDaysInResearch,
+  PlayedRoomsInResearch,
+  PlayedSentGamesInResearch,
+} from './played-games-in-research.ts';

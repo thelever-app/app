@@ -6,6 +6,16 @@
  */
 export type { GetConsent } from './application/use-cases/get-consent.use-case.ts';
 export type { ConsentView } from './application/consent-view.ts';
+export type { GetResearchConsent } from './application/use-cases/get-research-consent.use-case.ts';
+export type {
+  FindResearchId,
+  ListResearchIds,
+  StandingResearchConsent,
+} from './application/use-cases/find-research-id.use-case.ts';
+export type { WithdrawDatasetConsentAgain } from './application/use-cases/withdraw-dataset-consent-again.use-case.ts';
+export type { ResearchConsentView } from './application/research-consent-view.ts';
+export type { DatasetConsent, DatasetConsentVersions } from './domain/vos/dataset-consent.vo.ts';
+export type { ConsentMoment } from './application/ports/consent-counters.port.ts';
 export type { LegalDocument } from './domain/vos/legal-document.vo.ts';
 export type { ObjectsToAnalytics } from './application/use-cases/objects-to-analytics.use-case.ts';
 export type {

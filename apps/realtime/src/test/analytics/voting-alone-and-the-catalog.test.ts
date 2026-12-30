@@ -12,10 +12,11 @@ import {
 import type { SealProvider } from '@thelever-app/game';
 import type { Request, Response } from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { CatalogOpenedEndpoint } from '../../catalog/catalog.endpoints.ts';
 import { CastDailyVoteEndpoint } from '../../daily-dilemmas/daily-dilemma.endpoints.ts';
 import type { HttpEndpoint } from '../../http/http-endpoint.ts';
+import type { ContributeVote, GivenVote } from '../../research/contribute-vote.ts';
 import { VoteAloneEndpoint } from '../../rooms/http/vote-alone.endpoint.ts';
 import { bearer, composedHttpServer } from '../support/room-server.ts';
 
@@ -38,19 +39,37 @@ const alreadyVoted = {
   execute: () => Promise.reject(new AlreadyVotedError('test-dilemma', 1)),
 };
 
-function dailyVote(record: RecordAnalyticsEvent, cast: object = answering({})) {
+const LOST: ContributeVote = async () => {};
+
+function dailyVote(
+  record: RecordAnalyticsEvent,
+  cast: object = answering({}),
+  contributeVote: ContributeVote = LOST,
+) {
   return new CastDailyVoteEndpoint(
     cast as unknown as CastDailyVoteUseCase,
     answering([]) as unknown as GetDailyDilemmasUseCase,
     SEALS,
     (command) => command(),
     record,
+    contributeVote,
   );
 }
 
-function voteAlone(record: RecordAnalyticsEvent, vote: object = answering()) {
-  return new VoteAloneEndpoint(vote as unknown as VoteAloneUseCase, SEALS, record, (command) =>
-    command(),
+/** The vote Dilemmas counted. */
+const COUNTED = { dilemmaId: 'test-dilemma', version: 2, position: 1, language: 'es' };
+
+function voteAlone(
+  record: RecordAnalyticsEvent,
+  vote: object = answering(COUNTED),
+  contributeVote: ContributeVote = LOST,
+) {
+  return new VoteAloneEndpoint(
+    vote as unknown as VoteAloneUseCase,
+    SEALS,
+    record,
+    contributeVote,
+    (command) => command(),
   );
 }
 
@@ -169,6 +188,79 @@ describe('The facts of voting alone', () => {
     expect(daily).toBe(201);
     expect(catalog).toBe(204);
     expect(link).toBe(204);
+  });
+});
+
+describe('The votes given alone and the consent gate', () => {
+  const kept: GivenVote[] = [];
+  const keeping: ContributeVote = async (vote) => {
+    kept.push(vote);
+  };
+  beforeEach(() => {
+    kept.length = 0;
+  });
+
+  it('should take to the gate the vote of the day with the prediction of the world', async () => {
+    // Arrange
+    const cast = answering({
+      ...COUNTED,
+      counted: true,
+      offerReminder: false,
+      worldPrediction: [60, 40],
+    });
+
+    // Act
+    await call(dailyVote(new KeptEvents(), cast, keeping), { body: DAILY_VOTE });
+
+    // Assert
+    expect(kept).toEqual([
+      { identity: 'ana', ...COUNTED, votedFrom: 'daily', worldPrediction: [60, 40] },
+    ]);
+  });
+
+  it('should not take to the gate again a vote of the day already given from its link', async () => {
+    // Arrange
+    const cast = answering({
+      ...COUNTED,
+      counted: false,
+      offerReminder: false,
+      worldPrediction: [60, 40],
+    });
+
+    // Act
+    await call(dailyVote(new KeptEvents(), cast, keeping), { body: DAILY_VOTE });
+
+    // Assert
+    expect(kept).toEqual([]);
+  });
+
+  it.each([
+    { votedFrom: 'link', query: {} },
+    { votedFrom: 'catalog', query: { for: 'catalog' } },
+  ])('should take to the gate a vote from the $votedFrom', async ({ votedFrom, query }) => {
+    // Act
+    await call(voteAlone(new KeptEvents(), undefined, keeping), {
+      params: { publicId: 'test-public' },
+      query,
+      body: { optionId: 'test-a' },
+    });
+
+    // Assert
+    expect(kept).toEqual([{ identity: 'ana', ...COUNTED, votedFrom, worldPrediction: null }]);
+  });
+
+  it('should take nothing to the gate when the vote is not taken', async () => {
+    // Act & Assert
+    await expect(
+      call(dailyVote(new KeptEvents(), alreadyVoted, keeping), { body: DAILY_VOTE }),
+    ).rejects.toThrow(AlreadyVotedError);
+    await expect(
+      call(voteAlone(new KeptEvents(), alreadyVoted, keeping), {
+        params: { publicId: 'test-public' },
+        body: { optionId: 'test-a' },
+      }),
+    ).rejects.toThrow(AlreadyVotedError);
+    expect(kept).toEqual([]);
   });
 });
 

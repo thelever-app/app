@@ -72,6 +72,13 @@ When('the player opens {string} in the settings', async function (this: GameWorl
       await this.driver.openSettings(this.player);
       await this.driver.openCookieChoices(this.player);
       return;
+    case 'Research':
+      await this.driver.openResearchInTheSettings(this.player);
+      return;
+    case 'Your permissions':
+      await this.driver.openSettings(this.player);
+      this.permissions = await this.driver.permissionsSeenBy(this.player);
+      return;
     default:
       assert.fail(`The steps do not open "${screen}"`);
   }
@@ -82,9 +89,16 @@ Then('the player sees that TheLever is funded with ads', function (this: GameWor
 });
 
 Then(
-  'that permission to use games for research may be asked later, optionally and explicitly',
+  'that the games of who gives the research consent are used for research',
   function (this: GameWorld) {
-    assert.equal(this.funding?.researchLater, true);
+    assert.equal(this.funding?.research, true);
+  },
+);
+
+Then(
+  'that the data of who gives the commercial licence consent are licensed to companies that pay for them',
+  function (this: GameWorld) {
+    assert.equal(this.funding?.licence, true);
   },
 );
 
@@ -267,9 +281,12 @@ Then('the game data still within 24 hours are deleted', async function (this: Ga
   assert.equal(await this.driver.gameDataOf(this.player), 0);
 });
 
-Then('the player is offered to give the game consent again', async function (this: GameWorld) {
-  assert.equal(await this.driver.firstAccessScreenOf(this.player), 'game-consent');
-});
+Then(
+  /^the player is (?:offered to give the game consent again|still asked for the game consent)$/,
+  async function (this: GameWorld) {
+    assert.equal(await this.driver.firstAccessScreenOf(this.player), 'game-consent');
+  },
+);
 
 Then('the player sees a code to include in any request sent by email', function (this: GameWorld) {
   assert.match(
@@ -386,7 +403,7 @@ Then('the previous history is no longer available', async function (this: GameWo
   assert.deepEqual(await this.driver.historySeenBy(this.player), []);
 });
 
-When('the player withdraws the game consent', async function (this: GameWorld) {
+When(/^the player (?:withdraws|has withdrawn) the game consent$/, async function (this: GameWorld) {
   await this.driver.chooseToWithdrawTheGameConsent(this.player);
   await this.driver.confirmTheWithdrawal(this.player);
 });

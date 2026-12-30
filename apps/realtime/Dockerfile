@@ -3,7 +3,8 @@
 # so the image keeps the workspace layout instead of using `pnpm deploy` (ADR 0003).
 # Every workspace package apps/realtime depends on is copied with its manifest, sources and, when it
 # has production dependencies, its node_modules (those of packages/game and packages/dilemmas only
-# link packages/avatar, the avatar they share: a context depends on no other package, ADR 0001).
+# link packages/avatar, the avatar they share, and that of packages/research packages/events, the
+# contract of the dataset: a context depends on no other package, ADR 0001).
 # packages/db also brings its migrations, which the migrate job runs from this same image. The
 # image carries the countries of DB-IP Lite (CC BY 4.0) of the month it is built, which the room
 # server reads for the region of the first access; every deploy brings a newer one.
@@ -24,6 +25,8 @@ COPY packages/consent/package.json packages/consent/
 COPY packages/moderation/package.json packages/moderation/
 COPY packages/analytics/package.json packages/analytics/
 COPY packages/feedback/package.json packages/feedback/
+COPY packages/events/package.json packages/events/
+COPY packages/research/package.json packages/research/
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter '@thelever-app/realtime...'
 
 FROM node:24.21.0-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS countries
@@ -43,6 +46,8 @@ COPY --from=install /app/packages/db/node_modules packages/db/node_modules
 COPY --from=install /app/packages/integrations/node_modules packages/integrations/node_modules
 COPY --from=install /app/packages/game/node_modules packages/game/node_modules
 COPY --from=install /app/packages/dilemmas/node_modules packages/dilemmas/node_modules
+COPY --from=install /app/packages/events/node_modules packages/events/node_modules
+COPY --from=install /app/packages/research/node_modules packages/research/node_modules
 COPY apps/realtime/package.json apps/realtime/
 COPY apps/realtime/src apps/realtime/src
 COPY packages/avatar/package.json packages/avatar/
@@ -67,6 +72,10 @@ COPY packages/feedback/package.json packages/feedback/
 COPY packages/moderation/src packages/moderation/src
 COPY packages/analytics/src packages/analytics/src
 COPY packages/feedback/src packages/feedback/src
+COPY packages/events/package.json packages/events/
+COPY packages/events/src packages/events/src
+COPY packages/research/package.json packages/research/
+COPY packages/research/src packages/research/src
 USER node
 # The telemetry loads first, so its instrumentations see every module the server loads.
 CMD ["node", "--import", "./apps/realtime/src/telemetry/register.ts", "apps/realtime/src/server.ts"]

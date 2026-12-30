@@ -80,6 +80,22 @@ describe('VoteAloneUseCase', () => {
       expect([...results.records().counts]).toEqual([[JSON.stringify(['dlm-1', 1, 1]), 1]]);
     });
 
+    it('should tell the vote as it counted and the language it was read in', async () => {
+      // Arrange
+      const original = trolley();
+      const { voteAlone } = await worldWith(original, inEnglish(original));
+
+      // Act
+      const vote = await voteAlone.execute({
+        identity: 'TestIdentity',
+        publicId: 'TestEnglishPublicId',
+        optionId: 'dlm-1-en-b',
+      });
+
+      // Assert
+      expect(vote).toEqual({ dilemmaId: 'dlm-1', version: 1, position: 1, language: 'en' });
+    });
+
     it('should not count a second vote of the same identity for the same version', async () => {
       // Arrange
       const original = trolley();

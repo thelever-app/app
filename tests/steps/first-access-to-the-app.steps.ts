@@ -318,12 +318,51 @@ Given('the user is asked for the game consent', async function (this: GameWorld)
 });
 
 Then(
-  'before the checkboxes the user is told that the votes are used only to play and, under this consent, are not sold or used for ads, profiling or research, are seen only by the group, and are deleted within 24 hours except their history',
+  'before the checkboxes the user reads, in a few lines, that the votes are used only to play, are not sold or used for ads, are seen only by the group or the league, are deleted within 24 hours except the points and the history, and that the consent can be withdrawn',
+  async function (this: GameWorld) {
+    const { points } = await this.driver.consentSummaryShownTo(this.player);
+    assert.deepEqual(points, ['play', 'notSold', 'group', 'deleted', 'decide']);
+  },
+);
+
+Then('the checkboxes are in sight without reading everything', async function (this: GameWorld) {
+  const { checkboxesInSight } = await this.driver.consentSummaryShownTo(this.player);
+  assert.equal(checkboxesInSight, true);
+});
+
+When('the user chooses to read everything', async function (this: GameWorld) {
+  await this.driver.readAllOfTheGameConsent(this.player);
+});
+
+Then(
+  'the user is told that the votes are used only to play and, under this consent, are not sold or used for ads, profiling or research, are seen only by the group, and are deleted within 24 hours except their history',
   async function (this: GameWorld) {
     const points = await this.driver.consentPointsShownTo(this.player);
     assert.deepEqual(points.slice(0, 4), ['play', 'notSold', 'group', 'deleted']);
   },
 );
+
+Given(
+  'the user has read everything, so the checkboxes are out of sight',
+  async function (this: GameWorld) {
+    await this.driver.readAllOfTheGameConsent(this.player);
+  },
+);
+
+When(
+  'the user taps the button without having ticked both checkboxes',
+  async function (this: GameWorld) {
+    this.consentButton = await this.driver.tapTheGameConsentButton(this.player);
+  },
+);
+
+Then('the screen scrolls to the checkboxes', function (this: GameWorld) {
+  assert.equal(this.consentButton?.checkboxesInSight, true);
+});
+
+Then('the user is told which ones are missing', function (this: GameWorld) {
+  assert.equal(this.consentButton?.saysWhatIsMissing, true);
+});
 
 Then(
   'that their history stays on the phone or in the account until they delete it or do not open the app for 24 months',
@@ -358,6 +397,7 @@ Given('a browser that sends the Global Privacy Control signal', async function (
   await this.driver.declareAge(this.player, 25);
   await this.driver.acceptTerms(this.player);
   await this.driver.giveGameConsent(this.player);
+  this.atTheCookieConsent = true;
 });
 
 Then('personalised ads are not enabled', async function (this: GameWorld) {
@@ -365,6 +405,12 @@ Then('personalised ads are not enabled', async function (this: GameWorld) {
 });
 
 Then('the user is told why', async function (this: GameWorld) {
+  // On the research question, the consent that cannot be ticked shows with why it cannot; before
+  // it is offered, the cookie consent is what told why.
+  const question = await this.driver.researchQuestionSeenBy(this.player);
+  if (question?.offered.includes('commercial-licence')) {
+    return assert.deepEqual(question.unavailable, ['commercial-licence']);
+  }
   assert.equal(await this.driver.toldAboutGlobalPrivacyControl(this.player), true);
 });
 

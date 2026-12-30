@@ -987,7 +987,16 @@
       "checkBoth": "Marca as duas caixas",
       "checkOne": "Marca a caixa",
       "declined": "<strong>Sem isto não se pode jogar.</strong> Os teus votos e previsões são o jogo.",
-      "changed": "<strong>Mudámos a autorização do jogo.</strong> Lê-a e dá-a de novo para continuares a jogar."
+      "changed": "<strong>Mudámos a autorização do jogo.</strong> Lê-a e dá-a de novo para continuares a jogar.",
+      "summary": {
+        "play": "<strong>Só para jogar.</strong>",
+        "notSold": "<strong>Não os vendemos nem os usamos para anúncios</strong> com esta autorização.",
+        "group": "<strong>Só o teu grupo os vê</strong> ou a tua liga.",
+        "deleted": "<strong>São apagados em 24 horas,</strong> exceto os teus pontos e o teu histórico.",
+        "decide": "<strong>Tu decides.</strong> Podes retirar a autorização quando quiseres."
+      },
+      "readAll": "Ler tudo",
+      "readLess": "Ler menos"
     },
     "newTerms": {
       "title": "Mudámos as condições de utilização",
@@ -1006,8 +1015,8 @@
         "text": "Não enquanto votas, e não recebem nada do que votas."
       },
       "research": {
-        "title": "Mais tarde, talvez investigação.",
-        "text": "Se um dia quisermos usar jogos para investigação, pedimos-te autorização à parte. Se disseres que não, jogas igual."
+        "title": "Investigação e licenças de dados.",
+        "text": "Só com os jogos e os votos individuais de quem dá o seu consentimento, que é opcional e se pede à parte a partir dos 18 anos. Se não o deres, jogas igual."
       },
       "donations": {
         "title": "Donativos.",
@@ -1032,6 +1041,10 @@
     "deleted": {
       "title": "Os teus votos só servem para jogar:",
       "text": "são apagados em 24 horas desde que a sala fecha, exceto o teu histórico."
+    },
+    "research": {
+      "title": "Os teus votos contam para a investigação.",
+      "text": "Com pseudónimo, porque deste o teu consentimento. Da sala são apagados em 24 horas desde que fecha, exceto o teu histórico."
     },
     "predict": {
       "title": "Votas e prevês a distribuição.",
@@ -1121,7 +1134,9 @@
     "games_other": "{{count, number}} partidas",
     "games_many": "{{count, number}} partidas",
     "feedback": "Dá-nos a tua opinião",
-    "feedbackDetail": "O que gostas e o que mudarias"
+    "feedbackDetail": "O que gostas e o que mudarias",
+    "research": "Investigação",
+    "researchDetail": "Uso dos teus jogos e licença dos teus dados"
   },
   "credits": {
     "title": "Créditos e licenças",
@@ -1477,7 +1492,7 @@
     "errors": {
       "gone": {
         "title": "Este jogo já não está disponível",
-        "text": "Quem o enviou eliminou-o, ou já passaram 24 horas desde que fechou."
+        "text": "Quem o enviou eliminou-o, ou já tinha fechado. Os jogos são apagados nas 24 horas depois de fecharem."
       },
       "taken": {
         "title": "Já escolheram todos",
@@ -2273,5 +2288,93 @@
   },
   "shareDilemma": {
     "button": "Partilhar o dilema"
+  },
+  "research": {
+    "optional": "Opcional",
+    "title": "Queres que os teus jogos ajudem a investigação?",
+    "lead": "Jogas igual digas o que disseres. Ninguém do grupo vê o que escolhes aqui.",
+    "close": "Fechar",
+    "research": {
+      "statement": "Dou o meu consentimento explícito para que os meus jogos e os meus votos individuais sejam usados em investigação",
+      "summary": "Com pseudónimo, para investigadores. Em aberto só se publicam totais."
+    },
+    "licence": {
+      "statement": "Dou o meu consentimento explícito para que os meus dados sejam licenciados",
+      "summary": "Com pseudónimo, a empresas que pagam para os usar para treinar e avaliar modelos de IA.",
+      "globalPrivacyControl": "O teu navegador pede que os teus dados não sejam partilhados (Global Privacy Control), por isso esta opção não está disponível."
+    },
+    "details": {
+      "open": "Ver tudo o que implica",
+      "close": "Ver menos",
+      "research": {
+        "what": {
+          "title": "O que entra.",
+          "text": "Os teus votos ou porque não votaste e as tuas previsões, em salas, jogos enviados e ligas, também nas salas anónimas. Das salas entram também as tuas reações, o tempo que demoras a responder e os teus likes da revelação. Com eles vão a ordem em que viste as opções, o idioma e os dados do jogo e de cada dilema. Também o que preveem de ti e como reagem ao teu voto as pessoas que deram este consentimento, e se um dilema tinha o teu nome. Também os teus votos individuais e, no dilema do dia, a tua previsão do mundo. De um dilema privado só entra o identificador, sem o texto."
+        },
+        "sensitive": {
+          "title": "Porque é explícito.",
+          "text": "O que votas pode mostrar as tuas convicções ou algo da tua vida privada, e a lei de proteção de dados (RGPD) exige um consentimento explícito para o usar."
+        },
+        "pseudonym": {
+          "title": "Com pseudónimo.",
+          "text": "Cada registo leva um identificador aleatório que só o TheLever consegue relacionar contigo. Não leva a tua alcunha, o teu avatar, o teu email, o teu IP nem a tua região, e de quando jogaste ou votaste só ficam a data e a parte do dia. É um dado com pseudónimo, não anónimo."
+        },
+        "who": {
+          "title": "Quem os usa.",
+          "text": "O TheLever e os investigadores a quem os entrega, com um acordo que os proíbe de tentar identificar alguém. Em aberto só se publicam totais em que ninguém é reconhecível."
+        },
+        "when": {
+          "title": "Desde quando.",
+          "text": "Cada jogo entra cerca de 24 horas depois de fechar, se nesse momento tiveres dado este consentimento. Por isso conta também um jogo que fechou nas 23 horas anteriores a dá-lo. Um voto individual entra ao votar, se já tiveres dado este consentimento."
+        },
+        "kept": {
+          "title": "Durante quanto tempo.",
+          "text": "Até o retirares ou apagares os teus dados, e no máximo 5 anos."
+        },
+        "withdraw": {
+          "title": "Como se retira.",
+          "text": "Nas Definições, em «Investigação», quando quiseres. Jogas igual, retira-se também a licença dos teus dados e os teus registos são apagados num mês. Os totais já publicados não podem ser retirados."
+        }
+      },
+      "licence": {
+        "what": {
+          "title": "O que se licencia.",
+          "text": "Os teus dados de investigação, com um pseudónimo diferente para cada empresa. Também os das salas anónimas."
+        },
+        "who": {
+          "title": "A quem.",
+          "text": "A empresas que pagam para os usar para treinar e avaliar modelos de IA. Antes de uma empresa os receber dizemos-te qual é e para que os quer, e não os recebe sem a tua confirmação."
+        },
+        "limits": {
+          "title": "Com que limites.",
+          "text": "Por contrato não podem tentar identificar-te, cruzar os teus dados com outros, usá-los para publicidade, vigilância ou persuasão política, nem revendê-los."
+        },
+        "separate": {
+          "title": "É à parte.",
+          "text": "Podes dar a investigação sem a licença. A licença só existe enquanto deres a investigação."
+        },
+        "withdraw": {
+          "title": "Como se retira.",
+          "text": "Nas Definições, em «Investigação», quando quiseres. Os teus dados saem das licenças futuras e os teus jogos e os teus votos individuais continuam a contar para a investigação. Um modelo já treinado com eles não pode ser «destreinado»."
+        }
+      }
+    },
+    "withdraw": {
+      "cancel": "Cancelar",
+      "research": {
+        "title": "Retirar a investigação?",
+        "play": "Jogas igual.",
+        "licence": "Retira-se também a licença dos teus dados.",
+        "deleted": "Os teus dados de investigação são apagados num mês, e avisamos quem já os recebeu para que os apague. Os totais anónimos já publicados não podem ser retirados.",
+        "confirm": "Retirar a investigação"
+      },
+      "licence": {
+        "title": "Retirar a licença dos teus dados?",
+        "play": "Jogas igual, e os teus jogos e os teus votos individuais continuam a contar para a investigação.",
+        "future": "Os teus dados saem das licenças futuras, e avisamos quem já os recebeu para que os apague.",
+        "trained": "Um modelo já treinado com eles não pode ser «destreinado».",
+        "confirm": "Retirar a licença"
+      }
+    }
   }
 }

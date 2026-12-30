@@ -96,7 +96,13 @@ import {
   type SaveDilemmaResponseDto,
 } from '@thelever-app/protocol';
 import { isDeepStrictEqual } from 'node:util';
-import { currentVersionOf, PUBLISHED_VERSIONS, versionRequiredOf } from '@thelever-app/consent';
+import {
+  currentVersionOf,
+  DATASET_CONSENT_VERSIONS,
+  DATASET_CONSENTS,
+  PUBLISHED_VERSIONS,
+  versionRequiredOf,
+} from '@thelever-app/consent';
 import {
   DEADLINES_IN_HOURS,
   DEFAULT_DEADLINE_HOURS,
@@ -121,6 +127,9 @@ import type {
 } from 'playwright';
 import type {
   AnalyticsEventKind,
+  AppEntrance,
+  ConsentSummaryView,
+  DatasetConsent,
   DailyVoteFromTheWidgetView,
   WidgetEmbedding,
   WidgetLayoutView,
@@ -180,6 +189,10 @@ import type {
   AmbienceOption,
   LobbyRoundView,
   PreviewNotesView,
+  ResearchQuestionView,
+  ResearchReminderView,
+  ResearchRowView,
+  SettingsBlock,
   ClassificationPart,
   MarkedDilemma,
   OffReason,
@@ -651,6 +664,21 @@ const ADDRESSES: Readonly<Record<string, string>> = {
 };
 /** The year of birth of every player who finishes the first access as an adult. */
 const ADULT_BIRTH_YEAR = 1990;
+/** An age that is 18 or older whatever the day of the year. */
+const ADULT_AGE = 30;
+/** What «Ver todo lo que implica» tells of each dataset consent: where its texts are, and its points. */
+const CONSENT_DETAILS: Readonly<
+  Record<DatasetConsent, { readonly texts: string; readonly points: readonly string[] }>
+> = {
+  research: {
+    texts: 'research',
+    points: ['what', 'sensitive', 'pseudonym', 'who', 'when', 'kept', 'withdraw'],
+  },
+  'commercial-licence': {
+    texts: 'licence',
+    points: ['what', 'who', 'limits', 'separate', 'withdraw'],
+  },
+};
 /** Where the web keeps what the cookie manager decided on personalised ads (first-access/cookie-consent.ts). */
 const PERSONALISED_ADS_KEY = 'thelever.personalisedAds';
 /** Where the web keeps when the offer to install the app was closed (install/install-offer-state.ts). */
@@ -851,6 +879,8 @@ export class E2eDriver implements GameDriver {
   readonly #devices = new Map<string, DeviceOptions>();
   /** What the notice of an anonymous room told each player before they went on, in order. */
   readonly #anonymousNotices = new Map<string, readonly string[]>();
+  /** The users the cookie consent told why their ads are not personalised, before they went on. */
+  readonly #toldAboutGlobalPrivacyControl = new Set<string>();
   /** The users whose browser offers to install the app, which is not installed on their device. */
   readonly #installable = new Set<string>();
   /** The public web: the curated catalog of the scenario, its numbers by name and what was generated. */
@@ -963,14 +993,10 @@ export class E2eDriver implements GameDriver {
     }
   }
 
-  async openApp(user: string, from?: 'invitation'): Promise<void> {
+  async openApp(user: string, from?: AppEntrance): Promise<void> {
     if (this.#redeclaring.has(user)) return;
     const { page } = screenOf(this.#playerCalled(user));
-    const address =
-      from === 'invitation'
-        ? `${this.#stack.webUrl}/join/${this.#lobbyOf(this.#hostName()).code}`
-        : `${this.#stack.webUrl}/app`;
-    await page.goto(address);
+    await page.goto(this.#addressOf(from));
     const start = page
       .getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.start') })
       .or(page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.join') }));
@@ -1035,6 +1061,13 @@ export class E2eDriver implements GameDriver {
       .getByRole('dialog', { name: TEST_COOKIE_MANAGER_NAME })
       .getByRole('button', { name: 'Accept' })
       .click();
+    if (!this.#devices.get(user)?.globalPrivacyControl) return;
+    // With Global Privacy Control, the screen says why the ads are not personalised before going on.
+    const told = page.getByText(SCREEN_TEXT('firstAccess.cookies.globalPrivacyControl'));
+    await told.waitFor();
+    this.#toldAboutGlobalPrivacyControl.add(user);
+    await page.getByRole('button', { name: SCREEN_TEXT('firstAccess.continue') }).click();
+    await told.waitFor({ state: 'hidden' });
   }
 
   async firstAccessScreenOf(user: string): Promise<FirstAccessScreen> {
@@ -1077,8 +1110,13 @@ export class E2eDriver implements GameDriver {
   }
 
   async canUseTheApp(user: string): Promise<boolean> {
+    const { page } = screenOf(this.#playerCalled(user));
+    // From the settings, the way to create and join rooms is the start of the app.
+    if (new URL(page.url()).pathname.startsWith('/settings')) {
+      await page.goto(`${this.#stack.webUrl}/app`);
+    }
     // The app is behind the first access: only past it does any of its screens show.
-    const screen = await this.firstAccessScreenOf(user);
+    const screen = await this.#firstAccessScreenOn(page);
     return screen === 'home' || screen === 'join';
   }
 
@@ -1101,6 +1139,192 @@ export class E2eDriver implements GameDriver {
 
   async finishFirstAccess(user: string): Promise<void> {
     await this.#withScreen(user);
+  }
+
+  // The research question
+
+  async finishFirstAccessBeforeTheResearchQuestion(user: string): Promise<void> {
+    await this.newDevice(user, { country: 'ES' });
+    await this.openApp(user);
+    await this.declareAge(user, ADULT_AGE);
+    await this.acceptTerms(user);
+    await this.giveGameConsent(user);
+    await this.answerCookieConsent(user);
+    // The question is left on the screen, unanswered.
+    await this.#researchQuestionOn(screenOf(this.#playerCalled(user)).page).waitFor();
+  }
+
+  async cameOfAgeAfterTheFirstAccess(user: string, age: number): Promise<void> {
+    await this.newDevice(user, { country: 'ES' });
+    await this.openApp(user);
+    await this.declareAge(user, age);
+    await this.acceptTerms(user);
+    await this.giveGameConsent(user);
+    await this.answerCookieConsent(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') }).waitFor();
+    // The room server cannot be told the day: the birth it keeps goes back to that of who is 18.
+    await this.#declareAgeAgain(user, 18);
+  }
+
+  async answerResearchQuestion(user: string, given: readonly DatasetConsent[]): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const question = this.#researchQuestionOn(page);
+    await question.waitFor();
+    // In their order: the commercial licence consent only shows with the research consent ticked.
+    for (const consent of DATASET_CONSENTS) {
+      const box = datasetConsentBoxOn(question, consent);
+      // A box the screen does not show, or does not let tick, stays as it is.
+      if ((await box.count()) === 0 || (await box.isDisabled())) continue;
+      await box.setChecked(given.includes(consent));
+    }
+    await question.getByRole('button', { name: SCREEN_TEXT('firstAccess.continue') }).click();
+    // Withdrawing a consent asks first, on a sheet over the question.
+    const sheet = page.getByRole('dialog', { name: WITHDRAW_SHEET.title });
+    const asked = await Promise.race([
+      sheet.waitFor().then(() => true),
+      question.waitFor({ state: 'hidden' }).then(() => false),
+    ]);
+    if (!asked) return;
+    await sheet.getByRole('button', { name: WITHDRAW_SHEET.confirm }).click();
+    await question.waitFor({ state: 'hidden' });
+  }
+
+  async sendResearchAnswer(): Promise<void> {
+    throw new Error(
+      'No screen sends an answer the question does not let give: the scenario must not be @ui',
+    );
+  }
+
+  async researchQuestionSeenBy(user: string): Promise<ResearchQuestionView | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const question = this.#researchQuestionOn(page);
+    if (!(await steady(() => question.isVisible()))) return undefined;
+    const shown = await question
+      .locator('section[data-consent]')
+      .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-consent')));
+    const offered = DATASET_CONSENTS.filter((consent) => shown.includes(consent)).sort(
+      (one, other) => shown.indexOf(one) - shown.indexOf(other),
+    );
+    const ticked: DatasetConsent[] = [];
+    const unavailable: DatasetConsent[] = [];
+    for (const consent of offered) {
+      const box = datasetConsentBoxOn(question, consent);
+      if (await box.isChecked()) ticked.push(consent);
+      // It cannot be ticked, and its card says why.
+      const why = question
+        .locator(`section[data-consent="${consent}"]`)
+        .getByText(SCREEN_TEXT('research.licence.globalPrivacyControl'));
+      if ((await box.isDisabled()) && (await why.isVisible())) unavailable.push(consent);
+    }
+    return {
+      offered,
+      ticked,
+      unavailable,
+      optional:
+        (await question.getByText(SCREEN_TEXT('research.optional'), { exact: true }).isVisible()) &&
+        (await question.getByText(SCREEN_TEXT('research.lead'), { exact: true }).isVisible()),
+    };
+  }
+
+  async tickOnTheResearchQuestion(
+    user: string,
+    consent: DatasetConsent,
+    ticked: boolean,
+  ): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await datasetConsentBoxOn(this.#researchQuestionOn(page), consent).setChecked(ticked);
+  }
+
+  async allAConsentImpliesReadBy(
+    user: string,
+    consent: DatasetConsent,
+  ): Promise<readonly string[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const card = this.#researchQuestionOn(page).locator(`section[data-consent="${consent}"]`);
+    await card.getByRole('button', { name: SCREEN_TEXT('research.details.open') }).click();
+    await card.getByRole('button', { name: SCREEN_TEXT('research.details.close') }).waitFor();
+    const titles = await card.locator('li strong').allTextContents();
+    const { texts, points } = CONSENT_DETAILS[consent];
+    return titles.flatMap((title) =>
+      points.filter(
+        (point) => SCREEN_TEXT(`research.details.${texts}.${point}.title`) === title.trim(),
+      ),
+    );
+  }
+
+  /** As the database of the run keeps them, of the identity of the device now. */
+  async datasetConsentsOf(
+    user: string,
+  ): Promise<Readonly<Partial<Record<DatasetConsent, number>>>> {
+    const identity = await this.#identityOfDevice(user);
+    const row = await this.#withDatabase((db) =>
+      db
+        .selectFrom('research_consents')
+        .select([
+          'research_version',
+          'research_withdrawn_at',
+          'commercial_licence_version',
+          'commercial_licence_withdrawn_at',
+        ])
+        .where('identity', '=', identity)
+        .executeTakeFirst(),
+    );
+    // A consent withdrawn keeps the version it was given in, as the proof of it.
+    const research = row?.research_withdrawn_at ? null : row?.research_version;
+    const licence = row?.commercial_licence_withdrawn_at ? null : row?.commercial_licence_version;
+    return {
+      ...(research != null && { research }),
+      ...(licence != null && { 'commercial-licence': licence }),
+    };
+  }
+
+  async currentDatasetConsentVersions(): Promise<Readonly<Record<DatasetConsent, number>>> {
+    return DATASET_CONSENT_VERSIONS;
+  }
+
+  async researchIdOf(): Promise<string | undefined> {
+    throw new Error('The research ids are read in the application: the scenario must not be @ui');
+  }
+
+  /** As its screen would have sent it from the settings, without opening them. */
+  async gaveDatasetConsents(user: string, given: readonly DatasetConsent[]): Promise<void> {
+    const stands = await this.datasetConsentsOf(user);
+    await this.#call(await this.#accountOnScreen(user), 'POST', '/research-consent', {
+      research: given.includes('research'),
+      commercialLicence: given.includes('commercial-licence'),
+      shownAsGiven: Object.keys(stands),
+      shown: DATASET_CONSENT_VERSIONS,
+      moment: 'settings',
+      language: 'es',
+      globalPrivacyControl: this.#devices.get(user)?.globalPrivacyControl ?? false,
+    });
+    await this.#openAgain(user);
+  }
+
+  async adultNeverAskedTheResearchQuestion(user: string): Promise<void> {
+    // What the first access of the scenario answered goes, with the reminder it had seen.
+    const identity = await this.#identityOfDevice(user);
+    await this.#withDatabase(async (db) => {
+      await db.deleteFrom('research_consents').where('identity', '=', identity).execute();
+      await db.deleteFrom('research_ids').where('identity', '=', identity).execute();
+    });
+    await this.declaredAgeOnTheDevice(user, ADULT_AGE);
+  }
+
+  async alreadyRemindedOfTheResearchConsent(user: string): Promise<void> {
+    await this.#remindOfTheResearchConsent(user);
+    await this.#openAgain(user);
+  }
+
+  /** The room server keeps that the end of a game showed `user` the reminder, as their page tells it. */
+  async #remindOfTheResearchConsent(user: string): Promise<void> {
+    await this.#call(await this.#accountOnScreen(user), 'POST', '/research-consent/reminder', {});
+  }
+
+  /** The research question on the page: on the home, over the end of a game or in the settings. */
+  #researchQuestionOn(page: Page): Locator {
+    return page.locator('form').filter({ has: page.locator('section[data-consent="research"]') });
   }
 
   async acceptedAnEarlierVersion(user: string, document: LegalDocument): Promise<void> {
@@ -1144,6 +1368,46 @@ export class E2eDriver implements GameDriver {
     return (await page.getByTestId('consent-why').count()) > 0;
   }
 
+  async consentSummaryShownTo(user: string): Promise<ConsentSummaryView> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await this.#consentBox(page).waitFor();
+    const points = await page
+      .locator('li[data-point][data-summed-up="true"]')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-point') ?? ''));
+    return { points, checkboxesInSight: await checkboxesInSightOn(page) };
+  }
+
+  async readAllOfTheGameConsent(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('button', { name: SCREEN_TEXT('firstAccess.consent.readAll') }).click();
+    await page.getByRole('button', { name: SCREEN_TEXT('firstAccess.consent.readLess') }).waitFor();
+  }
+
+  async tapTheGameConsentButton(
+    user: string,
+  ): Promise<{ readonly checkboxesInSight: boolean; readonly saysWhatIsMissing: boolean }> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const boxes = [this.#termsBox(page), this.#consentBox(page)];
+    const missing = (await Promise.all(boxes.map((box) => box.isChecked()))).filter(
+      (checked) => !checked,
+    ).length;
+    const button = page.locator('footer').getByRole('button').first();
+    const label = ((await button.textContent()) ?? '').trim();
+    await button.click();
+    // The screen scrolls to the boxes little by little: they are looked at once it rests.
+    await steady(() => this.#consentBox(page).boundingBox());
+    return {
+      checkboxesInSight: await checkboxesInSightOn(page),
+      saysWhatIsMissing:
+        label ===
+        SCREEN_TEXT(
+          missing === boxes.length
+            ? 'firstAccess.consent.checkBoth'
+            : 'firstAccess.consent.checkOne',
+        ),
+    };
+  }
+
   async openHowTheLeverIsFunded(user: string): Promise<boolean> {
     const { page } = screenOf(this.#playerCalled(user));
     await page.getByRole('button', { name: SCREEN_TEXT('firstAccess.consent.funding') }).click();
@@ -1160,10 +1424,7 @@ export class E2eDriver implements GameDriver {
   }
 
   async toldAboutGlobalPrivacyControl(user: string): Promise<boolean> {
-    const { page } = screenOf(this.#playerCalled(user));
-    const told = page.getByText(SCREEN_TEXT('firstAccess.cookies.globalPrivacyControl'));
-    await told.waitFor();
-    return told.isVisible();
+    return this.#toldAboutGlobalPrivacyControl.has(user);
   }
 
   async browserOffersToInstall(user: string): Promise<void> {
@@ -1246,9 +1507,19 @@ export class E2eDriver implements GameDriver {
         .where('identity', '=', identity)
         .execute(),
     );
+    await this.#openAgain(user);
+  }
+
+  /**
+   * The page of `user` opens again where it was, as it reads who they are to the room server only
+   * when it opens: in a room, once the room sends it again.
+   */
+  async #openAgain(user: string): Promise<void> {
     const screen = screenOf(this.#playerCalled(user));
     const before = screen.received.length;
+    const inARoom = screen.link !== undefined;
     await screen.page.reload();
+    if (!inARoom) return;
     await waitUntil(
       () => screen.received.length > before || undefined,
       `the device of ${user} opens the room again`,
@@ -1501,6 +1772,20 @@ export class E2eDriver implements GameDriver {
     return counted;
   }
 
+  /** The address the app opens at: its start, or the link to a game of the group of the scenario. */
+  #addressOf(from: AppEntrance | undefined): string {
+    switch (from) {
+      case undefined:
+        return `${this.#stack.webUrl}/app`;
+      case 'invitation':
+        return `${this.#stack.webUrl}/join/${this.#lobbyOf(this.#hostName()).code}`;
+      case 'sent-game':
+        return `${this.#stack.webUrl}/sent/${encodeURIComponent(this.#scenarioSentGameId())}`;
+      case 'league':
+        return this.#daily.leagueLink();
+    }
+  }
+
   /** Where the first access of the page is, once it shows any of its screens. */
   async #firstAccessScreenOn(page: Page): Promise<FirstAccessScreen> {
     const screens: readonly (readonly [FirstAccessScreen, Locator])[] = [
@@ -1521,8 +1806,12 @@ export class E2eDriver implements GameDriver {
       ],
       ['cookies', page.getByRole('dialog', { name: TEST_COOKIE_MANAGER_NAME })],
       ['cookies', page.getByRole('heading', { name: SCREEN_TEXT('firstAccess.cookies.title') })],
+      ['research', this.#researchQuestionOn(page)],
       ['home', page.getByRole('heading', { name: SCREEN_TEXT('home.withYourGroup') })],
+      // Joining a league asks for a nickname too: it goes before joining a room, which only has that.
+      ['league', page.getByTestId('join-league')],
       ['join', page.getByRole('textbox', { name: SCREEN.nickname })],
+      ['sent-game', page.getByRole('radiogroup', { name: SENT_SCREEN.question })],
       ['age', page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.start') })],
       ['age', page.getByRole('button', { name: SCREEN_TEXT('firstAccess.welcome.join') })],
     ];
@@ -4301,6 +4590,36 @@ export class E2eDriver implements GameDriver {
     };
   }
 
+  async researchReminderSeenBy(user: string): Promise<ResearchReminderView | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const end = page.getByRole('main', { name: SCREEN.endTitle });
+    await end.waitFor();
+    const reminder = researchReminderOn(page);
+    // Steady: the end may still be on its way to showing its notice.
+    if (!(await steady(async () => (await reminder.count()) > 0))) return undefined;
+    const install = page.getByRole('complementary', { name: SCREEN_TEXT('installOffer.title') });
+    const signIn = end.getByRole('link', { name: spanish('account.signIn'), exact: true });
+    return { onlyNotice: (await install.count()) === 0 && (await signIn.count()) === 0 };
+  }
+
+  async openResearchReminder(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await researchReminderOn(page)
+      .getByRole('button', { name: SCREEN_TEXT('research.title') })
+      .click();
+    await this.#researchQuestionOn(page).waitFor();
+  }
+
+  async closeResearchReminder(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const reminder = researchReminderOn(page);
+    // Closing it answers the question with nothing given: closed once the room server keeps it.
+    const answered = this.#answerTo(page, 'POST', (path) => path === '/research-consent');
+    await reminder.getByRole('button', { name: spanish('account.dismiss') }).click();
+    await answered;
+    await reminder.waitFor({ state: 'hidden' });
+  }
+
   async votesCastFor(player: string, position: number): Promise<string[]> {
     const dilemmaId = this.#dilemmaIdAt(position);
     return (this.#votes.get(player) ?? [])
@@ -4538,15 +4857,69 @@ export class E2eDriver implements GameDriver {
     await page.getByRole('link', { name: spanish('appSettings.funding') }).click();
     await page.getByRole('heading', { name: spanish('firstAccess.funding.title') }).waitFor();
     const shown = async (key: string) => page.getByText(spanish(key)).isVisible();
+    // One point tells both: research and the licence of the data, only of who gives their consent.
+    const dataset =
+      (await shown('firstAccess.funding.research.title')) &&
+      (await shown('firstAccess.funding.research.text'));
     return {
       ads: await shown('firstAccess.funding.ads.title'),
-      researchLater: await shown('firstAccess.funding.research.text'),
+      research: dataset,
+      licence: dataset,
       donationWithoutAdvantage: await shown('firstAccess.funding.donations.text'),
       donationPage:
         (await page
           .getByRole('link', { name: spanish('firstAccess.funding.donations.label') })
           .getAttribute('href')) ?? undefined,
     };
+  }
+
+  async openResearchInTheSettings(user: string): Promise<void> {
+    await this.openSettings(user);
+    const { page } = screenOf(this.#playerCalled(user));
+    await researchRowOn(page).click();
+    await this.#researchQuestionOn(page).waitFor();
+  }
+
+  async openResearchWhereTheGameConsentIsAsked(user: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('heading', { name: SCREEN_TEXT('firstAccess.consent.title') }).waitFor();
+    await page.getByRole('button', { name: SCREEN_TEXT('appSettings.research') }).click();
+    await this.#researchQuestionOn(page).waitFor();
+  }
+
+  async researchRowSeenBy(user: string): Promise<ResearchRowView | undefined> {
+    const { page } = screenOf(this.#playerCalled(user));
+    const row = researchRowOn(page);
+    if (!(await steady(async () => (await row.count()) > 0))) return undefined;
+    const title = await row
+      .locator('xpath=ancestor::section[@aria-label][1]')
+      .getAttribute('aria-label');
+    const block = (Object.keys(SETTINGS_BLOCKS) as SettingsBlock[]).find(
+      (candidate) => spanish(SETTINGS_BLOCKS[candidate]) === title,
+    );
+    if (!block) throw new Error(`The settings show «Investigación» in no block: ${title}`);
+    const before = await row.locator('xpath=preceding-sibling::*[1]').textContent();
+    return { block, after: before === spanish('appSettings.funding') ? 'funding' : undefined };
+  }
+
+  /** From the settings: «Tus permisos», and what each of its rows is about. */
+  async permissionsSeenBy(
+    user: string,
+  ): Promise<readonly ('game-consent' | 'product-analytics' | DatasetConsent)[]> {
+    const { page } = screenOf(this.#playerCalled(user));
+    await page.getByRole('link', { name: new RegExp(spanish('appSettings.permissions')) }).click();
+    // The settings have a switch of their own: this screen first, whole once it has read them.
+    await page.getByRole('heading', { name: spanish('permissions.title') }).waitFor();
+    await page.locator('[role="switch"]:checked').first().waitFor();
+    const main = page.getByRole('main');
+    const rows = [
+      ['game-consent', main.getByRole('switch', { name: spanish('permissions.game') })],
+      ['product-analytics', main.getByRole('switch', { name: spanish('permissions.analytics') })],
+      ['research', main.getByText(spanish('research.research.statement'))],
+      ['commercial-licence', main.getByText(spanish('research.licence.statement'))],
+    ] as const;
+    const shown = await Promise.all(rows.map(async ([, row]) => (await row.count()) > 0));
+    return rows.flatMap(([permission], at) => (shown[at] ? [permission] : []));
   }
 
   async firstRowOfTheSettings(
@@ -5360,6 +5733,34 @@ export class E2eDriver implements GameDriver {
 
   async deleteClosedRooms(): Promise<void> {
     throw new Error('The scheduled job runs in the application: the scenario must not be @ui');
+  }
+
+  async theNextDeletionOfARoomFails(): Promise<void> {
+    throw new Error('The scheduled job runs in the application: the scenario must not be @ui');
+  }
+
+  async runTheHourlyJob(): Promise<void> {
+    throw new Error('The scheduled job runs in the application: the scenario must not be @ui');
+  }
+
+  async playAGameInARoomThatCloses(): Promise<void> {
+    throw new Error('The dataset is read in the application: the scenario must not be @ui');
+  }
+
+  async dataset(): Promise<never> {
+    throw new Error('The dataset is read in the application: the scenario must not be @ui');
+  }
+
+  async whatNames(): Promise<never> {
+    throw new Error('The dataset is read in the application: the scenario must not be @ui');
+  }
+
+  async whatOpensWhatWasPlayed(): Promise<never> {
+    throw new Error('The dataset is read in the application: the scenario must not be @ui');
+  }
+
+  async consentCounts(): Promise<never> {
+    throw new Error('The counters are read in the application: the scenario must not be @ui');
   }
 
   async isGameDataKept(): Promise<boolean> {
@@ -8866,14 +9267,24 @@ export class E2eDriver implements GameDriver {
       const address = country === undefined ? undefined : ADDRESSES[country];
       await route.continue(address ? { headers: { ...headers, 'x-forwarded-for': address } } : {});
     });
-    if (!newDevice) await this.#throughTheFirstAccess(screen.page, languageOfLocale(locale));
+    if (!newDevice) await this.#throughTheFirstAccess(name, languageOfLocale(locale));
     return player;
   }
 
-  /** On a page that never used TheLever, the first access as an adult, to the start of the app. */
-  async #throughTheFirstAccess(page: Page, language: string): Promise<void> {
+  /**
+   * On the page of `name`, which never used TheLever, the first access as an adult, to the start
+   * of the app: past the research question, answered with nothing given, and its reminder seen.
+   */
+  async #throughTheFirstAccess(name: string, language: string): Promise<void> {
+    const { page } = screenOf(this.#playerCalled(name));
     await page.goto(`${this.#stack.webUrl}/app`);
     await this.#acrossTheFirstAccess(page, language);
+    const question = this.#researchQuestionOn(page);
+    await question.waitFor();
+    // The reminder first, so the room server answers the question saying it is no longer due.
+    await this.#remindOfTheResearchConsent(name);
+    await question.getByRole('button', { name: textIn(language, 'firstAccess.continue') }).click();
+    await question.waitFor({ state: 'hidden' });
   }
 
   /** From the welcome of the first access, as an adult, to the address the page opened. */
@@ -9579,7 +9990,10 @@ export class E2eDriver implements GameDriver {
     return outcome?.kind === 'created' || outcome?.kind === 'signed-in';
   }
 
-  /** The account `user` signed in to on screen, to call the room server as it without the screen. */
+  /**
+   * Who `user` signed in as on screen, to an account or without one, to call the room server as
+   * them without the screen.
+   */
   async #accountOnScreen(user: string): Promise<DeviceWithoutScreen> {
     const { page } = screenOf(this.#playerCalled(user));
     // Firebase Auth keeps the user it signed in, with its token, in the IndexedDB of the page.
@@ -11746,6 +12160,10 @@ export class E2eDriver implements GameDriver {
     this.#daily.worldAnswersOfTheDailyDilemma(...args);
   readonly worldAnswersCountedOfTheDailyDilemma: GameDriver['worldAnswersCountedOfTheDailyDilemma'] =
     () => this.#daily.worldAnswersCountedOfTheDailyDilemma();
+  async voteTheDailyDilemmaFromItsLink(): Promise<void> {
+    throw new Error('Only the application tells what enters the dataset: it must not be @ui');
+  }
+
   readonly voteTheDailyDilemma: GameDriver['voteTheDailyDilemma'] = (...args) =>
     this.#daily.voteTheDailyDilemma(...args);
   readonly tryToVoteTheDailyDilemma: GameDriver['tryToVoteTheDailyDilemma'] = (...args) =>
@@ -12715,6 +13133,58 @@ function SCREEN_TEXT(key: string): string {
 /** A text of the catalog without its markup, as the screen shows it. */
 function plainOf(text: string): string {
   return text.replace(/<\/?[a-z]+>/g, '');
+}
+
+/** The box of a dataset consent on the research question; none while its card does not show. */
+function datasetConsentBoxOn(question: Locator, consent: DatasetConsent): Locator {
+  return question.locator(`section[data-consent="${consent}"] input[type="checkbox"]`);
+}
+
+/** The sheet that asks before withdrawing a dataset consent: either of the two. */
+const WITHDRAW_SHEET = {
+  title: anyOf('research.withdraw.research.title', 'research.withdraw.licence.title'),
+  confirm: anyOf('research.withdraw.research.confirm', 'research.withdraw.licence.confirm'),
+};
+
+/** Any of the texts of the Spanish catalog under the keys, whole. */
+function anyOf(...keys: readonly string[]): RegExp {
+  return new RegExp(`^(?:${keys.map((key) => escaped(spanish(key))).join('|')})$`);
+}
+
+/** The reminder of the research consent, in the place of the notice of the end of a game. */
+function researchReminderOn(page: Page): Locator {
+  return page
+    .getByRole('note')
+    .filter({ has: page.getByRole('button', { name: SCREEN_TEXT('research.title') }) });
+}
+
+/** The row «Investigación» of the settings, which says under its title what it is about. */
+function researchRowOn(page: Page): Locator {
+  return page.getByRole('link', {
+    name: new RegExp(`^${escaped(spanish('appSettings.research'))}`),
+  });
+}
+
+/** The title of each block of the settings, by its key in the catalog. */
+const SETTINGS_BLOCKS: Readonly<Record<SettingsBlock, string>> = {
+  account: 'appSettings.account',
+  game: 'appSettings.game',
+  'my-games': 'appSettings.myGames',
+  privacy: 'appSettings.privacy',
+  about: 'appSettings.about',
+};
+
+/** Whether every checkbox of the screen is in sight as it is, without scrolling its content. */
+async function checkboxesInSightOn(page: Page): Promise<boolean> {
+  const content = page.getByRole('main');
+  const frame = await content.boundingBox();
+  const boxes = await Promise.all(
+    (await content.getByRole('checkbox').all()).map((box) => box.boundingBox()),
+  );
+  if (!frame || boxes.length === 0) return false;
+  return boxes.every(
+    (box) => box !== null && box.y >= frame.y && box.y + box.height <= frame.y + frame.height,
+  );
 }
 
 /**

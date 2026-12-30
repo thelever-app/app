@@ -115,13 +115,15 @@ export class EraseGameDataUseCase implements EraseGameData {
     }
     const current = games.find(({ id }) => id === room.currentGameId);
 
+    const wasOpen = room.isOpenAt(now);
     if (room.isInLobby) {
       room.leave(player.id, [], now);
     } else if (!room.hasLeft(player.id)) {
       room.leave(player.id, current?.playerIds ?? [], now);
     }
     for (const game of games) game.forget(player.id);
-    if (current && !room.isInLobby) {
+    // A closed room is as its group left it: nothing is revealed in it any more.
+    if (current && wasOpen && !room.isInLobby) {
       if (!current.runOutRound(now)) {
         revealIfEveryoneAnswered(room, current, now);
         moveOnIfEveryoneIsReady(room, current, now, this.#randomness);

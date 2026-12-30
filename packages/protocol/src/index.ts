@@ -155,10 +155,14 @@ export {
 } from './http/moderation.ts';
 export {
   AcceptDocumentRequestDto,
+  AnswerResearchQuestionRequestDto,
+  ConsentMomentDto,
+  DatasetConsentDto,
   DeclareAgeRequestDto,
   FirstAccessResponseDto,
   LegalDocumentDto,
   RegionDto,
+  ResearchStatusDto,
 } from './http/first-access.ts';
 export {
   AnalyticsObjectionRequestDto,

@@ -949,7 +949,16 @@
       "checkBoth": "Setze beide Häkchen",
       "checkOne": "Setze das Häkchen",
       "declined": "<strong>Ohne das kann man nicht spielen.</strong> Deine Stimmen und Vorhersagen sind das Spiel.",
-      "changed": "<strong>Wir haben die Einwilligung zum Spiel geändert.</strong> Lies sie und erteile sie erneut, um weiterzuspielen."
+      "changed": "<strong>Wir haben die Einwilligung zum Spiel geändert.</strong> Lies sie und erteile sie erneut, um weiterzuspielen.",
+      "summary": {
+        "play": "<strong>Nur zum Spielen.</strong>",
+        "notSold": "Mit dieser Einwilligung <strong>verkaufen wir sie nicht und nutzen sie nicht für Werbung.</strong>",
+        "group": "<strong>Nur deine Gruppe sieht sie</strong> oder deine Liga.",
+        "deleted": "<strong>Sie werden innerhalb von 24 Stunden gelöscht,</strong> außer deinen Punkten und deinem Verlauf.",
+        "decide": "<strong>Du entscheidest.</strong> Du kannst die Erlaubnis jederzeit widerrufen."
+      },
+      "readAll": "Alles lesen",
+      "readLess": "Weniger lesen"
     },
     "newTerms": {
       "title": "Wir haben die Nutzungsbedingungen geändert",
@@ -968,8 +977,8 @@
         "text": "Nicht, während du abstimmst, und sie bekommt nichts von dem, was du wählst."
       },
       "research": {
-        "title": "Später vielleicht Forschung.",
-        "text": "Wenn wir Spiele eines Tages für die Forschung nutzen wollen, fragen wir dich gesondert um Erlaubnis. Wenn du Nein sagst, spielst du genauso."
+        "title": "Forschung und Datenlizenzen.",
+        "text": "Nur mit den Spielen und den allein abgegebenen Stimmen derer, die einwilligen. Die Einwilligung ist freiwillig und wird ab 18 Jahren gesondert erfragt. Wenn du sie nicht gibst, spielst du genauso."
       },
       "donations": {
         "title": "Spenden.",
@@ -994,6 +1003,10 @@
     "deleted": {
       "title": "Deine Stimmen dienen nur dem Spiel:",
       "text": "Sie werden innerhalb von 24 Stunden nach dem Schließen des Raums gelöscht, außer deinem Verlauf."
+    },
+    "research": {
+      "title": "Deine Stimmen zählen für die Forschung.",
+      "text": "Unter Pseudonym, weil du eingewilligt hast. Aus dem Raum werden sie innerhalb von 24 Stunden nach dem Schließen gelöscht, außer deinem Verlauf."
     },
     "predict": {
       "title": "Du stimmst ab und sagst die Verteilung voraus.",
@@ -1081,7 +1094,9 @@
     "games_one": "{{count}} Spiel",
     "games_other": "{{count, number}} Spiele",
     "feedback": "Sag uns deine Meinung",
-    "feedbackDetail": "Was dir gefällt und was du ändern würdest"
+    "feedbackDetail": "Was dir gefällt und was du ändern würdest",
+    "research": "Forschung",
+    "researchDetail": "Nutzung deiner Spiele und Lizenz für deine Daten"
   },
   "credits": {
     "title": "Danksagungen und Lizenzen",
@@ -1431,7 +1446,7 @@
     "errors": {
       "gone": {
         "title": "Dieses Spiel gibt es nicht mehr",
-        "text": "Wer es geschickt hat, hat es gelöscht, oder es wurde vor über 24 Stunden geschlossen."
+        "text": "Wer es geschickt hat, hat es gelöscht, oder es war schon geschlossen. Spiele werden innerhalb von 24 Stunden nach dem Schließen gelöscht."
       },
       "taken": {
         "title": "Alle haben schon gewählt",
@@ -2193,5 +2208,93 @@
   },
   "shareDilemma": {
     "button": "Dilemma teilen"
+  },
+  "research": {
+    "optional": "Freiwillig",
+    "title": "Sollen deine Spiele der Forschung helfen?",
+    "lead": "Du spielst genauso, egal was du antwortest. Niemand in der Gruppe sieht, was du hier wählst.",
+    "close": "Schließen",
+    "research": {
+      "statement": "Ich willige ausdrücklich ein, dass meine Spiele und meine allein abgegebenen Stimmen für die Forschung verwendet werden",
+      "summary": "Unter Pseudonym, für Forschende. Offen veröffentlicht werden nur Gesamtzahlen."
+    },
+    "licence": {
+      "statement": "Ich willige ausdrücklich ein, dass meine Daten lizenziert werden",
+      "summary": "Unter Pseudonym, an Unternehmen, die dafür zahlen, mit ihnen KI-Modelle zu trainieren und zu bewerten.",
+      "globalPrivacyControl": "Dein Browser verlangt, dass deine Daten nicht weitergegeben werden (Global Privacy Control), deshalb ist diese Option nicht verfügbar."
+    },
+    "details": {
+      "open": "Alles sehen, was das bedeutet",
+      "close": "Weniger sehen",
+      "research": {
+        "what": {
+          "title": "Was einfließt.",
+          "text": "Deine Stimmen oder warum du nicht abgestimmt hast und deine Vorhersagen, in Räumen, gesendeten Spielen und Ligen, auch in anonymen Räumen. Aus Räumen fließen auch deine Reaktionen, wie lange du zum Antworten brauchst und deine Likes aus der Auflösung ein. Dazu kommen die Reihenfolge, in der du die Optionen gesehen hast, die Sprache und die Daten des Spiels und jedes Dilemmas. Auch was andere, die diese Einwilligung gegeben haben, über dich vorhersagen und wie sie auf deine Stimme reagieren, und ob ein Dilemma deinen Namen enthielt. Auch deine allein abgegebenen Stimmen und beim Dilemma des Tages deine Vorhersage der Weltverteilung. Von einem privaten Dilemma fließt nur seine Kennung ein, nicht der Text."
+        },
+        "sensitive": {
+          "title": "Warum sie ausdrücklich ist.",
+          "text": "Was du abstimmst, kann deine Überzeugungen oder etwas aus deinem Privatleben zeigen, und das Datenschutzrecht (DSGVO) verlangt dafür eine ausdrückliche Einwilligung."
+        },
+        "pseudonym": {
+          "title": "Unter Pseudonym.",
+          "text": "Jeder Eintrag trägt eine zufällige Kennung, die nur TheLever mit dir verbinden kann. Er enthält weder deinen Spitznamen noch deinen Avatar, deine E-Mail, deine IP-Adresse oder deine Region, und davon, wann du gespielt oder abgestimmt hast, bleiben nur das Datum und die Tageszeit. Es sind pseudonymisierte Daten, keine anonymen."
+        },
+        "who": {
+          "title": "Wer sie nutzt.",
+          "text": "TheLever und die Forschenden, denen es sie übergibt, mit einer Vereinbarung, die ihnen verbietet, jemanden identifizieren zu wollen. Offen veröffentlicht werden nur Gesamtzahlen, in denen niemand erkennbar ist."
+        },
+        "when": {
+          "title": "Ab wann.",
+          "text": "Jedes Spiel fließt etwa 24 Stunden nach seinem Ende ein, wenn du diese Einwilligung dann gegeben hast. Deshalb zählt auch ein Spiel, das in den 23 Stunden vor deiner Einwilligung geendet hat. Eine allein abgegebene Stimme fließt beim Abstimmen ein, wenn du diese Einwilligung schon gegeben hast."
+        },
+        "kept": {
+          "title": "Wie lange.",
+          "text": "Bis du sie widerrufst oder deine Daten löschst, höchstens 5 Jahre."
+        },
+        "withdraw": {
+          "title": "Wie du sie widerrufst.",
+          "text": "In den Einstellungen unter „Forschung“, wann immer du willst. Du spielst genauso, die Lizenz für deine Daten wird ebenfalls widerrufen und deine Einträge werden innerhalb eines Monats gelöscht. Bereits veröffentlichte Gesamtzahlen lassen sich nicht zurückziehen."
+        }
+      },
+      "licence": {
+        "what": {
+          "title": "Was lizenziert wird.",
+          "text": "Deine Forschungsdaten, mit einem anderen Pseudonym für jedes Unternehmen. Auch die aus anonymen Räumen."
+        },
+        "who": {
+          "title": "An wen.",
+          "text": "An Unternehmen, die dafür zahlen, mit ihnen KI-Modelle zu trainieren und zu bewerten. Bevor ein Unternehmen sie erhält, sagen wir dir, welches es ist und wofür es sie will, und es erhält sie nicht ohne deine Bestätigung."
+        },
+        "limits": {
+          "title": "Mit welchen Grenzen.",
+          "text": "Per Vertrag dürfen sie nicht versuchen, dich zu identifizieren, deine Daten mit anderen zusammenzuführen, sie für Werbung, Überwachung oder politische Beeinflussung zu nutzen oder sie weiterzuverkaufen."
+        },
+        "separate": {
+          "title": "Sie ist getrennt.",
+          "text": "Du kannst in die Forschung einwilligen, ohne in die Lizenz einzuwilligen. Die Lizenz gibt es nur, solange du in die Forschung einwilligst."
+        },
+        "withdraw": {
+          "title": "Wie du sie widerrufst.",
+          "text": "In den Einstellungen unter „Forschung“, wann immer du willst. Deine Daten fallen aus künftigen Lizenzen heraus und deine Spiele und allein abgegebenen Stimmen zählen weiter für die Forschung. Ein bereits damit trainiertes Modell lässt sich nicht „enttrainieren“."
+        }
+      }
+    },
+    "withdraw": {
+      "cancel": "Abbrechen",
+      "research": {
+        "title": "Forschung widerrufen?",
+        "play": "Du spielst genauso.",
+        "licence": "Die Lizenz für deine Daten wird ebenfalls widerrufen.",
+        "deleted": "Deine Forschungsdaten werden innerhalb eines Monats gelöscht, und wir sagen denen, die sie schon erhalten haben, dass sie sie löschen sollen. Bereits veröffentlichte anonyme Gesamtzahlen lassen sich nicht zurückziehen.",
+        "confirm": "Forschung widerrufen"
+      },
+      "licence": {
+        "title": "Lizenz für deine Daten widerrufen?",
+        "play": "Du spielst genauso, und deine Spiele und allein abgegebenen Stimmen zählen weiter für die Forschung.",
+        "future": "Deine Daten fallen aus künftigen Lizenzen heraus, und wir sagen denen, die sie schon erhalten haben, dass sie sie löschen sollen.",
+        "trained": "Ein bereits damit trainiertes Modell lässt sich nicht „enttrainieren“.",
+        "confirm": "Lizenz widerrufen"
+      }
+    }
   }
 }

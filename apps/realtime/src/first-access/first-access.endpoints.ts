@@ -1,5 +1,9 @@
 import { type RecordAnalyticsEvent, visitOriginOf } from '@thelever-app/analytics';
-import type { AcceptDocumentUseCase, GetConsentUseCase } from '@thelever-app/consent';
+import type {
+  AcceptDocumentUseCase,
+  GetConsentUseCase,
+  GetResearchConsentUseCase,
+} from '@thelever-app/consent';
 import type { DeclareAgeUseCase, OpenAppUseCase } from '@thelever-app/identity';
 import {
   AcceptDocumentRequestDto,
@@ -29,6 +33,7 @@ export class OpenAppEndpoint implements HttpEndpoint {
   readonly authenticated = true;
   readonly #openApp: OpenAppUseCase;
   readonly #getConsent: GetConsentUseCase;
+  readonly #getResearchConsent: GetResearchConsentUseCase;
   readonly #countries: CountryLookup;
   readonly #runCommand: RunCommand;
   readonly #recordAnalyticsEvent: RecordAnalyticsEvent;
@@ -36,12 +41,14 @@ export class OpenAppEndpoint implements HttpEndpoint {
   constructor(
     openApp: OpenAppUseCase,
     getConsent: GetConsentUseCase,
+    getResearchConsent: GetResearchConsentUseCase,
     countries: CountryLookup,
     runCommand: RunCommand,
     recordAnalyticsEvent: RecordAnalyticsEvent,
   ) {
     this.#openApp = openApp;
     this.#getConsent = getConsent;
+    this.#getResearchConsent = getResearchConsent;
     this.#countries = countries;
     this.#runCommand = runCommand;
     this.#recordAnalyticsEvent = recordAnalyticsEvent;
@@ -52,7 +59,12 @@ export class OpenAppEndpoint implements HttpEndpoint {
     const country = this.#countries.countryOf(clientAddressOf(req));
     const { status, began } = await this.#runCommand(async () => {
       const { firstAccess, began } = await this.#openApp.execute({ identity, country });
-      return { status: statusOf(firstAccess, await this.#getConsent.execute(identity)), began };
+      const status = statusOf(
+        firstAccess,
+        await this.#getConsent.execute(identity),
+        await this.#getResearchConsent.execute(identity),
+      );
+      return { status, began };
     });
     // Only once it is kept: a first access the transaction lost does not count.
     if (began) {

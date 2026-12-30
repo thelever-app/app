@@ -65,8 +65,11 @@ export const DEADLINES_IN_HOURS = [24, 72, 168] as const;
 export type DeadlineHours = (typeof DEADLINES_IN_HOURS)[number];
 export const DEFAULT_DEADLINE_HOURS: DeadlineHours = 72;
 
-/** How long the data of a sent game are kept once it closes. */
-export const KEPT_AFTER_CLOSING_MS = 24 * 60 * 60 * 1000;
+/**
+ * How long the data of a sent game are kept once it closes. An hour short of a day, like those of a
+ * room: the job that deletes them passes every hour, so none lasts more than a day.
+ */
+export const KEPT_AFTER_CLOSING_MS = 23 * 60 * 60 * 1000;
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 

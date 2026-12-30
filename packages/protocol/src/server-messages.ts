@@ -548,6 +548,8 @@ export const ErrorCodeDto = z.enum([
   'invalid-declared-age',
   'blocked-country',
   'not-current-version',
+  'research-only-for-adults',
+  'licence-needs-research',
   'adults-only-room',
   'minor-in-room',
   'invalid-notice',

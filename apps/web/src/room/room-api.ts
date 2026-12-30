@@ -1,5 +1,6 @@
 import {
   type AcceptDocumentRequestDto,
+  type AnswerResearchQuestionRequestDto,
   type AvatarDto,
   type CreateRoomRequestDto,
   type CategoryDto,
@@ -99,6 +100,10 @@ export interface RoomApi {
     document: AcceptDocumentRequestDto['document'],
     version: number,
   ): Promise<FirstAccessResponseDto>;
+  /** An adult continues from the research question with its checkboxes as they are. */
+  answerResearchQuestion(answer: AnswerResearchQuestionRequestDto): Promise<FirstAccessResponseDto>;
+  /** The end of a game showed the reminder of the research consent, which is shown once. */
+  researchReminderShown(): Promise<FirstAccessResponseDto>;
   createRoom(request: CreateRoomRequestDto): Promise<CreateRoomResponseDto>;
   /** The room of a code, as the player typed it or as the link carries it. */
   previewRoom(code: string): Promise<RoomPreviewResponseDto>;
@@ -440,6 +445,10 @@ export function httpRoomApi({
       }),
     acceptDocument: (document, version) =>
       call('POST', '/first-access/documents', FirstAccessResponseDto, { document, version }),
+    answerResearchQuestion: (answer) =>
+      call('POST', '/research-consent', FirstAccessResponseDto, answer),
+    researchReminderShown: () =>
+      call('POST', '/research-consent/reminder', FirstAccessResponseDto, {}),
     createRoom: (request) => call('POST', '/rooms', CreateRoomResponseDto, request),
     previewRoom: (code) =>
       call('GET', `/rooms/by-code/${encodeURIComponent(code)}`, RoomPreviewResponseDto),

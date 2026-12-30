@@ -383,7 +383,7 @@ export function gameCommands({
     }),
     unlikeDilemma: new UnlikeDilemmaUseCase({ roomRepository, gameRepository, likes, notifier }),
     startRematch: new StartRematchUseCase(roomRepository, gameRepository, notifier, history),
-    restartGame: new RestartGameUseCase(roomRepository, gameRepository, notifier),
+    restartGame: new RestartGameUseCase(roomRepository, gameRepository, notifier, clock),
     runOutRound: new RunOutRoundUseCase(roomRepository, gameRepository, notifier, clock),
     leaveRoom: new LeaveRoomUseCase(
       roomRepository,

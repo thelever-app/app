@@ -7,6 +7,7 @@
 export {
   analyticsPersonalData,
   consentPersonalData,
+  datasetConsentsOfIdentity,
   dilemmasPersonalData,
   feedbackPersonalData,
   GameDataOfIdentityInGame,
@@ -15,5 +16,6 @@ export {
   leaguePersonalData,
   IdentitiesOfEmailInModeration,
   moderationPersonalData,
+  researchPersonalData,
 } from './personal-data-stores.ts';
 export { consentsToCopy, followsTheAccount } from './account-data.ts';

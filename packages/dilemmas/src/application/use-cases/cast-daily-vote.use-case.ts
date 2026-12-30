@@ -45,6 +45,12 @@ export interface CastDailyVoteOutput {
   readonly version: number;
   /** The position of the option voted, the same in every translation. */
   readonly position: number;
+  /** The language it was read in. */
+  readonly language: string;
+  /** The share of the world predicted for each option, by its position; null in a league. */
+  readonly worldPrediction: readonly number[] | null;
+  /** Whether it counted now; not if they had already voted that version alone, from its link. */
+  readonly counted: boolean;
   /** Whether to offer the daily reminder: the first time the player votes alone from a device. */
   readonly offerReminder: boolean;
 }
@@ -124,7 +130,7 @@ export class CastDailyVoteUseCase {
       );
     // Not counted again if the identity already voted that version alone, on the public web or
     // before withdrawing the game consent: its vote of the day is still this one.
-    await this.#worldResults.countVote(identity, ballot);
+    const counted = await this.#worldResults.countVote(identity, ballot);
     await this.#votes.save({
       identity,
       day,
@@ -149,6 +155,9 @@ export class CastDailyVoteUseCase {
       dilemmaId: ballot.dilemmaId,
       version: ballot.version,
       position: ballot.position,
+      language: read.language,
+      worldPrediction: prediction?.shares ?? null,
+      counted,
       offerReminder,
     };
   }

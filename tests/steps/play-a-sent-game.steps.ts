@@ -448,7 +448,9 @@ Then('no member can answer or change anything', async function (this: GameWorld)
 });
 
 Given('the sent game has closed', async function (this: GameWorld) {
-  await this.closeSentGame();
+  // In a scenario of the dataset, the answers of everyone have closed it already.
+  if (this.closeWhatWasPlayed) await this.closeWhatWasPlayed();
+  else await this.closeSentGame();
 });
 
 When('{string} opens the link of the sent game', async function (this: GameWorld, member: string) {

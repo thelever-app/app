@@ -134,12 +134,23 @@
   gap: var(--space-4);
 }
 
+/* The points of the game consent sit closer, so that the boxes below them are in sight as the
+   screen opens on the smallest phone. */
+.pointsOfConsent {
+  composes: points;
+  gap: var(--space-3);
+}
+
 .point {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
 }
 
+/* Summed up in a line, the text sits beside the middle of its icon. */
+.point[data-summed-up='true'] {
+  align-items: center;
+}
 .pointIcon {
   width: 36px;
   height: 36px;
@@ -195,6 +206,12 @@
   gap: var(--space-2);
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
+}
+
+/* What there is to read beyond the summary: one link under another, below the boxes. */
+.more {
+  display: flex;
+  flex-direction: column;
 }
 
 .check {

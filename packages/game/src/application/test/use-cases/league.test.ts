@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryDailyDilemmas } from '../../../adapters/in-memory/in-memory-daily-dilemmas.ts';
 import { InMemoryLeagueDayRepository } from '../../../adapters/in-memory/in-memory-league-day-repository.ts';
+import { InMemoryPlayedGames } from '../../../adapters/in-memory/in-memory-played-games.ts';
 import { InMemoryLeagueRepository } from '../../../adapters/in-memory/in-memory-league-repository.ts';
 import { InMemorySealProvider } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
 import { ManualClock } from '../../../adapters/in-memory/manual-clock.ts';
@@ -90,6 +91,7 @@ function arrange() {
   );
   const join = new JoinLeagueUseCase(leagues, ids, clock, seals, usage);
   const likes = new InMemoryDilemmaLikes();
+  const played = new InMemoryPlayedGames();
   const get = new GetLeagueUseCase(leagues, days, daily, clock, likes);
   const answer = new AnswerLeagueDayUseCase(leagues, days, daily, clock, seals, usage);
   return {
@@ -111,7 +113,8 @@ function arrange() {
     rest: new RestInLeagueUseCase(leagues),
     bringBack: new BringBackToLeagueUseCase(leagues, usage),
     list: new ListYourLeaguesUseCase(leagues, days, daily, clock),
-    sweep: new SweepLeaguesUseCase(leagues, days, clock),
+    played,
+    sweep: new SweepLeaguesUseCase(leagues, days, clock, played),
     /** «Los del insti» of Ana, with Luis and Marta, in Madrid. */
     async losDelInsti(dailyDilemmas: readonly ('classic' | 'spicy')[] = ['classic']) {
       const { leagueId } = await found.execute({
@@ -1073,7 +1076,7 @@ describe('a league', () => {
   });
 
   describe('what is kept', () => {
-    it('forgets the answers of a day 24 hours after it closes, keeping the points', async () => {
+    it('forgets the answers of a day 23 hours after it closes, keeping the points', async () => {
       const { answer, clock, days, get, losDelInsti, sweep } = arrange();
       const leagueId = await losDelInsti();
       const { Luis, Marta } = await membersOf(get, leagueId);
@@ -1087,13 +1090,70 @@ describe('a league', () => {
           { playerId: Marta!, vote: 'a' },
         ],
       });
-      clock.advance(14 * HOUR_MS + DAY_MS);
+      clock.advance((14 + 23) * HOUR_MS - 1);
+      await sweep.execute();
+      const kept = await days.find(leagueId, '2026-12-10', 'classic');
+      expect(kept?.answeredMemberIds).toHaveLength(1);
+      clock.advance(1);
 
       await sweep.execute();
 
       const day = await days.find(leagueId, '2026-12-10', 'classic');
       expect(day?.answeredMemberIds).toEqual([]);
       expect([...(day?.points?.values() ?? [])]).toEqual([0]);
+    });
+
+    it('hands over what was played a day just before forgetting its answers, once', async () => {
+      const { answer, clock, get, leave, losDelInsti, played, sweep } = arrange();
+      const leagueId = await losDelInsti();
+      const { Ana, Luis, Marta } = await membersOf(get, leagueId);
+      for (const identity of ['ana-device', 'luis-device']) {
+        await answer.execute({
+          leagueId,
+          identity,
+          ambience: 'classic',
+          optionId: identity === 'ana-device' ? 'b' : 'a',
+          votePredictions: [Ana!, Luis!, Marta!]
+            .filter((id) => id !== (identity === 'ana-device' ? Ana : Luis))
+            .map((playerId) => ({ playerId, vote: 'a' })),
+        });
+      }
+      clock.advance(14 * HOUR_MS);
+      await sweep.execute();
+      expect(played.alone).toEqual([]);
+      await leave.execute({ leagueId, identity: 'luis-device' });
+      clock.advance(DAY_MS);
+
+      await sweep.execute();
+      await sweep.execute();
+
+      expect(played.alone).toHaveLength(1);
+      const [game] = played.alone;
+      expect(game).toMatchObject({
+        day: '2026-12-10',
+        variant: 'nominal',
+        ambience: 'classic',
+        dilemmaLanguage: null,
+        timePerDilemmaSeconds: null,
+        dilemmas: [{ dilemmaId: 'classic-2026-12-10', origin: 'daily', position: 0 }],
+      });
+      expect(game?.players).toEqual([
+        { playerId: Ana, identity: 'ana-device', underEighteen: false },
+        { playerId: Luis, identity: null, underEighteen: false },
+        { playerId: Marta, identity: 'marta-device', underEighteen: false },
+      ]);
+      expect(
+        game?.dilemmas[0]?.answers.map(({ playerId, vote, didNotVote, seal }) => ({
+          playerId,
+          vote,
+          didNotVote,
+          seal,
+        })),
+      ).toEqual([
+        { playerId: Ana, vote: 'b', didNotVote: null, seal: null },
+        { playerId: Luis, vote: 'a', didNotVote: null, seal: null },
+        { playerId: Marta, vote: null, didNotVote: 'not-answered', seal: null },
+      ]);
     });
 
     it('deletes a league nobody answered in for 30 days', async () => {
@@ -1171,7 +1231,7 @@ describe('the personal data in the leagues', () => {
     });
 
     clock.advance(14 * HOUR_MS);
-    await new SweepLeaguesUseCase(leagues, days, clock).execute();
+    await new SweepLeaguesUseCase(leagues, days, clock, new InMemoryPlayedGames()).execute();
 
     const exported = await new ExportLeaguesUseCase(leagues, days).execute('luis-device');
     await new EraseGameDataUseCase(

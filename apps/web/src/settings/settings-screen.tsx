@@ -24,6 +24,7 @@ import { useMuted } from '../sound/sound-context.tsx';
 import { LANGUAGE_NAMES, LanguageSheet } from './language-sheet.tsx';
 import { SettingsHeader } from './settings-header.tsx';
 import { useUnderEighteen } from '../first-access/device-age.tsx';
+import { useResearchConsent } from '../research/research-consent-context.tsx';
 import { changeCookies } from './change-cookies.ts';
 import { DataDeletedScreen } from './data-deleted-screen.tsx';
 import { DeleteDataSheet } from './delete-data-sheet.tsx';
@@ -32,6 +33,7 @@ import {
   CONTACT_PATH,
   CREDITS_PATH,
   FUNDING_PATH,
+  RESEARCH_PATH,
   PERMISSIONS_PATH,
   YOUR_DATA_PATH,
 } from './settings-paths.ts';
@@ -166,6 +168,7 @@ export function SettingsScreen({
 }) {
   const { t, i18n } = useTranslation();
   const underEighteen = useUnderEighteen();
+  const { research } = useResearchConsent();
   const donationUrl = useDonationUrl();
   const [muted, setMuted] = useMuted();
   const [choosingLanguage, setChoosingLanguage] = useState(false);
@@ -314,6 +317,13 @@ export function SettingsScreen({
         </Block>
         <Block title={t('appSettings.about')}>
           {screenOf('payments', t('appSettings.funding'), FUNDING_PATH)}
+          {research &&
+            screenOf(
+              'science',
+              t('appSettings.research'),
+              RESEARCH_PATH,
+              t('appSettings.researchDetail'),
+            )}
           <button type="button" className={styles.row} onClick={() => setGivingFeedback(true)}>
             <Icon name="rateReview" size={22} />
             <RowText title={t('appSettings.feedback')} detail={t('appSettings.feedbackDetail')} />

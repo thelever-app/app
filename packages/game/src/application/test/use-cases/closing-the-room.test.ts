@@ -14,17 +14,22 @@ import { JoinRoomUseCase } from '../../use-cases/join-room.use-case.ts';
 import { LeaveRoomUseCase } from '../../use-cases/leave-room.use-case.ts';
 import type { Room } from '../../../domain/entities/room.ts';
 import { RoomClosedError } from '../../../domain/errors/room-closed.error.ts';
+import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
+import { InMemoryPlayedGames } from '../../../adapters/in-memory/in-memory-played-games.ts';
 import { InMemoryRoomRepository } from '../../../adapters/in-memory/in-memory-room-repository.ts';
 import { FixedRandomness } from '../../../domain/test/support/fixed-randomness.ts';
 import { gameInDecisionPhase, lobbyOfThree } from '../support/game-in-decision-phase.ts';
 
 const MINUTE_MS = 60_000;
+/** The 15 minutes the room takes to close with nobody connected, and the 23 hours it is kept. */
+const CLOSED_AND_KEPT_MS = (23 * 60 + 15) * MINUTE_MS;
 const IDENTITIES = ['TestAnaIdentity', 'TestLuisIdentity', 'TestMartaIdentity'] as const;
 
 /** The use cases that let someone in, or out, of the room of the arranged lobby or game. */
 function useCasesOf(arranged: Awaited<ReturnType<typeof lobbyOfThree>>) {
   const history = new InMemoryHistoryRepository();
   const { roomRepository, gameRepository, notifier, idGenerator, randomness, clock } = arranged;
+  const playedGames = new InMemoryPlayedGames();
   return {
     getRoomPreview: new GetRoomPreviewUseCase(roomRepository, new FixedRandomness(), clock),
     joinRoom: new JoinRoomUseCase(
@@ -65,7 +70,15 @@ function useCasesOf(arranged: Awaited<ReturnType<typeof lobbyOfThree>>) {
       new SequentialRandomness(),
     ),
     history,
-    deleteClosedRooms: new DeleteClosedRoomsUseCase(roomRepository, gameRepository, clock, history),
+    playedGames,
+    deleteClosedRooms: new DeleteClosedRoomsUseCase({
+      roomRepository,
+      gameRepository,
+      likes: new InMemoryDilemmaLikes(),
+      playedRooms: playedGames.ofRooms,
+      clock,
+      history,
+    }),
   };
 }
 
@@ -252,11 +265,11 @@ describe('Closing the room', () => {
   });
 
   describe('DeleteClosedRoomsUseCase', () => {
-    it('should delete a closed room with its game', async () => {
+    it('should delete a room 23 hours after it closed, with its game', async () => {
       // Arrange
       const arranged = await connectedGame();
       await everyoneDisconnects(arranged);
-      arranged.clock.advance(15 * MINUTE_MS);
+      arranged.clock.advance(CLOSED_AND_KEPT_MS);
 
       // Act
       await arranged.deleteClosedRooms.execute();
@@ -270,7 +283,7 @@ describe('Closing the room', () => {
       // Arrange
       const arranged = await connectedGame();
       await everyoneDisconnects(arranged);
-      arranged.clock.advance(15 * MINUTE_MS);
+      arranged.clock.advance(CLOSED_AND_KEPT_MS);
       await arranged.deleteClosedRooms.execute();
 
       // Act
@@ -282,12 +295,13 @@ describe('Closing the room', () => {
       ).toEqual([arranged.luisId]);
     });
 
-    it('should delete a room every player has left at once', async () => {
+    it('should count the 23 hours from when every player left', async () => {
       // Arrange
       const arranged = await connectedGame();
       for (const playerId of [arranged.anaId, arranged.luisId, arranged.martaId]) {
         await arranged.leaveRoom.execute({ roomId: arranged.roomId, playerId });
       }
+      arranged.clock.advance(23 * 60 * MINUTE_MS);
 
       // Act
       await arranged.deleteClosedRooms.execute();
@@ -299,7 +313,7 @@ describe('Closing the room', () => {
     it('should keep a room with a player connected', async () => {
       // Arrange
       const arranged = await connectedGame();
-      arranged.clock.advance(60 * MINUTE_MS);
+      arranged.clock.advance(48 * 60 * MINUTE_MS);
 
       // Act
       await arranged.deleteClosedRooms.execute();
@@ -309,11 +323,11 @@ describe('Closing the room', () => {
       expect(await arranged.gameRepository.findById(arranged.gameId)).toBeDefined();
     });
 
-    it('should keep a room nobody has connected to for less than 15 minutes', async () => {
+    it('should keep a room closed less than 23 hours ago', async () => {
       // Arrange
       const arranged = await connectedGame();
       await everyoneDisconnects(arranged);
-      arranged.clock.advance(14 * MINUTE_MS);
+      arranged.clock.advance(CLOSED_AND_KEPT_MS - MINUTE_MS);
 
       // Act
       await arranged.deleteClosedRooms.execute();
@@ -348,7 +362,7 @@ describe('Closing the room', () => {
         hostAvatar: { face: 'face-04', hair: 'hair-04', color: 'turquoise' },
         dilemmaLanguage: 'es',
       });
-      arranged.clock.advance(15 * MINUTE_MS);
+      arranged.clock.advance(CLOSED_AND_KEPT_MS);
       const { deleteClosedRooms } = useCasesOf(arranged);
 
       // Act

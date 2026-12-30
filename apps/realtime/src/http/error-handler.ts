@@ -31,6 +31,8 @@ const STATUS: Partial<Record<ErrorCodeDto, number>> = {
   'minor-in-room': 403,
   'invalid-declared-age': 400,
   'month-of-birth-needed': 422,
+  'research-only-for-adults': 403,
+  'licence-needs-research': 400,
   'invalid-notice': 400,
   'too-many-notices': 429,
   'too-many-requests': 429,

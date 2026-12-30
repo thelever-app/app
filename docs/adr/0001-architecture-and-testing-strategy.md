@@ -26,7 +26,7 @@ Forces:
 
 Option 2.
 
-**Bounded contexts.** Game (rooms, decision phase, reveal and points), Dilemmas (versions, translations, catalog and authoring), Moderation, Consent and research (`consent` and `events`, with the single consent gate), Identity and, since 2026-11-23, Analytics (`packages/analytics`: the product analytics, computed only on the server from usage events). Each context is modelled when its first story arrives. Game comes first and lives in `packages/game`.
+**Bounded contexts.** Game (rooms, decision phase, reveal and points), Dilemmas (versions, translations, catalog and authoring), Moderation, Consent and research (`consent`, `events` and, since 2026-12-30, `research`, with the single consent gate and the dataset: ADR 0007), Identity and, since 2026-11-23, Analytics (`packages/analytics`: the product analytics, computed only on the server from usage events). Each context is modelled when its first story arrives. Game comes first and lives in `packages/game`.
 
 **Layers inside each context.**
 

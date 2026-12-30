@@ -2,6 +2,8 @@ import { PUBLISHED_VERSIONS } from '@thelever-app/consent';
 import {
   type DatabaseClient,
   PostgresAcceptanceRepository,
+  PostgresResearchConsentRepository,
+  PostgresResearchRecords,
   PostgresAnalyticsEventRepository,
   PostgresAnalyticsObjectionRepository,
   PostgresAccountRepository,
@@ -40,6 +42,8 @@ export function privacyDependenciesIn(db: DatabaseClient, jobName: string): Priv
   return {
     firstAccesses: new PostgresFirstAccessRepository(db),
     acceptances: new PostgresAcceptanceRepository(db),
+    researchConsents: new PostgresResearchConsentRepository(db),
+    researchRecords: new PostgresResearchRecords(db),
     analyticsObjections: new PostgresAnalyticsObjectionRepository(db),
     analyticsEvents: new PostgresAnalyticsEventRepository(db),
     feedback: new PostgresFeedbackRepository(db),

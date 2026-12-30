@@ -26,6 +26,35 @@ export async function grantRowAccess<DB>(db: Kysely<DB>, user: string): Promise<
 }
 
 /**
+ * What each user may do in the schema of the dataset. The job that deletes the game data takes
+ * them to it, and takes out of it who withdraws: it reads and writes. The room server adds the
+ * votes given alone and cannot read a record, not even that one. The job of the requests of the
+ * players reads the records of who asks for a copy of their data.
+ */
+const DATASET_PRIVILEGES = {
+  keeps: sql`select, insert, update, delete`,
+  adds: sql`insert`,
+  reads: sql`select`,
+} as const;
+
+/** Lets that user into the dataset for what it does there, and nothing else. Run after every migration. */
+export async function grantDatasetAccess<DB>(
+  db: Kysely<DB>,
+  user: string,
+  what: keyof typeof DATASET_PRIVILEGES,
+): Promise<void> {
+  await db.transaction().execute(async (transaction) => {
+    await sql`revoke all on all tables in schema research from ${sql.id(user)}`.execute(
+      transaction,
+    );
+    await sql`grant usage on schema research to ${sql.id(user)}`.execute(transaction);
+    await sql`
+      grant ${DATASET_PRIVILEGES[what]} on all tables in schema research to ${sql.id(user)}
+    `.execute(transaction);
+  });
+}
+
+/**
  * The tables of the catalog: the dilemmas and their versions, which the job that loads the catalog
  * writes and the one that generates the public web reads. Named one by one, so neither gets a
  * table that another context adds with a name that starts the same, such as the likes or the
