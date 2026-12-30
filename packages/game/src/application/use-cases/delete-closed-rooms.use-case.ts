@@ -72,6 +72,8 @@ export class DeleteClosedRoomsUseCase {
     );
     if (!(await roomRepository.delete(room))) return false;
     await gameRepository.deleteOfRoom(roomId);
+    // In the order they were played, which the ids of the games do not tell.
+    played.sort((one, other) => one.startedAt.getTime() - other.startedAt.getTime());
     if (played.length > 0) await playedRooms.record(played);
     return true;
   }

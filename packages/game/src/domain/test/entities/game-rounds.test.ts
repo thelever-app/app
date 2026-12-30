@@ -568,6 +568,17 @@ describe('Game, by rounds', () => {
         40 * SECOND,
       ]);
     });
+
+    it('should record no time below zero when the round started by a clock a little ahead', () => {
+      // Arrange
+      const game = gameOfThree();
+
+      // Act
+      game.answer('Luis', 'TestDilemma1', complete(game, 'Luis'), SEAL, after(-0.2 * SECOND));
+
+      // Assert
+      expect(game.answersOf('Luis').map(({ responseTimeMs }) => responseTimeMs)).toEqual([0]);
+    });
   });
 
   describe('recordReport and skip', () => {

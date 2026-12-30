@@ -547,7 +547,9 @@ export class Game {
   /** Who objects to product analytics completes an answer with no time kept. */
   #completed(answer: AnswerVO, at: Date): AnswerVO {
     if (answer.seal.objectsToAnalytics) return answer;
-    return answer.completedIn(at.getTime() - (this.#round as RoundState).startedAt.getTime());
+    // The round may have started by the clock of another instance, a little ahead of this one.
+    const time = at.getTime() - (this.#round as RoundState).startedAt.getTime();
+    return answer.completedIn(Math.max(0, time));
   }
 
   /**

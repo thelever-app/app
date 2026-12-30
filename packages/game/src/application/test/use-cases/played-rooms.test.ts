@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { InMemoryDilemmaLikes } from '../../../adapters/in-memory/in-memory-dilemma-likes.ts';
 import { InMemoryPlayedGames } from '../../../adapters/in-memory/in-memory-played-games.ts';
 import { SEAL_BEFORE_FIRST_ACCESS } from '../../../adapters/in-memory/in-memory-seal-provider.ts';
+import { Game } from '../../../domain/entities/game.ts';
 import { DeleteClosedRoomsUseCase } from '../../use-cases/delete-closed-rooms.use-case.ts';
 import { gameInDecisionPhase } from '../support/game-in-decision-phase.ts';
 
@@ -162,6 +163,29 @@ describe('What a room played, just before its game data are deleted', () => {
       'TestAnaIdentity',
       'TestLuisIdentity',
       'TestMartaIdentity',
+    ]);
+  });
+
+  it('should hand over the games of the room in the order they were played', async () => {
+    // Arrange: the rematch as the first of the ids, which do not tell the order.
+    const arranged = await playedFirstDilemma();
+    const { gameRepository, clock, gameId } = arranged;
+    const first = (await gameRepository.findById(gameId))!.toSnapshot();
+    const startedAt = new Date(first.startedAt!.getTime() + 60_000);
+    await gameRepository.save(Game.restore({ ...first, id: 'TestRematchId', startedAt }));
+    const idsOfRoom = vi
+      .spyOn(gameRepository, 'idsOfRoom')
+      .mockResolvedValue(['TestRematchId', gameId]);
+    clock.advance(DAY_MS);
+
+    // Act
+    await arranged.deleteClosedRooms.execute();
+
+    // Assert
+    expect(idsOfRoom).toHaveBeenCalled();
+    expect(arranged.playedGames.rooms[0]!.map((game) => game.startedAt)).toEqual([
+      first.startedAt,
+      startedAt,
     ]);
   });
 
