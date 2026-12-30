@@ -81,8 +81,8 @@ export interface LeagueDaySnapshot {
  * A daily dilemma played in a league (glossary, «Día de la liga»): each member answers with their
  * vote of the day and a prediction of the vote of each other member who plays, and predicts later
  * whoever joins after, until it closes at the midnight of the league, even if everyone answered, as
- * the league may grow. Then it keeps the points of each member; its answers are forgotten a day
- * later.
+ * the league may grow. Then it keeps the points of each member; its answers are forgotten almost
+ * a day later.
  */
 export class LeagueDay {
   readonly #leagueId: IdVO;
@@ -435,8 +435,8 @@ export class LeagueDay {
   }
 
   /**
-   * Forgets every answer, who did not answer and who reported, a day after it closed; the points and
-   * the tally stay.
+   * Forgets every answer, who did not answer and who reported, almost a day after it closed; the
+   * points and the tally stay.
    */
   forgetAnswers(): void {
     const kept = this.#answers.size + this.#didNotAnswer.size + this.#reportedBy.size;

@@ -8,15 +8,15 @@ import { recordClosingIfJustClosed } from './record-closing.ts';
 export interface CloseSentGamesOutput {
   /** The sent games whose deadline it recorded as having closed them. */
   readonly closedIds: readonly string[];
-  /** The sent games it deleted, a day after they closed. */
+  /** The sent games it deleted, almost a day after they closed. */
   readonly deletedIds: readonly string[];
 }
 
 /**
  * Records the closing of the sent games whose deadline ended, which anyone opening them already sees
- * as closed, and deletes those closed a day ago or more with everything they hold, handing over
- * what was played in the same command. One it
- * cannot handle does not stop the others; it fails at the end, so the next run tries again.
+ * as closed, and deletes those closed almost a day ago or more with everything they hold, handing
+ * over what was played in the same command. One it cannot handle does not stop the others; it fails
+ * at the end, so the next run tries again.
  */
 export class CloseSentGamesUseCase {
   readonly #repository: SentGameRepository;

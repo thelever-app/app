@@ -272,11 +272,11 @@ export function describeSentGameRepositoryContract(
 
       game.closeIfDeadlineEnded(deadline);
       await repository.save(game);
-      const dayAfter = new Date(deadline.getTime() + 24 * HOUR);
+      const kept = new Date(deadline.getTime() + 23 * HOUR);
 
-      expect(await repository.findIdsDueToClose(dayAfter)).toEqual([]);
-      expect(await repository.findIdsDueForDeletion(new Date(dayAfter.getTime() - 1))).toEqual([]);
-      expect(await repository.findIdsDueForDeletion(dayAfter)).toEqual([game.id]);
+      expect(await repository.findIdsDueToClose(kept)).toEqual([]);
+      expect(await repository.findIdsDueForDeletion(new Date(kept.getTime() - 1))).toEqual([]);
+      expect(await repository.findIdsDueForDeletion(kept)).toEqual([game.id]);
     });
 
     it('deletes a sent game with everything it holds', async () => {

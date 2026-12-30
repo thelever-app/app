@@ -755,12 +755,12 @@ describe('A sent game', () => {
       expect(game.results(LATER).titles.map(({ title }) => title)).not.toContain('el-rayo');
     });
 
-    it('is due for deletion a day after it closed', () => {
+    it('is due for deletion 23 hours after it closed', () => {
       const game = sentGame();
       game.closeIfDeadlineEnded(AFTER_THE_DEADLINE);
 
-      expect(game.isDueForDeletionAt(new Date('2026-12-04T14:59:00Z'))).toBe(false);
-      expect(game.isDueForDeletionAt(new Date('2026-12-04T15:00:00Z'))).toBe(true);
+      expect(game.isDueForDeletionAt(new Date('2026-12-04T13:59:00Z'))).toBe(false);
+      expect(game.isDueForDeletionAt(new Date('2026-12-04T14:00:00Z'))).toBe(true);
     });
   });
 

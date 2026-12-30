@@ -9,8 +9,11 @@ import { playedLeagueDayOf } from './played-games.ts';
 /** Days without any answer after which a league is deleted. */
 export const LEAGUE_KEPT_WITHOUT_ANSWERS_DAYS = 30;
 
-/** How long the answers of a day of a league are kept once it closes. */
-const ANSWERS_KEPT_AFTER_CLOSING_MS = 24 * 60 * 60 * 1000;
+/**
+ * How long the answers of a day of a league are kept once it closes. An hour short of a day, like
+ * the data of a room: the sweep passes every hour, so none lasts more than a day.
+ */
+const ANSWERS_KEPT_AFTER_CLOSING_MS = 23 * 60 * 60 * 1000;
 
 /** How far back the sweep looks for days to close or forget. */
 const DAYS_LOOKED_BACK = 14;
@@ -20,7 +23,7 @@ export interface SweepLeaguesOutput {
 }
 
 /**
- * What a league no longer keeps: it closes the days that are due; forgets the answers of each day 24
+ * What a league no longer keeps: it closes the days that are due; forgets the answers of each day 23
  * hours after it closed, handing over what was played and keeping its points; deletes the points of
  * a week when the week after it closes; and deletes the leagues nobody answered in for 30 days, with
  * their days.

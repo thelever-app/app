@@ -53,6 +53,7 @@ const ADULT: Seal = {
 };
 const MINOR: Seal = { ...ADULT, underEighteen: true };
 const DAY_MS = 24 * 60 * 60 * 1000;
+const KEPT_AFTER_CLOSING_MS = 23 * 60 * 60 * 1000;
 
 function arrange() {
   const repository = new InMemorySentGameRepository();
@@ -540,7 +541,7 @@ describe('Playing a sent game', () => {
     expect(view.closed).toBe(true);
     expect(view.result?.reveals).toHaveLength(5);
     expect(view.result?.ranking).toHaveLength(2);
-    expect(view.deletedAt).toEqual(new Date('2026-12-03T16:00:00Z'));
+    expect(view.deletedAt).toEqual(new Date('2026-12-03T15:00:00Z'));
     expect(arranged.usage.facts.filter(({ kind }) => kind === 'sent-game-finished')).toHaveLength(
       2,
     );
@@ -646,13 +647,13 @@ describe('Closing and deleting sent games', () => {
     expect(new Set(ofAna.map(({ didNotVote }) => didNotVote))).toEqual(new Set(['not-answered']));
   });
 
-  it('records the closing by the deadline, then deletes the game a day later', async () => {
+  it('records the closing by the deadline, then deletes the game 23 hours later', async () => {
     const arranged = arrange();
     const { sentGameId } = await anaSends(arranged);
 
     arranged.clock.advance(DAY_MS);
     const closing = await arranged.close.execute();
-    arranged.clock.advance(DAY_MS - 1);
+    arranged.clock.advance(KEPT_AFTER_CLOSING_MS - 1);
     const early = await arranged.close.execute();
     arranged.clock.advance(1);
     const deleting = await arranged.close.execute();

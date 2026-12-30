@@ -1076,7 +1076,7 @@ describe('a league', () => {
   });
 
   describe('what is kept', () => {
-    it('forgets the answers of a day 24 hours after it closes, keeping the points', async () => {
+    it('forgets the answers of a day 23 hours after it closes, keeping the points', async () => {
       const { answer, clock, days, get, losDelInsti, sweep } = arrange();
       const leagueId = await losDelInsti();
       const { Luis, Marta } = await membersOf(get, leagueId);
@@ -1090,7 +1090,11 @@ describe('a league', () => {
           { playerId: Marta!, vote: 'a' },
         ],
       });
-      clock.advance(14 * HOUR_MS + DAY_MS);
+      clock.advance((14 + 23) * HOUR_MS - 1);
+      await sweep.execute();
+      const kept = await days.find(leagueId, '2026-12-10', 'classic');
+      expect(kept?.answeredMemberIds).toHaveLength(1);
+      clock.advance(1);
 
       await sweep.execute();
 
