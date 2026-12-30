@@ -69,12 +69,16 @@ function applyRoomState(state: RoomState, message: RoomStateDto): RoomState {
   return { ...state, lobby: message, game: undefined, rejection: undefined };
 }
 
-/** The whole game, unless it is older than the one the screen holds; it clears the rejection. */
+/**
+ * The whole game, unless it is older than the one the screen holds; it clears the rejection. The
+ * versions of a game start again with each game of the room, so only those of the same game tell
+ * which is older: whoever comes back once the rematch has started gets it, not the game that ended.
+ */
 function applyGameState(state: RoomState, message: GameStateDto): RoomState {
   const { game } = state;
   const isOlder =
     message.roomVersion < roomVersionOf(state) ||
-    (game !== undefined && message.gameVersion < game.gameVersion);
+    (game?.gameId === message.gameId && message.gameVersion < game.gameVersion);
   if (isOlder) return state;
 
   return { ...state, lobby: undefined, game: message, rejection: undefined };

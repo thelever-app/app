@@ -211,6 +211,26 @@ describe('roomReducer', () => {
       expect(roomReducer(WITH_GAME, olderRoom)).toBe(WITH_GAME);
     });
 
+    it('should become the next game of the room, whose versions start again', () => {
+      // Arrange
+      const withPreviousGame: RoomState = {
+        ...INITIAL_ROOM_STATE,
+        game: { ...GAME_STATE, gameVersion: 40 },
+      };
+      const nextGame: GameStateDto = {
+        ...GAME_STATE,
+        gameId: 'TestNextGameId',
+        gameVersion: 1,
+        roomVersion: 5,
+      };
+
+      // Act
+      const { game } = roomReducer(withPreviousGame, nextGame);
+
+      // Assert
+      expect(game).toBe(nextGame);
+    });
+
     it('should clear the rejection, because the state already shows what the server kept', () => {
       // Arrange
       const rejected: RoomState = { ...INITIAL_ROOM_STATE, game: GAME_STATE, rejection: ERROR };

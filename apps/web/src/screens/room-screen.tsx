@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router';
 import { isAnonymous, selfAnswered } from '../components/players.ts';
@@ -143,7 +143,9 @@ export function RoomContent() {
   }
   return (
     <>
-      {content}
+      {/* A screen of its own for each game: who comes back straight into the next one starts it
+          afresh, with nothing of what they had on the screen of the last. */}
+      <Fragment key={game?.gameId}>{content}</Fragment>
       {game && isQrOpen && <QrScreen code={game.code} onClose={() => setIsQrOpen(false)} />}
       <NewHostNotice />
     </>
