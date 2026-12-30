@@ -294,6 +294,13 @@ export function SettingsScreen({
             YOUR_DATA_PATH,
             t('appSettings.yourDataDetail'),
           )}
+          {research &&
+            screenOf(
+              'science',
+              t('appSettings.research'),
+              RESEARCH_PATH,
+              t('appSettings.researchDetail'),
+            )}
           {page('policy', t('appSettings.privacyPolicy'), legal.privacy)}
           {page('gavel', t('appSettings.terms'), legal.terms)}
           <button
@@ -317,13 +324,6 @@ export function SettingsScreen({
         </Block>
         <Block title={t('appSettings.about')}>
           {screenOf('payments', t('appSettings.funding'), FUNDING_PATH)}
-          {research &&
-            screenOf(
-              'science',
-              t('appSettings.research'),
-              RESEARCH_PATH,
-              t('appSettings.researchDetail'),
-            )}
           <button type="button" className={styles.row} onClick={() => setGivingFeedback(true)}>
             <Icon name="rateReview" size={22} />
             <RowText title={t('appSettings.feedback')} detail={t('appSettings.feedbackDetail')} />

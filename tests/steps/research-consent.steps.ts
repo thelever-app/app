@@ -20,12 +20,11 @@ const LINKED_GAMES: Readonly<
 
 /** The blocks and the rows of the settings, as the scenarios name them. */
 const SETTINGS_BLOCKS: Readonly<Record<string, SettingsBlock>> = {
-  About: 'about',
   'Privacy and data': 'privacy',
 };
 const SETTINGS_ROWS: Readonly<Record<string, SettingsRow>> = {
   Research: 'research',
-  'How TheLever is funded': 'funding',
+  'Your data': 'your-data',
 };
 
 function named<Value>(words: Readonly<Record<string, Value>>, word: string): Value {
@@ -526,7 +525,7 @@ Then('their research records are deleted', async function (this: GameWorld) {
 });
 
 Then(
-  '{string} is in the block {string}, next to {string}',
+  '{string} is in the block {string}, right after {string}',
   async function (this: GameWorld, row: string, block: string, neighbour: string) {
     assert.equal(named(SETTINGS_ROWS, row), 'research');
     assert.deepEqual(await this.driver.researchRowSeenBy(this.player), {
@@ -535,11 +534,6 @@ Then(
     });
   },
 );
-
-Then('the block {string} does not show it', async function (this: GameWorld, block: string) {
-  const row = await this.driver.researchRowSeenBy(this.player);
-  assert.notEqual(row?.block, named(SETTINGS_BLOCKS, block));
-});
 
 Then('the settings do not show {string}', async function (this: GameWorld, row: string) {
   assert.equal(named(SETTINGS_ROWS, row), 'research');
