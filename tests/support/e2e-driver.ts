@@ -1289,9 +1289,11 @@ export class E2eDriver implements GameDriver {
 
   /** As its screen would have sent it from the settings, without opening them. */
   async gaveDatasetConsents(user: string, given: readonly DatasetConsent[]): Promise<void> {
+    const stands = await this.datasetConsentsOf(user);
     await this.#call(await this.#accountOnScreen(user), 'POST', '/research-consent', {
       research: given.includes('research'),
       commercialLicence: given.includes('commercial-licence'),
+      shownAsGiven: Object.keys(stands),
       shown: DATASET_CONSENT_VERSIONS,
       moment: 'settings',
       language: 'es',

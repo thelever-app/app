@@ -223,6 +223,7 @@ import { InMemoryFeedbackRepository } from '@thelever-app/feedback/in-memory';
 import {
   AcceptDocumentUseCase,
   type Ages,
+  type AnswerResearchQuestionInput,
   AnswerResearchQuestionUseCase,
   type ConsentCount,
   type ConsentMoment,
@@ -1895,13 +1896,15 @@ export class AcceptanceDriver implements GameDriver {
 
   async answerResearchQuestion(user: string, given: readonly DatasetConsent[]): Promise<void> {
     const moment = this.#researchQuestionOpen.get(user) ?? (await this.#momentOnTheHomeOf(user));
-    await this.#answerResearchQuestion.execute(this.#researchAnswerOf(user, given, moment));
+    await this.#answerResearchQuestion.execute(await this.#researchAnswerOf(user, given, moment));
     this.#researchQuestionOpen.delete(user);
   }
 
   async sendResearchAnswer(user: string, given: readonly DatasetConsent[]): Promise<void> {
     try {
-      await this.#answerResearchQuestion.execute(this.#researchAnswerOf(user, given, 'settings'));
+      await this.#answerResearchQuestion.execute(
+        await this.#researchAnswerOf(user, given, 'settings'),
+      );
     } catch (error) {
       // The room server refuses it, and keeps nothing of it.
       if (error instanceof UnderEighteenError || error instanceof LicenceNeedsResearchError) return;
@@ -1979,7 +1982,9 @@ export class AcceptanceDriver implements GameDriver {
 
   async gaveDatasetConsents(user: string, given: readonly DatasetConsent[]): Promise<void> {
     this.#introduce(user);
-    await this.#answerResearchQuestion.execute(this.#researchAnswerOf(user, given, 'settings'));
+    await this.#answerResearchQuestion.execute(
+      await this.#researchAnswerOf(user, given, 'settings'),
+    );
   }
 
   async adultNeverAskedTheResearchQuestion(user: string): Promise<void> {
@@ -2064,17 +2069,28 @@ export class AcceptanceDriver implements GameDriver {
     return device.cookiesAnsweredInVisit === device.visits ? 'first-access' : 'app-open';
   }
 
-  /** The answer the screen of `user` sends: in Spanish, with what their browser says. */
-  #researchAnswerOf(user: string, given: readonly DatasetConsent[], moment: ConsentMoment) {
+  /** The answer the screen of `user` sends: in Spanish, with what stands and what their browser says. */
+  async #researchAnswerOf(
+    user: string,
+    given: readonly DatasetConsent[],
+    moment: ConsentMoment,
+  ): Promise<AnswerResearchQuestionInput> {
+    const { identity } = this.#playerCalled(user);
+    const { researchVersion, commercialLicenceVersion } =
+      await this.#getResearchConsent.execute(identity);
     return {
-      identity: this.#playerCalled(user).identity,
+      identity,
       research: given.includes('research'),
       commercialLicence: given.includes('commercial-licence'),
+      shownAsGiven: [
+        ...(researchVersion === undefined ? [] : (['research'] as const)),
+        ...(commercialLicenceVersion === undefined ? [] : (['commercial-licence'] as const)),
+      ],
       shown: DATASET_CONSENT_VERSIONS,
       moment,
       language: 'es',
       globalPrivacyControl: this.#devices.get(user)?.globalPrivacyControl ?? false,
-    } as const;
+    };
   }
 
   async acceptedAnEarlierVersion(): Promise<void> {
