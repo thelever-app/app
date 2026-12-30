@@ -125,6 +125,9 @@ importers:
       '@thelever-app/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@thelever-app/research':
+        specifier: workspace:*
+        version: link:../../packages/research
       express:
         specifier: ^5.2.1
         version: 5.2.1
@@ -355,6 +358,9 @@ importers:
       '@thelever-app/dilemmas':
         specifier: workspace:*
         version: link:../dilemmas
+      '@thelever-app/events':
+        specifier: workspace:*
+        version: link:../events
       '@thelever-app/feedback':
         specifier: workspace:*
         version: link:../feedback
@@ -367,6 +373,9 @@ importers:
       '@thelever-app/moderation':
         specifier: workspace:*
         version: link:../moderation
+      '@thelever-app/research':
+        specifier: workspace:*
+        version: link:../research
       kysely:
         specifier: ^0.29.7
         version: 0.29.7
@@ -411,6 +420,10 @@ importers:
         version: link:../config
 
   packages/events:
+    dependencies:
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
     devDependencies:
       '@thelever-app/config':
         specifier: workspace:*
@@ -461,6 +474,9 @@ importers:
       '@thelever-app/moderation':
         specifier: workspace:*
         version: link:../moderation
+      '@thelever-app/research':
+        specifier: workspace:*
+        version: link:../research
     devDependencies:
       '@thelever-app/config':
         specifier: workspace:*
@@ -480,6 +496,16 @@ importers:
       zod:
         specifier: ^4.6.5
         version: 4.6.5
+    devDependencies:
+      '@thelever-app/config':
+        specifier: workspace:*
+        version: link:../config
+
+  packages/research:
+    dependencies:
+      '@thelever-app/events':
+        specifier: workspace:*
+        version: link:../events
     devDependencies:
       '@thelever-app/config':
         specifier: workspace:*
@@ -552,6 +578,9 @@ importers:
       '@thelever-app/protocol':
         specifier: workspace:*
         version: link:../packages/protocol
+      '@thelever-app/research':
+        specifier: workspace:*
+        version: link:../packages/research
       '@types/node':
         specifier: ^24.19.0
         version: 24.19.0
@@ -1726,8 +1755,8 @@ packages:
   '@material-symbols/svg-500@0.47.6':
     resolution: {integrity: sha512-3JktC4eI9wcU6mNasjezkU+wr/PtJL6Zzqr/Fd9kyN2OabU0lKUDHzymVB3lmnDMEIkz+WsaZ8JpPNAW00egDg==}
 
-  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261202':
-    resolution: {integrity: sha512-Lp6ZV094c2ZTVHZpMv2v/U6A+npya+ReCm4/d0gifinNGnPtjct7e4bNz6iEyVy6KnnfLwMdBAU499Tw9xu4TQ==}
+  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261215':
+    resolution: {integrity: sha512-p+21fb4AMsUJQw23r60Z5iXyhxcu8tZckqRZq4bSjYXf2oBkWIxMHw4tbYtnwgvB+40nCl7gAkukSDCdhuKlUQ==}
 
   '@maxim_mazurok/gapi.client.discovery-v1@0.7.20200806':
     resolution: {integrity: sha512-riyqpg72xKEGq/J0537prHI8MBKW7EnXrtoOkqWR+MJ+INP5v84GLIIt/NNZn8njtjO7UQyyisCa58YgQXJYGg==}
@@ -8132,7 +8161,7 @@ snapshots:
 
   '@material-symbols/svg-500@0.47.6': {}
 
-  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261202':
+  '@maxim_mazurok/gapi.client.androidpublisher-v3@0.5.20261215':
     dependencies:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
@@ -9399,7 +9428,7 @@ snapshots:
 
   '@types/gapi.client.androidpublisher@3.0.2':
     dependencies:
-      '@maxim_mazurok/gapi.client.androidpublisher-v3': 0.5.20261202
+      '@maxim_mazurok/gapi.client.androidpublisher-v3': 0.5.20261215
 
   '@types/gapi.client.discovery-v1@0.0.4':
     dependencies:
