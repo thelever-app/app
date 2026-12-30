@@ -3,6 +3,7 @@ import { SequentialIdGenerator } from '@thelever-app/dilemmas/in-memory';
 import { DeleteClosedRoomsUseCase, Game, type Player, Room } from '@thelever-app/game';
 import { CONTRACT_DILEMMAS } from '@thelever-app/game/contracts';
 import {
+  InMemoryPlayedGames,
   ManualClock,
   SEAL_BEFORE_FIRST_ACCESS,
   SequentialIdGenerator as GameIds,
@@ -79,6 +80,8 @@ const KEPT = [
   'league_day_reports',
   'data_deletions',
   'analytics_objections',
+  'research_consents',
+  'research_ids',
   'analytics_events',
   'feedback',
   'instances',
@@ -164,9 +167,11 @@ async function playedRoom() {
     pastPlayers: [
       {
         identity: 'identity-of-Eva',
+        playerIds: ['TestEvaId'],
         nickname: 'Eva',
         avatar: before.players[0]!.avatar,
         underEighteen: false,
+        expelled: false,
       },
     ],
   });
@@ -262,10 +267,16 @@ describe('Deleting the closed rooms in PostgreSQL', () => {
       room.disconnect(player.id, `Test${player.nickname}Connection`, closedAt);
     }
     await rooms.save(room);
-    const clock = new ManualClock(new Date(closedAt.getTime() + 15 * 60_000));
+    const clock = new ManualClock(new Date(closedAt.getTime() + 24 * 60 * 60_000));
 
     // Act
-    const { roomIds } = await new DeleteClosedRoomsUseCase(rooms, games, clock).execute();
+    const { roomIds } = await new DeleteClosedRoomsUseCase({
+      roomRepository: rooms,
+      gameRepository: games,
+      likes: new PostgresDilemmaLikes(database.db()),
+      playedRooms: new InMemoryPlayedGames().ofRooms,
+      clock,
+    }).execute();
 
     // Assert
     expect(roomIds).toEqual([room.id]);

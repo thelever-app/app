@@ -226,15 +226,17 @@ export class PostgresRoomRepository implements RoomRepository {
       await db
         .insertInto('room_past_players')
         .values(
-          pastPlayers.map(({ identity, nickname, avatar, underEighteen }, position) => ({
+          pastPlayers.map((player, position) => ({
             room_id: id,
-            identity,
+            identity: player.identity,
+            player_ids: [...player.playerIds],
             position,
-            nickname,
-            avatar_face: avatar.face,
-            avatar_hair: avatar.hair,
-            avatar_color: avatar.color,
-            under_eighteen: underEighteen,
+            nickname: player.nickname,
+            avatar_face: player.avatar.face,
+            avatar_hair: player.avatar.hair,
+            avatar_color: player.avatar.color,
+            under_eighteen: player.underEighteen,
+            expelled: player.expelled,
           })),
         )
         .execute();
@@ -366,11 +368,13 @@ function readRoom(db: Kysely<GameTables>, id: string) {
           .selectFrom('room_past_players')
           .select([
             'room_past_players.identity',
+            'room_past_players.player_ids',
             'room_past_players.nickname',
             'room_past_players.avatar_face',
             'room_past_players.avatar_hair',
             'room_past_players.avatar_color',
             'room_past_players.under_eighteen',
+            'room_past_players.expelled',
           ])
           .whereRef('room_past_players.room_id', '=', 'rooms.id')
           .orderBy('room_past_players.position'),
@@ -472,9 +476,11 @@ function snapshotOf(row: RoomRow): RoomSnapshot {
     playedDilemmaIds: row.played_dilemma_ids,
     pastPlayers: row.pastPlayers.map((player) => ({
       identity: player.identity,
+      playerIds: player.player_ids,
       nickname: player.nickname,
       avatar: { face: player.avatar_face, hair: player.avatar_hair, color: player.avatar_color },
       underEighteen: player.under_eighteen,
+      expelled: player.expelled,
     })),
     gameForTomorrowId: row.game_for_tomorrow_id,
     lastConnectedAt: row.last_connected_at,

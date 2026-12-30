@@ -136,7 +136,8 @@ export class PostgresGameRepository implements GameRepository {
   ): Promise<void> {
     if (
       !isDeepStrictEqual(known.peopleInTheGap, snapshot.peopleInTheGap) ||
-      !isDeepStrictEqual(known.timesSpent, snapshot.timesSpent)
+      !isDeepStrictEqual(known.timesSpent, snapshot.timesSpent) ||
+      !isDeepStrictEqual(known.reveals, snapshot.reveals)
     ) {
       await this.#saveDilemmas(db, snapshot);
     }
@@ -160,7 +161,17 @@ export class PostgresGameRepository implements GameRepository {
   /** What the game copied of its room when it started never changes either. */
   async #saveGame(
     db: Transaction<GameTables>,
-    { id, roomId, version, settings, round, stage, readyToMoveOn }: GameSnapshot,
+    {
+      id,
+      roomId,
+      version,
+      settings,
+      round,
+      stage,
+      readyToMoveOn,
+      startedAt,
+      endedAt,
+    }: GameSnapshot,
   ): Promise<void> {
     const changing = {
       version,
@@ -176,6 +187,8 @@ export class PostgresGameRepository implements GameRepository {
       stage_moved_on_by: stage.movedOnBy,
       stage_step: stage.step,
       ready_to_move_on: [...readyToMoveOn],
+      started_at: startedAt,
+      ended_at: endedAt,
     };
     await db
       .insertInto('games')
@@ -194,15 +207,16 @@ export class PostgresGameRepository implements GameRepository {
 
   /**
    * The dilemmas of a game, and the options it copied of each, never change once it exists; who
-   * takes the gap of each is chosen when the game starts, and the time spent on each comes as the
-   * group moves on from it.
+   * takes the gap of each is chosen when the game starts, what revealed each comes with its reveal,
+   * and the time spent on each as the group moves on from it.
    */
   async #saveDilemmas(
     db: Transaction<GameTables>,
-    { id, dilemmas, peopleInTheGap, timesSpent }: GameSnapshot,
+    { id, dilemmas, peopleInTheGap, timesSpent, reveals }: GameSnapshot,
   ): Promise<void> {
     const people = new Map(peopleInTheGap.map(({ dilemmaId, playerId }) => [dilemmaId, playerId]));
     const spent = new Map(timesSpent.map(({ dilemmaId, ms }) => [dilemmaId, ms]));
+    const revealedBy = new Map(reveals.map(({ dilemmaId, by }) => [dilemmaId, by]));
     await db
       .insertInto('game_dilemmas')
       .values(
@@ -218,12 +232,14 @@ export class PostgresGameRepository implements GameRepository {
           fixed_order: dilemma.fixedOrder,
           person_in_the_gap: people.get(dilemma.dilemmaId) ?? null,
           time_spent_ms: spent.get(dilemma.dilemmaId) ?? null,
+          revealed_by: revealedBy.get(dilemma.dilemmaId) ?? null,
         })),
       )
       .onConflict((conflict) =>
         conflict.columns(['game_id', 'position']).doUpdateSet((eb) => ({
           person_in_the_gap: eb.ref('excluded.person_in_the_gap'),
           time_spent_ms: eb.ref('excluded.time_spent_ms'),
+          revealed_by: eb.ref('excluded.revealed_by'),
         })),
       )
       .execute();
@@ -374,6 +390,7 @@ function readGame(db: Kysely<GameTables>, id: string) {
             'game_dilemmas.fixed_order as fixedOrder',
             'game_dilemmas.person_in_the_gap as personInTheGap',
             'game_dilemmas.time_spent_ms as timeSpentMs',
+            'game_dilemmas.revealed_by as revealedBy',
             'game_dilemma_options.option_id as optionId',
           ])
           .whereRef('game_dilemmas.game_id', '=', 'games.id')
@@ -430,7 +447,7 @@ function readGame(db: Kysely<GameTables>, id: string) {
 type GameRow = NonNullable<Awaited<ReturnType<typeof readGame>>>;
 
 function snapshotOf(row: GameRow): GameSnapshot {
-  const { dilemmas, peopleInTheGap, timesSpent } = dilemmasOf(row.options);
+  const { dilemmas, peopleInTheGap, timesSpent, reveals } = dilemmasOf(row.options);
   return {
     id: row.id,
     roomId: row.room_id,
@@ -462,6 +479,9 @@ function snapshotOf(row: GameRow): GameSnapshot {
     dilemmas,
     peopleInTheGap,
     timesSpent,
+    reveals,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
     reactions: row.reactions.map((reaction) => ({
       dilemmaId: reaction.dilemma_id,
       playerId: reaction.player_id,
@@ -522,7 +542,7 @@ function snapshotOf(row: GameRow): GameSnapshot {
 /** One row per option, in order, grouped into the dilemmas they belong to. */
 function dilemmasOf(
   options: GameRow['options'],
-): Pick<GameSnapshot, 'dilemmas' | 'peopleInTheGap' | 'timesSpent'> {
+): Pick<GameSnapshot, 'dilemmas' | 'peopleInTheGap' | 'timesSpent' | 'reveals'> {
   const dilemmas = new Map<
     string,
     {
@@ -534,6 +554,7 @@ function dilemmasOf(
       fixedOrder: boolean;
       personInTheGap: string | null;
       timeSpentMs: number | null;
+      revealedBy: GameRow['options'][number]['revealedBy'];
       optionIds: string[];
     }
   >();
@@ -547,6 +568,7 @@ function dilemmasOf(
     fixedOrder,
     personInTheGap,
     timeSpentMs,
+    revealedBy,
     optionId,
   } of options) {
     const dilemma = dilemmas.get(dilemmaId) ?? {
@@ -558,6 +580,7 @@ function dilemmasOf(
       fixedOrder,
       personInTheGap,
       timeSpentMs,
+      revealedBy,
       optionIds: [],
     };
     dilemma.optionIds.push(optionId);
@@ -584,6 +607,9 @@ function dilemmasOf(
     ),
     timesSpent: [...dilemmas].flatMap(([dilemmaId, { timeSpentMs }]) =>
       timeSpentMs === null ? [] : [{ dilemmaId, ms: timeSpentMs }],
+    ),
+    reveals: [...dilemmas].flatMap(([dilemmaId, { revealedBy }]) =>
+      revealedBy === null ? [] : [{ dilemmaId, by: revealedBy }],
     ),
   };
 }

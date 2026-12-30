@@ -1,7 +1,15 @@
+import { type DilemmaVotedAlone, SCHEMA_VERSION } from '@thelever-app/events';
 import { sql } from 'kysely';
 import { describe, expect, it } from 'vitest';
-import { grantDilemmaAccess, grantDilemmaReadAccess, grantRowAccess } from '../grants.ts';
+import {
+  grantDatasetAccess,
+  grantDilemmaAccess,
+  grantDilemmaReadAccess,
+  grantRowAccess,
+} from '../grants.ts';
+import { PostgresResearchRecords } from '../research/postgres-research-records.ts';
 import type { Database } from '../schema.ts';
+import { currentTransaction, inTransaction } from '../transaction.ts';
 import { useTestDatabase } from './support/test-database.ts';
 
 /** A role of the whole server, as the IAM user of the room server is in Cloud SQL. */
@@ -10,6 +18,23 @@ const APP_USER = 'thelever_test_app_user';
 const CATALOG_USER = 'thelever_test_catalog_user';
 /** A role of the whole server, as the IAM user of the public web is in Cloud SQL. */
 const SITE_USER = 'thelever_test_site_user';
+
+/** A role of the whole server, as the IAM users that touch the dataset are in Cloud SQL. */
+const DATASET_USER = 'thelever_test_dataset_user';
+
+const VOTED_ALONE: DilemmaVotedAlone = {
+  kind: 'dilemma-voted-alone',
+  schemaVersion: SCHEMA_VERSION,
+  date: '2026-12-31',
+  partOfDay: 'morning',
+  researchId: '00000000-0000-4000-8000-00000000000a',
+  consent: { whenPlaying: 1, onEntering: 1 },
+  dilemma: { id: 'TestDilemma', version: 1 },
+  option: 0,
+  language: 'es',
+  votedFrom: 'link',
+  worldPrediction: null,
+};
 
 const database = useTestDatabase<Database>();
 
@@ -145,5 +170,57 @@ describe('grantDilemmaReadAccess', () => {
       }
     }
     expect(await privilegeOf('rooms', 'SELECT', SITE_USER)).toBe(false);
+  });
+});
+
+describe('grantDatasetAccess', () => {
+  const PRIVILEGES = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'];
+
+  it.each([
+    ['keeps', ['SELECT', 'INSERT', 'UPDATE', 'DELETE']],
+    ['adds', ['INSERT']],
+    ['reads', ['SELECT']],
+  ] as const)('should let who %s the dataset do only that in it', async (what, granted) => {
+    // Arrange
+    await sql`
+      do $$ begin
+        if not exists (select from pg_roles where rolname = 'thelever_test_dataset_user') then
+          create role thelever_test_dataset_user;
+        end if;
+      end $$
+    `.execute(database.db());
+
+    // Act
+    await grantDatasetAccess(database.db(), DATASET_USER, what);
+
+    // Assert
+    for (const table of ['research.records', 'research.gate_decisions']) {
+      for (const privilege of PRIVILEGES) {
+        expect(await privilegeOf(table, privilege, DATASET_USER), `${privilege} ${table}`).toBe(
+          (granted as readonly string[]).includes(privilege),
+        );
+      }
+    }
+    expect(await privilegeOf('rooms', 'SELECT', DATASET_USER)).toBe(false);
+  });
+
+  it('should leave the dataset out of what the rows of the app give', async () => {
+    await grantRowAccess(database.db(), APP_USER);
+
+    expect(await privilegeOf('research.records', 'SELECT')).toBe(false);
+    expect(await privilegeOf('research.records', 'INSERT')).toBe(false);
+  });
+
+  it('should let who only adds records add them, without reading them back', async () => {
+    await grantDatasetAccess(database.db(), DATASET_USER, 'adds');
+
+    const added = inTransaction(database.db(), async () => {
+      await sql`set local role thelever_test_dataset_user`.execute(currentTransaction()!);
+      await new PostgresResearchRecords(database.db()).add([
+        { enteredOn: '2026-12-31', event: VOTED_ALONE },
+      ]);
+    });
+
+    await expect(added).resolves.toBeUndefined();
   });
 });

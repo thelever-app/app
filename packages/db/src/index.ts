@@ -34,6 +34,9 @@ export { PostgresWorldNicknameRepository } from './dilemmas/postgres-world-nickn
 export { PostgresDilemmaLikes } from './game/postgres-dilemma-likes.ts';
 export { PostgresFirstAccessRepository } from './identity/postgres-first-access-repository.ts';
 export { PostgresAcceptanceRepository } from './consent/postgres-acceptance-repository.ts';
+export { PostgresResearchConsentRepository } from './consent/postgres-research-consent-repository.ts';
+export { PostgresGateLog } from './research/postgres-gate-log.ts';
+export { PostgresResearchRecords } from './research/postgres-research-records.ts';
 export { PostgresAnalyticsObjectionRepository } from './consent/postgres-analytics-objection-repository.ts';
 export { PostgresAnalyticsEventRepository } from './analytics/postgres-analytics-event-repository.ts';
 export { PostgresFeedbackRepository } from './feedback/postgres-feedback-repository.ts';

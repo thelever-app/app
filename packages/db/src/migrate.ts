@@ -1,6 +1,11 @@
 import { databaseConfigFrom, openDatabase } from './connection.ts';
 import { ConsoleLogger } from './console-logger.ts';
-import { grantDilemmaAccess, grantDilemmaReadAccess, grantRowAccess } from './grants.ts';
+import {
+  grantDatasetAccess,
+  grantDilemmaAccess,
+  grantDilemmaReadAccess,
+  grantRowAccess,
+} from './grants.ts';
 import { migrateToLatest } from './migrator.ts';
 
 // `pnpm db:migrate` locally; in each environment, the migrate job runs it before every deploy.
@@ -15,6 +20,7 @@ try {
   const appUser = process.env.DB_APP_USER;
   if (appUser) {
     await grantRowAccess(db, appUser);
+    await grantDatasetAccess(db, appUser, 'adds');
     console.log(`granted the rows to ${appUser}`);
   }
   // In Cloud Run, the user of the job of moderation, which applies the decisions on the dilemmas
@@ -23,7 +29,16 @@ try {
   const moderationUser = process.env.DB_MODERATION_USER;
   if (moderationUser) {
     await grantRowAccess(db, moderationUser);
+    await grantDatasetAccess(db, moderationUser, 'reads');
     console.log(`granted the rows to ${moderationUser}`);
+  }
+  // In Cloud Run, the user of the job that deletes the game data once a day has passed, and takes to
+  // the dataset what the consent gate lets in: the rows of the app, and those of the dataset.
+  const researchUser = process.env.DB_RESEARCH_USER;
+  if (researchUser) {
+    await grantRowAccess(db, researchUser);
+    await grantDatasetAccess(db, researchUser, 'keeps');
+    console.log(`granted the rows and the dataset to ${researchUser}`);
   }
   // In Cloud Run, the user of the job that loads the catalog, which only touches the dilemmas.
   const catalogUser = process.env.DB_CATALOG_USER;
