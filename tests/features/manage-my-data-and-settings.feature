@@ -71,11 +71,10 @@ Feature: Manage my data and settings
     Then the player sees the research consent and the commercial licence consent as they left them
 
   @ui @screen
-  Scenario: "Research" is next to how TheLever is funded, away from the permissions and the deletion
+  Scenario: "Research" has its own row in the privacy settings, right after "Your data"
     Given the player is 18 or older
     When the player opens the settings
-    Then "Research" is in the block "About", next to "How TheLever is funded"
-    And the block "Privacy and data" does not show it
+    Then "Research" is in the block "Privacy and data", right after "Your data"
 
   @ui @screen
   Scenario: "Your permissions" does not show the research consent

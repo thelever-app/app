@@ -4899,7 +4899,8 @@ export class E2eDriver implements GameDriver {
     );
     if (!block) throw new Error(`The settings show «Investigación» in no block: ${title}`);
     const before = await row.locator('xpath=preceding-sibling::*[1]').textContent();
-    return { block, after: before === spanish('appSettings.funding') ? 'funding' : undefined };
+    const yourData = spanish('appSettings.yourData') + spanish('appSettings.yourDataDetail');
+    return { block, after: before === yourData ? 'your-data' : undefined };
   }
 
   /** From the settings: «Tus permisos», and what each of its rows is about. */

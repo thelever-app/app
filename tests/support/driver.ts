@@ -824,7 +824,7 @@ export interface ResearchReminderView {
 
 /** A block of the settings, and a row of them, as the scenarios name them. */
 export type SettingsBlock = 'account' | 'game' | 'my-games' | 'privacy' | 'about';
-export type SettingsRow = 'funding' | 'research';
+export type SettingsRow = 'your-data' | 'research';
 
 /** Where the settings show «Research». */
 export interface ResearchRowView {

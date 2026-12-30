@@ -56,25 +56,25 @@ describe('SettingsScreen', () => {
     expect(localStorage.getItem('thelever.language')).toBe('en');
   });
 
-  it('should lead an adult to the research question from «Acerca de», next to how TheLever is funded', async () => {
+  it('should lead an adult to the research question from «Privacidad y datos», right after their data', async () => {
     // Arrange
     const { t, location } = await renderAtRoute(
       <ResearchConsentProvider research={FIRST_ACCESS_DONE.research} onChanged={vi.fn()}>
         <SettingsScreen />
       </ResearchConsentProvider>,
     );
-    const about = screen.getByRole('region', { name: t('appSettings.about') });
-    const rows = within(about).getAllByRole('link');
+    const privacy = screen.getByRole('region', { name: t('appSettings.privacy') });
+    const rows = within(privacy).getAllByRole('link');
 
     // Act
     fireEvent.click(
-      within(about).getByRole('link', { name: new RegExp(t('appSettings.research')) }),
+      within(privacy).getByRole('link', { name: new RegExp(t('appSettings.research')) }),
     );
 
     // Assert
-    expect(rows[0]?.textContent).toContain(t('appSettings.funding'));
-    expect(rows[1]?.textContent).toContain(t('appSettings.research'));
-    expect(rows[1]?.textContent).toContain(t('appSettings.researchDetail'));
+    expect(rows[1]?.textContent).toContain(t('appSettings.yourData'));
+    expect(rows[2]?.textContent).toContain(t('appSettings.research'));
+    expect(rows[2]?.textContent).toContain(t('appSettings.researchDetail'));
     expect(location()).toBe('/settings/research');
   });
 
