@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { DataDeletionRepository } from '../../application/ports/data-deletion-repository.port.ts';
-import { DataDeletion, type DeletionReason } from '../../domain/entities/data-deletion.ts';
+import {
+  DataDeletion,
+  DELETION_REASONS,
+  type DeletionReason,
+} from '../../domain/entities/data-deletion.ts';
 
 function deletion(
   id: string,
@@ -34,6 +38,26 @@ export function describeDataDeletionRepositoryContract(
       // Assert
       const found = await repository.findById('00000000-0000-4000-8000-000000000001');
       expect(found?.toSnapshot()).toEqual(saved.toSnapshot());
+    });
+
+    it('should keep a deletion for each reason there is', async () => {
+      // Arrange
+      const repository = await create();
+
+      // Act
+      for (const [index, reason] of DELETION_REASONS.entries()) {
+        await repository.save(
+          deletion(
+            `00000000-0000-4000-8000-00000000000${index}`,
+            'TestIdentity',
+            `2026-11-2${index}T10:00:00Z`,
+            reason,
+          ),
+        );
+      }
+
+      // Assert
+      expect((await repository.all()).map(({ reason }) => reason)).toEqual(DELETION_REASONS);
     });
 
     it('should give the pending ones, oldest first, and all of them after a restore', async () => {

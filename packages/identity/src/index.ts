@@ -40,6 +40,7 @@ export type { AccountRepository } from './application/ports/account-repository.p
 export type { DataThatFollowsTheAccount } from './application/ports/data-that-follows-the-account.port.ts';
 export type { ConsentsToCopy } from './application/ports/consents-to-copy.port.ts';
 export type {
+  DatasetConsentsOfIdentity,
   GameDataOfIdentity,
   PersonalDataStore,
 } from './application/ports/personal-data-store.port.ts';
@@ -60,6 +61,10 @@ export {
   type GetFirstAccess,
   GetFirstAccessUseCase,
 } from './application/use-cases/get-first-access.use-case.ts';
+export {
+  type WasAdultOn,
+  WasAdultOnUseCase,
+} from './application/use-cases/was-adult-on.use-case.ts';
 export { GetRequestCodeUseCase } from './application/use-cases/get-request-code.use-case.ts';
 export { IdentityOfRequestCodeUseCase } from './application/use-cases/identity-of-request-code.use-case.ts';
 export { RequestDataDeletionUseCase } from './application/use-cases/request-data-deletion.use-case.ts';
@@ -67,6 +72,10 @@ export {
   type LogGameConsentWithdrawal,
   LogGameConsentWithdrawalUseCase,
 } from './application/use-cases/log-game-consent-withdrawal.use-case.ts';
+export {
+  type LogDatasetConsentWithdrawal,
+  LogDatasetConsentWithdrawalUseCase,
+} from './application/use-cases/log-dataset-consent-withdrawal.use-case.ts';
 export { DeletionsToEraseUseCase } from './application/use-cases/deletions-to-erase.use-case.ts';
 export { ErasePersonalDataUseCase } from './application/use-cases/erase-personal-data.use-case.ts';
 export { ExportPersonalDataUseCase } from './application/use-cases/export-personal-data.use-case.ts';

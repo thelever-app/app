@@ -6,6 +6,7 @@ import { Account } from '../../../domain/entities/account.ts';
 import { FixedRandomness } from '../../../domain/test/support/fixed-randomness.ts';
 import { FirstAccessPersonalData } from '../../personal-data/first-access-personal-data.ts';
 import type {
+  DatasetConsentsOfIdentity,
   GameDataOfIdentity,
   PersonalDataStore,
 } from '../../ports/personal-data-store.port.ts';
@@ -13,6 +14,7 @@ import { CarryOutDataRequestUseCase } from '../../use-cases/carry-out-data-reque
 import { DeletionsToEraseUseCase } from '../../use-cases/deletions-to-erase.use-case.ts';
 import { ErasePersonalDataUseCase } from '../../use-cases/erase-personal-data.use-case.ts';
 import { ExportPersonalDataUseCase } from '../../use-cases/export-personal-data.use-case.ts';
+import { LogDatasetConsentWithdrawalUseCase } from '../../use-cases/log-dataset-consent-withdrawal.use-case.ts';
 import { LogGameConsentWithdrawalUseCase } from '../../use-cases/log-game-consent-withdrawal.use-case.ts';
 import { OpenAppUseCase } from '../../use-cases/open-app.use-case.ts';
 import { RequestDataDeletionUseCase } from '../../use-cases/request-data-deletion.use-case.ts';
@@ -70,6 +72,10 @@ function setUp() {
   const gameData = new FakeGameData();
   const stores = [new FirstAccessPersonalData(firstAccesses), likes, reports];
   const accounts = new InMemoryAccountRepository();
+  const withdrawnAgain: Parameters<DatasetConsentsOfIdentity['withdrawAgain']>[] = [];
+  const datasetConsents: DatasetConsentsOfIdentity = {
+    withdrawAgain: async (...withdrawal) => void withdrawnAgain.push(withdrawal),
+  };
   return {
     deletions,
     accounts,
@@ -78,11 +84,20 @@ function setUp() {
     likes,
     reports,
     gameData,
+    withdrawnAgain,
     openApp: new OpenAppUseCase(firstAccesses, clock, new FixedRandomness()),
     requestDeletion: new RequestDataDeletionUseCase(deletions, ids, clock),
     logWithdrawal: new LogGameConsentWithdrawalUseCase(deletions, ids, clock),
+    logDatasetWithdrawal: new LogDatasetConsentWithdrawalUseCase(deletions, ids, clock),
     toErase: new DeletionsToEraseUseCase(deletions),
-    erase: new ErasePersonalDataUseCase(deletions, stores, gameData, clock, accounts),
+    erase: new ErasePersonalDataUseCase(
+      deletions,
+      stores,
+      gameData,
+      clock,
+      accounts,
+      datasetConsents,
+    ),
     exportData: new ExportPersonalDataUseCase(stores, accounts),
   };
 }
@@ -197,6 +212,28 @@ describe('ErasePersonalDataUseCase', () => {
 
     // Assert
     expect(gameData.erased).toEqual(['uid-ana']);
+    expect(likes.kept.get('uid-ana')).toEqual(['dilemma-1']);
+  });
+
+  it('should only withdraw again, as it was then, a consent about the dataset', async () => {
+    // Arrange
+    const { logDatasetWithdrawal, toErase, erase, gameData, likes, withdrawnAgain, clock } =
+      setUp();
+    const withdrawnAt = clock.current;
+    likes.kept.set('uid-ana', ['dilemma-1']);
+    await logDatasetWithdrawal.execute('uid-ana', 'research');
+    await logDatasetWithdrawal.execute('uid-luis', 'commercial-licence');
+    clock.current = new Date('2026-12-01T10:00:00Z');
+
+    // Act: the log is done again after a restore.
+    for (const id of await toErase.execute({ again: true })) await erase.execute(id);
+
+    // Assert
+    expect(withdrawnAgain).toEqual([
+      ['uid-ana', 'research', withdrawnAt],
+      ['uid-luis', 'commercial-licence', withdrawnAt],
+    ]);
+    expect(gameData.erased).toEqual([]);
     expect(likes.kept.get('uid-ana')).toEqual(['dilemma-1']);
   });
 
