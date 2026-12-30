@@ -4906,7 +4906,8 @@ export class E2eDriver implements GameDriver {
   ): Promise<readonly ('game-consent' | 'product-analytics' | DatasetConsent)[]> {
     const { page } = screenOf(this.#playerCalled(user));
     await page.getByRole('link', { name: new RegExp(spanish('appSettings.permissions')) }).click();
-    // Whole once the screen has read the permissions.
+    // The settings have a switch of their own: this screen first, whole once it has read them.
+    await page.getByRole('heading', { name: spanish('permissions.title') }).waitFor();
     await page.locator('[role="switch"]:checked').first().waitFor();
     const main = page.getByRole('main');
     const rows = [
