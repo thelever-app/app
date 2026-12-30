@@ -60,6 +60,7 @@ async function consents(): Promise<void> {
     identity: 'TestAnaIdentity',
     research: true,
     commercialLicence: false,
+    shownAsGiven: [],
     shown: DATASET_CONSENT_VERSIONS,
     moment: 'first-access',
     language: 'es',

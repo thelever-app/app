@@ -45,6 +45,7 @@ function answer(overrides: object = {}) {
   return {
     research: false,
     commercialLicence: false,
+    shownAsGiven: [],
     shown: DATASET_CONSENT_VERSIONS,
     moment: 'first-access',
     language: 'es',
@@ -128,7 +129,11 @@ describe('the research question', () => {
 
     // Act
     const response = await call(http, '/research-consent', {
-      body: answer({ research: true, moment: 'settings' }),
+      body: answer({
+        research: true,
+        moment: 'settings',
+        shownAsGiven: ['research', 'commercial-licence'],
+      }),
     });
 
     // Assert
@@ -239,7 +244,7 @@ describe('the research question', () => {
 
     // Act
     const response = await call(http, '/research-consent', {
-      body: answer({ moment: 'settings' }),
+      body: answer({ moment: 'settings', shownAsGiven: ['research'] }),
     });
 
     // Assert

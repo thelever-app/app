@@ -260,6 +260,9 @@ export function personalDataUseCases(
   const eraseGameData = eraseGameDataOf(dependencies);
   const stores: PersonalDataStore[] = [
     new FirstAccessPersonalData(firstAccesses),
+    // The rooms before the consents, as who plays or deletes a room takes them: the other way round,
+    // the two could wait for each other.
+    gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
     consentPersonalData(
       new ExportConsentDataUseCase(acceptances, analyticsObjections, researchConsents),
       new EraseConsentDataUseCase(analyticsObjections, researchConsents, clock),
@@ -289,7 +292,6 @@ export function personalDataUseCases(
         dependencies.blockedCreators,
       ),
     ),
-    gamePersonalData(new ExportLikesUseCase(likes), eraseGameData, new ForgetLikesUseCase(likes)),
     leaguePersonalData(
       new ExportLeaguesUseCase(dependencies.leagueRepository, dependencies.leagueDayRepository),
     ),

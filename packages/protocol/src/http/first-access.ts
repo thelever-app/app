@@ -75,6 +75,8 @@ export const ConsentMomentDto = z.enum(['first-access', 'app-open', 'reminder', 
 export const AnswerResearchQuestionRequestDto = z.strictObject({
   research: z.boolean(),
   commercialLicence: z.boolean(),
+  /** The consents the checkboxes showed as given: only what the person changed counts. */
+  shownAsGiven: z.array(DatasetConsentDto),
   shown: DatasetConsentVersionsDto,
   moment: ConsentMomentDto,
   language: LanguageDto,

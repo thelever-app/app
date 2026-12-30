@@ -67,6 +67,18 @@ export function accountUseCases(
     mergeDeviceIntoAccount: new MergeDeviceIntoAccountUseCase({
       accounts: dependencies.accounts,
       data: [
+        // The rooms before the consents, as who plays or deletes a room takes them: the other way
+        // round, the two could wait for each other.
+        followsTheAccount(
+          new MergeGameUseCase({
+            rooms: dependencies.roomRepository,
+            sentGames: dependencies.sentGameRepository,
+            leagues: dependencies.leagueRepository,
+            likes: dependencies.likes,
+            history,
+            eraseGameData: eraseGameDataOf(dependencies),
+          }),
+        ),
         followsTheAccount(
           new MergeConsentUseCase(
             analyticsObjections,
@@ -88,16 +100,6 @@ export function accountUseCases(
           new MergeModerationUseCase({
             issues: dependencies.issues,
             notices: dependencies.moderationNotices,
-          }),
-        ),
-        followsTheAccount(
-          new MergeGameUseCase({
-            rooms: dependencies.roomRepository,
-            sentGames: dependencies.sentGameRepository,
-            leagues: dependencies.leagueRepository,
-            likes: dependencies.likes,
-            history,
-            eraseGameData: eraseGameDataOf(dependencies),
           }),
         ),
       ],
