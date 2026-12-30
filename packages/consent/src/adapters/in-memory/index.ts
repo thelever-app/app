@@ -6,3 +6,5 @@
  */
 export { InMemoryAcceptanceRepository } from './in-memory-acceptance-repository.ts';
 export { InMemoryAnalyticsObjectionRepository } from './in-memory-analytics-objection-repository.ts';
+export { InMemoryResearchConsentRepository } from './in-memory-research-consent-repository.ts';
+export { InMemoryConsentCounters } from './in-memory-consent-counters.ts';

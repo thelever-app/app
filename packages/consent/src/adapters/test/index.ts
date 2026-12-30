@@ -5,3 +5,4 @@
  */
 export { describeAcceptanceRepositoryContract } from './acceptance-repository.contract.ts';
 export { describeAnalyticsObjectionRepositoryContract } from './analytics-objection-repository.contract.ts';
+export { describeResearchConsentRepositoryContract } from './research-consent-repository.contract.ts';
