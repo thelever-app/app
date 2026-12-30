@@ -478,6 +478,7 @@ describe('RoomEndScreen', () => {
     expect(answerResearchQuestion).toHaveBeenCalledExactlyOnceWith({
       research: false,
       commercialLicence: false,
+      shownAsGiven: [],
       shown: { research: 1, 'commercial-licence': 1 },
       moment: 'reminder',
       language: 'es',

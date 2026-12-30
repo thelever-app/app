@@ -87,6 +87,7 @@ export function ResearchQuestion({ research, moment, header, onDone }: ResearchQ
         await api.answerResearchQuestion({
           research: ticked.research,
           commercialLicence: ticked.research && ticked.licence,
+          shownAsGiven: research.given,
           shown: research.current,
           moment,
           language: (i18n.resolvedLanguage ?? 'es') as LanguageDto,

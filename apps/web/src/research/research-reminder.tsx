@@ -49,6 +49,7 @@ export function ResearchReminder() {
       .answerResearchQuestion({
         research: false,
         commercialLicence: false,
+        shownAsGiven: research.given,
         shown: research.current,
         moment: 'reminder',
         language: (i18n.resolvedLanguage ?? 'es') as LanguageDto,

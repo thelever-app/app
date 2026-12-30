@@ -2309,7 +2309,7 @@
       "research": {
         "what": {
           "title": "Cosa entra.",
-          "text": "I tuoi voti o perché non hai votato, le tue previsioni, le tue reazioni, quanto ci metti a rispondere e i tuoi like, nelle stanze, nelle partite inviate e nelle leghe, anche nelle stanze anonime. Con loro, l’ordine in cui hai visto le opzioni, la lingua e i dati della partita e di ogni dilemma. Anche ciò che prevede di te e come reagisce al tuo voto chi ha dato questo consenso, e se un dilemma conteneva il tuo nome. Anche i tuoi voti individuali e, nel dilemma del giorno, la tua previsione del mondo. Di un dilemma privato entra solo l’identificativo, senza il testo."
+          "text": "I tuoi voti o perché non hai votato e le tue previsioni, nelle stanze, nelle partite inviate e nelle leghe, anche nelle stanze anonime. Delle stanze entrano anche le tue reazioni, quanto ci metti a rispondere e i tuoi like del risultato. Con loro, l’ordine in cui hai visto le opzioni, la lingua e i dati della partita e di ogni dilemma. Anche ciò che prevede di te e come reagisce al tuo voto chi ha dato questo consenso, e se un dilemma conteneva il tuo nome. Anche i tuoi voti individuali e, nel dilemma del giorno, la tua previsione del mondo. Di un dilemma privato entra solo l’identificativo, senza il testo."
         },
         "sensitive": {
           "title": "Perché è esplicito.",

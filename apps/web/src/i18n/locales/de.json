@@ -2229,7 +2229,7 @@
       "research": {
         "what": {
           "title": "Was einfließt.",
-          "text": "Deine Stimmen oder warum du nicht abgestimmt hast, deine Vorhersagen, deine Reaktionen, wie lange du zum Antworten brauchst und deine Likes, in Räumen, gesendeten Spielen und Ligen, auch in anonymen Räumen. Dazu kommen die Reihenfolge, in der du die Optionen gesehen hast, die Sprache und die Daten des Spiels und jedes Dilemmas. Auch was andere, die diese Einwilligung gegeben haben, über dich vorhersagen und wie sie auf deine Stimme reagieren, und ob ein Dilemma deinen Namen enthielt. Auch deine allein abgegebenen Stimmen und beim Dilemma des Tages deine Vorhersage der Weltverteilung. Von einem privaten Dilemma fließt nur seine Kennung ein, nicht der Text."
+          "text": "Deine Stimmen oder warum du nicht abgestimmt hast und deine Vorhersagen, in Räumen, gesendeten Spielen und Ligen, auch in anonymen Räumen. Aus Räumen fließen auch deine Reaktionen, wie lange du zum Antworten brauchst und deine Likes aus der Auflösung ein. Dazu kommen die Reihenfolge, in der du die Optionen gesehen hast, die Sprache und die Daten des Spiels und jedes Dilemmas. Auch was andere, die diese Einwilligung gegeben haben, über dich vorhersagen und wie sie auf deine Stimme reagieren, und ob ein Dilemma deinen Namen enthielt. Auch deine allein abgegebenen Stimmen und beim Dilemma des Tages deine Vorhersage der Weltverteilung. Von einem privaten Dilemma fließt nur seine Kennung ein, nicht der Text."
         },
         "sensitive": {
           "title": "Warum sie ausdrücklich ist.",

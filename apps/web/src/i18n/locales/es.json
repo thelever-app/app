@@ -2309,7 +2309,7 @@
       "research": {
         "what": {
           "title": "Qué entra.",
-          "text": "Tus votos o por qué no votaste, tus predicciones, tus reacciones, lo que tardas en responder y tus likes, en salas, partidas enviadas y ligas, también en las salas anónimas. Con ellos van el orden en que viste las opciones, el idioma y los datos de la partida y de cada dilema. También lo que predicen de ti y cómo reaccionan a tu voto quienes han dado este consentimiento, y si un dilema llevaba tu nombre. También tus votos a solas y, en el dilema del día, tu predicción del mundo. De un dilema privado solo entra su identificador, sin el texto."
+          "text": "Tus votos o por qué no votaste y tus predicciones, en salas, partidas enviadas y ligas, también en las salas anónimas. De las salas entran también tus reacciones, lo que tardas en responder y tus likes de la revelación. Con ellos van el orden en que viste las opciones, el idioma y los datos de la partida y de cada dilema. También lo que predicen de ti y cómo reaccionan a tu voto quienes han dado este consentimiento, y si un dilema llevaba tu nombre. También tus votos a solas y, en el dilema del día, tu predicción del mundo. De un dilema privado solo entra su identificador, sin el texto."
         },
         "sensitive": {
           "title": "Por qué es explícito.",

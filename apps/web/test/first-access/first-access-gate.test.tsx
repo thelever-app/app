@@ -602,6 +602,7 @@ describe('FirstAccessGate with the research question', () => {
     expect(answerResearchQuestion).toHaveBeenCalledWith({
       research: false,
       commercialLicence: false,
+      shownAsGiven: [],
       shown: { research: 1, 'commercial-licence': 1 },
       moment: 'app-open',
       language: 'es',

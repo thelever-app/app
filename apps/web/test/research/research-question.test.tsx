@@ -75,6 +75,7 @@ describe('ResearchQuestion', () => {
     expect(answerResearchQuestion).toHaveBeenCalledWith({
       research: true,
       commercialLicence: true,
+      shownAsGiven: [],
       shown: { research: 1, 'commercial-licence': 1 },
       moment: 'first-access',
       language: 'es',
@@ -172,7 +173,12 @@ describe('ResearchQuestion', () => {
     );
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     expect(answerResearchQuestion).toHaveBeenCalledWith(
-      expect.objectContaining({ research: false, commercialLicence: false, moment: 'settings' }),
+      expect.objectContaining({
+        research: false,
+        commercialLicence: false,
+        shownAsGiven: ['research', 'commercial-licence'],
+        moment: 'settings',
+      }),
     );
   });
 

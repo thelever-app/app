@@ -2309,7 +2309,7 @@
       "research": {
         "what": {
           "title": "Què hi entra.",
-          "text": "Els teus vots o per què no vas votar, les teves prediccions, les teves reaccions, el que trigues a respondre i els teus likes, en sales, partides enviades i lligues, també a les sales anònimes. Amb ells hi van l’ordre en què vas veure les opcions, l’idioma i les dades de la partida i de cada dilema. També el que prediuen de tu i com reaccionen al teu vot els qui han donat aquest consentiment, i si un dilema portava el teu nom. També els teus vots a soles i, al dilema del dia, la teva predicció del món. D’un dilema privat només hi entra l’identificador, sense el text."
+          "text": "Els teus vots o per què no vas votar i les teves prediccions, en sales, partides enviades i lligues, també a les sales anònimes. De les sales hi entren també les teves reaccions, el que trigues a respondre i els teus likes de la revelació. Amb ells hi van l’ordre en què vas veure les opcions, l’idioma i les dades de la partida i de cada dilema. També el que prediuen de tu i com reaccionen al teu vot els qui han donat aquest consentiment, i si un dilema portava el teu nom. També els teus vots a soles i, al dilema del dia, la teva predicció del món. D’un dilema privat només hi entra l’identificador, sense el text."
         },
         "sensitive": {
           "title": "Per què és explícit.",

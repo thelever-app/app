@@ -2309,7 +2309,7 @@
       "research": {
         "what": {
           "title": "Ce qui entre.",
-          "text": "Tes votes ou la raison pour laquelle tu n’as pas voté, tes prédictions, tes réactions, le temps que tu mets à répondre et tes likes, dans les salles, les parties envoyées et les ligues, y compris dans les salles anonymes. Avec eux, l’ordre dans lequel tu as vu les options, la langue et les données de la partie et de chaque dilemme. Aussi ce que ceux qui ont donné ce consentement prédisent de toi et comment ils réagissent à ton vote, et si un dilemme portait ton nom. Aussi tes votes en solo et, pour le dilemme du jour, ta prédiction du monde. D’un dilemme privé, seul son identifiant entre, sans le texte."
+          "text": "Tes votes ou la raison pour laquelle tu n’as pas voté et tes prédictions, dans les salles, les parties envoyées et les ligues, y compris dans les salles anonymes. Des salles entrent aussi tes réactions, le temps que tu mets à répondre et tes likes de la révélation. Avec eux, l’ordre dans lequel tu as vu les options, la langue et les données de la partie et de chaque dilemme. Aussi ce que ceux qui ont donné ce consentement prédisent de toi et comment ils réagissent à ton vote, et si un dilemme portait ton nom. Aussi tes votes en solo et, pour le dilemme du jour, ta prédiction du monde. D’un dilemme privé, seul son identifiant entre, sans le texte."
         },
         "sensitive": {
           "title": "Pourquoi il est explicite.",

@@ -2229,7 +2229,7 @@
       "research": {
         "what": {
           "title": "What goes in.",
-          "text": "Your votes or why you did not vote, your predictions, your reactions, how long you take to answer and your likes, in rooms, sent games and leagues, anonymous rooms included. With them go the order in which you saw the options, the language and the data of the game and of each dilemma. Also what those who have given this consent predict about you and how they react to your vote, and whether a dilemma had your name in it. Also the votes you cast alone and, in the daily dilemma, your prediction of the world. Of a private dilemma, only its identifier goes in, not its text."
+          "text": "Your votes or why you did not vote and your predictions, in rooms, sent games and leagues, anonymous rooms included. From rooms, your reactions, how long you take to answer and your likes in the reveal also go in. With them go the order in which you saw the options, the language and the data of the game and of each dilemma. Also what those who have given this consent predict about you and how they react to your vote, and whether a dilemma had your name in it. Also the votes you cast alone and, in the daily dilemma, your prediction of the world. Of a private dilemma, only its identifier goes in, not its text."
         },
         "sensitive": {
           "title": "Why it is explicit.",
