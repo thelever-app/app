@@ -1492,7 +1492,7 @@
     "errors": {
       "gone": {
         "title": "Este jogo já não está disponível",
-        "text": "Quem o enviou eliminou-o, ou já passaram 24 horas desde que fechou."
+        "text": "Quem o enviou eliminou-o, ou já tinha fechado. Os jogos são apagados nas 24 horas depois de fecharem."
       },
       "taken": {
         "title": "Já escolheram todos",

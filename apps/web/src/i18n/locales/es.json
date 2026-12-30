@@ -1492,7 +1492,7 @@
     "errors": {
       "gone": {
         "title": "Esta partida ya no está",
-        "text": "Quien la envió la ha eliminado, o ya han pasado 24 horas desde que se cerró."
+        "text": "Quien la envió la ha eliminado, o ya se había cerrado. Las partidas se borran en las 24 horas siguientes a cerrarse."
       },
       "taken": {
         "title": "Ya han elegido todos",

@@ -1446,7 +1446,7 @@
     "errors": {
       "gone": {
         "title": "This game is no longer here",
-        "text": "Whoever sent it has deleted it, or 24 hours have passed since it closed."
+        "text": "Whoever sent it has deleted it, or it had already closed. Games are deleted within 24 hours of closing."
       },
       "taken": {
         "title": "Everyone has already chosen",

@@ -1492,7 +1492,7 @@
     "errors": {
       "gone": {
         "title": "Questa partita non c’è più",
-        "text": "Chi l’ha inviata l’ha eliminata, o sono passate 24 ore dalla chiusura."
+        "text": "Chi l’ha inviata l’ha eliminata, o si era già chiusa. Le partite si cancellano entro 24 ore dalla chiusura."
       },
       "taken": {
         "title": "Hanno già scelto tutti",

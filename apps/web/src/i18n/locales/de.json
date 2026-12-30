@@ -1446,7 +1446,7 @@
     "errors": {
       "gone": {
         "title": "Dieses Spiel gibt es nicht mehr",
-        "text": "Wer es geschickt hat, hat es gelöscht, oder es wurde vor über 24 Stunden geschlossen."
+        "text": "Wer es geschickt hat, hat es gelöscht, oder es war schon geschlossen. Spiele werden innerhalb von 24 Stunden nach dem Schließen gelöscht."
       },
       "taken": {
         "title": "Alle haben schon gewählt",

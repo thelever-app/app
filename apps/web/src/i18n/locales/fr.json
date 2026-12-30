@@ -1492,7 +1492,7 @@
     "errors": {
       "gone": {
         "title": "Cette partie n’existe plus",
-        "text": "La personne qui l’a envoyée l’a supprimée, ou 24 heures ont passé depuis sa fermeture."
+        "text": "La personne qui l’a envoyée l’a supprimée, ou elle était déjà fermée. Les parties sont supprimées dans les 24 heures après leur fermeture."
       },
       "taken": {
         "title": "Tout le monde a déjà choisi",

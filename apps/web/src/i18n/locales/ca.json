@@ -1492,7 +1492,7 @@
     "errors": {
       "gone": {
         "title": "Aquesta partida ja no hi és",
-        "text": "Qui la va enviar l’ha eliminada, o ja han passat 24 hores des que es va tancar."
+        "text": "Qui la va enviar l’ha eliminada, o ja s’havia tancat. Les partides s’esborren en les 24 hores següents a tancar-se."
       },
       "taken": {
         "title": "Ja han triat tots",
